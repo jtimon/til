@@ -3253,22 +3253,22 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "import_ns_unknown_symbol_build", "typer",
         "no public symbol", 1,
         format(til_bin, " build", asan_flag, " test/import_ns_unknown_symbol.til"))
-    for action : Str in "interpret build".split(" ") {
+    for action : Str in array(Str, "interpret", "build") {
         mut cmd := format(til_bin, " ", action)
         if action == "build" { cmd = format(cmd, asan_flag) }
-        for form : Str in "qualified wildcard".split(" ") {
+        for form : Str in array(Str, "qualified", "wildcard") {
             base := format("test/imports/palette_", form)
             mut check := format(cmd, " ", base, ".til")
             if action == "build" { check = format(check, " '&&' bin/", base) }
             add_single(tests, format("palette_", form, "_", action), "typer", 0, "", check)
         }
-        for form : Str in "wildcard_first qualified_first".split(" ") {
+        for form : Str in array(Str, "wildcard_first", "qualified_first") {
             add_counts(tests, format("palette_", form, "_", action), "typer",
                 format(cmd, " test/imports/palette_", form, ".til"),
                 CountCheck(needle = "palette_selective_hidden.til:4:9: error: undefined symbol 'BLACK'", expected_count = 1),
                 CountCheck(needle = ": error:", expected_count = 1))
         }
-        for form : Str in "collision private hidden selective_hidden alias_hidden unselected".split(" ") {
+        for form : Str in array(Str, "collision", "private", "hidden", "selective_hidden", "alias_hidden", "unselected") {
             mut expected := "'UNRELATED' is not imported"
             if form == "collision" { expected = ":2:1: error: wildcard import conflicts with declaration 'BLACK'" }
             if form == "private" { expected = "undefined symbol 'SECRET'" }

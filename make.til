@@ -3301,7 +3301,7 @@ build_user_command := proc(uid: Str) returns Cmd {
         "-g", format("#", get_env("SUDO_GID")), "--", "env")
     // sudo resets the environment, so carry the existing build settings
     // explicitly instead of losing cross-toolchain selections.
-    for name : Str in "RISCV32_CC LINUX_X64_CC EMCC EMAR EMRANLIB".split(" ") {
+    for name : Str in array(Str, "RISCV32_CC", "LINUX_X64_CC", "EMCC", "EMAR", "EMRANLIB") {
         env_name := name.clone()
         value := get_env(env_name)
         if value.len() > 0 { command.arg(format(name, "=", value)) }

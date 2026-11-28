@@ -590,7 +590,7 @@ priv holyc_struct_eq_walk := func(type_name: Str, ctx: Context,
         }
         return true
     case .EnumDef(ed):
-        for method : Str in "eq cmp".split(" ") {
+        for method : Str in array(Str, "eq", "cmp") {
             if ed.ns_index.has(method) {
                 ref member : Declaration = ed.member_at(ed.ns_index[method])
                 switch member.default_expr().node_type {
@@ -1694,7 +1694,7 @@ priv holyc_register_runtime_type := func(name: Str, ctx: Context,
         if c_enum_niche_owns_payload(def) {
             payload := enum_variant_type(def, enum_niche_some_index(def))
             if state.enum_types.has(payload).and(state.payload_enum_names.has(payload).not()) {
-                for method : Str in "clone delete eq".split(" ") {
+                for method : Str in array(Str, "clone", "delete", "eq") {
                     if holyc_struct_method_is_generated(payload, method, ctx).not() {
                         holyc_register_method(payload, method, ctx, state, error)
                     }
@@ -4875,7 +4875,7 @@ priv holyc_enum_definition := func(name: Str, def: Expr, ctx: Context,
                 name, "_Literal_", variant.name, ".tag = ", variant.tag_value.to_str(), ";\n\n")
         }
     }
-    for method : Str in "CopyValue Clone Delete Eq".split(" ") {
+    for method : Str in array(Str, "CopyValue", "Clone", "Delete", "Eq") {
         if state.needed_methods.has(name) {
             if method.eq("Clone").and(state.needed_methods[name].has("clone")) { continue }
             if method.eq("Delete").and(state.needed_methods[name].has("delete")) { continue }
