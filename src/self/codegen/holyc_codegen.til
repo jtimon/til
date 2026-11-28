@@ -957,6 +957,10 @@ priv holyc_field_path := func(e: Expr, ctx: Context, mut state: HolyCEmitState, 
             error = "invalid field access"
             return ""
         }
+        if holyc_fa_is_namespace(e, ctx) {
+            return holyc_namespace_field(codegen_field_owner_name(e, ctx.symbols),
+                fa.field_access_name(ctx.symbols.names), ctx, state, error)
+        }
         switch e.children[0].node_type {
         case .Ident(id):
             ref name : Str = id.ident_name(ctx.symbols.names)
@@ -1581,7 +1585,8 @@ priv holyc_namespace_field := func(owner: Str, member: Str, ctx: Context,
         state.funcsig_names.add(own type_name.clone())
         state.callable_sigs.set(type_name, own funcdef_of(signature).sig.clone())
     }
-    if holyc_callable_type(type_name, state).or(holyc_plain_value_type(type_name, state)).not() {
+    aggregate := holyc_aggregate_type(type_name, state)
+    if aggregate.or(holyc_callable_type(type_name, state)).or(holyc_plain_value_type(type_name, state)).not() {
         error = format("unsupported namespace field '", key, "' of type '", type_name, "'")
         return ""
     }
@@ -1590,6 +1595,11 @@ priv holyc_namespace_field := func(owner: Str, member: Str, ctx: Context,
     mut declaration_text := format(holyc_value_ctype(type_name, state), " ", name)
     if holyc_callable_type(type_name, state) { declaration_text = format("TilClosure *", name) }
     state.namespace_prototypes = format(state.namespace_prototypes, "extern ", declaration_text, ";\n")
+    if aggregate {
+        init := holyc_struct_init(type_name, name, declaration.default_expr(), 0, ctx, state, state.global_locals, error)
+        state.namespace_initializers = format(state.namespace_initializers, declaration_text, ";\n", init)
+        return name
+    }
     value := holyc_expr(declaration.default_expr(), ctx, state, state.global_locals, error)
     if error.len() > 0 { return "" }
     state.namespace_initializers = format(state.namespace_initializers, declaration_text, "=", value, ";\n")
