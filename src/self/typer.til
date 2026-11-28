@@ -10289,7 +10289,7 @@ priv comptime_prepare_expr := proc(mut e: Expr, mut scope: TypeScope, mut prep: 
         if e.children.len() > 0 { comptime_prepare_expr(e.children[0], scope, prep, ctx) }
         mut local := TypeScope(parent = safe_ref_mut(scope))
         local.set(loop.name, loop.til_type, loop.is_mut, ctx.path, e.line, e.col, true, OwnType.Ref, ctx.symbols)
-        if loop.name2.len() > 0 { local.set(loop.name2, Type.Unknown, loop.is_mut2, ctx.path, e.line, e.col, true, OwnType.Ref, ctx.symbols) }
+        if loop.name2.len() > 0 { local.set(loop.name2, loop.til_type2, loop.is_mut2, ctx.path, e.line, e.col, true, OwnType.Ref, ctx.symbols) }
         for i in 1..e.children.len() { comptime_prepare_expr(e.children[i], local, prep, ctx) }
         return
     case:
@@ -18053,10 +18053,13 @@ priv desugar_for_in_collection_stmt := proc(mut scope: TypeScope, mut body: Expr
     if iter_inferred.not() { infer_expr(scope, iter, in_func, ctx) }
 
     mut index_name := ""
+    // #514: `for i, x : T in v` annotates the element, like `for x : T in v`.
+    mut declared_elem := ""
     switch stmt.node_type {
     case .ForIn(fid):
         if fid.name2.len() > 0 {
             index_name = fid.name.clone()
+            declared_elem = type_name_ref(fid.til_type2, ctx.symbols).clone()
             if fid.is_mut {
                 stmt.type_error("for i, value in collection: the index binding cannot be 'mut'", ctx)
             }
@@ -18118,7 +18121,7 @@ priv desugar_for_in_collection_stmt := proc(mut scope: TypeScope, mut body: Expr
         return false
     }
     ref mut get_func : Expr = get_funco.unwrap()
-    mut elem_type := ""
+    mut elem_type := declared_elem.clone()
     stmt_tname_o := expr_type_name_ref(stmt, ctx.symbols)
     if stmt_tname_o.is_some() {
         ref stmt_tname : Str = stmt_tname_o.unwrap()
@@ -18428,6 +18431,9 @@ priv desugar_for_in_kv_stmt := proc(mut scope: TypeScope, mut body: Expr, stmt_i
     mut var_name2 := ""
     mut forin_is_mut := false
     mut forin_is_mut2 := false
+    // #514: optional `for k : K, v : V in map` annotations.
+    mut declared_key := ""
+    mut declared_val := ""
     switch stmt.node_type {
     case .ForIn(fid):
         if fid.name2.len() == 0 { return false }
@@ -18435,6 +18441,8 @@ priv desugar_for_in_kv_stmt := proc(mut scope: TypeScope, mut body: Expr, stmt_i
         var_name2 = fid.name2.clone()
         forin_is_mut = fid.is_mut
         forin_is_mut2 = fid.is_mut2
+        declared_key = type_name_ref(fid.til_type, ctx.symbols).clone()
+        declared_val = type_name_ref(fid.til_type2, ctx.symbols).clone()
     case:
         UNREACHABLE("expected ForIn, got ", stmt.node_type.head_str(ctx.symbols.names))
         return false
@@ -18514,6 +18522,8 @@ priv desugar_for_in_kv_stmt := proc(mut scope: TypeScope, mut body: Expr, stmt_i
         stmt.type_error(format("cannot resolve key/value element types for two-variable for-in over '", type_name, "'"), ctx)
         return false
     }
+    if declared_key.len() > 0 { key_elem = declared_key.clone() }
+    if declared_val.len() > 0 { val_elem = declared_val.clone() }
 
     mut block := Expr.new(own NodeType.Body, line, col)
 

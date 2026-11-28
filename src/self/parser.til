@@ -3137,7 +3137,8 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
             declared_type = Type.CustomSym(p.symbols.intern(parse_type_ref(p)))
             has_declared_type = true
         }
-        // Two-variable key/value form: `for [mut] k, [mut] v in map`.
+        // Two-variable form: `for [mut] k [: K], [mut] v [: V] in map`
+        // (or `for i, x : T in v`).
         if check(p, TokenType.Comma) {
             advance(p)
             if check(p, TokenType.KwMut) {
@@ -3145,6 +3146,10 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
                 fid.is_mut2 = true
             }
             fid.name2 = expect_text(p, TokenType.Ident)
+            if check(p, TokenType.Colon) {
+                advance(p)
+                fid.til_type2 = Type.CustomSym(p.symbols.intern(parse_type_ref(p)))
+            }
         }
         mut node := Expr.new(own NodeType.ForIn(fid), i_line, i_col)
         node.children = Vec(Expr).with_capacity(CONTROL_FLOW_CHILD_COUNT)

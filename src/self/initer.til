@@ -2587,6 +2587,11 @@ priv init_rewrite_refs := proc(mut e: Expr, renamings: Map(Str, Str), mut symbol
     switch e.node_type {
     case .Decl(dd):
         init_rename_decl_in_place(dd, renamings, symbols)
+    case .ForIn(fid):
+        // #514: the second binding's annotation (`for i, x : LocalInfo in
+        // xs`) sits beside the first one's, in the payload.
+        new_t2 := init_lookup_name(renamings, type_name_ref(fid.til_type2, symbols))
+        if new_t2.len() > 0 { fid.til_type2 = Type.CustomSym(symbols.intern(new_t2)) }
     case .FuncDef(fd):
         if fd.sig.return_type.len() > 0 {
             new_rt := init_lookup_name(renamings, fd.sig.return_type)
@@ -2830,6 +2835,10 @@ priv init_substitute_idents := func(mut e: Expr, subs: Map(Str, Expr), ref_param
         new_type := init_subst_ident_name(subs, ref_params, type_name_ref(fd.til_type, symbols), symbols)
         if new_type.len() > 0 {
             fd.til_type = decl_type_from_name(new_type, symbols)
+        }
+        new_type2 := init_subst_ident_name(subs, ref_params, type_name_ref(fd.til_type2, symbols), symbols)
+        if new_type2.len() > 0 {
+            fd.til_type2 = decl_type_from_name(new_type2, symbols)
         }
     case:
     }
