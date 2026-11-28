@@ -1,6 +1,54 @@
 # priority: medium
 # category: backends
-** WIP #473 Expand native and cross-platform CI, then enforce per-target reproducibility
+** FIXED #473 Expand native and cross-platform CI, then enforce per-target reproducibility
+
+*** Post-mortem (2026-11-28)
+
+What was wrong: CI tested each platform by itself, mostly by
+cross-building on Linux and running the result somewhere else in a
+second or third job, and nothing compared what two hosts built. A til
+for Windows built on Linux and one built on Windows were different
+files and no job said so.
+
+What it is now (CI run 3237, every job green):
+
+- Five hosts build til with a pinned toolchain per target and run their
+  own suite on that build: ~linux-x64~, ~linux-arm64 (native)~,
+  ~windows-x64-native~, ~macos-arm64~, ~macos-x64~. Each also builds the
+  other platforms' targets and writes hash lists
+  (~examples/ci_collect.til~).
+- ~collect~, the one second-level job, compares the lists. Strict, a
+  difference or a missing item or a failed producer fails it: the six
+  linux targets from four hosts, the two mac targets and the two
+  windows targets from five, the frontend and generated-source groups
+  from five. The bytes of til for a target are the same wherever they
+  are built (#472, #504).
+- The jobs that cross-built on one runner for another to run are gone
+  (windows build/run, mac host cross, mac cross, mac gui cross): six
+  jobs and two levels fewer. Targets without a host of their own are
+  run under an emulator by first-level jobs (five linux targets under
+  qemu, Android, wasm32 under node, TempleOS), from the same pinned
+  builds.
+
+Regression test: the ~collect~ job itself -- "Producer results" for a
+producer that failed, ~MISSING~ for a strict item one producer lacks,
+~DIFFERENT~ for bytes that differ.
+
+Measured, run 3237 (wall time 1h49): macos-arm64 106 min, macos-x64 79,
+linux-arm64 native 70, linux-x64 65, windows-x64 native 51, its ASAN
+suite 50, linux-x64 --usize=64 45, TempleOS 41, Android 10 each, the
+qemu jobs 5 to 8 each, wasm32 4, collect 3.
+
+Left when this closed, each with its own place:
+- wasm32 compared between hosts: [[../open/512.org][#512]]. TempleOS as a producer:
+  [[../open/151.org][#151]]. The Intel Mac as a host: [[../open/511.org][#511]].
+- ~windows-x64-asan~, a second suite in a second Windows job: the
+  Windows session's (#483).
+- The five qemu jobs could be steps of ~linux-x64~; not done, it would
+  make that job the longest.
+- One gui test of a run sometimes cannot open the xvfb display (CI runs
+  3203, 3210, 3218); a failed suite now prints the X server's log.
+
 
 CURRENT PLAN AND DECISIONS: the last section, "Plan to close". Where an
 earlier section differs from it, that section wins; the earlier ones are
@@ -48,7 +96,7 @@ an emulator where available. A collecting job checks completeness and, as
 determinism is established, that corresponding outputs for each target hash
 identically regardless of producer host.
 
-This is a separate CI improvement issue. [[./472.org][#472]] owns deterministic
+This is a separate CI improvement issue. [[../open/472.org][#472]] owns deterministic
 compilation, starting with lexing through the pre-codegen boundary. Only the
 corresponding equality gates depend on its milestones; native tests, functional
 cross-build coverage, artifact delivery and toolchain research can proceed now.
@@ -96,7 +144,7 @@ executing the compiler.
   wasm32 and TempleOS. FASM/MLIR are separate backend selections; theme is
   mode-selected. Target support is not evidence of support as a build host.
 - QEMU runs the cross-built Linux programs. Compiler/interpreter cross
-  probes exist for arm64/riscv64; 32-bit compiler coverage remains [[./431.org][#431]].
+  probes exist for arm64/riscv64; 32-bit compiler coverage remains [[../open/431.org][#431]].
 - Linux-built Windows x64/x86 programs run on Windows. Linux-built macOS
   programs run on both Macs. Mac-host cross outputs run on Windows/Linux.
   These consumers do not independently rebuild and hash the same artifacts.
@@ -109,7 +157,7 @@ executing the compiler.
   currently accepts Linux/Darwin, while ~make.til::build_win_host~ builds
   ~til.exe~ on a foreign host with target libffi/nng. Importing that executable
   proves host execution, not a native rebuild of the compiler or full suite.
-- The broad completion wording in [[../fixed/25.org][#25]] is not proof of today's
+- The broad completion wording in [[./25.org][#25]] is not proof of today's
   all-host/all-target matrix; use the explicit workflow steps above.
 - Toolchains are not mutually pinned: Ubuntu packages, Homebrew packages,
   Windows-provided/Chocolatey MinGW and native Apple tools differ. The
@@ -179,8 +227,8 @@ work and dependencies; it does not introduce a cache or second build system.
 
 *** TempleOS as a staged future producer
 
-The detailed native-host/FASM port and bootstrap plan lives in [[./151.org][#151]],
-with backend integration in [[./453.org][#453]] and comparison contracts in #472.
+The detailed native-host/FASM port and bootstrap plan lives in [[../open/151.org][#151]],
+with backend integration in [[../open/453.org][#453]] and comparison contracts in #472.
 The CI sequence is:
 
 - TempleOS first builds/tests til for TempleOS. Its own target is sufficient
@@ -196,19 +244,19 @@ The CI sequence is:
 
 - [X] Inventory actual workflow coverage and separate partial dependencies
   on #472 from independent CI/host work.
-- [ ] Record the expected matrix and common corpus; keep native tests on
+- [X] Record the expected matrix and common corpus; keep native tests on
   each established host, and add supported functional cross-build/run cells.
-- [ ] Required artifact absence and producer failure are visible and fail
+- [X] Required artifact absence and producer failure are visible and fail
   completeness checks independently of byte equality.
-- [ ] Portable frontend comparison groups from #472 are enforced, followed
+- [X] Portable frontend comparison groups from #472 are enforced, followed
   by source and compatible-toolchain binary groups as each becomes ready.
-- [ ] Altered/missing/wrong-configuration artifacts and native test failures
+- [X] Altered/missing/wrong-configuration artifacts and native test failures
   are covered by collector validation; incomplete runs cannot pass equality.
-- Moved to [[./151.org][#151]] (Jorge, 2026-11-27: the work-in-progress backends are
+- Moved to [[../open/151.org][#151]] (Jorge, 2026-11-27: the work-in-progress backends are
   not part of finishing this issue): TempleOS first self-builds/tests
   til for itself, then gains a native self-rebuilding FASM and
   Linux-x64/FASM production with execution on Linux.
-- [ ] Report remaining host/target/backend gaps and measured runner costs;
+- [X] Report remaining host/target/backend gaps and measured runner costs;
   full compiler, vendor-library and additional-target coverage expands from
   the demonstrated cells rather than being assumed from target names.
 
@@ -420,7 +468,7 @@ No cell has a compare level yet.
      Apple's toolchain and stay outside the comparison.
    - "Build on one OS, run it on another" goes away target by target, as
      soon as that target's cross and native hashes match. The
-     Linux-to-Windows pair also needed [[../fixed/483.org][#483]] (fixed: ~make~ builds
+     Linux-to-Windows pair also needed [[./483.org][#483]] (fixed: ~make~ builds
      til natively on Windows), when the only Windows compiler was the
      cross-built ~til.exe~.
    - Unchanged: targets that are run under an emulator or in a VM (riscv64,
@@ -498,7 +546,7 @@ named in its own commit before it lands.
 - til's default (~toolchain_command~) switches to clang for a target in
   the commit that makes that target's hashes match, so the suite tests
   what is compared. ~--cc~ stays as the override.
-- Windows as a native producer: [[../fixed/483.org][#483]] (fixed) builds til natively
+- Windows as a native producer: [[./483.org][#483]] (fixed) builds til natively
   there; the ~windows-x64-native~ CI job does not hash its output yet.
 
 C5. First equality group, frontend (needs #472 O1-O3).
@@ -976,8 +1024,8 @@ macOS arm64 now build both Android raylib archives, run the two-root/time
 regression for both Android targets/layouts, and include Android native
 artifacts in their existing hash lists. The groups start on trial, with
 section/member diagnostics. Local evidence and the resource-path fix are
-in [[./472.org][#472]]; no real cross-host CI result is claimed yet. APK
-packaging/signing coverage is implemented in [[../fixed/505.org][#505]]: SDK-capable
+in [[../open/472.org][#472]]; no real cross-host CI result is claimed yet. APK
+packaging/signing coverage is implemented in [[./505.org][#505]]: SDK-capable
 producers add the exact aligned APK before signing to the existing trial
 lists. Local root/time checks compare final signed APKs with a shared key
 and verify that independent keys change only the signed distribution bytes.
@@ -988,7 +1036,7 @@ Native Android artifacts are strict across the three existing producers.
 APK payloads and their native libraries use a strict ~apk~ comparison group
 containing only SDK-capable producers; toolchain identities stay informational.
 The three producer steps and uploads now fail the run on failure or absent
-hash lists. Cross-host evidence and local failure checks are in [[./472.org][#472]],
+hash lists. Cross-host evidence and local failure checks are in [[../open/472.org][#472]],
 "Android native and APK comparisons become strict". Other targets retain
 their existing strict/trial policies.
 
@@ -1007,7 +1055,7 @@ which copy what is done here for the others.
 | android-x64, android-arm64 | strict (Android session) | Linux x64, Linux arm64, arm64 Mac | Android session's |
 | macos-arm64, macos-x64 | strict | Linux x64, Linux arm64, Windows, arm64 Mac, Intel Mac | nothing: the same file from the five hosts, the Macs' own tested ~bin/til~ included (runs 3193 and 3198) |
 | wasm32 | switched off for now | none | resumed after the rest of #472 (Jorge, 2026-11-20) |
-| linux-x64, linux-arm64 | trial | Linux x64, Linux arm64 | [[../fixed/504.org][#504]]: the host's C library; debug info differs today |
+| linux-x64, linux-arm64 | trial | Linux x64, Linux arm64 | [[./504.org][#504]]: the host's C library; debug info differs today |
 | linux-arm32, linux-riscv64, linux-x86, linux-riscv32 | no binary list | none | #504 first |
 | windows-x86 | no binary list | none | see the note below |
 
@@ -1150,7 +1198,7 @@ host that already has a job.
 
 *** What continues elsewhere (Jorge, 2026-11-27)
 
-- wasm32's comparison between hosts: [[./512.org][#512]].
-- TempleOS as a producer: [[./151.org][#151]] (its CI steps, listed above under
+- wasm32's comparison between hosts: [[../open/512.org][#512]].
+- TempleOS as a producer: [[../open/151.org][#151]] (its CI steps, listed above under
   "TempleOS as a staged future producer", are that issue's now).
-- The Intel Mac as a host, and the linux targets there: [[./511.org][#511]].
+- The Intel Mac as a host, and the linux targets there: [[../open/511.org][#511]].

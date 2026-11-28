@@ -2,7 +2,7 @@
 # category: backends
 ** OPEN #512 wasm32: the same output from every host
 
-Split from [[./472.org][#472]] and [[./473.org][#473]] (Jorge, 2026-11-27): the other targets'
+Split from [[./472.org][#472]] and [[../fixed/473.org][#473]] (Jorge, 2026-11-27): the other targets'
 binaries are compared between hosts and strict; wasm32's comparison was
 started and switched off (Jorge, 2026-11-20, "not a priority right
 now"), and continues here.

@@ -782,6 +782,31 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
             items.push(own format("ci_binary_lib.til ", file))
             paths.push(own kept)
         }
+        // #472: til's own runtime and core as shared libraries, which that
+        // library build writes beside it (libtilrt-<revision>-<target>-U32
+        // and libtilcore-...): what a til library and a program that uses
+        // one load. On trial. Their names carry the revision, so the item
+        // is named without it; a host whose build wrote none says
+        // "refused", and two of one kind are a stale gen/lib.
+        for kind : Str in array(Str, "libtilrt", "libtilcore") {
+            mut found := Vec(Str).new()
+            for name : Str in Dir.list("gen/lib") {
+                if name.starts_with(format(kind, "-")).and(name.contains(format("-", target, "-U32."))).and(name.ends_with(".a").not()) {
+                    found.push(own name.clone())
+                }
+            }
+            if found.len() > 1 { fail(format("gen/lib holds ", found.len().to_str(), " ", kind, " libraries for ", target, "; remove the stale ones")) }
+            if found.len() == 0 {
+                lines.push(own format("refused binary-trial ", target, " c 32 ci_binary_lib.til ", kind))
+                continue
+            }
+            ref name : Str = found[0]
+            kept := format(directory, "/", name)
+            if copy_file(format("gen/lib/", name), kept) != 0 { fail(format("cannot copy gen/lib/", name)) }
+            levels.push(own "binary-trial")
+            items.push(own format("ci_binary_lib.til ", kind))
+            paths.push(own kept)
+        }
         // The vendored archives til links, as bin/make built them for the
         // target, and then til itself (#472: the binary that matters).
         // If an archive differs between producers, til cannot match.
@@ -802,6 +827,28 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
             levels.push(own target_level.clone())
             items.push(own "vendor libsecp256k1")
             paths.push(own secp.clone())
+        }
+        // #472: the other archives a program can link -- raylib and
+        // tinyfiledialogs (mode gui), and libsecp256k1 for a mac target --
+        // on trial, for the targets whose compiler is pinned on every
+        // host. A host that has not built one says so with a "refused"
+        // line: the CI steps that build them may fail without failing the
+        // list, and collect then shows which host has none.
+        mut trial_archives := Vec(Str).new()
+        if linux_pinned(target) || target.starts_with("macos-") {
+            trial_archives.push(own format("vendor/raylib/build-", target, "/libraylib.a"))
+            trial_archives.push(own format("vendor/tinyfiledialogs/build-", target, "/libtinyfd.a"))
+        }
+        if target.starts_with("macos-") { trial_archives.push(own secp.clone()) }
+        for archive : Str in trial_archives {
+            item := format("vendor ", file_stem(format(archive, ".til")))
+            if File.is_file(archive).not() {
+                lines.push(own format("refused binary-trial ", target, " c 32 ", item))
+                continue
+            }
+            levels.push(own "binary-trial")
+            items.push(own item)
+            paths.push(own archive.clone())
         }
         // REM til itself is a 64-bit program: its source does not type-check
         // for a target whose pointers are 32 bits (casts between U64 and

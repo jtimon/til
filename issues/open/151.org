@@ -807,7 +807,7 @@
 
    Ownership of the related work: this issue tracks native hosting/bootstrap;
    #453 tracks FASM backend/host integration; [[./472.org][#472]] tracks deterministic
-   compiler/build behavior; [[./473.org][#473]] tracks CI production, execution and
+   compiler/build behavior; [[../fixed/473.org][#473]] tracks CI production, execution and
    comparison rollout. Functional host bring-up need not wait for #472 to close.
 
 **** Longer term: native JIT execution
@@ -2086,7 +2086,7 @@ producer. Any host can be one of its producers on equal terms.
 
 *** CI steps taken over from #473 (Jorge, 2026-11-27)
 
-[[./473.org][#473]] no longer waits for these; they are this issue's:
+[[../fixed/473.org][#473]] no longer waits for these; they are this issue's:
 
 - TempleOS first builds and tests til for TempleOS. Its own target is
   sufficient for the initial host milestone.

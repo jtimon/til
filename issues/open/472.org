@@ -78,7 +78,7 @@ of the machine it ran on. Start with lexing through the pre-codegen boundary,
 then establish reproducible emitted source and binaries under explicit input
 contracts. Fix nondeterminism in the compiler/build pipeline at its source.
 
-[[./473.org][#473]] separately owns cross-platform CI coverage, native/cross execution,
+[[../fixed/473.org][#473]] separately owns cross-platform CI coverage, native/cross execution,
 artifact collection and the eventual equality gates. Its functional CI work
 can proceed now. Each equality gate depends on the relevant milestone here,
 not on this entire issue being closed. This issue owns the frontend observation
@@ -213,7 +213,7 @@ No GCC/Clang installation inside TempleOS is assumed.
 
 This inventory reads the implementation at that revision. It does not claim
 cross-host verification. The CI producer/target inventory and rollout plan
-now live in [[./473.org][#473]], where the workflow and host-support dependencies belong.
+now live in [[../fixed/473.org][#473]], where the workflow and host-support dependencies belong.
 
 **** Frontend pipeline and evidence
 
@@ -4102,3 +4102,15 @@ next are in ~issues/fixed/504.org~.
 wasm32's comparison between hosts is [[./512.org][#512]]; the Intel Mac as a host,
 which cannot build the linux targets to the other hosts' bytes, is
 [[./511.org][#511]]. Neither holds this issue open.
+
+*** The rest of what a program links, on trial (2026-11-28)
+
+The one open acceptance item names "runtime/core libraries". In the
+lists and strict so far: til, the two programs, a library (archive,
+object, shared), libffi, nng, and libsecp256k1 for the linux targets.
+Added on trial, for the run after this: til's runtime and core as
+shared libraries (~libtilrt~, ~libtilcore~, every target), and raylib,
+tinyfiledialogs and (mac targets) libsecp256k1 for the linux and mac
+targets, built by a step of their own that may fail on a host where
+that has never been tried: the list then says "refused" for it.
+[[../fixed/473.org][#473]] is closed; this issue closes when these are equal and strict.

@@ -248,7 +248,7 @@ assembler dependency; the separate implemented proof is described below.
 
 The bootstrap interpreter and C backend remain transition references until
 their replacements meet these gates. FASM/AOT completion does not require
-this entire issue; #472's initial frontend work and [[./473.org][#473]]'s functional
+this entire issue; #472's initial frontend work and [[../fixed/473.org][#473]]'s functional
 CI improvements can proceed independently. New APIs, generated artifacts,
 dependencies, install surfaces or persistent caches require their concrete
 design approval before implementation.
