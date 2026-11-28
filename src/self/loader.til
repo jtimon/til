@@ -583,8 +583,7 @@ priv retarget_alias_binding := func(mut scope: TypeScope, alias_name: Str, targe
     if target_binding_o.is_none() { return }
     ref target_binding : TypeBinding = target_binding_o.unwrap()
     alias_binding.type = target_binding.type.clone()
-    target_sd_o := scope.struct_def_of_name(target_name, symbols)
-    if target_sd_o.is_some() { scope.set_struct_def(alias_name, target_sd_o.unwrap(), symbols) }
+    scope.alias_struct_def(alias_name, target_name, symbols)
     target_fd_o := scope.lookup_func_name(target_name, symbols)
     if target_fd_o.is_some() {
         scope.set_func_def_name(alias_name, target_fd_o.unwrap(), symbols)
@@ -4753,7 +4752,7 @@ type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) returns I32 
     // happened to repair those pointers by re-registering every function and
     // value; refresh only the AST-backed definition maps that can dangle.
     for upath : Str in lp.unit_paths() {
-        ref iu : ImportUnit = lp.ctx.imported[upath]
+        ref mut iu : ImportUnit = lp.ctx.imported[upath]
         init_refresh_seeded_scope_defs(iu.ast, lp.ctx.scope, lp.ctx.symbols)
     }
 

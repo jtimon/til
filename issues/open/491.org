@@ -4,6 +4,9 @@
 
 *** Existing preparation
 
+Layout computation and struct constructor typing use writable struct
+definition lookups. Read-only queries retain their restricted result.
+
 Native callback error outputs are writable borrowed slots. The fixed-local
 bootstrap trial after this migration still reports 20 diagnostics in AST
 definition lookups and libffi result descriptor selection.

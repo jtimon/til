@@ -37,6 +37,8 @@ in every context; ~mut~ after ~ref~ grants write access. A leading ~const~ or
 A local ~mut ref cursor: T~ can start at a read-only argument. The leading
 ~mut~ permits replacing the cursor; it does not require write access to ~T~.
 Use ~mut ref mut~ instead if the traversal also needs to edit its target.
+Type-scope lookups likewise separate reading an AST definition (~get_struct~)
+from editing the same definition (~get_struct_mut~).
 A lookup returning ~Option(ref mut T)~ may expose a read-only view by
 borrowing its present payload as ~ref T~ and preserving ~None~ on a miss.
 

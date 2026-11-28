@@ -32,7 +32,7 @@ priv register_body_type_token := func(mut ctx: Context, mut scope: TypeScope) {
     b.is_builtin = true
 }
 
-priv register_struct_def_for_stmt := proc(mut ctx: Context, stmt: Expr, mut scope: TypeScope) returns I32 {
+priv register_struct_def_for_stmt := proc(mut ctx: Context, mut stmt: Expr, mut scope: TypeScope) returns I32 {
     if stmt.node_type.is(NodeType.Decl).not() { return 0 }
     if stmt.children[0].node_type.is(NodeType.StructDef).not() { return 0 }
 
@@ -648,7 +648,7 @@ gen_struct_clone_delete_for_stmt := func(mut stmt: Expr, scope: TypeScope, mut c
     }
 }
 
-priv register_enum_definition := proc(mut ctx: Context, stmt: Expr, mut scope: TypeScope) returns I32 {
+priv register_enum_definition := proc(mut ctx: Context, mut stmt: Expr, mut scope: TypeScope) returns I32 {
     ref edecl : Declaration = decl_of(stmt)
     ename := edecl.name
 
@@ -1345,13 +1345,13 @@ priv generate_enum_clone_method := func(mut enum_def: Expr, ename: Str, line: U3
     ecl_edd2.push_member(own Declaration(name = "clone", default_value = Option(Expr).Some(own fdef)))
 }
 
-priv register_enum_def_for_stmt := proc(mut ctx: Context, stmt: Expr, mut scope: TypeScope) returns I32 {
+priv register_enum_def_for_stmt := proc(mut ctx: Context, mut stmt: Expr, mut scope: TypeScope) returns I32 {
     if stmt.node_type.is(NodeType.Decl).not() { return 0 }
     if stmt.children[0].node_type.is(NodeType.EnumDef).not() { return 0 }
     return register_enum_definition(ctx, stmt, scope)
 }
 
-register_type_def_for_stmt := proc(mut ctx: Context, stmt: Expr, mut scope: TypeScope) returns I32 {
+register_type_def_for_stmt := proc(mut ctx: Context, mut stmt: Expr, mut scope: TypeScope) returns I32 {
     if stmt.children.len() == 0 { return 0 }
     if stmt.children[0].node_type.is(NodeType.StructDef) {
         return register_struct_def_for_stmt(ctx, stmt, scope)
@@ -1494,8 +1494,7 @@ priv register_type_alias_for_stmt := func(mut ctx: Context, stmt: Expr, mut scop
         scope.set(sdecl.name, target.type, false, ctx.path, stmt.line, stmt.col, false, OwnType.Shallow, ctx.symbols)
         if tgt_fd_o.is_some() { scope.set_func_def_name(sdecl.name, tgt_fd_o.unwrap(), ctx.symbols) }
         ref mut ab : TypeBinding = scope.get_binding_name_mut(sdecl.name, ctx.symbols).unwrap()
-        tgt_sd_o := scope.struct_def_of_name(target.name, ctx.symbols)
-        if tgt_sd_o.is_some() { scope.set_struct_def(sdecl.name, tgt_sd_o.unwrap(), ctx.symbols) }
+        scope.alias_struct_def(sdecl.name, target.name, ctx.symbols)
         ab.is_func_decl = target.is_func_decl
         ab.is_builtin = target.is_builtin
         ab.is_type_alias = true
@@ -2171,7 +2170,7 @@ compute_struct_layout := proc(name: Str, mut struct_def: Expr, mut scope: TypeSc
                             fsz = UPtr.size()
                             falign = UPtr.size()
                         } else {
-                            nested_def_o := scope.get_struct(ftype, ctx.symbols)
+                            nested_def_o := scope.get_struct_mut(ftype, ctx.symbols)
                             if nested_def_o.is_some() {
                                 ref mut nested_def : Expr = nested_def_o.unwrap()
                                 if nested_def.node_type.is(NodeType.EnumDef) {
@@ -2237,7 +2236,7 @@ priv type_size_align := proc(ftype: Str, mut scope: TypeScope, mut ctx: Context,
     }
     tsa_resolved := type_from_name_init_name(ftype, scope, ctx.symbols)
     if tsa_resolved.is_funcptr().or(tsa_resolved.is(Type.Body)) { sz = UPtr.size(); al = UPtr.size(); return }
-    nested_o := scope.get_struct(ftype, ctx.symbols)
+    nested_o := scope.get_struct_mut(ftype, ctx.symbols)
     if nested_o.is_none() { sz = UPtr.size(); al = UPtr.size(); return }
     ref mut nested : Expr = nested_o.unwrap()
     switch nested.node_type {
@@ -4165,8 +4164,8 @@ priv init_dedup_direct_type_gen_decls := proc(mut program: Expr, macros: Map(Str
 // unit AST (thunk funcsig aliases, memo helpers, lowered lazy funcsigs), which
 // can realloc the children Vec and dangle every func_def/struct_def pointer
 // registered into it -- they re-point them with this same walk afterwards.
-init_refresh_seeded_scope_defs := func(program: Expr, mut scope: TypeScope, symbols: SymbolPool) {
-    for stmt : Expr in program.children {
+init_refresh_seeded_scope_defs := func(mut program: Expr, mut scope: TypeScope, symbols: SymbolPool) {
+    for mut stmt : Expr in program.children {
         if stmt.node_type.is(NodeType.Decl).not() { continue }
         if stmt.children.len() == 0 { continue }
         mut name := ""
@@ -4183,7 +4182,7 @@ init_refresh_seeded_scope_defs := func(program: Expr, mut scope: TypeScope, symb
         case:
         }
         if scope.has_local_binding_name(name, symbols).not() { continue }
-        ref rhs : Expr = stmt.children[0]
+        ref mut rhs : Expr = stmt.children[0]
         if rhs.node_type.is(NodeType.StructDef).or(rhs.node_type.is(NodeType.EnumDef)) {
             scope.set_struct_def(name, rhs, symbols)
         } else if rhs.node_type.is(NodeType.FuncDef) {

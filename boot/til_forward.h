@@ -303,6 +303,11 @@ enum {
 };
 typedef struct InterpOutputStream InterpOutputStream;
 typedef struct InterpOutputEvent InterpOutputEvent;
+enum {
+    ComptimeOriginal_TAG_TypeBody,
+    ComptimeOriginal_TAG_FunctionBody
+};
+typedef struct ComptimeOriginal ComptimeOriginal;
 typedef struct ComptimeDefinition ComptimeDefinition;
 typedef struct ComptimePreparation ComptimePreparation;
 typedef struct EvalState EvalState;
@@ -314,9 +319,11 @@ typedef struct Vec__ParameterPlace Vec__ParameterPlace;
 typedef struct Vec__BorrowRoot Vec__BorrowRoot;
 typedef struct SymMap__TypeBinding SymMap__TypeBinding;
 typedef struct SymMap__Dynamic SymMap__Dynamic;
+typedef struct SymMap__Option__ref_mut_Expr SymMap__Option__ref_mut_Expr;
 typedef struct Option__ref_mut_TypeScope Option__ref_mut_TypeScope;
 typedef struct Option__ref_TypeBinding Option__ref_TypeBinding;
 typedef struct Option__ref_mut_TypeBinding Option__ref_mut_TypeBinding;
+typedef struct Option__ref_mut_Expr Option__ref_mut_Expr;
 typedef struct Map__U32_Str Map__U32_Str;
 typedef struct Map__Str_FFIEntryBox Map__Str_FFIEntryBox;
 typedef struct Map__Str_ExprPtrBox Map__Str_ExprPtrBox;
@@ -355,6 +362,7 @@ typedef struct Map__Str_Expr Map__Str_Expr;
 typedef struct Option__ref_mut_Declaration Option__ref_mut_Declaration;
 typedef struct Option__ref_Expr Option__ref_Expr;
 typedef struct Vec__TypeBinding Vec__TypeBinding;
+typedef struct Vec__Option__ref_mut_Expr Vec__Option__ref_mut_Expr;
 typedef struct Vec__FFIEntryBox Vec__FFIEntryBox;
 typedef struct Vec__ExprPtrBox Vec__ExprPtrBox;
 typedef struct Vec__FFITypePtrBox Vec__FFITypePtrBox;
@@ -410,7 +418,6 @@ typedef struct Option__ref_Vec__UPtr Option__ref_Vec__UPtr;
 typedef struct Map__Str_RootBits Map__Str_RootBits;
 typedef struct Map__Str_priv___src_self_typer_til__ParameterPlaces Map__Str_priv___src_self_typer_til__ParameterPlaces;
 typedef struct Vec__priv___src_self_typer_til__CoverageNode Vec__priv___src_self_typer_til__CoverageNode;
-typedef struct Option__ref_mut_Expr Option__ref_mut_Expr;
 typedef struct Vec__priv___src_self_typer_til__ParameterPlaces Vec__priv___src_self_typer_til__ParameterPlaces;
 typedef struct PendingRefBinding PendingRefBinding;
 typedef struct priv___src_self_desugarer_til__StmtDesugarNeeds priv___src_self_desugarer_til__StmtDesugarNeeds;
@@ -1072,10 +1079,18 @@ typedef struct InterpOutputEvent {
 } InterpOutputEvent;
 
 
+struct ComptimeOriginal {
+    U8 tag;
+    union {
+        Expr *TypeBody;
+        Expr *FunctionBody;
+        void *_til_payload_align;
+    } data;
+};
+
 typedef struct ComptimeDefinition {
     Str name;
-    Expr *original;
-    Bool is_type;
+    ComptimeOriginal original;
 } ComptimeDefinition;
 
 
@@ -1125,6 +1140,10 @@ struct Option__ref_TypeBinding {
 
 struct Option__ref_mut_TypeBinding {
     TypeBinding *data;
+};
+
+struct Option__ref_mut_Expr {
+    Expr *data;
 };
 
 typedef struct Map__U32_Str {
@@ -1248,6 +1267,13 @@ typedef struct Vec__TypeBinding {
     USize count;
     USize cap;
 } Vec__TypeBinding;
+
+
+typedef struct Vec__Option__ref_mut_Expr {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__Option__ref_mut_Expr;
 
 
 typedef struct Vec__FFIEntryBox {
@@ -1424,10 +1450,6 @@ typedef struct Vec__priv___src_self_typer_til__CoverageNode {
     USize cap;
 } Vec__priv___src_self_typer_til__CoverageNode;
 
-
-struct Option__ref_mut_Expr {
-    Expr *data;
-};
 
 typedef struct Vec__priv___src_self_typer_til__ParameterPlaces {
     TIL_OWN_PTR(U8) data;
@@ -2569,6 +2591,13 @@ typedef struct SymMap__TypeBinding {
 } SymMap__TypeBinding;
 
 
+typedef struct SymMap__Option__ref_mut_Expr {
+    Vec__U32 keys;
+    Vec__Option__ref_mut_Expr values;
+    Vec__U32 slots;
+} SymMap__Option__ref_mut_Expr;
+
+
 typedef struct Map__Str_FFIEntryBox {
     Vec__Str keys;
     Vec__FFIEntryBox values;
@@ -2906,7 +2935,7 @@ typedef struct TypeScope {
     Str target_usize_pname;
     Str target_uptr_pname;
     SymMap__Dynamic func_defs;
-    SymMap__Dynamic struct_defs;
+    SymMap__Option__ref_mut_Expr struct_defs;
     Option__ref_mut_TypeScope parent;
     Bool is_func_root;
     Str current_type_name;

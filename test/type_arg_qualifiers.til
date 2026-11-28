@@ -731,6 +731,9 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "assert(leaf.get_binding_name_mut(\"uninterned_name\", symbols).is_none())\n",
         "absent_sym := symbols.intern(\"interned_but_unbound\")\nassert(leaf.get_binding_sym_mut(absent_sym).is_none())\n",
         "assert_eq(USize, leaf.bindings.len(), 1)\nassert_eq(USize, middle.bindings.len(), 1)\nassert_eq(USize, outer.bindings.len(), 2)\n",
+        "outer.set_struct_def(\"parent_only\", structure, symbols)\nouter.set_struct_def(\"shadowed\", enumeration, symbols)\n",
+        "leaf.alias_struct_def(\"local_only\", \"shadowed\", symbols)\nassert(leaf.local_struct_def_sym(symbols.lookup(\"local_only\").unwrap()).is_none())\n",
+        "leaf.alias_struct_def(\"local_only\", \"parent_only\", symbols)\nconst ref mut alias_def: Expr = leaf.get_struct_mut(\"local_only\", symbols).unwrap()\nalias_def.line = 71\nassert(structure.line == 71 && ptr_eq(alias_def, outer.get_struct(\"parent_only\", symbols).unwrap()))\n",
         "println(\"mutable AST views passed\")\n}\n"))
     check(Cmd.new(compiler, "interpret", format(root, "/mutable_ast_views.til")), "mutable AST views passed\n")
     check_run(compiler, root, "mutable_ast_views", "mutable AST views passed\n", asan)

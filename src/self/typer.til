@@ -1052,7 +1052,7 @@ priv set_fcall_own_args_for_own_params := func(mut e: Expr, fdef_data: FunctionD
 }
 
 priv infer_struct_constructor_fcall := proc(mut scope: TypeScope, mut e: Expr, name: Str, name_sym: Sym, in_func: I32, mut ctx: Context) returns Bool {
-    sdef_o := scope.get_struct_by_sym(name_sym)
+    sdef_o := scope.get_struct_by_sym_mut(name_sym)
     if sdef_o.is_none() { return false }
     ref mut sdef : Expr = sdef_o.unwrap()
     return infer_struct_constructor_fcall_impl(scope, sdef, e, name, name_sym, in_func, ctx)
@@ -9611,8 +9611,8 @@ infer_body_stmt := proc(mut scope: TypeScope, mut body: Expr, mut i: USize, in_f
     }
 }
 
-priv reregister_scope_defs := func(body: Expr, mut scope: TypeScope, symbols: SymbolPool) {
-    for rstmt : Expr in body.children {
+priv reregister_scope_defs := func(mut body: Expr, mut scope: TypeScope, symbols: SymbolPool) {
+    for mut rstmt : Expr in body.children {
         if rstmt.children.len() == 0 { continue }
         ref rfirst : Expr = rstmt.children[0]
         switch rstmt.node_type {
@@ -9687,7 +9687,7 @@ priv reregister_scope_defs := func(body: Expr, mut scope: TypeScope, symbols: Sy
     }
 }
 
-reregister_repl_scope_defs := func(body: Expr, mut scope: TypeScope, symbols: SymbolPool) {
+reregister_repl_scope_defs := func(mut body: Expr, mut scope: TypeScope, symbols: SymbolPool) {
     reregister_scope_defs(body, scope, symbols)
 }
 
@@ -10032,16 +10032,16 @@ priv comptime_prepare_type := proc(type_name: Str, mut prep: ComptimePreparation
         return
     }
     if prep.definitions.has(name) { return }
-    mut def_o := ctx.scope.get_struct(name, ctx.symbols)
+    mut def_o := ctx.scope.get_struct_mut(name, ctx.symbols)
     if def_o.is_none() {
         if init_require_comptime_type(name, ctx.scope, ctx) {
-            def_o = ctx.scope.get_struct(name, ctx.symbols)
+            def_o = ctx.scope.get_struct_mut(name, ctx.symbols)
         }
     }
     if def_o.is_none() { return }
     prep.active.add(own request.clone())
-    ref original : Expr = def_o.unwrap()
-    prep.saved.push(own ComptimeDefinition(name = name.clone(), original = original, is_type = true))
+    ref mut original : Expr = def_o.unwrap()
+    prep.saved.push(own ComptimeDefinition(name = name.clone(), original = ComptimeOriginal.TypeBody(original)))
     prep.definitions.set(name, own comptime_definition_body(name, original))
     ref mut program : Expr = prep.definitions[name]
     ref mut stmt : Expr = program.children[0]
@@ -10130,7 +10130,7 @@ priv comptime_prepare_named_function := proc(name_in: Str, mut prep: ComptimePre
     if init_func_is_generic(fdef_o.unwrap(), ctx.symbols) { return }
     if prep.definitions.has(name).not() {
         ref original : Expr = fdef_o.unwrap()
-        prep.saved.push(own ComptimeDefinition(name = name.clone(), original = original, is_type = false))
+        prep.saved.push(own ComptimeDefinition(name = name.clone(), original = ComptimeOriginal.FunctionBody(original)))
         prep.definitions.set(name, own comptime_definition_body(name, original))
         ref entry : Expr = prep.definitions[name]
         ctx.scope.set_func_def_name(name, entry.children[0].children[0], ctx.symbols)
@@ -10400,14 +10400,15 @@ eval_generator_condition := proc(mut condition: Expr, mut scope: TypeScope, mut 
         scope_drop_owned_bindings(runtime)
         scope_free(own runtime)
     }
-    for saved : ComptimeDefinition in prep.saved {
-        if saved.is_type {
-            ctx.scope.set_struct_def(saved.name, saved.original, ctx.symbols)
+    for mut saved : ComptimeDefinition in prep.saved {
+        switch saved.original {
+        case .TypeBody(original):
+            ctx.scope.set_struct_def(saved.name, original, ctx.symbols)
             mut cell : UPtr = malloc(UPtr.size())
-            write_ptr(cell, saved.original)
+            write_ptr(cell, original)
             ctx.interp_type_defs.set(saved.name, own cell)
-        } else {
-            ctx.scope.set_func_def_name(saved.name, saved.original, ctx.symbols)
+        case .FunctionBody(original):
+            ctx.scope.set_func_def_name(saved.name, original, ctx.symbols)
         }
     }
     ctx.synth_owner = saved_owner

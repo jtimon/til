@@ -632,7 +632,7 @@ TypeScope := struct {
     // set_func_symbol; lookup_func ignores those because it gates on
     // bindings, while lookup_func_symbol reads them for codegen.
     func_defs := SymMap(Dynamic).new()
-    struct_defs := SymMap(Dynamic).new()
+    struct_defs := SymMap(Option(ref mut Expr)).new()
     // #321: None at the root scope; every lookup below walks the chain
     // until it runs out of parents. Real control flow, not a guard.
     // Child passes can update ancestor bindings (e.g. use/write credit).
@@ -797,15 +797,29 @@ namespace:
         // function body walks the whole chain and probes a registry that
         // is EMPTY at nearly every level; SymMap.get answers an empty
         // registry from its count before touching the index.
-        ref slot : Dynamic = self.struct_defs.get(sym)?
+        ref slot : Option(ref mut Expr) = self.struct_defs.get(sym)?
         catch (e: KeyNotFound) {
             switch self.parent {
             case .Some(p): return p.get_struct_by_sym(sym)
             case .None: return Option(ref Expr).None
             }
         }
-        ref sd : Expr = deref(slot)
-        return safe_ref(sd)
+        return safe_ref(slot.unwrap())
+    }
+    get_struct_by_sym_mut := func(self: TypeScope, sym: Sym) returns Option(ref mut Expr) {
+        ref slot: Option(ref mut Expr) = self.struct_defs.get(sym)?
+        catch (e: KeyNotFound) {
+            switch self.parent {
+            case .Some(p): return p.get_struct_by_sym_mut(sym)
+            case .None: return Option(ref mut Expr).None
+            }
+        }
+        return slot.clone()
+    }
+    get_struct_mut := func(self: TypeScope, name: Str, symbols: SymbolPool) returns Option(ref mut Expr) {
+        sym := symbols.lookup(name)
+        if sym.is_none() { return Option(ref mut Expr).None }
+        return self.get_struct_by_sym_mut(sym.unwrap())
     }
     // Issue #147: EXACT-BINDING struct def. Replaces direct
     // `binding.struct_def` field reads where the caller already holds a
@@ -816,7 +830,7 @@ namespace:
     // the same name, or a shadowing local var would be misread as a type.
     struct_def_of_sym := func(self: TypeScope, sym: Sym) returns Option(ref Expr) {
         if bindings_lookup_one(self.bindings, sym).is_some() {
-            return defs_lookup_one(self.struct_defs, sym)
+            return self.local_struct_def_sym(sym)
         }
         switch self.parent {
         case .Some(p): return p.struct_def_of_sym(sym)
@@ -827,6 +841,23 @@ namespace:
         sym_o := symbols.lookup(name)
         if sym_o.is_none() { return Option(ref Expr).None }
         return self.struct_def_of_sym(sym_o.unwrap())
+    }
+    // An alias inherits the exact binding's definition, including its
+    // stored grant. A shadowing value must not alias a parent's type.
+    alias_struct_def := func(mut self: TypeScope, alias: Str, target: Str, symbols: SymbolPool) {
+        sym_o := symbols.lookup(target)
+        if sym_o.is_none() { return }
+        sym := sym_o.unwrap()
+        mut ref frame: TypeScope = self
+        while frame.bindings.has(sym).not() {
+            switch frame.parent {
+            case .Some(parent): frame = parent
+            case .None: return
+            }
+        }
+        ref entry: Option(ref mut Expr) = frame.struct_defs.get(sym)?
+        catch (e: KeyNotFound) { return }
+        self.set_struct_def(alias, entry.unwrap(), symbols)
     }
     struct_def_of_by_sym := func(self: TypeScope, sym: Sym, _symbols: SymbolPool) returns Option(ref Expr) {
         return self.struct_def_of_sym(sym)
@@ -884,7 +915,9 @@ namespace:
     // iterating -- 62,711 hashes per self-translate to learn what was
     // already in hand (#292/#337).
     local_struct_def_sym := func(self: TypeScope, sym: Sym) returns Option(ref Expr) {
-        return defs_lookup_one(self.struct_defs, sym)
+        ref slot: Option(ref mut Expr) = self.struct_defs.get(sym)?
+        catch (e: KeyNotFound) { return Option(ref Expr).None }
+        return safe_ref(slot.unwrap())
     }
     local_func_def_sym := func(self: TypeScope, sym: Sym) returns Option(ref Expr) {
         return defs_lookup_one(self.func_defs, sym)
@@ -951,17 +984,15 @@ namespace:
     }
     // Issue #147: register a binding's StructDef/EnumDef Expr in the
     // scope-side struct_defs map (the replacement for the removed
-    // ref struct_def field). Same malloc'd-cell pattern as set_func_def
-    // -- the cell is owned by the Map, the Expr lives in the AST.
-    set_struct_def := func(mut self: TypeScope, name: Str, sdef: Expr, symbols: SymbolPool) {
+    // ref struct_def field). The AST owns the definition; the registry
+    // retains the write grant for passes that modify it in place.
+    set_struct_def := func(mut self: TypeScope, name: Str, mut sdef: Expr, symbols: SymbolPool) {
         if sdef.node_type.is(NodeType.StructDef).or(sdef.node_type.is(NodeType.EnumDef)).not() {
             panic("set_struct_def: expected struct or enum for ", name, ", got ", sdef.node_type.head_str(symbols.names))
         }
-        mut cell : UPtr = malloc(UPtr.size().to_uptr())
-        write_ptr(cell, sdef)
         sym_o := symbols.lookup(name)
         if sym_o.is_none() { panic("set_struct_def: binding name is not interned: ", name) }
-        self.struct_defs.set(sym_o.unwrap(), own cell)
+        self.struct_defs.set(sym_o.unwrap(), own safe_ref_mut(sdef))
     }
     is_mut_sym := func(self: TypeScope, sym: Sym) returns Bool {
         bo := self.get_binding_sym(sym)
@@ -1543,10 +1574,10 @@ InterpOutputEvent := struct {
 
 // One owned, temporary preparation frame. Nested generator evaluation swaps
 // frames without moving their boxed storage or caching a second source AST.
+ComptimeOriginal := enum { TypeBody: ref mut Expr, FunctionBody: ref Expr }
 ComptimeDefinition := struct {
     name: Str
-    ref original: Expr
-    is_type: Bool
+    original: ComptimeOriginal
 }
 
 ComptimePreparation := struct {
