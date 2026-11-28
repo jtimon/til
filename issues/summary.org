@@ -93,3 +93,6 @@
 * Deferred
 ** High
 *** [[./open/378.org][#378]] Vendor browser WASM toolchain source instead of cloning emsdk
+* Reconsider
+** Low
+*** [[./open/515.org][#515]] Windows environment: the C runtime's copy (Python's way) or the OS's (Rust's way)
