@@ -676,6 +676,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "member_view := func(mut node: Expr) returns ref mut Declaration { return def_ns_get_mut(node, \"member\").unwrap() }\n",
         "read_cursor := func(first: Item, second: Item) returns I64 { mut ref cursor := first; ref next := second; cursor = next; return cursor.n }\n",
         "SlotNode := struct { ref view: Item; ref mut fold: Item; history := Vec(Item).new() }\n",
+        "lend_slot := func(mut src: Item) returns SlotNode { return SlotNode(view = src, fold = src) }\n",
         "main := proc() {\nassert(TilVm.size() > 0)\nmut item := Item()\noptional := safe_ref_mut(item)\n",
         "mut rows := Rows491()\nrows.items.push(own Item(n = 7))\nrows.items.push(own Item(n = 8))\n",
         "assert(read_cursor(rows.items[0], rows.items[1]) == 8)\n",
@@ -734,6 +735,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "outer.set_struct_def(\"parent_only\", structure, symbols)\nouter.set_struct_def(\"shadowed\", enumeration, symbols)\n",
         "leaf.alias_struct_def(\"local_only\", \"shadowed\", symbols)\nassert(leaf.local_struct_def_sym(symbols.lookup(\"local_only\").unwrap()).is_none())\n",
         "leaf.alias_struct_def(\"local_only\", \"parent_only\", symbols)\nconst ref mut alias_def: Expr = leaf.get_struct_mut(\"local_only\", symbols).unwrap()\nalias_def.line = 71\nassert(structure.line == 71 && ptr_eq(alias_def, outer.get_struct(\"parent_only\", symbols).unwrap()))\n",
+        "lent := lend_slot(item)\nlent.fold.n = 39\nassert(item.n == 39)\n",
         "println(\"mutable AST views passed\")\n}\n"))
     check(Cmd.new(compiler, "interpret", format(root, "/mutable_ast_views.til")), "mutable AST views passed\n")
     check_run(compiler, root, "mutable_ast_views", "mutable AST views passed\n", asan)
@@ -776,6 +778,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "bad_fold := func(mut node: SlotNode) { node.fold = node.view }\n",
         "bad_local_grant := func(src: Item) { const ref mut value := src; value.n = 9 }\n",
         "bad_fixed_slot := func(mut a: Item, mut b: Item) { ref mut p := a; p.n++; ref mut q := b; q.n++; p = q }\n",
+        "bad_capture_grant := func(src: Item) { mut ref cursor := src; ref next := src; cursor = next; f := func() returns I64 [mut cursor] { return cursor.n }; assert(f() == 0) }\n",
         "SlotNode := struct { ref view: Item; ref mut fold: Item; history := Vec(Item).new() }\n",
         "buffer491 := func(ref[a] src: Vec(Item)) returns ref[a] Item { return ptr_add(src.data, 0) }\nBufferBorrow491 := struct { ref mut data: U8 }\n",
         "FrozenBox491 := struct { const cell := Item() }\nRefBox491 := struct { const ref mut cell: Item }\n",
@@ -790,7 +793,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "cannot assign", "cannot take a writable borrow", "cannot assign", "stable argument storage",
         "cannot return a borrow of local", "linked return must borrow", "linked return must borrow",
         "linked return must borrow", "linked return must borrow", "linked return must borrow", "linked return must borrow", "cannot take a writable borrow",
-        "field 'view' is a read-only reference", "cannot bind writable field 'fold'", "cannot take a writable borrow", "cannot assign to immutable variable 'p'")
+        "field 'view' is a read-only reference", "cannot bind writable field 'fold'", "cannot take a writable borrow", "cannot assign to immutable variable 'p'", "cannot capture immutable 'cursor'")
     for action: Str in array(Str, "interpret", "translate") {
         cmd := Cmd.new(compiler, action, invalid)
         cmd.capture()

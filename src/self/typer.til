@@ -1342,6 +1342,11 @@ priv infer_struct_constructor_fcall_impl := proc(mut scope: TypeScope, mut sdef:
         // already pairs each field's Declaration with its INFERRED value,
         // which is exactly what the shared rule needs.
         fld_slot_type := declaration_resolved_type(fld_decl, scope, ctx.symbols)
+        if fld_decl.own_type.is(OwnType.Ref) && fld_decl.referent_mut && type_is_null_quarantine(fld_slot_type).not() && fcall_of(e).is_throw_default.not() {
+            ref source: Expr = e.children[ai]
+            problem := writable_borrow_problem(scope, source, ctx.symbols)
+            if problem.is_empty() { credit_mutable_return(scope, source, ctx.symbols) }
+        }
         ctor_sig_diff := funcref_sig_mismatch(e.children[ai], fld_slot_type, scope, ctx.symbols)
         if ctor_sig_diff.is_empty().not() {
             e.children[ai].type_error(format("field '", ctor_sdd.field_name_at(fi),
@@ -9374,7 +9379,8 @@ priv validate_captures := proc(mut scope: TypeScope, mut captures: Vec(Declarati
                 // the capture's OWN storage -- the source is never written, so
                 // its mutability is irrelevant. Issue #54.
                 if cap.own_type.is(OwnType.Ref) {
-                    if b.is_mut.or(b.own_type.is(OwnType.Ref).and(b.referent_mut)).not() {
+                    source := Expr.new(own ident_node(ctx.symbols.intern(cap.name)), errnode.line, errnode.col)
+                    if borrow_source_is_writable(scope, source, ctx.symbols).not() {
                         errnode.type_error(format("cannot capture immutable '", cap.name,
                             "' as 'mut'"), ctx)
                     }

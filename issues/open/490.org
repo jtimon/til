@@ -4,6 +4,10 @@
 
 *** Bootstrap plan and progress
 
+~mutable_views~ rejects a writable capture of a replaceable read-only cursor.
+Constructor analysis credits a parameter used to supply a writable field,
+preparing the bootstrap for rejecting invalid sources at the constructor.
+
 Local ~ref mut~ now fixes the slot. ~reference_rebinding~ tests replacing
 an explicitly mutable slot, while ~mutable_views~ rejects replacing the
 unprefixed one even when both referents grant writes.

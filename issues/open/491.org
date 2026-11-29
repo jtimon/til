@@ -4,6 +4,9 @@
 
 *** Existing preparation
 
+Returning a struct with a writable reference field now credits the grant
+from the constructor argument without counting the grant as a pointee write.
+
 Iteration reads the getter signature without extending it in place; throw
 lowering owns error parameters. The interpreter passes initialized read-only
 result descriptors to libffi through ~til_ffi_prep_cif_initialized~, tested
