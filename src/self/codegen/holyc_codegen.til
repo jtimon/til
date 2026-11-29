@@ -2576,6 +2576,8 @@ priv holyc_callable_adapters := func(ctx: Context, state: HolyCEmitState,
 priv holyc_register_method := func(owner: Str, method: Str, ctx: Context,
     mut state: HolyCEmitState, mut error: Str) {
     if owner.eq("Str").and(holyc_native_str_method(method)) { return }
+    // Ordered collection helpers already supply these bodies for dynamic lookup.
+    if state.set_elements.has(owner).and(method.eq("clone").or(method.eq("delete"))) { return }
     if holyc_scalar_type_name(owner).and(method.eq("to_str").or(method.eq("size"))
         .or(method.eq("delete")).or(method.eq("from_i64")).or(method.eq("cmp"))) { return }
     if state.struct_names.has(owner).or(state.enum_types.has(owner)).or(owner.eq("Str"))
@@ -2710,6 +2712,10 @@ priv holyc_scan_method_calls := func(e: Expr, ctx: Context,
                 if error.len() > 0 { return }
             }
             if owner.eq("Str").and(holyc_native_str_method(method).not()) {
+                holyc_register_method(owner, method, ctx, state, error)
+                if error.len() > 0 { return }
+            }
+            if state.set_elements.has(owner).and(method.eq("unsafe_get")) {
                 holyc_register_method(owner, method, ctx, state, error)
                 if error.len() > 0 { return }
             }
@@ -3057,7 +3063,7 @@ priv holyc_expr := func(e: Expr, ctx: Context, mut state: HolyCEmitState,
                 if e.children.len() != 1 { error = "invalid collection size call"; return "" }
                 return format("sizeof(", owner, ")")
             }
-            if is_ordered_collection {
+            if is_ordered_collection.and(state.set_elements.has(owner).and(method.eq("unsafe_get")).not()) {
                 is_map := state.map_keys.has(owner)
                 if e.children.len() < 2 {
                     error = format("invalid ordered collection call '", owner, ".", method, "'")
@@ -5826,7 +5832,7 @@ priv holyc_append_struct_outputs := func(lp: LoadedProgram, mut state: HolyCEmit
         if error.len() > 0 { return }
     }
     for name : Str in state.needed_methods.keys {
-        if holyc_scalar_type_name(name).or(state.niche_ref_types.has(name)) {
+        if holyc_scalar_type_name(name).or(state.niche_ref_types.has(name)).or(state.set_elements.has(name)) {
             ref def : Expr = lp.ctx.scope.get_struct(name, lp.ctx.symbols).unwrap()
             holyc_namespace_methods(name, def, lp.ctx, state, error)
             if error.len() > 0 { return }
