@@ -53,12 +53,14 @@ partial_text := text.substr(5, 2)
 incomplete := partial_text.read_utf8(0, false)
 if incomplete.incomplete.not() || incomplete.end != 0 { panic("partial UTF-8 decode") }
 
-// Reference writes through unsafe_get must update the original string.
+// A byte write through the owned buffer must be visible through unsafe_get's
+// read-only view. The same getter can also read literals and borrowed views.
 mut editable := Str.with_capacity(3)
 editable.push_str("abc")
-ref mut first : I8 = editable.unsafe_get(0)
+ref observed : I8 = editable.unsafe_get(0)
+ref mut first : I8 = editable.c_str
 first = 'Z'
-if editable != "Zbc" { panic("Str byte reference write") }
+if observed != 'Z' || editable != "Zbc" { panic("Str byte reference write") }
 
 IndexBox := struct { index : USize = 0 }
 advance := func(mut box: IndexBox) returns USize {

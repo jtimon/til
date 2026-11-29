@@ -3592,7 +3592,7 @@ priv flag_outer_assign_rebinds := func(mut body: Expr, locals: Vec(LocalInfo), s
                 // A mutable callable parameter lends the caller's owning
                 // slot. Replacing its descriptor consumes the old payload,
                 // although the callee does not own the slot itself.
-                if ob.is_mut.and(type_is_callable_storage(ob.type)) { flag_it = true }
+                if ob.is_mut.or(ob.referent_mut).and(type_is_callable_storage(ob.type)) { flag_it = true }
                 // A PAYLOAD ALIAS is the exception to the ref exclusion
                 // above: writing through it replaces a value its enum OWNS,
                 // so the old payload must be torn down at the write. This
@@ -4851,6 +4851,7 @@ priv garbager_register_decl := func(mut ctx: Context, stmt: Expr, mut scope: Typ
         scope.set(dd.name, dtype, dd.is_mut, ctx.path, stmt.line, stmt.col,
             false, dd.own_type, ctx.symbols)
         ref mut binding : TypeBinding = scope.get_binding_name_mut(dd.name, ctx.symbols).unwrap()
+        binding.referent_mut = dd.referent_mut
         if gc_ref_container(type_name_ref(binding.type, ctx.symbols), scope, ctx) {
             for mut root : BorrowRoot in roots { root.deposited = true }
         }

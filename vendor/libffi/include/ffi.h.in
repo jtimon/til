@@ -511,6 +511,9 @@ ffi_status ffi_prep_cif(ffi_cif *cif,
 			ffi_type **atypes);
 
 FFI_API
+ffi_status til_ffi_prep_cif_initialized(ffi_cif *cif, ffi_abi abi, unsigned int nargs, const ffi_type *rtype, ffi_type **atypes);
+
+FFI_API
 ffi_status ffi_prep_cif_var(ffi_cif *cif,
 			    ffi_abi abi,
 			    unsigned int nfixedargs,

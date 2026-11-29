@@ -328,9 +328,9 @@ test_reference_local_slot_metadata := test() {
     assert(write.is_mut && write.referent_mut && write.ref_slot_explicit)
     assert(fixed_read.is_mut.not() && fixed_read.referent_mut.not() && fixed_read.ref_slot_explicit)
     assert(fixed_write.is_mut.not() && fixed_write.referent_mut && fixed_write.ref_slot_explicit)
-    // Parser preparation does not flip the legacy local-slot default yet.
+    // The unprefixed slot is fixed regardless of its referent's grant.
     assert(decl_of(parsed.children[4]).is_mut.not() && decl_of(parsed.children[4]).ref_slot_explicit.not())
-    assert(decl_of(parsed.children[5]).is_mut && decl_of(parsed.children[5]).ref_slot_explicit.not())
+    assert(decl_of(parsed.children[5]).is_mut.not() && decl_of(parsed.children[5]).referent_mut && decl_of(parsed.children[5]).ref_slot_explicit.not())
 }
 
 test_reference_result_and_payload_metadata := test() {

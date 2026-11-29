@@ -207,7 +207,7 @@ secp256k1_selftest := ext_proc() {}
  *  Do not create a new context object for each operation, as construction and
  *  randomization can take non-negligible time.
  */
-secp256k1_context_create := ext_proc(shallow flags : U32) returns ref secp256k1_context {}
+secp256k1_context_create := ext_proc(shallow flags : U32) returns ref mut secp256k1_context {}
 
 /** Copy a secp256k1 context object (into dynamically allocated memory).
  *

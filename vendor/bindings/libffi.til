@@ -307,6 +307,8 @@ ffi_call_go := ext_proc(mut cif : ffi_cif, fn : Dynamic, mut rvalue : Dynamic, m
 
 ffi_prep_cif := ext_proc(mut cif : ffi_cif, shallow abi : ffi_abi, shallow nargs : U32, mut rtype : ffi_type, mut atypes : Dynamic) returns shallow ffi_status {}
 
+til_ffi_prep_cif_initialized := ext_proc(mut cif : ffi_cif, shallow abi : ffi_abi, shallow nargs : U32, rtype : ffi_type, mut atypes : Dynamic) returns shallow ffi_status {}
+
 ffi_prep_cif_var := ext_proc(mut cif : ffi_cif, shallow abi : ffi_abi, shallow nfixedargs : U32, shallow ntotalargs : U32, mut rtype : ffi_type, mut atypes : Dynamic) returns shallow ffi_status {}
 
 ffi_call := ext_proc(mut cif : ffi_cif, fn : Dynamic, mut rvalue : Dynamic, mut avalue : Dynamic) {}
@@ -336,4 +338,3 @@ ffi_get_struct_offsets := ext_proc(shallow abi : ffi_abi, mut struct_type : ffi_
 /* Convert between closure and function pointers.  */
 
 /* ---- Definitions shared with assembly code ---------------------------- */
-

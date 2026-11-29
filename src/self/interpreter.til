@@ -7426,7 +7426,7 @@ priv native_callable_thunk := proc(name: Str, signature: FuncSig, operation: I64
     mut index: USize = 1
     if operation == 0 {
         for parameter: Declaration in signature.params {
-            ref mut type: ffi_type = ffi_type_ref("ffi_type_pointer")
+            mut ref type: ffi_type = ffi_type_ref("ffi_type_pointer")
             if parameter.own_type.is(OwnType.Shallow) { type = shallow_ffi_type(parameter.type_name(), ctx, true) }
             write_ptr(ptr_add(types, index.mul(Dynamic.size())), type)
             index++
@@ -7436,7 +7436,7 @@ priv native_callable_thunk := proc(name: Str, signature: FuncSig, operation: I64
             index++
         }
     }
-    ref mut result_type: ffi_type = ffi_type_ref("ffi_type_void")
+    mut ref result_type: ffi_type = ffi_type_ref("ffi_type_void")
     if operation == 1 { result_type = ffi_type_ref("ffi_type_pointer") }
     if operation.eq(0).and(signature.return_type.len() > 0) {
         if signature.return_own_type.is(OwnType.Ref) { result_type = ffi_type_ref("ffi_type_pointer") }
@@ -7444,7 +7444,7 @@ priv native_callable_thunk := proc(name: Str, signature: FuncSig, operation: I64
     }
     mut cif_storage: U8 = malloc(ffi_cif.size())
     ref mut cif: ffi_cif = to_ptr(cif_storage)
-    if ffi_prep_cif(cif, ffi_host_default_abi(), count.to_u32(), result_type, types) != FFI_OK {
+    if til_ffi_prep_cif_initialized(cif, ffi_host_default_abi(), count.to_u32(), result_type, types) != FFI_OK {
         panic("cannot prepare native callable ABI: ", name)
     }
     mut executable_slot: U8 = calloc(1, Dynamic.size())
@@ -13224,12 +13224,12 @@ priv ffi_register := proc(name: Str, fn: Dynamic, fdef: Expr, host_layout: Bool,
     // Resolve the return descriptor before transferring the raw allocations.
     mut ret_type_o := Option(ref Str).None
     if fd.sig.return_type.len() > 0 { ret_type_o = safe_ref(fd.sig.return_type) }
-    ref mut rtype : Dynamic = ffi_type_ref("ffi_type_void")
+    mut ref rtype : ffi_type = ffi_type_ref("ffi_type_void")
     if ret_type_o.is_some() {
         if ret_shallow {
-            rtype = to_ptr(shallow_ffi_type(ret_type_o.unwrap(), ctx, host_layout))
+            rtype = shallow_ffi_type(ret_type_o.unwrap(), ctx, host_layout)
         } else {
-            rtype = to_ptr(ffi_type_ref("ffi_type_pointer"))
+            rtype = ffi_type_ref("ffi_type_pointer")
         }
     }
     // The entry owns all six allocations on both success and failure. Prepare
@@ -13248,7 +13248,7 @@ priv ffi_register := proc(name: Str, fn: Dynamic, fdef: Expr, host_layout: Bool,
         }
     }
     ref mut prep_cif : ffi_cif = to_ptr(entry.cif)
-    prep_status := ffi_prep_cif(prep_cif, ffi_host_default_abi(), np.to_u32(), rtype, entry.arg_types)
+    prep_status := til_ffi_prep_cif_initialized(prep_cif, ffi_host_default_abi(), np.to_u32(), rtype, entry.arg_types)
     if prep_status.eq(FFI_OK).not() {
         // A failed prep leaves the cif garbage, so this entry must never
         // reach ffi_call -- but it must NOT take the program down either.

@@ -56,5 +56,9 @@ main := proc() {
     status := ffi_prep_cif(cif, default_abi(), 0, rt, atypes)
     if status != FFI_OK { panic("ffi_prep_cif on ", host_arch(), ": status ", status.to_str()) }
     if cif.nargs != 0 { panic("ffi_prep_cif left nargs ", cif.nargs.to_str()) }
+    frozen := ffi_type(size = 1, alignment = 1)
+    if til_ffi_prep_cif_initialized(cif, default_abi(), 0, frozen, atypes) != FFI_OK { panic("initialized descriptor rejected") }
+    incomplete := ffi_type()
+    if til_ffi_prep_cif_initialized(cif, default_abi(), 0, incomplete, atypes) != FFI_BAD_TYPEDEF { panic("incomplete descriptor accepted") }
     println("ffi_prep ok")
 }

@@ -25,6 +25,7 @@ LIBFFI_BASE_8.0 {
 
 	ffi_call;
 	ffi_prep_cif;
+	til_ffi_prep_cif_initialized;
 	ffi_prep_cif_var;
 
 	ffi_raw_call;

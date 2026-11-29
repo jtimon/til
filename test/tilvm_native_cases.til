@@ -194,7 +194,7 @@ native_config_test := proc(root: Str) {
         "    assert(ptr_eq(alias, via)); assert(via.width == 640)\n",
         "    mut backing := Str.with_capacity(8); backing.push_str(\"abcd\")\n",
         "    direct.title = backing.substr(0, 3); alias.title = backing.substr(0, 3)\n",
-        "    ref mut first : I8 = backing.get(0); first = 'X'\n",
+        "    ref mut first : I8 = backing.c_str; first = 'X'\n",
         "    assert(alias.title == direct.title); assert(backing == \"Xbcd\")\n}\n"))
     mut alias_vm := TilVm.new(root)
     alias_vm.load_file("config_alias.til")!

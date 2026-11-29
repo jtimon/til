@@ -775,6 +775,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "bad_view := func(mut node: SlotNode) { node.view = node.history[0]; node.view.n = 9 }\n",
         "bad_fold := func(mut node: SlotNode) { node.fold = node.view }\n",
         "bad_local_grant := func(src: Item) { const ref mut value := src; value.n = 9 }\n",
+        "bad_fixed_slot := func(mut a: Item, mut b: Item) { ref mut p := a; p.n++; ref mut q := b; q.n++; p = q }\n",
         "SlotNode := struct { ref view: Item; ref mut fold: Item; history := Vec(Item).new() }\n",
         "buffer491 := func(ref[a] src: Vec(Item)) returns ref[a] Item { return ptr_add(src.data, 0) }\nBufferBorrow491 := struct { ref mut data: U8 }\n",
         "FrozenBox491 := struct { const cell := Item() }\nRefBox491 := struct { const ref mut cell: Item }\n",
@@ -789,7 +790,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "cannot assign", "cannot take a writable borrow", "cannot assign", "stable argument storage",
         "cannot return a borrow of local", "linked return must borrow", "linked return must borrow",
         "linked return must borrow", "linked return must borrow", "linked return must borrow", "linked return must borrow", "cannot take a writable borrow",
-        "field 'view' is a read-only reference", "cannot bind writable field 'fold'", "cannot take a writable borrow")
+        "field 'view' is a read-only reference", "cannot bind writable field 'fold'", "cannot take a writable borrow", "cannot assign to immutable variable 'p'")
     for action: Str in array(Str, "interpret", "translate") {
         cmd := Cmd.new(compiler, action, invalid)
         cmd.capture()

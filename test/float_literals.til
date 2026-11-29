@@ -138,7 +138,7 @@ mixed_float_sum:=func(a:F64,b:I64,c:F32,d:F64,e:I16,f:F32) returns F64 {
     return a+b.cast(F64)+c.cast(F64)+d+e.cast(F64)+f.cast(F64)
 }
 float_adjust:=func(mut value:F32) { value=value+0.5 }
-float_borrow:=func(mut value:F64) returns ref F64 { value=value+0.25; return value }
+float_borrow:=func(mut value:F64) returns ref mut F64 { value=value+0.25; return value }
 FloatPair:=struct { small:F32=0; wide:F64=0 }
 FloatPairCall:=func(value:F32) returns FloatPair
 FloatConversion:=func(value:I64) returns F64

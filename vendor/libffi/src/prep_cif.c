@@ -222,6 +222,17 @@ ffi_status ffi_prep_cif(ffi_cif *cif, ffi_abi abi, unsigned int nargs,
   return ffi_prep_cif_core(cif, abi, 0, nargs, nargs, rtype, atypes);
 }
 
+/* Til lends a read-only result descriptor here. ffi_prep_cif_core only
+   initializes it when size is zero; the CIF retains its address either way. */
+ffi_status til_ffi_prep_cif_initialized(ffi_cif *cif, ffi_abi abi,
+                                       unsigned int nargs, const ffi_type *rtype,
+                                       ffi_type **atypes)
+{
+  if (rtype->size == 0)
+    return FFI_BAD_TYPEDEF;
+  return ffi_prep_cif(cif, abi, nargs, (ffi_type *)rtype, atypes);
+}
+
 ffi_status ffi_prep_cif_var(ffi_cif *cif,
                             ffi_abi abi,
                             unsigned int nfixedargs,

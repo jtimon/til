@@ -1689,7 +1689,7 @@ build_libffi_out_of_tree := proc(mut b: Build, name: Str) {
     }
     if t.sdkless_mac { check_mac_cross_tools(b) }
     linux_pinned_build_dir(t.dir(), name)
-    if needs_rebuild(t.lib(), no_inputs()).not() { return }
+    if needs_rebuild(t.lib(), vec(Str, "vendor/libffi/src/prep_cif.c", "vendor/libffi/include/ffi.h.in", "vendor/libffi/libffi.map.in")).not() { return }
     require_cross_cc(t.cc, t.cc_option, t.dir())
     if mkdir_p(t.dir()) != 0 { panic("could not create ", t.dir()) }
     // --disable-multi-os-directory: the archive is linked from the build

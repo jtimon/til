@@ -1,6 +1,6 @@
 mode cli
 Cell := struct { number: I64 = 0 }
-borrow := func(cell: Cell) returns ref Cell { return cell }
+borrow := func(ref[a] cell: Cell) returns ref[a] Cell { return cell }
 CounterRef := struct { ref mut value: I64 }
 increment := func(counter: CounterRef) {
     ref mut value: I64 = counter.value
@@ -22,7 +22,7 @@ main := proc() {
     mut first := Cell(number=1)
     mut second := Cell()
     second.number = 2
-    ref mut alias : Cell = borrow(first)
+    mut ref mut alias : Cell = borrow(first)
     ref source : Cell = borrow(second)
     alias = source
     alias.number = 9

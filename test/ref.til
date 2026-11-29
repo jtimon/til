@@ -14,7 +14,7 @@ assign_ref_number := func(counter: RefFieldNumber, number: I64) {
     ref mut value: I64 = counter.value
     value = number
 }
-ref_number_value := func(counter: RefFieldNumber) returns ref I64 { return counter.value }
+ref_number_value := func(counter: RefFieldNumber) returns ref mut I64 { return counter.value }
 increment_ref_getter := func(counter: RefFieldNumber) {
     ref mut value: I64 = ref_number_value(counter)
     value++
@@ -162,7 +162,7 @@ mut global_safe_many: Vec(GlobalSafeRef) = Vec(GlobalSafeRef).new()
 store_safe_clone := proc(value: GlobalSafeRef) { noop_proc(); global_safe_saved = value.clone() }
 store_safe_owned := proc(own value: GlobalSafeRef) { noop_proc(); global_safe_saved = value }
 store_safe_number := proc(value: I64) { noop_proc(); global_safe_holder.value = value }
-global_safe_target := func() returns ref RefOwnedCarrier { return global_safe_holder }
+global_safe_target := func() returns ref mut RefOwnedCarrier { return global_safe_holder }
 store_safe_getter := proc(value: GlobalSafeRef) {
     ref mut target: RefOwnedCarrier = global_safe_target()
     noop_proc()
@@ -207,7 +207,7 @@ test_local_shadow_is_not_a_global_escape := test() {
     }
 }
 
-safe_holder_identity := func(value: RefOwnedCarrier) returns ref RefOwnedCarrier { return value }
+safe_holder_identity := func(mut value: RefOwnedCarrier) returns ref mut RefOwnedCarrier { return value }
 safe_global_number := func() returns ref I64 { return global_safe_owner.unsafe_get(0) }
 test_global_getter_destination := test() {
     ref mut target: RefOwnedCarrier = safe_holder_identity(global_safe_target())
@@ -232,7 +232,7 @@ SafeGlobalThunk := func() returns I64
 store_safe_rebound := proc(value: I64, change: Bool) {
     noop_proc()
     mut holder := RefOwnedCarrier(value = global_safe_owner.unsafe_get(0))
-    ref mut alias: RefOwnedCarrier = holder
+    mut ref mut alias: RefOwnedCarrier = holder
     alias.value = global_safe_owner.unsafe_get(0)
     if change { alias = global_safe_target() }
     alias.value = value
@@ -380,7 +380,7 @@ Bp344Outer := struct {
 }
 
 # One parameter, one root: the accessor from issue #344's probe 2.
-bp344_inner_of := func(o: Bp344Outer) returns ref Bp344Inner {
+bp344_inner_of := func(ref[a] o: Bp344Outer) returns ref[a] Bp344Inner {
     return o.inner
 }
 
@@ -400,7 +400,7 @@ test_borrow_root_through_accessor := test() {
 # Two parameters, both reachable from the return: provenance is a SET, so
 # writing through the result must credit whichever argument the branch
 # picked -- both `mut` qualifiers below are load-bearing.
-bp344_pick := func(a: Bp344Inner, b: Bp344Inner, take_a: Bool) returns ref Bp344Inner {
+bp344_pick := func(mut a: Bp344Inner, mut b: Bp344Inner, take_a: Bool) returns ref mut Bp344Inner {
     if take_a { return a }
     return b
 }
@@ -483,18 +483,18 @@ Bp352Out := struct { inner := Bp352In() }
 # Twelve forward-referenced hops: each wrapper is declared BEFORE the
 # one it calls, so each summary round can settle only one more level.
 # The old 8-round clamp lost the roots past the eighth.
-bp352_w12 := func(o: Bp352Out) returns ref Bp352In { return bp352_w11(o) }
-bp352_w11 := func(o: Bp352Out) returns ref Bp352In { return bp352_w10(o) }
-bp352_w10 := func(o: Bp352Out) returns ref Bp352In { return bp352_w9(o) }
-bp352_w9 := func(o: Bp352Out) returns ref Bp352In { return bp352_w8(o) }
-bp352_w8 := func(o: Bp352Out) returns ref Bp352In { return bp352_w7(o) }
-bp352_w7 := func(o: Bp352Out) returns ref Bp352In { return bp352_w6(o) }
-bp352_w6 := func(o: Bp352Out) returns ref Bp352In { return bp352_w5(o) }
-bp352_w5 := func(o: Bp352Out) returns ref Bp352In { return bp352_w4(o) }
-bp352_w4 := func(o: Bp352Out) returns ref Bp352In { return bp352_w3(o) }
-bp352_w3 := func(o: Bp352Out) returns ref Bp352In { return bp352_w2(o) }
-bp352_w2 := func(o: Bp352Out) returns ref Bp352In { return bp352_w1(o) }
-bp352_w1 := func(o: Bp352Out) returns ref Bp352In { return o.inner }
+bp352_w12 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w11(o) }
+bp352_w11 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w10(o) }
+bp352_w10 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w9(o) }
+bp352_w9 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w8(o) }
+bp352_w8 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w7(o) }
+bp352_w7 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w6(o) }
+bp352_w6 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w5(o) }
+bp352_w5 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w4(o) }
+bp352_w4 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w3(o) }
+bp352_w3 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w2(o) }
+bp352_w2 := func(mut o: Bp352Out) returns ref mut Bp352In { return bp352_w1(o) }
+bp352_w1 := func(mut o: Bp352Out) returns ref mut Bp352In { return o.inner }
 
 bp352_deep_chain := func(mut o: Bp352Out) {
     ref mut i : Bp352In = bp352_w12(o)
@@ -511,7 +511,7 @@ test_borrow_chain_12_forward_hops := test() {
 # An 18-deep nested call expression, past the old per-expression walk
 # cap of 16. Both parameters can reach the returned borrow, so both
 # `mut` qualifiers are load-bearing.
-bp352_pick := func(a: Bp352In, b: Bp352In) returns ref Bp352In {
+bp352_pick := func(mut a: Bp352In, mut b: Bp352In) returns ref mut Bp352In {
     if a.n.lt(b.n) { return a }
     return b
 }

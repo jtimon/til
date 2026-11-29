@@ -212,7 +212,7 @@ ifneq ($(MAKECMDGOALS),llvm_mingw)
 LIBFFI_ENV := CC="gcc -mno-incremental-linker-compatible"
 endif
 endif
-$(LIBFFI_HOST_DIR)/.built:
+$(LIBFFI_HOST_DIR)/.built: $(LIBFFI_DIR)/src/prep_cif.c $(LIBFFI_DIR)/include/ffi.h.in $(LIBFFI_DIR)/libffi.map.in
 	mkdir -p $(LIBFFI_HOST_DIR)
 	cd $(LIBFFI_HOST_DIR) && $(LIBFFI_ENV) ../configure --disable-shared --enable-static --with-pic --without-gcc-arch --disable-docs --quiet
 	$(LIBFFI_ENV) $(MAKE) -C $(LIBFFI_HOST_DIR)

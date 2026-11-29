@@ -60,10 +60,9 @@ declared ~ref mut fold: Item~ can rebind to a writable history entry and
 write through it; it cannot rebind to the read-only ~node.view~.
 
 Fields already default to replaceable slots, so their shorter spellings are
-~ref value: T~ and ~ref mut value: T~. Locals default to fixed bindings in the
-new contract, but unprefixed local ~ref mut~ still has legacy mutable-slot
-behavior during migration. Use the explicit forms to discuss the two axes;
-do not assume their independent permissions are all enforced yet.
+~ref value: T~ and ~ref mut value: T~. Locals default to fixed slots:
+~ref mut p: T~ permits writing through ~p~, but rebinding it requires
+~mut ref mut p: T~. Use ~mut ref p: T~ for a rebindable read-only cursor.
 
 Borrowed parameters use ~arg: T~ and ~mut arg: T~ for read-only/writable
 access. There is no ~const ref mut~ parameter spelling: a parameter is not a
@@ -236,7 +235,7 @@ APIs prepare the caller migration; general alias checks are still pending.
 
    A writable result grant is separate bookkeeping, not a fake write. A
    parameter returning its own storage through ~returns ref mut~ therefore
-   needs ~mut~; merely returning ~ref~ does not. The legacy local ~ref mut~
+    needs ~mut~; merely returning ~ref~ does not. The local ~ref mut~
    referent qualifier can likewise be needed to return that borrow. Explicit
    leading ~mut ref~ / ~mut ref mut~ grants SLOT replacement: returning a
    writable referent does not by itself justify that replaceable slot.

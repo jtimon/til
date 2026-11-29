@@ -1082,14 +1082,14 @@ test_interface_local_dyn_fn := test() {
 }
 
 DefaultNumberCell := struct { n := 3 }
-default_number_cell := DefaultNumberCell()
+mut default_number_cell := DefaultNumberCell()
 DefaultBorrow := interface {
-    get := func(_self: DefaultBorrow, own _text: Str) returns ref I64 { return default_number_cell.n }
+    get := func(mut _self: DefaultBorrow, own _text: Str) returns ref mut I64 { return default_number_cell.n }
 }
 BorrowFlow := struct implements DefaultBorrow {
     n := 7
 namespace:
-    get := func(self: BorrowFlow, own _text: Str) returns ref I64 { return self.n }
+    get := func(mut self: BorrowFlow, own _text: Str) returns ref mut I64 { return self.n }
 }
 // Inherits the default: its borrowed result is the global cell.
 InheritedBorrowFlow := struct implements DefaultBorrow {
@@ -1102,7 +1102,7 @@ test_interface_default_ref_override := test() {
     number++
     assert_eq(I64, view.get(own "unused"), 8)
     assert_eq(I64, default_number_cell.n, 3)
-    inherited: DefaultBorrow = InheritedBorrowFlow()
+    mut inherited: DefaultBorrow = InheritedBorrowFlow()
     ref base: I64 = inherited.get(own "unused")
     assert_eq(I64, base, 3)
 }

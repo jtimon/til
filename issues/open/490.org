@@ -4,6 +4,10 @@
 
 *** Bootstrap plan and progress
 
+Local ~ref mut~ now fixes the slot. ~reference_rebinding~ tests replacing
+an explicitly mutable slot, while ~mutable_views~ rejects replacing the
+unprefixed one even when both referents grant writes.
+
 TypeScope's struct/enum definition table stores typed writable borrows rather
 than erased pointer cells. Alias registration respects a nearer non-type
 binding; ~mutable_views~ checks shadowing, a parent lookup and node identity.

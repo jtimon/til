@@ -2820,7 +2820,7 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
         return true
     }
     ref obj3_sname : Str = ctx.symbols.resolve(obj3_sym)
-    sdef2_o := scope.get_struct_by_sym(obj3_sym)
+    sdef2_o := scope.get_struct_by_sym_mut(obj3_sym)
     mut nf2o := Option(ref Expr).None
     if sdef2_o.is_some() {
         infer_requested_value_method(sdef2_o.unwrap(), obj3_sname, method, ctx)
@@ -2832,8 +2832,9 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
         return true
     }
     // A Some nf2o means the def lookup above hit, so this cannot be None.
-    ref sdef2 : Expr = sdef2_o.unwrap()
-    ref mut ns_func2 : Expr = nf2o.unwrap()
+    const ref mut sdef2 : Expr = sdef2_o.unwrap()
+    ref ns_func2 : Expr = nf2o.unwrap()
+    is_iface := sdef2.node_type.is(NodeType.StructDef) && structdef_of(sdef2).is_interface
     mut ns_member_priv := false
     switch find_ns_decl(sdef2, method) {
     case .Some(fd):
@@ -2847,13 +2848,17 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
     // Keep interface calls typed against their actual signature.
     // Erasing them to dyn_call here loses own/ref/effect information and
     // duplicates the receiver. Backends dispatch this ordinary call instead.
-    if def_is_interface(sdef2_o) {
-        ref mut abs_fd : FunctionDef = funcdef_of_mut(ns_func2)
+    if is_iface {
+        ref abs_fd : FunctionDef = funcdef_of(ns_func2)
         if abs_fd.sig.func_type.is_ext() {
             // A caller can precede the interface's body sweep.
             abs_kind := abs_fd.sig.func_type
-            abs_fd.sig = interface_contract_signature(abs_fd, "", "", scope, ctx)
-            abs_fd.sig.func_type = abs_kind
+            const ref mut member: Expr = def_ns_get_mut(sdef2, method).unwrap().default_expr_mut()
+            if member.node_type.is(NodeType.FuncDef) {
+                const ref mut contract : FunctionDef = funcdef_of_mut(member)
+                contract.sig = interface_contract_signature(abs_fd, "", "", scope, ctx)
+                contract.sig.func_type = abs_kind
+            }
         }
         if abs_fd.auto_generated.not().and(abs_fd.sig.func_type.is_proc()).and(in_func != 0) {
             e.type_error(format("func cannot call proc '", obj3_sname, ".", method, "'"), ctx)
@@ -2969,7 +2974,7 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
             }
         }
         validate_fcall_own_args_for_fdef(scope, e, ns_fdef, ctx)
-        if def_is_interface(sdef2_o).and(ns_fdef.auto_generated.not())
+        if is_iface.and(ns_fdef.auto_generated.not())
             .and(ns_fdef.sig.func_type.is_ext().or(ns_fdef.sig.func_type.is_plain()
                 .and(ns_fdef.sig.params.len().gt(0))
                 .and(decl_type_name(ns_fdef.sig.params[0], ctx.symbols) == obj3_sname))) {
@@ -3040,7 +3045,12 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
         mut type_ident := Expr.new(own ident_node(method_sym), e.children[0].line, e.children[0].col)
         e.children[0] = type_ident
         mark_fcall_direct(e)
-        return infer_struct_constructor_fcall_impl(scope, ns_func2, e, method, method_sym, in_func, ctx)
+        const ref mut member: Expr = def_ns_get_mut(sdef2, method).unwrap().default_expr_mut()
+        switch member.node_type {
+        case .Ident(id):
+            return infer_struct_constructor_fcall_impl(scope, scope.get_struct_by_sym_mut(id.ident_sym()).unwrap(), e, method, method_sym, in_func, ctx)
+        case: return infer_struct_constructor_fcall_impl(scope, member, e, method, method_sym, in_func, ctx)
+        }
     case:
         UNREACHABLE("unexpected ", ns_func2.node_type.head_str(ctx.symbols.names))
         return false
@@ -8903,13 +8913,12 @@ priv finalize_decl_binding := proc(mut scope: TypeScope, mut stmt: Expr, in_type
             // whole value happens to carry through its other fields.
             decl_b.borrow_roots = lvalue_write_roots(scope, rhs, ctx.symbols, safe_ref(ctx.parameter_effects))
             decl_b.aliases_global_storage = expr_names_global_storage(scope, rhs, ctx)
-            if sdecl.is_mut.and(sdecl.referent_mut) {
+            if sdecl.referent_mut && sdecl.name.starts_with("_fc_").not() && decl_b.checked_view.not() {
                 switch rhs.node_type {
                 case .Ident(rid):
                     rb_o := scope.get_binding_sym(rid.ident_sym())
                     if rb_o.is_some() {
-                        ref rb : TypeBinding = rb_o.unwrap()
-                        if rb.is_mut.or(rb.referent_mut).not() {
+                        if writable_borrow_problem(scope, rhs, ctx.symbols).is_empty().not() {
                             stmt.type_error("'ref mut' cannot bind to an immutable source; declare the source as 'mut' or 'ref mut'", ctx)
                         }
                     }
@@ -14183,7 +14192,7 @@ priv mark_roots_written := func(mut scope: TypeScope, roots: Vec(BorrowRoot), sy
 // would depend on which files happened to be compiled.
 priv root_is_writable := func(scope: TypeScope, b: TypeBinding, r: BorrowRoot, symbols: SymbolPool) returns Bool {
     if b.is_mut { return true }
-    if b.own_type.is(OwnType.Ref).and(b.referent_mut) { return true }
+    if b.own_type.is(OwnType.Ref).or(b.iface_borrow_explicit).and(b.referent_mut) { return true }
     if b.own_type.is(OwnType.Own) { return true }
     return root_is_global(scope, r, symbols)
 }
@@ -18166,7 +18175,7 @@ priv desugar_for_in_collection_stmt := proc(mut scope: TypeScope, mut body: Expr
         stmt.type_error(format("type '", type_name, "' has no 'get' method (required for for-in)"), ctx)
         return false
     }
-    ref mut get_func : Expr = get_funco.unwrap()
+    ref get_func : Expr = get_funco.unwrap()
     mut elem_type := declared_elem.clone()
     // type_to_name_ref, not expr_type_name_ref: a generic body's `for x : T`
     // reaches here with T substituted, and a primitive (I64) has no named
@@ -18187,13 +18196,7 @@ priv desugar_for_in_collection_stmt := proc(mut scope: TypeScope, mut body: Expr
     // must fill those itself; capture their default expressions here while
     // get_def is in scope. Empty (no-op) for the common get(self, i) shape.
     mut get_trailing_defaults := Vec(Expr).new()
-    ref mut get_def : FunctionDef = funcdef_of_mut(get_func)
-    // A throwing get gets its signature extended in place with
-    // synthetic _err_kind/payload params below. Allow either
-    // the original (self, idx) shape or the already-extended one
-    // -- the original 2-param form is what user code wrote, and
-    // any subsequent for-in over the same type sees the extended
-    // shape because we mutated its FuncDef.
+    ref get_def : FunctionDef = funcdef_of(get_func)
     if get_def.sig.params.len() < 2 {
         stmt.type_error(format("type '", type_name, "' get() second param must match len() return type for for-in"), ctx)
         return false
@@ -18221,31 +18224,13 @@ priv desugar_for_in_collection_stmt := proc(mut scope: TypeScope, mut body: Expr
         for gtn : Str in get_def.sig.throw_types {
             get_throw_types.push(own gtn.clone())
         }
-        // Extend the get FuncDef in place with the synthetic
-        // _err_kind plus payload-bearing out-params so the call we emit
-        // below matches the
-        // callee's arity. Idempotent: only extends once.
-        mut already_extended := false
-        for p : Declaration in get_def.sig.params {
-            if p.name == "_err_kind" { already_extended = true }
-        }
-        if already_extended.not() {
-            append_err_out_params(get_def.sig.params, get_def.sig.throw_types, ctx)
-        }
     }
     // Issue #281: capture any params beyond self + idx (+ the err out-args
     // for a throwing get) -- the trailing defaulted params (e.g. a
     // `loc: Str = __LOC__`) the hand-built call below must fill itself.
-    mut forin_filled : USize = 1
-    if get_throws {
-        // _err_kind is always present; fieldless throws carry no slot.
-        forin_filled++
-        for gtn : Str in get_throw_types {
-            if throw_type_has_payload(ctx, gtn) { forin_filled++ }
-        }
-    }
-    for tp_i in forin_filled.add(1)..get_def.sig.params.len() {
-        get_trailing_defaults.push(own get_def.sig.params[tp_i].default_expr().clone())
+    for pi, param: Declaration in get_def.sig.params {
+        if pi < 2 || param.name.starts_with("_err_") { continue }
+        get_trailing_defaults.push(own param.default_expr().clone())
     }
 
     mut var_name := ""

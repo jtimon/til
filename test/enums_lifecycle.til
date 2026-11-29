@@ -102,7 +102,7 @@ BagHolder := struct {
     pb := PayloadBox.Empty
 }
 
-priv bag_of := func(bh: BagHolder) returns ref WordBag {
+priv bag_of := func(mut bh: BagHolder) returns ref mut WordBag {
     switch bh.pb {
     case PayloadBox.Bag(bag):
         return bag

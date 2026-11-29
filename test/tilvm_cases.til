@@ -853,7 +853,8 @@ checked_lookup := proc(root: Str) {
     assert(program.ctx.diagnostics[0].message.contains("type/width mismatch"))
     keyword_result := interp_session_call_function(session, program, "keywords", lookup_contract(HostKeywords), no_arguments)
     assert(keyword_result.is_some() && program.ctx.eval.eval_aborted.not())
-    ref keyword_count : I64 = keyword_result.unwrap().get(0)
+    keyword_tuple := keyword_result.unwrap()
+    ref keyword_count : I64 = keyword_tuple.get(0)
     assert(keyword_count == 0)
 
     failed := interp_session_call_function(session, program, "fail_call", lookup_contract(HostMutable), text_values)

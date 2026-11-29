@@ -119,6 +119,7 @@ test_array_accessor_conversions := test() {
 }
 
 size_reference_identity := func(value: UPtr) returns ref UPtr { return value }
+size_reference_write := func(mut value: UPtr) returns ref mut UPtr { return value }
 
 size_reference_advance := func(mut value: UPtr) { value = value + 1 }
 size_reference_identity_usize := func(value: USize) returns ref USize { return value }
@@ -131,7 +132,7 @@ test_size_reference_identity_and_conversion := test() {
     assert(ptr_eq(original, alias))
     size_reference_advance(native)
     assert_eq(UPtr, alias, 18)
-    ref mut writable : UPtr = size_reference_identity(native)
+    ref mut writable : UPtr = size_reference_write(native)
     writable = 23
     assert_eq(UPtr, native, 23)
 

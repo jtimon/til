@@ -2,7 +2,7 @@ mode cli
 
 // #487: the interpreter's Str/Vec slots have the compiler's host width,
 // even when the requested USize alias resolves to another target width.
-count_ref := func(s: Str) returns ref USize { return s.count }
+count_ref := func(ref[a] s: Str) returns ref[a] USize { return s.count }
 cap_ref := func(s: Str) returns ref USize { return s.cap }
 forward_count := func(s: Str) returns ref USize { return count_ref(s) }
 alias_count := func(s: Str) returns ref USize {
@@ -29,7 +29,7 @@ main := proc() {
     if typed_bool_ref(to_ptr(yes)) { assert(yes) } else { panic("lost typed Bool reference") }
     mut s := Str.with_capacity(capacity)
     s.push_str("abcd")
-    ref mut count: USize = count_ref(s)
+    mut ref mut count: USize = count_ref(s)
     ref cap: USize = cap_ref(s)
     assert_eq(USize, count, 4)
     assert_eq(USize, cap, capacity)

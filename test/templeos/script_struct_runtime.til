@@ -751,8 +751,8 @@ callable_copy_raw : Dynamic = callable_cloner(callable_text)
 ref callable_copied_text : Str = to_ptr(callable_copy_raw)
 println(callable_copied_text)
 callable_deleter(own callable_copy_raw, true)
-CallableRefGetter := func(mut I64) returns ref I64
-callable_borrow_number := func(mut value: I64) returns ref I64 { value.inc(); return value }
+CallableRefGetter := func(mut I64) returns ref mut I64
+callable_borrow_number := func(mut value: I64) returns ref mut I64 { value.inc(); return value }
 callable_borrow_fn : CallableRefGetter = callable_borrow_number
 mut callable_number := 3
 ref mut callable_number_ref : I64 = callable_borrow_fn(callable_number)

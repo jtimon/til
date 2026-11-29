@@ -7,8 +7,8 @@ make_cell := func(number: I64, text: Str) returns Cell {
     return Cell(number=number, text=text.clone())
 }
 borrow_cell := func(ref[a] cell: Cell) returns ref[a] Cell { return cell }
-borrow_number := func(number: I64) returns ref I64 { return number }
-borrow_size := func(size: USize) returns ref USize { return size }
+borrow_number := func(ref[a] number: I64) returns ref[a] I64 { return number }
+borrow_size := func(ref[a] size: USize) returns ref[a] USize { return size }
 choose_cell := func(mut calls: I64, mut first: Cell, mut second: Cell, choice: Bool) returns ref mut Cell {
     calls++
     if choice { return first }
@@ -95,7 +95,7 @@ late_borrow := proc(seed: I64) {
     mut first := make_cell(seed, "first")
     mut second := make_cell(seed, "later")
     second.number = seed + 1
-    ref mut alias : Cell = borrow_cell(first)
+    mut ref mut alias : Cell = borrow_cell(first)
     ref mut source : Cell = borrow_cell(second)
     alias = source
     alias.number++
@@ -110,7 +110,7 @@ scoped_borrow := func(seed: I64) {
     mut third := make_cell(seed, "third")
     ref mut source : Cell = borrow_cell(first)
     source.number++
-    ref mut alias : Cell = source
+    mut ref mut alias : Cell = source
     {
         ref mut source : Cell = borrow_cell(second)
         source.number++
@@ -135,7 +135,7 @@ main := proc() {
     mut first := make_cell(seed, "one")
     mut second := make_cell(seed, "two")
     second.number = 2
-    ref mut alias : Cell = borrow_cell(first)
+    mut ref mut alias : Cell = borrow_cell(first)
     ref mut source : Cell = borrow_cell(second)
     ref snapshot : Cell = alias
     alias = source
@@ -185,7 +185,7 @@ main := proc() {
     mut left := 10
     mut right := 0
     right = 20
-    ref mut number : I64 = borrow_number(left)
+    mut ref mut number : I64 = borrow_number(left)
     ref mut next_number : I64 = borrow_number(right)
     ref before : I64 = number
     number = next_number
@@ -199,7 +199,7 @@ main := proc() {
     assert(right == 22)
 
     mut original_size : USize = 0
-    ref mut length : USize = borrow_size(original_size)
+    mut ref mut length : USize = borrow_size(original_size)
     mut text := Str.with_capacity(8)
     text.push_str("four")
     length = text.count

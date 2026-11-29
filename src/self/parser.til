@@ -3004,9 +3004,7 @@ priv parse_switch := proc(mut p: Parser) returns Expr {
 
 priv CONTROL_FLOW_CHILD_COUNT : USize = 2
 
-// #490 preparation: recognize an explicit qualifier of the reference SLOT
-// before ref, independently of the writable-borrow qualifier after ref. Keep
-// unprefixed local declarations' old is_mut behavior during bootstrap migration.
+// A local reference slot is fixed unless mut precedes ref.
 priv parse_reference_decl := proc(mut p: Parser, slot_mut: Bool, slot_explicit: Bool) returns Expr {
     expect_token(p, TokenType.KwRef)
     mut referent_mut := false
@@ -3014,9 +3012,7 @@ priv parse_reference_decl := proc(mut p: Parser, slot_mut: Bool, slot_explicit: 
     line := peek_line(p)
     col := peek_col(p)
     name := expect_text(p, TokenType.Ident)
-    mut mutable := referent_mut
-    if slot_explicit { mutable = slot_mut }
-    mut declaration := Declaration(name = name, own_type = OwnType.Ref, is_mut = mutable,
+    mut declaration := Declaration(name = name, own_type = OwnType.Ref, is_mut = slot_mut,
         referent_mut = referent_mut, ref_slot_explicit = slot_explicit)
     if check(p, TokenType.Colon) {
         advance(p)

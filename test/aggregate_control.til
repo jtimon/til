@@ -162,7 +162,7 @@ check_enums := func(seed: I64, counts: Counts) {
     assert(option.is_some())
     assert(option.unwrap().number == seed + 1)
     mut number := seed
-    number_option := safe_ref(number)
+    number_option := safe_ref_mut(number)
     ref mut number_alias : I64 = number_option.unwrap()
     number_alias = number_alias + 2
     assert(number == seed + 2)
@@ -207,17 +207,17 @@ check_enums := func(seed: I64, counts: Counts) {
 UnaryAction := func(value: I64) returns I64
 SixAction := func(a: I64,b: I64,c: I64,d: I64,e: I64,f: I64) returns I64
 SixRecordAction := func(a: I64,b: I64,c: I64,d: I64,e: I64,f: I64) returns Record
-BorrowAction := func(mut value: I64) returns ref I64
+BorrowAction := func(mut value: I64) returns ref mut I64
 SizeAction := func() returns USize
 SizeFactory := func(counts: Counts) returns SizeAction
-SlotAction := func(mut action: UnaryAction, seed: I64) returns ref UnaryAction
+SlotAction := func(mut action: UnaryAction, seed: I64) returns ref mut UnaryAction
 RecordAction := func(number: I64) returns Record
 TextPrinter := proc(text: Str)
 ActionHolder := struct { action: UnaryAction }
 SizeHolder := struct { action: SizeAction }
 BodyHolder := struct { action: Body = {} }
 action_add := func(value: I64) returns I64 { return value + 1 }
-action_borrow := func(mut value: I64) returns ref I64 { value++; return value }
+action_borrow := func(mut value: I64) returns ref mut I64 { value++; return value }
 action_record := func(number: I64) returns Record { return make_record(number,"callable record") }
 action_print := proc(text: Str) { print_single(text) }
 constant_actions := func() returns Array(ActionHolder) {
@@ -233,7 +233,7 @@ make_action := func(seed: I64) returns UnaryAction {
     }
 }
 replace_action := func(mut action: UnaryAction, seed: I64) { action = make_action(seed) }
-borrow_action_slot := func(mut action: UnaryAction, seed: I64) returns ref UnaryAction {
+borrow_action_slot := func(mut action: UnaryAction, seed: I64) returns ref mut UnaryAction {
     action = make_action(seed)
     return action
 }

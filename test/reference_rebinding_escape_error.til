@@ -20,7 +20,7 @@ store_global_alias := proc(value: GlobalEscapeRef) {
     case:
     }
 }
-global_record_target := func() returns ref GlobalEscapeRecord { return global_escape_record }
+global_record_target := func() returns ref mut GlobalEscapeRecord { return global_escape_record }
 store_global_getter := proc(value: GlobalEscapeRef) {
     ref mut target: GlobalEscapeRecord = global_record_target()
     noop_proc()
@@ -99,7 +99,7 @@ bad_global_getter_alias := proc(n: I64) {
     noop_proc()
     alias.value = local.unsafe_get(0)
 }
-global_record_identity := func(value: GlobalEscapeRecord) returns ref GlobalEscapeRecord { return value }
+global_record_identity := func(mut value: GlobalEscapeRecord) returns ref mut GlobalEscapeRecord { return value }
 bad_global_getter_wrapper := proc(n: I64) {
     noop_proc()
     local := vec(I64, n)
@@ -110,7 +110,7 @@ bad_global_getter_rebind := proc(n: I64) {
     noop_proc()
     local := vec(I64, n)
     mut holder := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
-    ref mut alias: GlobalEscapeRecord = holder
+    mut ref mut alias: GlobalEscapeRecord = holder
     alias.value = global_escape_owner.unsafe_get(0)
     alias = global_record_target()
     alias.value = local.unsafe_get(0)
@@ -133,7 +133,7 @@ Cell := struct { number: I64 = 0 }
 store_through_rebound_getter := proc(value: I64) {
     noop_proc()
     mut holder := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
-    ref mut alias: GlobalEscapeRecord = holder
+    mut ref mut alias: GlobalEscapeRecord = holder
     alias.value = global_escape_owner.unsafe_get(0)
     alias = global_record_target()
     alias.value = value
@@ -141,7 +141,7 @@ store_through_rebound_getter := proc(value: I64) {
 store_through_conditional_getter := proc(value: I64, change: Bool) {
     noop_proc()
     mut holder := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
-    ref mut alias: GlobalEscapeRecord = holder
+    mut ref mut alias: GlobalEscapeRecord = holder
     alias.value = global_escape_owner.unsafe_get(0)
     if change { alias = global_record_target() }
     alias.value = value
@@ -149,7 +149,7 @@ store_through_conditional_getter := proc(value: I64, change: Bool) {
 store_through_rebound_alias := proc(value: I64) {
     noop_proc()
     mut holder := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
-    ref mut alias: GlobalEscapeRecord = holder
+    mut ref mut alias: GlobalEscapeRecord = holder
     alias.value = global_escape_owner.unsafe_get(0)
     ref mut global_alias: GlobalEscapeRecord = global_record_target()
     alias = global_alias
@@ -164,7 +164,7 @@ bad_global_helper_rebindings := proc(n: I64) {
 borrow := func(cell: Cell) returns ref Cell { return cell }
 main := proc() {
     outer := Cell(number=1)
-    ref mut alias : Cell = borrow(outer)
+    mut ref alias : Cell = borrow(outer)
     {
         inner := Cell(number=2)
         ref source : Cell = borrow(inner)

@@ -4,6 +4,11 @@
 
 *** Existing preparation
 
+Iteration reads the getter signature without extending it in place; throw
+lowering owns error parameters. The interpreter passes initialized read-only
+result descriptors to libffi through ~til_ffi_prep_cif_initialized~, tested
+with both complete and zero-size descriptors in ~ffi_prep~.
+
 Layout computation and struct constructor typing use writable struct
 definition lookups. Read-only queries retain their restricted result.
 

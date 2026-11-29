@@ -90,8 +90,8 @@ safe_ref_forward_write := func(mut value: SafeRefForward) {
     borrowed.n = 12
 }
 
-safe_ref_forward := func(value: SafeRefForward) returns Option(ref SafeRefForward) {
-    return safe_ref(value)
+safe_ref_forward := func(mut value: SafeRefForward) returns Option(ref mut SafeRefForward) {
+    return safe_ref_mut(value)
 }
 
 test_safe_ref_forward_summary := test() {
@@ -273,11 +273,11 @@ OptCell := struct {
     n := 0
 }
 
-opt_cell_pick := func(c: OptCell) returns Option(ref OptCell) {
-    return safe_ref(c)
+opt_cell_pick := func(mut c: OptCell) returns Option(ref mut OptCell) {
+    return safe_ref_mut(c)
 }
 
-opt_cell_pick_ref := func(c: OptCell) returns ref OptCell {
+opt_cell_pick_ref := func(ref[a] c: OptCell) returns ref[a] OptCell {
     return c
 }
 

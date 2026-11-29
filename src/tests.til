@@ -2763,7 +2763,7 @@ main := proc(args: ..Str) returns I64 {
     // Both backends used to accept it and then free the slot twice.
     add_counts(tests, "typer_errors_interp", "typer",
         format(til_bin, " interpret test/typer_errors.til"),
-        CountCheck(needle = "error:", expected_count = 339),
+        CountCheck(needle = "error:", expected_count = 342),
         CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
         CountCheck(needle = "cannot take a writable borrow:", expected_count = 2),
         CountCheck(needle = "cannot return a reference into owned parameter", expected_count = 1),
@@ -2809,7 +2809,7 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "cannot pass capture", expected_count = 3))
     add_counts(tests, "typer_errors_build", "typer",
         format(til_bin, " build", asan_flag, " test/typer_errors.til"),
-        CountCheck(needle = "error:", expected_count = 339),
+        CountCheck(needle = "error:", expected_count = 342),
         CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
         CountCheck(needle = "cannot take a writable borrow:", expected_count = 2),
         CountCheck(needle = "cannot return a reference into owned parameter", expected_count = 1),
@@ -3022,23 +3022,23 @@ main := proc(args: ..Str) returns I64 {
     add_counts(tests, "stored_callbacks_error_interp", "typer",
         format(til_bin, " interpret test/stored_callbacks_error.til"),
         CountCheck(needle = "func cannot call proc through a function pointer", expected_count = 5),
-        CountCheck(needle = "is an immutable binding", expected_count = 5),
+        CountCheck(needle = "is an immutable binding", expected_count = 6),
         CountCheck(needle = "argument type mismatch", expected_count = 4),
         CountCheck(needle = "redundant 'mut'", expected_count = 1),
         CountCheck(needle = "proc cannot fill a func signature", expected_count = 2),
         CountCheck(needle = "cannot return a borrow of local", expected_count = 3),
         CountCheck(needle = "missing argument for parameter 'base'", expected_count = 1),
-        CountCheck(needle = "error:", expected_count = 21))
+        CountCheck(needle = "error:", expected_count = 22))
     add_counts(tests, "stored_callbacks_error_build", "typer",
         format(til_bin, " build", asan_flag, " test/stored_callbacks_error.til"),
         CountCheck(needle = "func cannot call proc through a function pointer", expected_count = 5),
-        CountCheck(needle = "is an immutable binding", expected_count = 5),
+        CountCheck(needle = "is an immutable binding", expected_count = 6),
         CountCheck(needle = "argument type mismatch", expected_count = 4),
         CountCheck(needle = "redundant 'mut'", expected_count = 1),
         CountCheck(needle = "proc cannot fill a func signature", expected_count = 2),
         CountCheck(needle = "cannot return a borrow of local", expected_count = 3),
         CountCheck(needle = "missing argument for parameter 'base'", expected_count = 1),
-        CountCheck(needle = "error:", expected_count = 21))
+        CountCheck(needle = "error:", expected_count = 22))
     add_count(tests, "dyn_fn_value_member_error_interp", "interp",
         "dyn_fn: no method", 1,
         format(til_bin, " interpret test/dyn_fn_value_member_error.til"))
@@ -3159,9 +3159,10 @@ main := proc(args: ..Str) returns I64 {
     add_counts(tests, "reference_rebinding_escape_build", "typer",
         format(til_bin, " build", asan_flag, " test/reference_rebinding_escape_error.til"), ..global_escape_checks)
     readonly_reference_checks := array(CountCheck,
-        CountCheck(needle = "'source' is an immutable binding", expected_count = 1),
+        CountCheck(needle = "cannot rebind to a read-only borrow: reference 'source'", expected_count = 1),
+        CountCheck(needle = "cannot assign to 'number' here: reference 'source'", expected_count = 1),
         CountCheck(needle = "'count' is an immutable binding", expected_count = 3),
-        CountCheck(needle = "4 type error(s) found", expected_count = 1))
+        CountCheck(needle = "5 type error(s) found", expected_count = 1))
     add_counts(tests, "reference_rebinding_readonly_interp", "typer",
         format(til_bin, " interpret test/reference_rebinding_readonly_error.til"), ..readonly_reference_checks)
     add_counts(tests, "reference_rebinding_readonly_build", "typer",
