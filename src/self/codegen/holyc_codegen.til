@@ -2847,9 +2847,11 @@ priv holyc_function_signature := func(name: Str, func_expr: Expr,
                 param_type = format("Array__", param_type)
             }
             if state.enum_types.has(param_type).and(state.payload_enum_names.has(param_type).not()) { param_type = state.enum_types[param_type].clone() }
-            if state.niche_ref_types.has(param_type).and(param.is_mut.not()) {
+            if state.niche_ref_types.has(param_type) {
                 if params.len() > 0 { params = format(params, ", ") }
-                params = format(params, holyc_value_ctype(param_type, state), " ", param.name)
+                params = format(params, holyc_value_ctype(param_type, state), " ")
+                if holyc_param_is_pointer(param, state, symbols) { params = format(params, "*") }
+                params = format(params, param.name)
                 continue
             }
             if holyc_callable_type(param_type, state) {
