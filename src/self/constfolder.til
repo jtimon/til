@@ -100,7 +100,7 @@ constfolder_reset_state := func(mut ctx: Context) {
 // The known scope, borrowed. PANICS on None: every caller runs between
 // constfolder_reset_state and the clear, so an absent scope is a broken
 // invariant, not a state to absorb.
-priv known_scope := func(ctx: Context) returns ref Scope {
+priv known_scope := func(mut ctx: Context) returns ref mut Scope {
     switch ctx.constfolder_known {
     case .Some(ks): return ks
     case .None: panic(__LOC__, "constfolder_known read outside reset/clear")
@@ -2047,7 +2047,7 @@ process_body := proc(mut scope: Scope, mut body: Expr, mut ctx: Context, at_glob
                     // #101: through the scoped wrapper, like every other body --
                     // folding these directly leaked their tracked locals into
                     // the program-wide known scope (see fold_body_scoped).
-                    fold_body_scoped(scope, nsd.default_expr(), ctx)
+                    fold_body_scoped(scope, nsd.default_expr_mut(), ctx)
                 } else {
                     fold_ns_data_value(owner_decl.name, rhs, cur_pb_i, nsd, ctx)
                 }

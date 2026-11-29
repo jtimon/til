@@ -828,7 +828,7 @@ priv fold_generated_sizes_in := proc(mut e: Expr, ctx: Context) {
         ref mut members : Vec(Declaration) = def_ns_decls_mut(e)
         for mut member : Declaration in members {
             if member.default_value.is_none() { continue }
-            fold_generated_sizes_in(member.default_expr(), ctx)
+            fold_generated_sizes_in(member.default_expr_mut(), ctx)
             literal_o := target_size_literal(member.default_expr(), ctx)
             if literal_o.is_some() { member.default_value = Option(Expr).Some(own Option(Expr).take(own literal_o)) }
         }
@@ -937,7 +937,7 @@ priv retarget_generated_hashes_in := proc(mut program: Expr, ctx: Context) {
             if member.default_expr().node_type.is(NodeType.FuncDef).not() { continue }
             if funcdef_of(member.default_expr()).auto_generated.not() { continue }
             size_text := target_emitted_size(type_name, ctx.scope, ctx).to_str()
-            retarget_hash_byte_count(member.default_expr(), size_text)
+            retarget_hash_byte_count(member.default_expr_mut(), size_text)
         }
     }
 }
@@ -948,7 +948,7 @@ priv size_for_target_calls_to_size := proc(mut e: Expr, ctx: Context) {
         ref mut members : Vec(Declaration) = def_ns_decls_mut(e)
         for mut member : Declaration in members {
             if member.default_value.is_none() { continue }
-            size_for_target_calls_to_size(member.default_expr(), ctx)
+            size_for_target_calls_to_size(member.default_expr_mut(), ctx)
         }
         return
     }

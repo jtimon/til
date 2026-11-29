@@ -21,8 +21,14 @@ typedef int *WriteInt;
 typedef const int *ReadPtr;
 typedef ReadPtr ReadAgain;
 typedef WriteInt const FixedWrite;
-typedef struct nng_msg nng_msg;
-typedef nng_msg *Message;
+typedef struct nng_msg *Message;
+typedef struct nng_msg *AnotherMessage;
+typedef struct Completed *BeforeLayout;
+typedef struct Completed {
+    int code;
+} Completed;
+BeforeLayout completed_result(void);
+Message message_result(void);
 void recv_message(Message *out);
 void set_value(FixedWrite data);
 void read_again(ReadAgain data);

@@ -45,7 +45,7 @@ test_indirect_scalar_write_effects := test() {
     assert(count == 29)
 }
 
-ref_field_counted := func(p:RefFieldNumber,mut calls:I64) returns ref I64 { calls++;return p.value }
+ref_field_counted := func(p:RefFieldNumber,mut calls:I64) returns ref mut I64 { calls++;return p.value }
 ref_field_retarget_raw := func(mut p:RefFieldRaw,value:Dynamic) { p.value=value }
 
 test_reference_field_values := test() {

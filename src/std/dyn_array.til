@@ -43,13 +43,13 @@ namespace:
 
     /// Unchecked ref to the element at index ~i~. Caller guarantees
     /// ~i < self.cap~; the unchecked core that ~get~ wraps (issue #284).
-    unsafe_get := func(self: DynArray, i: USize) returns ref Dynamic {
+    unsafe_get := func(ref[a] self: DynArray, i: USize) returns ref[a] Dynamic {
         return ptr_add(self.data, i.to_uptr().mul(self.elem_size.to_uptr()))
     }
 
     /// Ref to the element at index ~i~. Throws OutOfBounds if ~i~ is
     /// past the end; call as ~arr.get(i)!~ to panic on a bad index.
-    get := func(self: DynArray, i: USize) returns ref Dynamic throws OutOfBounds {
+    get := func(ref[a] self: DynArray, i: USize) returns ref[a] Dynamic throws OutOfBounds {
         if i >= self.cap {
             throw OutOfBounds()
         }

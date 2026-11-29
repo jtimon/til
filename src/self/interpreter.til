@@ -6078,7 +6078,7 @@ priv callable_storage_free := func(mut ptr: Dynamic) {
 priv callable_box_free := func(mut ptr: Dynamic) {
     if callable_box_is(ptr).not() { return }
     ref mut b : InterpCallableBox = to_ptr(ptr)
-    scope_drop_owned_bindings(callable_env(b))
+    scope_drop_owned_bindings(callable_env_mut(b))
     mut env_old := Option(Scope).None
     swap(Option(Scope), b.env, env_old)
     scope_free(own Option(Scope).take(own env_old))
@@ -6434,7 +6434,7 @@ interpreter_init_ns := proc(mut ctx: Context, mut global: Scope, mut program: Ex
                     qname := ns_qname(dd.name, def_ns_name_at(sdef, cur_nci))
                     external_type := declaration_resolved_type(nsd, ctx.scope, ctx.symbols)
                     if host_layout.not() { ffi_borrow_place(resolved_type_name(external_type, ctx.symbols), address, ctx) }
-                    scope_set_heap_owned(ns_scope(ctx), qname, address,
+                    scope_set_heap_owned(ns_scope_mut(ctx), qname, address,
                         interp_intern_type(external_type, ctx), OwnType.Shallow,
                         ctx, false, true)
                     continue
@@ -6476,6 +6476,13 @@ priv ns_scope := func(ctx: Context) returns ref Scope {
     switch ctx.eval.ns_fields {
     case .Some(nsf): return nsf
     case .None: panic(__LOC__, "ns_fields read before interpreter_init_ns")
+    }
+}
+
+priv ns_scope_mut := func(mut ctx: Context) returns ref mut Scope {
+    switch ctx.eval.ns_fields {
+    case .Some(nsf): return nsf
+    case .None: panic(__LOC__, "ns_fields write before interpreter_init_ns")
     }
 }
 
@@ -6551,7 +6558,7 @@ priv ns_set := func(sname: Str, fname: Str, raw: Dynamic, shallow supplied_type:
     if supplied_type.is(Type.Dynamic).and(incoming.is_null()) {
         incoming = EvalHeap.heap_alloc(Dynamic.size())
     }
-    hb_o := scope_lookup_heap_binding(ns_scope(c), qn)
+    hb_o := scope_lookup_heap_binding(ns_scope_mut(c), qn)
     // An existing binding's type is already canonical; a fresh one interns
     // the supplied type. scope_set_raw_owned panics on Unknown either way.
     if hb_o.is_some() {
@@ -6567,11 +6574,11 @@ priv ns_set := func(sname: Str, fname: Str, raw: Dynamic, shallow supplied_type:
             }
             return
         }
-        scope_set_raw_owned(ns_scope(c), qn, incoming, hb_o.unwrap().til_type_p, OwnType.Own, ctx)
+        scope_set_raw_owned(ns_scope_mut(c), qn, incoming, hb_o.unwrap().til_type_p, OwnType.Own, ctx)
         return
     }
     if supplied_type.is(Type.Unknown) { panic("namespace field type not found: ", qn) }
-    scope_set_raw_owned(ns_scope(c), qn, incoming, interp_intern_type(supplied_type, ctx), OwnType.Own, ctx)
+    scope_set_raw_owned(ns_scope_mut(c), qn, incoming, interp_intern_type(supplied_type, ctx), OwnType.Own, ctx)
 }
 
 priv ns_decl_raw_type := func(decl: Declaration) returns Type {
@@ -6598,7 +6605,7 @@ priv ns_field_type := func(sname: Str, fname: Str, mut ctx: Context) returns Typ
 interpreter_free_ns := func(mut ctx: Context) {
     if ctx.eval.ns_fields.is_none() { return }
     ctx.eval.ns_size_dependent = Set(Str).new()
-    scope_drop_owned_bindings(ns_scope(ctx))
+    scope_drop_owned_bindings(ns_scope_mut(ctx))
     // Move the table OUT of the field before freeing: the field is None the
     // moment the free runs, and no later reassignment drains a dead value.
     mut nsf_old := Option(Scope).None
@@ -11900,7 +11907,7 @@ priv ffi_release_conversion_storage := func(type_name: Str, mut data: Dynamic, h
             own_slot_store(data, bits_word(0), niche_w)
         } else {
             ffi_release_conversion_storage(variant.payload_type,
-                ffi_enum_payload_slot(type_name, data, host_layout, ctx), host_layout, ctx)
+                ptr_add(data, ffi_enum_payload_offset(type_name, host_layout, ctx)), host_layout, ctx)
         }
     case .StructDef(sd):
         ref layout : FFITypePtrBox = ffi_cached_layout(type_name, ctx, host_layout)

@@ -240,7 +240,7 @@ priv typer_is_lambda_target := func(e: Expr) returns Bool {
 priv typer_lift_one_default_value := proc(mut dd: Declaration, mut top_level: Vec(Expr), mut ctx: Context) {
     if dd.default_value.is_none() { return }
     if typer_is_lambda_target(dd.default_expr()) {
-        typer_lift_lambdas_in_expr(dd.default_expr(), top_level, ctx)
+        typer_lift_lambdas_in_expr(dd.default_expr_mut(), top_level, ctx)
         lname := format("_lambda_", synth_symbol_suffix(ctx))
         mut decl := Expr.new(own NodeType.Decl(Declaration(name = lname.clone(), is_priv = true)), dd.default_expr().line, dd.default_expr().col)
         decl.add_child(own dd.default_expr().clone())
@@ -249,7 +249,7 @@ priv typer_lift_one_default_value := proc(mut dd: Declaration, mut top_level: Ve
         ident.set_til_type(dd.default_expr().til_type())
         dd.default_value = Option(Expr).Some(own ident)
     } else {
-        typer_lift_lambdas_in_expr(dd.default_expr(), top_level, ctx)
+        typer_lift_lambdas_in_expr(dd.default_expr_mut(), top_level, ctx)
     }
 }
 
@@ -303,13 +303,13 @@ priv typer_lift_lambdas_in_expr := proc(mut e: Expr, mut top_level: Vec(Expr), m
         }
         for mut nd : Declaration in sdd.ns_decls {
             if nd.default_value.is_some() {
-                typer_lift_lambdas_in_expr(nd.default_expr(), top_level, ctx)
+                typer_lift_lambdas_in_expr(nd.default_expr_mut(), top_level, ctx)
             }
         }
     case .EnumDef(edd):
         for mut nd2 : Declaration in edd.ns_decls {
             if nd2.default_value.is_some() {
-                typer_lift_lambdas_in_expr(nd2.default_expr(), top_level, ctx)
+                typer_lift_lambdas_in_expr(nd2.default_expr_mut(), top_level, ctx)
             }
         }
     case:
@@ -1320,11 +1320,11 @@ extend_throwing_func_sigs := proc(mut ctx: Context, mut e: Expr) {
     switch e.node_type {
     case .StructDef(esd_ns):
         for mut nd : Declaration in esd_ns.ns_decls {
-            if nd.default_value.is_some() { extend_throwing_func_sigs(ctx, nd.default_expr()) }
+            if nd.default_value.is_some() { extend_throwing_func_sigs(ctx, nd.default_expr_mut()) }
         }
     case .EnumDef(eed_ns):
         for mut nd2 : Declaration in eed_ns.ns_decls {
-            if nd2.default_value.is_some() { extend_throwing_func_sigs(ctx, nd2.default_expr()) }
+            if nd2.default_value.is_some() { extend_throwing_func_sigs(ctx, nd2.default_expr_mut()) }
         }
     case:
     }
@@ -1959,7 +1959,7 @@ priv build_bang_lowered := func(mut ctx: Context, error_type: Str, line: U32, co
     mut tag_lit := make_int_lit(tag, line, col)
     mut cond := make_method_call_fcall(own kind_id, "eq", line, col, ctx.symbols)
     cond.add_child(own tag_lit)
-    fcall_of(cond).is_bang_check = true
+    fcall_of_mut(cond).is_bang_check = true
     mut if_node := Expr.new(own NodeType.If, line, col)
     if_node.add_child(own cond)
     if_node.add_child(own blk)

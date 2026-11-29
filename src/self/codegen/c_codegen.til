@@ -1675,7 +1675,7 @@ priv builder_mark_unused_decls := proc(mut e: Expr, mut ctx: Context) {
         ref mut bmu_ns : Vec(Declaration) = def_ns_decls_mut(e)
         for mut bmu_nsd : Declaration in bmu_ns {
             if bmu_nsd.default_value.is_none() { continue }
-            builder_mark_unused_decls(bmu_nsd.default_expr(), ctx)
+            builder_mark_unused_decls(bmu_nsd.default_expr_mut(), ctx)
         }
     }
 }

@@ -76,7 +76,7 @@ Array := macro(T: Type) returns StructDef {
                 if type_arg_is_interface(T) { return T.size() }
                 return UPtr.size()
             }
-            priv slot := func(self: Array(T), i: USize) returns ref Dynamic {
+            priv slot := func(ref[a] self: Array(T), i: USize) returns ref[a] Dynamic {
                 return ptr_add(self.data, i.to_uptr().mul(Array(T).slot_size().to_uptr()))
             }
             priv store := array_ref_store(T)

@@ -157,10 +157,10 @@ namespace:
         if type_arg_is_ref(V).and(type_arg_is_interface(V).not()) { return UPtr.size() }
         return V.size()
     }
-    priv key_slot := func(self: Map(K, V), i: USize) returns ref Dynamic {
+    priv key_slot := func(ref[a] self: Map(K, V), i: USize) returns ref[a] Dynamic {
         return ptr_add(self.keys.data, i.to_uptr().mul(Map(K, V).key_size().to_uptr()))
     }
-    priv value_slot := func(self: Map(K, V), i: USize) returns ref Dynamic {
+    priv value_slot := func(ref[a] self: Map(K, V), i: USize) returns ref[a] Dynamic {
         return ptr_add(self.values.data, i.to_uptr().mul(Map(K, V).value_size().to_uptr()))
     }
     priv store_key := map_store_key(K, V)

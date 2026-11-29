@@ -2591,7 +2591,7 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
                 e.add_child(own target)
                 e.set_til_type(Type.StructSym(ctx.symbols.intern(target_name)))
                 if numeric_cast_float(source_lane).and(numeric_cast_float(target_lane).not()) {
-                    fcall_of(e).cast_path = ctx.symbols.intern(ctx.path)
+                    fcall_of_mut(e).cast_path = ctx.symbols.intern(ctx.path)
                 }
                 mark_fcall_direct(e)
                 return true
@@ -2746,7 +2746,7 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
             }
         }
 
-        sdef1_o := scope.get_struct(type_name, ctx.symbols)
+        sdef1_o := scope.get_struct_mut(type_name, ctx.symbols)
         mut nf1o := Option(ref Expr).None
         if sdef1_o.is_some() {
             infer_requested_value_method(sdef1_o.unwrap(), type_name, method, ctx)
@@ -3516,7 +3516,7 @@ priv infer_cast_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func: I32, m
     infer_expr(scope, e.children[1], in_func, ctx)
     ref src_type : Type = e.children[1].til_type()
     if numeric_cast_float(til_type_name_c(src_type, ctx.symbols)) && fcall_of(e).cast_path == 0 {
-        fcall_of(e).cast_path = ctx.symbols.intern(ctx.path)
+        fcall_of_mut(e).cast_path = ctx.symbols.intern(ctx.path)
     }
     mut tname := ""
     switch e.children[2].node_type {
@@ -3545,7 +3545,7 @@ priv infer_cast_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func: I32, m
             ref target_lane : Str = decl_type_name_ref(target_simd.fields[0], ctx.symbols)
             if cast_pair_ok(type_from_name_init_name(source_lane, scope, ctx.symbols), type_from_name_init_name(target_lane, scope, ctx.symbols), ctx.symbols) {
                 if numeric_cast_float(source_lane).and(numeric_cast_float(target_lane).not()) && fcall_of(e).cast_path == 0 {
-                    fcall_of(e).cast_path = ctx.symbols.intern(ctx.path)
+                    fcall_of_mut(e).cast_path = ctx.symbols.intern(ctx.path)
                 }
                 e.children[2].set_til_type(Type.EnumSym(ctx.symbols.intern("Type")))
                 e.set_til_type(target_type)
@@ -5402,11 +5402,11 @@ priv type_struct_fields := proc(mut expr: Expr, mut inner: TypeScope, infer_type
                     saved_fld_expected_type := ctx.generic_expected_type.clone()
                     ref saved_fld_expected_for : Dynamic = ctx.generic_expected_for
                     if fd.til_type.is(Type.Unknown).not() {
-                        qualify_dotted_expr(fd.default_expr(), type_from_name(decl_type_name_ref(fd, ctx.symbols), inner, ctx), ctx.symbols)
+                        qualify_dotted_expr(fd.default_expr_mut(), type_from_name(decl_type_name_ref(fd, ctx.symbols), inner, ctx), ctx.symbols)
                         generic_expected_arm(ctx, inner, decl_type_name_ref(fd, ctx.symbols), fd.default_expr())
                     }
                     errors_before_default := ctx.errors
-                    infer_expr(inner, fd.default_expr(), 0, ctx)
+                    infer_expr(inner, fd.default_expr_mut(), 0, ctx)
                     ctx.generic_expected_type = saved_fld_expected_type.clone()
                     ctx.generic_expected_for = saved_fld_expected_for
                     default_inference_failed = ctx.errors > errors_before_default
@@ -5422,12 +5422,12 @@ priv type_struct_fields := proc(mut expr: Expr, mut inner: TypeScope, infer_type
                         if fd.default_value.is_some() {
                             // #321: a 0 default on a Dynamic field is the null
                             // spelling (a hoisted-literal borrow otherwise).
-                            rewrite_zero_to_null(fd.default_expr(), declared_type, fd.own_type.is(OwnType.Own))
+                            rewrite_zero_to_null(fd.default_expr_mut(), declared_type, fd.own_type.is(OwnType.Own))
                             if fd.default_expr().node_type.is_literal_num().and(is_numeric_type(declared_type)) {
-                                fd.default_expr().set_til_type(declared_type)
+                                fd.default_expr_mut().set_til_type(declared_type)
                             }
                             if fd.default_expr().node_type.is_literal_null().not() {
-                                narrow_dynamic(fd.default_expr(), declared_type)
+                                narrow_dynamic(fd.default_expr_mut(), declared_type)
                             }
                             if fd.default_expr().node_type.is(NodeType.Loc).or(default_inference_failed).not() {
                                 check_declared_value_type(fd.default_expr(), tc_fname, fd.default_expr(), declared_type, declared_name, fd.own_type, inner, ctx)
@@ -5657,12 +5657,12 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
         ref mut tc_cd : Declaration = tc_ns.unsafe_get(tc_ci_pos.to_usize())
         if tc_cd.external_symbol.len() > 0 {
             external_type := type_from_name(decl_type_name_ref(tc_cd, ctx.symbols), inner, ctx)
-            tc_cd.default_expr().set_til_type(external_type.clone())
+            tc_cd.default_expr_mut().set_til_type(external_type.clone())
             bind_ext_global_decl(inner, tc_cd, external_type, ctx.path,
                 tc_cd.default_expr().line, tc_cd.default_expr().col, ctx)
             continue
         }
-        if infer_ext_global_decl(inner, tc_cd, tc_cd.default_expr(), tc_cd.default_expr(), ctx) {
+        if infer_ext_global_decl(inner, tc_cd, tc_cd.default_expr_mut(), tc_cd.default_expr_mut(), ctx) {
             bind_ext_global_decl(inner, tc_cd, tc_cd.default_expr().til_type(), ctx.path,
                 tc_cd.default_expr().line, tc_cd.default_expr().col, ctx)
             continue
@@ -5677,12 +5677,12 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
         mut ns_declared := Type.Unknown
         if has_ns_declared {
             ns_declared = type_from_name(ns_declared_name, inner, ctx)
-            rewrite_zero_to_null(tc_cd.default_expr(), ns_declared, tc_cd.own_type.is(OwnType.Own))
+            rewrite_zero_to_null(tc_cd.default_expr_mut(), ns_declared, tc_cd.own_type.is(OwnType.Own))
             if is_numeric_type(ns_declared) {
-                pre_coerce_decl_numeric_literals(tc_cd.default_expr(), ns_declared, ctx.symbols)
+                pre_coerce_decl_numeric_literals(tc_cd.default_expr_mut(), ns_declared, ctx.symbols)
             }
         }
-        infer_expr(inner, tc_cd.default_expr(), 0, ctx)
+        infer_expr(inner, tc_cd.default_expr_mut(), 0, ctx)
         if has_ns_declared {
             if ns_declared_name.eq("USize").or(ns_declared_name.eq("UPtr")).not() {
                 tc_cd.til_type = ns_declared
@@ -5704,7 +5704,7 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
         // A requested generated method may already have been checked by a
         // caller earlier in declaration order. Do not lower its body twice.
         if funcdef_of(tc_bd.default_expr()).typed_on_demand { continue }
-        infer_namespace_method_body(inner, tc_bd.default_expr(), inner.active_type_name(), tc_bname, ctx)
+        infer_namespace_method_body(inner, tc_bd.default_expr_mut(), inner.active_type_name(), tc_bname, ctx)
     }
     // Static check: a hand-written `delete` must free (or transfer) every
     // `own` field, otherwise the auto-generated destructor chain through
@@ -6131,10 +6131,14 @@ priv is_checked_view := func(scope: TypeScope, value: Expr, symbols: SymbolPool)
         if fa_is_ns(value, scope, symbols) { return false }
         return is_checked_view(scope, value.children[0], symbols)
     case .FCall:
+        // Raw projections forward the source place. They do not declare a
+        // fresh typed grant of their own.
+        raw := raw_borrow_source(value, symbols)
+        if raw.is_some() { return is_checked_view(scope, raw.unwrap(), symbols) }
         definition := borrow_call_contract(value, scope, symbols)
         if definition.is_none() { return false }
         ref fd: FunctionDef = funcdef_of(definition.unwrap())
-        return fd.sig.return_origin_param.gte(0).or(fd.specialized_ref_result)
+        return fd.sig.return_own_type.is(OwnType.Ref)
     case: return false
     }
 }
@@ -6570,7 +6574,7 @@ priv infer_func_def_expr := proc(mut scope: TypeScope, mut expr: Expr, top_func_
             // #321: a `p: Dynamic = 0` param default is the null spelling;
             // the fill clones the rewritten node into call sites.
             if param.default_value.is_some().and(param.til_type.is(Type.Dynamic)) {
-                rewrite_zero_to_null(param.default_expr(), Type.Dynamic, param.own_type.is(OwnType.Own))
+                rewrite_zero_to_null(param.default_expr_mut(), Type.Dynamic, param.own_type.is(OwnType.Own))
             }
             ptype_name := decl_type_name(param, ctx.symbols)
             // #397: same alias step as infer_func_sig_expr, by symbol.
@@ -8910,9 +8914,6 @@ priv finalize_decl_binding := proc(mut scope: TypeScope, mut stmt: Expr, in_type
                 decl_b.checked_view = sdecl.ref_slot_explicit.or(is_checked_view(scope, rhs, ctx.symbols))
                 // A reference local takes the permission promised by the
                 // call's signature, even if the caller never writes it.
-                if rhs.node_type.is(NodeType.FCall) && fcall_returns_ref(rhs, scope, ctx.symbols) != 0 {
-                    decl_b.checked_view = true
-                }
                 if decl_b.checked_view && sdecl.referent_mut && problem.is_empty().not() {
                     stmt.type_error(format("cannot take a writable borrow: ", problem), ctx)
                 }
@@ -9920,18 +9921,18 @@ priv validate_numeric_literal_ranges := proc(mut e: Expr, mut ctx: Context) {
     case .StructDef(sd):
         for mut field : Declaration in sd.fields {
             if field.default_value.is_some() {
-                validate_numeric_literal_ranges(field.default_expr(), ctx)
+                validate_numeric_literal_ranges(field.default_expr_mut(), ctx)
             }
         }
         for mut member : Declaration in sd.ns_decls {
             if member.default_value.is_some() {
-                validate_numeric_literal_ranges(member.default_expr(), ctx)
+                validate_numeric_literal_ranges(member.default_expr_mut(), ctx)
             }
         }
     case .EnumDef(ed):
         for mut member : Declaration in ed.ns_decls {
             if member.default_value.is_some() {
-                validate_numeric_literal_ranges(member.default_expr(), ctx)
+                validate_numeric_literal_ranges(member.default_expr_mut(), ctx)
             }
         }
     case:
@@ -10259,7 +10260,7 @@ priv comptime_prepare_member := proc(mut e: Expr, scope: TypeScope, mut prep: Co
     if binding_o.is_some().and(type_binding_is_type_token(scope, binding_o.unwrap(), ctx.symbols).not()) { return }
     method := fieldaccess_of(e).field_access_name(ctx.symbols.names).clone()
     comptime_prepare_type(name, prep, ctx)
-    def_o := ctx.scope.get_struct(name, ctx.symbols)
+    def_o := ctx.scope.get_struct_mut(name, ctx.symbols)
     if def_o.is_none() { return }
     member_o := def_ns_get_mut(def_o.unwrap(), method)
     if member_o.is_none().or(member_o.unwrap().default_value.is_none()) { return }
@@ -16304,12 +16305,12 @@ priv summarize_unit_walk := func(mut e: Expr, scope: TypeScope, self_type: Str, 
     case .StructDef(sd):
         for mut nd : Declaration in sd.ns_decls {
             if nd.default_value.is_none() { continue }
-            if summarize_unit_walk(nd.default_expr(), scope, self_type, retained_pass, ctx) { changed = true }
+            if summarize_unit_walk(nd.default_expr_mut(), scope, self_type, retained_pass, ctx) { changed = true }
         }
     case .EnumDef(ed):
         for mut nd : Declaration in ed.ns_decls {
             if nd.default_value.is_none() { continue }
-            if summarize_unit_walk(nd.default_expr(), scope, self_type, retained_pass, ctx) { changed = true }
+            if summarize_unit_walk(nd.default_expr_mut(), scope, self_type, retained_pass, ctx) { changed = true }
         }
     case:
     }

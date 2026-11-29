@@ -40,6 +40,9 @@ Use ~mut ref mut~ instead if the traversal also needs to edit its target.
 When a function declares ~returns ref Item~, ~ref mut p: Item = read_item(x)~
 is rejected at the declaration, even if ~p~ is only read afterward. A
 ~returns ref mut Item~ result can be restricted to ~ref p: Item~.
+Passing the result directly to a ~mut~ parameter, or rebinding a writable
+reference to it, checks the same grant. This applies to named functions and
+stored callbacks alike.
 The same source check applies to a constructor: if ~Counter~ has a
 ~ref mut value: I64~ field, ~Counter(value = n)~ requires write access to
 ~n~. A replaceable read-only slot cannot supply that grant.

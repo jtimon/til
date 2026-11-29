@@ -31,7 +31,7 @@ test_field_inc_dec := test() {
     assert_eq(I16, StepCell.count, 3)
 }
 
-step_cell_ref := func(value: StepHolder, mut calls: I64) returns ref StepCell {
+step_cell_ref := func(ref[a] value: StepHolder, mut calls: I64) returns ref[a] StepCell {
     calls++
     return value.cell
 }

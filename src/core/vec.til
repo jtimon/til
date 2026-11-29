@@ -76,7 +76,7 @@ Vec := macro(T: Type) returns StructDef {
                 if type_arg_is_interface(T) { return T.size() }
                 return UPtr.size()
             }
-            priv slot := func(self: Vec(T), i: USize) returns ref Dynamic {
+            priv slot := func(ref[a] self: Vec(T), i: USize) returns ref[a] Dynamic {
                 return ptr_add(self.data, i.to_uptr().mul(Vec(T).slot_size().to_uptr()))
             }
             priv store := vec_ref_store(T)

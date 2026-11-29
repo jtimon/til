@@ -126,6 +126,8 @@ Constructing a carrier with a typed writable reference field requires a
 writable source at initialization, even if nobody writes through the result.
 Likewise, a local borrowing a call result can restrict the declared grant
 but cannot acquire writable access from a read-only return.
+Passing or rebinding that result without an intermediate local does not
+change its grant or transfer ownership.
 
 Replacing a reference field writes the carrier's slot; writing through the
 field changes its referent. A mutable carrier permits slot replacement but

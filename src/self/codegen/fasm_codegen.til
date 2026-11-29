@@ -417,7 +417,7 @@ priv fasm_collect := func(mut e: Expr, path: Str, mut program: FasmProgram) {
                 ref mut members : Vec(Declaration) = def_ns_decls_mut(value)
                 for i, mut member : Declaration in members {
                     if member.default_value.is_some() {
-                        fasm_collect_closures(member.default_expr(), path, position, i.to_i64(), Vec(USize).new(), program)
+                        fasm_collect_closures(member.default_expr_mut(), path, position, i.to_i64(), Vec(USize).new(), program)
                     }
                 }
             }

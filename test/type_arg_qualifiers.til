@@ -674,7 +674,8 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "decl_view := func(mut node: Expr) returns ref mut Declaration { return decl_of_mut(node) }\n",
         "function_view := func(mut node: Expr) returns ref mut FunctionDef { return funcdef_of_mut(node) }\n",
         "member_view := func(mut node: Expr) returns ref mut Declaration { return def_ns_get_mut(node, \"member\").unwrap() }\n",
-        "read_cursor := func(first: Item, second: Item) returns I64 { mut ref cursor := first; ref next := second; cursor = next; return cursor.n }\n",
+        "read_again := func(src: Item) returns ref Item { return src }\n",
+        "read_cursor := func(first: Item, second: Item) returns I64 { mut ref cursor := first; cursor = read_again(second); return cursor.n }\n",
         "SlotNode := struct { ref view: Item; ref mut fold: Item; history := Vec(Item).new() }\n",
         "lend_slot := func(mut src: Item) returns SlotNode { return SlotNode(view = src, fold = src) }\n",
         "main := proc() {\nassert(TilVm.size() > 0)\nmut item := Item()\noptional := safe_ref_mut(item)\n",
@@ -780,6 +781,10 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "bad_fixed_slot := func(mut a: Item, mut b: Item) { ref mut p := a; p.n++; ref mut q := b; q.n++; p = q }\n",
         "bad_capture_grant := func(src: Item) { mut ref cursor := src; ref next := src; cursor = next; f := func() returns I64 [mut cursor] { return cursor.n }; assert(f() == 0) }\n",
         "bad_plain_result := func(src: Item) { ref mut p: Item = read_item(src); assert(p.n == 0) }\n",
+        "bad_direct_arg := func(mut src: Item) { edit_item(read_item(src)) }\n",
+        "bad_callback_arg := func(mut src: Item, reader: ItemReader) { edit_item(reader(src)) }\n",
+        "bad_repoint := func(mut src: Item) { mut ref mut p := src; p.n++; p = read_item(src) }\n",
+        "ItemReader := func(Item) returns ref Item\nedit_item := func(mut item: Item) { item.n++ }\n",
         "read_item := func(src: Item) returns ref Item { return src }\n",
         "SlotNode := struct { ref view: Item; ref mut fold: Item; history := Vec(Item).new() }\n",
         "buffer491 := func(ref[a] src: Vec(Item)) returns ref[a] Item { return ptr_add(src.data, 0) }\nBufferBorrow491 := struct { ref mut data: U8 }\n",
@@ -795,7 +800,8 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "cannot assign", "cannot take a writable borrow", "cannot assign", "stable argument storage",
         "cannot return a borrow of local", "linked return must borrow", "linked return must borrow",
         "linked return must borrow", "linked return must borrow", "linked return must borrow", "linked return must borrow", "cannot take a writable borrow",
-        "field 'view' is a read-only reference", "cannot bind writable field 'fold'", "cannot take a writable borrow", "cannot assign to immutable variable 'p'", "cannot capture immutable 'cursor'", "call to 'read_item' has no 'returns ref mut' contract")
+        "field 'view' is a read-only reference", "cannot bind writable field 'fold'", "cannot take a writable borrow", "cannot assign to immutable variable 'p'", "cannot capture immutable 'cursor'", "call to 'read_item' has no 'returns ref mut' contract",
+        "call to 'read_item' has no 'returns ref mut' contract", "call to 'reader' has no 'returns ref mut' contract", "cannot rebind to a read-only borrow")
     for action: Str in array(Str, "interpret", "translate") {
         cmd := Cmd.new(compiler, action, invalid)
         cmd.capture()

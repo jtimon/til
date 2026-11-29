@@ -1393,6 +1393,7 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
 //   * other top-level `Type name;` -> drop (extern var)
 
 priv walk_header := func(mut bs: BinderState, mut out: Str, lines: Vec(Str)) {
+    mut pointer_tags := Set(Str).new()
     n_lines := lines.len()
     mut i : USize = 0
     // Track whether we're currently inside an unterminated `/* ... */`
@@ -1500,7 +1501,7 @@ priv walk_header := func(mut bs: BinderState, mut out: Str, lines: Vec(Str)) {
             tp := skip_ws(line, lead + 8)
             if range_eq_lit(line, tp, tp + 6, "struct") {
                 // typedef struct ...
-                end := trim_right(line, lead, ln)
+                end := stmt_right
                 mut has_brace := false
                 mut has_semi := false
                 mut k := lead
@@ -1516,6 +1517,15 @@ priv walk_header := func(mut bs: BinderState, mut out: Str, lines: Vec(Str)) {
                     tag_a := p
                     tag_b := skip_word(line, p)
                     p = skip_ws(line, tag_b)
+                    if line.substr(p, end - p).contains("*") {
+                        // A pointer typedef can introduce the tag itself. A
+                        // later declaration may still supply its full layout.
+                        if emit_typedef_alias(bs, out, line) {
+                            pointer_tags.add(own line.substr(tag_a, tag_b - tag_a).clone())
+                        }
+                        i++
+                        continue
+                    }
                     if p.lt(end).and(line.unsafe_get(p).neq(';')) {
                         alias_a := p
                         alias_b := skip_word(line, p)
@@ -1706,6 +1716,11 @@ priv walk_header := func(mut bs: BinderState, mut out: Str, lines: Vec(Str)) {
             emit_function(bs, out, lines, i, j)
         }
         i = j + 1
+    }
+    if pointer_tags.len() > 0 {
+        emitted := out.split("\n")
+        for decl: Str in emitted { pointer_tags.remove(any_decl_name(decl)) }
+        for tag: Str in pointer_tags { out.push_str(format(tag, " := ext_struct(\"", tag, "\") {}\n")) }
     }
 }
 

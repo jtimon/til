@@ -2601,20 +2601,20 @@ priv init_rewrite_refs := proc(mut e: Expr, renamings: Map(Str, Str), mut symbol
         for mut pd : Declaration in fd.sig.params {
             init_rename_decl_in_place(pd, renamings, symbols)
             if pd.default_value.is_some() {
-                init_rewrite_refs(pd.default_expr(), renamings, symbols)
+                init_rewrite_refs(pd.default_expr_mut(), renamings, symbols)
             }
         }
     case .StructDef(sdd):
         for mut sf : Declaration in sdd.fields {
             init_rename_decl_in_place(sf, renamings, symbols)
             if sf.default_value.is_some() {
-                init_rewrite_refs(sf.default_expr(), renamings, symbols)
+                init_rewrite_refs(sf.default_expr_mut(), renamings, symbols)
             }
         }
         for mut nd : Declaration in sdd.ns_decls {
             init_rename_decl_in_place(nd, renamings, symbols)
             if nd.default_value.is_some() {
-                init_rewrite_refs(nd.default_expr(), renamings, symbols)
+                init_rewrite_refs(nd.default_expr_mut(), renamings, symbols)
             }
         }
     case .EnumDef(edd):
@@ -2628,7 +2628,7 @@ priv init_rewrite_refs := proc(mut e: Expr, renamings: Map(Str, Str), mut symbol
         for mut nd : Declaration in edd.ns_decls {
             init_rename_decl_in_place(nd, renamings, symbols)
             if nd.default_value.is_some() {
-                init_rewrite_refs(nd.default_expr(), renamings, symbols)
+                init_rewrite_refs(nd.default_expr_mut(), renamings, symbols)
             }
         }
     case:
@@ -2908,7 +2908,7 @@ priv init_subst_default_slot := func(mut holder: Declaration, subs: Map(Str, Exp
     if nm.len().gt(0).and(subs.has(nm)) {
         holder.default_value = Option(Expr).Some(own subs[nm].clone())
     } else {
-        init_substitute_idents(holder.default_expr(), subs, ref_params, symbols)
+        init_substitute_idents(holder.default_expr_mut(), subs, ref_params, symbols)
     }
 }
 
@@ -2941,7 +2941,7 @@ priv init_subst_struct_params := func(mut sdef: StructDef, subs: Map(Str, Expr),
             // body) so `T` resolves inside methods, not just in struct fields.
             // Non-FuncDef ns defaults (constants) only need Ident substitution.
             if nd.default_expr().node_type.is(NodeType.FuncDef) {
-                init_substitute_type_params(nd.default_expr(), subs, ref_params, symbols)
+                init_substitute_type_params(nd.default_expr_mut(), subs, ref_params, symbols)
             } else {
                 init_subst_default_slot(nd, subs, ref_params, symbols)
             }
@@ -2978,7 +2978,7 @@ priv init_subst_enum_params := func(mut edef: EnumDef, subs: Map(Str, Expr), ref
             // miss them. Non-FuncDef ns defaults (constants) only need
             // Ident substitution.
             if nd.default_expr().node_type.is(NodeType.FuncDef) {
-                init_substitute_type_params(nd.default_expr(), subs, ref_params, symbols)
+                init_substitute_type_params(nd.default_expr_mut(), subs, ref_params, symbols)
             } else {
                 init_subst_default_slot(nd, subs, ref_params, symbols)
             }
@@ -3173,14 +3173,14 @@ priv init_mark_qualifier_queries := func(mut e: Expr, ref_params: Map(Str, Bool)
     switch e.node_type {
     case .StructDef(sd):
         for mut field: Declaration in sd.fields {
-            if field.default_value.is_some() { init_mark_qualifier_queries(field.default_expr(), ref_params, type_params, scope, symbols) }
+            if field.default_value.is_some() { init_mark_qualifier_queries(field.default_expr_mut(), ref_params, type_params, scope, symbols) }
         }
         for mut member: Declaration in sd.ns_decls {
-            if member.default_value.is_some() { init_mark_qualifier_queries(member.default_expr(), ref_params, type_params, scope, symbols) }
+            if member.default_value.is_some() { init_mark_qualifier_queries(member.default_expr_mut(), ref_params, type_params, scope, symbols) }
         }
     case .EnumDef(ed):
         for mut member: Declaration in ed.ns_decls {
-            if member.default_value.is_some() { init_mark_qualifier_queries(member.default_expr(), ref_params, type_params, scope, symbols) }
+            if member.default_value.is_some() { init_mark_qualifier_queries(member.default_expr_mut(), ref_params, type_params, scope, symbols) }
         }
     case:
     }
@@ -3686,24 +3686,24 @@ priv init_hoist_walk := func(mut e: Expr, macros: Map(Str, Expr), scope: TypeSco
     case .StructDef(sdd):
         for mut fd : Declaration in sdd.fields {
             if fd.default_value.is_some() {
-                init_hoist_walk(fd.default_expr(), macros, scope, ctx, synthesized, mark_ctx)
+                init_hoist_walk(fd.default_expr_mut(), macros, scope, ctx, synthesized, mark_ctx)
             }
         }
         for mut nd : Declaration in sdd.ns_decls {
             if nd.default_value.is_some() {
-                init_hoist_walk(nd.default_expr(), macros, scope, ctx, synthesized, mark_ctx)
+                init_hoist_walk(nd.default_expr_mut(), macros, scope, ctx, synthesized, mark_ctx)
             }
         }
     case .EnumDef(edd):
         for mut nd : Declaration in edd.ns_decls {
             if nd.default_value.is_some() {
-                init_hoist_walk(nd.default_expr(), macros, scope, ctx, synthesized, mark_ctx)
+                init_hoist_walk(nd.default_expr_mut(), macros, scope, ctx, synthesized, mark_ctx)
             }
         }
     case .FuncDef(fdd):
         for mut pd : Declaration in fdd.sig.params {
             if pd.default_value.is_some() {
-                init_hoist_walk(pd.default_expr(), macros, scope, ctx, synthesized, mark_ctx)
+                init_hoist_walk(pd.default_expr_mut(), macros, scope, ctx, synthesized, mark_ctx)
             }
         }
     case:
@@ -4314,24 +4314,24 @@ priv init_canonicalize_local_type_args := func(mut e: Expr, macros: Map(Str, Exp
     case .StructDef(sdd):
         for mut fd : Declaration in sdd.fields {
             if fd.default_value.is_some() {
-                init_canonicalize_local_type_args(fd.default_expr(), macros, scope, local_types, ctx)
+                init_canonicalize_local_type_args(fd.default_expr_mut(), macros, scope, local_types, ctx)
             }
         }
         for mut nd : Declaration in sdd.ns_decls {
             if nd.default_value.is_some() {
-                init_canonicalize_local_type_args(nd.default_expr(), macros, scope, local_types, ctx)
+                init_canonicalize_local_type_args(nd.default_expr_mut(), macros, scope, local_types, ctx)
             }
         }
     case .EnumDef(edd):
         for mut nd2 : Declaration in edd.ns_decls {
             if nd2.default_value.is_some() {
-                init_canonicalize_local_type_args(nd2.default_expr(), macros, scope, local_types, ctx)
+                init_canonicalize_local_type_args(nd2.default_expr_mut(), macros, scope, local_types, ctx)
             }
         }
     case .FuncDef(fdd):
         for mut pd : Declaration in fdd.sig.params {
             if pd.default_value.is_some() {
-                init_canonicalize_local_type_args(pd.default_expr(), macros, scope, local_types, ctx)
+                init_canonicalize_local_type_args(pd.default_expr_mut(), macros, scope, local_types, ctx)
             }
         }
     case:
@@ -4774,13 +4774,13 @@ priv init_generic_walk := func(mut e: Expr, gs: GenericSources, local_types: Map
     case .StructDef(sdd_g):
         for mut nd : Declaration in sdd_g.ns_decls {
             if nd.default_value.is_some() {
-                init_generic_walk(nd.default_expr(), gs, local_types, seen, destination, scope, ctx)
+                init_generic_walk(nd.default_expr_mut(), gs, local_types, seen, destination, scope, ctx)
             }
         }
     case .EnumDef(edd_g):
         for mut nd : Declaration in edd_g.ns_decls {
             if nd.default_value.is_some() {
-                init_generic_walk(nd.default_expr(), gs, local_types, seen, destination, scope, ctx)
+                init_generic_walk(nd.default_expr_mut(), gs, local_types, seen, destination, scope, ctx)
             }
         }
     case:
@@ -5120,7 +5120,7 @@ priv init_simd_constants := proc(mut e: Expr, program: Expr, mut ctx: Context) {
         if fd.sig.func_type.is(FuncType.Macro) { return }
     case .StructDef(sd):
         for mut nd : Declaration in sd.ns_decls {
-            if nd.default_value.is_some() { init_simd_constants(nd.default_expr(), program, ctx) }
+            if nd.default_value.is_some() { init_simd_constants(nd.default_expr_mut(), program, ctx) }
         }
     case:
     }

@@ -97,18 +97,18 @@ source tree that pass 1 cannot parse.
   forwarding, enum constructors, clones and AST observation.
 - [X] Merge this type-argument preparation before compiler sources use the
   spelling.
-- [ ] B: Migrate writable reference declarations in compiler/core/std and
-  fixtures; enforce independent slot and referent permissions and the new
-  plain-ref defaults. Define the old local ~ref mut~ and ~ref const~ migration
-  diagnostics; carry permissions through type arguments, reflection/bindings,
-  captures, aliases, reference results and the native/TilVm boundary.
+- [X] Local slots default to fixed; fields default to replaceable. Checked
+  constructors, captures, and call results cannot increase the source grant.
+- [X] Check direct mutable arguments and rebinds of borrowed call results
+  (~mutable_views~, named functions and stored callbacks). Migrate core/std
+  slot accessors and compiler AST writers to the corresponding contracts.
+- [X] Typecheck generated bindings for a pointer typedef that introduces its
+  struct tag, including ~typedef struct nng_msg *Message;~ (~bindgen_pointer_qualifiers~).
 - [ ] Run the full permission acceptance cases below, close this issue only
   when enforcement and migration are complete.
 
-Preparation retains existing accepted declarations' behavior. In particular,
-unprefixed local ~ref mut~ still sets the legacy ~is_mut~ flag for now, and
-plain ref fields are not made read-only by this stage. The new bits/grammar
-are migration support, not a claim that the permission checks below are done.
+The initial parser preparation retained legacy behavior; the subsequent
+fixed-slot and field-checking commits above supersede those defaults.
 
 Preparation verification: ~make clean && make test_two_pass~ passed 575/575,
 including native self-translation, the parser metadata/identity regressions

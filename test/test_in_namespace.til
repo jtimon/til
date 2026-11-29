@@ -268,7 +268,7 @@ CallFieldItem := struct {
     words: Vec(Str) = Vec(Str).new()
 }
 
-priv call_field_pick := func(items: Vec(CallFieldItem), shallow index: USize, mut calls: I64) returns ref CallFieldItem {
+priv call_field_pick := func(ref[a] items: Vec(CallFieldItem), shallow index: USize, mut calls: I64) returns ref[a] CallFieldItem {
     calls++
     return items.unsafe_get(index)
 }
@@ -313,7 +313,7 @@ test_ref_call_field_writes := test() {
     assert_eq(Str, items.unsafe_get(0).name, "replacement")
 }
 
-CallFieldGetter := func(Vec(CallFieldItem), shallow USize, mut I64) returns ref CallFieldItem
+CallFieldGetter := func(ref[a] items: Vec(CallFieldItem), shallow USize, mut I64) returns ref[a] CallFieldItem
 
 priv call_field_indirect := func(getter: CallFieldGetter, items: Vec(CallFieldItem), mut calls: I64) returns I64 {
     return getter(items, 0, calls).inner.number

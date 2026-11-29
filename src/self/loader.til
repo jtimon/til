@@ -609,7 +609,7 @@ priv mark_storage_size_reads_in := proc(mut e: Expr, symbols: SymbolPool) {
         ref mut members : Vec(Declaration) = def_ns_decls_mut(e)
         for mut member : Declaration in members {
             if member.default_value.is_none() { continue }
-            mark_storage_size_reads_in(member.default_expr(), symbols)
+            mark_storage_size_reads_in(member.default_expr_mut(), symbols)
         }
         return
     }
@@ -2357,20 +2357,20 @@ priv rewrite_import_children := proc(mut e: Expr, names: ImportNames, path: Str,
         for mut fd : Declaration in sdd.fields {
             check_import_name(decl_type_name_ref(fd, ctx.symbols), names, path, e, shadowed, ctx)
             if fd.default_value.is_some() {
-                rewrite_ns_alias_uses(fd.default_expr(), names, path, shadowed, ctx)
+                rewrite_ns_alias_uses(fd.default_expr_mut(), names, path, shadowed, ctx)
             }
         }
         for mut nd : Declaration in sdd.ns_decls {
             check_import_name(decl_type_name_ref(nd, ctx.symbols), names, path, e, shadowed, ctx)
             if nd.default_value.is_some() {
-                rewrite_ns_alias_uses(nd.default_expr(), names, path, shadowed, ctx)
+                rewrite_ns_alias_uses(nd.default_expr_mut(), names, path, shadowed, ctx)
             }
         }
         return
     case .EnumDef(edd):
         for mut nd2 : Declaration in edd.ns_decls {
             if nd2.default_value.is_some() {
-                rewrite_ns_alias_uses(nd2.default_expr(), names, path, shadowed, ctx)
+                rewrite_ns_alias_uses(nd2.default_expr_mut(), names, path, shadowed, ctx)
             }
         }
         return
@@ -2380,7 +2380,7 @@ priv rewrite_import_children := proc(mut e: Expr, names: ImportNames, path: Str,
         for mut pd : Declaration in fdd.sig.params {
             check_import_name(decl_type_name_ref(pd, ctx.symbols), names, path, e, shadowed, ctx)
             if pd.default_value.is_some() {
-                rewrite_ns_alias_uses(pd.default_expr(), names, path, shadowed, ctx)
+                rewrite_ns_alias_uses(pd.default_expr_mut(), names, path, shadowed, ctx)
             }
         }
         mut fn_shadow := shadowed.clone()
@@ -3417,7 +3417,7 @@ expand_lazy_in_expr := func(mut e: Expr, scope: TypeScope, depth: I32, ctx: Cont
         for mut member : Declaration in sd.ns_decls {
             if member.default_value.is_some().and(member.default_expr().node_type.is(NodeType.FuncDef)) {
                 if lazy_recursive_variadic_def(member.default_expr(), ctx.symbols).not() {
-                    expand_lazy_in_expr(member.default_expr(), scope, depth + 1, ctx)
+                    expand_lazy_in_expr(member.default_expr_mut(), scope, depth + 1, ctx)
                 }
             }
         }
@@ -3425,7 +3425,7 @@ expand_lazy_in_expr := func(mut e: Expr, scope: TypeScope, depth: I32, ctx: Cont
         for mut member : Declaration in ed.ns_decls {
             if member.default_value.is_some().and(member.default_expr().node_type.is(NodeType.FuncDef)) {
                 if lazy_recursive_variadic_def(member.default_expr(), ctx.symbols).not() {
-                    expand_lazy_in_expr(member.default_expr(), scope, depth + 1, ctx)
+                    expand_lazy_in_expr(member.default_expr_mut(), scope, depth + 1, ctx)
                 }
             }
         }

@@ -4,6 +4,13 @@
 
 *** Existing preparation
 
+Current acceptance: ~mutable_views~ checks direct and indirect read-only
+call results at writable argument and rebind sites. A replaceable read-only
+cursor can accept the same result. Core collection storage accessors use
+receiver-linked results; AST mutators request writable default expressions.
+~bindgen_pointer_qualifiers~ checks both an opaque tag introduced by a
+pointer typedef and a tag whose layout is supplied later in the header.
+
 For typed data-pointer typedefs the binder resolves the pointed-to type
 and its permission at function return sites, including aliases of aliases.
 
@@ -232,8 +239,8 @@ is required by this decision.
 3. Apply the proved rule to checked and unchecked getters for owned Vec/Array
    elements and Map values. Test immutable reads, writable record/scalar
    updates, read-only restriction, bounds/key failures and the parser example.
-   Verify ~[]~ borrows through the same getter in both contexts. Retain the
-   explicit writable APIs for existing programs during migration.
+    Verified: ~[]~ borrows through the same getter in both contexts. The
+    transitional explicit writable collection APIs have been removed.
 4. Carry origins through iterators, including mutable iteration, then through
    stored references, nested containers, clones and forwarding. Check both the
    slot and the referent with distinct owners. Cover read-only rendering with a
@@ -242,7 +249,7 @@ is required by this decision.
    remaining genuine permission upgrades, then enforce at alias creation,
    rebind and write-through. For Tiled, ~mut ref view~ must rebind from
    ~node.view~ to ~node.history.get(i)!~ without gaining write permission;
-   ~mut ref mut fold~ must rebind and write through ~get_mut~ when permitted.
+    ~mut ref mut fold~ must rebind and write through ordinary indexing when permitted.
    For Nostril, a mutable ~Option(ref nng_msg)~ output slot must remain valid
    without granting writable pointee access or implying a transfer on failure.
    Batch frontend rejection tests with per-site diagnostics, check interpreted

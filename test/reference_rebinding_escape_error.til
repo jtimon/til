@@ -115,7 +115,7 @@ bad_global_getter_rebind := proc(n: I64) {
     alias = global_record_target()
     alias.value = local.unsafe_get(0)
 }
-global_many_target := func() returns ref Vec(GlobalEscapeRef) { return global_escape_many }
+global_many_target := func() returns ref mut Vec(GlobalEscapeRef) { return global_escape_many }
 bad_global_getter_assign := proc(n: I64) {
     noop_proc()
     local := vec(I64, n)

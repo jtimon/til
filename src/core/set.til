@@ -27,7 +27,7 @@ Set := macro(T: Type) returns StructDef {
                 if type_arg_is_interface(T) { return T.size() }
                 return UPtr.size()
             }
-            priv slot := func(self: Set(T), i: USize) returns ref Dynamic {
+            priv slot := func(ref[a] self: Set(T), i: USize) returns ref[a] Dynamic {
                 return ptr_add(self.data, i.to_uptr().mul(Set(T).slot_size().to_uptr()))
             }
             priv store := set_ref_store(T)

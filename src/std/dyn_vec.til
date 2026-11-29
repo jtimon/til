@@ -210,7 +210,7 @@ namespace:
     /// Unchecked ref to the element at index ~i~. Caller guarantees
     /// ~i < self.count~; bypasses get's throwing bounds check. for-in
     /// and the DynMap binary search use this directly (issue #284/#287).
-    unsafe_get := func(self: DynVec, i: USize) returns ref Dynamic {
+    unsafe_get := func(ref[a] self: DynVec, i: USize) returns ref[a] Dynamic {
         return ptr_add(self.data, i.to_uptr().mul(self.elem_size.to_uptr()))
     }
 
@@ -218,7 +218,7 @@ namespace:
     /// OutOfBounds if ~i~ is past the end; call as ~vec[i]~
     /// to panic on a bad index. The reference is valid until the
     /// next mutation.
-    get := func(self: DynVec, i: USize) returns ref Dynamic throws OutOfBounds {
+    get := func(ref[a] self: DynVec, i: USize) returns ref[a] Dynamic throws OutOfBounds {
         if i >= self.count {
             throw OutOfBounds()
         }
