@@ -914,3 +914,17 @@ test_return_operand_reads_owned_local := test() {
     assert_eq(Str, bp399_field_method(Bp399Counted.deletes.add(7)), "10")
     assert_eq(I64, Bp399Counted.deletes, 4)
 }
+
+priv ref_field_at := func(mut value: Bp352In, mut calls: I64, loc: Str = __LOC__) returns ref mut Bp352In {
+    assert(loc.contains("ref.til:"))
+    calls++
+    return value
+}
+
+test_ref_field_assign_location := test() {
+    mut value := Bp352In(n = 0)
+    mut calls := 0
+    ref_field_at(value, calls).n = 42
+    assert_eq(I64, calls, 1)
+    assert_eq(I64, value.n, 42)
+}

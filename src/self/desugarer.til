@@ -6116,6 +6116,9 @@ priv hoist_field_assign_rhs := proc(mut ctx: Context, mut stmt: Expr, mut hoiste
     ) {
         stmt.children[1] = hoist_slot_to_temp(ctx, stmt.children, 1, hoisted, scope, false)
     }
+    // Prepare arguments of receiver calls too (including default __LOC__).
+    // Keep the receiver itself as the lvalue of the write.
+    hoist_expr(ctx, stmt.children[0], hoisted, scope)
 }
 
 priv hoist_stmt_fcall := proc(mut ctx: Context, mut stmt: Expr, mut hoisted: Vec(Expr), mut scope: TypeScope) {
