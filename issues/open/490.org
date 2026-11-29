@@ -4,6 +4,19 @@
 
 *** Bootstrap plan and progress
 
+~bindgen_pointer_qualifiers~ typechecks the generated binding and checks
+data-pointer typedef chains, fixed pointer fields, and the ~Message *out~
+form of ~nng_msg **~. Callback pointers remain opaque: their inner argument
+qualifiers do not grant write access to the callback address. A const
+callback typedef fixes a field that stores that pointer.
+
+The batched ~bad_plain_result~ regression checks the diagnostic at local
+alias creation without relying on a later invalid write.
+
+Typed writable reference fields now reject read-only constructor arguments
+at the argument site. The ~reference_rebinding_readonly~ checks distinguish
+that rejection from the later write and rebind diagnostics.
+
 ~mutable_views~ rejects a writable capture of a replaceable read-only cursor.
 Constructor analysis credits a parameter used to supply a writable field,
 preparing the bootstrap for rejecting invalid sources at the constructor.

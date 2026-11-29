@@ -201,12 +201,20 @@ priv push_til_base := func(mut out: Str, c: Str) returns Bool {
 // BinderState threaded through the emit tree instead (no module-level
 // mutable state). Stored as single `|NAME|...|` Strs so lookups are a
 // `.contains` check with no Vec<Str> ownership to manage.
+priv DataPointer := struct {
+    // C base name (void for an erased nested pointer) and permission on the
+    // immediately pointed-to object. Top-level const lives in const_aliases.
+    base := ""
+    read_only := false
+}
+
 priv BinderState := struct {
     alias_to_primitive := "|"
     alias_to_dynamic := "|"
     // Top-level const survives a typedef. When that alias precedes a
     // star it qualifies the object reached through that star.
     const_aliases := Set(Str).new()
+    data_pointers := Map(Str, DataPointer).new()
 }
 
 priv register_alias := func(mut bs: BinderState, name: Str) {
@@ -295,7 +303,10 @@ priv bind_push_field := func(bs: BinderState, mut out: Str, line: Str,
     // vendor/bindings/*.til have the `mut`s stripped by hand.
     out.push_str("    ")
     if slot_const.or(ptrs.eq(0).and(bs.const_aliases.has(base_view))) { out.push_str("const ") }
-    if ptrs.eq(0).and(is_alias_to_dynamic(bs, base_view)) {
+    if ptrs == 0 && bs.data_pointers.has(base_view) {
+        ref pointer: DataPointer = bs.data_pointers[base_view]
+        push_nullable_ptr_field(out, line.substr(name_start, word_len), pointer.base, pointer.read_only.not())
+    } else if ptrs.eq(0).and(is_alias_to_dynamic(bs, base_view)) {
         // Field is typed as a previously-emitted Dynamic alias (typedef'd
         // pointer or function pointer). Treat it like a pointer field.
         push_nullable_ptr_field(out, line.substr(name_start, word_len), base_view, false)
@@ -307,6 +318,8 @@ priv bind_push_field := func(bs: BinderState, mut out: Str, line: Str,
         push_til_default(bs, out, base_view)
     } else if ptrs.eq(1).and(range_eq_lit(line, base_off, base_end, "void")) {
         push_nullable_ptr_field(out, line.substr(name_start, word_len), "void", pointee_const.not())
+    } else if ptrs == 1 && bs.data_pointers.has(base_view) {
+        push_nullable_ptr_field(out, line.substr(name_start, word_len), "void", pointee_const.or(bs.const_aliases.has(base_view)).not())
     } else if ptrs == 1 {
         push_nullable_ptr_field(out, line.substr(name_start, word_len), base_view, pointee_const.or(bs.const_aliases.has(base_view)).not())
     } else {
@@ -848,11 +861,12 @@ priv emit_typedef_alias := func(mut bs: BinderState, mut out: Str, line: Str) re
     mut base_set := false
     mut p := body_start
     mut alias_const := false
+    mut target_const := false
     while p < body_end {
         ref c : I8 = line.unsafe_get(p)
         if c.eq('(').or(c.eq('[')) { return false }
         if bind_is_ws(c) { p = p + 1; continue }
-        if c == '*' { ptrs = ptrs + 1; alias_const = false; p = p + 1; continue }
+        if c == '*' { ptrs++; target_const = alias_const; alias_const = false; p++; continue }
         word_end := skip_word(line, p)
         if word_end == p { return false }
         if range_eq_lit(line, p, word_end, "const")
@@ -881,6 +895,16 @@ priv emit_typedef_alias := func(mut bs: BinderState, mut out: Str, line: Str) re
         base_off = base_off + 5
     }
     base_len := prev_end - base_off
+    base := line.substr(base_off, base_len)
+    alias := line.substr(name_start, name_end - name_start)
+    if ptrs > 0 {
+        mut pointee := "void"
+        if ptrs == 1 && is_alias_to_dynamic(bs, base).not() { pointee = base.clone() }
+        bs.data_pointers.set(alias, own DataPointer(base = pointee, read_only = target_const.or(ptrs.eq(1).and(bs.const_aliases.has(base)))))
+    } else if bs.data_pointers.has(base) {
+        inherited := bs.data_pointers[base].clone()
+        bs.data_pointers.set(alias, own inherited)
+    }
     if alias_const.or(ptrs.eq(0).and(bs.const_aliases.has(line.substr(base_off, base_len)))) {
         bs.const_aliases.add(own line.substr(name_start, name_end - name_start).clone())
     }
@@ -907,22 +931,42 @@ priv emit_typedef_alias := func(mut bs: BinderState, mut out: Str, line: Str) re
 
 // --- typedef function-pointer (one line) ------------------------------
 
+// Stop at the star of a parenthesized pointer declarator. The subsequent
+// parameter list belongs to the callback, not to the containing declaration.
+priv callback_star := func(line: Str, start: USize, end: USize) returns USize {
+    for pos in start..end {
+        if line.unsafe_get(pos) == '(' {
+            star := skip_ws(line, pos + 1)
+            if star < end && line.unsafe_get(star) == '*' { return star }
+        }
+    }
+    return end
+}
+
+priv callback_name := func(line: Str, star: USize, end: USize, mut fixed: Bool) returns USize {
+    mut p := skip_ws(line, star + 1)
+    while p < end {
+        word := skip_word(line, p)
+        if range_eq_lit(line, p, word, "const") { fixed = true }
+        else if range_eq_lit(line, p, word, "volatile").or(range_eq_lit(line, p, word, "restrict")).not() { break }
+        p = skip_ws(line, word)
+    }
+    return p
+}
+
 priv emit_typedef_fnptr := func(mut bs: BinderState, mut out: Str, line: Str) returns Bool {
     // `typedef RET (*NAME)(ARGS);` -> emit `NAME := Dynamic`.
     n := line.len()
     lead := skip_ws(line, 0)
     if range_eq_lit(line, lead, lead + 8, "typedef ").not() { return false }
-    // Find `(*`.
-    mut p := lead + 8
-    while p + 1 < n {
-        if line.unsafe_get(p).eq('(').and(line.unsafe_get(p + 1).eq('*')) { break }
-        p++
-    }
-    if p + 1 >= n { return false }
-    name_start := p + 2
-    mut name_end := name_start
-    while name_end.lt(n).and(line.unsafe_get(name_end).neq(')')) { name_end = name_end + 1 }
-    if name_end == name_start { return false }
+    star := callback_star(line, lead + 8, n)
+    if star == n { return false }
+    mut fixed := false
+    name_start := callback_name(line, star, n, fixed)
+    name_end := skip_word(line, name_start)
+    close := skip_ws(line, name_end)
+    if name_end == name_start || close >= n || line.unsafe_get(close) != ')' { return false }
+    if fixed { bs.const_aliases.add(own line.substr(name_start, name_end - name_start).clone()) }
     out.push_str(line.substr(name_start, name_end - name_start))
     out.push_str(" := Dynamic\n\n")
     register_dynamic_alias(bs, line.substr(name_start, name_end - name_start))
@@ -1145,26 +1189,16 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
             if range_eq_lit(params_view, a, b, "void").not() {
                 if range_eq_lit(params_view, a, b, "...") { failed = true; break }
                 if emitted_any { params_buf.push_str(", ") }
-                mut has_fnptr := false
-                mut s := a
-                while s + 1 < b {
-                    if params_view.unsafe_get(s).eq('(').and(params_view.unsafe_get(s + 1).eq('*')) {
-                        has_fnptr = true
-                        break
-                    }
-                    s++
-                }
-                if has_fnptr {
-                    name_a := s + 2
-                    mut name_b := name_a
-                    while name_b.lt(b).and(params_view.unsafe_get(name_b).neq(')')) { name_b = name_b + 1 }
-                    if name_b > name_a {
-                        params_buf.push_str(params_view.substr(name_a, name_b - name_a))
-                        params_buf.push_str(" : Dynamic")
-                    } else {
-                        failed = true
-                        break
-                    }
+                star := callback_star(params_view, a, b)
+                if star < b {
+                    mut fixed := false
+                    name_a := callback_name(params_view, star, b, fixed)
+                    name_b := skip_word(params_view, name_a)
+                    close := skip_ws(params_view, name_b)
+                    if close >= b || params_view.unsafe_get(close) != ')' { failed = true; break }
+                    if name_b == name_a { params_buf.push_str("_arg") }
+                    else { params_buf.push_str(params_view.substr(name_a, name_b - name_a)) }
+                    params_buf.push_str(" : Dynamic")
                 } else {
                     mut p_ptrs : I32 = 0
                     mut p_name_start : USize = 0
@@ -1249,7 +1283,14 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
                     if p_ptrs == 1 && bs.const_aliases.has(params_view.substr(p_base_off, p_base_len)) { p_pointee_const = true }
                     p_is_void := range_eq_lit(params_view, p_base_off, p_prev_end, "void")
 
-                    if p_ptrs == 0 {
+                    pbase := params_view.substr(p_base_off, p_base_len)
+                    if p_ptrs == 0 && bs.data_pointers.has(pbase) {
+                        ref pointer: DataPointer = bs.data_pointers[pbase]
+                        if pointer.read_only.not() { params_buf.push_str("mut ") }
+                        if anon { params_buf.push_str("_arg") } else { params_buf.push_str(params_view.substr(p_name_start, p_name_end - p_name_start)) }
+                        params_buf.push_str(" : ")
+                        push_til_base(params_buf, pointer.base)
+                    } else if p_ptrs == 0 {
                         p_base_view := params_view.substr(p_base_off, p_base_len)
                         // Dynamic-alias params (typedef'd function-pointer /
                         // pointer-to-X) aren't scalar, so the typer rejects
@@ -1274,7 +1315,7 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
                         if p_pointee_const.not() { params_buf.push_str("mut ") }
                         if anon { params_buf.push_str("_arg") } else { params_buf.push_str(params_view.substr(p_name_start, p_name_end - p_name_start)) }
                         params_buf.push_str(" : Dynamic")
-                    } else if p_ptrs == 1 {
+                    } else if p_ptrs == 1 && bs.data_pointers.has(pbase).not() {
                         if p_pointee_const.not() { params_buf.push_str("mut ") }
                         if anon { params_buf.push_str("_arg") } else { params_buf.push_str(params_view.substr(p_name_start, p_name_end - p_name_start)) }
                         params_buf.push_str(" : ")
@@ -1307,12 +1348,22 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
     out.push_str(params_buf)
     out.push_str(")")
     if ret_ptrs.eq(0).and(ret_is_void).not() {
-        if ret_ptrs == 0 {
+        retbase := sig.substr(ret_base_start, ret_base_len)
+        if ret_ptrs == 0 && bs.data_pointers.has(retbase) {
+            ref pointer: DataPointer = bs.data_pointers[retbase]
+            if pointer.base == "void" { out.push_str(" returns Dynamic") }
+            else {
+                if pointer.read_only { out.push_str(" returns ref ") } else { out.push_str(" returns ref mut ") }
+                push_til_base(out, pointer.base)
+            }
+        } else if ret_ptrs == 0 && is_alias_to_dynamic(bs, retbase) {
+            out.push_str(" returns Dynamic")
+        } else if ret_ptrs == 0 {
             out.push_str(" returns shallow ")
             push_til_base(out, sig.substr(ret_base_start, ret_base_len))
         } else if ret_ptrs.eq(1).and(ret_is_void) {
             out.push_str(" returns Dynamic")
-        } else if ret_ptrs == 1 {
+        } else if ret_ptrs == 1 && bs.data_pointers.has(retbase).not() {
             if ret_pointee_const.or(bs.const_aliases.has(sig.substr(ret_base_start, ret_base_len))) {
                 out.push_str(" returns ref ")
             } else { out.push_str(" returns ref mut ") }
@@ -1437,15 +1488,7 @@ priv walk_header := func(mut bs: BinderState, mut out: Str, lines: Vec(Str)) {
                 sp++
             }
             // Function-pointer typedef?
-            mut has_fnptr := false
-            mut s := lead
-            while s + 1 < stmt_end {
-                if line.unsafe_get(s).eq('(').and(line.unsafe_get(s + 1).eq('*')) {
-                    has_fnptr = true
-                    break
-                }
-                s++
-            }
+            has_fnptr := callback_star(line, lead, stmt_end) < stmt_end
             stmt_right := trim_right(line, lead, stmt_end)
             if has_fnptr.and(stmt_right.gt(0))
             .and(line.unsafe_get(stmt_right - 1).eq(';')) {

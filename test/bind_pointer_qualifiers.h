@@ -16,3 +16,22 @@ typedef struct {
     const int *look, *const fixed_look;
     StillReadInt *look_alias;
 } PointerFields;
+
+typedef int *WriteInt;
+typedef const int *ReadPtr;
+typedef ReadPtr ReadAgain;
+typedef WriteInt const FixedWrite;
+typedef struct nng_msg nng_msg;
+typedef nng_msg *Message;
+void recv_message(Message *out);
+void set_value(FixedWrite data);
+void read_again(ReadAgain data);
+WriteInt result_alias(void);
+ReadAgain result_const_alias(void);
+typedef void (* const Handler)(const int *value);
+void subscribe(void ( * const notify)(const int *value), ReadAgain data);
+typedef struct {
+    FixedWrite fixed_alias;
+    ReadAgain read_alias_field;
+    Handler on_value;
+} AliasFields;

@@ -779,6 +779,8 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "bad_local_grant := func(src: Item) { const ref mut value := src; value.n = 9 }\n",
         "bad_fixed_slot := func(mut a: Item, mut b: Item) { ref mut p := a; p.n++; ref mut q := b; q.n++; p = q }\n",
         "bad_capture_grant := func(src: Item) { mut ref cursor := src; ref next := src; cursor = next; f := func() returns I64 [mut cursor] { return cursor.n }; assert(f() == 0) }\n",
+        "bad_plain_result := func(src: Item) { ref mut p: Item = read_item(src); assert(p.n == 0) }\n",
+        "read_item := func(src: Item) returns ref Item { return src }\n",
         "SlotNode := struct { ref view: Item; ref mut fold: Item; history := Vec(Item).new() }\n",
         "buffer491 := func(ref[a] src: Vec(Item)) returns ref[a] Item { return ptr_add(src.data, 0) }\nBufferBorrow491 := struct { ref mut data: U8 }\n",
         "FrozenBox491 := struct { const cell := Item() }\nRefBox491 := struct { const ref mut cell: Item }\n",
@@ -793,7 +795,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "cannot assign", "cannot take a writable borrow", "cannot assign", "stable argument storage",
         "cannot return a borrow of local", "linked return must borrow", "linked return must borrow",
         "linked return must borrow", "linked return must borrow", "linked return must borrow", "linked return must borrow", "cannot take a writable borrow",
-        "field 'view' is a read-only reference", "cannot bind writable field 'fold'", "cannot take a writable borrow", "cannot assign to immutable variable 'p'", "cannot capture immutable 'cursor'")
+        "field 'view' is a read-only reference", "cannot bind writable field 'fold'", "cannot take a writable borrow", "cannot assign to immutable variable 'p'", "cannot capture immutable 'cursor'", "call to 'read_item' has no 'returns ref mut' contract")
     for action: Str in array(Str, "interpret", "translate") {
         cmd := Cmd.new(compiler, action, invalid)
         cmd.capture()
@@ -849,7 +851,7 @@ capture_forwarding_checks := proc(compiler: Str, root: Str, asan: Bool) {
     File.writefile(format(root, "/capture_forwarding.til"), format(prelude,
         "main := proc() {\ncell: I64 = 123\nread := Counts()\nmut counts := Counts()\nmut other := Counts()\n",
         "simple := SimpleCapture(cell = cell, counts = counts)\nref mut original: Counts = simple_counts(simple)\noriginal.drops++\n",
-        "capture := Capture(cell = cell, read = read, counts = counts, other = other)\n",
+        "mut capture := Capture(cell = cell, read = read, counts = counts, other = other)\n",
         "ref mut target: Counts = capture_counts(capture)\ntarget.drops++\n",
         "const ref mut fixed: Counts = forward_counts(capture)\nfixed.drops++\n",
         "capture_counts(capture).drops++\nforward_counts(capture).drops++\n",

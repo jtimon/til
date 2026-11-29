@@ -164,7 +164,7 @@ priv clone_str_storage_into := func(mut dst: Dynamic, src: Dynamic, ctx: Context
 // Byte-level deep clone of a struct value at `data` of type `struct_name`.
 // Returns a fresh allocation with an independent copy of every owned-pointer
 // field (Str c_strs, owned struct/container fields).
-priv heap_clone := func(struct_name: Str, data: Dynamic, ctx: Context) returns Dynamic {
+priv heap_clone := func(struct_name: Str, data: Dynamic, mut ctx: Context) returns Dynamic {
     // Look the def up by name while the interpreted AST is live.
     ref struct_def : Expr = lookup_interp_type_def(struct_name, ctx).unwrap()
     ref sdef_data : StructDef = structdef_of(struct_def)
@@ -666,7 +666,7 @@ priv enum_clone_str_payload := func(mut data: Dynamic, ctx: Context) {
 
 // #286 Stage 2: byte-level enum payload clone. The enum name/context supply
 // payload ownership metadata; value bytes stay raw.
-priv heap_clone_enum := func(enum_name: Str, data: Dynamic, data_size: USize, ctx: Context) returns Dynamic {
+priv heap_clone_enum := func(enum_name: Str, data: Dynamic, data_size: USize, mut ctx: Context) returns Dynamic {
     mut pdata : Dynamic = EvalHeap.heap_alloc(data_size)
     if ffi_place_is_foreign(data, ctx) {
         ffi_copy_struct_into(enum_name, data, false, pdata, true, ctx)
@@ -750,7 +750,7 @@ priv enum_name_niche_def := func(enum_name: Str, ctx: Context) returns Option(re
     return edef_o
 }
 
-priv enum_payload_deep_free := func(enum_name: Str, mut data: Dynamic, ctx: Context) {
+priv enum_payload_deep_free := func(enum_name: Str, mut data: Dynamic, mut ctx: Context) {
     mut payload_type := ""
     switch enum_payload_type_ref(enum_name, data, ctx) {
     case .Some(pt): payload_type = pt.clone()
@@ -804,7 +804,7 @@ priv enum_payload_deep_free := func(enum_name: Str, mut data: Dynamic, ctx: Cont
     }
 }
 
-priv enum_payload_deep_clone := func(enum_name: Str, mut data: Dynamic, ctx: Context) {
+priv enum_payload_deep_clone := func(enum_name: Str, mut data: Dynamic, mut ctx: Context) {
     mut payload_type := ""
     switch enum_payload_type_ref(enum_name, data, ctx) {
     case .Some(pt): payload_type = pt.clone()
@@ -850,11 +850,11 @@ priv enum_payload_deep_clone := func(enum_name: Str, mut data: Dynamic, ctx: Con
 }
 
 // #286 Stage 2: drop nested heap owned by an enum payload.
-priv heap_drop_enum := func(enum_name: Str, mut data: Dynamic, ctx: Context) {
+priv heap_drop_enum := func(enum_name: Str, mut data: Dynamic, mut ctx: Context) {
     enum_payload_deep_free(enum_name, data, ctx)
 }
 
-priv write_enum_flat := func(mut data: Dynamic, enum_name: Str, etag: I64, mut payload_data: Dynamic, payload_size: USize, str_payload: Bool, move_src: Bool, ctx: Context) {
+priv write_enum_flat := func(mut data: Dynamic, enum_name: Str, etag: I64, mut payload_data: Dynamic, payload_size: USize, str_payload: Bool, move_src: Bool, mut ctx: Context) {
     // The interpreter's flat enum value places the payload at the fixed
     // ENUM_PAYLOAD_OFFSET (8), independent of the C struct's tighter layout.
     // dispatch_result_alloc reserves that flat layout for every enum result.
@@ -1200,7 +1200,7 @@ priv raw_block_free := func(raw: Dynamic) {
     EvalHeap.heap_free(own owned_raw)
 }
 
-priv raw_result_reframe := func(shallow t: Type, raw: Dynamic, from_ref: Bool, to_ref: Bool, ctx: Context) returns Dynamic {
+priv raw_result_reframe := func(shallow t: Type, raw: Dynamic, from_ref: Bool, to_ref: Bool, mut ctx: Context) returns Dynamic {
     if from_ref == to_ref { return raw }
     if from_ref {
         // A ref result is a BARE target address; converting to a value
@@ -1260,7 +1260,7 @@ priv raw_result_finish := proc(shallow t: Type, raw: Dynamic, mut destination: D
     return destination
 }
 
-priv raw_result_drop_nested := proc(shallow t: Type, mut raw: Dynamic, return_is_ref: Bool, ctx: Context) {
+priv raw_result_drop_nested := proc(shallow t: Type, mut raw: Dynamic, return_is_ref: Bool, mut ctx: Context) {
     switch t {
     case .Struct(name):
         if return_is_ref.not() { heap_drop_struct(name, raw, ctx) }
@@ -1280,7 +1280,7 @@ priv raw_result_drop_nested := proc(shallow t: Type, mut raw: Dynamic, return_is
     }
 }
 
-raw_result_drop := proc(shallow t: Type, mut raw: Dynamic, return_is_ref: Bool, ctx: Context) {
+raw_result_drop := proc(shallow t: Type, mut raw: Dynamic, return_is_ref: Bool, mut ctx: Context) {
     if return_is_ref { return }
     // A non-ref primitive or None result is an inline word: nothing was
     // allocated, nothing to free.
@@ -1290,14 +1290,14 @@ raw_result_drop := proc(shallow t: Type, mut raw: Dynamic, return_is_ref: Bool, 
     EvalHeap.heap_free(own owned_raw)
 }
 
-priv raw_result_drop_ptr := proc(shallow t: Type, raw: Dynamic, return_is_ref: Bool, ctx: Context) {
+priv raw_result_drop_ptr := proc(shallow t: Type, raw: Dynamic, return_is_ref: Bool, mut ctx: Context) {
     mut owned_raw : Dynamic = raw
     raw_result_drop(t, owned_raw, return_is_ref, ctx)
 }
 
 // t_w is the canonical Type as a raw pointer word (interp_intern_type /
 // another binding's til_type_p): the binding will borrow it.
-scope_set_raw_owned := func(mut scope: Scope, name: Str, raw: Dynamic, t_w: Dynamic, own_type: OwnType, ctx: Context, borrowed: Bool = false) {
+scope_set_raw_owned := func(mut scope: Scope, name: Str, raw: Dynamic, t_w: Dynamic, own_type: OwnType, mut ctx: Context, borrowed: Bool = false) {
     ref t : Type = to_ptr(t_w)
     if t.is(Type.Unknown) { panic("cannot bind raw value with unknown type: ", name) }
     scope_set_heap_owned(scope, name, raw, t_w, own_type, ctx, true, borrowed)
@@ -1350,7 +1350,7 @@ priv raw_widen_numeric_to := func(raw: Dynamic, shallow source_type: Type, resol
     return raw
 }
 
-priv raw_coerce_value := func(raw: Dynamic, shallow source_type: Type, shallow target_type: Type, ctx: Context, target_own_type: OwnType = OwnType.Shallow) returns Dynamic {
+priv raw_coerce_value := func(raw: Dynamic, shallow source_type: Type, shallow target_type: Type, mut ctx: Context, target_own_type: OwnType = OwnType.Shallow) returns Dynamic {
     if target_type.is(Type.Dynamic).and(source_type.is(Type.Dynamic).not()) {
         if heap_type_is_callable(source_type) { return raw }
         // A primitive word has no storage yet: box the scalar into a real
@@ -1518,7 +1518,7 @@ priv callable_raw_env := func(mut raw: Dynamic, mut fallback: Scope) returns ref
     return fallback
 }
 
-priv callable_raw_free := func(mut raw: Dynamic, ctx: Context) {
+priv callable_raw_free := func(mut raw: Dynamic, mut ctx: Context) {
     heap_drop_by_type(Type.FuncPtr, raw, ctx)
     raw_block_free(raw)
 }
@@ -1586,7 +1586,7 @@ priv eval_callable_cast_callee_raw := proc(mut scope: Scope, cast_expr: Expr,
     return result
 }
 
-priv init_field_raw := func(mut inst_data: Dynamic, dd: Declaration, field_offset: USize, field_size: USize, mut raw: Dynamic, shallow raw_type: Type, raw_is_ref: Bool, raw_is_place: Bool, ctx: Context) {
+priv init_field_raw := func(mut inst_data: Dynamic, dd: Declaration, field_offset: USize, field_size: USize, mut raw: Dynamic, shallow raw_type: Type, raw_is_ref: Bool, raw_is_place: Bool, mut ctx: Context) {
     ref mut dst : Dynamic = ptr_add(inst_data, field_offset)
     if decl_is_funcsig(dd, ctx) {
         ref stored : Dynamic = deref(raw)
@@ -3019,7 +3019,7 @@ priv eval_replacement_delete := proc(mut scope: Scope, shallow value_type: Type,
     scope_free(own drop_scope)
 }
 
-priv scope_rebind_reference := func(mut binding_scope: Scope, name: Str, pointer: Dynamic, source_type: Dynamic, source_ctx: Context, source_name: Str) {
+priv scope_rebind_reference := func(mut binding_scope: Scope, name: Str, pointer: Dynamic, source_type: Dynamic, mut source_ctx: Context, source_name: Str) {
     ref mut target : HeapBinding = binding_scope.heap_bindings[name]
     switch target.ext_slot {
     case .Some(slot):
@@ -4736,7 +4736,7 @@ container_capacity := func(struct_name: Str, data: Dynamic, ctx: Context) return
     return str_usize_field_at(data, fl.offset, str_usize_read_width(fl.size, ctx))
 }
 
-priv container_elem_deep_free := func(elem_type: Str, mut slot: Dynamic, ctx: Context) {
+priv container_elem_deep_free := func(elem_type: Str, mut slot: Dynamic, mut ctx: Context) {
     if type_name_is_callable_storage(elem_type, ctx) {
         ref mut stored_callable : Dynamic = deref(slot)
         if stored_callable.is_null().not() { callable_storage_free(stored_callable) }
@@ -4759,7 +4759,7 @@ priv container_elem_deep_free := func(elem_type: Str, mut slot: Dynamic, ctx: Co
     }
 }
 
-priv container_elem_clone_into := func(elem_type: Str, mut dst: Dynamic, src: Dynamic, elem_size: USize, ctx: Context) {
+priv container_elem_clone_into := func(elem_type: Str, mut dst: Dynamic, src: Dynamic, elem_size: USize, mut ctx: Context) {
     if type_name_is_callable_storage(elem_type, ctx) {
         ref stored_callable : Dynamic = deref(src)
         if stored_callable.is_null().not() { write_ptr(dst, callable_storage_clone(stored_callable)) }
@@ -4788,7 +4788,7 @@ priv container_elem_clone_into := func(elem_type: Str, mut dst: Dynamic, src: Dy
     }
 }
 
-priv free_tuple_data := func(mut data: Dynamic, ctx: Context) {
+priv free_tuple_data := func(mut data: Dynamic, mut ctx: Context) {
     ref data_fl : FieldLayout = ctx_field_layout("Tuple", "data", ctx)
     ref type_names_fl : FieldLayout = ctx_field_layout("Tuple", "type_names", ctx)
     ref type_sizes_fl : FieldLayout = ctx_field_layout("Tuple", "type_sizes", ctx)
@@ -4812,7 +4812,7 @@ priv free_tuple_data := func(mut data: Dynamic, ctx: Context) {
 // either (free_tuple_data) dangles the other. Allocate a fresh buffer and
 // deep-copy each heterogeneous element by its parallel type metadata (mirroring
 // Tuple.clone's dyn_call loop), then repoint dst's data field at it.
-priv clone_tuple_buffer := func(src_tuple: Dynamic, mut dst_tuple: Dynamic, ctx: Context) {
+priv clone_tuple_buffer := func(src_tuple: Dynamic, mut dst_tuple: Dynamic, mut ctx: Context) {
     ref data_fl : FieldLayout = ctx_field_layout("Tuple", "data", ctx)
     ref names_fl : FieldLayout = ctx_field_layout("Tuple", "type_names", ctx)
     ref sizes_fl : FieldLayout = ctx_field_layout("Tuple", "type_sizes", ctx)
@@ -4841,7 +4841,7 @@ priv clone_tuple_buffer := func(src_tuple: Dynamic, mut dst_tuple: Dynamic, ctx:
 // nested structs, and reclaims container data buffers. Enum
 // fields and boxed scalar values own their storage. Raw pointer fields retain
 // their buffer-specific lifecycle rather than implying a single scalar box.
-priv heap_drop_struct := func(struct_name: Str, mut data: Dynamic, ctx: Context) {
+priv heap_drop_struct := func(struct_name: Str, mut data: Dynamic, mut ctx: Context) {
     if ffi_place_is_foreign(data, ctx) {
         mut local : Dynamic = EvalHeap.heap_alloc(ctx_total_size(struct_name, ctx))
         ffi_copy_struct_into(struct_name, data, false, local, true, ctx)
@@ -4966,7 +4966,7 @@ priv heap_drop_struct := func(struct_name: Str, mut data: Dynamic, ctx: Context)
     }
 }
 
-priv free_container_data := func(struct_name: Str, mut data: Dynamic, ctx: Context) {
+priv free_container_data := func(struct_name: Str, mut data: Dynamic, mut ctx: Context) {
     elem_type := container_elem_type(struct_name, ctx)
     if elem_type.len() == 0 { panic("free_container_data: not a container: ", struct_name) }
     ref data_fl : FieldLayout = ctx_field_layout(struct_name, "data", ctx)
@@ -4979,7 +4979,7 @@ priv free_container_data := func(struct_name: Str, mut data: Dynamic, ctx: Conte
     EvalHeap.heap_free(own hdr.p)
 }
 
-priv clone_container_buffer := func(struct_name: Str, src_data: Dynamic, mut dst_data: Dynamic, ctx: Context) {
+priv clone_container_buffer := func(struct_name: Str, src_data: Dynamic, mut dst_data: Dynamic, mut ctx: Context) {
     elem_type := container_elem_type(struct_name, ctx)
     if elem_type.len() == 0 { panic("clone_container_buffer: not a container: ", struct_name) }
     ref data_fl : FieldLayout = ctx_field_layout(struct_name, "data", ctx)
@@ -5036,7 +5036,7 @@ priv erased_elem_delete_type := func(struct_name: Str, data: Dynamic, ctx: Conte
     return ""
 }
 
-priv free_dyn_vec_buffer := func(mut data: Dynamic, ctx: Context) {
+priv free_dyn_vec_buffer := func(mut data: Dynamic, mut ctx: Context) {
     ref data_fl : FieldLayout = ctx_field_layout("DynVec", "data", ctx)
     ref mut hdr : DynPtrBox = ptr_add(data, data_fl.offset)
     count := dyn_vec_count(data, ctx)
@@ -5056,7 +5056,7 @@ priv free_dyn_vec_buffer := func(mut data: Dynamic, ctx: Context) {
     EvalHeap.heap_free(own hdr.p)
 }
 
-priv free_dyn_array_buffer := func(mut data: Dynamic, ctx: Context) {
+priv free_dyn_array_buffer := func(mut data: Dynamic, mut ctx: Context) {
     ref data_fl : FieldLayout = ctx_field_layout("DynArray", "data", ctx)
     ref mut hdr : DynPtrBox = ptr_add(data, data_fl.offset)
     ref cap_fl : FieldLayout = ctx_field_layout("DynArray", "cap", ctx)
@@ -5078,7 +5078,7 @@ priv free_dyn_array_buffer := func(mut data: Dynamic, ctx: Context) {
     EvalHeap.heap_free(own hdr.p)
 }
 
-priv free_dyn_set_buffer := func(mut data: Dynamic, ctx: Context) {
+priv free_dyn_set_buffer := func(mut data: Dynamic, mut ctx: Context) {
     ref data_fl : FieldLayout = ctx_field_layout("DynSet", "data", ctx)
     ref mut hdr : DynPtrBox = ptr_add(data, data_fl.offset)
     ref count_fl : FieldLayout = ctx_field_layout("DynSet", "count", ctx)
@@ -5092,7 +5092,7 @@ priv free_dyn_set_buffer := func(mut data: Dynamic, ctx: Context) {
     EvalHeap.heap_free(own hdr.p)
 }
 
-priv clone_dyn_vec_buffer := func(src_data: Dynamic, mut dst_data: Dynamic, ctx: Context) {
+priv clone_dyn_vec_buffer := func(src_data: Dynamic, mut dst_data: Dynamic, mut ctx: Context) {
     ref data_fl : FieldLayout = ctx_field_layout("DynVec", "data", ctx)
     ref src_hdr : DynPtrBox = ptr_add(src_data, data_fl.offset)
     if src_hdr.p.is_null() { return }
@@ -5120,7 +5120,7 @@ priv clone_dyn_vec_buffer := func(src_data: Dynamic, mut dst_data: Dynamic, ctx:
     own_slot_store(ptr_add(dst_data, data_fl.offset), new_buf, data_fl.size)
 }
 
-priv clone_dyn_array_buffer := func(src_data: Dynamic, mut dst_data: Dynamic, ctx: Context) {
+priv clone_dyn_array_buffer := func(src_data: Dynamic, mut dst_data: Dynamic, mut ctx: Context) {
     ref data_fl : FieldLayout = ctx_field_layout("DynArray", "data", ctx)
     ref src_hdr : DynPtrBox = ptr_add(src_data, data_fl.offset)
     if src_hdr.p.is_null() { return }
@@ -5149,7 +5149,7 @@ priv clone_dyn_array_buffer := func(src_data: Dynamic, mut dst_data: Dynamic, ct
     own_slot_store(ptr_add(dst_data, data_fl.offset), new_buf, data_fl.size)
 }
 
-priv clone_dyn_set_buffer := func(src_data: Dynamic, mut dst_data: Dynamic, ctx: Context) {
+priv clone_dyn_set_buffer := func(src_data: Dynamic, mut dst_data: Dynamic, mut ctx: Context) {
     ref data_fl : FieldLayout = ctx_field_layout("DynSet", "data", ctx)
     ref src_hdr : DynPtrBox = ptr_add(src_data, data_fl.offset)
     if src_hdr.p.is_null() { return }
@@ -5477,7 +5477,7 @@ priv set_namespace_func_identity := func(owner: Option(ref Declaration), mut def
     }
 }
 
-priv heap_drop_by_type := func(shallow til_type: Type, mut ptr: Dynamic, ctx: Context) {
+priv heap_drop_by_type := func(shallow til_type: Type, mut ptr: Dynamic, mut ctx: Context) {
     switch til_type {
     case .Primitive:
     case .Struct(sname):
@@ -5514,7 +5514,7 @@ priv primitive_heap_clone := func(prim: Primitive, ptr: Dynamic) returns Dynamic
     return dst
 }
 
-priv heap_clone_by_type := func(shallow til_type: Type, ptr: Dynamic, ctx: Context) returns Dynamic {
+priv heap_clone_by_type := func(shallow til_type: Type, ptr: Dynamic, mut ctx: Context) returns Dynamic {
     if heap_type_is_callable(til_type).and(ffi_place_is_foreign(ptr, ctx)) {
         return native_callable_slot_import(resolved_type_name(til_type, ctx.symbols), ptr, ctx)
     }
@@ -5571,7 +5571,7 @@ priv heap_clone_by_type := func(shallow til_type: Type, ptr: Dynamic, ctx: Conte
 // standalone delete for the old value, dropping here too frees its innards a
 // second time -- an interpreter-only double free, since the builder already
 // routes both cases through the same flag.
-priv heap_move_ptr_into_slot := func(shallow til_type: Type, mut dst: Dynamic, mut src: Dynamic, ctx: Context, drop_old: Bool = true) returns Bool {
+priv heap_move_ptr_into_slot := func(shallow til_type: Type, mut dst: Dynamic, mut src: Dynamic, mut ctx: Context, drop_old: Bool = true) returns Bool {
     switch til_type {
     case .Primitive(prim):
         mut sz : USize = 0
@@ -5646,7 +5646,7 @@ priv heap_move_ptr_into_slot := func(shallow til_type: Type, mut dst: Dynamic, m
     return false
 }
 
-priv scope_read_heap_binding_raw := func(hb: HeapBinding, name: Str, ctx: Context) returns Dynamic {
+priv scope_read_heap_binding_raw := func(hb: HeapBinding, name: Str, mut ctx: Context) returns Dynamic {
     if hb.moved_out { panic("read of moved binding: ", name, " type ", til_type_name_c(hb_type(hb), ctx.symbols)) }
     ref heap_data : Dynamic = to_ptr(hb.ptr)
     if hb_type(hb).is(Type.Unknown) { panic("binding has unknown raw type: ", name) }
@@ -5669,14 +5669,14 @@ priv scope_read_heap_binding_raw := func(hb: HeapBinding, name: Str, ctx: Contex
     return heap_clone_by_type(hb_type(hb), heap_data, ctx)
 }
 
-scope_read_bound_raw := func(mut scope: Scope, name: Str, ctx: Context) returns Dynamic {
+scope_read_bound_raw := func(mut scope: Scope, name: Str, mut ctx: Context) returns Dynamic {
     hb_o := scope_lookup_heap_binding(scope, name)
     if hb_o.is_none() { panic("scope read binding not found: ", name) }
     ref hb : HeapBinding = hb_o.unwrap()
     return scope_read_heap_binding_raw(hb, name, ctx)
 }
 
-priv scope_move_bound_raw := func(mut scope: Scope, name: Str, ctx: Context) returns Dynamic {
+priv scope_move_bound_raw := func(mut scope: Scope, name: Str, mut ctx: Context) returns Dynamic {
     hb_o := scope_lookup_heap_binding(scope, name)
     if hb_o.is_none() { panic("scope move binding not found: ", name) }
     ref mut hb : HeapBinding = hb_o.unwrap()
@@ -5815,7 +5815,7 @@ priv drop_heap_binding_value := func(mut hb: HeapBinding, drop_nested: Bool) {
 // til_type_w is the canonical Type as a raw pointer word (from
 // interp_intern_type or another binding's til_type_p -- storage that
 // outlives every scope): the binding BORROWS it for its whole lifetime.
-scope_set_heap_owned := func(mut s: Scope, name: Str, ptr: Dynamic, til_type_w: Dynamic, own_type: OwnType, ctx: Context, is_local: Bool, is_borrowed: Bool = false, is_erased_dynamic: Bool = false) {
+scope_set_heap_owned := func(mut s: Scope, name: Str, ptr: Dynamic, til_type_w: Dynamic, own_type: OwnType, mut ctx: Context, is_local: Bool, is_borrowed: Bool = false, is_erased_dynamic: Bool = false) {
     ref til_type : Type = to_ptr(til_type_w)
     if ptr.is_null() {
         if is_borrowed.not().and(is_struct_type(til_type).or(is_enum_type(til_type))) { panic("null aggregate heap binding: ", name) }
@@ -5914,12 +5914,6 @@ priv scope_set_borrowed := func(mut s: Scope, name: Str, til_type_w: Dynamic, ow
     ref til_type : Type = to_ptr(til_type_w)
     if source_name.len() == 0 { panic("borrowed binding without source name: ", name) }
     if source_name.len() > 0 { s.heap_aliases.set(name, own source_name.clone()) }
-    if to_ptr(source_scope).is_null() {
-        switch s.parent {
-        case .Some(p): source_scope = p
-        case .None: panic("borrowed binding without source scope: ", name)
-        }
-    }
     source_hb_o := scope_lookup_heap_binding(source_scope, source_name)
     if source_hb_o.is_none() { panic("borrow source not found: ", source_name) }
     ref source_hb : HeapBinding = source_hb_o.unwrap()
@@ -5987,7 +5981,7 @@ priv closure_env_clone := func(env: Scope) returns Scope {
     return cloned
 }
 
-priv capture_raw_binding := func(mut env: Scope, mut source: Scope, cap: Declaration, ctx: Context) {
+priv capture_raw_binding := func(mut env: Scope, mut source: Scope, cap: Declaration, mut ctx: Context) {
     hb_o := scope_lookup_heap_binding(source, cap.name)
     if hb_o.is_none() { panic("closure capture binding not found: ", cap.name) }
     ref mut hb : HeapBinding = hb_o.unwrap()
@@ -6009,7 +6003,7 @@ priv capture_raw_binding := func(mut env: Scope, mut source: Scope, cap: Declara
     hb.moved_out = true
 }
 
-priv make_interp_closure := func(func_def: Expr, mut scope: Scope, ctx: Context) returns Dynamic {
+priv make_interp_closure := func(func_def: Expr, mut scope: Scope, mut ctx: Context) returns Dynamic {
     mut env := scope_new_owned(safe_ref_mut(scope_root_ref(scope)))
     switch func_def.node_type {
     case .FuncDef(fd):
@@ -6698,7 +6692,7 @@ priv find_field_decl := func(struct_def: Expr, fname: Str) returns Option(ref De
 }
 
 
-read_field := func(inst_data: Dynamic, dd: Declaration, field_offset: USize, field_size: USize, ctx: Context) returns Dynamic {
+read_field := func(inst_data: Dynamic, dd: Declaration, field_offset: USize, field_size: USize, mut ctx: Context) returns Dynamic {
     ref ptr : Dynamic = ptr_add(inst_data, field_offset.to_uptr())
     if decl_is_funcsig(dd, ctx) {
         return heap_clone_by_type(declaration_resolved_type(dd, ctx.scope, ctx.symbols), ptr, ctx)
@@ -6724,18 +6718,18 @@ read_field := func(inst_data: Dynamic, dd: Declaration, field_offset: USize, fie
     return result
 }
 
-priv free_owned_struct_slot := func(ptr: Dynamic, slot_size: USize, struct_name: Str, ctx: Context) {
+priv free_owned_struct_slot := func(ptr: Dynamic, slot_size: USize, struct_name: Str, mut ctx: Context) {
     ref old_owned_ref : Dynamic = own_slot_load(ptr, slot_size)
     mut old_owned : Dynamic = old_owned_ref
     heap_drop_struct(struct_name, old_owned, ctx)
     EvalHeap.heap_free(own old_owned)
 }
 
-priv free_inline_struct_slot := func(mut ptr: Dynamic, struct_name: Str, ctx: Context) {
+priv free_inline_struct_slot := func(mut ptr: Dynamic, struct_name: Str, mut ctx: Context) {
     heap_drop_struct(struct_name, ptr, ctx)
 }
 
-priv free_owned_enum_slot := func(ptr: Dynamic, slot_size: USize, enum_name: Str, ctx: Context) {
+priv free_owned_enum_slot := func(ptr: Dynamic, slot_size: USize, enum_name: Str, mut ctx: Context) {
     ref old_data_ref : Dynamic = own_slot_load(ptr, slot_size)
     mut old_data : Dynamic = old_data_ref
     heap_drop_enum(enum_name, old_data, ctx)
@@ -6750,7 +6744,7 @@ priv prepare_owned_str_wrapper := func(mut value: Dynamic, ctx: Context) {
     }
 }
 
-priv write_field := proc(mut inst_data: Dynamic, dd: Declaration, field_offset: USize, field_size: USize, mut raw: Dynamic, info:RawResultInfo, drop_old: Bool, ctx: Context) {
+priv write_field := proc(mut inst_data: Dynamic, dd: Declaration, field_offset: USize, field_size: USize, mut raw: Dynamic, info:RawResultInfo, drop_old: Bool, mut ctx: Context) {
     ref raw_type:Type=raw_result_source_type(info)
     raw_is_ref:=info.is_ref
     ref mut dst : Dynamic = ptr_add(inst_data, field_offset)
@@ -7237,7 +7231,7 @@ priv native_callable_box_is := func(value: Dynamic) returns Bool {
     return magic == NATIVE_CALLABLE_MAGIC
 }
 
-priv native_callable_import := func(name: Str, source: Dynamic, signature: FuncSig, ctx: Context, borrowed: Bool = false) returns Dynamic {
+priv native_callable_import := func(name: Str, source: Dynamic, signature: FuncSig, mut ctx: Context, borrowed: Bool = false) returns Dynamic {
     mut copied: Dynamic = source
     if borrowed.not() {
         mut source_slot: U8 = malloc(Dynamic.size())
@@ -7259,7 +7253,7 @@ priv native_callable_signature := func(name: Str, ctx: Context) returns FuncSig 
     return interp_lookup_signature(funcdef_of(ctx.scope.lookup_func_name(name, ctx.symbols).unwrap()), ctx).unwrap().clone()
 }
 
-priv native_callable_slot_import := func(name: Str, source: Dynamic, ctx: Context, borrowed: Bool = false) returns Dynamic {
+priv native_callable_slot_import := func(name: Str, source: Dynamic, mut ctx: Context, borrowed: Bool = false) returns Dynamic {
     mut slot: Dynamic = EvalHeap.heap_alloc(Dynamic.size())
     write_ptr(slot, native_callable_import(name, deref(source), native_callable_signature(name, ctx), ctx, borrowed))
     return slot
@@ -7470,7 +7464,7 @@ priv native_callable_entry := func(name: Str, operation: I64, ctx: Context) retu
     return ctx.ffi.callable_thunks[format(name, ":", operation.to_str())].executable
 }
 
-priv native_callable_export := func(name: Str, source: Dynamic, signature: FuncSig, ctx: Context,
+priv native_callable_export := func(name: Str, source: Dynamic, signature: FuncSig, mut ctx: Context,
     borrowed: Bool = false, take: Bool = false) returns Dynamic {
     if native_callable_box_is(source).and(borrowed.not()) {
         ref imported: NativeImportedCallable = to_ptr(source)
@@ -7811,7 +7805,7 @@ priv interp_callback_error_copy := proc(name: Str, source: Dynamic, mut ctx: Con
     return out
 }
 
-priv interp_call_copy := func(t: Type, data: Dynamic, ctx: Context) returns Dynamic {
+priv interp_call_copy := func(t: Type, data: Dynamic, mut ctx: Context) returns Dynamic {
     if resolved_type_name(t, ctx.symbols) != "Str" { return heap_clone_by_type(t, data, ctx) }
     // General evaluator clones may share immutable strings and views while
     // their program stays alive. A host boundary must copy even those bytes:
@@ -7980,7 +7974,7 @@ priv interp_call_callable := proc(mut session: InterpSession, mut lp: LoadedProg
     for program : DynPtrBox in session.retained_programs { if program.p.ptr_eq(lp) { retained = true } }
     if retained.not() { panic("guest invocation program is not owned by this session") }
     interp_call_reset(lp.ctx)
-    ref mut def : Expr = callable_raw_func_def(callable)
+    ref def : Expr = callable_raw_func_def(callable)
     ref fd : FunctionDef = funcdef_of(def)
     path := lp.ctx.eval.function_paths[word_bits(def).cast(UPtr)].clone()
     if expected.kwargs_index < 0 && keywords.len() > 0 {
@@ -11542,7 +11536,7 @@ priv enum_method_dispatch := proc(method: Str, mut scope: Scope, enum_def: Expr,
     return false
 }
 
-priv ffi_decode_scalar := func(rtype: Str, p: Dynamic, mut result: Dynamic, ctx: Context, host_layout: Bool) returns Bool {
+priv ffi_decode_scalar := func(rtype: Str, p: Dynamic, mut result: Dynamic, mut ctx: Context, host_layout: Bool) returns Bool {
     switch rtype {
     case "I64": memcpy(result, p, I64.size()); return true
     case "U8":  memcpy(result, p, U8.size()); return true
@@ -11685,7 +11679,7 @@ priv ffi_marshal_struct_into := proc(type_name: Str, src: Dynamic, src_host: Boo
 }
 
 priv ffi_copy_struct_into := func(type_name: Str, src: Dynamic, src_host: Bool,
-                                 mut dst: Dynamic, dst_host: Bool, ctx: Context, transfer_owned: Bool = false,
+                                 mut dst: Dynamic, dst_host: Bool, mut ctx: Context, transfer_owned: Bool = false,
                                  reuse_owned: Bool = false) {
     // A guest literal is static only for its Context's lifetime, and a view
     // borrows another guest value. An owned native store/argument can outlive

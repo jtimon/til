@@ -152,9 +152,9 @@ check_closure_allocations := proc(compiler: Str, work: Str) {
         "Tracked := struct { ref mut counts:Counts; number:I64=0\nnamespace:\n",
         "delete := func(own self:Tracked,call_free:Bool=true) { self.counts.drops++; if call_free { self.counts.flags++; free(own self) } }\n",
         "clone := func(self:Tracked) returns Tracked { self.counts.clones++; return Tracked(counts=self.counts,number=self.number) }\n}\n",
-        "make := func(counts:Counts,start:I64) returns Action { value:=Tracked(counts=counts,number=start);\n",
+        "make := func(mut counts:Counts,start:I64) returns Action { value:=Tracked(counts=counts,number=start);\n",
         "return func() returns I64 [own value] { return value.number } }\n",
-        "main := proc() { counts:=Counts(); mut seed:I64=9; seed++; original:=Holder(action=make(counts,seed)); copy:=original.clone();\n",
+        "main := proc() { mut counts:=Counts(); mut seed:I64=9; seed++; original:=Holder(action=make(counts,seed)); copy:=original.clone();\n",
         "assert(counts.clones==1);\nassert(original.action()==10);\nassert(copy.action()==10);\nassert(counts.drops==2); assert(counts.flags==2) }\n"),2,2)
     check_allocations(compiler,work,"closure_nested",format(
         "mode cli\nAction := func() returns I64\nHolder := struct { action:Action }\n",

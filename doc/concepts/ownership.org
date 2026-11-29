@@ -122,8 +122,10 @@ fixed ~const ref mut~ alias uses its referent grant, not slot replacement, to
 permit writes. Opaque, raw and recursively widened origins retain conservative
 provenance rather than treating a partially known return as the only origin.
 
-Constructing a carrier with a writable borrow can require a writable
-parameter even if the constructor never writes through it.
+Constructing a carrier with a typed writable reference field requires a
+writable source at initialization, even if nobody writes through the result.
+Likewise, a local borrowing a call result can restrict the declared grant
+but cannot acquire writable access from a read-only return.
 
 Replacing a reference field writes the carrier's slot; writing through the
 field changes its referent. A mutable carrier permits slot replacement but
@@ -137,6 +139,9 @@ An alias of a type shares that node; it does not own a second definition.
 
 Similarly, C can replace a pointer through ~const T **slot~ without owning
 or gaining write access to the ~T~ it points to.
+With ~typedef nng_msg *Message~, a ~Message *out~ parameter likewise
+lends the pointer slot. Whether a particular call transfers the message
+still depends on the C API and the outcome of the call.
 A writable typed pointer returned by C is a writable borrow in generated
 bindings. Its release policy and lifetime still come from the C API.
 Nullable pointer fields likewise keep their Option representation: a writable

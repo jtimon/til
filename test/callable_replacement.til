@@ -12,13 +12,13 @@ namespace:
 }
 Action := func() returns I64
 ActionHolder := struct { action: Action }
-make_action := func(counts: DropCounts, value: I64) returns Action {
+make_action := func(mut counts: DropCounts, value: I64) returns Action {
     capture := OwnedCapture(counts = counts, value = value)
     return func() returns I64 [own capture] { return capture.value }
 }
 
 test_callable_element_replacement_releases_environment := test() {
-    counts := DropCounts()
+    mut counts := DropCounts()
     mut actions := vec(Action, make_action(counts, 7))
     before := counts.drops
     actions[0] = func() returns I64 { return 9 }
@@ -27,7 +27,7 @@ test_callable_element_replacement_releases_environment := test() {
 }
 
 test_callable_ref_replacement_releases_environment := test() {
-    counts := DropCounts()
+    mut counts := DropCounts()
     mut actions := vec(Action, make_action(counts, 7))
     ref mut slot: Action = actions[0]
     before := counts.drops
@@ -37,7 +37,7 @@ test_callable_ref_replacement_releases_environment := test() {
 }
 
 test_callable_field_replacement_releases_environment := test() {
-    counts := DropCounts()
+    mut counts := DropCounts()
     mut holder := ActionHolder(action = make_action(counts, 7))
     before := counts.drops
     holder.action = func() returns I64 { return 9 }
@@ -46,7 +46,7 @@ test_callable_field_replacement_releases_environment := test() {
 }
 
 test_callable_field_self_assignment_preserves_capture := test() {
-    counts := DropCounts()
+    mut counts := DropCounts()
     mut holder := ActionHolder(action = make_action(counts, 7))
     before := counts.drops
     holder.action = holder.action
@@ -55,7 +55,7 @@ test_callable_field_self_assignment_preserves_capture := test() {
 }
 
 test_nested_callable_ref_replacement_releases_environment := test() {
-    counts := DropCounts()
+    mut counts := DropCounts()
     mut actions := vec(Action, make_action(counts, 7))
     ref mut slot: Action = actions[0]
     before := counts.drops
@@ -65,7 +65,7 @@ test_nested_callable_ref_replacement_releases_environment := test() {
 }
 
 test_callable_field_owned_result_transfers_environment := test() {
-    counts := DropCounts()
+    mut counts := DropCounts()
     mut holder := ActionHolder(action = make_action(counts, 7))
     before := counts.drops
     holder.action = make_action(counts, 11)

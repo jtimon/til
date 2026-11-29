@@ -4,6 +4,17 @@
 
 *** Existing preparation
 
+For typed data-pointer typedefs the binder resolves the pointed-to type
+and its permission at function return sites, including aliases of aliases.
+
+Local reference declarations enforce ordinary call result permissions,
+including stored callbacks. ~stored_callbacks_error~ checks that the
+denied grant names the callable whose signature is read-only.
+
+Native and interpreted callable constructors now request the writable
+context they store. Scope borrowing uses the binding's resolved source
+scope; it no longer assigns an unrelated parent scope through the parameter.
+
 Returning a struct with a writable reference field now credits the grant
 from the constructor argument without counting the grant as a pointee write.
 

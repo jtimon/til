@@ -1346,6 +1346,7 @@ priv infer_struct_constructor_fcall_impl := proc(mut scope: TypeScope, mut sdef:
             ref source: Expr = e.children[ai]
             problem := writable_borrow_problem(scope, source, ctx.symbols)
             if problem.is_empty() { credit_mutable_return(scope, source, ctx.symbols) }
+            else { source.type_error(format("cannot initialize writable field '", ctor_sdd.field_name_at(fi), "': ", problem), ctx) }
         }
         ctor_sig_diff := funcref_sig_mismatch(e.children[ai], fld_slot_type, scope, ctx.symbols)
         if ctor_sig_diff.is_empty().not() {
@@ -6959,7 +6960,7 @@ check_unused_mut_locals := proc(scope: TypeScope, path: Str, mut ctx: Context) {
         if b.is_alias { continue }
         if b.mut_explicit.not() { continue }
         if b.written { continue }
-        if b.mutable_ref_return.and(b.own_type.is(OwnType.Ref)).and(b.ref_slot_explicit.not()) { continue }
+        if b.mutable_ref_return.and(b.ref_slot_explicit.not()) { continue }
         type_error_at(path, b.line, b.col,
             format("redundant 'mut' on local '", b.name, "': never written through; drop the 'mut'"), ctx)
     }
@@ -8907,6 +8908,11 @@ priv finalize_decl_binding := proc(mut scope: TypeScope, mut stmt: Expr, in_type
                 decl_b.referent_mut = decl_b.referent_mut.and(problem.is_empty())
                 decl_b.ref_permission_problem = problem.clone()
                 decl_b.checked_view = sdecl.ref_slot_explicit.or(is_checked_view(scope, rhs, ctx.symbols))
+                // A reference local takes the permission promised by the
+                // call's signature, even if the caller never writes it.
+                if rhs.node_type.is(NodeType.FCall) && fcall_returns_ref(rhs, scope, ctx.symbols) != 0 {
+                    decl_b.checked_view = true
+                }
                 if decl_b.checked_view && sdecl.referent_mut && problem.is_empty().not() {
                     stmt.type_error(format("cannot take a writable borrow: ", problem), ctx)
                 }

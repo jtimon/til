@@ -783,8 +783,8 @@ println(callable_apply(func(n: I64) returns I64 [callable_inline_base] { return 
 callable_replace := func(mut slot: CallableUnary) {
     slot = callable_make("mutable")
 }
-CallableSlotGetter := func(mut CallableUnary) returns ref CallableUnary
-callable_borrow_slot := func(mut slot: CallableUnary) returns ref CallableUnary {
+CallableSlotGetter := func(mut CallableUnary) returns ref mut CallableUnary
+callable_borrow_slot := func(mut slot: CallableUnary) returns ref mut CallableUnary {
     slot = callable_make("borrowed")
     return slot
 }

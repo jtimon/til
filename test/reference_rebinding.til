@@ -41,7 +41,7 @@ TaggedChoice := enum { Empty, Value: Tracked, Count: I64 }
 namespace_variant_through_reference := func() {
     // Each replaced payload is destroyed exactly once at the assignment;
     // replacing the enclosing owner destroys only payloads it still owns.
-    niche_drops := Drops()
+    mut niche_drops := Drops()
     mut niches := Array(NicheChoice).new(2)
     niches[0] = NicheChoice.Some(Tracked(drops=niche_drops, active=true, text=format("niche", " payload")))
     niches[1] = NicheChoice.Some(Tracked(drops=niche_drops, active=true, text=format("kept", " payload")))
@@ -54,7 +54,7 @@ namespace_variant_through_reference := func() {
     assert(niche_drops.count == 2)
     assert(niches.len() == 1)
 
-    tagged_drops := Drops()
+    mut tagged_drops := Drops()
     mut tagged := Array(TaggedChoice).new(2)
     tagged[0] = TaggedChoice.Value(Tracked(drops=tagged_drops, active=true, text=format("tagged", " payload")))
     tagged[1] = TaggedChoice.Count(7)
@@ -67,7 +67,7 @@ namespace_variant_through_reference := func() {
     assert(tagged_drops.count == 1)
     assert(tagged.len() == 1)
 
-    local_drops := Drops()
+    mut local_drops := Drops()
     mut single := TaggedChoice.Value(Tracked(drops=local_drops, active=true, text=format("local", " payload")))
     ref mut local : TaggedChoice = single
     local = TaggedChoice.Empty

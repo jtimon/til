@@ -215,7 +215,7 @@ retain_shared_record := proc(mut callback: TilVmCallback, mut vm: TilVm) {
 shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
     schema := "SharedRecordData := struct { text := \"\"; marker: I32 = 0 }\nSharedRecord := struct { label := \"\"; byte: U8 = 0; ref mut first: I64; data := SharedRecordData(); ref second: I64; count: I32 = 0 }\n"
     File.writefile("guest.til", format("mode lib\n", schema,
-        "SharedRecordError := struct { message := \"\" }\nother := vec(I64, 123)\nmut calls := 0\n",
+        "SharedRecordError := struct { message := \"\" }\nmut other := vec(I64, 123)\nmut calls := 0\n",
         "mut saved := SharedRecord(first = other.unsafe_get(0), second = other.unsafe_get(0))\n",
         "retain_record := proc(value: SharedRecord) { noop_proc(); calls = calls + 1; saved = value.clone() }\n",
         "read_calls := proc() returns I64 { noop_proc(); return calls }\n",

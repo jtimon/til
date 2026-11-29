@@ -32,9 +32,9 @@ make_plain := proc(n: I64) returns Plain { println("plain"); return Plain(number
 replace := func(mut value: Record, n: I64, text: Str) {
     value = make_record(n, text)
 }
-borrow := func(value: Record) returns ref Record { return value }
+borrow := func(ref[a] value: Record) returns ref[a] Record { return value }
 consume := func(own value: Tracked) { assert(value.text.len() > 0) }
-make_tracked := func(counts: Counts, text: Str) returns Tracked {
+make_tracked := func(mut counts: Counts, text: Str) returns Tracked {
     return Tracked(counts=counts, active=true, text=text.clone())
 }
 replace_tracked := func(mut value: Tracked, text: Str) {
@@ -100,7 +100,7 @@ enum_once := func(mut calls: I64, seed: I64) returns EnumValue {
     calls++
     return EnumValue.Number(seed)
 }
-check_enums := func(seed: I64, counts: Counts) {
+check_enums := func(seed: I64, mut counts: Counts) {
     tag := EnumTag.Second
     assert(tag.is(EnumTag.Second))
     assert(tag.eq(EnumTag.First).not())
@@ -209,7 +209,7 @@ SixAction := func(a: I64,b: I64,c: I64,d: I64,e: I64,f: I64) returns I64
 SixRecordAction := func(a: I64,b: I64,c: I64,d: I64,e: I64,f: I64) returns Record
 BorrowAction := func(mut value: I64) returns ref mut I64
 SizeAction := func() returns USize
-SizeFactory := func(counts: Counts) returns SizeAction
+SizeFactory := func(mut counts: Counts) returns SizeAction
 SlotAction := func(mut action: UnaryAction, seed: I64) returns ref mut UnaryAction
 RecordAction := func(number: I64) returns Record
 TextPrinter := proc(text: Str)
@@ -237,7 +237,7 @@ borrow_action_slot := func(mut action: UnaryAction, seed: I64) returns ref mut U
     action = make_action(seed)
     return action
 }
-make_size_action := func(counts: Counts) returns SizeAction {
+make_size_action := func(mut counts: Counts) returns SizeAction {
     resource := make_tracked(counts,"captured resource")
     return func() returns USize [own resource] { return resource.text.len() }
 }
@@ -250,7 +250,7 @@ traced_factory := func(mut trace: I64) returns UnaryAction {
     return func(value: I64) returns I64 [own initial] { return initial + value }
 }
 traced_argument := func(mut trace: I64) returns I64 { trace = trace * 10 + 2; return 5 }
-check_callables := proc(seed: I64, counts: Counts) {
+check_callables := proc(seed: I64, mut counts: Counts) {
     action : UnaryAction = action_add
     assert(invoke_action(action,seed) == seed + 1)
     alias := action_add

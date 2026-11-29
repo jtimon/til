@@ -454,7 +454,7 @@ Bp351Held := struct { n := 0 }
 Bp351Src := struct { held := Bp351Held() }
 Bp351Holder := struct { ref mut r : Bp351Held }
 
-bp351_held_of := func(s: Bp351Src) returns ref Bp351Held {
+bp351_held_of := func(ref[a] s: Bp351Src) returns ref[a] Bp351Held {
     return s.held
 }
 
@@ -581,13 +581,14 @@ test_borrow_root_per_field := test() {
 # `h.r` path, not just the ref field's name.
 
 Bp356Outer := struct {
-    h := Bp351Holder(r = Bp351Held())
-    k := Bp351Holder(r = Bp351Held())
+    h: Bp351Holder
+    k: Bp356ReadHolder
 }
+Bp356ReadHolder := struct { ref r: Bp351Held }
 
 bp356_poke := func(mut s1: Bp351Src, s2: Bp351Src) {
     o := Bp356Outer(h = Bp351Holder(r = bp351_held_of(s1)),
-                    k = Bp351Holder(r = bp351_held_of(s2)))
+                     k = Bp356ReadHolder(r = bp351_held_of(s2)))
     o.h.r.n = o.h.r.n + 1
 }
 
@@ -609,7 +610,7 @@ test_borrow_root_nested_per_field := test() {
 # copy would leave the returned borrow pointing at a dead value, which
 # is what made the backends disagree here.
 
-bp357_mk := func(s: Bp351Src) returns Bp351Holder {
+bp357_mk := func(mut s: Bp351Src) returns Bp351Holder {
     h := Bp351Holder(r = bp351_held_of(s))
     return h
 }
@@ -661,7 +662,7 @@ test_borrow_root_through_map_set := test() {
     assert_eq(I64, s.held.n, 2)
 }
 
-Bp393Box := struct { h := Bp351Holder(r = Bp351Held()) }
+Bp393Box := struct { h: Bp351Holder }
 
 bp393_park := func(mut b: Bp393Box, h: Bp351Holder) { b.h = h }
 

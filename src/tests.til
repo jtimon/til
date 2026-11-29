@@ -2621,6 +2621,7 @@ main := proc(args: ..Str) returns I64 {
     add_counts(tests, "bindgen_pointer_qualifiers", "build",
         format("rm -f tmp/bind_pointer_qualifiers.til '&&' ", til_bin,
             " bindings -o tmp/bind_pointer_qualifiers.til test/bind_pointer_qualifiers.h",
+            " '&&' ", til_bin, " translate tmp/bind_pointer_qualifiers.til",
             " '&&' cat tmp/bind_pointer_qualifiers.til"),
         CountCheck(needle = "inspect := ext_func(data : I32)", expected_count = 1),
         CountCheck(needle = "replace := ext_func(mut slot : Dynamic)", expected_count = 1),
@@ -2636,7 +2637,16 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "    const fixed_change : Option(ref mut I32)", expected_count = 1),
         CountCheck(needle = "    look : Option(ref I32)", expected_count = 1),
         CountCheck(needle = "    const fixed_look : Option(ref I32)", expected_count = 1),
-        CountCheck(needle = "    look_alias : Option(ref StillReadInt)", expected_count = 1))
+        CountCheck(needle = "    look_alias : Option(ref StillReadInt)", expected_count = 1),
+        CountCheck(needle = "recv_message := ext_func(mut out : Dynamic)", expected_count = 1),
+        CountCheck(needle = "set_value := ext_func(mut data : I32)", expected_count = 1),
+        CountCheck(needle = "read_again := ext_func(data : I32)", expected_count = 1),
+        CountCheck(needle = "result_alias := ext_func() returns ref mut I32", expected_count = 1),
+        CountCheck(needle = "result_const_alias := ext_func() returns ref I32", expected_count = 1),
+        CountCheck(needle = "subscribe := ext_func(notify : Dynamic, data : I32)", expected_count = 1),
+        CountCheck(needle = "    const fixed_alias : Option(ref mut I32)", expected_count = 1),
+        CountCheck(needle = "    read_alias_field : Option(ref I32)", expected_count = 1),
+        CountCheck(needle = "    const on_value : Option(ref Handler)", expected_count = 1))
     // Issue #326: an ext decl is an IMPORT -- it names a symbol some other
     // object file defines -- so it is not part of a library's ABI and no
     // consumer of one needs the prototype; only a call in the emitted .c
@@ -2766,7 +2776,7 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "error:", expected_count = 342),
         CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
         CountCheck(needle = "borrows storage it does not own", expected_count = 2),
-        CountCheck(needle = "cannot take a writable borrow:", expected_count = 2),
+        CountCheck(needle = "cannot take a writable borrow:", expected_count = 4),
         CountCheck(needle = "cannot return a reference into owned parameter", expected_count = 1),
         CountCheck(needle = "func cannot call proc 'TErrProcDispatch.announce'", expected_count = 1),
         CountCheck(needle = "cannot mutate the interface payload", expected_count = 2),
@@ -2813,7 +2823,7 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "error:", expected_count = 342),
         CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
         CountCheck(needle = "borrows storage it does not own", expected_count = 2),
-        CountCheck(needle = "cannot take a writable borrow:", expected_count = 2),
+        CountCheck(needle = "cannot take a writable borrow:", expected_count = 4),
         CountCheck(needle = "cannot return a reference into owned parameter", expected_count = 1),
         CountCheck(needle = "func cannot call proc 'TErrProcDispatch.announce'", expected_count = 1),
         CountCheck(needle = "cannot mutate the interface payload", expected_count = 2),
@@ -3024,7 +3034,8 @@ main := proc(args: ..Str) returns I64 {
     add_counts(tests, "stored_callbacks_error_interp", "typer",
         format(til_bin, " interpret test/stored_callbacks_error.til"),
         CountCheck(needle = "func cannot call proc through a function pointer", expected_count = 5),
-        CountCheck(needle = "is an immutable binding", expected_count = 6),
+        CountCheck(needle = "is an immutable binding", expected_count = 4),
+        CountCheck(needle = "cannot take a writable borrow: call to 'borrow'", expected_count = 1),
         CountCheck(needle = "argument type mismatch", expected_count = 4),
         CountCheck(needle = "redundant 'mut'", expected_count = 1),
         CountCheck(needle = "proc cannot fill a func signature", expected_count = 2),
@@ -3034,7 +3045,8 @@ main := proc(args: ..Str) returns I64 {
     add_counts(tests, "stored_callbacks_error_build", "typer",
         format(til_bin, " build", asan_flag, " test/stored_callbacks_error.til"),
         CountCheck(needle = "func cannot call proc through a function pointer", expected_count = 5),
-        CountCheck(needle = "is an immutable binding", expected_count = 6),
+        CountCheck(needle = "is an immutable binding", expected_count = 4),
+        CountCheck(needle = "cannot take a writable borrow: call to 'borrow'", expected_count = 1),
         CountCheck(needle = "argument type mismatch", expected_count = 4),
         CountCheck(needle = "redundant 'mut'", expected_count = 1),
         CountCheck(needle = "proc cannot fill a func signature", expected_count = 2),
@@ -3164,7 +3176,8 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "cannot rebind to a read-only borrow: reference 'source'", expected_count = 1),
         CountCheck(needle = "cannot assign to 'number' here: reference 'source'", expected_count = 1),
         CountCheck(needle = "'count' is an immutable binding", expected_count = 3),
-        CountCheck(needle = "5 type error(s) found", expected_count = 1))
+        CountCheck(needle = "cannot initialize writable field 'value': binding 'count' is read-only", expected_count = 1),
+        CountCheck(needle = "6 type error(s) found", expected_count = 1))
     add_counts(tests, "reference_rebinding_readonly_interp", "typer",
         format(til_bin, " interpret test/reference_rebinding_readonly_error.til"), ..readonly_reference_checks)
     add_counts(tests, "reference_rebinding_readonly_build", "typer",

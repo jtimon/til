@@ -37,6 +37,12 @@ in every context; ~mut~ after ~ref~ grants write access. A leading ~const~ or
 A local ~mut ref cursor: T~ can start at a read-only argument. The leading
 ~mut~ permits replacing the cursor; it does not require write access to ~T~.
 Use ~mut ref mut~ instead if the traversal also needs to edit its target.
+When a function declares ~returns ref Item~, ~ref mut p: Item = read_item(x)~
+is rejected at the declaration, even if ~p~ is only read afterward. A
+~returns ref mut Item~ result can be restricted to ~ref p: Item~.
+The same source check applies to a constructor: if ~Counter~ has a
+~ref mut value: I64~ field, ~Counter(value = n)~ requires write access to
+~n~. A replaceable read-only slot cannot supply that grant.
 A writable closure capture needs write access through the captured binding;
 being able to replace a read-only reference slot does not supply that access.
 Type-scope lookups likewise separate reading an AST definition (~get_struct~)
@@ -51,6 +57,9 @@ so that slot permission is not a typed grant to write an ~int~.
 For typed single-pointer returns, ~int *~ and ~int *const~ both lend
 ~ref mut I32~. A ~const int *~ lends ~ref I32~, including when the const
 base type is named by a typedef.
+Pointer typedefs carry the same distinction across alias chains: with
+~typedef int *P~, ~const P~ fixes the pointer, not the ~int~. A parameter
+of that type still lets the callee write the integer.
 For a nullable C pointer field, the two qualifiers live in different places:
 ~int *const p~ gives a ~const~ field containing ~Option(ref mut I32)~;
 ~const int *p~ gives a replaceable field containing ~Option(ref I32)~.

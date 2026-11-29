@@ -353,10 +353,10 @@ CaptureCloneAction := proc(change:Bool) returns I64
 CaptureCloneHolder := struct { action:CaptureCloneAction }
 CaptureCloneBodyHolder := struct { body:Body }
 
-make_capture_clone_value := func(counts:CaptureCloneCounts,key:I64,number:I64) returns CaptureCloneValue {
+make_capture_clone_value := func(mut counts:CaptureCloneCounts,key:I64,number:I64) returns CaptureCloneValue {
     return CaptureCloneValue(counts=counts,key=key,number=number,text=format("a","b"))
 }
-make_capture_clone_action := func(counts:CaptureCloneCounts,number:I64) returns CaptureCloneAction {
+make_capture_clone_action := func(mut counts:CaptureCloneCounts,number:I64) returns CaptureCloneAction {
     value:=make_capture_clone_value(counts,1,number)
     return proc(change:Bool) returns I64 [own mut value] {
         noop_proc()
@@ -367,7 +367,7 @@ make_capture_clone_action := func(counts:CaptureCloneCounts,number:I64) returns 
 }
 
 test_callable_field_clone_uses_custom_capture_clone := test() {
-    counts:=CaptureCloneCounts()
+    mut counts:=CaptureCloneCounts()
     mut seed:I64=9
     seed++
     original:=CaptureCloneHolder(action=make_capture_clone_action(counts,seed))
@@ -380,7 +380,7 @@ test_callable_field_clone_uses_custom_capture_clone := test() {
     assert(counts.heap_drops==2)
 }
 
-run_borrowed_capture_clone := proc(counts:CaptureCloneCounts) {
+run_borrowed_capture_clone := proc(mut counts:CaptureCloneCounts) {
     mut value:=make_capture_clone_value(counts,1,7)
     original:=CaptureCloneHolder(action=proc(change:Bool) returns I64 [mut value] {
         noop_proc()
@@ -394,14 +394,14 @@ run_borrowed_capture_clone := proc(counts:CaptureCloneCounts) {
     assert(counts.clones==0)
 }
 test_callable_clone_keeps_borrowed_capture := test() {
-    counts:=CaptureCloneCounts()
+    mut counts:=CaptureCloneCounts()
     run_borrowed_capture_clone(counts)
     assert(counts.clones==0)
     assert(counts.drops==1)
     assert(counts.heap_drops==0)
 }
 
-run_body_capture_clone := proc(counts:CaptureCloneCounts) {
+run_body_capture_clone := proc(mut counts:CaptureCloneCounts) {
     // Declaration order deliberately differs from the binding map's key order.
     z:=make_capture_clone_value(counts,1,10)
     a:=make_capture_clone_value(counts,2,20)
@@ -416,18 +416,18 @@ run_body_capture_clone := proc(counts:CaptureCloneCounts) {
     assert(observed==230)
 }
 test_body_clone_uses_capture_declaration_order := test() {
-    counts:=CaptureCloneCounts()
+    mut counts:=CaptureCloneCounts()
     run_body_capture_clone(counts)
     assert(counts.drops==4)
     assert(counts.heap_drops==4)
 }
 
-make_nested_capture_clone := func(counts:CaptureCloneCounts,number:I64) returns CaptureCloneAction {
+make_nested_capture_clone := func(mut counts:CaptureCloneCounts,number:I64) returns CaptureCloneAction {
     inner:=make_capture_clone_action(counts,number)
     return proc(change:Bool) returns I64 [own inner] { return inner(change) }
 }
 test_nested_callable_clone_runs_custom_capture_clone := test() {
-    counts:=CaptureCloneCounts()
+    mut counts:=CaptureCloneCounts()
     original:=CaptureCloneHolder(action=make_nested_capture_clone(counts,5))
     copy:=original.clone()
     assert(counts.clones==1)
@@ -439,7 +439,7 @@ test_nested_callable_clone_runs_custom_capture_clone := test() {
 
 CaptureCloneEnvelope := struct { value:CaptureCloneValue }
 CaptureCloneVariant := enum { Empty, Value:CaptureCloneEnvelope }
-make_enum_capture_clone := func(counts:CaptureCloneCounts,number:I64) returns Thunk295 {
+make_enum_capture_clone := func(mut counts:CaptureCloneCounts,number:I64) returns Thunk295 {
     value:=CaptureCloneVariant.Value(CaptureCloneEnvelope(value=make_capture_clone_value(counts,1,number)))
     return func() returns I64 [own value] {
         switch value {
@@ -449,7 +449,7 @@ make_enum_capture_clone := func(counts:CaptureCloneCounts,number:I64) returns Th
     }
 }
 test_callable_clone_runs_nested_record_and_enum_clones := test() {
-    counts:=CaptureCloneCounts()
+    mut counts:=CaptureCloneCounts()
     original:=array(Thunk295,make_enum_capture_clone(counts,3))
     copy:=original.clone()
     assert(counts.clones==1)

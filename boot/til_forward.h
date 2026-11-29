@@ -560,9 +560,12 @@ typedef struct priv___src_self_builder_til__BuildPaths priv___src_self_builder_t
 typedef struct DocEntry DocEntry;
 typedef struct DocCatalog DocCatalog;
 typedef struct Vec__DocEntry Vec__DocEntry;
+typedef struct priv___src_self_binder_til__DataPointer priv___src_self_binder_til__DataPointer;
 typedef struct priv___src_self_binder_til__BinderState priv___src_self_binder_til__BinderState;
 typedef struct priv___src_self_binder_til__AuditedDecl priv___src_self_binder_til__AuditedDecl;
+typedef struct Map__Str_priv___src_self_binder_til__DataPointer Map__Str_priv___src_self_binder_til__DataPointer;
 typedef struct Map__Str_priv___src_self_binder_til__AuditedDecl Map__Str_priv___src_self_binder_til__AuditedDecl;
+typedef struct Vec__priv___src_self_binder_til__DataPointer Vec__priv___src_self_binder_til__DataPointer;
 typedef struct Vec__priv___src_self_binder_til__AuditedDecl Vec__priv___src_self_binder_til__AuditedDecl;
 enum {
     EditAction_TAG_Continue,
@@ -2236,11 +2239,10 @@ typedef struct Vec__DocEntry {
 } Vec__DocEntry;
 
 
-typedef struct priv___src_self_binder_til__BinderState {
-    Str alias_to_primitive;
-    Str alias_to_dynamic;
-    Set__Str const_aliases;
-} priv___src_self_binder_til__BinderState;
+typedef struct priv___src_self_binder_til__DataPointer {
+    Str base;
+    Bool read_only;
+} priv___src_self_binder_til__DataPointer;
 
 
 typedef struct priv___src_self_binder_til__AuditedDecl {
@@ -2248,6 +2250,13 @@ typedef struct priv___src_self_binder_til__AuditedDecl {
     Str line;
     Bool seen;
 } priv___src_self_binder_til__AuditedDecl;
+
+
+typedef struct Vec__priv___src_self_binder_til__DataPointer {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__priv___src_self_binder_til__DataPointer;
 
 
 typedef struct Vec__priv___src_self_binder_til__AuditedDecl {
@@ -2919,6 +2928,12 @@ typedef struct DocCatalog {
 } DocCatalog;
 
 
+typedef struct Map__Str_priv___src_self_binder_til__DataPointer {
+    Vec__Str keys;
+    Vec__priv___src_self_binder_til__DataPointer values;
+} Map__Str_priv___src_self_binder_til__DataPointer;
+
+
 typedef struct Map__Str_priv___src_self_binder_til__AuditedDecl {
     Vec__Str keys;
     Vec__priv___src_self_binder_til__AuditedDecl values;
@@ -3254,6 +3269,14 @@ typedef struct Scope {
     Option__ref_mut_Scope parent;
     Bool is_call_scope;
 } Scope;
+
+
+typedef struct priv___src_self_binder_til__BinderState {
+    Str alias_to_primitive;
+    Str alias_to_dynamic;
+    Set__Str const_aliases;
+    Map__Str_priv___src_self_binder_til__DataPointer data_pointers;
+} priv___src_self_binder_til__BinderState;
 
 
 Str Str_clone(Str * val);

@@ -17,59 +17,59 @@ namespace:
         if call_free { free(own self) }
     }
 }
-make_tracked := func(drops: Drops) returns Tracked {
+make_tracked := func(mut drops: Drops) returns Tracked {
     return Tracked(drops=drops, active=true)
 }
 consume := func(own t: Tracked) { assert(t.active) }
 
-ctor_direct := func(drops: Drops) {
+ctor_direct := func(mut drops: Drops) {
     mut t := Tracked(drops=drops, active=true)
     t = Tracked(drops=drops)
     assert(t.active.not())
 }
-via_call := func(drops: Drops) {
+via_call := func(mut drops: Drops) {
     mut t := make_tracked(drops)
     t = Tracked(drops=drops)
     assert(t.active.not())
 }
-via_ufcs := func(drops: Drops) {
+via_ufcs := func(mut drops: Drops) {
     mut t := drops.make_tracked()
     t = Tracked(drops=drops)
     assert(t.active.not())
 }
-via_store := func(mut drops: Drops, other: Drops) {
+via_store := func(mut drops: Drops, mut other: Drops) {
     mut t := Tracked(drops=other)
     t.drops = drops
     t.active = true
 }
-temp_only := func(drops: Drops) {
+temp_only := func(mut drops: Drops) {
     consume(own Tracked(drops=drops, active=true))
 }
-generic_drop := func(T: Type, drops: T) {
+generic_drop := func(T: Type, mut drops: T) {
     mut t := Tracked(drops=drops, active=true)
     t = Tracked(drops=drops)
     assert(t.active.not())
 }
 
 main := proc() {
-    direct := Drops()
+    mut direct := Drops()
     ctor_direct(direct)
     assert(direct.count == 1)
-    called := Drops()
+    mut called := Drops()
     via_call(called)
     assert(called.count == 1)
-    method := Drops()
+    mut method := Drops()
     via_ufcs(method)
     assert(method.count == 1)
     mut stored := Drops()
-    untouched := Drops()
+    mut untouched := Drops()
     via_store(stored, untouched)
     assert(stored.count == 1)
     assert(untouched.count == 0)
-    temporary := Drops()
+    mut temporary := Drops()
     temp_only(temporary)
     assert(temporary.count == 1)
-    generic := Drops()
+    mut generic := Drops()
     generic_drop(Drops, generic)
     assert(generic.count == 1)
     println("caller observed every destructor write")
