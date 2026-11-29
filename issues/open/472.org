@@ -4114,3 +4114,24 @@ tinyfiledialogs and (mac targets) libsecp256k1 for the linux and mac
 targets, built by a step of their own that may fail on a host where
 that has never been tried: the list then says "refused" for it.
 [[../fixed/473.org][#473]] is closed; this issue closes when these are equal and strict.
+
+*** CI run 3259: the new trial items, from three hosts
+
+Run 3259 (master 4224b3b). The ASAN suite failed on both Linux hosts
+(leaks in ~test/first_class.til~ and ~test/bug315.til~, from compiler
+work on master, not from the lists), so they wrote no lists; the two
+Macs and the Windows host did:
+
+- ~libtilrt~ and ~libtilcore~: equal for every target they built.
+- raylib and tinyfiledialogs for the linux targets: equal (arm64 Mac,
+  Windows).
+- raylib and tinyfiledialogs for the mac targets: the Intel Mac and the
+  Windows host agree; the arm64 Mac differs. That Mac's suite builds
+  its own target's archives with Apple's toolchain before the list
+  step. Both Macs' trial step now removes and rebuilds them pinned.
+- libsecp256k1 for the mac targets: three hosts, three archives. The
+  Intel Mac's is the Linux x64 host's (aec9c5a3c0cf, built here). cmake
+  was given ~-DCMAKE_AR=llvm-ar~, a FILEPATH it resolves against the
+  cwd, where nng's build gives ~:STRING~ and is equal from every host;
+  libsecp256k1's does the same now. The members of the trial archives
+  are listed too, to tell an archiver's difference from a compiler's.

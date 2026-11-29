@@ -846,6 +846,9 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
                 lines.push(own format("refused binary-trial ", target, " c 32 ", item))
                 continue
             }
+            // REM Its members too: an archive that differs with every member
+            // equal is the archiver's, not the compiler's (CI run 3259).
+            list_members(target, "binary-trial", archive, item, format(directory, "/", file_stem(format(archive, ".til")), "_members"), lines)
             levels.push(own "binary-trial")
             items.push(own item)
             paths.push(own archive.clone())

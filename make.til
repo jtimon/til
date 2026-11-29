@@ -2069,8 +2069,13 @@ build_secp256k1_target := proc(mut b: Build, target: Str) {
         }
         if t.sdkless_mac {
             argv.push(own "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY")
-            argv.push(own "-DCMAKE_AR=llvm-ar")
-            argv.push(own "-DCMAKE_RANLIB=llvm-ranlib")
+            // REM :STRING, as for nng: as the default FILEPATH cmake resolves
+            // a bare name against the cwd and then looks for an archiver of
+            // its own. nng's mac archives are the same from every host and
+            // libsecp256k1's were not (CI run 3259, three hosts, three
+            // archives).
+            argv.push(own "-DCMAKE_AR:STRING=llvm-ar")
+            argv.push(own "-DCMAKE_RANLIB:STRING=llvm-ranlib")
             // REM vendor/macos as the SDK on every host, as for nng
             // (build_nng_target): a Mac's cmake otherwise adds Apple's.
             argv.push(own format("-DCMAKE_OSX_SYSROOT=", get_cwd_str(), "/vendor/macos"))

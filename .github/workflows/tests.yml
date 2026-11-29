@@ -2143,6 +2143,10 @@ jobs:
         continue-on-error: true
         run: |
           export PATH="$PWD/vendor/llvm/bin:$PATH"
+          # This Mac's suite built its own target's archives with Apple's
+          # toolchain (CI run 3259: they differed from the other hosts').
+          # Built again here with the pinned one, both targets.
+          rm -rf vendor/raylib/build-macos-arm64 vendor/raylib/build-macos-x64 vendor/tinyfiledialogs/build-macos-arm64 vendor/tinyfiledialogs/build-macos-x64 vendor/secp256k1/build-macos-arm64 vendor/secp256k1/build-macos-x64
           ./bin/make vendor/macos/frameworks/.stamp || true
           status=0
           for target in macos-arm64 macos-x64; do
@@ -2459,6 +2463,10 @@ jobs:
         continue-on-error: true
         run: |
           export PATH="$PWD/tmp/mac-tools:$PATH"
+          # This Mac's suite built its own target's archives with Apple's
+          # toolchain (CI run 3259: they differed from the other hosts').
+          # Built again here with the pinned one, both targets.
+          rm -rf vendor/raylib/build-macos-arm64 vendor/raylib/build-macos-x64 vendor/tinyfiledialogs/build-macos-arm64 vendor/tinyfiledialogs/build-macos-x64 vendor/secp256k1/build-macos-arm64 vendor/secp256k1/build-macos-x64
           ./bin/make vendor/macos/frameworks/.stamp || true
           status=0
           for target in macos-arm64 macos-x64; do
