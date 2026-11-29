@@ -2521,8 +2521,7 @@ priv desugar_namespace_imports := proc(path: Str, mut iu: ImportUnit, core: Vec(
 // ordinary (eager) call.
 
 priv lazy_substitute_idents := func(mut e: Expr, subs: Map(Str, Expr), symbols: SymbolPool) {
-    for i in 0..e.children.len() {
-        ref mut c : Expr = e.children[i]
+    for i, mut c : Expr in e.children {
         mut replaced := false
         switch c.node_type {
         case .Ident(idn):
@@ -2764,8 +2763,8 @@ priv inline_variadic_lazy_call := func(mut parent: Expr, call_idx: USize, fdef: 
         case .ForIn(fid):
             for k in nfixed..eff_count {
                 opnd_subs := lazy_variadic_subs(call, is_method, fdef, nfixed, fid.name, k)
-                for gj in 0..stmt.children[1].children.len() {
-                    mut guard := stmt.children[1].children[gj].clone()
+                for loop_stmt : Expr in stmt.children[1].children {
+                    mut guard := loop_stmt.clone()
                     lazy_substitute_idents(guard, opnd_subs, symbols)
                     unrolled.add_child(own guard)
                 }
@@ -4375,8 +4374,7 @@ priv lazy_wrap_thunk_calls := func(mut e: Expr, scope: TypeScope, lowered: Set(S
         }
     case:
     }
-    for i in 0..e.children.len() {
-        ref mut c : Expr = e.children[i]
+    for i, mut c : Expr in e.children {
         if c.node_type.is(NodeType.FCall).and(c.children.len().gt(0)) {
             // First-class EXPRESSION callee: a struct-field call `recv.fn(...)`
             // where `fn` is a lazy-funcsig field (the field IS the funcptr, so
@@ -4459,7 +4457,7 @@ priv lazy_wrap_thunk_calls := func(mut e: Expr, scope: TypeScope, lowered: Set(S
         mut child_aliases := aliases.clone()
         mut child_struct := struct_of.clone()
         mut child_dynvec := dynvec_of.clone()
-        lazy_wrap_thunk_calls(e.children[i], scope, lowered, lazy_sigs, child_aliases, child_struct, child_dynvec, depth + 1, symbols)
+        lazy_wrap_thunk_calls(c, scope, lowered, lazy_sigs, child_aliases, child_struct, child_dynvec, depth + 1, symbols)
         // Record first-class bindings a Decl introduces for later siblings:
         //   - an explicit lazy-funcsig type `x: Sig` (alias); or an explicit
         //     struct type `x: S` (struct_of);
@@ -4467,7 +4465,7 @@ priv lazy_wrap_thunk_calls := func(mut e: Expr, scope: TypeScope, lowered: Set(S
         //   - `x := f(...)` where `f` returns a lazy funcsig (alias) or a struct
         //     -- a struct constructor `S(...)` or a struct-returning call.
         // Any other Decl of `x` shadows an inherited alias (recorded as "").
-        ref cc : Expr = e.children[i]
+        ref cc : Expr = c
         switch cc.node_type {
         case .Decl(dd):
             if dd.name.len() > 0 {

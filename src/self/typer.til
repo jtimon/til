@@ -741,11 +741,24 @@ priv check_ref_field_owned_default := proc(fname: Str, fd: Declaration, mut scop
 // (`fcd.fn_sig = src.clone()` where fn_sig was `ref mut Expr = NULL`).
 // Caller passes the resolved target name (just for the diagnostic) and
 // the rhs Expr; the predicate is the same as steps 1-3.
-priv check_ref_assign_owned_rhs := proc(stmt: Expr, target_name: Str, rhs: Expr, scope: TypeScope, mut ctx: Context) {
+priv check_ref_assign_owned_rhs := proc(stmt: Expr, target_name: Str, is_field: Bool, rhs: Expr, scope: TypeScope, mut ctx: Context) {
     if rhs.node_type.is(NodeType.FCall).not() { return }
     if fcall_returns_own(rhs, scope, ctx.symbols).not() { return }
-    stmt.type_error(format("ref target '", target_name, "' cannot be assigned an owned value (.clone() / constructor / function returning own) -- borrow the source directly, or change the target to 'own'/'mut'")
-    , ctx)
+    // Name what produced the value, so the message points at the call the
+    // reader wrote; a computed callee (`cast(f, Sig)(...)`) stays generic.
+    mut produced := "this call"
+    switch rhs.children[0].node_type {
+    case .Ident(callee): produced = format("'", callee.ident_name(ctx.symbols.names), "()'")
+    case .FieldAccess(method): produced = format("'", method.field_access_name(ctx.symbols.names), "()'")
+    case:
+    }
+    if is_field {
+        stmt.type_error(format("ref field '", target_name, "' borrows storage it does not own, so it cannot take the owned value ", produced,
+            " returns -- keep that value in its own variable and point the field at it, or declare the field 'own'"), ctx)
+        return
+    }
+    stmt.type_error(format("'", target_name, "' is a ref: it borrows storage it does not own, so it cannot take the owned value ", produced,
+        " returns -- bind that value to its own variable, or store it through the owner of the borrowed slot (for a collection element: 'v[i] = ...')"), ctx)
 }
 
 // Reference declarations have pointer variables; parameters and captured
@@ -5308,8 +5321,8 @@ priv interface_contract_signature := func(fd: FunctionDef, self_name: Str, impl_
             }
         }
     }
-    for i in 0..normalized.sig.throw_types.len() {
-        concrete := interface_concrete_type_name(normalized.sig.throw_types[i], self_name, impl_name, requests, ctx)
+    for i, throw_type : Str in normalized.sig.throw_types {
+        concrete := interface_concrete_type_name(throw_type, self_name, impl_name, requests, ctx)
         normalized.sig.throw_types[i] = resolve_type_alias(scope, concrete, ctx.symbols).clone()
     }
     return normalized.sig.clone()
@@ -7725,7 +7738,7 @@ priv infer_field_assign_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_fu
                             if problem.is_empty().not() { stmt.type_error(format("cannot bind writable field '", fname, "': ", problem), ctx) }
                             else { credit_mutable_return(scope, rhs, ctx.symbols) }
                         }
-                        check_ref_assign_owned_rhs(stmt, fname, rhs, scope, ctx)
+                        check_ref_assign_owned_rhs(stmt, fname, true, rhs, scope, ctx)
                     }
                     // Resolve the declared type from til_type when
                     // set, like the field-ACCESS path does: a
@@ -10992,7 +11005,7 @@ priv infer_assign_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
         // lowers it to `*p = *new` for structs and `*p = (Str){...}` for
         // Str literals); only plain ref bindings still reject.
         if is_payload_alias.not() {
-            check_ref_assign_owned_rhs(stmt, aname, rhs, scope, ctx)
+            check_ref_assign_owned_rhs(stmt, aname, false, rhs, scope, ctx)
         }
     }
     if is_ref_target.not() {
@@ -17145,8 +17158,7 @@ priv subtree_names_ident := func(e: Expr, n: Str, symbols: SymbolPool) returns B
 }
 
 priv steal_payload_returns := proc(mut body: Expr, bind_name: Str, param_name: Str, tname: Str, in_slot: Bool, mut symbols: SymbolPool) {
-    for i in 0..body.children.len() {
-        ref mut st : Expr = body.children[i]
+    for i, mut st : Expr in body.children {
         if st.node_type.is(NodeType.FuncDef) { continue }
         if st.node_type.is(NodeType.Return).and(st.children.len() == 1) {
             mut is_bind := false

@@ -1533,9 +1533,8 @@ priv va_consumer_args_ok := func(call: Expr, va: Str, mut ctx: Context) returns 
 // Recursively fold a foldable variadic call consuming the materialised array
 // `va` (e.g. format(va)) into a baked literal.
 priv fold_va_calls := proc(mut scope: Scope, mut e: Expr, va: Str, mut ctx: Context) {
-    for i in 0..e.children.len() {
-        fold_va_calls(scope, e.children[i], va, ctx)
-        ref child : Expr = e.children[i]
+    for i, mut child : Expr in e.children {
+        fold_va_calls(scope, child, va, ctx)
         if child.node_type.is(NodeType.FCall).and(is_func_call(child, ctx)).and(expr_uses_var_p(child, va, ctx)).and(va_consumer_args_ok(child, va, ctx)).and(is_delete_call_on(child, va, ctx.symbols).not()) {
             // Bind the consumer's other comptime-known args (e.g. a positional
             // arg's hoist like `hoisted__I64 := 100` in prefix_sum(100, va))
@@ -1887,8 +1886,7 @@ priv fold_subtree := proc(mut scope: Scope, mut e: Expr, mut ctx: Context) {
 }
 
 priv fold_subtree_inner := proc(mut scope: Scope, mut e: Expr, mut ctx: Context) {
-    for i in 0..e.children.len() {
-        ref mut child : Expr = e.children[i]
+    for i, mut child : Expr in e.children {
         // Save+restore `known` around any nested FuncDef body so user-named
         // locals tracked inside one func body don't pollute siblings.
         if child.node_type.is(NodeType.FuncDef) {

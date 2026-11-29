@@ -230,7 +230,7 @@ APIs prepare the caller migration; general alias checks are still pending.
    ~s.len()~ resolves to a non-mut ~self~ and is a read -- or to one
    typed ~Dynamic~ (a raw pointer the callee may write through, e.g.
    ~move~/~memcpy~/~write_ptr~), and the collection of a
-   ~for mut x in coll~ loop. Taking a ~ref mut~ alias of a name is
+   ~for mut x : T in coll~ loop. Taking a ~ref mut~ alias of a name is
    not by itself a write; a write through the alias is.
 
    A writable result grant is separate bookkeeping, not a fake write. A
@@ -300,7 +300,7 @@ APIs prepare the caller migration; general alias checks are still pending.
    storage reached through a TYPED borrow of it (~p = ...~,
    ~p.f = ...~, ~accessor(p).f = ...~). Mutating state reached any
    other way through a non-mut binding -- a child element via a
-   ~for x in p.children~ loop variable, or the buffer behind a raw
+   ~for x : Expr in p.children~ loop variable, or the buffer behind a raw
    pointer field -- does not require ~mut~ on the binding, so such
    params are correctly flagged as redundant. The redundancy
    diagnostic is intentionally conservative on the write side: it
@@ -354,7 +354,7 @@ APIs prepare the caller migration; general alias checks are still pending.
    bound to a ~mut~ parameter (a ~mut self~ receiver included), a
    write through a ~ref~ an accessor returned, the same borrow
    carried in an ~Option(ref T)~ payload and unwrapped by a
-   ~switch~, and ~for mut x in coll~. Writable means ~mut~, or ~own~
+   ~switch~, and ~for mut x : T in coll~. Writable means ~mut~, or ~own~
    (the callee owns the value), or a global (the carve-out above).
 
    A helper can also write through a ref field in a read-only carrier. Its

@@ -314,8 +314,7 @@ priv typer_lift_lambdas_in_expr := proc(mut e: Expr, mut top_level: Vec(Expr), m
         }
     case:
     }
-    for i in 0..e.children.len() {
-        ref mut c : Expr = e.children[i]
+    for i, mut c : Expr in e.children {
         // The rhs slot of a NodeType.Decl is a named function definition,
         // not a lambda. Skip lifting; just recurse to find any lambdas
         // nested INSIDE that named function's body. A `mut` Decl is a

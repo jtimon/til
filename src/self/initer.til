@@ -3012,8 +3012,8 @@ priv init_subst_func_params := func(mut fdd: FunctionDef, subs: Map(Str, Expr), 
     if new_ret.len() > 0 {
         fdd.sig.return_type = new_ret.clone()
     }
-    for i in 0..fdd.sig.throw_types.len() {
-        new_throw := init_subst_ident_name(subs, ref_params, fdd.sig.throw_types[i], symbols)
+    for i, throw_type : Str in fdd.sig.throw_types {
+        new_throw := init_subst_ident_name(subs, ref_params, throw_type, symbols)
         if new_throw.len() > 0 {
             fdd.sig.throw_types[i] = new_throw.clone()
         }
@@ -3708,8 +3708,7 @@ priv init_hoist_walk := func(mut e: Expr, macros: Map(Str, Expr), scope: TypeSco
         }
     case:
     }
-    for i in 0..e.children.len() {
-        ref mut c : Expr = e.children[i]
+    for i, mut c : Expr in e.children {
         if init_is_macro_inst_call(c, macros, scope, ctx) {
             genname := init_macro_inst_name_in_scope(c, macros, scope, ctx)
             if ctx.type_gen_synths.has(genname).not() {

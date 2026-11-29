@@ -818,8 +818,7 @@ priv target_size_literal := func(e: Expr, ctx: Context) returns Option(Expr) {
 }
 
 priv fold_generated_sizes_in := proc(mut e: Expr, ctx: Context) {
-    for i in 0..e.children.len() {
-        ref mut child : Expr = e.children[i]
+    for i, mut child : Expr in e.children {
         fold_generated_sizes_in(child, ctx)
         literal_o := target_size_literal(child, ctx)
         if literal_o.is_some() { e.children[i] = Option(Expr).take(own literal_o) }
@@ -901,8 +900,7 @@ priv check_generated_sizes_for_target_in := func(program: Expr, ctx: Context) {
 
 // The one numeric literal in a generated hash body is the byte count.
 priv retarget_hash_byte_count := proc(mut e: Expr, size_text: Str) {
-    for i in 0..e.children.len() {
-        ref mut child : Expr = e.children[i]
+    for i, mut child : Expr in e.children {
         if child.node_type.is_literal_num() {
             mut literal := Expr.new(own literal_num_node(size_text), child.line, child.col)
             literal.set_til_type(child.til_type())

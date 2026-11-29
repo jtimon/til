@@ -249,9 +249,9 @@ priv inline_call_ret_ctype := func(e: Expr, callee_name: Str, ctx: Context) retu
 // must stay places, including the caller's error slot. A replacement is not
 // re-descended, so its original arithmetic/casts keep their own semantics.
 priv inline_subst := proc(mut e: Expr, fd: FunctionDef, call: Expr, mut ctx: Context) {
-    for ci in 0..e.children.len() {
+    for ci, mut child : Expr in e.children {
         mut matched := false
-        switch e.children[ci].node_type {
+        switch child.node_type {
         case .Ident(id):
             ref nm : Str = id.ident_name(ctx.symbols.names)
             for pi, param : Declaration in fd.sig.params {
@@ -276,7 +276,7 @@ priv inline_subst := proc(mut e: Expr, fd: FunctionDef, call: Expr, mut ctx: Con
         case:
         }
         if matched.not() {
-            inline_subst(e.children[ci], fd, call, ctx)
+            inline_subst(child, fd, call, ctx)
         }
     }
 }
@@ -284,9 +284,9 @@ priv inline_subst := proc(mut e: Expr, fd: FunctionDef, call: Expr, mut ctx: Con
 // Substitute every use of the Ident `name` inside `e` with a clone of `val`.
 // Used by the accessor inline to splice hoisted temps back into their use.
 priv subst_ident_expr := proc(mut e: Expr, name: Str, val: Expr, symbols: SymbolPool) {
-    for ci in 0..e.children.len() {
+    for ci, mut child : Expr in e.children {
         mut matched := false
-        switch e.children[ci].node_type {
+        switch child.node_type {
         case .Ident(id):
             if id.ident_name(symbols.names).eq(name) {
                 e.children[ci] = val.clone()
@@ -295,7 +295,7 @@ priv subst_ident_expr := proc(mut e: Expr, name: Str, val: Expr, symbols: Symbol
         case:
         }
         if matched.not() {
-            subst_ident_expr(e.children[ci], name, val, symbols)
+            subst_ident_expr(child, name, val, symbols)
         }
     }
 }

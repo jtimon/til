@@ -1,0 +1,43 @@
+# priority: medium
+# category: bugs
+** OPEN #516 Assigning to a ref mut local: the interpreter writes through, compiled code rebinds
+
+  ~x = y~ on a ~ref mut~ local means two different things depending on
+  the backend, and in compiled code also on how ~y~ is spelled.
+
+  #+begin_src til
+  mode script
+  mut nums := vec(I64, 1, 2)
+  other : I64 = 9
+  ref mut n : I64 = nums.unsafe_get(0)
+  n = other
+  println(nums[0].to_str())
+  #+end_src
+
+  | right-hand side | ~bin/til interpret~ | ~bin/til run~ (C)      |
+  |-----------------+---------------------+------------------------|
+  | ~n = other~     | 9 (writes through)  | 1 (n re-points, nums unchanged) |
+  | ~n = other + 0~ | 9                   | 9                      |
+
+  The same split happens with an aggregate: with ~mut names := vec(Str,
+  "a", "b")~, ~ref mut name : Str = names.unsafe_get(0)~ and
+  ~name = other~ (~other~ a Str local), the interpreter prints ~names[0]~
+  as ~other~'s text, compiled code prints ~a~.
+
+  So compiled code treats an assignment from a named lvalue as a rebind
+  of the reference and an assignment from a computed value as a store
+  through it; the interpreter always stores through. ~for mut x : T in v~
+  hides this because its body usually assigns a computed value (the
+  lowered loop variable is exactly such a ~ref mut~ local:
+  ~ref mut x : T = _fc.unsafe_get(_fi)~).
+
+  The language has to pick one meaning for assignment to a ~ref mut~
+  binding and both backends have to implement it; a regression test
+  should run the cases above interpreted and compiled. Related: an owned
+  right-hand side (~name = format(name, "!")~) is rejected today by
+  check_ref_assign_owned_rhs ("ref target ... cannot be assigned an
+  owned value"); whether store-through could instead replace an owned
+  slot (free the old value, move the new one in, like ~Vec.set~) depends
+  on this decision.
+
+  Found at master 4224b3b; still reproduces at f0ddbf3.
