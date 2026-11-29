@@ -423,8 +423,8 @@ test_borrow_root_multi_root_return := test() {
 # A borrow carried through an Option payload and unwrapped by a switch:
 # the payload binding inherits the scrutinee's roots, so wrapping the
 # accessor result does not launder the write away from `o`.
-bp344_maybe_inner := func(o: Bp344Outer) returns Option(ref Bp344Inner) {
-    return safe_ref(o.other)
+bp344_maybe_inner := func(mut o: Bp344Outer) returns Option(ref mut Bp344Inner) {
+    return safe_ref_mut(o.other)
 }
 
 bp344_bump_payload := func(mut o: Bp344Outer) {

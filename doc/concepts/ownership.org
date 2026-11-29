@@ -181,7 +181,7 @@ It must keep the owner alive through uses of the returned borrow, and reject
 one that would outlive the owner. An ~own~ argument or an owning constructor
 payload can transfer storage; a borrowed generic payload such as
 ~Option(ref T).Some(value)~ carries a borrow instead. A label changes none of
-those ownership decisions. See [[../../issues/open/491.org::*Origin-linked borrows][#491]] for forwarding, indexing and iterator plans.
+those ownership decisions. See [[../../issues/fixed/491.org::*Origin-linked borrows][#491]] for the forwarding and indexing contract.
 
 ~forward := func(ref[b] box: Box) returns ref[b] Cell { return cell_of(box) }~
 preserves the same contract. A mutable box permits either a writable or a
@@ -248,8 +248,8 @@ Direct returns of enum constructors carrying writable borrowed payloads also
 validate the source grant and credit necessary ~mut~ separately from writes.
 Thus returning ~Option(ref mut T).Some(value)~ can require ~mut value~ without
 writing it; returning a read-only payload or None alone cannot justify it.
-This prepares explicit caller migration; general alias enforcement is still
-pending as described below.
+Matching ~case .Some(value)~ preserves the payload's grant. A writable
+Option slot does not grant write access through a ~ref T~ payload.
 
 Private compile-time inspection of a type argument's writable-ref bit preserves
 it through forwarded and nested template arguments. Container generators can
@@ -259,14 +259,10 @@ classification: retained source templates are syntax, while their expanded
 concrete functions receive normal ownership checks and destruction. Ordinary
 value-macro bodies still receive ownership analysis.
 
-This is not yet full enforcement of the permission table. Direct writable-alias
-creation/rebinding checks, general access-path/defaults migration, remaining
-library accessors/reference-permission metadata and C-header bindings still
-need work.
-Legacy local ~ref mut~ and plain ref-field behavior remain during migration.
-See [[../../issues/open/490.org][#490]], [[../../issues/open/491.org][#491]] and
-qualifiers.org's "Independent borrow permissions" for exact spellings/status.
-Keep both guides synchronized in the same commits as implementation changes.
+For example, C may replace a mutable ~Option(ref nng_msg)~ through a
+generated ~Message *out~ parameter. Til can observe the new address, but
+unwrapping it still lends only a read-only message. See [[../../issues/fixed/490.org][#490]],
+[[../../issues/fixed/491.org][#491]] and qualifiers.org's "Independent borrow permissions".
 
 ** The model in one paragraph
 

@@ -1,6 +1,23 @@
 # priority: medium
 # category: features
-** WIP #490 Separate reference-slot mutability from referent write permission
+** FIXED #490 Separate reference-slot mutability from referent write permission
+
+*** Post-mortem
+
+One mutable bit used to describe both replacing a reference and writing
+through it. These are now separate permissions, preserved at declarations,
+calls, rebinds, captures and native bindings. The last missed path was a
+switch payload: lowering computed its grant, but typing the pattern alias
+did not enforce it. ~bad_case_view~ now rejects a write through ~Some~ of
+~Option(ref Item)~ even when both the Option and the original Item are mutable.
+
+~bind_pointer_slot~ passes an actual ~Option(ref nng_msg)~ slot to C twice,
+first empty and then occupied, and checks both pointer identities on the
+compiled and interpreted paths. ~bind_pointer_slot_error~ rejects taking a
+writable message from the replaced slot. ~reference_rebinding~ covers local
+replacement and write-through; ~mutable_views~ covers the field combinations;
+~test_fold_keeps_state_writes~ guards against folding away observable writes.
+The sections below record the implementation history.
 
 *** Bootstrap plan and progress
 
@@ -104,8 +121,8 @@ source tree that pass 1 cannot parse.
   slot accessors and compiler AST writers to the corresponding contracts.
 - [X] Typecheck generated bindings for a pointer typedef that introduces its
   struct tag, including ~typedef struct nng_msg *Message;~ (~bindgen_pointer_qualifiers~).
-- [ ] Run the full permission acceptance cases below, close this issue only
-  when enforcement and migration are complete.
+- [X] Exercise the slot and referent acceptance cases, including an actual
+  generated-binding C pointer replacement and rejected payload write grant.
 
 The initial parser preparation retained legacy behavior; the subsequent
 fixed-slot and field-checking commits above supersede those defaults.

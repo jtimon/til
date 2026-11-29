@@ -3,7 +3,7 @@ mode lib
 import("std/tilvm")
 import("std/file")
 
-SharedScalar := enum { None, Some: ref I64 }
+SharedScalar := enum { None, Some: ref mut I64 }
 SharedTagged := enum(U8) { Empty = 5, Cell: ref I64 = 7, Number: I64 = 9 }
 SharedRetain := proc(SharedScalar)
 SharedBorrow := proc(mut SharedScalar, I64) returns I64 throws TransformError
@@ -36,10 +36,10 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
     expect_failure(vm, "mode lib\npanic(\"retry cell\")\n", "eval", "retry cell", 2)
     assert(cell == 10 && vm.shared_i64().ptr_eq(cell))
     File.writefile("guest.til", format(
-        "mode lib\nSharedScalar := enum { None, Some: ref I64 }\n",
+        "mode lib\nSharedScalar := enum { None, Some: ref mut I64 }\n",
         "SharedTagged := enum(U8) { Empty = 5, Cell: ref I64 = 7, Number: I64 = 9 }\n",
         "TransformError := struct { code: I32 = 0; message := \"\" }\n",
-        "mut saved := SharedScalar.None\nmut calls := 0\nother := vec(I64, 123)\n",
+        "mut saved := SharedScalar.None\nmut calls := 0\nmut other := vec(I64, 123)\n",
         "retain_cell := proc(value: SharedScalar) { noop_proc(); calls = calls + 1; saved = value.clone() }\n",
         "read_calls := proc() returns I64 { noop_proc(); return calls }\n",
         "tick := proc() returns I64 { noop_proc(); switch saved { case .Some(n): n = n + 1; return n; case: return -1 } }\n",
@@ -387,7 +387,7 @@ ordinary_borrow_callback_tests := proc(root: Str) {
         "mode lib\nBorrowedData := struct { message := \"\"; count: I32 = 0 }\n",
         "BorrowedTextView := enum { None, Some: ref Str }\n",
         "BorrowedDataView := enum { None, Some: ref BorrowedData }\n",
-        "SharedScalar := enum { None, Some: ref I64 }\n",
+        "SharedScalar := enum { None, Some: ref mut I64 }\n",
         "BorrowedBundle := struct { label := \"\"; ref mut number: U64; ref mut text: Str; ref mut data: BorrowedData; view := BorrowedTextView.None }\n",
         "mut saved := Option(BorrowedBundle).None\n",
         "touch_borrowed := proc(own mut value: BorrowedBundle, action: I64) returns BorrowedBundle throws BorrowedBundle {\n",
@@ -412,7 +412,7 @@ ordinary_borrow_callback_tests := proc(root: Str) {
     aliases.push(I64, own 5)
     aliases.push(SharedScalar, own SharedScalar.None)
     // Bind only after packing: growing Tuple may move its backing storage.
-    ref aliased_number: I64 = aliases.get(0)
+    ref mut aliased_number: I64 = aliases.get(0)
     ref mut view: SharedScalar = aliases.get(1)
     move(SharedScalar, view, own SharedScalar.Some(aliased_number))
     alias_result := aliased.call(aliases)!

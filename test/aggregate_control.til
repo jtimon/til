@@ -72,7 +72,7 @@ EnumTag := enum(U16) { First = 17, Second = 513 }
 EnumWideTag := enum(U64) { First = 0, Second = 4294967296 }
 EnumScalar := enum(U16) { Empty = 5, Byte: U8 = 19, Flag: Bool = 37, Count: USize = 601 }
 EnumValue := enum { Empty, Number: I64, Text: Str, Item: Record }
-EnumBorrow := enum { Empty, One: ref Record, Other: ref Record }
+EnumBorrow := enum { Empty, One: ref mut Record, Other: ref Record }
 EnumRef := enum(U16) { Some: ref Record = 19, None = 37 }
 EnumOwned := enum { Some: Tracked, None }
 EnumDrop := enum { Empty, Value: Tracked, Text: Str }

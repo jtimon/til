@@ -1,0 +1,14 @@
+mode cli
+import("../tmp/bind_pointer_qualifiers")
+link_c("test/bind_pointer_slot.c")
+
+main := proc() {
+    mut slot := Option(ref nng_msg).None
+    recv_message(slot)
+    ref first: nng_msg = slot.unwrap()
+    recv_message(slot)
+    ref second: nng_msg = slot.unwrap()
+    assert(ptr_eq(first, second).not())
+    assert(ptr_eq(second, message_result()))
+    println("C replaced borrowed pointer slot")
+}

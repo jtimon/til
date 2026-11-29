@@ -1,0 +1,9 @@
+mode cli
+import("../tmp/bind_pointer_qualifiers")
+
+main := proc() {
+    mut slot := Option(ref nng_msg).None
+    recv_message(slot)
+    ref mut payload: nng_msg = slot.unwrap()
+    assert(ptr_eq(payload, message_result()))
+}

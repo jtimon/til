@@ -2855,7 +2855,7 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
     ref ns_func2 : Expr = nf2o.unwrap()
     is_iface := sdef2.node_type.is(NodeType.StructDef) && structdef_of(sdef2).is_interface
     mut ns_member_priv := false
-    switch find_ns_decl(sdef2, method) {
+    switch def_ns_get_mut(sdef2, method) {
     case .Some(fd):
         ns_member_priv = fd.is_priv
         if func_state.auto_gen_depth == 0 { fd.used = true }
@@ -5524,7 +5524,7 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
                 ref if_name : Str = if_sdd.member_name_at(ifni)
                 ifni = ifni + 1
                 if if_nd.default_value.is_none() { continue }
-                switch if_nd.default_expr().node_type {
+                switch if_nd.default_expr_mut().node_type {
                 case .FuncDef(if_fd):
                     // Skip clone/delete/size/hash etc. that the initer
                     // auto-generates for the (empty) interface struct --
@@ -7576,7 +7576,7 @@ priv infer_field_access_expr := proc(mut scope: TypeScope, mut expr: Expr, in_fu
         // a switch is the call itself, whose temp the root check already
         // exempts, and the payload binding is an alias the language
         // qualifies for you (doc/concepts/enums.org, "Payload mutability").
-        switch scope.get_struct_by_sym(obj_sym) {
+        switch scope.get_struct_by_sym_mut(obj_sym) {
         case .Some(sdef):
             // #154: reading a member of a cross-file type uses its import.
             note_cross_file_type_use_sym(scope, ctx, obj_sym)
@@ -7726,7 +7726,7 @@ priv infer_field_assign_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_fu
         // a switch is the call itself, whose temp the root check already
         // exempts, and the payload binding is an alias the language
         // qualifies for you (doc/concepts/enums.org, "Payload mutability").
-        switch scope.get_struct_by_sym(obj_sym) {
+        switch scope.get_struct_by_sym_mut(obj_sym) {
         case .Some(sdef):
             // #154: writing a member of a cross-file type uses its import.
             note_cross_file_type_use_sym(scope, ctx, obj_sym)
@@ -8925,7 +8925,10 @@ priv finalize_decl_binding := proc(mut scope: TypeScope, mut stmt: Expr, in_type
             // write-through-the-payload and accepts a constructor /
             // literal RHS (the builder lowers it to `*p = *new` for
             // structs and `*p = (Str){...}` for Str literals).
-            if rhs_is_payload_binding(rhs, ctx.symbols) { decl_b.is_alias = true }
+            if rhs_is_payload_binding(rhs, ctx.symbols) {
+                decl_b.is_alias = true
+                decl_b.checked_view = true
+            }
             if expr_is_ref_decl_source(rhs, scope, ctx.symbols).or(raw_alloc_rhs).not() {
                 stmt.type_error("'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation", ctx)
             }

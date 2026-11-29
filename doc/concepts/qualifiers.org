@@ -94,7 +94,7 @@ writable x the caller can take a writable or read-only view; with a read-only
 x a writable alias must be rejected. The body must work for both. Unlike an
 optional ~[mut]~ spelling, labels identify which input a result follows when
 there is more than one. Fixed ~returns ref~ and ~returns ref mut~ keep their
-meanings. See [[../../issues/open/491.org::*Origin-linked borrows][#491]] for the collection migration sequence.
+meanings. See [[../../issues/fixed/491.org::*Origin-linked borrows][#491]] for the collection migration sequence.
 
 *** Implemented and pending
 
@@ -185,16 +185,11 @@ meanings. See [[../../issues/open/491.org::*Origin-linked borrows][#491]] for th
   ~Option(ref mut TypeBinding)~. Parent links carry ~Option(ref mut TypeScope)~;
   a child must receive writable access when the link is created. The existing
   read-only lookups retain their contracts.
-- Pending: general source-path and writable-alias creation checks, the plain-ref
-  defaults migration, remaining library accessor/reference-permission
-  metadata and the C-header binding translator.
-  Existing accepted local/ref-field programs
-  retain legacy permission behavior where these checks have not migrated.
+- Matching a borrowed enum payload checks the same grant as taking a
+  reference from a getter. A replaceable ~Option(ref T)~ can receive a new
+  pointer, but neither ~unwrap()~ nor ~case .Some(value)~ grants a write to ~T~.
 
-[[../../issues/open/490.org][#490]] and [[../../issues/open/491.org][#491]] track the migration and
-remaining API decisions. Keep this guide and ownership.org synchronized in
-each implementation commit; parsing a qualifier is not evidence that every
-permission check is implemented.
+[[../../issues/fixed/490.org][#490]] and [[../../issues/fixed/491.org][#491]] record the migration and its acceptance tests.
 
 For example, AST mutation now has an explicit view spelling:
 

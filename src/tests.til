@@ -2618,6 +2618,7 @@ main := proc(args: ..Str) returns I64 {
     add_single(tests, "bindgen_typechecks", "build", 0, "",
         format(til_bin, " bindings -o tmp/bindgen_raylib.til vendor/raylib/src/raylib.h",
             " '&&' ", til_bin, " translate tmp/bindgen_raylib.til"))
+    qualifier_binding := tests.len()
     add_counts(tests, "bindgen_pointer_qualifiers", "build",
         format("rm -f tmp/bind_pointer_qualifiers.til '&&' ", til_bin,
             " bindings -o tmp/bind_pointer_qualifiers.til test/bind_pointer_qualifiers.h",
@@ -2651,6 +2652,20 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "    const fixed_alias : Option(ref mut I32)", expected_count = 1),
         CountCheck(needle = "    read_alias_field : Option(ref I32)", expected_count = 1),
         CountCheck(needle = "    const on_value : Option(ref Handler)", expected_count = 1))
+    mut slot_prerequisite := qualifier_binding
+    for action: Str in array(Str, "interpret", "run") {
+        mut flags := ""
+        if action == "run" { flags = asan_flag.clone() }
+        add_count(tests, format("bind_pointer_slot_", action), "build", "C replaced borrowed pointer slot", 1,
+            format(til_bin, " ", action, flags, " test/bind_pointer_slot.til"))
+        ref mut slot_job: Test = tests[tests.len() - 1]
+        slot_job.prerequisite = Option(USize).Some(slot_prerequisite)
+        slot_prerequisite = tests.len() - 1
+    }
+    add_count(tests, "bind_pointer_slot_error", "typer", "cannot take a writable borrow: call to 'unwrap'", 1,
+        format(til_bin, " translate test/bind_pointer_slot_error.til"))
+    ref mut reject_slot_job: Test = tests[tests.len() - 1]
+    reject_slot_job.prerequisite = Option(USize).Some(qualifier_binding)
     // Issue #326: an ext decl is an IMPORT -- it names a symbol some other
     // object file defines -- so it is not part of a library's ABI and no
     // consumer of one needs the prototype; only a call in the emitted .c

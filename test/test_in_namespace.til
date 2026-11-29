@@ -148,7 +148,7 @@ test_namespace_scalar_storage_is_shared := test() {
     assert_eq(I64, NamespaceMode.limit, 31)
 }
 
-NicheSwitchLink := enum { Link: ref I64, Missing }
+NicheSwitchLink := enum { Link: ref mut I64, Missing }
 
 test_borrowed_niche_switch_alias := test() {
     mut value : I64 = 4294967301
@@ -179,7 +179,7 @@ priv niche_delete_flag := func(mut calls: I64) returns Bool { calls++; return fa
 
 test_borrowed_niche_delete_preserves_operands := test() {
     mut calls : I64 = 0
-    value : I64 = 23
+    mut value : I64 = 23
     option := NicheSwitchLink.Link(to_ptr(value))
     NicheSwitchLink.delete(own niche_switch_pick(calls, option), niche_delete_flag(calls))
     assert_eq(I64, calls, 2)
@@ -192,7 +192,7 @@ test_borrowed_niche_delete_preserves_operands := test() {
 
 test_borrowed_niche_switch_evaluates_once := test() {
     mut calls : I64 = 0
-    value : I64 = 19
+    mut value : I64 = 19
     option := NicheSwitchLink.Link(to_ptr(value))
     switch niche_switch_pick(calls, option) {
     case .Link(item): assert_eq(I64, item, 19)
@@ -234,8 +234,8 @@ test_borrowed_niche_recursive_ref_return := test() {
 }
 
 test_borrowed_niche_nested_switch_and_continue := test() {
-    first : I64 = 7
-    second : I64 = 11
+    mut first : I64 = 7
+    mut second : I64 = 11
     outer := NicheSwitchLink.Link(to_ptr(first))
     inner := NicheSwitchLink.Link(to_ptr(second))
     mut total : I64 = 0

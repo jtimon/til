@@ -1,6 +1,20 @@
 # priority: medium
 # category: features
-** WIP #491 Enforce writable reference return contracts
+** FIXED #491 Enforce writable reference return contracts
+
+*** Post-mortem
+
+Reference returns formerly described the address but not the access the
+caller could take through it. Fixed ~ref~/~ref mut~ contracts and the
+single-input ~ref[a]~ contract now carry that permission through ordinary
+calls, stored callbacks, forwarding and indexing. ~mutable_views~ checks
+rejections at the source line; ~capture_forwarding_checks~ verifies that a
+write reaches the selected field while its read-only siblings stay unchanged.
+~generics~ exercises owned elements, borrowed elements and cloned containers.
+~bindgen_pointer_qualifiers~ checks C return types and ~bind_pointer_slot~
+checks the returned address against the pointer C installed in Til storage.
+The implementation history below distinguishes earlier bootstrap steps from
+the final contract. Neither a write grant nor a label extends a VM lifetime.
 
 *** Existing preparation
 

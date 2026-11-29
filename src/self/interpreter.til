@@ -318,6 +318,10 @@ hb_type := func(hb: HeapBinding) returns ref Type {
     return to_ptr(hb.til_type_p)
 }
 
+// A loader address identifies a C pointer variable. Only the imported Til
+// declaration can authorize replacing the pointer stored at that address.
+priv ExternalRefSlot := struct { address: UPtr; replaceable: Bool }
+
 HeapBinding := struct {
     // Non-owning address of the raw value block; ownership is described by
     // the flags below and discharged explicitly by scope teardown.
@@ -364,7 +368,7 @@ HeapBinding := struct {
     // declaration is what til reads next -- the compiled backend reads
     // through the variable on every use, and the two must agree. None for
     // every other binding.
-    ext_slot := Option(ref U8).None
+    ext_slot := Option(ExternalRefSlot).None
     // The pointer variable lives in a prebuilt target-layout library. A
     // re-pointed aggregate must be registered at its new address before the
     // interpreter reads or writes fields through this binding.
@@ -2666,7 +2670,7 @@ priv eval_declaration := proc(mut scope: Scope, stmt: Expr, dd: Declaration, mut
             scope_set_heap_owned(scope, dd.name, pointee, interp_intern_type(external_type, ctx),
                 OwnType.Ref, ctx, false, true)
             ref mut ext_hb : HeapBinding = scope_lookup_heap_binding(scope, dd.name).unwrap()
-            ext_hb.ext_slot = Option(ref U8).Some(address)
+            ext_hb.ext_slot = Option(ExternalRefSlot).Some(ExternalRefSlot(address = word_bits(address).to_uptr(), replaceable = dd.is_mut))
             ext_hb.ext_target_layout = host_layout.not()
             return
         }
@@ -3023,7 +3027,8 @@ priv scope_rebind_reference := func(mut binding_scope: Scope, name: Str, pointer
     ref mut target : HeapBinding = binding_scope.heap_bindings[name]
     switch target.ext_slot {
     case .Some(slot):
-        write_ptr(slot, pointer)
+        if slot.replaceable.not() { panic("cannot replace fixed external reference slot: ", name) }
+        write_ptr(bits_word(slot.address.to_u64()), pointer)
         // The next lookup refreshes the foreign borrow from the new pointer.
     case .None:
         scope_set_heap_owned(binding_scope, name, pointer, source_type, OwnType.Ref, source_ctx, false, true)
@@ -5308,12 +5313,12 @@ scope_lookup_heap_binding := func(mut s: Scope, name: Str) returns Option(ref mu
     case .Some(slot):
         // A `ref` ext_global: re-load the C pointer so the borrow
         // follows a re-point made after the declaration.
-        ref next : Dynamic = deref(slot)
+        ref next : Dynamic = deref(bits_word(slot.address.to_u64()))
         if b.foreign_root != 0 && to_ptr(b.ptr).ptr_eq(next).not() {
             ffi_release_binding(b)
             b.foreign_root = 0
         }
-        b.ptr = to_ptr(deref(slot))
+        b.ptr = to_ptr(next)
     case .None:
     }
     if b.moved_out.not().and(heap_type_is_callable(hb_type(b))) {

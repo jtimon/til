@@ -784,6 +784,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "bad_direct_arg := func(mut src: Item) { edit_item(read_item(src)) }\n",
         "bad_callback_arg := func(mut src: Item, reader: ItemReader) { edit_item(reader(src)) }\n",
         "bad_repoint := func(mut src: Item) { mut ref mut p := src; p.n++; p = read_item(src) }\n",
+        "bad_case_view := func(mut src: Item) { src.n++; mut slot := Option(ref Item).Some(src); slot = Option(ref Item).Some(src); switch slot { case .Some(value): value.n = 9; case .None: panic(\"missing\") } }\n",
         "ItemReader := func(Item) returns ref Item\nedit_item := func(mut item: Item) { item.n++ }\n",
         "read_item := func(src: Item) returns ref Item { return src }\n",
         "SlotNode := struct { ref view: Item; ref mut fold: Item; history := Vec(Item).new() }\n",
@@ -801,7 +802,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "cannot return a borrow of local", "linked return must borrow", "linked return must borrow",
         "linked return must borrow", "linked return must borrow", "linked return must borrow", "linked return must borrow", "cannot take a writable borrow",
         "field 'view' is a read-only reference", "cannot bind writable field 'fold'", "cannot take a writable borrow", "cannot assign to immutable variable 'p'", "cannot capture immutable 'cursor'", "call to 'read_item' has no 'returns ref mut' contract",
-        "call to 'read_item' has no 'returns ref mut' contract", "call to 'reader' has no 'returns ref mut' contract", "cannot rebind to a read-only borrow")
+        "call to 'read_item' has no 'returns ref mut' contract", "call to 'reader' has no 'returns ref mut' contract", "cannot rebind to a read-only borrow", "reference 'value' does not carry writable access")
     for action: Str in array(Str, "interpret", "translate") {
         cmd := Cmd.new(compiler, action, invalid)
         cmd.capture()

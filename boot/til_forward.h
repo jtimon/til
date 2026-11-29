@@ -521,6 +521,7 @@ typedef struct priv___src_self_codegen_theme_codegen_til__ThemeSpec priv___src_s
 typedef struct Vec__priv___src_self_codegen_theme_codegen_til__ThemeColorSpec Vec__priv___src_self_codegen_theme_codegen_til__ThemeColorSpec;
 typedef struct _ffi_type ffi_type;
 typedef struct InterpCallableBox InterpCallableBox;
+typedef struct priv___src_self_interpreter_til__ExternalRefSlot priv___src_self_interpreter_til__ExternalRefSlot;
 typedef struct HeapBinding HeapBinding;
 typedef struct Scope Scope;
 typedef struct priv___src_self_interpreter_til__InterpSharedI64 priv___src_self_interpreter_til__InterpSharedI64;
@@ -543,7 +544,7 @@ typedef struct FFITypePtrBox FFITypePtrBox;
 typedef struct Option__priv___src_self_interpreter_til__InterpSharedI64 Option__priv___src_self_interpreter_til__InterpSharedI64;
 typedef struct Option__ref_mut_InterpSession Option__ref_mut_InterpSession;
 typedef struct Option__ref_mut_Dynamic Option__ref_mut_Dynamic;
-typedef struct Option__ref_U8 Option__ref_U8;
+typedef struct Option__priv___src_self_interpreter_til__ExternalRefSlot Option__priv___src_self_interpreter_til__ExternalRefSlot;
 typedef struct Vec__priv___src_self_interpreter_til__InterfaceCallBox Vec__priv___src_self_interpreter_til__InterfaceCallBox;
 typedef struct Option__ref_TypeInstanceArg Option__ref_TypeInstanceArg;
 typedef struct Option__ref_mut_HeapBinding Option__ref_mut_HeapBinding;
@@ -2031,6 +2032,12 @@ typedef struct InterpCallableBox {
 } InterpCallableBox;
 
 
+typedef struct priv___src_self_interpreter_til__ExternalRefSlot {
+    UPtr address;
+    Bool replaceable;
+} priv___src_self_interpreter_til__ExternalRefSlot;
+
+
 typedef struct priv___src_self_interpreter_til__InterpSharedI64 {
     I64 value;
 } priv___src_self_interpreter_til__InterpSharedI64;
@@ -2138,8 +2145,8 @@ struct Option__ref_mut_Dynamic {
     void *data;
 };
 
-struct Option__ref_U8 {
-    U8 *data;
+struct Option__priv___src_self_interpreter_til__ExternalRefSlot {
+    TIL_OWN_PTR(priv___src_self_interpreter_til__ExternalRefSlot) data;
 };
 
 typedef struct Vec__priv___src_self_interpreter_til__InterfaceCallBox {
@@ -2869,7 +2876,7 @@ typedef struct HeapBinding {
     Bool is_raw_alloc;
     Bool payload_released;
     Bool is_ref_binding;
-    Option__ref_U8 ext_slot;
+    Option__priv___src_self_interpreter_til__ExternalRefSlot ext_slot;
     Bool ext_target_layout;
     UPtr foreign_root;
 } HeapBinding;
