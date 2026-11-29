@@ -90,6 +90,15 @@ guest configuration/commands. Unsupported bare callable transfers must receive
 a clear boundary diagnostic, not execute incompatible closure storage. Full
 interpreted-native-host support remains distinct from #490's permission work.
 
+Follow-up: ~ext_dispatch_ffi~ now checks the registered parameter types
+before marshalling arguments. A bare callable has no interpreter-to-native
+adapter there. It produces a diagnostic in standalone interpretation and a
+~TilVmError~ in an embedded call. ~install_tilvm_native_state~ tests static
+and capturing arguments, observes that the native counter is unchanged on
+rejection, and continues using the VM. Its compiled host calls the same
+native export successfully. This covers the boundary in-tree; Tiled itself
+was not run for this check.
+
 *** Original problem and design history
 
 The narrative and milestones below record how this feature evolved. Earlier

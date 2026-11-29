@@ -4368,6 +4368,12 @@ priv eval_call_target := proc(mut scope: Scope, e: Expr, callee_expr: Expr, shal
         }
         if ext_prim_result { dispatch_scratch_pop(); word_drop(own ext_raw) }
         else if ext_raw.ptr_eq(destination).not() { EvalHeap.heap_free(own ext_raw) }
+        if ctx.eval.eval_aborted {
+            // FFI rejected the signature before accepting any arguments.
+            // No ownership was transferred and there is no callee to retry.
+            if destination.is_null().not() { return destination }
+            return raw_unit_result(call_type, ctx)
+        }
 
         // User-defined function or struct instantiation
         // A miss means the callee name is bound nowhere -- undefined. The typer
@@ -12218,6 +12224,18 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     if ctx.ffi.entries.has(name).not() { return false }
 
     ref mut fe : FFIEntry = to_ptr(ctx.ffi.entries[name].value)
+    // Interpreted static functions are AST addresses, and interpreted
+    // closures have a different descriptor from compiled Til closures.
+    // The enum-payload bridge converts those explicitly. A bare callable
+    // parameter has no such bridge. Check the declared ABI before any arg
+    // is evaluated, cloned, or handed to the native function.
+    for i, param_type: Str in fe.param_types {
+        if type_name_is_callable_storage(param_type, ctx) {
+            interp_eval_error(e, format("cannot pass bare callable argument ", (i + 1).to_str(),
+                " ('", param_type, "') to native function '", name, "' from the interpreter"), ctx)
+            return false
+        }
+    }
     nargs := e.children.len() - 1
     mut alloc_n := nargs
     if alloc_n == 0 { alloc_n = 1 }

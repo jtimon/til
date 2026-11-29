@@ -604,6 +604,11 @@ decoding its result, and zeroed error-only enum storage owns no payload.
 
 **** Callable enum payloads
 
+The interpreter rejects a native call whose parameter is a bare Til callable,
+whether the argument is a static function or a capturing closure. The
+diagnostic names the parameter position, callable type and native function.
+A compiled Til host can pass that argument directly.
+
 Value callable enum payloads cross through an adapter, not a pointer cast between
 native ~TilClosure~ objects and interpreted callable storage. The existing
 libffi dependency supplies in-memory native entrypoints. Their signatures and

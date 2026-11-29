@@ -132,6 +132,7 @@ main := proc(args: ..Str) returns I64 {
         "NativeChoice := enum { Empty, Number: I64, Real: F64, Text: Str, Config: NativeConfig }\n",
         "NativeMaybeConfig := enum { None, Some: NativeConfig }\n",
         "NativeAction := proc()\nNativeCallableChoice := enum { None, Action: NativeAction }\n",
+        "native_accept_action := proc(_action: NativeAction) { noop_proc(); native_counter++ }\n",
         "native_callable_choice := func() returns NativeCallableChoice { return NativeCallableChoice.None }\n",
         "mut native_choice_state := NativeChoice.Empty\nmut native_maybe_state := NativeMaybeConfig.None\n",
         "native_choice_echo := func(shallow value: NativeChoice) returns NativeChoice { return value.clone() }\n",

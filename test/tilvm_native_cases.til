@@ -520,7 +520,9 @@ native_enum_test := proc(root: Str) {
 }
 
 native_state_tests := proc(root: Str, with_config_and_reload: Bool = false) {
-    native.native_set(41)
+    native.native_set(40)
+    native.native_accept_action(proc() { noop_proc() })
+    assert_eq(I64, native.native_get(), 41)
     // This library is NOT linked into the host. Its explicit path must load
     // it at VM preparation time, rather than finding a host-preloaded symbol.
     mut extension := ".so"
@@ -537,6 +539,9 @@ native_state_tests := proc(root: Str, with_config_and_reload: Bool = false) {
 
     File.writefile("native_guest.til", format(
         "mode lib\nimport(\"./gen/til/vm_native\")\n",
+        "guest_action := proc() { noop_proc() }\n",
+        "bare_static := proc() { native_accept_action(guest_action) }\n",
+        "bare_capture := proc() { text := format(\"guest\", \" capture\"); native_accept_action(proc() [own text] { println(text) }) }\n",
         "on_key := proc() { native_increment(); native_counter = native_counter + 1; assert(native_echo(\"owned string\") == \"owned string\") }\n",
         "fail := proc() { noop_proc(); native_fail()! }\n"))
     mut first := TilVm.new(root)
@@ -549,6 +554,18 @@ native_state_tests := proc(root: Str, with_config_and_reload: Bool = false) {
     expect_load_error(first, "mode lib\nlink(\"./invalid_native.so\")\n", "invalid_native.so")
     assert_eq(I64, native.native_get(), 41)
     first.load_file("native_guest.til")!
+    for entry: Str in array(Str, "bare_static", "bare_capture") {
+        mut rejected := first.lookup(entry)!
+        mut diagnosed := false
+        rejected.call()?
+        catch (err: TilVmError) {
+            expect(err.to_str().contains("cannot pass bare callable argument 1"), err.to_str())
+            expect(err.to_str().contains("native_accept_action"), err.to_str())
+            diagnosed = true
+        }
+        assert(diagnosed)
+        own rejected.delete()
+    }
     assert_eq(I64, native.native_get(), 41)
     mut key := first.lookup("on_key")!
     key.call()!
