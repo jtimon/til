@@ -3,10 +3,14 @@ mode test
 # basic enum
 Color := enum { Red, Green, Blue }
 
+// A reflection prefix does not turn an ordinary function into a builtin.
+enum_variant_matches := func(c: Color, expected: Color) returns Bool { return c.eq(expected) }
+
 test_basic_enum := test() {
     c := Color.Red
     expect(c.eq(Color.Red), "Red eq Red")
     expect(c.eq(Color.Green).not(), "Red neq Green")
+    assert(enum_variant_matches(c, Color.Red))
 }
 
 test_to_str := test() {

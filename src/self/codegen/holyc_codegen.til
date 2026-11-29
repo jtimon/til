@@ -1905,8 +1905,7 @@ priv holyc_scan_reflection := func(e: Expr, ctx: Context, mut state: HolyCEmitSt
         if query.len() > 0 { name = query.clone() }
         if name.eq("dyn_fn").or(name.eq("dyn_has_method")).or(name.eq("dyn_size_of"))
             .or(name.eq("dyn_storage_kind")).or(name.eq("dyn_type_to_str"))
-            .or(name.starts_with("struct_field_")).or(name.starts_with("enum_variant_"))
-            .or(name.starts_with("func_sig_")) {
+            .or(c_is_metadata_query(name)).or(query.len() > 0) {
             state.reflection_uses.add(own name.clone())
             if name == "dyn_fn" {
                 type_name := holyc_reflect_string(e.children[1])
@@ -2819,7 +2818,7 @@ priv holyc_function_signature := func(name: Str, func_expr: Expr,
                 return_type = holyc_value_ctype(return_type_name, state)
             } else if fdef.sig.return_own_type.is(OwnType.Ref) {
                 if holyc_scalar_type_name(return_type_name).or(return_type_name.eq("Str"))
-                    .or(holyc_aggregate_type(return_type_name, state)).not() {
+                    .or(holyc_aggregate_type(return_type_name, state)).or(state.niche_ref_types.has(return_type_name)).not() {
                     error = format("unsupported ref function return type '", fdef.sig.return_type, "'")
                     return ""
                 }
@@ -3788,7 +3787,7 @@ priv holyc_expr := func(e: Expr, ctx: Context, mut state: HolyCEmitState,
                 }
                 return format("TilReflect_", permission_query, "(", type_name, suffix, ")")
             }
-            if name.starts_with("struct_field_").or(name.starts_with("enum_variant_")).or(name.starts_with("func_sig_")) {
+            if c_is_metadata_query(name) {
                 state.reflection_uses.add(own name.clone())
                 type_name := holyc_str_ref(e.children[1], ctx, state, locals, error)
                 mut suffix := ""
@@ -4229,11 +4228,18 @@ priv holyc_body := func(body: Expr, depth: USize, top_level: Bool,
                     locals.struct_pointer_types.set(decl.name, own decl_type)
                 }
             } else if state.niche_ref_types.has(decl_type) {
-                value := holyc_expr(stmt.children[0], ctx, state, locals, error)
-                if error.len() > 0 { return "" }
                 ctype := holyc_value_ctype(decl_type, state)
-                out = format(out, prefix, ctype, " ", decl_name, " = ", value, ";\n")
-                holyc_bind_name(decl.name, decl_name, locals)
+                if decl.own_type.is(OwnType.Ref) {
+                    value := holyc_pointer_expr(stmt.children[0], ctx, state, locals, error)
+                    out = format(out, prefix, ctype, " *", decl_name, " = ", value, ";\n")
+                    holyc_bind_name(decl.name, decl_name, locals)
+                    locals.pointer_types.set(decl.name, own ctype.clone())
+                } else {
+                    value := holyc_expr(stmt.children[0], ctx, state, locals, error)
+                    out = format(out, prefix, ctype, " ", decl_name, " = ", value, ";\n")
+                    holyc_bind_name(decl.name, decl_name, locals)
+                }
+                if error.len() > 0 { return "" }
             } else if decl_type == "Str" {
                 value := holyc_str_init(decl_name, stmt.children[0], ctx, state, locals, error)
                 if error.len() > 0 { return "" }

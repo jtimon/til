@@ -139,9 +139,15 @@ OptNode := struct {
     next := Option(ref OptNode).None
 }
 
+priv opt_next_slot := func(node: OptNode) returns ref Option(ref OptNode) { return node.next }
+
 test_option_self_referential_field := test() {
     mut tail := OptNode(val = 2)
-    head := OptNode(val = 1, next = safe_ref(tail))
+    mut head := OptNode(val = 1, next = Option(ref OptNode).None)
+    ref link : Option(ref OptNode) = opt_next_slot(head)
+    assert(link.is_none())
+    head.next = safe_ref(tail)
+    assert_eq(I64, link.unwrap().val, 2)
     mut got := -1
     switch head.next {
     case Option(ref OptNode).Some(n): got = n.val

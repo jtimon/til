@@ -1743,7 +1743,7 @@ main := proc(args: ..Str) returns I64 {
     // is exactly the CFG GCC stops following under -finstrument-functions.
     // Generated clones and the recursive/enum-valued payload specializations
     // also return from every switch arm.
-    option_checks = option_checks.concat(array(CountCheck, CountCheck(needle = "__builtin_unreachable", expected_count = 21)))
+    option_checks = option_checks.concat(array(CountCheck, CountCheck(needle = "__builtin_unreachable", expected_count = 23)))
     // dladdr sees exported symbols only. The profiler's Linux ELF fallback
     // must recover translation-unit-local generated functions such as
     // adopt__Str; TIL_PROF_TOP=0 puts every called function in both tables.

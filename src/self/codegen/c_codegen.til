@@ -16308,23 +16308,9 @@ priv builder_is_reflect_builtin_name := func(n: Str) returns Bool {
     case "dyn_fn", "dyn_size_of", "dyn_storage_kind", "dyn_type_to_str",
          "dyn_call", "dyn_call_ret", "dyn_has_method":
         return true
-    case "struct_field_count", "struct_field_name", "struct_field_is_mut",
-         "struct_field_type":
-        return true
-    case "enum_variant_count", "enum_variant_name", "enum_variant_has_payload",
-         "enum_variant_payload_type", "enum_variant_tag_value",
-         "enum_variant_payload_is_const", "enum_variant_payload_is_ref":
-        return true
-    case "func_sig_func_type", "func_sig_param_count", "func_sig_param_type",
-         "func_sig_param_own_type", "func_sig_param_is_mut",
-         "func_sig_return_count", "func_sig_return_type",
-         "func_sig_variadic_index", "func_sig_kwargs_index",
-         "func_sig_return_own_type", "func_sig_return_shallow_explicit",
-         "func_sig_throw_count", "func_sig_throw_type":
-        return true
     case:
+        return c_is_metadata_query(n)
     }
-    return false
 }
 priv builder_record_reflect_name := func(n: Str, mut inv: Set(Str)) {
     if inv.has(n).not() { inv.add(own Str.clone(n)) }
