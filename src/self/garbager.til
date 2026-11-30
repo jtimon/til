@@ -1877,6 +1877,10 @@ priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is
 
         mut decl_idx : I64 = -1
         for j, s : Expr in body.children {
+            // A row records both its own declaration and nested ones. Keep
+            // the first matching row unless a direct declaration wins.
+            if facts.decls.unsafe_get(j.mul(facts.words) + word).band(mask) == 0 { continue }
+            if decl_idx < 0 { decl_idx = j.to_i64() }
             switch s.node_type {
             case .Decl(dd):
                 if dd.name == b.name {
@@ -1884,14 +1888,6 @@ priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is
                     break
                 }
             case:
-            }
-        }
-        if decl_idx == -1 {
-            for j in 0..body.children.len() {
-                if facts.decls.unsafe_get(j.mul(facts.words) + word).band(mask) != 0 {
-                    decl_idx = j.to_i64()
-                    break
-                }
             }
         }
 
