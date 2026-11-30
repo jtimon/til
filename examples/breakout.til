@@ -1,0 +1,228 @@
+mode gui
+import("../src/modes/gui", Colors.*)
+
+// A single wall inspired by the 1976 arcade game.
+W : I32 = 640
+H : I32 = 540
+WALL : I32 = 12
+FIELD_TOP : I32 = 48
+FIELD_BOTTOM : I32 = 506
+PADDLE_Y : I32 = 478
+PADDLE_W : I32 = 92
+PADDLE_H : I32 = 10
+PADDLE_SPEED : F32 = 480.0
+BALL_R : I32 = 4
+COLS : I32 = 14
+ROWS : I32 = 8
+BRICK_W : I32 = 39
+BRICK_H : I32 = 14
+BRICK_DX : I32 = BRICK_W + 4
+BRICK_DY : I32 = BRICK_H + 3
+BRICK_TOP : I32 = 88
+BRICK_LEFT : I32 = (W - (COLS - 1) * BRICK_DX - BRICK_W) / 2
+BRICK_COUNT : I32 = COLS * ROWS
+ORANGE_BRICK := Color(r = 255, g = 135, b = 38, a = 255)
+
+Ball := struct {
+    x : F32 = 0.0
+    y : F32 = 0.0
+    vx : F32 = 115.0
+    vy : F32 = -280.0
+}
+
+brick_x := func(index : I32) returns I32 {
+    return BRICK_LEFT + (index % COLS) * BRICK_DX
+}
+
+brick_y := func(index : I32) returns I32 {
+    return BRICK_TOP + (index / COLS) * BRICK_DY
+}
+
+brick_color := func(row : I32) returns Color {
+    if row < 2 { return RED }
+    if row < 4 { return ORANGE_BRICK }
+    if row < 6 { return GREEN }
+    return YELLOW
+}
+
+// The square ball doubles as its hitbox. Return the points for the brick hit.
+hit_brick := func(mut bricks : Array(Bool), x : F32, y : F32) returns I32 {
+    r := BALL_R.to_f32()
+    if y + r <= BRICK_TOP.to_f32() || y - r >= (BRICK_TOP + (ROWS - 1) * BRICK_DY + BRICK_H).to_f32() {
+        return 0
+    }
+
+    for i, intact : Bool in bricks {
+        if intact {
+            index := i.to_i32()
+            left := brick_x(index).to_f32()
+            top := brick_y(index).to_f32()
+            if x + r > left && x - r < left + BRICK_W.to_f32() && y + r > top && y - r < top + BRICK_H.to_f32() {
+                bricks[i] = false
+                top_points : I32 = 7
+                return top_points - (index / COLS / 2) * 2
+            }
+        }
+    }
+    return 0
+}
+
+// Move one axis at a time so a hit on the side of a brick reverses x,
+// while a hit from above or below reverses y.
+step_ball := func(mut ball : Ball, mut bricks : Array(Bool), paddle_x : F32, dt : F32) returns I32 {
+    left_wall := (WALL + BALL_R).to_f32()
+    right_wall := (W - WALL - BALL_R).to_f32()
+    top_wall := (FIELD_TOP + BALL_R).to_f32()
+    paddle_top := (PADDLE_Y - BALL_R).to_f32()
+    half_paddle := (PADDLE_W / 2).to_f32()
+
+    next_x := ball.x + ball.vx * dt
+    if next_x < left_wall {
+        ball.x = left_wall
+        ball.vx = ball.vx * -1.0
+    } else if next_x > right_wall {
+        ball.x = right_wall
+        ball.vx = ball.vx * -1.0
+    } else {
+        points := hit_brick(bricks, next_x, ball.y)
+        if points > 0 {
+            ball.vx = ball.vx * -1.0
+            return points
+        }
+        ball.x = next_x
+    }
+
+    next_y := ball.y + ball.vy * dt
+    if next_y < top_wall {
+        ball.y = top_wall
+        ball.vy = ball.vy * -1.0
+    } else if ball.vy > 0.0 && ball.y <= paddle_top && next_y >= paddle_top &&
+              ball.x + BALL_R.to_f32() > paddle_x - half_paddle && ball.x - BALL_R.to_f32() < paddle_x + half_paddle {
+        // The center returns the ball steeply; the ends send it sideways.
+        offset := (ball.x - paddle_x) / half_paddle
+        ball.y = paddle_top
+        ball.vy = ball.vy * -1.0
+        ball.vx = offset * 240.0
+    } else {
+        points := hit_brick(bricks, ball.x, next_y)
+        if points > 0 {
+            ball.vy = ball.vy * -1.0
+            return points
+        }
+        ball.y = next_y
+    }
+    return 0
+}
+
+draw_centered := proc(text : Str, y : I32, size : I32, color : Color) {
+    width := MeasureText(text.c_str, size)
+    DrawText(text.c_str, (W - width) / 2, y, size, color)
+}
+
+main := proc() {
+    InitWindow(W, H, "breakout".c_str)
+    SetTargetFPS(60)
+
+    mut bricks := Array(Bool).new(BRICK_COUNT.to_usize())
+    mut remaining := BRICK_COUNT
+    mut score : I32 = 0
+    mut lives : I32 = 3
+    mut serving := true
+    mut restart := true
+    mut ball := Ball()
+    mut paddle_x := (W / 2).to_f32()
+    mut previous_mouse_x := GetMouseX()
+
+    while !WindowShouldClose() {
+        if restart || IsKeyPressed(KEY_R) {
+            for i, _ : Bool in bricks { bricks[i] = true }
+            remaining = BRICK_COUNT
+            score = 0
+            lives = 3
+            serving = true
+            ball = Ball()
+            paddle_x = (W / 2).to_f32()
+            restart = false
+        }
+
+        mouse_x := GetMouseX()
+        if lives > 0 && remaining > 0 {
+            // Limit catch-up after a stall, then subdivide so the ball cannot
+            // step through a paddle or brick even at full speed.
+            mut dt := GetFrameTime()
+            if dt > 0.033 { dt = 0.033 }
+            left := IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)
+            right := IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)
+            if left || right {
+                if left { paddle_x = paddle_x - PADDLE_SPEED * dt }
+                if right { paddle_x = paddle_x + PADDLE_SPEED * dt }
+            } else if mouse_x != previous_mouse_x {
+                paddle_x = mouse_x.to_f32()
+            }
+            paddle_min := (WALL + PADDLE_W / 2).to_f32()
+            paddle_max := (W - WALL - PADDLE_W / 2).to_f32()
+            if paddle_x < paddle_min { paddle_x = paddle_min }
+            if paddle_x > paddle_max { paddle_x = paddle_max }
+
+            if serving {
+                ball.x = paddle_x
+                ball.y = (PADDLE_Y - BALL_R - 2).to_f32()
+                if IsKeyPressed(KEY_SPACE) { serving = false }
+            } else {
+                pace := (BRICK_COUNT - remaining).to_f32() * 0.005 + 1.0
+                for _ in 0..4 {
+                    points := step_ball(ball, bricks, paddle_x, dt * pace / 4.0)
+                    if points > 0 {
+                        score = score + points
+                        remaining--
+                        if remaining == 0 { break }
+                    }
+                    if ball.y - BALL_R.to_f32() >= FIELD_BOTTOM.to_f32() {
+                        lives--
+                        serving = true
+                        ball = Ball(x = paddle_x, y = (PADDLE_Y - BALL_R - 2).to_f32())
+                        break
+                    }
+                }
+            }
+        }
+        previous_mouse_x = mouse_x
+
+        BeginDrawing()
+        ClearBackground(BLACK)
+        DrawRectangle(0, 0, W, FIELD_TOP, GRAY_20)
+        DrawRectangle(0, FIELD_TOP - 2, W, 2, GRAY_80)
+        DrawRectangle(0, FIELD_TOP, WALL, FIELD_BOTTOM - FIELD_TOP, GRAY_30)
+        DrawRectangle(W - WALL, FIELD_TOP, WALL, FIELD_BOTTOM - FIELD_TOP, GRAY_30)
+        DrawRectangle(0, FIELD_BOTTOM, W, H - FIELD_BOTTOM, GRAY_20)
+        DrawText(format("SCORE  ", score.to_str()).c_str, 16, 15, 20, WHITE)
+        draw_centered("BREAKOUT", 12, 24, WHITE)
+        DrawText(format("BALLS  ", lives.to_str()).c_str, W - 112, 15, 20, WHITE)
+        draw_centered("ARROWS / A D / MOUSE: MOVE     SPACE: SERVE     R: RESTART", FIELD_BOTTOM + 10, 16, GRAY_200)
+
+        for i, intact : Bool in bricks {
+            if intact {
+                index := i.to_i32()
+                DrawRectangle(brick_x(index), brick_y(index), BRICK_W, BRICK_H, brick_color(index / COLS))
+            }
+        }
+
+        DrawRectangle(paddle_x.to_i64().to_i32() - PADDLE_W / 2, PADDLE_Y, PADDLE_W, PADDLE_H, WHITE)
+        if lives > 0 {
+            DrawRectangle(ball.x.to_i64().to_i32() - BALL_R, ball.y.to_i64().to_i32() - BALL_R, BALL_R * 2, BALL_R * 2, WHITE)
+        }
+
+        if remaining == 0 {
+            draw_centered("WALL CLEARED!", 294, 40, GREEN)
+            draw_centered("Press R to play again", 348, 20, GRAY_200)
+        } else if lives == 0 {
+            draw_centered("GAME OVER", 294, 40, RED)
+            draw_centered("Press R to play again", 348, 20, GRAY_200)
+        } else if serving {
+            draw_centered("Press SPACE to serve", 328, 22, GRAY_200)
+        }
+        EndDrawing()
+    }
+
+    CloseWindow()
+}

@@ -2197,6 +2197,7 @@ main := proc(args: ..Str) returns I64 {
             "examples/checkers.til",
             "examples/go.til",
             "examples/snake.til",
+            "examples/breakout.til",
             "examples/shootil.til",
             "examples/editor.til",
             "examples/minesweeper.til",
