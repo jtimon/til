@@ -1871,6 +1871,9 @@ priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is
         // One name->bit resolution per binding; every per-statement
         // question below is then a bit test.
         bbit := fact_bit_req(fi, b.name)
+        word := bbit / 64
+        one : U64 = 1
+        mask := one.shl(bbit.mod(64).to_u64())
 
         mut decl_idx : I64 = -1
         for j, s : Expr in body.children {
@@ -1885,7 +1888,7 @@ priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is
         }
         if decl_idx == -1 {
             for j in 0..body.children.len() {
-                if fact_bit_test(facts.decls, j.mul(facts.words), bbit) {
+                if facts.decls.unsafe_get(j.mul(facts.words) + word).band(mask) != 0 {
                     decl_idx = j.to_i64()
                     break
                 }
@@ -1900,19 +1903,6 @@ priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is
         if decl_idx >= 0 {
             scan_from = decl_idx.add(1).to_usize()
         }
-        for j in scan_from..body.children.len() {
-            if facts.directives.unsafe_get(j) { continue }
-            fbase := j.mul(facts.words)
-            if fact_bit_test(facts.uses, fbase, bbit) {
-                last_use = j.to_i64()
-            }
-            if own_transfer == -1 {
-                if fact_bit_test(facts.transfers, fbase, bbit) {
-                    own_transfer = j.to_i64()
-                }
-            }
-        }
-
         // Program-scope locals "live forever" so the asap pass skips
         // their cleanup. Synthesized hoist temps (`hoisted__` prefix) are
         // a separate population: the hoist pass lifts FCall args / Type
@@ -1933,20 +1923,6 @@ priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is
         // Only hoist temps are program-scope locals this pass owns, and the
         // hoist pass always declares them in the body it serves.
         mut skip_scope_delete := is_program_scope.and(decl_idx.lt(0).or(b.name.starts_with("hoisted__").not()))
-        if skip_scope_delete.not() {
-            for j in scan_from..body.children.len() {
-                if facts.directives.unsafe_get(j) { continue }
-                fbase := j.mul(facts.words)
-                // A closure body use, or a write_ptr that stored this
-                // binding's pointer into raw memory: in both cases it stays
-                // reachable past its last textual mention, so the pass must
-                // not schedule a delete for it.
-                if fact_bit_test(facts.nested, fbase, bbit).or(fact_bit_test(facts.escapes, fbase, bbit)) {
-                    skip_scope_delete = true
-                    break
-                }
-            }
-        }
         // Ref bindings do not own data and skip cleanup. Shallow parameters
         // are C values and were filtered with the other non-Own parameters.
         if b.own_type.is(OwnType.Ref) { skip_scope_delete = true }
@@ -1957,6 +1933,17 @@ priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is
         // ownership flag, so the generated delete would free the payload;
         // the garbager simply never calls it for these.
         if b.iface_payload_borrowed { skip_scope_delete = true }
+        // The four fact tables have the same row layout. Use one scan and
+        // the same word and bit for last use, first transfer and escape.
+        for j in scan_from..body.children.len() {
+            if facts.directives.unsafe_get(j) { continue }
+            at := j.mul(facts.words) + word
+            if facts.uses.unsafe_get(at).band(mask) != 0 { last_use = j.to_i64() }
+            if own_transfer == -1 && facts.transfers.unsafe_get(at).band(mask) != 0 { own_transfer = j.to_i64() }
+            if !skip_scope_delete && facts.nested.unsafe_get(at).bor(facts.escapes.unsafe_get(at)).band(mask) != 0 {
+                skip_scope_delete = true
+            }
+        }
         if decl_idx >= 0 {
             ref ib_stmt : Expr = body.children[decl_idx.to_usize()]
             if ib_stmt.node_type.is(NodeType.Decl).and(ib_stmt.children.len().gt(0)) {
