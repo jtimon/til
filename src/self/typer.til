@@ -3077,6 +3077,21 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
     return true
 }
 
+// Issue #506: a priv ext binding whose init_private_names rename is its
+// `ext_symbol` C name rather than a `priv__` mangle. It is a top-level
+// priv all the same, never a hoisted `<parent>_<orig>` local, which also
+// carries orig_name and is_priv.
+priv is_ext_symbol_binding := func(name: Str, scope: TypeScope, symbols: SymbolPool) returns Bool {
+    fdef_o := scope.lookup_func_name(name, symbols)
+    // REM: no function by that name -- a value or a type binding -- has no
+    // ext_symbol; the lookup is documented to miss.
+    if fdef_o.is_none() { return false }
+    switch fdef_o.unwrap().node_type {
+    case .FuncDef(fd): return fd.sig.ext_symbol.len() > 0 && fd.sig.ext_symbol == name
+    case: return false
+    }
+}
+
 // Issue #179 step 1: cross-file priv check for standalone funcs.
 // The duplicate-fire problem this used to dedup against (FieldAccess
 // receiver re-walk in infer_field_access_fcall) is now prevented at
@@ -3090,7 +3105,7 @@ priv check_priv_access := proc(e: Expr, name: Str, b: TypeBinding, mut scope: Ty
         // `priv__<path>__<orig>`. Prefer the original identifier in the
         // diagnostic so users see the source form, not the mangle.
         mut display_name := name
-        if b.orig_name.len().gt(0).and(b.name.starts_with("priv__")) {
+        if b.orig_name.len().gt(0).and(b.name.starts_with("priv__").or(is_ext_symbol_binding(b.name, scope, ctx.symbols))) {
             display_name = b.orig_name
         }
         e.type_error(format("'", display_name, "' is private to '", b.path, "'; remove 'priv' to expose it"), ctx)
@@ -3101,7 +3116,7 @@ priv check_priv_access := proc(e: Expr, name: Str, b: TypeBinding, mut scope: Ty
     // scope, so the same-file path check above is sufficient -- skip the
     // nested-parent check that follows, which assumes the
     // `<parent>_<orig>` lifted-nested layout.
-    if b.name.starts_with("priv__") { return }
+    if b.name.starts_with("priv__").or(is_ext_symbol_binding(b.name, scope, ctx.symbols)) { return }
     // Issue #93 follow-up: lifted nested defs are function-scoped within
     // the original parent function. init_declarations_unit sets
     // b.orig_name to the user-facing identifier and mangles b.name as

@@ -1083,6 +1083,21 @@ priv parse_func_def := proc(mut p: Parser) returns Expr {
         }
     }
 
+    // Issue #506: optional `ext_symbol "c_name"` after returns/throws: the
+    // C symbol an ext_func / ext_proc calls when it is not the til name.
+    // A contextual word, special only in this position.
+    if check(p, TokenType.Ident).and(tok_text(p, peek(p)).eq("ext_symbol")) {
+        sym_line := peek_line(p)
+        sym_col := peek_col(p)
+        advance(p)
+        if ft.is_ext().not() {
+            parse_fail(p, sym_line, sym_col, "ext_symbol names the C symbol of an ext_func or ext_proc; ", func_type_name(ft), " has none")
+        }
+        ref sym_tok : Token = expect_token(p, TokenType.StringTok)
+        fd.sig.ext_symbol = str_lit_decode(tok_text(p, sym_tok))
+        if fd.sig.ext_symbol.len() == 0 { parse_fail(p, sym_line, sym_col, "ext_symbol needs a non-empty C symbol") }
+    }
+
     // Issue #54: optional capture list (FuncDef form), after returns/throws
     // and before the body: `func(a: I64) returns I64 [scale] { ... }`. The
     // FuncSig form (`= (names) [caps] { ... }`) parses its captures below.
@@ -1192,7 +1207,19 @@ priv parse_ns_decl := proc(mut p: Parser, member_priv: Bool) returns Declaration
     // literal Str in the value tree and leaking it with the AST -- the
     // #252 regression). decl_typed does not touch the parser, so parsing
     // here keeps the same token position as the old constructor form.
+    ns_line := peek_line(p)
+    ns_col := peek_col(p)
     ns_decl.default_value = Option(Expr).Some(own parse_expr_for_decl_type(p, ns_type_name))
+    // Issue #506, first step: only a priv top-level binding honours
+    // ext_symbol (see parse_statement).
+    switch ns_decl.default_expr().node_type {
+    case .FuncDef(fd):
+        if fd.sig.ext_symbol.len() > 0 {
+            parse_fail(p, ns_line, ns_col, "ext_symbol on namespace member '", ns_name,
+                "': only a priv top-level binding can name its C symbol yet (issue #506)")
+        }
+    case:
+    }
     return ns_decl
 }
 
@@ -2911,6 +2938,25 @@ priv parse_statement := proc(mut p: Parser) returns Expr {
         case:
             parse_fail(p, priv_line, priv_col, "error: 'priv' must precede a declaration")
         }
+    }
+    // Issue #506, first step: ext_symbol is honoured on a priv top-level
+    // binding, whose til name never leaves its file (init_private_names
+    // renames it to the symbol). A public one would need its importers'
+    // references renamed too; until then it is an error, not a binding
+    // that silently calls its til name.
+    switch stmt.node_type {
+    case .Decl(dd):
+        if is_priv.not().and(stmt.children.len() > 0) {
+            switch stmt.children[0].node_type {
+            case .FuncDef(fd):
+                if fd.sig.ext_symbol.len() > 0 {
+                    parse_fail(p, priv_line, priv_col, "ext_symbol on '", dd.name,
+                        "': only a priv binding can name its C symbol yet (issue #506); declare it priv and wrap it")
+                }
+            case:
+            }
+        }
+    case:
     }
     if p.pending_doc.is_empty().not() {
         switch stmt.node_type {

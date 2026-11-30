@@ -5696,7 +5696,19 @@ priv init_private_names := proc(path: Str, mut program: Expr, mut symbols: Symbo
         switch stmt.node_type {
         case .Decl(dd):
             if dd.is_priv.not().or(dd.name.starts_with("priv__")).or(dd.orig_name.len() > 0) { continue }
-            mangled := priv_c_name(path, dd.name)
+            mut mangled := priv_c_name(path, dd.name)
+            // Issue #506: a priv ext binding with `ext_symbol "c_name"` is
+            // identified by that symbol, not by a file-keyed mangled name:
+            // priv hides the til name from importers, and the symbol is
+            // the C library's, which mangling would only break. Uses in
+            // this file are rewritten to it below, exactly as for any priv.
+            if stmt.children.len() > 0 {
+                switch stmt.children[0].node_type {
+                case .FuncDef(fd):
+                    if fd.sig.ext_symbol.len() > 0 { mangled = fd.sig.ext_symbol.clone() }
+                case:
+                }
+            }
             dd.orig_name = dd.name.clone()
             renamings.set(dd.name, own mangled.clone())
             dd.name = mangled

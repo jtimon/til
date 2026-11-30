@@ -421,6 +421,10 @@ FuncSig := struct {
     // the function does not throw. Names match Type.Custom payloads
     // (e.g. ~"DivideByZero"~, ~"Str"~).
     throw_types := Vec(Str).new()
+    // Issue #506: the C symbol an ext_func / ext_proc calls, from the
+    // ~ext_symbol "name"~ clause after returns/throws. Empty when the
+    // binding's til name is the symbol.
+    ext_symbol := ""
     variadic_index : I32 = -1
     kwargs_index : I32 = -1
     return_own_type := OwnType.Own

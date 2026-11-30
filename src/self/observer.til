@@ -224,6 +224,7 @@ priv put_funcsig := func(mut line: Vec(Str), sig: FuncSig) {
         thrown_types = format(thrown_types, thrown)
     }
     put_text(line, "throw_types", thrown_types)
+    put_text(line, "ext_symbol", sig.ext_symbol)
     put(line, "variadic_index", sig.variadic_index.to_str())
     put(line, "kwargs_index", sig.kwargs_index.to_str())
     put(line, "return_own_type", own_text(sig.return_own_type))

@@ -867,6 +867,23 @@ ABI shape), use ~shallow~ on the arg and ~returns shallow T~ on
 the return -- those map to plain ~T arg~ / ~T return~ in the
 generated C.
 
+** A binding named apart from its C symbol
+
+An ~ext_func~ / ~ext_proc~ binding's name is the C symbol it calls. A
+~priv~ binding can name the symbol instead, in a trailing ~ext_symbol~ clause
+after ~returns~ / ~throws~ (issue #506), and take any til name:
+
+#+begin_src til
+priv set_variable := ext_proc(name: I8, value: I8, shallow overwrite: I32) returns shallow I32 ext_symbol "setenv" {}
+
+set_variable("NAME".c_str, "value".c_str, 1)
+#+end_src
+
+~priv~ hides the til name from importers; the C symbol is used exactly as
+written, never mangled. A public binding with ~ext_symbol~ is an error for now:
+importers would see the til name, which the rename does not reach yet. Wrap
+the ~priv~ binding in a public til function instead.
+
 ** External globals
 
 An ~ext_global~ declaration binds a Til name directly to storage exported by

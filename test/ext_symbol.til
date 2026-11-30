@@ -1,0 +1,24 @@
+mode cli
+
+import("../src/std/sys")
+
+// Issue #506: a priv ext binding names its C symbol with a trailing
+// `ext_symbol "c_name"` clause, so its til name is free to differ. The til
+// names here are not libc's; the calls must reach setenv and unsetenv
+// all the same, in the interpreter (looked up by symbol) and compiled
+// (emitted under the symbol). POSIX hosts only, like test/ext_libc.til.
+priv set_variable := ext_proc(name: I8, value: I8, shallow overwrite: I32) returns shallow I32 ext_symbol "setenv" {}
+priv unset_variable := ext_proc(name: I8) returns shallow I32 ext_symbol "unsetenv" {}
+
+main := proc() {
+    if set_variable("TIL_ISSUE_506".c_str, "renamed".c_str, 1).neq(0) {
+        panic("set_variable (setenv) failed")
+    }
+    got := get_env("TIL_ISSUE_506")
+    if got.neq("renamed") { panic("ext_symbol binding set the wrong value: ", got) }
+    if unset_variable("TIL_ISSUE_506".c_str).neq(0) {
+        panic("unset_variable (unsetenv) failed")
+    }
+    if get_env("TIL_ISSUE_506").neq("") { panic("unset_variable did not unset") }
+    println("ok")
+}

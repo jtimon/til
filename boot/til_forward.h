@@ -2350,6 +2350,7 @@ typedef struct FuncSig {
     Vec__Declaration params;
     Str return_type;
     Vec__Str throw_types;
+    Str ext_symbol;
     I32 variadic_index;
     I32 kwargs_index;
     OwnType return_own_type;

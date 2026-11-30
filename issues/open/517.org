@@ -1,0 +1,62 @@
+# priority: medium
+# category: bugs
+** OPEN #517 Two imported files with the same public name: no error, one silently wins
+
+Found 2026-11-29 (the Windows session, discussing #506), with bin/til
+built from master 585e18a.
+
+#+begin_src til
+// a.til
+mode lib
+foo := func() returns I64 { return 1 }
+
+// b.til
+mode lib
+foo := func() returns I64 { return 2 }
+bar := func() returns I64 { return 3 }
+
+// main.til
+mode cli
+import("a")
+import("b")
+main := proc() { println(foo().to_str(), bar().to_str()) }
+#+end_src
+
+~bin/til run main.til~ and the compiled ~bin/til build~ both print
+~23~: b's ~foo~ replaced a's, with no diagnostic. Public top-level names
+share one program-wide namespace, and a second declaration of a name is
+not reported (structs and enums do get "already declared at ...").
+
+The namespaced import does not escape it. The loader implements
+~A := import("a")~ as a qualified alias: every ~A.sym~ is rewritten into
+the original bare ~sym~ (~rewrite_ns_alias_uses~ in
+~src/self/loader.til~). With
+
+#+begin_src til
+A := import("a")
+B := import("b")
+main := proc() { println(A.foo().to_str(), B.foo().to_str()) }
+#+end_src
+
+both calls resolve to the same ~foo~, and the run stops on
+~error: unused import 'b'~ -- an error, but the wrong one.
+
+*** What it should do (Jorge, 2026-11-29)
+
+Importing two files that both expose a public ~foo~ is an error at the
+use (or at the second import), naming both declarations, and suggesting
+the two ways out:
+- a namespaced import, ~A := import("a")~ / ~B := import("b")~, then
+  ~A.foo()~ and ~B.foo()~ -- which needs the alias to keep the two
+  apart instead of rewriting both to one bare ~foo~ (and their C
+  names apart too);
+- a selective import, ~import("a", foo)~, so only one ~foo~ is visible.
+
+It is a til-level error, before any C is written: today the C never sees
+two ~foo~ because only one survives, which is exactly the silent part.
+
+*** Not checked
+
+Two separately built til shared libraries that each export a public
+~foo~, linked into one program (the library builds' own symbol
+namespacing, ~test/library_namespace.til~).

@@ -20,14 +20,61 @@ codegen temporaries and deliberately unused variables. CLAUDE.md's Naming
 rule now carries an exception for such bindings; with this feature the
 exception can go.
 
-*** To decide
+*** The syntax (decided, Jorge, 2026-11-29)
 
-- The syntax. Not decided yet: what carries the symbol (an argument, as
-  ~ext_global~ does; a string after the signature; something else), and
-  whether it is allowed on ~priv~ bindings, which could then be private
-  to their file under any til name.
+A trailing clause after the signature, where ~returns~ and ~throws~ sit:
+
+#+begin_src til
+putenv_s := ext_proc(name: I8, value: I8) returns I32 ext_symbol "_putenv_s" {}
+#+end_src
+
+- ~ext_symbol~ joins the ~ext_*~ family (~ext_func~, ~ext_proc~,
+  ~ext_global~), so it reads as FFI-only; a bare ~symbol~ would be
+  easier to mistake for an ordinary word.
+- A contextual keyword: it means something only after an ~ext_func~ /
+  ~ext_proc~ signature, so no other identifier loses the word.
+- No parentheses, like ~returns~, although ~ext_global(T, "x")~ is
+  call-shaped.
+- Without the clause nothing changes: the til name is the symbol.
+
+Discarded:
+
+- The symbol as the first argument, as ~ext_global~ does it:
+  ~putenv_s := ext_proc("_putenv_s", name: I8, value: I8) returns I32 {}~.
+  A string among the parameters reads as a parameter, which confuses
+  the user; it also sits badly with variadic and default parameters,
+  and every reader of signatures (doc generator, binding generators)
+  would have to skip it.
+- The symbol as the body: ~... returns I32 { "_putenv_s" }~. It reads
+  as a function returning a string, and an ~ext_*~ body would mean
+  something no other body means.
+
+*** Progress
+
+- [X] Step 1: ~ext_symbol~ on a ~priv~ top-level binding. The parser
+  stores it in ~FuncSig.ext_symbol~; ~init_private_names~ renames the
+  binding to the symbol instead of its ~priv__~ mangle and rewrites the
+  file's uses, so the interpreter (FFI lookup) and the C codegen
+  (prototype, calls) see the symbol with no change of their own. The
+  typer's priv checks that spotted a top-level priv by its ~priv__~
+  prefix also take ~is_priv~ now. On a public binding or a namespace
+  member the clause is a parse error naming this issue. Test:
+  ~test/ext_symbol.til~ (both modes), ~test/ext_symbol_public_error.til~.
+- [ ] Step 2: public bindings, whose importers' references need the
+  rename too; then the generated bindings' names (below).
+
+*** Still to decide
+
+- Whether ~ext_symbol~ is allowed on ~priv~ bindings, which could then
+  be private to their file under any til name (only the til name would
+  be mangled, never the symbol).
 - What the generated bindings (~gen/til/*.til~, Python, JNI) do with a
-  renamed function: which name each side shows.
+  renamed function: which name each side shows (the proposal: the til
+  name, the API the library author chose).
+- Later, maybe: one form for every ~ext_*~. ~ext_global(T, "x")~ is
+  call-shaped and ~ext_symbol "x"~ is a clause; the globals could take
+  the clause too (~COUNT := ext_global(I64) ext_symbol "library_count"~).
+  Not part of this issue's first step.
 
 *** Not solved by this
 
