@@ -11,11 +11,17 @@ main := proc(compiler_arg: Str) {
     // Shared cast failures are tested without the optional LLVM toolchain.
     targets := array(Str,"I8","U8","I16","U16","I32","U32","I64","U64")
     upper := array(Str,"128","256","32768","65536","2147483648","4294967296","9223372036854775808","18446744073709551616")
+    // Each panic still needs its own process. A runtime selector lets all
+    // eight native executions reuse the same compiled program.
+    mut source := "mode cli\nmain := proc(target: Str, arg: Str) {\nvalue := arg.to_f64()\nswitch target {\n"
+    for target : Str in targets {
+        source = format(source, "case \"", target, "\": println(value.cast(", target, ").to_str())\n")
+    }
+    File.writefile(format(work, "/invalid_numeric.til"), format(source, "case: panic(\"unknown target\")\n}\n}\n"))
     for i, target : Str in targets {
-        File.writefile(format(work,"/invalid_numeric.til"),format("mode cli\nmain:=proc(arg:Str){value:=arg.to_f64();println(value.cast(",target,").to_str())}\n"))
         mut expected := ""
         for command : Str in array(Str,"interpret","run") {
-            invalid := Cmd.new(compiler,command,"invalid_numeric.til",upper[i])
+            invalid := Cmd.new(compiler, command, "invalid_numeric.til", target, upper[i])
             invalid.cwd(work).capture()
             invalid_status := invalid.run()
             expect(invalid_status==1,invalid.out(),invalid.err())

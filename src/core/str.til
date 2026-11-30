@@ -561,29 +561,18 @@ namespace:
     /// Split the string on ~delim~, returning a Vec of Str clones.
     split := func(self: Str, delim: Str) returns Vec(Str) {
         mut parts := Vec(Str).new()
-        // delim empty, or self too short to contain it: no split point
-        // exists, self is the sole part. The self.len() < delim.len()
-        // guard also stops the `pos <= self.len() - delim.len()` bound
-        // below from underflowing (both are unsigned USize) into a
-        // near-infinite loop -- which is exactly what hung every windows
-        // and macos cross-compile of a link-flag-less program, whose
-        // empty link_flags reached split(" ") (issue #25).
-        if delim.len().eq(0).or(self.len().lt(delim.len())) {
-            parts.push(own self.clone())
-            return parts
-        }
         mut start : USize = 0
-        mut pos : USize = 0
-        while pos <= self.len() - delim.len() {
-            if self.substr(pos, delim.len()) == delim {
-                parts.push(own self.substr(start, pos - start).clone())
-                start = pos + delim.len()
-                pos = start
-            } else {
-                pos++
+        while true {
+            rest := self.substr(start, self.len() - start)
+            // find also handles empty and oversized delimiters (#25).
+            pos := rest.find(delim)
+            if pos < 0 {
+                parts.push(own rest.clone())
+                break
             }
+            parts.push(own rest.substr(0, pos.to_usize()).clone())
+            start = start + pos.to_usize() + delim.len()
         }
-        parts.push(own self.substr(start, self.len() - start).clone())
         return parts
     }
 }

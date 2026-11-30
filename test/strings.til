@@ -275,6 +275,17 @@ test_split := test() {
     assert_eq(Str, parts4[0], "")
     assert_eq(Str, parts4[1], "a")
     assert_eq(Str, parts4[2], "")
+
+    for delim : Str in array(Str, "", "longer") {
+        only := "abc".split(delim)
+        assert_eq(USize, only.len(), 1)
+        assert_eq(Str, only[0], "abc")
+    }
+    adjacent := "aaaaa".split("aa")
+    assert_eq(USize, adjacent.len(), 3)
+    assert_eq(Str, adjacent[0], "")
+    assert_eq(Str, adjacent[1], "")
+    assert_eq(Str, adjacent[2], "a")
 }
 
 test_substr_view := test() {

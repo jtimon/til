@@ -1194,21 +1194,21 @@ main := proc(args: ..Str) {
         query_checks(compiler, root, asan)
         reference_permission_checks(compiler, root, asan)
         container_checks(compiler, root, asan)
+        return_signature_checks(compiler, root, asan)
+        private_permission_query_checks(compiler, root, asan)
+        template_ownership_checks(compiler, root, asan)
     case "borrows":
         family_borrow_checks(compiler, root)
         vector_borrow_checks(compiler, root)
+        capture_forwarding_checks(compiler, root, asan)
+        writable_return_source_checks(compiler, root, asan)
     case "mutable_views":
         mutable_ast_view_checks(compiler, root, asan)
     case "generics":
         query_error_checks(compiler, root)
         interface_argument_checks(compiler, root)
         generic_call_checks(compiler, root, asan)
-        return_signature_checks(compiler, root, asan)
-        private_permission_query_checks(compiler, root, asan)
-        template_ownership_checks(compiler, root, asan)
         writable_accessor_checks(compiler, root, asan)
-        capture_forwarding_checks(compiler, root, asan)
-        writable_return_source_checks(compiler, root, asan)
     }
     println("type argument qualifiers passed")
 }

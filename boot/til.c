@@ -19443,16 +19443,16 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_container_ref_slot_size_13), "./src/self/interpreter.til:4703:63", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_context_set_mode_from_path_12), "./src/self/modes.til:15:30", 26ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_context_set_mode_from_path_7), "./src/self/modes.til:13:9", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_100), "./src/core/str.til:655:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_122), "./src/core/str.til:650:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_13), "./src/core/str.til:627:30", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_132), "./src/core/str.til:653:28", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_142), "./src/core/str.til:655:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_164), "./src/core/str.til:660:20", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_5), "./src/core/str.til:621:26", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_68), "./src/core/str.til:642:30", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_80), "./src/core/str.til:650:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_90), "./src/core/str.til:653:28", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_100), "./src/core/str.til:644:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_122), "./src/core/str.til:639:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_13), "./src/core/str.til:616:30", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_132), "./src/core/str.til:642:28", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_142), "./src/core/str.til:644:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_164), "./src/core/str.til:649:20", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_5), "./src/core/str.til:610:26", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_68), "./src/core/str.til:631:30", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_80), "./src/core/str.til:639:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_90), "./src/core/str.til:642:28", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ctx_field_layout_14), "./src/self/initer.til:2344:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ctx_total_size_6), "./src/self/initer.til:2321:30", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_dce_program_bodies_6), "./src/self/scavenger.til:1721:17", 32ULL},
@@ -44995,63 +44995,33 @@ static F64 Str_to_f64(Str * self) {
 
 static Vec__Str Str_split(Str * self, Str * delim) {
     Vec__Str parts = Vec__Str_clone(_til_precomputed_sequence_0_get());
-    Bool _m_Bool_0 = 0;
-    {
-        U32 hoisted__U32_6 = (delim->count);
-        U32 hoisted__U32_7 = 0;
-        Bool _sw_Bool_1 = ((Bool)(hoisted__U32_6 == hoisted__U32_7));
-        Bool hoisted__Bool_8 = 1;
-        Bool hoisted__Bool_9 = ((Bool)(_sw_Bool_1 == hoisted__Bool_8));
-        if (hoisted__Bool_9) {
-            Bool hoisted__Bool_2 = 1;
-            _m_Bool_0 = hoisted__Bool_2;
-        } else {
-            U32 hoisted__U32_3 = (self->count);
-            U32 hoisted__U32_4 = (delim->count);
-            Bool hoisted__Bool_5 = ((Bool)(hoisted__U32_3 < hoisted__U32_4));
-            _m_Bool_0 = hoisted__Bool_5;
-        }
-    }
-    if (_m_Bool_0) {
-        Str hoisted__Str_Str_split_10 = Str_clone(self);
-        Vec__Str_push(&parts, &hoisted__Str_Str_split_10);
-        return parts;
-    }
     USize start = 0;
-    USize pos = 0;
     while (1) {
-        U32 hoisted__U32_18 = (self->count);
-        U32 hoisted__U32_19 = (delim->count);
-        U32 hoisted__U32_20 = ((U32)(hoisted__U32_18 - hoisted__U32_19));
-        Bool _wcond_Bool_11 = ((Bool)(pos <= hoisted__U32_20));
-        if (!(_wcond_Bool_11)) {
+        U32 hoisted__U32_1 = (self->count);
+        U32 hoisted__U32_2 = ((U32)(hoisted__U32_1 - start));
+        Str rest = Str_substr(self, start, hoisted__U32_2);
+        I64 pos = Str_find(&rest, delim);
+        I64 hoisted__I64_3 = 0;
+        Bool hoisted__Bool_4 = ((Bool)(pos < hoisted__I64_3));
+        if (hoisted__Bool_4) {
+            Str hoisted__Str_Str_split_0 = Str_clone(&rest);
+            Vec__Str_push(&parts, &hoisted__Str_Str_split_0);
+            Str_delete(&rest, 0);
             break;
         }
-        U32 hoisted__U32_21 = (delim->count);
-        Str hoisted__Str_Str_split_22 = Str_substr(self, pos, hoisted__U32_21);
-        Bool hoisted__Bool_23 = Str_eq(&hoisted__Str_Str_split_22, delim);
-        Str_delete(&hoisted__Str_Str_split_22, 0);
-        if (hoisted__Bool_23) {
-            U32 hoisted__U32_12 = ((U32)(pos - start));
-            Str hoisted__Str_Str_split_13 = Str_substr(self, start, hoisted__U32_12);
-            Str hoisted__Str_Str_split_14 = Str_clone(&hoisted__Str_Str_split_13);
-            Str_delete(&hoisted__Str_Str_split_13, 0);
-            Vec__Str_push(&parts, &hoisted__Str_Str_split_14);
-            U32 hoisted__U32_15 = (delim->count);
-            U32 hoisted__U32_16 = ((U32)(pos + hoisted__U32_15));
-            start = hoisted__U32_16;
-            U32 hoisted__U32_17 = (start);
-            pos = hoisted__U32_17;
-        } else {
-            (++pos);
-        }
+        U32 hoisted__U32_5 = 0;
+        U32 hoisted__U32_6 = I64_to_usize(pos);
+        Str hoisted__Str_Str_split_7 = Str_substr(&rest, hoisted__U32_5, hoisted__U32_6);
+        Str hoisted__Str_Str_split_8 = Str_clone(&hoisted__Str_Str_split_7);
+        Str_delete(&hoisted__Str_Str_split_7, 0);
+        Vec__Str_push(&parts, &hoisted__Str_Str_split_8);
+        U32 hoisted__U32_9 = I64_to_usize(pos);
+        U32 hoisted__U32_10 = ((U32)(start + hoisted__U32_9));
+        U32 hoisted__U32_11 = (delim->count);
+        U32 hoisted__U32_12 = ((U32)(hoisted__U32_10 + hoisted__U32_11));
+        start = hoisted__U32_12;
+        Str_delete(&rest, 0);
     }
-    U32 hoisted__U32_24 = (self->count);
-    U32 hoisted__U32_25 = ((U32)(hoisted__U32_24 - start));
-    Str hoisted__Str_Str_split_26 = Str_substr(self, start, hoisted__U32_25);
-    Str hoisted__Str_Str_split_27 = Str_clone(&hoisted__Str_Str_split_26);
-    Str_delete(&hoisted__Str_Str_split_26, 0);
-    Vec__Str_push(&parts, &hoisted__Str_Str_split_27);
     return parts;
 }
 
@@ -494942,8 +494912,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-0991034c2", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("0991034c285328d2831f00f61ccaeb87c8b7a176", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-860a6efa1", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("860a6efa17df3134ed8d67d6366a0c9b3588a5d9", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Array__Str _va_main_args = {0};

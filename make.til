@@ -26,6 +26,7 @@ import("src/std/sys")
 import("src/std/file")
 import("src/self/install")
 import("src/self/builder")
+timings := import("src/test_scheduler")
 
 // The working directory, for the absolute paths some vendored build
 // systems insist on. Same bridge src/til.til binds; not in std/sys
@@ -153,6 +154,8 @@ Build := struct {
     jobs := ""
     // --no-jvm for the test runner: a host without a JDK.
     no_jvm := false
+    test_timings := false
+    ran_suite := false
     // No distro ships a riscv32 gcc, so the compiler is a parameter:
     // --riscv32-cc=<path>, or RISCV32_CC in the environment.
     riscv32_cc := ""
@@ -938,7 +941,8 @@ run_suite := proc(b: Build, c: Cmd) {
 /// The suite runner, with the host's window server and the caller's
 /// -j. Built here rather than spelled out at each call site so the
 /// three suite commands cannot drift apart.
-suite_cmd := proc(b: Build, extra: ..Str) returns Cmd {
+suite_cmd := proc(mut b: Build, extra: ..Str) returns Cmd {
+    b.ran_suite = true
     c := Cmd.new()
     if b.host.needs_xvfb() {
         c.arg("xvfb-run")
@@ -959,6 +963,7 @@ suite_cmd := proc(b: Build, extra: ..Str) returns Cmd {
         c.arg(format("-j", b.jobs))
     }
     if b.no_jvm { c.arg("--no-jvm") }
+    if b.test_timings { c.arg("--test-timings") }
     return c
 }
 
@@ -1036,8 +1041,10 @@ run_test_nogui := proc(mut b: Build) {
     build_plot(b)
     build_tests(b)
     c := Cmd.new("bin/tests", "--no-gui")
+    b.ran_suite = true
     if b.jobs.is_empty().not() { c.arg(format("-j", b.jobs)) }
     if b.no_jvm { c.arg("--no-jvm") }
+    if b.test_timings { c.arg("--test-timings") }
     c.run_checked()
 }
 
@@ -3164,6 +3171,7 @@ usage := proc() {
     println("Options:")
     println(format("  ", pad("-jN", 22), "Run the test suite with N jobs"))
     println(format("  ", pad("--no-jvm", 22), "Skip the suite's JDK runs (no JDK installed)"))
+    println(format("  ", pad("--test-timings", 22), "Record detailed test timings in gen/test_timings.csv"))
     println(format("  ", pad("--riscv32-cc=<path>", 22), "riscv32 gcc for the riscv32 GUI archives"))
     println(format("  ", pad("--linux-x64-cc=<path>", 22), "linux-x64 cross gcc off a linux-x64 host"))
     println(format("  ", pad("", 22), "(default x86_64-linux-gnu-gcc)"))
@@ -3315,6 +3323,7 @@ build_user_command := proc(uid: Str) returns Cmd {
 }
 
 main := proc(args: ..Str) {
+    build_start := clock_ms()
     host := Host.detect()
     build_uid := sudo_build_uid(host)
     rebuild_self_if_stale(host, build_uid, ..args)
@@ -3328,6 +3337,8 @@ main := proc(args: ..Str) {
             b.jobs = arg.strip_prefix("-j").clone()
         } else if arg == "--no-jvm" {
             b.no_jvm = true
+        } else if arg == "--test-timings" {
+            b.test_timings = true
         } else if arg.starts_with("--riscv32-cc=") {
             b.riscv32_cc = arg.strip_prefix("--riscv32-cc=").clone()
         } else if arg.starts_with("--linux-x64-cc=") {
@@ -3355,6 +3366,7 @@ main := proc(args: ..Str) {
             command.arg(SELF_BIN)
             if b.jobs.len() > 0 { command.arg(format("-j", b.jobs)) }
             if b.no_jvm { command.arg("--no-jvm") }
+            if b.test_timings { command.arg("--test-timings") }
             if b.riscv32_cc.len() > 0 {
                 command.arg(format("--riscv32-cc=", b.riscv32_cc))
             }
@@ -3367,5 +3379,11 @@ main := proc(args: ..Str) {
             command.run_checked()
             if goal == "install" { copy_compiler_install() }
         }
+    }
+    if b.test_timings.and(b.ran_suite) {
+        mut commit := ""
+        if run_cmd(commit, "git", "rev-parse", "--short", "HEAD") != 0 { panic("cannot label test timings") }
+        File.appendfile(timings.TEST_TIMINGS_PATH,
+            timings.timing_interval_csv(commit.trim(), "build", "bin/make", clock_ms() - build_start, "ok"))
     }
 }

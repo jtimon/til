@@ -78,6 +78,15 @@ check_execution := proc(compiler: Str, worker: Str, root: Str, j: USize, build_f
     mut peak := 0
     suite.run_all_parallel(jobs, j, fail, end_ms, peak)
     for job : Job in jobs { assert(job.finished && job.pid == 0) }
+    for job : Job in jobs {
+        if job.started {
+            assert(job.end_ms >= job.start_ms)
+            assert(job.has_result)
+        } else {
+            assert(build_fails && job.prerequisite.is_some())
+            assert(job.has_result.not())
+        }
+    }
     assert(jobs[3].ok == 1 && File.is_file(format(root, "/independent")))
     if build_fails {
         assert(fail == 1 && jobs[0].ok == 0 && jobs[1].ok == 0 && jobs[2].ok == 0)

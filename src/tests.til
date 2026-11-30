@@ -769,7 +769,7 @@ main := proc(args: ..Str) returns I64 {
     wall_start := clock_ms()
 
     // Parse args: -jN, -no-interp, -no-run, --no-gui, --no-jvm, --til-bin <path>,
-    // --asan, --usize=32|64
+    // --asan, --usize=32|64, --test-timings
     mut j : USize = get_thread_count().to_usize()
     mut en_interp := 1
     mut en_run := 1
@@ -780,6 +780,7 @@ main := proc(args: ..Str) returns I64 {
     mut til_bin := TIL
     mut asan := 0
     mut usize_flag := ""
+    mut test_timings := false
     mut i : USize = 0
     while i < args.len() {
         ref arg : Str = args[i]
@@ -799,6 +800,7 @@ main := proc(args: ..Str) returns I64 {
         if arg == "--asan" { asan = 1 }
         if arg.eq("--usize=32").or(arg.eq("--usize=64")) { usize_flag = format(" ", arg) }
         if arg == "--regen" { REGEN = " --regen" }
+        if arg == "--test-timings" { test_timings = true }
         i++
     }
 
@@ -971,6 +973,21 @@ main := proc(args: ..Str) returns I64 {
     add_both(tests, "test/simd.til", flags)
     add_both(tests, "test/tilvm_empty.til", flags)
     add_both(tests, "test/hashsets.til", flags)
+
+    // These independent drivers were the last scheduled tests to finish.
+    add_count(tests, "mlir_options", "build", "mlir_options PASS", 1,
+        format(til_bin, " run", asan_flag,
+            " -o bin/c/mlir_options -c gen/c/mlir_options.c test/mlir_options.til ", til_bin))
+
+    // Each family owns its renamed templates, generated probes and driver
+    // outputs. All cases/backends are retained; no compiler-host build is
+    // duplicated, just the small orchestration driver and template copies.
+    for family : Str in array(Str, "mutable_views", "borrows", "generics", "success") {
+        add_count(tests, format("type_arg_qualifiers_", family), "build", "type argument qualifiers passed", 1,
+            format(til_bin, " run", asan_flag,
+                " -o bin/c/type_arg_qualifiers_", family, " -c gen/c/type_arg_qualifiers_", family,
+                ".c test/type_arg_qualifiers.til ", til_bin, " ", family, driver_asan_arg))
+    }
 
     // The REPL drivers, registered EARLY for the same reason
     // self_translate is: run_all_parallel dispatches strictly in
@@ -1214,16 +1231,6 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " run", asan_flag,
             " -o bin/c/test_dependencies -c gen/c/test_dependencies.c test/test_dependencies.til"))
 
-    // Each family owns its renamed templates, generated probes and driver
-    // outputs. All cases/backends are retained; no compiler-host build is
-    // duplicated, just the small orchestration driver and template copies.
-    for family : Str in array(Str, "success", "borrows", "generics", "mutable_views") {
-        add_count(tests, format("type_arg_qualifiers_", family), "build", "type argument qualifiers passed", 1,
-            format(til_bin, " run", asan_flag,
-                " -o bin/c/type_arg_qualifiers_", family, " -c gen/c/type_arg_qualifiers_", family,
-                ".c test/type_arg_qualifiers.til ", til_bin, " ", family, driver_asan_arg))
-    }
-
     add_count(tests, "cpu_options", "build", "cpu options passed", 1,
         format(til_bin, " run", asan_flag,
             " -o bin/c/cpu_options -c gen/c/cpu_options.c test/cpu_options.til ", til_bin))
@@ -1232,10 +1239,6 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "fasm_options", "build", "fasm_options PASS", 1,
         format(til_bin, " run", asan_flag,
             " -o bin/c/fasm_options -c gen/c/fasm_options.c test/fasm_options.til ", til_bin))
-
-    add_count(tests, "mlir_options", "build", "mlir_options PASS", 1,
-        format(til_bin, " run", asan_flag,
-            " -o bin/c/mlir_options -c gen/c/mlir_options.c test/mlir_options.til ", til_bin))
 
     // Issue #436: linux-x86 compiles put the x86_64 multiarch include dir
     // LAST, so a program's own header of the same name wins over it.
@@ -3818,6 +3821,88 @@ main := proc(args: ..Str) returns I64 {
     }
     File.writefile("gen/benchmark.csv", bench)
 
+    if test_timings {
+        mut csv := TEST_TIMINGS_HEADER.clone()
+        mut suite_status := "failed"
+        if fail == 0 { suite_status = "ok" }
+        mut layout := "32"
+        if usize_flag.trim() == "--usize=64" { layout = "64" }
+        // Includes every scheduled job (also self/self_check), the sequential
+        // plot check, summary and CSV/plot generation; unlike the chart's wall.
+        for t : Test in tests {
+            mut prerequisite := ""
+            switch t.prerequisite {
+            case .Some(parent): prerequisite = tests[parent].label.clone()
+            case .None:
+            }
+            mut status := "blocked"
+            mut start := ""
+            mut end := ""
+            mut elapsed := ""
+            mut runner_ms := ""
+            mut mem := ""
+            if t.started {
+                status = "failed"
+                if t.ok == 1 { status = "ok" }
+                start = (t.start_ms - wall_start).to_str()
+                end = (t.end_ms - wall_start).to_str()
+                elapsed = (t.end_ms - t.start_ms).to_str()
+            }
+            if t.has_result {
+                runner_ms = t.ms.to_str()
+                mem = t.mem.to_str()
+            }
+            mut kind := "single"
+            mut phases := array(Str, "", "", "", "", "", "", "", "", "", "")
+            switch t.kind {
+            case .Both(md):
+                kind = "both"
+                if t.has_result {
+                    // Some registrations explicitly override the suite modes
+                    // (parsing/doc_block_comments are compile-only). Record
+                    // the command actually run, not the suite-wide switches.
+                    interp_enabled := t.cmd.contains(" -no-interp").not()
+                    run_enabled := t.cmd.contains(" -no-run").not()
+                    if interp_enabled {
+                        phases[0] = md.interp_ms.to_str()
+                        phases[3] = md.interp_mem.to_str()
+                        phases[6] = md.interp_ok.to_str()
+                    }
+                    if run_enabled {
+                        phases[1] = md.compile_ms.to_str()
+                        phases[2] = md.run_ms.to_str()
+                        phases[4] = md.compile_mem.to_str()
+                        phases[5] = md.run_mem.to_str()
+                        phases[7] = md.compile_ok.to_str()
+                        phases[8] = md.run_ok.to_str()
+                    }
+                    if interp_enabled.and(run_enabled).and(t.cmd.contains(" -no-match").not()) {
+                        phases[9] = md.output_match.to_str()
+                    }
+                }
+            case .Count: kind = "count"
+            case .Single:
+            }
+            csv = format(csv, timing_csv_row(commit, "test", t.label, t.category,
+                prerequisite, kind, status, start, end, elapsed, runner_ms, mem,
+                ..phases))
+        }
+        mut plot_status := "failed"
+        if plot_ok == 1 { plot_status = "ok" }
+        csv = format(csv, timing_csv_row(commit, "test", "plot", "plot", "", "sequential",
+            plot_status, (plot_start - wall_start).to_str(),
+            (plot_start + plot_ms - wall_start).to_str(), plot_ms.to_str()))
+        csv = format(csv, timing_interval_csv(commit, "suite", "wall", wall_ms, suite_status))
+        // Configuration belongs to the run, rather than being inferred from
+        // filenames or duplicated on every test row.
+        csv = format(csv, timing_csv_row(commit, "config", "bin/tests", "", "", "", suite_status,
+            "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+            j.to_str(), til_bin, asan.to_str(), layout, en_interp.to_str(), en_run.to_str(),
+            en_gui.to_str(), en_jvm.to_str(), REGEN.is_empty().not().to_str(),
+            format(host_os(), "-", host_arch())))
+        File.writefile(TEST_TIMINGS_PATH, csv)
+    }
+
     // doc/totals.csv -- all test totals (skip on failure)
     if fail == 0 {
         total_mem_total := total_mem_inte.add(total_mem_comp).add(total_mem_run) + build_mem
@@ -3872,5 +3957,11 @@ main := proc(args: ..Str) returns I64 {
         println("Updated doc/totals.csv and img/totals.svg")
     }
 
+    if test_timings {
+        mut status := "failed"
+        if fail == 0 { status = "ok" }
+        File.appendfile(TEST_TIMINGS_PATH,
+            timing_interval_csv(commit, "suite", "elapsed", clock_ms() - wall_start, status))
+    }
     return fail
 }

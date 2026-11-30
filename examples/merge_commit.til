@@ -4,6 +4,7 @@ import("../src/core/io")
 import("../src/core/str")
 import("../src/std/sys")
 import("../src/std/file")
+timings := import("../src/test_scheduler")
 
 run := proc(cmd: Str) returns I64 {
     pid := spawn_cmd(cmd)
@@ -151,9 +152,12 @@ report_hashmap_benchmarks := proc() {
 main := proc(args: ..Str) {
     mut hash := "HEAD"
     mut force := false
+    mut test_timings := false
     for arg : Str in args {
         if arg.eq("--force") {
             force = true
+        } else if arg == "--test-timings" {
+            test_timings = true
         } else {
             hash = arg.clone()
         }
@@ -191,20 +195,28 @@ main := proc(args: ..Str) {
     if subject.starts_with("Two-Pass: ") { is_two_pass = true }
     if subject.starts_with("two-pass: ") { is_two_pass = true }
     if is_two_pass { test_target = "make test_two_pass" }
+    if test_timings { test_target = format(test_target, " -- --test-timings") }
 
     // ---- Step 4: soft reset + revert totals ----
     run("git reset --soft HEAD~1")
     run("git restore --staged doc/totals.csv img/totals.svg")
     run("git restore doc/totals.csv img/totals.svg")
+    // HEAD is now the tested candidate's parent, exactly the totals.csv ID.
+    // Never subtract another commit when archiving the selected run.
+    mut parent := ""
+    if test_timings { parent = capture("git rev-parse --short HEAD").trim().clone() }
 
     // ---- Step 5: full test suite ----
     print("Running: make clean && ", test_target, "\n")
-    run(format(
+    if test_timings { File.remove(timings.TEST_TIMINGS_PATH) }
+    test_start := clock_ms()
+    build_status := run(format(
         "bash -c 'make clean > tmp/build.log 2>&1 && ",
         test_target, " >> tmp/build.log 2>&1'"))
+    test_elapsed := clock_ms() - test_start
 
     build_log := File.readfile("tmp/build.log")
-    if build_log.find("all tests passed").eq(-1) {
+    if build_status.neq(0).or(build_log.find("all tests passed").eq(-1)) {
         eprint_single("Tests: FAILED\n")
         marked := collect_marked_lines(build_log)
         if marked.len() > 0 {
@@ -222,6 +234,16 @@ main := proc(args: ..Str) {
         exit(1)
     }
     print("Tests: PASSED\n")
+    if test_timings {
+        snapshot := File.readfile(timings.TEST_TIMINGS_PATH)
+        if snapshot.starts_with(timings.TEST_TIMINGS_HEADER).not() {
+            panic("missing or invalid test timing snapshot")
+        }
+        File.appendfile(timings.TEST_TIMINGS_PATH,
+            timings.timing_interval_csv(parent, "merge_test", format("make clean && ", test_target), test_elapsed, "ok"))
+        if mkdir_p("doc/test_timings") != 0 { panic("cannot create timing archive directory") }
+        File.writefile(format("doc/test_timings/", parent, ".csv"), File.readfile(timings.TEST_TIMINGS_PATH))
+    }
     report_hashmap_benchmarks()
 
     // ---- Step 6: commit ----

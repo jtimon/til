@@ -50,6 +50,89 @@ and preserve case coverage when splitting or reuniting tests.
 
 ** Compare changes under controlled conditions
 
+*** Optional detailed timing history
+
+~--test-timings~ is off by default. Use it on selected profiling runs:
+
+  : make test -- --test-timings
+  : bin/make test_two_pass --test-timings
+  : bin/tests --test-timings
+  : bin/til run examples/merge_commit.til --test-timings
+
+GNU make's ~--~ passes the following option through as a delegated goal;
+the build program forwards it to every suite variant, including explicit
+ASAN, native-layout and no-GUI runs. It changes recording only, not the test
+inventory, scheduling, checks, or chart's wall boundary.
+
+Writers and readers:
+
+- ~bin/tests~ writes the ignored ~gen/test_timings.csv~ snapshot from its
+  registered test table, not a directory glob. It includes every scheduled
+  row (also self/self_check), prerequisites, category/kind, result status,
+  observed scheduler start/end offsets, elapsed wrapper time, runner time
+  and memory, and Both phase times/statuses/memory. The sequential plot
+  check has its own row. Blocked rows have no invented start/end/duration;
+  missing runner results and disabled phases leave their fields empty.
+- The ~config~ row records host OS/architecture, jobs, selected compiler,
+  ASAN, program USize, interpreter/native/GUI/JVM switches and golden regen.
+  This is the suite configuration, not proof of machine idleness, compiler
+  authenticity, clean sources, or identical toolchains; record that context
+  with the experiment. Individual commands may explicitly select a different
+  layout or compiler, as in the ordinary suite.
+- ~suite/wall~ preserves the chart metric. ~suite/elapsed~ measures from
+  ~bin/tests~ entry through all jobs, plot check, reporting and existing CSV/
+  plot generation. It includes waiting for self/self_check. Scheduler end
+  offsets are completion observations, subject to polling/scheduling delay,
+  not child-process exit timestamps.
+- ~bin/make~ appends ~build/bin/make~, covering its invocation's preparation
+  and suite work. This excludes the outer Makefile bootstrap and a prior
+  self-rebuild/re-exec of the build tool. Direct ~bin/tests~ runs have no
+  build row. Failed builds may leave no complete snapshot/build interval;
+  completed failing suites still write their per-test snapshot.
+- On a successful selected merge run, ~examples/merge_commit.til~ appends
+  ~merge_test~, the elapsed time of the complete ~make clean && make test~
+  (or ~test_two_pass~) command, including bootstrap and preparation, and
+  copies the snapshot to tracked ~doc/test_timings/<commit>.csv~ before
+  committing. This excludes the script's later HashMap benchmarks and git
+  commit. It is the end-to-end testing interval to compare alongside wall,
+  so moving work out of wall cannot masquerade as a complete-command win.
+
+The CSV header is shared by these writers. ~scope~ distinguishes test,
+configuration and enclosing intervals; unavailable fields are empty and
+text is CSV-quoted (embedded quotes doubled). Test offsets are relative to
+~bin/tests~ entry; enclosing intervals each have their own zero origin.
+Read this file with a CSV reader when ranking tails or comparing runs.
+
+Each selected suite run replaces the ignored snapshot. A successful merge
+archives it under the CURRENT parent HEAD after the soft reset, exactly
+the ~totals.csv~ label; do not subtract another commit. Rerunning the same
+parent replaces that archive, including its configuration. Different
+configurations are not interchangeable samples: keep configurations fixed
+for baseline/candidate comparisons and preserve the desired run before
+rerunning. Ordinary runs neither write nor archive detailed timings.
+Archived observations cannot be regenerated from source; a new run produces
+new observations. The snapshot duplicates volatile runner measurements
+deliberately, adding actual scheduling offsets and preserving the selected
+run after ~gen/out/~ is overwritten. The cost is CSV writing and selected
+tracked history, not a cache used to decide what runs.
+
+For a repeatable optimization pair, first merge a baseline preparation
+commit with selected recording and no optimization, then merge the change
+with selected recording under the same configuration. These are separate
+merge runs in order; folding them together loses the baseline. Keep dated
+interpretation in [[./optimizations.org][Optimization measurements]], and compare both
+end-to-end and suite metrics with unchanged coverage.
+
+For a standalone clean invocation, capture the outer command too:
+
+  : /usr/bin/time -p -o tmp/test-command-time.log sh -c 'make clean && make test -- --test-timings' > tmp/test.log 2>&1
+
+Concurrent sessions are fine for implementing and checking this machinery;
+their timings are exploratory only. Collect performance evidence when the
+machine is idle, with baseline/candidate repetitions as below.
+
+*** Benchmark controls
+
 - Use one source base, varying only the intended change. Record the revision,
   compiler paths and versions, dirty source changes, host, target, USize,
   optimization/CPU options, ASAN settings, and suite concurrency.

@@ -5,6 +5,30 @@ import("std/file")
 
 PEAK_MEM_SAMPLE_MS := 100
 
+TEST_TIMINGS_PATH := "gen/test_timings.csv"
+TEST_TIMINGS_HEADER := "commit,scope,label,category,prerequisite,kind,status,start_ms,end_ms,elapsed_ms,runner_ms,mem,interp_ms,compile_ms,run_ms,interp_mem,compile_mem,run_mem,interp_ok,compile_ok,run_ok,output_match,jobs,compiler,asan,usize,interp,run,gui,jvm,regen,host\n"
+
+// One CSV schema for suite rows and the enclosing build/merge intervals.
+// Quote text (including commands/paths) and leave unavailable fields empty.
+timing_csv_row := func(fields: ..Str) returns Str {
+    if fields.len() > 32 { panic("too many test timing fields") }
+    mut row := ""
+    mut i : USize = 0
+    while i < 32 {
+        if i > 0 { row = format(row, ",") }
+        if i < fields.len() {
+            ref field : Str = fields[i]
+            if field.is_empty().not() { row = format(row, "\"", field.replace("\"", "\"\""), "\"") }
+        }
+        i++
+    }
+    return format(row, "\n")
+}
+
+timing_interval_csv := func(commit: Str, scope: Str, label: Str, ms: I64, status: Str) returns Str {
+    return timing_csv_row(commit, scope, label, "", "", "", status, "0", ms.to_str(), ms.to_str())
+}
+
 // How many scripts suite_spawn has written in this process (Windows only):
 // each gets its own file, so a script is never rewritten while the shell
 // started on it may still be reading it.
@@ -94,6 +118,9 @@ Test := struct {
     kind := TestKind.Single
     pid := 0
     start_ms := 0
+    end_ms := 0
+    started := false
+    has_result := false
     // Earlier registrations only: no separate dependency graph or registry.
     prerequisite := Option(USize).None
     finished := false
@@ -189,6 +216,7 @@ run_all_parallel := proc(mut tests: Vec(Test), j: USize, mut fail: I64,
                 pid := suite_spawn(cmd)
                 t.pid = pid.clone()
                 t.start_ms = start.clone()
+                t.started = true
                 slots[si] = Slot(test_idx = next, pid = pid, start_ms = start)
                 active++
             }
@@ -218,12 +246,14 @@ run_all_parallel := proc(mut tests: Vec(Test), j: USize, mut fail: I64,
             status := check_cmd_status(slot.pid)
             if status == -1 { continue }
             ref mut t : Test = tests[slot.test_idx]
+            t.end_ms = clock_ms()
             runner_out := File.readfile(t.outfile)
             // #395: absence of RESULT is a failure. Every test_runner path
             // writes it; an absent line means the runner did not execute.
             mut result_line := ""
             result_pos := runner_out.rfind("RESULT ")
             if result_pos >= 0 {
+                t.has_result = true
                 result_pos_u : USize = result_pos.to_usize()
                 result_line = runner_out.substr(result_pos_u, runner_out.len() - result_pos_u)
             } else {
