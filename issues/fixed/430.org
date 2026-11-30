@@ -1,6 +1,15 @@
 # priority: medium
 # category: bugs
-** OPEN #430 Assigning a capturing closure to an existing function-pointer local leaks it
+** FIXED #430 Assigning a capturing closure to an existing function-pointer local leaks it
+
+The original reproducer no longer leaks. The interpreter refreshes callable
+metadata on replacement (090463906d), and the garbager schedules the final
+drop for mutable owning callable locals even when their initializer is a
+static function (d1f2fd4abc). ~test_local_callable_replacement_releases_each_capture~
+in ~test/callable_replacement.til~ starts with a static function, stores a
+capturing closure, then replaces it from a nested block. It observes exactly
+1 capture drop on replacement and 1 more at scope exit, in both the ASAN
+interpreter and the compiled ASAN executable.
 
 A ~mut~ function-pointer local that is later ASSIGNED a capturing closure
 never has that closure dropped, on both backends. Declaring the local

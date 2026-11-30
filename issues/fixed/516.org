@@ -1,6 +1,16 @@
 # priority: medium
 # category: bugs
-** OPEN #516 Assigning to a ref mut local: the interpreter writes through, compiled code rebinds
+** FIXED #516 Assigning to a ref mut local: the interpreter writes through, compiled code rebinds
+
+  The C emitter guessed whether a named RHS was a reference from its storage
+  class. In particular it emitted ~n = &other~ for a value global. It now
+  uses the typer's rebind decision for identifiers. A named aggregate value
+  stored through a reference is cloned before replacing the old contents
+  with ~move~, so both the destination address and the source owner survive.
+  ~write_named_values~ in ~test/reference_rebinding.til~ checks the value,
+  pointer identity and string independence. The existing cases in the same
+  fixture still exercise real rebinds. Explicit owned RHS expressions retain
+  their existing diagnostic.
 
   ~x = y~ on a ~ref mut~ local means two different things depending on
   the backend, and in compiled code also on how ~y~ is spelled.

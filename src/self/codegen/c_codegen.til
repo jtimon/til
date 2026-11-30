@@ -3098,18 +3098,10 @@ priv emit_stmt := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
                         return
                     }
                 } else { do_rebind = true }
-            case .Ident(rhs_ident):
-                // Issue #226: function parameters live on the stack frame
-                // like stack-local decls, but is_stack_local returns false
-                // for them so the rebind branch was emitting `aname =
-                // &param;` (pointer rebind to the param's storage) when
-                // the user wrote `aname = param` intending a deref-write.
-                // For primitive params especially this left the original
-                // target uninitialized. Treat params like stack locals
-                // here so the deref-write path runs.
-                ref rname : Str = rhs_ident.ident_name(ctx.symbols.names)
-                if is_stack_local(rhs_ident.ident_sym(), ctx)
-                    .or(is_current_func_param(rname, ctx)).not() { do_rebind = true }
+            case .Ident:
+                // #226/#516: a named value writes through, whether it is a
+                // parameter, local or global. C storage class cannot decide.
+                do_rebind = ad.rebinds_reference
             case:
             }
             if do_rebind {

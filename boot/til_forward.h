@@ -788,6 +788,7 @@ typedef struct AssignData {
     Str name;
     Bool save_old_delete;
     Bool is_payload_alias;
+    Bool rebinds_reference;
     Bool swap_replace;
     Bool is_move;
 } AssignData;

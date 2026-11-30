@@ -136,6 +136,9 @@ Likewise, a local ~mut ref cursor~ can traverse read-only inputs: rebinding
 the cursor does not write either input.
 For a local writable borrow, ~ref mut p~ keeps pointing at its initial
 target. Use ~mut ref mut p~ when the operation also replaces that target.
+Assigning a named value through ~p~ updates that storage just like assigning
+a computed value. A named aggregate is copied before the old contents are
+destroyed, so the source retains its own value.
 The compiler's struct-definition table borrows the AST nodes it indexes.
 An alias of a type shares that node; it does not own a second definition.
 

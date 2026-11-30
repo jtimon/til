@@ -12,6 +12,7 @@ namespace:
 }
 Action := func() returns I64
 ActionHolder := struct { action: Action }
+static_action := func() returns I64 { return 0 }
 make_action := func(mut counts: DropCounts, value: I64) returns Action {
     capture := OwnedCapture(counts = counts, value = value)
     return func() returns I64 [own capture] { return capture.value }
@@ -24,6 +25,23 @@ test_callable_element_replacement_releases_environment := test() {
     actions[0] = func() returns I64 { return 9 }
     assert(counts.drops == before + 1)
     assert(actions[0]() == 9)
+}
+
+test_local_callable_replacement_releases_each_capture := test() {
+    mut counts := DropCounts()
+    {
+        mut slot: Action = static_action
+        first := OwnedCapture(counts = counts, value = 7)
+        slot = func() returns I64 [own first] { return first.value }
+        assert(slot() == 7 && counts.drops == 0)
+        {
+            second := OwnedCapture(counts = counts, value = 11)
+            slot = func() returns I64 [own second] { return second.value }
+            assert(slot() == 11 && counts.drops == 1)
+        }
+        assert(slot() == 11)
+    }
+    assert(counts.drops == 2)
 }
 
 test_callable_ref_replacement_releases_environment := test() {

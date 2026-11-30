@@ -968,6 +968,8 @@ AssignData := struct {
     name := ""
     save_old_delete := false
     is_payload_alias := false
+    // Set by the typer while the source and destination bindings are in scope.
+    rebinds_reference := false
     swap_replace := false
     // #302 stage 4: set by the garbager when the RHS clone of a dying
     // local was elided into a move (`lhs = local.clone()` rewritten to

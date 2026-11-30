@@ -303,6 +303,7 @@ priv put_assign := func(mut line: Vec(Str), a: AssignData) {
     put_text(line, "name", a.name)
     put_bool(line, "save_old_delete", a.save_old_delete)
     put_bool(line, "is_payload_alias", a.is_payload_alias)
+    put_bool(line, "rebinds_reference", a.rebinds_reference)
     put_bool(line, "swap_replace", a.swap_replace)
     put_bool(line, "is_move", a.is_move)
 }

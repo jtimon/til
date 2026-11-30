@@ -77,6 +77,8 @@ Fields already default to replaceable slots, so their shorter spellings are
 ~ref value: T~ and ~ref mut value: T~. Locals default to fixed slots:
 ~ref mut p: T~ permits writing through ~p~, but rebinding it requires
 ~mut ref mut p: T~. Use ~mut ref p: T~ for a rebindable read-only cursor.
+For ~ref mut n := nums[0]~, both ~n = 9~ and ~n = other~ (where ~other~ is
+an ordinary I64 value) update ~nums[0]~. Neither changes what ~n~ points to.
 
 Borrowed parameters use ~arg: T~ and ~mut arg: T~ for read-only/writable
 access. There is no ~const ref mut~ parameter spelling: a parameter is not a

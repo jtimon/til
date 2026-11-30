@@ -10972,7 +10972,12 @@ priv infer_assign_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
     // so the write actually persists (find returns by-value semantics).
     // #344: `ref mut r : T = <borrow>` followed by `r = v` writes the
     // storage `r` aliases, so the same walker credits its roots.
-    if reference_assignment_rebinds(stmt, scope, ctx.symbols) {
+    rebind := reference_assignment_rebinds(stmt, scope, ctx.symbols)
+    switch stmt.node_type {
+    case .Assign(ad): ad.rebinds_reference = rebind
+    case: UNREACHABLE("expected assignment")
+    }
+    if rebind {
         roots := expr_borrow_roots(scope, rhs, ctx.symbols)
         ref mut target : TypeBinding = scope.get_binding_name_mut(aname, ctx.symbols).unwrap()
         check_reference_rebind_lifetime(scope, target, roots, stmt, ctx)
@@ -11022,6 +11027,22 @@ priv infer_assign_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
         // Str literals); only plain ref bindings still reject.
         if is_payload_alias.not() {
             check_ref_assign_owned_rhs(stmt, aname, false, rhs, scope, ctx)
+        }
+        // A named value is copied into the borrowed place. Lower the store
+        // while we still know both binding kinds; a C pointer may represent
+        // either a named value or a reference. Clone before replacing the
+        // old contents so even a source sharing this storage stays live.
+        if is_payload_alias.not() && rhs.node_type.is(NodeType.Ident) && rebind.not() && is_aggregate(existing) && type_is_callable_storage(existing).not() {
+            tname := type_to_name(existing, ctx.symbols)
+            mut store := Expr.new(own NodeType.FCall(FCallData()), stmt.line, stmt.col)
+            store.add_child(own Expr.new(own ident_node(ctx.symbols.intern("move")), stmt.line, stmt.col))
+            store.add_child(own Expr.new(own ident_node(ctx.symbols.intern(tname)), stmt.line, stmt.col))
+            store.add_child(own Expr.new(own ident_node(ctx.symbols.intern(aname)), stmt.line, stmt.col))
+            store.add_child(own make_clone_call(tname, existing, rhs, stmt, ctx.symbols))
+            set_own_arg(store, 3)
+            stmt = store
+            infer_expr(scope, stmt, in_func, ctx)
+            return
         }
     }
     if is_ref_target.not() {
