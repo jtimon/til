@@ -2076,6 +2076,12 @@ build_secp256k1_target := proc(mut b: Build, target: Str) {
         }
         if t.sdkless_mac {
             argv.push(own "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY")
+            // REM The generator is named, as for nng: left to itself cmake
+            // on the Windows host picked Ninja, which archives secp256k1.c.o
+            // last where a Makefile generator archives it first. Same three
+            // objects, another archive (CI run 3269; built here with
+            // -G Ninja it is the Windows host's hash to the byte).
+            argv.append(own host_cmake_generator(b.host))
             // REM :STRING, as for nng: as the default FILEPATH cmake resolves
             // a bare name against the cwd and then looks for an archiver of
             // its own. nng's mac archives are the same from every host and

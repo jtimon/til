@@ -9585,20 +9585,20 @@ priv h_cast := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) ret
             for i in 0..target_simd.simd_width {
                 converted := interp_numeric_cast_word(source_t, target_t, scalar_word_load(source_t, ptr_add(ptr, i * source_stride), ctx), ctx)
                 if converted.is_none() {
-                    raw_result_drop(src_expr.til_type(), src, src_info.is_ref, ctx)
+                    raw_result_drop(raw_result_source_type(src_info), src, src_info.is_ref, ctx)
                     interp_numeric_cast_panic(s, e, ctx)
                     return true
                 }
                 scalar_word_store(target_t, ptr_add(r, i * target_stride), bits_word(converted.unwrap()), ctx)
             }
-            raw_result_drop(src_expr.til_type(), src, src_info.is_ref, ctx)
+            raw_result_drop(raw_result_source_type(src_info), src, src_info.is_ref, ctx)
             return true
         }
     }
     tn := til_type_name_c(e.til_type(), ctx.symbols)
     if (tn == "Fn").or(tn == "Body") {
         if check_dynamic_callable_signature(src, e.til_type(), e, ctx).not() {
-            raw_result_drop(src_expr.til_type(), src, src_info.is_ref, ctx)
+            raw_result_drop(raw_result_source_type(src_info), src, src_info.is_ref, ctx)
             return true
         }
         ref stored_ref : Dynamic = deref(src)
@@ -9609,7 +9609,7 @@ priv h_cast := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) ret
             write_ptr(src, bits_word(0))
         }
         write_ptr(r, stored)
-        raw_result_drop(src_expr.til_type(), src, src_info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(src_info), src, src_info.is_ref, ctx)
         return true
     }
     ref src_type : Type = raw_result_source_type(src_info)
@@ -9617,7 +9617,7 @@ priv h_cast := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) ret
         word : Dynamic = scalar_word_of_raw(src, src_info.is_ref, src_info.is_word, src_type, ctx)
         requested_type := type_from_name_init_name(target_name, ctx.scope, ctx.symbols)
         converted := interp_numeric_cast_word(src_type, requested_type, word, ctx)
-        raw_result_drop(src_expr.til_type(), src, src_info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(src_info), src, src_info.is_ref, ctx)
         if converted.is_none() { interp_numeric_cast_panic(s, e, ctx); return true }
         // Argument coercion can widen the call's stamp. Convert to the explicit
         // target FIRST (including its range/rounding), then to the consumer.
@@ -9867,7 +9867,7 @@ priv eval_str_owned := proc(mut s: Scope, arg: Expr, mut ctx: Context) returns S
     ref value : Str = to_ptr(value_raw)
     view := Str(c_str = value.c_str, count = str_count_at(value_raw, ctx), cap = CAP_VIEW)
     result := view.clone()
-    raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     return result
 }
 
@@ -10507,7 +10507,7 @@ priv h_dyn_type_to_str := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: C
             panic("dyn_type_to_str: invalid Type expression tag=", type_tag.to_str())
         }
     }
-    raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     return result
 }
 
@@ -10819,7 +10819,7 @@ priv h_free := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Context) return
             mut owned_ptr : Dynamic = ptr
             EvalHeap.heap_free(own owned_ptr)
         }
-        raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     }
     return true
 }
@@ -10891,14 +10891,14 @@ priv h_til_closure_delete := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: C
         mut raw : Dynamic = eval_expr_raw_info(s, arg, ctx, info)
         ref mut stored : Dynamic = deref(raw)
         if stored.is_null().not() { eval_callable_capture_delete(stored, e, ctx); callable_storage_free(stored); write_ptr(raw, bits_word(0)) }
-        raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     case:
         ref arg : Expr = e.children[1]
         mut info := raw_result_info_new()
         mut raw : Dynamic = eval_expr_raw_info(s, arg, ctx, info)
         ref mut stored : Dynamic = deref(raw)
         if stored.is_null().not() { eval_callable_capture_delete(stored, e, ctx); callable_storage_free(stored); write_ptr(raw, bits_word(0)) }
-        raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     }
     return true
 }
@@ -10910,7 +10910,7 @@ priv h_til_closure_slot_delete := proc(mut s: Scope, e: Expr, _r: Dynamic, mut c
     mut slot : Dynamic = raw_arg_pointer(raw, info, ctx)
     if ffi_place_is_foreign(slot, ctx) {
         til_closure_slot_delete(slot)
-        raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
         return true
     }
     ref mut stored : Dynamic = deref(slot)
@@ -10919,7 +10919,7 @@ priv h_til_closure_slot_delete := proc(mut s: Scope, e: Expr, _r: Dynamic, mut c
         callable_storage_free(stored)
         write_ptr(slot, bits_word(0))
     }
-    raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     return true
 }
 
@@ -10931,7 +10931,7 @@ priv h_til_closure_slot_clone := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut
     mut holder : Dynamic = EvalHeap.heap_alloc(Dynamic.size())
     write_ptr(holder, eval_callable_clone(deref(slot), e, ctx))
     write_ptr(r, holder)
-    raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     return true
 }
 
@@ -10942,7 +10942,7 @@ priv h_til_closure_slot_pop := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut c
     mut slot : Dynamic = raw_arg_pointer(raw, info, ctx)
     write_ptr(r, deref(slot))
     write_ptr(slot, bits_word(0))
-    raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     return true
 }
 
@@ -10971,7 +10971,7 @@ priv h_til_closure_slot_take := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx
     case:
         panic("til_closure_slot_take: callable source must be a binding")
     }
-    raw_result_drop(slot_expr.til_type(), slot_raw, slot_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(slot_info), slot_raw, slot_info.is_ref, ctx)
     return true
 }
 
@@ -10980,7 +10980,7 @@ priv h_cfile_close := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Context)
     mut handle_info := raw_result_info_new()
     mut handle_raw : Dynamic = eval_expr_raw_info(s, handle_expr, ctx, handle_info)
     cfile_close(raw_arg_pointer(handle_raw, handle_info, ctx))
-    raw_result_drop(handle_expr.til_type(), handle_raw, handle_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(handle_info), handle_raw, handle_info.is_ref, ctx)
     return true
 }
 
@@ -10990,7 +10990,7 @@ priv h_cfile_write_str := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Cont
     mut handle_raw : Dynamic = eval_expr_raw_info(s, handle_expr, ctx, handle_info)
     sv := eval_str_owned(s, e.children[2], ctx)
     cfile_write_str(raw_arg_pointer(handle_raw, handle_info, ctx), sv)
-    raw_result_drop(handle_expr.til_type(), handle_raw, handle_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(handle_info), handle_raw, handle_info.is_ref, ctx)
     return true
 }
 
@@ -10999,7 +10999,7 @@ priv h_ptr_add := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) 
     mut buf_info := raw_result_info_new()
     mut buf_raw : Dynamic = eval_expr_raw_info(s, buf_expr, ctx, buf_info)
     write_ptr(r, ptr_add(raw_arg_pointer(buf_raw, buf_info, ctx), eval_u64_arg(s, e.children[2], ctx)))
-    raw_result_drop(buf_expr.til_type(), buf_raw, buf_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(buf_info), buf_raw, buf_info.is_ref, ctx)
     return true
 }
 
@@ -11015,7 +11015,7 @@ priv h_is_null := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) 
     mut info := raw_result_info_new()
     mut raw : Dynamic = eval_expr_raw_info(s, arg, ctx, info)
     write_bool(r, raw_arg_pointer(raw, info, ctx).is_null())
-    raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     return true
 }
 
@@ -11036,7 +11036,7 @@ priv h_is_n := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) ret
         if enum_def_o.is_some().and(enum_def_o.unwrap().node_type.is(NodeType.EnumDef)) {
             ref enum_def : Expr = enum_def_o.unwrap()
             write_bool(r, enum_data_tag_key(raw_arg_pointer(a, a_info, ctx), enum_def) == enum_variant_tag(enum_def, variant.field_access_name(ctx.symbols.names)))
-            raw_result_drop(ae.til_type(), a, a_info.is_ref, ctx)
+            raw_result_drop(raw_result_source_type(a_info), a, a_info.is_ref, ctx)
             return true
         }
     case .Ident(other_id):
@@ -11056,7 +11056,7 @@ priv h_is_n := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) ret
                 if enum_def_o.is_some().and(enum_def_o.unwrap().node_type.is(NodeType.EnumDef)) {
                     ref enum_def : Expr = enum_def_o.unwrap()
                     write_bool(r, enum_data_tag_key(raw_arg_pointer(a, a_info, ctx), enum_def) == enum_variant_tag(enum_def, variant_name))
-                    raw_result_drop(ae.til_type(), a, a_info.is_ref, ctx)
+                    raw_result_drop(raw_result_source_type(a_info), a, a_info.is_ref, ctx)
                     return true
                 }
             }
@@ -11066,8 +11066,8 @@ priv h_is_n := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) ret
     mut b_info := raw_result_info_new()
     mut b : Dynamic = eval_expr_raw_info(s, be, ctx, b_info)
     write_bool(r, memcmp(raw_arg_pointer(a, a_info, ctx), raw_arg_pointer(b, b_info, ctx), eval_u64_arg(s, e.children[3], ctx)) == 0)
-    raw_result_drop(ae.til_type(), a, a_info.is_ref, ctx)
-    raw_result_drop(be.til_type(), b, b_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(a_info), a, a_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(b_info), b, b_info.is_ref, ctx)
     return true
 }
 
@@ -11167,7 +11167,7 @@ priv h_get_payload := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Conte
     rewalk_foreign_enum(gp_tname, place, ctx)
     if gp_is_niche { write_ptr(r, own_slot_load(place, host_niche_slot_size(gp_def_o.unwrap()))) return true }
     write_ptr(r, tagged_payload_place(gp_tname, place, gp_off, ctx))
-    raw_result_drop(arg.til_type(), raw, info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     return true
 }
 
@@ -11200,7 +11200,7 @@ priv h_cfile_read_all := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Co
     mut handle_info := raw_result_info_new()
     mut handle_raw : Dynamic = eval_expr_raw_info(s, handle_expr, ctx, handle_info)
     content := cfile_read_all(raw_arg_pointer(handle_raw, handle_info, ctx))
-    raw_result_drop(handle_expr.til_type(), handle_raw, handle_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(handle_info), handle_raw, handle_info.is_ref, ctx)
     dispatch_write_str(r, content.c_str, content.count, ctx)
     return true
 }
@@ -11230,7 +11230,7 @@ priv h_cfile_tell := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Contex
     mut handle_info := raw_result_info_new()
     mut handle_raw : Dynamic = eval_expr_raw_info(s, handle_expr, ctx, handle_info)
     write_i64(r, cfile_tell(raw_arg_pointer(handle_raw, handle_info, ctx)))
-    raw_result_drop(handle_expr.til_type(), handle_raw, handle_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(handle_info), handle_raw, handle_info.is_ref, ctx)
     return true
 }
 
@@ -11239,7 +11239,7 @@ priv h_cfile_seek := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Context) 
     mut handle_info := raw_result_info_new()
     mut handle_raw : Dynamic = eval_expr_raw_info(s, handle_expr, ctx, handle_info)
     cfile_seek(raw_arg_pointer(handle_raw, handle_info, ctx), eval_u64_arg(s, e.children[2], ctx).cast(I64))
-    raw_result_drop(handle_expr.til_type(), handle_raw, handle_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(handle_info), handle_raw, handle_info.is_ref, ctx)
     return true
 }
 
@@ -11248,7 +11248,7 @@ priv h_cfile_seek_cur := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Conte
     mut handle_info := raw_result_info_new()
     mut handle_raw : Dynamic = eval_expr_raw_info(s, handle_expr, ctx, handle_info)
     cfile_seek_cur(raw_arg_pointer(handle_raw, handle_info, ctx), eval_u64_arg(s, e.children[2], ctx).cast(I64))
-    raw_result_drop(handle_expr.til_type(), handle_raw, handle_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(handle_info), handle_raw, handle_info.is_ref, ctx)
     return true
 }
 
@@ -11257,7 +11257,7 @@ priv h_cfile_seek_end := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Conte
     mut handle_info := raw_result_info_new()
     mut handle_raw : Dynamic = eval_expr_raw_info(s, handle_expr, ctx, handle_info)
     cfile_seek_end(raw_arg_pointer(handle_raw, handle_info, ctx), eval_u64_arg(s, e.children[2], ctx).cast(I64))
-    raw_result_drop(handle_expr.til_type(), handle_raw, handle_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(handle_info), handle_raw, handle_info.is_ref, ctx)
     return true
 }
 
@@ -11266,7 +11266,7 @@ priv h_cfile_read_n := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Cont
     mut handle_info := raw_result_info_new()
     mut handle_raw : Dynamic = eval_expr_raw_info(s, handle_expr, ctx, handle_info)
     content := cfile_read_n(raw_arg_pointer(handle_raw, handle_info, ctx), eval_u64_arg(s, e.children[2], ctx).cast(I64))
-    raw_result_drop(handle_expr.til_type(), handle_raw, handle_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(handle_info), handle_raw, handle_info.is_ref, ctx)
     dispatch_write_str(r, content.c_str, content.count, ctx)
     return true
 }
@@ -11459,7 +11459,7 @@ priv enum_method_dispatch := proc(method: Str, mut scope: Scope, enum_def: Expr,
             mut subject_info := raw_result_info_new()
             mut subject_raw : Dynamic = eval_expr_raw_info(scope, subject, ctx, subject_info)
             write_bool(result, enum_data_tag_key(raw_arg_pointer(subject_raw, subject_info, ctx), enum_def) == enum_variant_tag(enum_def, variant.field_access_name(ctx.symbols.names)))
-            raw_result_drop(subject.til_type(), subject_raw, subject_info.is_ref, ctx)
+            raw_result_drop(raw_result_source_type(subject_info), subject_raw, subject_info.is_ref, ctx)
             return true
         case:
         }
@@ -12971,8 +12971,8 @@ priv enum_core_is_eval := proc(name: Str, mut scope: Scope, e: Expr, mut result:
     mut a : Dynamic = eval_expr_raw_info(scope, ae, ctx, a_info)
     mut b : Dynamic = eval_expr_raw_info(scope, be, ctx, b_info)
     write_bool(result, memcmp(raw_arg_pointer(a, a_info, ctx), raw_arg_pointer(b, b_info, ctx), enum_tag_size(edef)) == 0)
-    raw_result_drop(ae.til_type(), a, a_info.is_ref, ctx)
-    raw_result_drop(be.til_type(), b, b_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(a_info), a, a_info.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(b_info), b, b_info.is_ref, ctx)
     return true
 }
 
@@ -13017,7 +13017,7 @@ priv simd_core_op_eval := proc(name: Str, mut scope: Scope, e: Expr, mut result:
         mut input_info := raw_result_info_new()
         mut input : Dynamic = eval_expr_raw_info(scope, e.children[1], ctx, input_info)
         scalar_write_raw(ctx.target_usize_pname, result, simd.simd_width.to_i64())
-        raw_result_drop(e.children[1].til_type(), input, input_info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(input_info), input, input_info.is_ref, ctx)
         return true
     }
     if op.eq("reduce_min").or(op.eq("reduce_max")) {
@@ -13052,7 +13052,7 @@ priv simd_core_op_eval := proc(name: Str, mut scope: Scope, e: Expr, mut result:
             half = half / 2
         }
         scalar_word_store(lane_type, result, bits_word(lanes[0]), ctx)
-        raw_result_drop(e.children[1].til_type(), input, input_info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(input_info), input, input_info.is_ref, ctx)
         return true
     }
     if op == "fma" {
@@ -13075,9 +13075,9 @@ priv simd_core_op_eval := proc(name: Str, mut scope: Scope, e: Expr, mut result:
                 write_u64(ptr_add(result, i * stride), f64_bits_fma(a, b, c))
             } else { panic("SIMD fma requires floating-point lanes") }
         }
-        raw_result_drop(e.children[1].til_type(), av, ai.is_ref, ctx)
-        raw_result_drop(e.children[2].til_type(), bv, bi.is_ref, ctx)
-        raw_result_drop(e.children[3].til_type(), cv, ci.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(ai), av, ai.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(bi), bv, bi.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(ci), cv, ci.is_ref, ctx)
         return true
     }
     if op == "select" {
@@ -13096,9 +13096,9 @@ priv simd_core_op_eval := proc(name: Str, mut scope: Scope, e: Expr, mut result:
             if mask_lane { chosen = true_ptr }
             memcpy(ptr_add(result, i * stride), ptr_add(chosen, i * stride), stride)
         }
-        raw_result_drop(e.children[1].til_type(), mask_raw, mask_info.is_ref, ctx)
-        raw_result_drop(e.children[2].til_type(), true_raw, true_info.is_ref, ctx)
-        raw_result_drop(e.children[3].til_type(), false_raw, false_info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(mask_info), mask_raw, mask_info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(true_info), true_raw, true_info.is_ref, ctx)
+        raw_result_drop(raw_result_source_type(false_info), false_raw, false_info.is_ref, ctx)
         return true
     }
     ref ae : Expr = e.children[1]
@@ -13128,8 +13128,8 @@ priv simd_core_op_eval := proc(name: Str, mut scope: Scope, e: Expr, mut result:
             }
         }
     }
-    raw_result_drop(ae.til_type(), av, ai.is_ref, ctx)
-    raw_result_drop(be.til_type(), bv, bi.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(ai), av, ai.is_ref, ctx)
+    raw_result_drop(raw_result_source_type(bi), bv, bi.is_ref, ctx)
     return true
 }
 
