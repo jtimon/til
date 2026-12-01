@@ -602,7 +602,21 @@ Owned native transfers materialize VM literals/views so stored strings survive
 VM teardown. A native throw has no return value: the error slot is checked before
 decoding its result, and zeroed error-only enum storage owns no payload.
 
-**** Callable enum payloads
+**** Callable results and enum payloads
+
+A compiled Til library can return a named callable by value. For example,
+given ~make_adder(delta: I64) returns NativeAdd~, where ~NativeAdd~ is
+~func(I64) returns I64~, the same caller works compiled and interpreted:
+
+#+begin_src til
+add3 := make_adder(3)
+add7 := make_adder(7)
+assert(add3(10) == 13 && add7(10) == 17)
+#+end_src
+
+The caller owns the returned closure. Copying it preserves its captures
+after the original goes out of scope. The native library that provides the
+code stays loaded, as for other imported functions.
 
 The interpreter rejects a native call whose parameter is a bare Til callable,
 whether the argument is a static function or a capturing closure. The

@@ -7249,9 +7249,9 @@ priv native_callable_box_is := func(value: Dynamic) returns Bool {
     return magic == NATIVE_CALLABLE_MAGIC
 }
 
-priv native_callable_import := func(name: Str, source: Dynamic, signature: FuncSig, mut ctx: Context, borrowed: Bool = false) returns Dynamic {
+priv native_callable_import := func(name: Str, source: Dynamic, signature: FuncSig, mut ctx: Context, borrowed: Bool = false, take: Bool = false) returns Dynamic {
     mut copied: Dynamic = source
-    if borrowed.not() {
+    if borrowed.or(take).not() {
         mut source_slot: U8 = malloc(Dynamic.size())
         write_ptr(source_slot, source)
         copied_slot: Dynamic = til_closure_slot_clone(source_slot)
@@ -12446,6 +12446,11 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     // Decode return value
     if call_failed.or(fe.return_type.is_none()) {
     } else if ret_sdef_o.is_some() {
+    } else if fe.return_is_shallow && type_name_is_callable_storage(fe.return_type.unwrap(), ctx) {
+        // A compiled Til factory returns its closure pointer by value. Adopt
+        // its environment once; subsequent Til copies use its native cloner.
+        ref name: Str = fe.return_type.unwrap()
+        write_ptr(result, native_callable_import(name, deref(raw), native_callable_signature(name, ctx), ctx, take = true))
     } else if fe.return_is_shallow {
         if ffi_decode_scalar(fe.return_type.unwrap(), to_ptr(raw), result, ctx, fe.host_layout).not() {
             panic("unsupported shallow FFI return type: ", fe.return_type.unwrap())

@@ -3,6 +3,7 @@ mode lib
 import("std/tilvm")
 import("std/file")
 native := import("./gen/til/vm_native")
+import("./adder_check")
 import("./gen/til/vm_native", NativeConfig, NativeError)
 
 // install_tilvm_native.til builds the native library and this host through an
@@ -520,6 +521,12 @@ native_enum_test := proc(root: Str) {
 }
 
 native_state_tests := proc(root: Str, with_config_and_reload: Bool = false) {
+    check_adders()
+    mut adders := TilVm.new(root)
+    adders.load_file("adder_check.til")!
+    mut check := adders.lookup("check_adders")!
+    check.call()?
+    catch (err: TilVmError) { panic(err.to_str()) }
     native.native_set(40)
     native.native_accept_action(proc() { noop_proc() })
     assert_eq(I64, native.native_get(), 41)
