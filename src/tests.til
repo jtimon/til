@@ -1165,6 +1165,18 @@ main := proc(args: ..Str) returns I64 {
             format(til_bin, " build", asan_flag, " -o bin/cstr_view test/cstr_view.til '&&' bin/cstr_view"),
             CountCheck(needle = cstr_view_msg.clone(), expected_count = 1),
             CountCheck(needle = cstr_view_at.clone(), expected_count = 1))
+    } else {
+        // Its Windows twin: the C string parameter is _putenv_s's, bound
+        // with ext_symbol (#506); line 50 is `put_variable(view.c_str, ...)`.
+        cstr_view_windows_at := "test/cstr_view_windows.til:50:"
+        add_counts(tests, "cstr_view_windows_interp", "cli",
+            format(til_bin, " test/cstr_view_windows.til"),
+            CountCheck(needle = cstr_view_msg.clone(), expected_count = 1),
+            CountCheck(needle = cstr_view_windows_at.clone(), expected_count = 1))
+        add_counts(tests, "cstr_view_windows_run", "cli",
+            format(til_bin, " build", asan_flag, " -o bin/cstr_view_windows test/cstr_view_windows.til '&&' bin/cstr_view_windows"),
+            CountCheck(needle = cstr_view_msg.clone(), expected_count = 1),
+            CountCheck(needle = cstr_view_windows_at.clone(), expected_count = 1))
     }
 
     // Cmd's argv round trip (issue #349): spawn test/echo_argv.til's
@@ -2457,6 +2469,9 @@ main := proc(args: ..Str) returns I64 {
     // Windows C runtime has no setenv or unsetenv (its _putenv_s is another
     // function).
     if host_os() != "windows" { add_both(tests, "test/ext_libc.til", flags) }
+    // Its Windows twin: _putenv_s under a til name (ext_symbol, #506),
+    // whose prototype compiles beside the C runtime's dllimport one.
+    if host_os() == "windows" { add_both(tests, "test/ext_libc_windows.til", flags) }
     // Issue #506: ext bindings named apart from their C symbols -- a priv
     // one, an imported public one, struct and enum namespace members
     // (ext_symbol "setenv" / "unsetenv");
@@ -3270,6 +3285,14 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "builtin_type_name_error", "typer",
         "'Fn' is a builtin type name and cannot be declared", 1,
         format(til_bin, " build", asan_flag, " test/builtin_type_name_error.til"))
+    // Issue #517: two imported files' same public function is an error,
+    // reported once, in both modes.
+    add_count(tests, "dup_public_error_interp", "typer",
+        "is also declared at", 1,
+        format(til_bin, " interpret test/dup_public_error.til"))
+    add_count(tests, "dup_public_error_build", "typer",
+        "is also declared at", 1,
+        format(til_bin, " build", asan_flag, " test/dup_public_error.til"))
     add_count(tests, "priv_error_interp", "typer",
         "is private to", 4,
         format(til_bin, " interpret test/priv_error.til"))

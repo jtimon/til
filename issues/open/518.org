@@ -1,0 +1,50 @@
+# priority: medium
+# category: bugs
+** OPEN #518 Namespaced imports do not keep same-named public declarations apart
+
+Found 2026-12-01 (the Windows session, fixing #517), with bin/til built
+from master 4c71486.
+
+#+begin_src til
+// a.til
+mode lib
+foo := func() returns I64 { return 1 }
+
+// b.til
+mode lib
+foo := func() returns I64 { return 2 }
+
+// main.til
+mode cli
+A := import("a")
+B := import("b")
+main := proc() { println(A.foo().to_str(), B.foo().to_str()) }
+#+end_src
+
+~A.foo~ and ~B.foo~ should be two functions. The loader implements
+~A := import("a")~ as a qualified alias: every ~A.sym~ is rewritten into
+the original bare ~sym~ (~rewrite_ns_alias_uses~ in
+~src/self/loader.til~), and every imported file's public names share one
+scope. So both calls name the same ~foo~. Before #517 the run stopped on
+~error: unused import 'b'~ (both resolved to a's ~foo~); since #517 the
+second public ~foo~ is itself an error, which names this issue's way out
+as not available yet.
+
+A selective import does not keep them apart either:
+~import("b", bar)~ still put b's ~foo~ in the shared scope, and before
+#517 it replaced a's.
+
+*** What it should do (Jorge, 2026-11-29 / 2026-12-01)
+
+~A := import("a")~ and ~B := import("b")~ resolve ~A.foo~ and ~B.foo~ to
+each file's own declaration; a selective import makes only the named
+symbols visible. A bare ~foo~ that two visible imports provide is an
+error suggesting either form. That needs each colliding public
+declaration to get an identity of its own (file-keyed, as priv names
+already have, ~priv_c_name~), with every reference -- bare, selective,
+namespaced -- resolved against what the referring file imports, not
+against one program-wide name. Its C symbol changes with it; an ext
+binding keeps its symbol (#506's ~ext_symbol~).
+
+When this lands, #517's error message ("rename one or make it priv")
+should suggest the namespaced and the selective import too.

@@ -1,0 +1,59 @@
+mode cli
+
+import("../src/std/sys")
+
+// The Windows twin of test/ext_libc.til (issues #176, #483): binding the
+// C runtime's environment functions directly and passing Strs to their C
+// string parameters. The Windows C runtime has no setenv or unsetenv; its
+// _putenv_s sets a variable, and with an empty value removes it. The
+// binding takes a til name and names the symbol with ext_symbol (#506),
+// and its prototype must compile beside the runtime header's dllimport
+// declaration of the same function.
+priv put_variable := ext_proc(name: I8, value: I8) returns shallow I32 ext_symbol "_putenv_s" {}
+
+main := proc() {
+    if put_variable("TIL_ISSUE_176".c_str, "expected".c_str).neq(0) {
+        panic("_putenv_s failed")
+    }
+    ref v : I8 = getenv("TIL_ISSUE_176".c_str)
+    if is_null(v) {
+        panic("getenv returned NULL")
+    }
+    if put_variable("TIL_ISSUE_176".c_str, "".c_str).neq(0) {
+        panic("_putenv_s could not remove the variable")
+    }
+
+    // A CHAINED clone reaching a C string parameter (see test/ext_libc.til).
+    backed := "TIL_ISSUE_176_CHAINZZZ"
+    name := backed.substr(0, 19)
+    if put_variable(name.clone().c_str, "chained".c_str).neq(0) {
+        panic("chained _putenv_s failed")
+    }
+    ref v2 : I8 = getenv("TIL_ISSUE_176_CHAIN".c_str)
+    if is_null(v2) {
+        panic("chained getenv returned NULL")
+    }
+    if Str.from_c_str(v2).neq("chained") {
+        panic("chained _putenv_s stored the wrong value")
+    }
+    _rc4 := put_variable("TIL_ISSUE_176_CHAIN".c_str, "".c_str)
+
+    // std/sys's get_env over the same C runtime getenv: the value _putenv_s
+    // stored, and "" once it is removed.
+    if put_variable("TIL_ISSUE_176_WRAP".c_str, "wrapped".c_str).neq(0) {
+        panic("wrapper _putenv_s failed")
+    }
+    got := get_env("TIL_ISSUE_176_WRAP")
+    if got.neq("wrapped") {
+        panic("get_env returned the wrong value: ", got)
+    }
+    _rc6 := put_variable("TIL_ISSUE_176_WRAP".c_str, "".c_str)
+    if got.neq("wrapped") {
+        panic("get_env result did not survive the removal: ", got)
+    }
+    if get_env("TIL_ISSUE_176_WRAP").neq("") {
+        panic("get_env did not report a removed variable as empty")
+    }
+
+    println("ok")
+}

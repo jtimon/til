@@ -671,11 +671,11 @@ collision, rename the binding to something descriptive instead. When
 translating existing code that uses leading underscores (eg the
 ~_nv~/~_b~ style), drop the underscore on the way through.
 
-Exception: an ~ext_func~/~ext_proc~ binding is named exactly as its C
-symbol (the name is the symbol; ~priv~ would mangle it), so when the
-symbol starts with an underscore, the binding does too -- Microsoft's
-C runtime spells its own functions that way (~_putenv_s~, ~_setmode~,
-~_fileno~). That name is the C library's, not one you chose.
+This holds for ~ext_func~/~ext_proc~ bindings too. When a C symbol
+starts with an underscore (Microsoft's C runtime spells ~_putenv_s~,
+~_setmode~, ~_fileno~ that way), give the binding a til name and name
+the symbol with ~ext_symbol~ (doc/ffi.org, issue #506):
+~priv putenv_s := ext_proc(...) returns I32 ext_symbol "_putenv_s" {}~.
 
 ## Boolean Expressions
 

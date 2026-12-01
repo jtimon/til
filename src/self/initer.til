@@ -1671,6 +1671,31 @@ register_function_def_for_stmt := func(mut ctx: Context, mut stmt: Expr, mut sco
         }
     }
 
+    // Issue #517: every imported file's public names share one scope (#518:
+    // a namespaced or selective import does not change that yet), so a
+    // second file's public function of the same name used to replace the
+    // first one silently -- calls went to whichever registered last, in
+    // the interpreter and compiled alike. Priv names are file-keyed and
+    // never meet here.
+    existing_func := scope.find_name(sdecl.name, ctx.symbols)
+    switch existing_func {
+    case .Found(existing):
+        if existing.is_func_decl.and(existing.path.eq(ctx.path).not()) {
+            message := format("public function '", sdecl.name,
+                "' is also declared at ", existing.path, ":", existing.line.to_str(), ":", existing.col.to_str(),
+                "; both files' public names share one scope, so rename one or make it priv (namespaced imports do not keep them apart yet, issue #518)")
+            // REM: the unit is registered by more than one pass (seed, then
+            // init); report the collision once.
+            mut already := false
+            for queued : SourceDiagnostic in ctx.deferred_errors {
+                if queued.path.eq(ctx.path).and(queued.line == stmt.line).and(queued.col == stmt.col).and(queued.message.eq(message)) { already = true }
+            }
+            if already.not() { defer_generic_error(stmt.line, stmt.col, message, ctx) }
+            return
+        }
+    case:
+    }
+
     ref fdef : FunctionDef = funcdef_of(def)
     ft := fdef.sig.func_type
     mut rt := Type.None

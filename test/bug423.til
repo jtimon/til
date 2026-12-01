@@ -9,7 +9,9 @@ import("imports/funcsig_infer")
 // line up; generic_bind_funcsig_dep lines the generator's retained
 // signature up against the argument function's own signature instead.
 
-FnOf := macro(H: Type) returns FuncDef {
+// Its own generator, named apart from the imported unit's FnOf: two files'
+// public names share one scope, and a second FnOf is an error (#517).
+FnLocal := macro(H: Type) returns FuncDef {
     return func(Dynamic, USize) returns H
 }
 
@@ -17,9 +19,9 @@ count_bytes := func(_data: Dynamic, n: USize) returns U64 { return n.to_u64() }
 double_bytes := func(_data: Dynamic, n: USize) returns I64 { return n.to_i64() * 2 }
 vlen := func(v: Vec(I64)) returns USize { return v.len() }
 
-apply := func(G: Type, s: Str, f: FnOf(G)) returns G { return f(s.c_str, s.count) }
-apply_angle := func<G>(s: Str, f: FnOf(G)) returns G { return f(s.c_str, s.count) }
-add_to := func(G: Type, base: G, s: Str, f: FnOf(G)) returns G { return base + f(s.c_str, s.count) }
+apply := func(G: Type, s: Str, f: FnLocal(G)) returns G { return f(s.c_str, s.count) }
+apply_angle := func<G>(s: Str, f: FnLocal(G)) returns G { return f(s.c_str, s.count) }
+add_to := func(G: Type, base: G, s: Str, f: FnLocal(G)) returns G { return base + f(s.c_str, s.count) }
 
 test_infer_from_named_function := test() {
     assert_eq(U64, apply("abc", count_bytes), 3)

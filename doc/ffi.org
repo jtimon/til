@@ -894,6 +894,15 @@ symbol and the C backend writes it, never mangled: ~priv~ only hides the til
 name from importers. The HolyC backend refuses an ~ext_symbol~ binding at its
 emit for now.
 
+On Windows a C runtime header declares many functions ~dllimport~ (mingw's
+~_CRTIMP~: ~_putenv_s~, ~_setmode~, ...), and the prototype til writes for an
+ext binding has no such attribute, which clang reports as
+~-Winconsistent-dllimport~. The call is correct either way (the import
+library provides a direct-call stub), so the generated C silences that warning
+around its ext prototypes, only when compiled for Windows. So
+~priv put_variable := ext_proc(name: I8, value: I8) returns shallow I32
+ext_symbol "_putenv_s" {}~ works there (~test/ext_libc_windows.til~).
+
 ** External globals
 
 An ~ext_global~ declaration binds a Til name directly to storage exported by

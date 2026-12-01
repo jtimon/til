@@ -7933,12 +7933,14 @@ priv emit_func_forward_decl := proc(f: File, name: Str, fdef: Expr, top_level: B
     if fd.sig.func_type.is_ext().and(fd.sig.ext_symbol.len() > 0) {
         if lp_header_hides(name, ctx) { return }
         if ctx.builder_forward_declared.has(name).not() { ctx.builder_forward_declared.add(own name.clone()) }
+        emit_ext_proto_guard_open(f)
         if fd.sig.return_type.len() == 0 { f.write("void ") }
         else if func_returns_c_value(fd) { f.write(type_name_to_c_value(fd.sig.return_type, ctx)).write(" ") }
         else { f.write(type_name_to_c(fd.sig.return_type, ctx)).write(" ") }
         f.write(fd.sig.ext_symbol).write("(")
         emit_param_list(f, fdef, false, true, ctx)
         f.write(");\n")
+        emit_ext_proto_guard_close(f)
         return
     }
     // #326: a HEADER (builder_static_ok false) for a CLOSED WORLD declares
@@ -14505,7 +14507,26 @@ priv emit_function_bodies := proc(f: File, mode: Mode, mut lp: LoadedProgram) {
     }
 }
 
+// Issue #506 / #483: a Windows C runtime header declares many functions
+// `__declspec(dllimport)` (mingw's _CRTIMP: _putenv_s, _setmode, ...). An
+// ext prototype til writes for one has no such attribute, and the compiler
+// warns that the redeclaration drops it -- an error under -Werror. The
+// call is correct either way: the import library provides a direct-call
+// stub beside the __imp_ pointer. Til cannot know which functions some
+// header marks, so the warning is silenced around its ext prototypes
+// only, and only when the C is compiled for Windows.
+priv emit_ext_proto_guard_open := proc(f: File) {
+    f.write("#if defined(_WIN32) && defined(__clang__)\n#pragma clang diagnostic push\n#pragma clang diagnostic ignored \"-Winconsistent-dllimport\"\n")
+    f.write("#elif defined(_WIN32) && defined(__GNUC__)\n#pragma GCC diagnostic push\n#pragma GCC diagnostic ignored \"-Wattributes\"\n#endif\n")
+}
+
+priv emit_ext_proto_guard_close := proc(f: File) {
+    f.write("#if defined(_WIN32) && defined(__clang__)\n#pragma clang diagnostic pop\n")
+    f.write("#elif defined(_WIN32) && defined(__GNUC__)\n#pragma GCC diagnostic pop\n#endif\n")
+}
+
 priv emit_ext_func_declarations := proc(f: File, program: Expr, mut ctx: Context) {
+    mut guarded := false
     for stmt : Expr in program.children {
         if is_func_decl(stmt).not() { continue }
         ref fdef : Expr = stmt.children[0]
@@ -14557,6 +14578,7 @@ priv emit_ext_func_declarations := proc(f: File, program: Expr, mut ctx: Context
         // ext_symbol binding spells apart from its til name.
         mut ext_c_name := func_to_c(dd.name)
         if fd.sig.ext_symbol.len() > 0 { ext_c_name = fd.sig.ext_symbol.clone() }
+        if guarded.not() { emit_ext_proto_guard_open(f); guarded = true }
         if fd.sig.return_type.len() > 0 {
             mut rt := ""
             if func_returns_c_value(fd) { rt = type_name_to_c_value(fd.sig.return_type, ctx) }
@@ -14568,6 +14590,7 @@ priv emit_ext_func_declarations := proc(f: File, program: Expr, mut ctx: Context
         emit_param_list(f, fdef, false, true, ctx)
         f.write(");\n")
     }
+    if guarded { emit_ext_proto_guard_close(f) }
     f.write("\n")
 }
 

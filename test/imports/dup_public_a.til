@@ -1,0 +1,4 @@
+mode lib
+
+// Issue #517: half of a public-name collision (see test/dup_public_error.til).
+shared_name := func() returns I64 { return 1 }

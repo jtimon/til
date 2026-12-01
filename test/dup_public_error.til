@@ -1,0 +1,11 @@
+mode cli
+
+import("imports/dup_public_a")
+import("imports/dup_public_b")
+
+// Issue #517: two imported files declare the same public function. Their
+// public names share one scope, and the second used to replace the first
+// silently -- this printed "23". It is an error naming both declarations.
+main := proc() {
+    println(shared_name().to_str(), only_b().to_str())
+}

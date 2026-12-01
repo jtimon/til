@@ -76,9 +76,8 @@ Discarded:
   convention. Test: the ~Env~ / ~Var~ members in ~test/ext_symbol.til~.
 - [ ] The HolyC backend: refuses an ~ext_symbol~ binding at its emit.
   Left to the HolyC session (Jorge, 2026-12-01).
-- [ ] Then CLAUDE.md's Naming exception for underscore-led bindings can
-  go (Jorge's call), though a direct ~_putenv_s~ binding still meets the
-  dllimport problem below.
+- [X] CLAUDE.md's Naming exception for underscore-led bindings is gone
+  (Jorge, 2026-12-01): such a binding takes a til name and ~ext_symbol~.
 
 *** Settled along the way
 

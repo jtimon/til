@@ -1,6 +1,29 @@
 # priority: medium
 # category: bugs
-** OPEN #517 Two imported files with the same public name: no error, one silently wins
+** FIXED #517 Two imported files with the same public name: no error, one silently wins
+
+*** Post-mortem (2026-12-01)
+
+Root cause: every imported file's public top-level names share one
+scope, and ~register_function_def_for_stmt~ (~src/self/initer.til~) set a
+function's binding without checking for one already there from another
+file, so the last registration won -- interpreted and compiled alike.
+
+Fix: registering a public function whose name another file already
+declared is an error naming both declarations, reported once (the unit
+is registered by two passes). Priv names are file-keyed and never meet
+there. The one collision in the tree, ~test/bug423.til~'s own ~FnOf~
+macro beside ~test/imports/funcsig_infer.til~'s identical one, is
+renamed ~FnLocal~.
+
+Not fixed here: a namespaced or selective import does not keep the two
+apart either, so the error suggests renaming or ~priv~ for now. That is
+#518.
+
+Regression test: ~test/dup_public_error.til~ (with
+~test/imports/dup_public_a.til~ / ~dup_public_b.til~),
+~dup_public_error_interp~ / ~dup_public_error_build~ in ~src/tests.til~.
+
 
 Found 2026-11-29 (the Windows session, discussing #506), with bin/til
 built from master 585e18a.
