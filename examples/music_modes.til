@@ -81,10 +81,10 @@ SEVEN_MODE_INTERVALS := array(I32,
 // Chord symbol suffixes for major, minor, diminished, augmented triads.
 TRIAD_SUFFIXES := array(Str, "", "m", "dim", "aug")
 
-// Language data: [name, mode0..mode6]
-LANG_PT := array(Str, "PT", "Lidio", "Jonio", "Mixolidio", "Dorico", "Eolio", "Frigio", "Locrio")
-LANG_ES := array(Str, "ES", "Lidio", "Jonico", "Mixolidio", "Dorico", "Eolico", "Frigio", "Locrio")
-LANG_EN := array(Str, "EN", "Lydian", "Ionian", "Mixolydian", "Dorian", "Aeolian", "Phrygian", "Locrian")
+LANG_NAMES := array(Str, "PT", "ES", "EN")
+LANG_PT := array(Str, "Lidio", "Jonio", "Mixolidio", "Dorico", "Eolio", "Frigio", "Locrio")
+LANG_ES := array(Str, "Lidio", "Jonico", "Mixolidio", "Dorico", "Eolico", "Frigio", "Locrio")
+LANG_EN := array(Str, "Lydian", "Ionian", "Mixolydian", "Dorian", "Aeolian", "Phrygian", "Locrian")
 LANGS := array(Array__Str, LANG_PT, LANG_ES, LANG_EN)
 
 NOTE_LABELS := array(Str, "Nota", "Nota", "Note")
@@ -157,19 +157,10 @@ active_five_system := func(use_five: Bool, use_nathex: Bool) returns Bool {
     return use_five.or(use_nathex)
 }
 
-lang_str := func(lang_idx: USize, label_idx: USize) returns ref Str {
-    ref lang : Array(Str) = LANGS[lang_idx]
-    ref s : Str = lang[label_idx]
-    return s
-}
-
-five_mode_name := func(lang_idx: USize, mode_idx: USize) returns ref Str {
-    if lang_idx.eq(2) {
-        ref s : Str = FIVE_MODE_NAMES_EN[mode_idx]
-        return s
-    }
-    ref s : Str = FIVE_MODE_NAMES[mode_idx]
-    return s
+mode_options := func(five: Bool, lang: USize) returns ref Array(Str) {
+    if !five { return LANGS[lang] }
+    if lang == 2 { return FIVE_MODE_NAMES_EN }
+    return FIVE_MODE_NAMES
 }
 
 acc_text := func(acc: I64) returns Str {
@@ -690,33 +681,24 @@ SPAN_ES := array(Str, "1 hextava (800 c)", "1 octava (1200 c)", "2 hextavas (160
 SPAN_EN := array(Str, "1 hextave (800 c)", "1 octave (1200 c)", "2 hextaves (1600 c)", "2 octaves (2400 c)")
 SERIES_SPANS := array(Array__Str, SPAN_PT, SPAN_ES, SPAN_EN)
 
-just_frame := proc(mut s: JustStaff, fnt: Font, mut lang: USize, dt: I32) {
+just_frame := proc(mut s: JustStaff, fnt: Font, mut lang: USize, dt: I32, mut panel: ChoicePanel) {
     ref spans : Array(Str) = SERIES_SPANS[lang]
-    if series_button(fnt, FIRST_EIGHT[lang], MARGIN, QUALITY_ROW_Y + GAP, BTN_W, s.partials.eq(8)) {
-        s.partials = 8; s.selected = -1; s.playing = false; stop_viewer_sound()
-    }
-    if series_button(fnt, FIRST_SIXTEEN[lang], MARGIN + BTN_W, QUALITY_ROW_Y + GAP, BTN_W, s.partials.eq(16)) {
-        s.partials = 16; s.selected = -1; s.playing = false; stop_viewer_sound()
-    }
-    if series_button(fnt, FIRST_THIRTY_TWO[lang], MARGIN + BTN_W * 2, QUALITY_ROW_Y + GAP, BTN_W, s.partials.eq(32)) {
-        s.partials = 32; s.selected = -1; s.playing = false; stop_viewer_sound()
-    }
-    if series_button(fnt, JUST_KEY[lang], MARGIN + BTN_W * 3, QUALITY_ROW_Y + GAP, BTN_W, s.partials.eq(0)) {
-        s.partials = 0; s.selected = -1; s.playing = false; stop_viewer_sound()
+    counts := array(USize, 8, 16, 32, 0)
+    mut partial: USize = 3
+    for i, count: USize in counts { if count == s.partials { partial = i } }
+    if panel.row(fnt, array(Str, FIRST_EIGHT[lang], FIRST_SIXTEEN[lang], FIRST_THIRTY_TWO[lang], JUST_KEY[lang]), partial, MARGIN, QUALITY_ROW_Y + GAP, BTN_W) {
+        s.partials = counts[partial]; s.selected = -1; s.playing = false; stop_viewer_sound()
     }
     harmonics := s.partials.gt(0)
-    for i : USize in 0..2 {
-        mut label := spans[i * 2 + 1].clone()
-        mut on := s.full.eq(i.eq(1))
-        if harmonics {
-            label = "f0 = B2 (Si2)"
-            if i.eq(1) { label = "f0 = C4 (Do4)" }
-            on = s.low_base.eq(i.eq(0))
-        }
-        if series_button(fnt, label, MARGIN + i.to_i32() * BTN_W, PLAYBACK_ROW_Y, BTN_W, on) {
-            if harmonics { s.low_base = i.eq(0) } else { s.full = i.eq(1) }
-            s.playing = false; s.selected = -1; stop_viewer_sound()
-        }
+    mut base := array(Str, spans[1], spans[3])
+    mut range_choice: USize = 0
+    if harmonics {
+        base = array(Str, "f0 = B2 (Si2)", "f0 = C4 (Do4)")
+        if !s.low_base { range_choice = 1 }
+    } else if s.full { range_choice = 1 }
+    if panel.row(fnt, base, range_choice, MARGIN, PLAYBACK_ROW_Y, BTN_W) {
+        if harmonics { s.low_base = range_choice == 0 } else { s.full = range_choice == 1 }
+        s.playing = false; s.selected = -1; stop_viewer_sound()
     }
     mut count := SEVEN_ONCE_SCALE_NOTES
     if harmonics { count = s.partials }
@@ -726,13 +708,10 @@ just_frame := proc(mut s: JustStaff, fnt: Font, mut lang: USize, dt: I32) {
     if series_button(fnt, action, MARGIN + BTN_W * 2 + GAP, PLAYBACK_ROW_Y, BTN_W, s.playing) {
         s.playing = s.playing.not(); s.selected = -1; s.timer = 0; stop_viewer_sound()
     }
-    for li : USize in 0..3 {
-        if series_button(fnt, lang_str(li, 0), MARGIN + BTN_W * 3 + GAP * 2 + li.to_i32() * LANG_BTN_W, PLAYBACK_ROW_Y, LANG_BTN_W, lang.eq(li)) { lang = li }
-    }
-    for v : USize in 0..4 {
-        if series_button(fnt, voicing_label(v, lang), MARGIN + v.to_i32() * BTN_W, NOTE_ROW_Y + GAP, BTN_W, s.voices.eq(v + 1)) {
-            s.voices = v + 1; s.playing = false; s.selected = -1; stop_viewer_sound()
-        }
+    panel.row(fnt, LANG_NAMES, lang, MARGIN + BTN_W * 3 + GAP * 2, PLAYBACK_ROW_Y, LANG_BTN_W)
+    mut voice := s.voices - 1
+    if panel.row(fnt, voice_labels(lang), voice, MARGIN, NOTE_ROW_Y + GAP, BTN_W) {
+        s.voices = voice + 1; s.playing = false; s.selected = -1; stop_viewer_sound()
     }
     if s.playing {
         s.timer = s.timer - dt
@@ -850,6 +829,63 @@ SeriesView := struct {
     grid : Bool = false
 }
 
+// Visible groups are visited in tab order each frame; a click on the
+// background clears focus, and hidden views never receive arrow keys.
+priv ChoicePanel := struct {
+    focus: I32 = -1
+    count: I32 = 0
+namespace:
+    begin := proc(mut self: ChoicePanel) {
+        if IsMouseButtonPressed(0) { self.focus = -1 }
+        if IsKeyPressed(KEY_TAB) && self.count > 0 {
+            if IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) {
+                if self.focus <= 0 { self.focus = self.count }
+                self.focus--
+            } else { self.focus = (self.focus + 1) % self.count }
+        }
+        self.count = 0
+    }
+    row := proc(mut self: ChoicePanel, font: Font, labels: Array(Str), mut selection: USize,
+                x: I32, y: I32, width: I32, size: I32 = FONT_SM, active: Color = BUTTON_TEAL,
+                inactive: Color = GRAY_50, text: Color = GRAY_235, positions: Array(Vector2) = Array(Vector2).new(0)) returns Bool {
+        mut group := RadioGroup(x=x, y=y, option_width=width, height=BTN_H, pad_x=PAD_X, pad_y=PAD_Y,
+            focused=self.focus == self.count)
+        mut changed := false
+        if positions.len() == 0 {
+            changed = group.update(labels, selection)
+            group.draw(labels, selection, font, size, active, inactive, text)
+        } else {
+            // The root grid and circle use the same logical selection and
+            // arrow order as a row, with individually positioned faces.
+            assert(positions.len() == labels.len())
+            if !IsMouseButtonPressed(0) { changed = group.update(labels, selection) }
+            else {
+                for i, point: Vector2 in positions {
+                    group.x = point.x.cast(I32); group.y = point.y.cast(I32)
+                    mut only: USize = 0
+                    group.update(array(Str, labels[i]), only)
+                    if group.focused { changed = selection != i; selection = i; break }
+                }
+            }
+            item_focus := group.focused
+            for i, point: Vector2 in positions {
+                group.x = point.x.cast(I32); group.y = point.y.cast(I32)
+                group.focused = item_focus && selection == i
+                mut fill := inactive; if selection == i { fill = active }
+                group.draw(array(Str, labels[i]), 0, font, size, fill, inactive, text)
+            }
+            group.focused = item_focus
+        }
+        if group.focused { self.focus = self.count }
+        self.count++
+        return changed
+    }
+}
+
+priv voice_labels := func(lang: USize) returns Array(Str) {
+    return array(Str, voicing_label(0, lang), voicing_label(1, lang), voicing_label(2, lang), voicing_label(3, lang))
+}
+
 series_text := proc(fnt: Font, s: Str, x: I32, y: I32) {
     DrawTextEx(fnt, s.c_str, Vector2(x = x.to_f32(), y = y.to_f32()), FONT_SM.to_f32(), 1, GRAY_235)
 }
@@ -870,27 +906,21 @@ series_tone := proc(h: I32, first: I32, n: I32, grid: Bool) {
     play_freqs(freqs)
 }
 
-series_frame := proc(mut s: SeriesView, fnt: Font, mut lang: USize, dt: I32) {
+series_frame := proc(mut s: SeriesView, fnt: Font, mut lang: USize, dt: I32, mut panel: ChoicePanel) {
     ref spans : Array(Str) = SERIES_SPANS[lang]
-    mut changed := false
-    for i : USize in 0..4 {
-        span_w := (WINDOW_WIDTH - MARGIN * 2) / 4
-        if series_button(fnt, spans[i], MARGIN + i.to_i32() * span_w, PLAYBACK_ROW_Y, span_w, s.span.eq(i)) {
-            s.span = i
-            changed = true
-        }
-    }
+    span_w := (WINDOW_WIDTH - MARGIN * 2) / 4
+    mut changed := panel.row(fnt, spans, s.span, MARGIN, PLAYBACK_ROW_Y, span_w)
     y := PLAYBACK_ROW_Y + BTN_H + GAP
-    for i : USize in 0..SERIES_TUNINGS.len() {
-        label := format(SERIES_TUNINGS[i].to_str(), "-TET")
-        if series_button(fnt, label, MARGIN + i.to_i32() * 140, y, 140, s.tuning.eq(i)) { s.tuning = i; changed = true }
-    }
+    mut tunings := Array(Str).new(SERIES_TUNINGS.len())
+    for i, n: I32 in SERIES_TUNINGS { tunings[i] = format(n.to_str(), "-TET") }
+    if panel.row(fnt, tunings, s.tuning, MARGIN, y, 140) { changed = true }
     base_x := MARGIN + SERIES_TUNINGS.len().to_i32() * 140 + GAP
-    if series_button(fnt, "f0 = C2", base_x, y, 170, s.first.eq(4)) { s.first = 4; changed = true }
-    if series_button(fnt, "f0 = C4", base_x + 170, y, 170, s.first.eq(1)) { s.first = 1; changed = true }
-    for i : USize in 0..3 {
-        if series_button(fnt, lang_str(i, 0), base_x + 340 + GAP + i.to_i32() * 90, y, 90, lang.eq(i)) { lang = i }
+    mut base: USize = 0
+    if s.first == 1 { base = 1 }
+    if panel.row(fnt, array(Str, "f0 = C2", "f0 = C4"), base, base_x, y, 170) {
+        s.first = 4; if base == 1 { s.first = 1 }; changed = true
     }
+    panel.row(fnt, LANG_NAMES, lang, base_x + 340 + GAP, y, 90)
     if changed { s.running = false; s.current = 0; stop_viewer_sound() }
     n := SERIES_TUNINGS[s.tuning].clone()
     limit := series_ratio(s.span)
@@ -1016,28 +1046,30 @@ test_skip_one_voicings := test() {
     sound_enabled = true
 }
 
-circle_frame := proc(mut c: CircleView, fnt: Font, mut lang: USize, dt: I32) {
+circle_frame := proc(mut c: CircleView, fnt: Font, mut lang: USize, dt: I32, mut panel: ChoicePanel) {
     if c.next_key.gte(0) {
         c.timer = c.timer - dt
         if c.timer.lte(0) { circle_sound(c.next_key); c.next_key = -1 }
     }
     if series_button(fnt, FOURTH_LABEL[lang], MARGIN, PLAYBACK_ROW_Y, BTN_W, false) { circle_move(c, false) }
     if series_button(fnt, FIFTH_LABEL[lang], MARGIN + BTN_W, PLAYBACK_ROW_Y, BTN_W, false) { circle_move(c, true) }
-    for li : USize in 0..3 {
-        if series_button(fnt, lang_str(li, 0), MARGIN + BTN_W * 2 + GAP + li.to_i32() * LANG_BTN_W, PLAYBACK_ROW_Y, LANG_BTN_W, lang.eq(li)) { lang = li }
-    }
+    panel.row(fnt, LANG_NAMES, lang, MARGIN + BTN_W * 2 + GAP, PLAYBACK_ROW_Y, LANG_BTN_W)
     cx := WINDOW_WIDTH / 2
     cy := WINDOW_HEIGHT / 2
     radius := WINDOW_HEIGHT / 3
     DrawCircleLines(cx, cy, radius.to_f32(), GRAY_128)
+    mut labels := Array(Str).new(12)
+    mut points := Array(Vector2).new(12)
     for i : I32 in 0..12 {
         angle : F32 = i.to_f32() * 0.5235987756
         x := cx + (radius.to_f32() * sinf(angle)).to_i64().to_i32()
         y := cy - (radius.to_f32() * sinf(angle + 1.5707963268)).to_i64().to_i32()
-        label := format(CIRCLE_NAMES[i.to_usize()], " / ", CIRCLE_SOLFEGE[i.to_usize()])
-        if series_button(fnt, label, x - 88, y - BTN_H / 2, 176, c.index.eq(i)) {
-            c.index = i; c.next_key = -1; circle_sound(circle_key(i))
-        }
+        labels[i.to_usize()] = format(CIRCLE_NAMES[i.to_usize()], " / ", CIRCLE_SOLFEGE[i.to_usize()])
+        points[i.to_usize()] = Vector2(x=(x - 88).to_f32(), y=(y - BTN_H / 2).to_f32())
+    }
+    mut key := c.index.to_usize()
+    if panel.row(fnt, labels, key, 0, 0, 176, positions=points) {
+        c.index = key.to_i32(); c.next_key = -1; circle_sound(circle_key(c.index))
     }
     series_text(fnt, format("12-TET: ", CIRCLE_NAMES[c.index.to_usize()]), cx - 60, cy)
 }
@@ -1066,10 +1098,10 @@ main := proc() {
     mut use_nathex := false
     mut seven_sel_diatonic : USize = 0
     mut seven_sel_accidental : I32 = 0
-    mut seven_sel_mode : USize = 1
+    mut panel := ChoicePanel()
+    mut mode_choices := array(USize, 1, 1) // seven-note and five-note systems
     mut five_sel_diatonic : USize = 0
     mut five_sel_accidental : I32 = 0
-    mut five_sel_mode : USize = 1
     mut sel_lang : USize = 0
     mut use_letters := false
     mut chord_mode := false
@@ -1084,10 +1116,8 @@ main := proc() {
     mut clicked_timer : I32 = 0
 
     TICK_GRAY := GRAY_60
-
-    BTN_ACTIVE := TEAL
-    BTN_INACTIVE := GRAY_50
     BUTTON_LABEL := GRAY_220
+
     TICK_LABEL := GRAY_80
 
     while !WindowShouldClose() {
@@ -1095,10 +1125,19 @@ main := proc() {
         mut five_system := active_five_system(use_five, use_nathex)
         mut note_count := active_note_count(use_five, use_nathex, full_span)
 
-        if IsMouseButtonPressed(0).and(GetMouseY().gte(SYSTEM_ROW_Y)).and(GetMouseY().lt(SYSTEM_ROW_Y + BTN_H)).and(GetMouseX().gte(MARGIN)).and(GetMouseX().lt(MARGIN + SYSTEM_BTN_W * 6)) {
+        BeginDrawing()
+        ClearBackground(BLACK)
+        panel.begin()
+        tabs := array(Str, "7 Greek modes", "5 Global modes", "5 Nathex modes", SERIES_TITLES[sel_lang], JUST_TITLES[sel_lang], CIRCLE_TITLE[sel_lang])
+        if panel.row(fnt, tabs, active_tab, MARGIN, SYSTEM_ROW_Y, SYSTEM_BTN_W, FONT_SM, TEAL, GRAY_50, GRAY_220) {
             circle.next_key = -1
-            active_tab = ((GetMouseX() - MARGIN) / SYSTEM_BTN_W).to_usize()
-            just.playing = false; just.selected = -1
+            if active_tab < 3 {
+                use_nathex = active_tab == 2; use_five = active_tab == 1
+                five_system = active_five_system(use_five, use_nathex)
+                note_count = active_note_count(use_five, use_nathex, full_span)
+                need_recompute = true; playing = false; play_idx = 0; play_timer = 0
+                clicked_note = -1; described_note = -1
+            }
             series.running = false
             series.current = 0
             stop_viewer_sound()
@@ -1107,123 +1146,73 @@ main := proc() {
         if need_recompute {
             need_recompute = false
             if five_system {
-                five_recompute_scale(five_sel_diatonic, five_sel_accidental, five_sel_mode, note_count, use_nathex, sc_chrom, sc_diat, sc_span, sc_acc, sc_freq)
+                five_recompute_scale(five_sel_diatonic, five_sel_accidental, mode_choices[1], note_count, use_nathex, sc_chrom, sc_diat, sc_span, sc_acc, sc_freq)
             } else {
-                recompute_seven_scale(seven_sel_diatonic, seven_sel_accidental, seven_sel_mode, note_count,
+                recompute_seven_scale(seven_sel_diatonic, seven_sel_accidental, mode_choices[0], note_count,
                                       sc_chrom, sc_diat, sc_span, sc_acc, sc_freq, sc_triad)
             }
         }
 
-        // Input: mouse clicks.
-        if IsMouseButtonPressed(0).and(active_tab.lt(3)) {
-            mx := GetMouseX()
-            my := GetMouseY()
-
-            // System buttons: 7 Greek modes / 5 Global modes / 5 Nathex modes.
-            if my.gte(SYSTEM_ROW_Y).and(my.lt(SYSTEM_ROW_Y + BTN_H)) {
-                if mx.gte(MARGIN).and(mx.lt(MARGIN + SYSTEM_BTN_W * 3)) {
-                    sys_col : USize = (mx - MARGIN).div(SYSTEM_BTN_W).to_usize()
-                    if sys_col.lt(3) {
-                        use_nathex = sys_col.eq(2)
-                        use_five = sys_col.eq(1)
-                        five_system = active_five_system(use_five, use_nathex)
-                        note_count = active_note_count(use_five, use_nathex, full_span)
-                        need_recompute = true
-                        playing = false
-                        play_idx = 0
-                        play_timer = 0
-                        clicked_note = -1
-                        described_note = -1
-                        stop_viewer_sound()
-                    }
+        root_count := active_root_count(five_system)
+        mut system_index: USize = 0
+        if five_system { system_index = 1 }
+        ref mut selected_mode: USize = mode_choices[system_index]
+        if active_tab < 3 {
+            mut voice := voice_count_for(chord_mode, kind) - 1
+            if panel.row(fnt, voice_labels(sel_lang), voice, MARGIN, PLAYBACK_ROW_Y, BTN_W, FONT, TEAL, GRAY_50, GRAY_220) {
+                chord_mode = voice > 0; kind = -1
+                if voice == 1 { kind = DYAD_KIND }; if voice == 3 { kind = 0 }
+                playing = false; clicked_note = -1; described_note = -1; clicked_timer = 0; stop_viewer_sound()
+            }
+            if kind >= 0 {
+                mut qualities := FOUR_SYMBOLS.clone()
+                ref names: Array(Str) = FOUR_NAMES[sel_lang]
+                qualities[0] = names[0].clone()
+                mut quality := kind.to_usize()
+                if panel.row(fnt, qualities, quality, MARGIN, QUALITY_ROW_Y, FOUR_W, FONT_SM, TEAL, GRAY_50, GRAY_220) {
+                    kind = quality.to_i32(); playing = false
+                    if described_note < 0 { described_note = 0 }
+                    clicked_note = described_note; clicked_timer = 300
+                    play_degree(true, five_system, use_nathex, sc_chrom, clicked_note.to_usize(), kind)
                 }
             }
-
-            root_count := active_root_count(five_system)
-
-            if my.gte(PLAYBACK_ROW_Y).and(my.lt(PLAYBACK_ROW_Y + BTN_H)).and(mx.gte(MARGIN)).and(mx.lt(MARGIN + BTN_W * 4)) {
-                chord_mode = mx.gte(MARGIN + BTN_W)
-                kind = -1
-                if ((mx - MARGIN) / BTN_W).eq(1) { kind = DYAD_KIND }
-                if mx.gte(MARGIN + BTN_W * 3) { kind = 0 }
-                playing = false
-                clicked_note = -1
-                described_note = -1
-                clicked_timer = 0
-                stop_viewer_sound()
-            }
-
-            if kind.gte(0).and(my.gte(QUALITY_ROW_Y)).and(my.lt(QUALITY_ROW_Y + BTN_H)).and(mx.gte(MARGIN)).and(mx.lt(MARGIN + FOUR_W * FOUR_COUNT.to_i32())) {
-                kind = (mx - MARGIN) / FOUR_W
-                playing = false
-                if described_note.lt(0) { described_note = 0 }
-                clicked_note = described_note
-                clicked_timer = 300
-                play_degree(true, five_system, use_nathex, sc_chrom, clicked_note.to_usize(), kind)
-            }
-
-            // Root buttons: max 7 cols x 3 rows. 5-mode leaves two cols empty.
-            if my.gte(NOTE_ROW_Y).and(my.lt(NOTE_ROW_Y + BTN_H * 3)) {
-                col : USize = (mx - MARGIN).div(BTN_W).to_usize()
-                row := (my - NOTE_ROW_Y) / BTN_H
-                if col.lt(root_count).and(row.gte(0)).and(row.lt(3)).and(mx.gte(MARGIN)) {
-                    mut acc : I32 = 0
-                    if row.eq(0) { acc = -1 }
-                    if row.eq(2) { acc = 1 }
-                    if five_system {
-                        five_sel_diatonic = col
-                        five_sel_accidental = acc
-                    } else {
-                        seven_sel_diatonic = col
-                        seven_sel_accidental = acc
-                    }
-                    need_recompute = true
-                    start_scale(playing, play_idx, play_timer)
+            mut roots := Array(Str).new(root_count * 3)
+            mut points := Array(Vector2).new(roots.len())
+            for row: USize in 0..3 {
+                for col: USize in 0..root_count {
+                    ref name: Str = active_note_name(five_system, use_letters, col)
+                    mut accidental := ""
+                    if row == 0 { accidental = "b" }; if row == 2 { accidental = "#" }
+                    slot := row * root_count + col
+                    if five_system { roots[slot] = format(accidental, name) } else { roots[slot] = format(name, accidental) }
+                    points[slot] = Vector2(x=(MARGIN + col.to_i32() * BTN_W).to_f32(), y=(NOTE_ROW_Y + row.to_i32() * BTN_H).to_f32())
                 }
             }
-
-            // Mode buttons: max 7 cols x 1 row. 5-mode leaves two cols empty.
-            if my.gte(MODE_ROW_Y).and(my.lt(MODE_ROW_Y + BTN_H)) {
-                col : USize = (mx - MARGIN).div(BTN_W).to_usize()
-                if col.lt(root_count).and(mx.gte(MARGIN)) {
-                    if five_system {
-                        five_sel_mode = col
-                    } else {
-                        seven_sel_mode = col
-                    }
-                    need_recompute = true
-                    start_scale(playing, play_idx, play_timer)
-                }
+            mut root := (seven_sel_accidental + 1).to_usize() * root_count + seven_sel_diatonic
+            if five_system { root = (five_sel_accidental + 1).to_usize() * root_count + five_sel_diatonic }
+            if panel.row(fnt, roots, root, MARGIN, NOTE_ROW_Y, BTN_W, FONT, TEAL, GRAY_50, GRAY_220, points) {
+                accidental := (root / root_count).to_i32() - 1
+                if five_system { five_sel_diatonic = root % root_count; five_sel_accidental = accidental }
+                else { seven_sel_diatonic = root % root_count; seven_sel_accidental = accidental }
+                need_recompute = true; start_scale(playing, play_idx, play_timer)
             }
-
-            if my.gte(RADIO_ROW_Y).and(my.lt(RADIO_ROW_Y + BTN_H)) {
-                if mx.gte(MARGIN).and(mx.lt(MARGIN + LANG_BTN_W * 3)) {
-                    lang_col : USize = (mx - MARGIN).div(LANG_BTN_W).to_usize()
-                    if lang_col.lt(3) { sel_lang = lang_col }
-                }
-                // Note-label buttons only apply to 7 Greek modes.
-                if !five_system {
-                    if mx.gte(NOTE_LABEL_ROW_X).and(mx.lt(NOTE_LABEL_ROW_X + NOTE_LABEL_BTN_W * 2)) {
-                        label_col : USize = (mx - NOTE_LABEL_ROW_X).div(NOTE_LABEL_BTN_W).to_usize()
-                        if label_col.eq(0) { use_letters = false }
-                        if label_col.eq(1) { use_letters = true }
-                    }
-                }
-                if mx.gte(SPAN_ROW_X).and(mx.lt(SPAN_ROW_X + SPAN_BTN_W * 2)) {
-                    span_col : USize = (mx - SPAN_ROW_X).div(SPAN_BTN_W).to_usize()
-                    if span_col.lt(2) {
-                        full_span = span_col.eq(1)
-                        note_count = active_note_count(use_five, use_nathex, full_span)
-                        need_recompute = true
-                        playing = false
-                        play_idx = 0
-                        play_timer = 0
-                        clicked_note = -1
-                        described_note = -1
-                        stop_viewer_sound()
-                    }
-                }
+            if panel.row(fnt, mode_options(five_system, sel_lang), selected_mode, MARGIN, MODE_ROW_Y, BTN_W, FONT, TEAL, GRAY_50, GRAY_220) {
+                need_recompute = true; start_scale(playing, play_idx, play_timer)
             }
+            panel.row(fnt, LANG_NAMES, sel_lang, MARGIN, RADIO_ROW_Y, LANG_BTN_W, FONT, TEAL, GRAY_40, GRAY_220)
+            if !five_system {
+                mut notation: USize = 0; if use_letters { notation = 1 }
+                if panel.row(fnt, array(Str, "Solfege", "Letters"), notation, NOTE_LABEL_ROW_X, RADIO_ROW_Y, NOTE_LABEL_BTN_W, FONT, TEAL, GRAY_40, GRAY_220) { use_letters = notation == 1 }
+            }
+            mut span: USize = 0; if full_span { span = 1 }
+            if panel.row(fnt, array(Str, "Once", "2 full octaves"), span, SPAN_ROW_X, RADIO_ROW_Y, SPAN_BTN_W, FONT, TEAL, GRAY_40, GRAY_220) {
+                full_span = span == 1; need_recompute = true; playing = false; play_idx = 0; play_timer = 0
+                note_count = active_note_count(use_five, use_nathex, full_span)
+                clicked_note = -1; described_note = -1; stop_viewer_sound()
+            }
+        }
+        if IsMouseButtonPressed(0) && active_tab < 3 {
+            mx := GetMouseX(); my := GetMouseY()
 
             // Click on pentagram notes.
             for ci : USize in 0..note_count {
@@ -1270,9 +1259,9 @@ main := proc() {
             described_note = -1
             clicked_timer = 0
             if five_system {
-                five_recompute_scale(five_sel_diatonic, five_sel_accidental, five_sel_mode, note_count, use_nathex, sc_chrom, sc_diat, sc_span, sc_acc, sc_freq)
+                five_recompute_scale(five_sel_diatonic, five_sel_accidental, selected_mode, note_count, use_nathex, sc_chrom, sc_diat, sc_span, sc_acc, sc_freq)
             } else {
-                recompute_seven_scale(seven_sel_diatonic, seven_sel_accidental, seven_sel_mode, note_count,
+                recompute_seven_scale(seven_sel_diatonic, seven_sel_accidental, selected_mode, note_count,
                                       sc_chrom, sc_diat, sc_span, sc_acc, sc_freq, sc_triad)
             }
             note_count = active_note_count(use_five, use_nathex, full_span)
@@ -1304,150 +1293,18 @@ main := proc() {
 
         // Draw.
         if clicked_note.gte(0) { described_note = clicked_note }
-        BeginDrawing()
-        ClearBackground(BLACK)
-
-        // -- System buttons --
-        for si : USize in 0..6 {
-            sx := MARGIN + si.to_i32() * SYSTEM_BTN_W
-            mut s_color := BTN_INACTIVE
-            if si.eq(active_tab) { s_color = BTN_ACTIVE }
-            DrawRectangle(sx, SYSTEM_ROW_Y, SYSTEM_BTN_W - 2, BTN_H - 2, s_color)
-            mut slabel := "7 Greek modes"
-            if si.eq(1) { slabel = "5 Global modes" }
-            if si.eq(2) { slabel = "5 Nathex modes" }
-            if si.eq(3) { slabel = SERIES_TITLES[sel_lang].clone() }
-            if si.eq(4) { slabel = JUST_TITLES[sel_lang].clone() }
-            if si.eq(5) { slabel = CIRCLE_TITLE[sel_lang].clone() }
-            DrawTextEx(fnt, slabel.c_str, Vector2(x = (sx + PAD_X).to_f32(), y = (SYSTEM_ROW_Y + PAD_Y).to_f32()), FONT_SM.to_f32(), 1, BUTTON_LABEL)
-        }
-
         if active_tab.gte(3) {
-            if active_tab.eq(3) { series_frame(series, fnt, sel_lang, dt) }
-            else if active_tab.eq(4) { just_frame(just, fnt, sel_lang, dt) }
-            else { circle_frame(circle, fnt, sel_lang, dt) }
+            if active_tab.eq(3) { series_frame(series, fnt, sel_lang, dt, panel) }
+            else if active_tab.eq(4) { just_frame(just, fnt, sel_lang, dt, panel) }
+            else { circle_frame(circle, fnt, sel_lang, dt, panel) }
             EndDrawing()
             continue
-        }
-        root_count := active_root_count(five_system)
-        // -- Note / Triad radio buttons, shared by all three systems --
-        for choice : USize in 0..4 {
-            x := MARGIN + choice.to_i32() * BTN_W
-            mut color := BTN_INACTIVE
-            if choice.eq(voice_count_for(chord_mode, kind) - 1) { color = BTN_ACTIVE }
-            DrawRectangle(x, PLAYBACK_ROW_Y, BTN_W - 2, BTN_H - 2, color)
-            ref label : Str = voicing_label(choice, sel_lang)
-            DrawTextEx(fnt, label.c_str, Vector2(x = (x + PAD_X).to_f32(), y = (PLAYBACK_ROW_Y + PAD_Y).to_f32()), FONT.to_f32(), 1, BUTTON_LABEL)
         }
         if chord_mode.and(described_note.gte(0)) {
             description := chord_description(five_system, use_nathex, use_letters, sel_lang,
                 described_note.to_usize(), sc_chrom, sc_diat, sc_span, sc_acc, sc_triad, kind)
             DrawTextEx(fnt, description.c_str, Vector2(x = (MARGIN + BTN_W * 4 + GAP).to_f32(), y = (PLAYBACK_ROW_Y + PAD_Y).to_f32()), FONT_SM.to_f32(), 1, BUTTON_LABEL)
         }
-        if kind.gte(0) {
-            ref names : Array(Str) = FOUR_NAMES[sel_lang]
-            for q : USize in 0..FOUR_COUNT {
-                x := MARGIN + q.to_i32() * FOUR_W
-                mut color := BTN_INACTIVE
-                if kind.eq(q.to_i32()) { color = BTN_ACTIVE }
-                DrawRectangle(x, QUALITY_ROW_Y, FOUR_W - 2, BTN_H - 2, color)
-                mut label := FOUR_SYMBOLS[q].clone()
-                if q.eq(0) { label = names[q].clone() }
-                DrawTextEx(fnt, label.c_str, Vector2(x = (x + PAD_X).to_f32(), y = (QUALITY_ROW_Y + PAD_Y).to_f32()), FONT_SM.to_f32(), 1, BUTTON_LABEL)
-            }
-        }
-        mut sel_diatonic := seven_sel_diatonic
-        mut sel_accidental := seven_sel_accidental
-        mut sel_mode := seven_sel_mode
-        if five_system {
-            sel_diatonic = five_sel_diatonic
-            sel_accidental = five_sel_accidental
-            sel_mode = five_sel_mode
-        }
-
-        // -- Root buttons --
-        for row : USize in 0..3 {
-            for col : USize in 0..root_count {
-                bx := MARGIN + col.to_i32() * BTN_W
-                by := NOTE_ROW_Y + row.to_i32() * BTN_H
-                mut b_color := BTN_INACTIVE
-                mut acc_match := 0
-                if row.eq(0) { acc_match = -1 }
-                if row.eq(1) { acc_match = 0 }
-                if row.eq(2) { acc_match = 1 }
-                if col.eq(sel_diatonic).and(acc_match.eq(sel_accidental.cast(I64))) {
-                    b_color = BTN_ACTIVE
-                }
-                DrawRectangle(bx, by, BTN_W - 2, BTN_H - 2, b_color)
-
-                ref ln : Str = active_note_name(five_system, use_letters, col)
-                mut label := ln.clone()
-                if five_system {
-                    if row.eq(0) { label = format("b", ln) }
-                    if row.eq(2) { label = format("#", ln) }
-                } else {
-                    if row.eq(0) { label = format(ln, "b") }
-                    if row.eq(2) { label = format(ln, "#") }
-                }
-                DrawTextEx(fnt, label.c_str, Vector2(x = (bx + PAD_X).to_f32(), y = (by + PAD_Y).to_f32()), FONT.to_f32(), 1, BUTTON_LABEL)
-            }
-        }
-
-        // -- Mode buttons --
-        for mi : USize in 0..root_count {
-            mbx := MARGIN + mi.to_i32() * BTN_W
-            mby := MODE_ROW_Y
-            mut mb_color := BTN_INACTIVE
-            if mi.eq(sel_mode) { mb_color = BTN_ACTIVE }
-            DrawRectangle(mbx, mby, BTN_W - 2, BTN_H - 2, mb_color)
-
-            mut mlabel := ""
-            if five_system {
-                ref ml : Str = five_mode_name(sel_lang, mi)
-                mlabel = ml.clone()
-            } else {
-                ref ml : Str = lang_str(sel_lang, mi + 1)
-                mlabel = ml.clone()
-            }
-            DrawTextEx(fnt, mlabel.c_str, Vector2(x = (mbx + PAD_X).to_f32(), y = (mby + PAD_Y).to_f32()), FONT.to_f32(), 1, BUTTON_LABEL)
-        }
-
-        // -- Language buttons --
-        for li : USize in 0..3 {
-            lx := MARGIN + li.to_i32() * LANG_BTN_W
-            mut lr_color := GRAY_40
-            if li.eq(sel_lang) { lr_color = BTN_ACTIVE }
-            DrawRectangle(lx, RADIO_ROW_Y, LANG_BTN_W - 2, BTN_H - 2, lr_color)
-            ref ll : Str = lang_str(li, 0)
-            DrawTextEx(fnt, ll.c_str, Vector2(x = (lx + PAD_X).to_f32(), y = (RADIO_ROW_Y + PAD_Y).to_f32()), FONT.to_f32(), 1, BUTTON_LABEL)
-        }
-
-        // -- Note-label buttons, only for 7 Greek modes --
-        if !five_system {
-            for ni : USize in 0..2 {
-                nx := NOTE_LABEL_ROW_X + ni.to_i32() * NOTE_LABEL_BTN_W
-                mut nr_color := GRAY_40
-                if ni.eq(0).and(!use_letters) { nr_color = BTN_ACTIVE }
-                if ni.eq(1).and(use_letters) { nr_color = BTN_ACTIVE }
-                DrawRectangle(nx, RADIO_ROW_Y, NOTE_LABEL_BTN_W - 2, BTN_H - 2, nr_color)
-                mut nlabel := "Solfege"
-                if ni.eq(1) { nlabel = "Letters" }
-                DrawTextEx(fnt, nlabel.c_str, Vector2(x = (nx + PAD_X).to_f32(), y = (RADIO_ROW_Y + PAD_Y).to_f32()), FONT.to_f32(), 1, BUTTON_LABEL)
-            }
-        }
-
-        // -- Span buttons --
-        for spi : USize in 0..2 {
-            spx := SPAN_ROW_X + spi.to_i32() * SPAN_BTN_W
-            mut sp_color := GRAY_40
-            if spi.eq(0).and(!full_span) { sp_color = BTN_ACTIVE }
-            if spi.eq(1).and(full_span) { sp_color = BTN_ACTIVE }
-            DrawRectangle(spx, RADIO_ROW_Y, SPAN_BTN_W - 2, BTN_H - 2, sp_color)
-            mut sp_label := "Once"
-            if spi.eq(1) { sp_label = "2 full octaves" }
-            DrawTextEx(fnt, sp_label.c_str, Vector2(x = (spx + PAD_X).to_f32(), y = (RADIO_ROW_Y + PAD_Y).to_f32()), FONT.to_f32(), 1, BUTTON_LABEL)
-        }
-
         // -- Pentagram --
         for sli : USize in 0..5 {
             line_pos := sli.to_i32() * 2
@@ -1499,7 +1356,7 @@ main := proc() {
                 } else if five_system {
                     name = format(name, ": ", DEGREE_LABELS[lang])
                 }
-                legend := format(lang_str(lang, 0), ": ", name)
+                legend := format(LANG_NAMES[lang], ": ", name)
                 DrawTextEx(fnt, legend.c_str, Vector2(x = (MARGIN + (WINDOW_WIDTH - MARGIN * 2) / 3 * lang.to_i32()).to_f32(), y = HINT_Y.to_f32()), FONT_SM.to_f32(), 1, BUTTON_LABEL)
             }
         } else {

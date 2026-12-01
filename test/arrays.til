@@ -1,5 +1,18 @@
 mode test
 
+// Replacing an outer collection must outlive the literal's inner block.
+test_collection_literal_replacement := test() {
+    mut labels := array(Str, "before", "replacement")
+    mut values := vec(Str, "before")
+    for i in 0..3 {
+        labels = array(Str, format("label", i.to_str()), "end")
+        values = vec(Str, format("value", i.to_str()))
+    }
+    assert_eq(Str, labels[0], "label2")
+    assert_eq(Str, labels[1], "end")
+    assert_eq(Str, values[0], "value2")
+}
+
 test_array_new_get_set := test() {
     mut a := Array(I64).new(3)
     a.set(0, own 10)!

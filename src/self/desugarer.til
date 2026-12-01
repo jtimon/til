@@ -5051,20 +5051,29 @@ priv desugar_one_variadic_fcall := func(mut ctx: Context, mut e: Expr, mut new_c
 // EnumDef / Body) so a body-level walk doesn't dive into a nested
 // function definition or nested block, which the outer body_pre_passes
 // pass will reach separately.
-priv process_call_desugars := func(mut ctx: Context, mut e: Expr, mut new_ch: Vec(Expr), mut scope: TypeScope, has_array_vec: Bool, has_variadic: Bool, has_kwargs: Bool) {
+priv process_call_desugars := func(mut ctx: Context, mut e: Expr, mut new_ch: Vec(Expr), mut scope: TypeScope, has_array_vec: Bool, has_variadic: Bool, has_kwargs: Bool, assign_rhs: Bool = false) {
     if e.node_type.is(NodeType.FuncDef) { return }
     if e.node_type.is(NodeType.StructDef) { return }
     if e.node_type.is(NodeType.EnumDef) { return }
     if e.node_type.is(NodeType.Body) { return }
 
     for mut e_i : Expr in e.children {
-        process_call_desugars(ctx, e_i, new_ch, scope, has_array_vec, has_variadic, has_kwargs)
+        process_call_desugars(ctx, e_i, new_ch, scope, has_array_vec, has_variadic, has_kwargs, e.node_type.is(NodeType.Assign))
     }
 
     switch e.node_type {
     case .FCall:
         if has_array_vec {
-            if desugar_array_vec_fcall(ctx, e, new_ch, scope) { return }
+            if desugar_array_vec_fcall(ctx, e, new_ch, scope) {
+                // Assignment was typed with an owning call on its RHS. It is
+                // now an Ident borrowing the hoisted collection: use normal
+                // value assignment so destruction can clone or move the temp.
+                if assign_rhs {
+                    name := type_to_name(e.til_type(), ctx.symbols)
+                    e = make_clone_call(name, e.til_type(), e, e, ctx.symbols)
+                }
+                return
+            }
         }
         if has_variadic.or(has_kwargs).not() { return }
         fdef_o := fcall_callee_fdef(e, scope, ctx.symbols)

@@ -1,0 +1,45 @@
+mode gui
+
+link_c("templeos/gui_keyboard.c")
+link_c("templeos/gui_mouse.c")
+gui_keyboard_key := ext_proc(shallow key: I32, shallow action: I32) {}
+gui_mouse_move := ext_proc(shallow x: I32, shallow y: I32) {}
+gui_mouse_button := ext_proc(shallow button: I32, shallow action: I32) {}
+
+choices := array(Str, "One", "Two", "Three")
+
+priv frame := proc(mut group: RadioGroup, mut choice: USize) returns Bool {
+    changed := group.update(choices, choice)
+    BeginDrawing()
+    ClearBackground(Colors.BLACK)
+    group.draw(choices, choice, GetFontDefault(), 16, Colors.TEAL, Colors.GRAY_50, Colors.WHITE)
+    EndDrawing()
+    return changed
+}
+
+main := proc() {
+    InitWindow(320, 200, "Radio group acceptance".c_str)
+    mut group := RadioGroup(x = 10, y = 10, option_width = 90, height = 32)
+    mut choice: USize = 1
+    assert(!frame(group, choice))
+    gui_mouse_move(220, 28); gui_mouse_button(0, 1)
+    assert(frame(group, choice)); assert(choice == 2 && group.focused)
+    image := LoadImageFromScreen()
+    for i, label: Str in choices {
+        pixel := GetImageColor(image, i.to_i32() * 90 + 85, 30)
+        mut expected := Colors.GRAY_50
+        if i == choice { expected = Colors.TEAL }
+        expect(pixel.r == expected.r && pixel.g == expected.g && pixel.b == expected.b, label)
+    }
+    UnloadImage(image)
+    gui_mouse_button(0, 0); assert(!frame(group, choice))
+    gui_mouse_button(0, 1); assert(!frame(group, choice))
+    gui_mouse_button(0, 0); assert(!frame(group, choice))
+    gui_keyboard_key(KEY_RIGHT, 1); assert(frame(group, choice)); assert(choice == 0)
+    gui_keyboard_key(KEY_RIGHT, 0); assert(!frame(group, choice))
+    gui_keyboard_key(KEY_LEFT, 1); assert(frame(group, choice)); assert(choice == 2)
+    gui_mouse_move(12, 100); gui_mouse_button(0, 1); assert(!frame(group, choice))
+    gui_keyboard_key(KEY_RIGHT, 1); assert(!frame(group, choice)); assert(choice == 2 && !group.focused)
+    CloseWindow()
+    println("Radio group acceptance passed")
+}

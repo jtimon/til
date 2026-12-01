@@ -110,6 +110,47 @@ Colors := namespace {
     NOTE_TEAL_4 := Color(r = 0, g = 210, b = 215, a = 255)
 }
 
+/// A row of mutually exclusive options. Selection is the caller's single
+/// index into labels. As with NumericInput, the caller owns Tab traversal.
+RadioGroup := struct {
+    x: I32 = 0
+    y: I32 = 0
+    option_width: I32
+    height: I32
+    gap: I32 = 2
+    pad_x: I32 = 4
+    pad_y: I32 = 4
+    focused := false
+namespace:
+    update := proc(mut self: RadioGroup, labels: Array(Str), mut selected: USize) returns Bool {
+        assert(selected < labels.len())
+        previous := selected
+        if IsMouseButtonPressed(0) {
+            dx := GetMouseX() - self.x
+            dy := GetMouseY() - self.y
+            self.focused = dx >= 0 && dx < self.option_width * labels.len().to_i32() && dy >= 0 && dy < self.height
+            if self.focused { selected = (dx / self.option_width).to_usize() }
+        }
+        if self.focused {
+            if IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_UP) { selected = (selected + labels.len() - 1) % labels.len() }
+            else if IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_DOWN) { selected = (selected + 1) % labels.len() }
+        }
+        return selected != previous
+    }
+
+    draw := proc(self: RadioGroup, labels: Array(Str), selected: USize, font: Font, size: I32,
+                 active: Color, inactive: Color, text: Color) {
+        for i, label: Str in labels {
+            left := self.x + i.to_i32() * self.option_width
+            mut fill := inactive
+            if i == selected { fill = active }
+            DrawRectangle(left, self.y, self.option_width - self.gap, self.height - self.gap, fill)
+            if self.focused && i == selected { DrawRectangleLines(left, self.y, self.option_width - self.gap, self.height - self.gap, text) }
+            DrawTextEx(font, label.c_str, Vector2(x = (left + self.pad_x).to_f32(), y = (self.y + self.pad_y).to_f32()), size.to_f32(), 1, text)
+        }
+    }
+}
+
 /// A decimal editor. Keep the spelling (including a trailing dot or comma)
 /// until the caller asks for its value. The caller owns Tab traversal.
 NumericInput := struct {
