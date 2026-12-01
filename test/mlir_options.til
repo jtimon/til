@@ -46,17 +46,6 @@ main := proc(compiler_arg: Str) {
         expect(ir.contains("arith.addf"), ir)
         expect(ir.contains("vector<4xf32>"), ir)
         expect(ir.contains("llvm.insertvalue"), ir)
-        for lanes : Str in array(Str, "1", "2", "8", "16", "32", "1024") {
-            File.writefile(format(work, "/width.til"), format("mode pure\nF := Simd(F32,", lanes, ")\nM := Simd(Bool,", lanes, ")\nadd := func(a:F,b:F) returns F{return a+b}\ncompare := func(a:F,b:F) returns M{return a<b}\n"))
-            wide := Cmd.new(compiler, "translate", "--backend=mlir", "width.til")
-            wide.cwd(work).capture()
-            wide_status := wide.run()
-            expect(wide_status == 0, wide.out(), wide.err())
-            wide_ir := File.readfile(format(work, "/gen/mlir/width.mlir"))
-            expect(wide_ir.contains(format("vector<", lanes, "xf32>")) && wide_ir.contains(format("vector<", lanes, "xi1>")), wide_ir)
-            if lanes.to_i64() >= 8 { expect(wide_ir.contains("llvm.byval") && wide_ir.contains("llvm.sret"), wide_ir) }
-            expect(wide_ir.contains("fastmath").or(wide_ir.contains("inbounds")).not(), wide_ir)
-        }
         library_run := Cmd.new(compiler, "run", "--backend=mlir", "add.til")
         library_run.cwd(work).capture()
         expect(library_run.run() != 0, "MLIR library was run")

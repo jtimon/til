@@ -1235,6 +1235,15 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " run", asan_flag,
             " -o bin/c/cpu_options -c gen/c/cpu_options.c test/cpu_options.til ", til_bin))
 
+    // Both used to start after 39s, leaving their builds on the suite tail.
+    add_both(tests, "test/first_class.til", flags)
+    // #63: ordinary mode imports and implicit per-file support edges share
+    // deduplication, including cycles; the driver also changes child cwd.
+    add_count(tests, "mode_loading", "build", "mode loading passed", 1,
+        format(til_bin, " run", asan_flag,
+            " -o bin/c/mode_loading -c gen/c/mode_loading.c test/mode_loading.til ",
+            til_bin, asan_flag))
+
     // Translation and rejection tests require no optional LLVM/MLIR tools.
     add_count(tests, "fasm_options", "build", "fasm_options PASS", 1,
         format(til_bin, " run", asan_flag,
@@ -2378,7 +2387,6 @@ main := proc(args: ..Str) returns I64 {
         "Simd width must be a power of two", 1,
         format(til_bin, " build", asan_flag, " test/simd_width_error.til"))
     add_both(tests, "test/auto.til", flags)
-    add_both(tests, "test/first_class.til", flags)
     // The reflect primitives with a RUNTIME index -- the shape that reaches
     // the emitted dispatchers instead of folding. Both backends, because
     // the compiled half is the one that could not be built at all.
@@ -2705,12 +2713,6 @@ main := proc(args: ..Str) returns I64 {
             "examples/issues.til"))
 
     // === custom modes build tests ===
-    // #63: ordinary mode imports and implicit per-file support edges share
-    // deduplication, including cycles; the driver also changes child cwd.
-    add_count(tests, "mode_loading", "build", "mode loading passed", 1,
-        format(til_bin, " run", asan_flag,
-            " -o bin/c/mode_loading -c gen/c/mode_loading.c test/mode_loading.til ",
-            til_bin, asan_flag))
     add_single(tests, "build_sender", "build", 0, "",
         format(til_bin, " build", asan_flag, " -o bin/sender --extra-modes=examples/custom_modes.til examples/sender.til"))
     add_single(tests, "build_receiver", "build", 0, "",

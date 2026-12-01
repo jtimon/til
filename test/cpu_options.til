@@ -203,5 +203,19 @@ main := proc(args: ..Str) {
         write_c_probe(4, false)
         expect_output(Cmd.new(compiler, "run", "./probe.til"), "4\n4\n")
     }
+    // Explicit SIMD widths complement the target-selected widths above.
+    // This driver has finished using width.til; its scratch is private.
+    if native.is(Target.LinuxX64) { check_mlir_widths(compiler) }
     println("cpu options passed")
+}
+
+check_mlir_widths := proc(compiler: Str) {
+    for lanes : Str in array(Str, "1", "2", "8", "16", "32", "1024") {
+        File.writefile(format(WORK, "/width.til"), format("mode pure\nF := Simd(F32,", lanes, ")\nM := Simd(Bool,", lanes, ")\nadd := func(a:F,b:F) returns F{return a+b}\ncompare := func(a:F,b:F) returns M{return a<b}\n"))
+        execute(Cmd.new(compiler, "translate", "--backend=mlir", "width.til"))
+        wide_ir := File.readfile(format(WORK, "/gen/mlir/width.mlir"))
+        expect(wide_ir.contains(format("vector<", lanes, "xf32>")) && wide_ir.contains(format("vector<", lanes, "xi1>")), wide_ir)
+        if lanes.to_i64() >= 8 { expect(wide_ir.contains("llvm.byval") && wide_ir.contains("llvm.sret"), wide_ir) }
+        expect(wide_ir.contains("fastmath").or(wide_ir.contains("inbounds")).not(), wide_ir)
+    }
 }

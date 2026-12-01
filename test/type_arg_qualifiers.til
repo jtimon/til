@@ -740,6 +740,9 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "println(\"mutable AST views passed\")\n}\n"))
     check(Cmd.new(compiler, "interpret", format(root, "/mutable_ast_views.til")), "mutable AST views passed\n")
     check_run(compiler, root, "mutable_ast_views", "mutable AST views passed\n", asan)
+}
+
+mutable_view_rejections := proc(compiler: Str, root: Str) {
     // Load std/tilvm once per action. A failure on another line must not
     // stand in for the expected rejection of any individual declaration.
     invalid := format(root, "/invalid_mutable_views.til")
@@ -820,6 +823,9 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         }
     }
 
+}
+
+wrong_mutable_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
     // Panics terminate execution, so run each arm in its own process, but
     // compile the five arms into one executable instead of five separate builds.
     wrong := format(root, "/wrong_mutable_view.til")
@@ -1189,6 +1195,8 @@ main := proc(args: ..Str) {
         writable_accessor_checks(compiler, root, asan)
         capture_forwarding_checks(compiler, root, asan)
         mutable_ast_view_checks(compiler, root, asan)
+        mutable_view_rejections(compiler, root)
+        wrong_mutable_view_checks(compiler, root, asan)
         writable_return_source_checks(compiler, root, asan)
     case "success":
         query_checks(compiler, root, asan)
@@ -1204,7 +1212,9 @@ main := proc(args: ..Str) {
         writable_return_source_checks(compiler, root, asan)
     case "mutable_views":
         mutable_ast_view_checks(compiler, root, asan)
+        wrong_mutable_view_checks(compiler, root, asan)
     case "generics":
+        mutable_view_rejections(compiler, root)
         query_error_checks(compiler, root)
         interface_argument_checks(compiler, root)
         generic_call_checks(compiler, root, asan)
