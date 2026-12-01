@@ -334,7 +334,7 @@ shootil_frame := proc() {
             // Latch a jump press.  Persists across frames where no physics
             // step runs (e.g. very high render rate vs PHYSICS_HZ), and is
             // consumed on the first physics step of the next frame.
-            if IsKeyPressed(KEY_SPACE).or(IsMouseButtonPressed(1)) {
+            if IsKeyPressed(KEY_SPACE).or(IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
                 wants_jump = true
             }
 
@@ -415,9 +415,7 @@ shootil_frame := proc() {
                     if camera.position.z - cam_radius < nf { hit = true }
                     if camera.position.z + cam_radius > floor_half { hit = true }
                     if !hit {
-                        mut i : USize = 0
-                        while i < aabbs.len() {
-                            ref bb : BoundingBox = aabbs[i]
+                        for bb : BoundingBox in aabbs {
                             if CheckCollisionBoxSphere(bb, camera.position, cam_radius) {
                                 if camera.position.y >= bb.max.y - cam_radius {
                                     snap := bb.max.y + cam_radius - camera.position.y
@@ -429,7 +427,6 @@ shootil_frame := proc() {
                                     break
                                 }
                             }
-                            i++
                         }
                     }
 

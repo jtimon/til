@@ -34,16 +34,10 @@ main := proc() {
 
     while !WindowShouldClose() {
         // Input
-        if IsKeyPressed(82) {
-            // R = restart
-            mut ri : I32 = 0
-            while ri < TOTAL {
-                ri_u : USize = ri.to_usize()
-                mines[ri_u] = 0
-                counts[ri_u] = 0
-                state[ri_u] = 0
-                ri++
-            }
+        if IsKeyPressed(KEY_R) {
+            for mut mine : I32 in mines { mine = 0 }
+            for mut count : I32 in counts { count = 0 }
+            for mut cell : I32 in state { cell = 0 }
             game_over = false
             game_won = false
             first_click = true
@@ -51,7 +45,7 @@ main := proc() {
         }
 
         if !game_over && !game_won {
-            if IsMouseButtonPressed(0) {
+            if IsMouseButtonPressed(MOUSE_BUTTON_LEFT) {
                 // Left click - reveal
                 mx := GetMouseX() / CELL
                 my := (GetMouseY() - TOP_BAR) / CELL
@@ -82,10 +76,9 @@ main := proc() {
                                 }
                             }
                             // Compute neighbor counts
-                            mut ci : I32 = 0
-                            while ci < TOTAL {
-                                ci_u : USize = ci.to_usize()
-                                if mines[ci_u] == 0 {
+                            for i, mine : I32 in mines {
+                                if mine == 0 {
+                                    ci := i.to_i32()
                                     cx := ci % COLS
                                     cy := ci / COLS
                                     mut cnt : I32 = 0
@@ -104,9 +97,8 @@ main := proc() {
                                         }
                                         ny++
                                     }
-                                    counts[ci_u] = cnt
+                                    counts[i] = cnt
                                 }
-                                ci++
                             }
                         }
 
@@ -114,22 +106,16 @@ main := proc() {
                         if mines[idx_u] == 1 {
                             game_over = true
                             // Reveal all mines
-                            mut ri2 : I32 = 0
-                            while ri2 < TOTAL {
-                                ri2_u : USize = ri2.to_usize()
-                                if mines[ri2_u] == 1 {
-                                    state[ri2_u] = 1
+                            for i, mine : I32 in mines {
+                                if mine == 1 {
+                                    state[i] = 1
                                 }
-                                ri2++
                             }
                         } else {
                             // Flood fill reveal
                             stack.push(own idx)
                             while stack.len() > 0 {
-                                ref top_ref : I32 = stack[stack.len() - 1]
-                                cur := top_ref
-                                // Pop by reducing count manually
-                                stack.count = stack.count - 1
+                                cur := stack.pop()
 
                                 cur_u : USize = cur.to_usize()
                                 if state[cur_u] == 0 {
@@ -172,7 +158,7 @@ main := proc() {
                 }
             }
 
-            if IsMouseButtonPressed(1) {
+            if IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) {
                 // Right click - toggle flag
                 mx := GetMouseX() / CELL
                 my := (GetMouseY() - TOP_BAR) / CELL
@@ -209,15 +195,13 @@ main := proc() {
         DrawText("R=restart".c_str, GRID_W - 120, 15, 16, GRAY_150)
 
         // Grid
-        mut di : I32 = 0
-        while di < TOTAL {
+        for i, ds : I32 in state {
+            di := i.to_i32()
             dx := di % COLS
             dy := di / COLS
             px := dx * CELL
             py := dy * CELL + TOP_BAR
 
-            di_u : USize = di.to_usize()
-            ref ds : I32 = state[di_u]
             if ds == 0 {
                 // Hidden
                 DrawRectangle(px + 1, py + 1, CELL - 2, CELL - 2, GRID_HIDDEN)
@@ -228,13 +212,13 @@ main := proc() {
                     DrawText("F".c_str, px + 9, py + 5, 20, YELLOW)
                 } else {
                     // Revealed
-                    if mines[di_u] == 1 {
+                    if mines[i] == 1 {
                         // Mine
                         DrawRectangle(px + 1, py + 1, CELL - 2, CELL - 2, GRID_REVEALED)
                         DrawCircle(px + CELL / 2, py + CELL / 2, 8, RED)
                     } else {
                         DrawRectangle(px + 1, py + 1, CELL - 2, CELL - 2, GRID_REVEALED)
-                        ref dc : I32 = counts[di_u]
+                        ref dc : I32 = counts[i]
                         if dc > 0 {
                             // Number colors
                             mut nc := WHITE
@@ -251,7 +235,6 @@ main := proc() {
                     }
                 }
             }
-            di++
         }
 
         EndDrawing()

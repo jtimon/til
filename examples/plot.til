@@ -73,36 +73,27 @@ parse_headers := func(content: Str) returns Vec(Str) {
 parse_csv := func(content: Str) returns Vec(Row) {
     mut rows := Vec(Row).new()
     lines := content.split(NL)
-    mut i : USize = 1
-    while i.lt(lines.len()) {
-        ref line : Str = lines[i]
-        if line.is_empty() {
-            i++
-            continue
-        }
+    for i, line : Str in lines {
+        if i.eq(0).or(line.is_empty()) { continue }
         cols := line.split(",")
         mut values := Vec(Option(I64)).new()
-        mut c : USize = 1
-        while c.lt(cols.len()) {
+        for c, value : Str in cols {
+            if c.eq(0) { continue }
             // Retired historical columns can be empty inside a newer row.
-            if cols[c].is_empty() {
+            if value.is_empty() {
                 values.push(own Option(I64).None)
             } else {
-                values.push(own Option(I64).Some(cols[c].to_i64()))
+                values.push(own Option(I64).Some(value.to_i64()))
             }
-            c++
         }
         rows.push(own Row(label = cols[0].clone(), values = values))
-        i++
     }
     return rows
 }
 
 resolve_series := func(specs: Vec(Str), headers: Vec(Str)) returns Vec(Series) {
     mut series := Vec(Series).new()
-    mut si : USize = 0
-    while si.lt(specs.len()) {
-        ref spec : Str = specs[si]
+    for si, spec : Str in specs {
         parts := spec.split(":")
         if parts.len().eq(3).not() {
             panic(__LOC__, "plot: invalid --series '", spec,
@@ -117,14 +108,13 @@ resolve_series := func(specs: Vec(Str), headers: Vec(Str)) returns Vec(Series) {
 
         mut found := false
         mut column_index : USize = 0
-        mut hi : USize = 1
-        while hi.lt(headers.len()) {
-            if headers[hi].eq(column) {
+        for hi, header : Str in headers {
+            if hi.eq(0) { continue }
+            if header.eq(column) {
                 found = true
                 column_index = hi.sub(1)
                 break
             }
-            hi++
         }
         if found.not() {
             panic(__LOC__, "plot: CSV has no numeric column '", column, "'")
@@ -142,7 +132,6 @@ resolve_series := func(specs: Vec(Str), headers: Vec(Str)) returns Vec(Series) {
             right_axis = right_axis,
             color = series_color(si)
         ))
-        si++
     }
     return series
 }
@@ -171,9 +160,7 @@ series_value_available := func(row: Row, series: Series) returns Bool {
 build_points := func(rows: Vec(Row), series: Series, y_max: I64) returns Str {
     mut pts := ""
     mut has_point := false
-    mut i : USize = 0
-    while i.lt(rows.len()) {
-        ref row : Row = rows[i]
+    for i, row : Row in rows {
         if series_value_available(row, series) {
             val := raw_series_value(row, series)
             x := x_px(i.to_i64(), rows.len().to_i64())
@@ -182,7 +169,6 @@ build_points := func(rows: Vec(Row), series: Series, y_max: I64) returns Str {
             pts = format(pts, x.to_str(), ",", y.to_str())
             has_point = true
         }
-        i++
     }
     return pts
 }
@@ -360,9 +346,7 @@ generate_svg := func(rows: Vec(Row), series: Vec(Series), left_unit: Str,
     }
 
     if rows.len().gt(0) {
-        mut si : USize = 0
-        while si.lt(series.len()) {
-            ref item : Series = series[si]
+        for item : Series in series {
             if series_has_data(rows, item) {
                 mut axis_max := left_max
                 if item.right_axis { axis_max = right_max }
@@ -370,35 +354,25 @@ generate_svg := func(rows: Vec(Row), series: Vec(Series), left_unit: Str,
                     build_points(rows, item, axis_max),
                     item.color, item.right_axis))
             }
-            si++
         }
 
-        mut ri : USize = 0
-        while ri.lt(rows.len()) {
-            ref row : Row = rows[ri]
+        for ri, row : Row in rows {
             x := x_px(ri.to_i64(), rows.len().to_i64())
-            si = 0
-            while si.lt(series.len()) {
-                ref item : Series = series[si]
+            for item : Series in series {
                 if series_has_data(rows, item).and(series_value_available(row, item)) {
                     mut axis_max := left_max
                     if item.right_axis { axis_max = right_max }
                     y := y_px(raw_series_value(row, item), axis_max)
                     svg = format(svg, svg_circle(x, y, 3, item.color))
                 }
-                si++
             }
-            ri++
         }
 
         if show_x_labels {
-            ri = 0
-            while ri.lt(rows.len()) {
-                ref row : Row = rows[ri]
+            for ri, row : Row in rows {
                 x := x_px(ri.to_i64(), rows.len().to_i64())
                 svg = format(svg, svg_text(x, MARGIN_TOP.add(CHART_H).add(15),
                                           "middle", 10, X_LABEL_COLOR, row.label))
-                ri++
             }
         }
     }

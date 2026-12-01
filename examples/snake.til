@@ -93,7 +93,7 @@ main := proc() {
         }
 
         // Mode buttons (always clickable)
-        if IsMouseButtonPressed(0) {
+        if IsMouseButtonPressed(MOUSE_BUTTON_LEFT) {
             mx := GetMouseX()
             my := GetMouseY()
             if my < BAR_H {
@@ -113,28 +113,28 @@ main := proc() {
 
         // Game input
         if game_over {
-            if IsKeyPressed(82) { restart = true }
+            if IsKeyPressed(KEY_R) { restart = true }
         } else {
             // P1: WASD (+ arrows in 1P mode)
-             if IsKeyPressed(87) || (!two_player && IsKeyPressed(265)) {
+            if IsKeyPressed(KEY_W) || (!two_player && IsKeyPressed(KEY_UP)) {
                 if dy != 1 {
                     next_dx = 0
                     next_dy = -1
                 }
             }
-             if IsKeyPressed(83) || (!two_player && IsKeyPressed(264)) {
+            if IsKeyPressed(KEY_S) || (!two_player && IsKeyPressed(KEY_DOWN)) {
                 if dy != -1 {
                     next_dx = 0
                     next_dy = 1
                 }
             }
-             if IsKeyPressed(65) || (!two_player && IsKeyPressed(263)) {
+            if IsKeyPressed(KEY_A) || (!two_player && IsKeyPressed(KEY_LEFT)) {
                 if dx != 1 {
                     next_dx = -1
                     next_dy = 0
                 }
             }
-             if IsKeyPressed(68) || (!two_player && IsKeyPressed(262)) {
+            if IsKeyPressed(KEY_D) || (!two_player && IsKeyPressed(KEY_RIGHT)) {
                 if dx != -1 {
                     next_dx = 1
                     next_dy = 0
@@ -143,25 +143,25 @@ main := proc() {
 
             // P2: Arrow keys (only in 2P mode)
             if two_player {
-                if IsKeyPressed(265) {
+                if IsKeyPressed(KEY_UP) {
                     if dy2 != 1 {
                         next_dx2 = 0
                         next_dy2 = -1
                     }
                 }
-                if IsKeyPressed(264) {
+                if IsKeyPressed(KEY_DOWN) {
                     if dy2 != -1 {
                         next_dx2 = 0
                         next_dy2 = 1
                     }
                 }
-                if IsKeyPressed(263) {
+                if IsKeyPressed(KEY_LEFT) {
                     if dx2 != 1 {
                         next_dx2 = -1
                         next_dy2 = 0
                     }
                 }
-                if IsKeyPressed(262) {
+                if IsKeyPressed(KEY_RIGHT) {
                     if dx2 != -1 {
                         next_dx2 = 1
                         next_dy2 = 0
@@ -205,38 +205,30 @@ main := proc() {
 
                     // P1 head vs P1 body
                     if !game_over {
-                        mut i : USize = 0
-                        while i < snake_len {
+                        for i in 0..snake_len {
                             ref seg : I32 = body[i]
                             if seg == new_pos { p1_dead = true }
-                            i++
                         }
                     }
                     // P1 head vs P2 body
                     if !game_over {
-                        mut i : USize = 0
-                        while i < snake_len2 {
+                        for i in 0..snake_len2 {
                             ref seg : I32 = body2[i]
                             if seg == new_pos { p1_dead = true }
-                            i++
                         }
                     }
                     // P2 head vs P2 body
                     if !game_over {
-                        mut i : USize = 0
-                        while i < snake_len2 {
+                        for i in 0..snake_len2 {
                             ref seg : I32 = body2[i]
                             if seg == new_pos2 { p2_dead = true }
-                            i++
                         }
                     }
                     // P2 head vs P1 body
                     if !game_over {
-                        mut i : USize = 0
-                        while i < snake_len {
+                        for i in 0..snake_len {
                             ref seg : I32 = body[i]
                             if seg == new_pos2 { p2_dead = true }
-                            i++
                         }
                     }
 
@@ -293,11 +285,9 @@ main := proc() {
                     }
                 } else {
                     // 1P mode
-                    mut i : USize = 0
-                    while i < snake_len {
+                    for i in 0..snake_len {
                         ref seg : I32 = body[i]
                         if seg == new_pos { game_over = true }
-                        i++
                     }
 
                     if !game_over {
@@ -353,13 +343,11 @@ main := proc() {
                        CELL - 4, CELL - 4, GREEN)
 
         // P1 body segments
-        mut k : USize = 1
-        while k < snake_len {
+        for k in 1..snake_len {
             ref seg : I32 = body[k]
             sx := (seg % COLS) * CELL + 2
             sy := (seg / COLS) * CELL + 2 + BAR_H
             DrawRectangle(sx, sy, CELL - 4, CELL - 4, YELLOW)
-            k++
         }
 
         // P1 head
@@ -370,13 +358,11 @@ main := proc() {
 
         // P2 (only in 2P mode)
         if two_player {
-            mut k2 : USize = 1
-            while k2 < snake_len2 {
+            for k2 in 1..snake_len2 {
                 ref seg2 : I32 = body2[k2]
                 sx2 := (seg2 % COLS) * CELL + 2
                 sy2 := (seg2 / COLS) * CELL + 2 + BAR_H
                 DrawRectangle(sx2, sy2, CELL - 4, CELL - 4, TEAL)
-                k2++
             }
             ref head2 : I32 = body2[0]
             hx2 := (head2 % COLS) * CELL + CELL / 2

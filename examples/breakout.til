@@ -52,13 +52,13 @@ hit_brick := func(mut bricks : Array(Bool), x : F32, y : F32) returns I32 {
         return 0
     }
 
-    for i, intact : Bool in bricks {
+    for i, mut intact : Bool in bricks {
         if intact {
             index := i.to_i32()
             left := brick_x(index).to_f32()
             top := brick_y(index).to_f32()
             if x + r > left && x - r < left + BRICK_W.to_f32() && y + r > top && y - r < top + BRICK_H.to_f32() {
-                bricks[i] = false
+                intact = false
                 top_points : I32 = 7
                 return top_points - (index / COLS / 2) * 2
             }
@@ -135,7 +135,7 @@ main := proc() {
 
     while !WindowShouldClose() {
         if restart || IsKeyPressed(KEY_R) {
-            for i, _ : Bool in bricks { bricks[i] = true }
+            for mut bri : Bool in bricks { bri = true }
             remaining = BRICK_COUNT
             score = 0
             lives = 3

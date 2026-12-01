@@ -33,19 +33,19 @@ main := proc() {
 
     while !WindowShouldClose() {
         // Input: SPACE to toggle pause/run
-        if IsKeyPressed(32) {
+        if IsKeyPressed(KEY_SPACE) {
             running = !running
         }
 
         // Input: C to clear
-        if IsKeyPressed(67) {
+        if IsKeyPressed(KEY_C) {
             running = false
             generation = 0
             ca_clear_grid(grid, TOTAL.cast(I64))
         }
 
         // Input: mouse click to toggle cells
-        if IsMouseButtonPressed(0) {
+        if IsMouseButtonPressed(MOUSE_BUTTON_LEFT) {
             mx := GetMouseX() / CELL
             my := (GetMouseY() - BAR_H) / CELL
             if mx >= 0 && mx < COLS && my >= 0 && my < ROWS {
@@ -85,21 +85,18 @@ main := proc() {
         DrawRectangle(0, BAR_H - 1, GRID_W, 1, GRAY_80)
 
         // Grid cells
-        mut di : I32 = 0
-        while di < TOTAL {
+        for i, cell : I64 in grid {
+            di := i.to_i32()
             dx := di % COLS
             dy := di / COLS
             px := dx * CELL
             py := dy * CELL + BAR_H
 
-            di_u : USize = di.to_usize()
-            if grid[di_u] == 1 {
+            if cell == 1 {
                 DrawRectangle(px + 1, py + 1, CELL - 2, CELL - 2, GREEN)
             } else {
                 DrawRectangle(px + 1, py + 1, CELL - 2, CELL - 2, GRID_GRAY)
             }
-
-            di++
         }
 
         EndDrawing()
