@@ -4,6 +4,7 @@ import("ast")
 import("bool")
 import("dyn")
 import("numbers")
+import("slice")
 import("str")
 
 vec := ext_func(T: Type, elements: ..Dynamic) returns Vec {}
@@ -364,6 +365,17 @@ namespace:
         // Nothing follows the throw here, so nothing is guarded.
         if i < self.count {
             return self.unsafe_get(i)
+        }
+        throw OutOfBounds()
+    }
+
+    /// Borrowed view of the elements at ~low~ up to but excluding ~high~;
+    /// nothing is copied. Throws OutOfBounds unless ~low <= high <= len()~.
+    /// The view points into this Vec's buffer, so it is valid only until
+    /// the Vec next grows, shrinks or is replaced.
+    slice := func(self: Vec(T), low: USize, high: USize) returns Slice(T) throws OutOfBounds {
+        if low.lte(high).and(high.lte(self.count)) {
+            return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), high.sub(low))
         }
         throw OutOfBounds()
     }

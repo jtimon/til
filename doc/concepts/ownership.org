@@ -806,6 +806,35 @@ and value arguments require an explicit ~own~ or ~ref~; ~shallow~ and bare
 interface arguments are rejected. Qualifiers are forwarded through the
 ordinary template machinery, including Map's backing Vecs.
 
+** Values that carry a borrow
+
+A struct with a ~ref~ field, or an enum with a ~ref~ payload, is an owned
+value that CARRIES a borrow: copying or moving it takes the borrow along.
+~Slice(T)~ ([[../../src/core/slice.til][src/core/slice.til]]) is the core example -- a borrowed
+pointer into a Vec's or an Array's buffer plus a count, made with
+~owner.slice(low, high)~. Such a value follows the same owner-lifetime rules
+as a ~ref~ local, wherever it travels:
+
+- Its owner is kept alive through the value's last use, and through copies
+  of it and values built from it (a slice of a slice). That holds when
+  the value is stored into an outer binding from inside a nested block,
+  branch or loop too: the owner outlives what the nested body stored.
+- Returning it from the call that owns what it borrows is rejected ("cannot
+  return a borrow of local ..."); returning one that borrows a parameter is
+  the normal idiom.
+- Replacing or destroying the owner while the value is still used is
+  rejected ("cannot reassign ... while ... still borrows its storage").
+- Moving it into storage that outlives what it borrows is rejected ("cannot
+  store a borrow of local ...: the destination outlives the local's scope"):
+  an ~own~ argument of a call that stores it (~Vec.push~, ~Map.set~, an
+  element store), an assignment to a local or to a value field declared in
+  an enclosing scope, or a store into a borrowed parameter. Only a MOVE is
+  checked this way. A helper that takes the value borrowed and stores a
+  clone of it is not seen at its call site; neither is a borrow whose owner
+  is a raw allocation, which is outside the proof like every raw pointer.
+
+Regressions: ~test/slices.til~ and ~test/slice_escape_error.til~.
+
 ** Manual free / delete: legitimate vs smell
 
 Because the garbager inserts every destructor automatically, a HAND-WRITTEN

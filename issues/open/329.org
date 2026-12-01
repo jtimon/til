@@ -1,11 +1,371 @@
 # priority: medium
 # category: features
-** OPEN #329 Add borrowed Slice(T) views and slicing
+** WIP #329 Add borrowed Slice(T) views and slicing
 
    Add a typed, non-owning view over a contiguous run of elements. A slice
    owns neither its backing allocation nor its elements; it carries a data
    pointer and a length, supports checked indexing/iteration, and can view an
    ~Array(T)~, ~Vec(T)~, or another ~Slice(T)~ without copying.
+
+   This is the first of the slice issues: [[./330.org][#330]] (bracket type
+   sugar), [[./478.org][#478]] (Str views as a typed slice) and
+   [[./243.org][#243]] (value literals) all build on it.
+
+*** Progress
+
+   - Step 1 done (2026-11-30): ~src/core/slice.til~, ~Vec.slice~,
+     ~Array.slice~, ~test/slices.til~ and ~test/slice_escape_error.til~.
+     No compiler change was needed. Details under "Plan".
+   - Step 2 done (2026-12-01, on master 9915955): hole H1 is closed in
+     the typer. Details under "Plan", findings under "Step 2 findings".
+   - Step 2b done (2026-12-01, on master 5fcb60e): hole H4 is closed in
+     the garbager. Details under "Plan", findings under "Step 2b findings".
+   - Next: step 3 needs its rule approved ("Decisions still needed");
+     step 4 (~[]T~) needs nothing.
+   - Steps 1, 2 and 2b are one commit on the branch, prefixed "Two-pass: "
+     because of step 2b.
+
+*** Step 2 findings (2026-12-01, master 9915955)
+
+   Root cause of H1: ~apply_call_deposit~ and the plain-assignment path
+   ran ~check_interface_deposit_lifetimes~ ("cannot store a borrow of local
+   ...: the destination outlives the local's scope") only for interfaces,
+   address borrows and ~ref~-qualified containers. A value that CARRIES a
+   borrow in its own fields and is moved into the sink was never checked.
+   The check now also runs for such a moved value.
+
+   - It found a real dangling reference in the compiler itself.
+     ~CollectionInfo~ (src/self/codegen/c_codegen.til) held
+     ~ref type_name : Str~ pointing at a local of
+     ~collect_collection_builtins~ and was pushed into the caller's Vec;
+     the emitted C stored ~&type_name~ and then ran ~Str_delete(&type_name)~.
+     The field is now an owned ~Str~.
+   - Only a MOVE is checked. With a borrowed source the callee's deposit
+     bit also stands for parts of the source that carry nothing, and the
+     summary (~DepositAcc.m~, all root kinds merged) cannot tell them
+     apart: checking it flagged ~type_struct_fields(expr, field_scope, ...)~
+     in the typer, where nothing of the scope is retained.
+   - A raw allocation owner is exempt for a moved carrier, as raw Dynamic
+     already is: ~deref(slot)~ loads a pointer OUT of the slot yet roots in
+     the local holding it (~raw_borrow_source~), which flagged the libffi
+     thunk in src/self/interpreter.til.
+   - Still accepted, and it reads freed memory: a helper that takes the
+     carrier BORROWED and stores a clone, called with a view of a
+     block-local (~keep_copy(views, base.slice(0, 2)!)~ where ~keep_copy~
+     does ~out.push(own view.clone())~). Closing it needs the deposit
+     summary to record that the deposited value's type carries a borrow.
+     Str views have the same recorded limit (#456: "a plain function callee
+     is interprocedural and out of scope").
+
+   Hole H4, found by step 2's positive tests. It is a miscompile of a LEGAL
+   program, it is on master, and it needs no slice:
+
+   #+begin_src til
+   RefCarrier := struct {
+       ref text : Str
+   }
+   show := func(c: RefCarrier) returns Str { return format("<", c.text, ">") }
+
+   main := proc() {
+       first := fresh("a", 1)      // any heap-built Str
+       second := fresh("b", 2)
+       mut c := RefCarrier(text = first)
+       {
+           c = RefCarrier(text = second)
+       }
+       println(show(c))            // reads second's freed buffer
+   }
+   #+end_src
+
+   The emitted C runs ~Str_delete(&second, 0)~ right after the block,
+   before ~show(&c)~. The same happens to a view assigned, field-assigned,
+   pushed or ~Map.set~ from inside a bare ~{ }~ block when the owner's last
+   direct use is in that block; the same stores written at the body's top
+   level are correct. Today's Str views do it too: ~mut v := first.substr(0, 3)~,
+   then ~v = second.substr(0, 3)~ inside a block, then ~println(show(v))~
+   prints garbage. ~collect_borrow_edges~ (src/self/garbager.til) adds
+   the carried-borrow edges for a body's TOP-LEVEL Decl / Assign /
+   FieldAssign only, and the block's own pass cannot extend a local it does
+   not own. Nested handling exists for ~ref~ declarations
+   (~collect_reference_loans~) but not for carriers.
+
+*** Re-check (2026-11-30, master 860a6ef2d)
+
+   All the probes behind "Status when planned" were re-run after 165
+   commits of master. What changed:
+
+   - H3 is CLOSED by #490 / #491, which are both fixed. A ~returns ref T~
+     getter now grants read-only access, so ~ref mut x : I64 = view[1]~ is
+     rejected: "cannot take a writable borrow: call to 'get' has no
+     'returns ref mut' contract". A Slice is therefore read-only in fact,
+     not only by intent.
+   - Writable views are now expressible and remain a decision: a
+     ~ref mut~ data field with ~returns ref mut T~ getters, or the
+     origin-linked ~ref[a] self~ / ~returns ref[a] T~ contract that
+     ~Vec.get~ and ~Array.get~ moved to (doc/concepts/qualifiers.org,
+     "Origin-linked results").
+   - H1 and H2 are unchanged: both still compile and read freed memory.
+   - Everything listed as working or rejected still is.
+
+   One finding from step 1, outside this issue's scope: a throwing function
+   cannot return a struct that has a required VALUE field. The throw's
+   result placeholder is built from field defaults
+   (~infer_struct_constructor_fcall_impl~, the ~is_throw_default~ arm),
+   which nulls a required ~ref~ field but reports "missing required field
+   'count'" -- at the ~throw~ line -- for a required value field. That is
+   why ~count~ has a default of 0 although ~new~ always supplies it.
+
+*** Status when planned (2026-11-15, master eb692334d)
+
+   Nothing named Slice existed under src/ then. But most of what this issue
+   described as future compiler work has landed through other issues since
+   it was written (2026-07-27), so the original outline overstated the job.
+   Checked by building a throwaway ~ProtoSlice~ (source under "Prototype"
+   below) and running it interpreted, compiled, and compiled with ~--asan~.
+   It needed NO compiler change.
+
+   Works today as a plain core-library type:
+
+   - Representation. #321 made a no-default ~ref~ field required at
+     construction and left null only in the raw quarantine. ~ref data : U8~
+     is a raw-buffer label, so ~data~ may be null exactly when ~count~ is 0
+     (a slice of a lazy-empty Vec; ~Slice(T)(data = 0, count = 0)~ compiles).
+     That settles the "reconcile the empty slice with #321" item.
+   - Generic type through ~struct<T: Type> { ... }~, the same generator path
+     as Array/Vec.
+   - Checked ~s[i]~, ~for x : T in s~ (the ~len~ / ~unsafe_get~ lowering),
+     nested slicing, a slice as a parameter, as a struct field with no
+     default (#242), and returned from a function that borrows a parameter.
+   - The auto-generated clone/delete: a ~ref~ field is copied as a pointer
+     and never freed (doc/concepts/ownership.org, "Fields").
+   - Owner lifetime. The typer's carried-borrow summaries
+     (~ref_return_carried_params~ / ~ref_return_into_params~, #351/#357)
+     see that the returned struct carries a borrow of the parameter, and the
+     garbager's ~collect_call_ref_return_edges~ keeps the owner alive
+     through the slice, through a slice of the slice, and through a clone of
+     it. A temporary source (~of_vec(make(), 0, 2)~) is hoisted and kept
+     alive as well. All ASAN-clean. This answers "specify how the garbager
+     extends an owner's last use through every live slice": it already does.
+   - Rejected today, by existing diagnostics:
+     - returning a slice of a local: "cannot return a borrow of local
+       'local' inside 'ProtoSlice__Str': the local dies with this call"
+       (~check_carried_borrow_of_local_return~);
+     - the same through a wrapping struct ("inside 'Holder'");
+     - reassigning the owner while the slice is used later: "cannot reassign
+       'values' while 'view' still borrows its storage";
+     - ~own values.delete()~ followed by a use of the slice: "use of
+       'values' after ownership transfer".
+
+   Holes found (ASAN use-after-poison compiled; garbage bytes or silence
+   interpreted). None is specific to slices:
+
+   - H1, inner-scope escape through an owned deposit. A slice of a
+     block-local pushed with ~own~ into a ~Vec(ProtoSlice(Str))~ declared
+     outside the block is accepted, and the Vec reads freed memory after the
+     block. Str views have ~check_view_escapes~ for exactly this (#456) and
+     ~Vec(ref T)~ has the deposit lifetime checks; a struct that CARRIES a
+     ref field and is deposited by value has neither.
+   - H2, owner mutation. ~values.push(...)~ while a slice is still used
+     later reallocates under it. The same hole exists without any slice:
+     ~ref first : Str = values[0]~, then ~values.push(own ...)~, then
+     ~println(first)~ compiles today and reads freed memory. ~Vec.get~'s doc
+     comment says the reference is "valid until the next mutation"; nothing
+     enforces that.
+   - H3, write permission. ~ref mut x : I64 = view[1]~ followed by ~x = 20~
+     wrote through a slice of an immutable Vec. This was the access-path
+     enforcement #490 / #491 had pending; closed since (see "Re-check").
+
+*** Step 2b findings (2026-12-01, master 5fcb60e)
+
+   Root cause of H4: ~collect_borrow_edges~ looked at a body's top-level
+   Decl / Assign / FieldAssign and at call deposits resolved in that body's
+   scope, so a store inside a nested block, branch or loop produced no
+   edge, and the nested body's own pass cannot extend a local it does not
+   declare. The walk had the information all along:
+   ~garbager_register_decl~ runs for the nested body first and records what
+   the store carries on the sink's binding, found through the scope's
+   parents. ~collect_nested_store_edges~ now rebuilds the edges from those
+   bindings, for every statement that contains such a store. A Str view
+   assigned in a nested body gets its edge from ~str_view_source_name~, as
+   a view declaration does.
+
+   - This changes what the compiler EMITS (destructor placement), so the
+     commit is "Two-pass: ". Self-applied, the compiler's own C differs in
+     two places, both a destructor moved later: ~snapshot_fd~ in the
+     constfolder's ~fold_body_scoped~ and two hoisted strings in the
+     builder's ~collect_c_includes~. No new diagnostic fires on src/.
+   - Translating src/til.til takes the same time as before (33.3s).
+   - A nested store also gets the "cannot reassign ... while ... still
+     borrows its storage" diagnostic now, since its edge records where the
+     borrow was made.
+   - Seen while testing, not understood yet, and part of step 3's subject:
+     at a body's top level, ~views.push(own values.slice(0, 2)!)~ followed
+     by ~values = names5()~ and a read of ~views[0][0]~ is accepted with no
+     diagnostic. Under ASAN that one run read no freed memory.
+
+*** Decisions still needed
+
+   Decided 2026-11-15: slicing is spelled ~a[low..high]~ (see "Approved
+   type and slicing syntax").
+
+   Decided 2026-11-15: Slice has a ~new~. A struct with ~new~ in its
+   namespace cannot be built with the field literal outside that namespace
+   (#99, ~infer_struct_constructor_fcall_impl~: "struct 'X' has a new()
+   constructor; use X.new(...) instead"), and that is wanted here: without
+   it ~Slice(Str)(data = 0, count = 1000)~ compiles and forges a view with
+   no owner. More constructors may exist under their own names; ~new~ is
+   the one that disables the literal. ~new~ itself calls the literal, and
+   every other constructor reuses ~new~ rather than repeating it. (The
+   typer would allow the literal anywhere inside Slice's own namespace --
+   the rule compares the active type name, as ~Vec.with_capacity~ and
+   ~Range.clone~ rely on -- so "only ~new~ spells the literal" is this
+   type's convention, giving one place where the fields are set. Outside
+   the namespace, ~Vec.slice~ / ~Array.slice~ have no choice.)
+
+   Landed in step 1 as ~Slice(T).new(data, count)~, following core:
+   ~new~ takes what the type cannot do without (~Range.new(start, end)~, ~Array.new(cap)~,
+   ~Expr.new(data, line, col)~; ~Vec.new()~ takes nothing because nothing
+   is mandatory), further constructors are named (~with_capacity~,
+   ~from_hex~, ~from_c_str~), and a view or conversion is a method on its
+   source that calls the other type's constructor (~Array.to_vec~ calls
+   ~Vec(T).with_capacity~; ~Str.substr~). ~Vec.slice~ / ~Array.slice~
+   call it; they live outside Slice's namespace and therefore cannot use
+   the literal either. Checked with the prototype: with a ~new~ the literal is rejected, and a function outside
+   the namespace that builds the slice through such a constructor from
+   ~ptr_add(v.data, ...)~ still gets the "cannot return a borrow of local"
+   and "cannot reassign ... while ... still borrows" diagnostics and is
+   ASAN-clean.
+
+   Still open:
+
+   - Writable slices. Step 1 landed read-only slices (no ~set~; ~get~ /
+     ~unsafe_get~ return ~ref T~, which #491 enforces). Whether there is a
+     writable view, and how it is spelled (a second type, a qualified type
+     argument, or an origin-linked getter), is open; see "Re-check".
+   - The H2 rule. Recommended: reject passing an owner as a ~mut~ argument
+     or receiver while a borrow INTO its storage (an element ref or a slice)
+     has a later use, the same shape as today's reassignment diagnostic.
+     That is conservative (~v.set~ does not reallocate), so its first step
+     is to count what it flags in src/ and test/ before it becomes an error.
+   - Method names for the open-bound forms, since the sugar must not
+     evaluate the receiver twice to ask for its length. ~slice(low, high)~
+     landed in step 1. Proposed for the rest: ~slice_from(low)~ and
+     ~as_slice()~, with ~a[..high]~ lowering to ~a.slice(0, high)~. Needed
+     by step 5, not before.
+
+*** Plan
+
+   One squashed commit per step, each passing ~make clean && make test~.
+   Steps 1-5 never require the compiler's own sources to use slices, so
+   none is a "Two-pass: " commit; using ~[]T~ or ~a[..]~ inside src/self or
+   src/core is only possible once the sugar is in master (doc/self.org,
+   "When a preparation commit is needed").
+
+   1. [X] Core type, no sugar. New ~src/core/slice.til~ (imported by
+      core.til, vec.til and array.til; it imports neither):
+      ~Slice := struct<T: Type>~ with ~const ref data : U8~ and
+      ~const count : USize = 0~; ~new(data, count)~ (which closes the field
+      literal, #99), ~len~, ~unsafe_get~, checked ~get~ and
+      ~slice(low, high)~. The open-bound methods wait for their names.
+      ~slice~ on the
+      owning branches of ~Vec(T)~ and ~Array(T)~. Tests: ~test/slices.til~
+      (mode test) covers empty / full / prefix / middle / suffix views,
+      ~low > high~ and ~high > len~ throwing OutOfBounds, nested slicing,
+      for-in, clone and delete leaving the owner intact, parameters, returns
+      from a borrowed parameter, a field without a default, Array and Vec
+      sources and a lazy-empty Vec -- with heap-built elements (~format~),
+      because string literals mask a dangling read. A negative fixture
+      ~test/slice_escape_error.til~ pins the four diagnostics listed under
+      "Status when planned", registered in src/tests.til like
+      ~view_escape_error.til~. No compiler change was needed; the one
+      finding is under "Re-check".
+   2. [X] H1: extend the deposit lifetime check to a value that carries a
+      borrow and is deposited by ownership into storage outliving the
+      borrowed owner's scope. Regressions: cases 5-12 of
+      ~test/slice_escape_error.til~ (a view pushed, pushed into the
+      caller's container, assigned to a field or a local, stored in a Map
+      or an Array, and a plain ref-field carrier), with the legal
+      counterparts in ~test/slices.til~.
+   2b. [X] H4: carried-borrow edges for stores inside nested bodies, so an
+      outer owner outlives what an inner block, branch or loop stored.
+      Regressions in ~test/slices.til~:
+      ~test_slice_stored_in_nested_body~ (assignment, field, push, Map,
+      Array; a branch, a loop, a block in a block) and
+      ~test_carrier_stored_in_nested_body~ (the reproducer under "Step 2
+      findings" and the Str view).
+   3. [ ] H2, once its rule is approved: measure, then diagnose, with the
+      element-ref reproducer and the slice reproducer as regressions.
+   4. [ ] ~[]T~ in type positions: ~parse_type_ref~ recognizes ~[~ ~]~ and
+      goes through ~parse_type_app~'s path, so it yields the same ~Slice__T~
+      name and ~type_gen_decls~ instantiation as writing ~Slice(T)~. The
+      restriction tracked in #496 (a nested application over a type
+      parameter is rejected) applies unchanged. Parser tests, plus a diagnostic for ~[]~ with no
+      element type. #330 then adds ~[..]T~ and ~[N]T~ on the same hook.
+   5. [ ] Slicing sugar ~a[low..high]~, ~a[..high]~, ~a[low..]~, ~a[..]~:
+      the postfix subscript arm (src/self/parser.til, the ~LBracket~ case of
+      the postfix loop) reuses the range token and the operand parser that
+      ~parse_expression~'s range arm uses (~parse_binop~), and emits the
+      slice methods with ~set_fcall_subscript_bang~. The arm has to look for
+      ~..~ itself rather than take ~parse_expression~'s finished
+      ~Range.new~ call, because an open bound has no operand to parse. A
+      Range VALUE used as an index (~r := 1..3~, then ~a[r]~) is not
+      slicing; it stays ~a.get(r)~. Docs: a "Borrowed slices" section in
+      doc/concepts/ownership.org and the tutorial.
+   6. [ ] Close-out: slices over ref-element containers (~Vec(ref T)~ /
+      ~Array(ref T)~ store pointer slots, so they need their own branch as
+      in vec.til), the FFI layout note in doc/ffi.org, then the post-mortem
+      and the move to fixed/.
+
+*** Prototype
+
+   Kept here so the status above can be re-checked; it was a file under
+   tmp/ and is not committed anywhere.
+
+   #+begin_src til
+   ProtoSlice := struct<T: Type> {
+       ref data : U8
+       const count : USize = 0
+   namespace:
+       len := func(self: ProtoSlice(T)) returns USize { return self.count }
+       unsafe_get := func(self: ProtoSlice(T), i: USize) returns ref T {
+           return ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
+       }
+       get := func(self: ProtoSlice(T), shallow i: USize) returns ref T throws OutOfBounds {
+           if i < self.count { return self.unsafe_get(i) }
+           throw OutOfBounds()
+       }
+       of_vec := func(v: Vec(T), lo: USize, hi: USize) returns ProtoSlice(T) throws OutOfBounds {
+           if lo.lte(hi).and(hi.lte(v.count)) {
+               return ProtoSlice(T)(data = ptr_add(v.data, lo.to_uptr().mul(T.size().to_uptr())), count = hi.sub(lo))
+           }
+           throw OutOfBounds()
+       }
+       slice := func(self: ProtoSlice(T), lo: USize, hi: USize) returns ProtoSlice(T) throws OutOfBounds {
+           if lo.lte(hi).and(hi.lte(self.count)) {
+               return ProtoSlice(T)(data = ptr_add(self.data, lo.to_uptr().mul(T.size().to_uptr())), count = hi.sub(lo))
+           }
+           throw OutOfBounds()
+       }
+   }
+
+   // H1: accepted today, reads freed memory.
+   h1 := proc() {
+       mut views := Vec(ProtoSlice(Str)).new()
+       {
+           base := vec(Str, format("a", "1"), format("b", "2"))
+           views.push(own ProtoSlice(Str).of_vec(base, 0, 2)!)
+       }
+       println(views[0][0])
+   }
+
+   // H2: accepted today, reads freed memory.
+   h2 := proc() {
+       mut values := vec(Str, format("a", "1"), format("b", "2"))
+       view := ProtoSlice(Str).of_vec(values, 0, 2)!
+       values.push(own format("c", "3"))
+       println(view[0])
+   }
+   #+end_src
 
 *** Verified language precedents
 
@@ -33,7 +393,7 @@
    is the growable array (the analogue of til's ~Vec(Str)~); Odin spells that
    type ~[dynamic]Str~. Both reserve ~[]Str~ for the borrowed view.
 
-*** Approved type syntax
+*** Approved type and slicing syntax
 
    Use ~[]T~ in type positions. Both Jai and Odin use this spelling for
    borrowed views. Keep ~Slice(T)~ as the canonical semantic type name:
@@ -53,10 +413,13 @@
    holder := Holder(names = names[0..2])
    #+end_src
 
-   Two range spellings are plausible. Do not choose silently; confirm the
-   examples before implementation.
+   Slicing uses til's own half-open range spelling (Candidate A below).
+   Approved by the human on 2026-11-15, after reading the same program in
+   both spellings: it is consistent with the range syntax of for loops and
+   lets the parser reuse the range code. Candidate B is kept as the
+   rejected alternative.
 
-   *Candidate A -- til-native / Zig-style range (recommended for discussion):*
+   *Candidate A -- til-native / Zig-style range (APPROVED):*
 
    #+begin_src til
    middle : []Str = names[1..3]  // indices 1 and 2; high bound excluded
@@ -66,11 +429,11 @@
    #+end_src
 
    Til already uses half-open ~lo..hi~ ranges, and today's subscript parser
-   already parses ~names[lo..hi]~ as ~names.get(Range.new(lo, hi))!~. Slice
-   syntax could recognize that Range-shaped index and lower it to a checked
-   slice operation. Open bounds would be new parser cases.
+   already parses ~names[lo..hi]~ as ~names.get(Range.new(lo, hi))!~
+   (nothing writes that today, and no type has a ~get~ taking a Range).
+   Open bounds are new parser cases; see the Plan's step 5.
 
-   *Candidate B -- Odin / Go colon range:*
+   *Candidate B -- Odin / Go colon range (rejected):*
 
    #+begin_src til
    middle : []Str = names[1:3]
@@ -107,9 +470,13 @@
    - Mutability must be explicit. Decide whether all slices permit element
      writes (matching current Array/Vec refs), or whether the type system needs
      separate read-only and mutable views before accepting ~view[i] = value~.
-   - An empty slice is a real expected state. Its representation must be
-     reconciled with #321's no-NULL direction rather than hidden behind a
-     defensive fallback.
+     Since this was written, #490 / #491 defined independent slot and
+     referent permissions (~returns ref T~ read-only, ~returns ref mut T~
+     writable), both fixed and enforced now; see "Re-check" and
+     "Decisions still needed".
+   - An empty slice is a real expected state: ~data~ is a ~ref ... : U8~
+     raw-buffer label, null exactly when ~count~ is 0 (settled by #321, see
+     "Status when planned").
 
 *** Borrow and lifetime rules
 
@@ -135,11 +502,16 @@
 
    Expected valid sources include globals, a caller-owned parameter whose
    view does not escape it, and a local Array/Vec used while that owner remains
-   live and un-reallocated. The issue must specify how the garbager extends an
-   owner's last use through every live slice, analogous to existing ref-local
-   lifetime extension.
+   live and un-reallocated. The garbager already extends an owner's last use
+   through every live slice (the carried-borrow edges; see "Status when
+   planned"). Of the two examples above, the first is rejected today; the
+   second is hole H2.
 
-*** Implementation outline
+*** Implementation outline (original, superseded by "Plan" above)
+
+   Kept for the record. Items 1, 2 and 5 are the Plan's steps 1, 4 and 5.
+   Item 3's first half ("a Slice borrows its source") needs no work: the
+   carried-borrow summaries already provide it. Its second half is H2.
 
    1. Add canonical ~Slice(T)~ storage and methods in core, using the same
       generic type-generation path as Array/Vec.
@@ -154,7 +526,10 @@
    5. Lower all sugar to the explicit Slice methods before interpreter/builder
       stages; neither backend should need syntax-specific handling.
    6. Document FFI layout only after deciding whether Slice is guaranteed to
-      be exactly ~(data, count)~ and how empty slices are represented.
+      be exactly ~(data, count)~ and how empty slices are represented. Under
+      the default ~--usize=32~ the prototype is a native pointer plus a
+      32-bit count; whether stored references stay native-width is #313's
+      open question.
 
 *** Acceptance
 
@@ -170,5 +545,5 @@
    - Tests cover empty/full/prefix/middle/suffix views, low > high, high > len,
      aggregates with owned elements, and source destruction ordering.
 
-   The ~[]T~ type spelling is settled. The slicing-range spelling remains a
-   decision in this OPEN issue until one example above is explicitly accepted.
+   The ~[]T~ type spelling and the ~a[low..high]~ slicing spelling are both
+   settled. What remains open is listed under "Decisions still needed".

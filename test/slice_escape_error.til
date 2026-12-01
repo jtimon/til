@@ -1,0 +1,157 @@
+mode cli
+
+// Negative test (issue #329): the ways a Slice can outlive, or lose, the
+// storage it borrows that the compiler rejects. Each was a use-after-free
+// if accepted. A Slice is an ordinary struct carrying a borrow, so these
+// are the general carried-borrow rules; nothing here is slice-specific.
+// Cases 5-12 were accepted, and read freed memory, until #329's step 2.
+
+slice_fresh := proc(tag: Str, n: I64) returns Str {
+    noop_proc()
+    return format(tag, n.to_str())
+}
+
+slice_names := proc() returns Vec(Str) {
+    mut out := Vec(Str).new()
+    for i in 0..3 { out.push(own slice_fresh("n", i)) }
+    return out
+}
+
+// 1. A view of a local returned to the caller: the local dies with the
+//    call, the view does not.
+return_view_of_local := proc() returns Slice(Str) {
+    local := slice_names()
+    return local.slice(0, 2)!
+}
+
+SliceHolder := struct {
+    names : Slice(Str)
+}
+
+// 2. The same escape with the view wrapped in another struct.
+return_holder_of_local := proc() returns SliceHolder {
+    local := slice_names()
+    return SliceHolder(names = local.slice(0, 2)!)
+}
+
+// 3. The owner reassigned while the view is still used: the assignment
+//    frees the buffer the view points into.
+reassign_then_use := proc() {
+    mut values := slice_names()
+    view := values.slice(0, 2)!
+    values = slice_names()
+    println(view[0])
+}
+
+// 4. The owner explicitly destroyed while the view is still used.
+delete_then_use := proc() {
+    mut values := slice_names()
+    view := values.slice(0, 2)!
+    own values.delete()
+    println(view[0])
+}
+
+// 5. A view of a block-local moved into a container declared outside
+//    the block: the buffer dies with the block and the container reads
+//    it afterwards.
+push_view_of_block_local := proc() {
+    mut views := Vec(Slice(Str)).new()
+    {
+        base := slice_names()
+        views.push(own base.slice(0, 2)!)
+    }
+    println(views[0][0])
+}
+
+// 6. The same escape through a named view.
+push_named_view_of_block_local := proc() {
+    mut views := Vec(Slice(Str)).new()
+    {
+        base := slice_names()
+        view := base.slice(0, 2)!
+        views.push(own view)
+    }
+    println(views[0][0])
+}
+
+// 7. A view of a local moved into the CALLER's container.
+fill_with_view_of_local := proc(mut out: Vec(Slice(Str))) {
+    local := slice_names()
+    out.push(own local.slice(0, 1)!)
+}
+
+// 8. Assigned to a value field of a holder that outlives the block.
+field_assign_view_of_block_local := proc() {
+    keep := slice_names()
+    mut holder := SliceHolder(names = keep.slice(0, 1)!)
+    {
+        base := slice_names()
+        holder.names = base.slice(0, 2)!
+    }
+    println(holder.names[0])
+}
+
+// 9. Assigned to a local that outlives the block.
+assign_view_of_block_local := proc() {
+    keep := slice_names()
+    mut view := keep.slice(0, 1)!
+    {
+        base := slice_names()
+        view = base.slice(0, 2)!
+    }
+    println(view[0])
+}
+
+// 10. Stored as a Map value.
+map_view_of_block_local := proc() {
+    mut by_name := Map(Str, Slice(Str)).new()
+    {
+        base := slice_names()
+        by_name.set("a", own base.slice(0, 2)!)
+    }
+    println(by_name.get("a")![0])
+}
+
+// 11. Stored as an Array element.
+array_view_of_block_local := proc() {
+    keep := slice_names()
+    mut slots := Array(Slice(Str)).new(1)
+    slots[0] = keep.slice(0, 1)!
+    {
+        base := slice_names()
+        slots[0] = base.slice(0, 2)!
+    }
+    println(slots[0][0])
+}
+
+// 12. Not a Slice at all: any struct with a ref field is the same case.
+RefCarrier := struct {
+    ref text : Str
+}
+
+push_carrier_of_block_local := proc() {
+    mut held := Vec(RefCarrier).new()
+    {
+        text := slice_fresh("t", 1)
+        held.push(own RefCarrier(text = text))
+    }
+    println(held[0].text)
+}
+
+main := proc() {
+    a := return_view_of_local()
+    println(a[0])
+    b := return_holder_of_local()
+    println(b.names[0])
+    reassign_then_use()
+    delete_then_use()
+    push_view_of_block_local()
+    push_named_view_of_block_local()
+    mut sink := Vec(Slice(Str)).new()
+    fill_with_view_of_local(sink)
+    field_assign_view_of_block_local()
+    assign_view_of_block_local()
+    map_view_of_block_local()
+    array_view_of_block_local()
+    push_carrier_of_block_local()
+}

@@ -15321,7 +15321,7 @@ c_codegen_translate_outputs := proc(mut lp: LoadedProgram, c_path: Str, fwd_path
 // answer, and neither inherits C's.
 
 priv CollectionInfo := struct {
-    ref type_name : Str
+    type_name : Str
     is_vec : I32 = 0
 
 namespace:

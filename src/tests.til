@@ -2357,6 +2357,7 @@ main := proc(args: ..Str) returns I64 {
     add_both(tests, "test/fn_ptr.til", flags)
     add_both(tests, "test/comparisons.til", flags)
     add_both(tests, "test/vecs.til", flags)
+    add_both(tests, "test/slices.til", flags)
     add_both(tests, "test/dyn_vecs.til", flags)
     add_both(tests, "test/eval_heap.til", flags)
     add_both(tests, "test/ownership_shapes.til", flags)
@@ -3041,6 +3042,27 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "error:", expected_count = 4),
         CountCheck(needle = "outlives", expected_count = 2),
         CountCheck(needle = "still borrows", expected_count = 2))
+    // #329: a Slice outliving or losing the storage it borrows -- a view
+    // of a local returned bare or inside another struct (2 cases), its
+    // owner reassigned while the view is live, its owner explicitly
+    // destroyed while the view is live, and a view (or any struct with a
+    // ref field) of a local moved into storage that outlives it: pushed,
+    // pushed into the caller's container, assigned to a field or a local,
+    // stored in a Map or an Array (8 cases).
+    add_counts(tests, "slice_escape_error_interp", "typer",
+        format(til_bin, " interpret test/slice_escape_error.til"),
+        CountCheck(needle = "error:", expected_count = 12),
+        CountCheck(needle = "cannot return a borrow of local 'local'", expected_count = 2),
+        CountCheck(needle = "cannot reassign 'values' while 'view' still borrows", expected_count = 1),
+        CountCheck(needle = "use of 'values' after ownership transfer", expected_count = 1),
+        CountCheck(needle = "the destination outlives the local's scope", expected_count = 8))
+    add_counts(tests, "slice_escape_error_build", "typer",
+        format(til_bin, " build", asan_flag, " test/slice_escape_error.til"),
+        CountCheck(needle = "error:", expected_count = 12),
+        CountCheck(needle = "cannot return a borrow of local 'local'", expected_count = 2),
+        CountCheck(needle = "cannot reassign 'values' while 'view' still borrows", expected_count = 1),
+        CountCheck(needle = "use of 'values' after ownership transfer", expected_count = 1),
+        CountCheck(needle = "the destination outlives the local's scope", expected_count = 8))
     // #288: a core_func / core_proc is an inline-only primitive intrinsic and
     // cannot be indirected -- dyn_fn on one is a typer error (2 cases). Count
     // the enforcement substring, not "error:", since dyn_fn's Dynamic result

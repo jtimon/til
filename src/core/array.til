@@ -4,6 +4,7 @@ import("ast")
 import("bool")
 import("dyn")
 import("numbers")
+import("slice")
 import("str")
 import("vec")
 
@@ -144,6 +145,16 @@ namespace:
         // wrap in its `if _err_kind == 0` re-check. Same shape as Vec.get.
         if i < self.cap {
             return self.unsafe_get(i)
+        }
+        throw OutOfBounds()
+    }
+
+    /// Borrowed view of the elements at ~low~ up to but excluding ~high~;
+    /// nothing is copied. Throws OutOfBounds unless ~low <= high <= len()~.
+    /// The view points into this Array's buffer and must not outlive it.
+    slice := func(self: Array(T), low: USize, high: USize) returns Slice(T) throws OutOfBounds {
+        if low.lte(high).and(high.lte(self.cap)) {
+            return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), high.sub(low))
         }
         throw OutOfBounds()
     }

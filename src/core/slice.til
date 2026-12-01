@@ -1,0 +1,61 @@
+mode lib
+
+import("bool")
+import("dyn")
+import("mem")
+import("numbers")
+import("str")
+
+/// Borrowed, read-only view of a contiguous run of elements (issue #329).
+/// A Slice owns neither its elements nor the buffer they live in: it is a
+/// pointer into storage owned by an Array, a Vec or whatever another
+/// Slice views, plus a length. Copying one copies the descriptor;
+/// deleting one frees nothing. The owner must outlive every view of it,
+/// and the compiler keeps it alive through the view's last use.
+///
+/// Make one with ~owner.slice(low, high)~ rather than ~Slice(T).new~.
+Slice := struct<T: Type> {
+    const ref data : U8
+    // REM: the default is for a throwing function's result placeholder,
+    // which is built from field defaults; new() always supplies count.
+    const count : USize = 0
+
+namespace:
+    /// View ~count~ elements of type T starting at ~data~. This is the one
+    /// place a Slice's fields are set, and having it closes the field
+    /// literal outside this namespace (#99), so a view cannot be forged
+    /// from loose fields. The caller vouches for the pointer: it must
+    /// address ~count~ live elements (null only when ~count~ is 0).
+    new := func(data: Dynamic, count: USize) returns Slice(T) {
+        return Slice(T)(data = data, count = count)
+    }
+
+    len := func(self: Slice(T)) returns USize { return self.count }
+
+    /// Unchecked element access: ref to the element at index ~i~ with NO
+    /// bounds check. The caller must prove ~i < len()~; for-in uses it
+    /// because its termination test already does (issue #284).
+    unsafe_get := func(self: Slice(T), i: USize) returns ref T {
+        return ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
+    }
+
+    /// Ref to the element at index ~i~. Throws OutOfBounds if ~i~ is past
+    /// the end; call as ~view[i]~ to panic on a bad index.
+    get := func(self: Slice(T), shallow i: USize) returns ref T throws OutOfBounds {
+        // Throw LAST, as in Vec.get: nothing follows it to be guarded.
+        if i < self.count {
+            return self.unsafe_get(i)
+        }
+        throw OutOfBounds()
+    }
+
+    /// View of the elements at ~low~ up to but excluding ~high~, sharing
+    /// this view's storage. Throws OutOfBounds unless
+    /// ~low <= high <= len()~.
+    slice := func(self: Slice(T), low: USize, high: USize) returns Slice(T) throws OutOfBounds {
+        if low.lte(high).and(high.lte(self.count)) {
+            return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), high.sub(low))
+        }
+        throw OutOfBounds()
+    }
+}

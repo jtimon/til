@@ -1764,7 +1764,7 @@ typedef struct priv___src_self_codegen_c_codegen_til__JniCbErr {
 
 
 typedef struct priv___src_self_codegen_c_codegen_til__CollectionInfo {
-    Str *type_name;
+    Str type_name;
     I32 is_vec;
 } priv___src_self_codegen_c_codegen_til__CollectionInfo;
 

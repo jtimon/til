@@ -10930,10 +10930,16 @@ priv infer_assign_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
                         mut reported := Set(Str).new()
                         report_global_escape_roots(scope, stmt, deposited_393, reported, ctx)
                     } else if root_is_global(scope, borrow_root_of_binding(db), ctx.symbols) {
-                        check_interface_deposit_lifetimes(scope, db, deposited_393, stmt, ctx)
+                        check_interface_deposit_lifetimes(scope, db, deposited_393, stmt, false, ctx)
+                    } else if type_is_interface(rhs.til_type(), scope, ctx.symbols).not() {
+                        // #329: the assigned value moves into `db` whole, and
+                        // the borrows it carries with it must not outlast
+                        // their owners -- the assignment form of a carrier
+                        // pushed into a longer-lived container.
+                        check_interface_deposit_lifetimes(scope, db, deposited_393, stmt, true, ctx)
                     }
                     if type_is_interface(rhs.til_type(), scope, ctx.symbols) {
-                        check_interface_deposit_lifetimes(scope, db, deposited_393, stmt, ctx)
+                        check_interface_deposit_lifetimes(scope, db, deposited_393, stmt, false, ctx)
                     }
                     deposit_roots_into_binding(scope, db, deposited_393, ctx.symbols)
                 }
@@ -14460,7 +14466,14 @@ priv deposit_sink_outlives_owner := func(scope: TypeScope, owner: TypeBinding, s
 // Interface boxing supplies concrete payload provenance. General deposit
 // summaries also include conservative write-credit roots (for example an
 // AST carrier's storage); those are not proof of a retained interface borrow.
-priv check_interface_deposit_lifetimes := proc(scope: TypeScope, sink: TypeBinding, deposited: Vec(BorrowRoot), site: Expr, mut ctx: Context) {
+//
+// `moved_carrier` (#329): the only reason for the check is a value MOVED
+// into the sink that carries borrows in its own fields. Its roots come
+// from what the value was built from, which for a raw allocation is not
+// evidence: `deref(slot)` loads a pointer OUT of the slot, yet roots in
+// the local holding the slot like every raw pointer operation does. A raw
+// allocation is quarantine here exactly as raw Dynamic is.
+priv check_interface_deposit_lifetimes := proc(scope: TypeScope, sink: TypeBinding, deposited: Vec(BorrowRoot), site: Expr, moved_carrier: Bool, mut ctx: Context) {
     mut sinks := Vec(BorrowRoot).new()
     sinks.push(own borrow_root_of_binding(sink))
     // A ref local can name storage from an enclosing scope/caller.
@@ -14478,6 +14491,7 @@ priv check_interface_deposit_lifetimes := proc(scope: TypeScope, sink: TypeBindi
         // Ref aliases/borrowed params do not own the pointed-to storage;
         // their flattened roots carry its owner. Raw Dynamic is quarantine.
         if owner.own_type.is(OwnType.Ref).or(owner.is_param.and(owner.own_type.is(OwnType.Own).not())).or(owner.is_builtin).or(owner.type.is(Type.Dynamic)) { continue }
+        if moved_carrier.and(owner.is_raw_alloc) { continue }
         if root_is_global(scope, r, ctx.symbols) { continue }
         for target : BorrowRoot in sinks {
             target_o := lookup_binding_at(scope, target, ctx.symbols)
@@ -14564,10 +14578,18 @@ priv apply_call_deposit := proc(mut scope: TypeScope, sink: Expr, src: Expr, sit
     }
     if bo.is_none() { return } // A direct getter has no caller-local binding.
     ref mut b : TypeBinding = bo.unwrap()
-    if global_sink.not().and(type_is_interface(src.til_type(), scope, ctx.symbols).or(retains_source)
+    borrows_into_sink := type_is_interface(src.til_type(), scope, ctx.symbols).or(retains_source)
         .or(aggregate_borrows_type(scope, sink.til_type(), "", ctx))
-        .or(aggregate_borrows_type(scope, b.type, "", ctx))) {
-        check_interface_deposit_lifetimes(scope, b, deposited, site, ctx)
+        .or(aggregate_borrows_type(scope, b.type, "", ctx))
+    // #329: a value MOVED into the sink takes the borrows its fields carry
+    // with it -- a struct with a ref field pushed `own` into a Vec, or
+    // assigned to a value field. The sink then holds those borrows for as
+    // long as it lives, whatever its own type says. Only a move qualifies:
+    // a borrowed source's deposit bit also stands for parts of it that
+    // carry nothing (a cloned name, a copied tag), which is no proof.
+    moved_carrier := source_borrowed.not().and(type_carries_borrow_t(scope, src.til_type(), ctx.symbols))
+    if global_sink.not().and(borrows_into_sink.or(moved_carrier)) {
+        check_interface_deposit_lifetimes(scope, b, deposited, site, borrows_into_sink.not(), ctx)
     }
     deposit_roots_into_binding(scope, b, deposited, ctx.symbols)
 }

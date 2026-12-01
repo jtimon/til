@@ -2419,6 +2419,73 @@ priv collect_call_ref_return_edges := func(e: Expr, borrower: Str, minimum_reach
     }
 }
 
+// #329 (H4): a store made inside a NESTED body -- an assignment, a field
+// assignment or a depositing call in a block, a branch or a loop -- is not
+// a statement of the body being analysed, so collect_borrow_edges' rules
+// never see it, and the nested body's own pass cannot extend a local it
+// does not declare. `c = Carrier(text = second)` in a bare block therefore
+// left `second` to die right after the block while `c` was still read.
+//
+// The walk has already recorded what such a store carries on the SINK's
+// binding: garbager_register_decl runs for the nested body first and finds
+// the binding through the scope's parents. So the edges are rebuilt from
+// there -- every owner the sink carries must outlive the sink, from the
+// statement that contains the store. `done` keeps one sink from adding its
+// roots once per store.
+priv gc_add_carried_root_edges := func(name: Str, step: I64, mut done: Vec(Str), mut edges: Vec(GcBorrowEdge), scope: TypeScope, symbols: SymbolPool) {
+    // REM: "" is expr_root_ident_name's documented miss (no identifier root).
+    if name.is_empty() { return }
+    for prior : Str in done { if prior == name { return } }
+    done.push(own name.clone())
+    binding_o := scope.get_binding_name(name, symbols)
+    // REM: a global or namespace slot is not a local of any enclosing body.
+    if binding_o.is_none() { return }
+    for root : BorrowRoot in binding_o.unwrap().borrow_roots {
+        if root.carried.not().or(root.name == name) { continue }
+        gc_add_borrow_edge(edges, root.name, name, step, gc_carried_loan_start(root, scope, step, symbols))
+    }
+}
+
+priv collect_nested_store_edges := func(e: Expr, nested: Bool, step: I64, mut done: Vec(Str), mut edges: Vec(GcBorrowEdge), scope: TypeScope, symbols: SymbolPool) {
+    switch e.node_type {
+    case .FuncDef, .BodyValue, .StructDef, .EnumDef: return
+    case .Assign(ad):
+        if nested {
+            if e.children.len() > 0 {
+                // A Str view is not a carrier by type; its owner is named
+                // by the call that made it, as for a view declaration.
+                view_source := str_view_source_name(e.children[0], scope, symbols)
+                if view_source.len() > 0 { gc_add_borrow_edge(edges, view_source, ad.name, step, step) }
+            }
+            gc_add_carried_root_edges(ad.name, step, done, edges, scope, symbols)
+        }
+    case .FieldAssign:
+        if nested.and(e.children.len() > 0) {
+            gc_add_carried_root_edges(expr_root_ident_name(e.children[0], symbols), step, done, edges, scope, symbols)
+        }
+    case .FCall:
+        if nested {
+            def_o := fcall_callee_fdef(e, scope, symbols)
+            if def_o.is_some().and(funcdef_of(def_o.unwrap()).deposit_matrix != 0) {
+                ref fd : FunctionDef = funcdef_of(def_o.unwrap())
+                for sink_index in 0..DEPOSIT_PARAMS {
+                    mut row : U64 = 0
+                    for source_index in 0..DEPOSIT_PARAMS {
+                        row = row.bor(fd.deposit_matrix.band(summary_param_bit(sink_index * DEPOSIT_PARAMS + source_index)))
+                    }
+                    if row == 0 { continue }
+                    sink_o := fcall_arg_for_param(e, sink_index, scope, symbols)
+                    if sink_o.is_none() { continue }
+                    gc_add_carried_root_edges(expr_root_ident_name(sink_o.unwrap(), symbols), step, done, edges, scope, symbols)
+                }
+            }
+        }
+    case:
+    }
+    inner := nested.or(e.node_type.is(NodeType.Body))
+    for child : Expr in e.children { collect_nested_store_edges(child, inner, step, done, edges, scope, symbols) }
+}
+
 priv collect_borrow_edges := func(body: Expr, scope: TypeScope, facts: BodyFacts, fi: FactIndex, symbols: SymbolPool, ctx: Context) returns Vec(GcBorrowEdge) {
     mut edges := Vec(GcBorrowEdge).new()
     if facts.has_reference_decls {
@@ -2470,6 +2537,8 @@ priv collect_borrow_edges := func(body: Expr, scope: TypeScope, facts: BodyFacts
             }
         case:
         }
+        mut nested_sinks := Vec(Str).new()
+        collect_nested_store_edges(stmt, false, si.to_i64(), nested_sinks, edges, scope, symbols)
         if stmt.node_type.is(NodeType.FieldAssign).not() { continue }
         if stmt.fa_own_type(scope, symbols).is(OwnType.Ref).not() { continue }
         if stmt.children.len() < 2 { continue }
