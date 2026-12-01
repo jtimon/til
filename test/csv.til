@@ -1,0 +1,27 @@
+mode script
+
+import("std/csv")
+import("std/file")
+
+path := "tmp/test-std-csv.csv"
+mut rows := Vec(Vec(Str)).new()
+rows.push(own vec(Str, "name", "city", "note"))
+rows.push(own vec(Str, "Ana", "Lima, Peru", "a\"b\r\nc"))
+rows.push(own Vec(Str).new())
+rows.push(own vec(Str, ""))
+Csv.write(path, rows)
+assert_eq(Str, File.readfile(path), "name,city,note\r\nAna,\"Lima, Peru\",\"a\"\"b\r\nc\"\r\n\r\n\"\"\r\n")
+actual : Vec(Vec(Str)) = Csv.read(path)!
+assert_eq(USize, actual.len(), rows.len())
+for i, row : Vec(Str) in rows {
+    ref got : Vec(Str) = actual.get(i)!
+    assert_eq(USize, got.len(), row.len())
+    for j, field : Str in row { assert_eq(Str, got.get(j)!, field) }
+}
+File.writefile(path, "a\nb\rc,")
+mixed : Vec(Vec(Str)) = Csv.read(path)!
+assert_eq(USize, mixed.len(), 3)
+ref last : Vec(Str) = mixed.get(2)!
+assert_eq(USize, last.len(), 2)
+assert_eq(Str, last.get(1)!, "")
+File.remove(path)

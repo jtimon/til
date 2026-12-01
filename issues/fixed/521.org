@@ -1,0 +1,24 @@
+# priority: medium
+# category: features
+** FIXED #521 Read and write CSV files from til
+
+til previously had file I/O but no CSV quoting or record parser, so
+fixture creation sometimes required Python. ~std/csv~ now reads and
+writes vectors of string rows directly. ~test/csv.til~ checks the bytes
+written and reads back multiline fields, escaped quotes and empty rows.
+
+Add ~src/std/csv.til~ so til tests can create and read temporary CSV
+fixtures without invoking Python. Verify that commas, embedded quotes,
+newlines and empty fields survive a file round trip.
+
+*** Scope compared with Python's csv module
+~Csv.read(path)~ returns all rows; ~Csv.write(path, rows)~ replaces the
+file. Rows are vectors of strings and the first row is ordinary data.
+Python's ~csv.reader~ consumes any iterable of text lines one record at
+a time. Its writer accepts any object with ~write~, including an open
+append-mode file or a ~StringIO~; ~writerow~ and ~writerows~ can emit
+records as they become available. Consider such interfaces later if
+fixtures need streaming, appending, or in-memory I/O. Python also has
+~DictReader~/~DictWriter~, configurable dialects and quoting rules, and
+automatic conversion of non-string values on write. These are outside
+the initial comma-separated, string-only API.

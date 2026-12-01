@@ -1,0 +1,71 @@
+mode lib
+
+import("std/file")
+
+/// Comma-separated files with string fields. Headers are ordinary rows.
+Csv := struct {
+namespace:
+    /// Replace the file with rows, using doubled quotes and CRLF record ends.
+    write := proc(path: Str, rows: Vec(Vec(Str))) {
+        file := File.new(path, true)
+        for row : Vec(Str) in rows {
+            for i, field : Str in row {
+                if i != 0 { file.write(",") }
+                if field.contains(",").or(field.contains("\"")).or(field.contains("\r")).or(field.contains("\n")).or(row.len().eq(1).and(field.len().eq(0))) {
+                    file.write("\"")
+                    file.write(field.replace("\"", "\"\""))
+                    file.write("\"")
+                } else { file.write(field) }
+            }
+            file.write("\r\n")
+        }
+    }
+
+    /// Read all rows, accepting CRLF, LF or CR. Quoted newlines are data.
+    read := proc(path: Str) returns Vec(Vec(Str)) throws Str {
+        text := File.readfile(path)
+        mut rows := Vec(Vec(Str)).new()
+        mut i : USize = 0
+        while i < text.len() {
+            mut row := Vec(Str).new()
+            if text.get(i).neq('\r').and(text.get(i).neq('\n')) {
+                while true {
+                    mut start := i
+                    if i.lt(text.len()).and(text.get(i).eq('"')) {
+                        i++
+                        start = i
+                        while true {
+                            if i == text.len() { throw format(path, ": unterminated quoted field") }
+                            if text.get(i).eq('"') {
+                                i++
+                                if i.eq(text.len()).or(text.get(i).neq('"')) {
+                                    row.push(own text.substr(start, i - start - 1).replace("\"\"", "\""))
+                                    break
+                                }
+                            }
+                            i++
+                        }
+                    } else {
+                        while i < text.len() {
+                            ref c : I8 = text.get(i)
+                            if c.eq(',').or(c.eq('\n')).or(c.eq('\r')) { break }
+                            i++
+                        }
+                        row.push(own text.substr(start, i - start).clone())
+                    }
+                    if i.eq(text.len()).or(text.get(i).neq(',')) { break }
+                    i++
+                }
+            }
+            rows.push(own row)
+            if i < text.len() {
+                if text.get(i).eq('\r') {
+                    i++
+                    if i.lt(text.len()).and(text.get(i).eq('\n')) { i++ }
+                } else if text.get(i).eq('\n') { i++ }
+                else { throw format(path, ": expected comma or newline after quoted field") }
+            }
+        }
+        return rows
+    }
+}

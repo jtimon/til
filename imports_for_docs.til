@@ -6,6 +6,7 @@ mode cli
 _ := import("src/til")
 _ := import("src/std/android_jni")
 _ := import("src/std/crypto")
+_ := import("src/std/csv")
 _ := import("src/std/doc")
 _ := import("src/std/dyn_array")
 _ := import("src/std/dyn_hashmap")
