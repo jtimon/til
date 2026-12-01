@@ -20,6 +20,26 @@ DISPLAY_MODE_LETTERS : I32 = 1
 DISPLAY_MODE_HEXTAVES : I32 = 2
 DISPLAY_MODE_NATHEX : I32 = 3
 
+MAPPING_NAMES := array(Str, "Bach", "Delian")
+BACH_TUNINGS := array(Str, "12-TET")
+DELIAN_TUNINGS := array(Str, "12-TET", "8-TET")
+BACH_SPELLINGS := array(Str, "Solfege", "Letters")
+
+tuning_options := func(mapping: USize) returns ref Array(Str) {
+    if mapping == 0 { return BACH_TUNINGS }
+    return DELIAN_TUNINGS
+}
+
+instrument_display_mode := func(mapping: USize, tuning: USize, spelling: USize) returns I32 {
+    assert(tuning < tuning_options(mapping).len())
+    if mapping == 1 {
+        if tuning == 1 { return DISPLAY_MODE_NATHEX }
+        return DISPLAY_MODE_HEXTAVES
+    }
+    if spelling == 1 { return DISPLAY_MODE_LETTERS }
+    return DISPLAY_MODE_SOLFEGE
+}
+
 calculate_sqrt := macro(x: F32) returns F32 {
     mut guess := x
     for _ in 0..12 {

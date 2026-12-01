@@ -1153,13 +1153,12 @@ main := proc() {
         ref mut mapping: USize = mappings[active_tab]
         ref mut tuning: USize = tunings[active_tab]
         map_x := MARGIN + BTN_W * 4 + GAP
-        if panel.row(fnt, array(Str, "Bach", "Delian"), mapping, map_x, PLAYBACK_ROW_Y, LANG_BTN_W) {
+        if panel.row(fnt, MAPPING_NAMES, mapping, map_x, PLAYBACK_ROW_Y, LANG_BTN_W) {
             if mapping == 0 { tuning = 0 }
             need_recompute = true; playing = false; stop_viewer_sound(); clicked_note = -1; described_note = -1
         }
         delian := mapping == 1
-        mut grids := array(Str, "12-TET")
-        if delian { grids = array(Str, "12-TET", "8-TET") }
+        ref grids : Array(Str) = tuning_options(mapping)
         if panel.row(fnt, grids, tuning, map_x + LANG_BTN_W * 2 + GAP, PLAYBACK_ROW_Y, LANG_BTN_W) {
             need_recompute = true; playing = false; stop_viewer_sound(); clicked_note = -1; described_note = -1
         }
@@ -1234,7 +1233,7 @@ main := proc() {
             panel.row(fnt, LANG_NAMES, sel_lang, MARGIN, RADIO_ROW_Y, LANG_BTN_W, FONT, TEAL, GRAY_40, GRAY_220)
             if !delian {
                 mut notation: USize = 0; if use_letters { notation = 1 }
-                if panel.row(fnt, array(Str, "Solfege", "Letters"), notation, NOTE_LABEL_ROW_X, RADIO_ROW_Y, NOTE_LABEL_BTN_W, FONT, TEAL, GRAY_40, GRAY_220) { use_letters = notation == 1 }
+                if panel.row(fnt, BACH_SPELLINGS, notation, NOTE_LABEL_ROW_X, RADIO_ROW_Y, NOTE_LABEL_BTN_W, FONT, TEAL, GRAY_40, GRAY_220) { use_letters = notation == 1 }
             }
             mut span: USize = 0; if full_span { span = 1 }
             mut span_label := "2 full octaves"

@@ -4,7 +4,7 @@ import("../src/modes/gui", Colors.*)
 import("lib/music")
 
 // Clickable 6-string guitar simulator.
-// Display toggles change note labels: Solfege, Letters, Hextaves, or Nathex.
+// Select Bach or Delian mapping and the corresponding base tuning.
 // Tuning toggles change open strings: Standard E A D G B E or All-fourths
 // E A D G C F. Nathex keeps the same open-string names, plays NATHEX_FREQS,
 // and uses 16 wider frets over the same neck span as 24 standard frets.
@@ -389,7 +389,12 @@ main := proc() {
     InitAudioDevice()
     fnt := LoadFontEx("img/DejaVuSans.ttf".c_str, 48, Option(ref I32).None, 0)
 
-    mut display_mode : I32 = DISPLAY_MODE_SOLFEGE
+    mut mapping : USize = 0
+    mut tuning : USize = 0
+    mut spelling : USize = 0
+    mut maps := RadioGroup(x=MARGIN, y=TOP_Y, option_width=140, height=BTN_H)
+    mut grids := RadioGroup(x=MARGIN + 292, y=TOP_Y, option_width=140, height=BTN_H)
+    mut spellings := RadioGroup(x=MARGIN + 584, y=TOP_Y, option_width=140, height=BTN_H)
     mut all_fourths := false
     mut active_string : I32 = -1
     mut active_fret : I32 = -1
@@ -416,7 +421,14 @@ main := proc() {
 
     while !WindowShouldClose() {
         dt : I32 = (GetFrameTime() * 1000).to_i64().to_i32()
-        use_nathex := display_mode.eq(DISPLAY_MODE_NATHEX)
+        if !show_spacing {
+            if maps.update(MAPPING_NAMES, mapping) && mapping == 0 { tuning = 0 }
+            grids.update(tuning_options(mapping), tuning)
+            if mapping == 0 { spellings.update(BACH_SPELLINGS, spelling) }
+            else { spellings.focused = false }
+        }
+        display_mode := instrument_display_mode(mapping, tuning, spelling)
+        use_nathex := tuning == 1
         max_step := active_step_max(use_nathex, use_microtones)
         board_end := fret_x(use_nathex, use_microtones, max_step)
 
@@ -441,14 +453,6 @@ main := proc() {
             my := GetMouseY()
 
             if my >= TOP_Y && my < TOP_Y + BTN_H {
-                if mx >= MARGIN && mx < MARGIN + BTN_W { display_mode = DISPLAY_MODE_SOLFEGE }
-                hx := MARGIN + BTN_W + BTN_GAP
-                if mx >= hx && mx < hx + BTN_W { display_mode = DISPLAY_MODE_LETTERS }
-                cx := hx + BTN_W + BTN_GAP
-                if mx >= cx && mx < cx + BTN_W { display_mode = DISPLAY_MODE_HEXTAVES }
-                nx := cx + BTN_W + BTN_GAP
-                if mx >= nx && mx < nx + BTN_W { display_mode = DISPLAY_MODE_NATHEX }
-
                 tx := MARGIN + (BTN_W + BTN_GAP) * 5
                 if mx >= tx && mx < tx + BTN_W { use_microtones = false }
                 mx2 := tx + BTN_W + BTN_GAP
@@ -540,10 +544,9 @@ main := proc() {
         BeginDrawing()
         ClearBackground(BG_COLOR)
 
-        draw_toggle(fnt, MARGIN, TOP_Y, "Solfege", display_mode.eq(DISPLAY_MODE_SOLFEGE), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        draw_toggle(fnt, MARGIN + BTN_W + BTN_GAP, TOP_Y, "Letters", display_mode.eq(DISPLAY_MODE_LETTERS), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        draw_toggle(fnt, MARGIN + (BTN_W + BTN_GAP) * 2, TOP_Y, "Hextaves", display_mode.eq(DISPLAY_MODE_HEXTAVES), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        draw_toggle(fnt, MARGIN + (BTN_W + BTN_GAP) * 3, TOP_Y, "Nathex", use_nathex, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
+        maps.draw(MAPPING_NAMES, mapping, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
+        grids.draw(tuning_options(mapping), tuning, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
+        if mapping == 0 { spellings.draw(BACH_SPELLINGS, spelling, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR) }
         micro_x := MARGIN + (BTN_W + BTN_GAP) * 5
         draw_toggle(fnt, micro_x, TOP_Y, "Tones", !use_microtones, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         draw_toggle(fnt, micro_x + BTN_W + BTN_GAP, TOP_Y, "Microtones", use_microtones, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
@@ -558,9 +561,9 @@ main := proc() {
         draw_toggle(fnt, SONG_BTN_X + (BTN_W + BTN_GAP) * 3, ROW2_Y, "Micro Happy", song_id.eq(SONG_MICRO_HAPPY), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
 
         mut fret_hint := "24 frets; click a string/fret to play"
-        if use_nathex { fret_hint = "Nathex: 16 wider frets, same open-string names" }
+        if use_nathex { fret_hint = "Delian 8-TET: 16 frets over two octaves" }
         if use_microtones.and(!use_nathex) { fret_hint = "Microtones: 24-TET quarter frets, partial Khn-style upper range" }
-        if use_microtones.and(use_nathex) { fret_hint = "Nathex microtones: full 32 half-nathex frets" }
+        if use_microtones.and(use_nathex) { fret_hint = "Delian 8-TET with microtones: 32 frets, 16 steps per octave" }
         if song_id.eq(SONG_HAPPY_BIRTHDAY) { fret_hint = "Playing Happy Birthday" }
         if song_id.eq(SONG_FABIENK_CLIMB) { fret_hint = "Fabienk climb: Re Ret Re# Re#t Mi Mit Fa" }
         if song_id.eq(SONG_FABIENK_HOOK) { fret_hint = "Fabienk hook: Sol Lab Lap La Sib Sip Si" }
@@ -632,7 +635,7 @@ main := proc() {
 
         mut tuning_label := "Standard E A D G B E"
         if all_fourths { tuning_label = "All-fourths E A D G C F" }
-        if use_nathex { tuning_label = format(tuning_label, " on nathex frets") }
+        if use_nathex { tuning_label = format(tuning_label, " on Delian 8-TET frets") }
         if use_microtones { tuning_label = format(tuning_label, " with microtones") }
         DrawTextEx(fnt, tuning_label.c_str, Vector2(x = MARGIN.to_f32(), y = (BOARD_Y + BOARD_H + 35).to_f32()), FONT, 1, TEXT_COLOR)
 

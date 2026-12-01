@@ -5,9 +5,8 @@ import("lib/music")
 
 // Playable piano with scrolling piano roll
 // QWERTY keyboard maps to 3 octaves (C3-B5).
-// Solfege display is the default. Letters changes only labels. Hextaves keeps
-// the same sounds and physical key mapping but redraws labels and key layout.
-// Nathex keeps the key mapping and plays the separate 8-step doubling table.
+// Bach uses 12-TET with Solfege or Letters. Delian uses hextave names
+// with the regular 12-TET bank or the 8-TET bank (C4 key = ca4).
 
 WINDOW_WIDTH : I32 = 1920
 WINDOW_HEIGHT : I32 = 1080
@@ -194,7 +193,12 @@ main := proc() {
     }
     mut ev_count : I64 = 0
     mut ev_head : I64 = 0
-    mut display_mode : I32 = DISPLAY_MODE_SOLFEGE
+    mut mapping : USize = 0
+    mut tuning : USize = 0
+    mut spelling : USize = 0
+    mut maps := RadioGroup(x=TOGGLE_X, y=TOGGLE_Y, option_width=130, height=TOGGLE_H)
+    mut grids := RadioGroup(x=TOGGLE_X + 270, y=TOGGLE_Y, option_width=130, height=TOGGLE_H)
+    mut spellings := RadioGroup(x=TOGGLE_X + 540, y=TOGGLE_Y, option_width=130, height=TOGGLE_H)
     mut song_playing := false
     mut song_idx : USize = 0
     mut song_timer : I64 = 0
@@ -254,12 +258,10 @@ main := proc() {
         dt := (GetFrameTime() * 1000).to_i64()
         timer = timer + dt
 
-        nathex_display := display_mode.eq(DISPLAY_MODE_NATHEX)
-        hextave_display := display_mode.eq(DISPLAY_MODE_HEXTAVES).or(nathex_display)
-        mut white_key_count := STANDARD_WHITE_KEYS
-        if hextave_display { white_key_count = HEXTAVE_WHITE_KEYS }
-        white_w := WINDOW_WIDTH / white_key_count.to_i32()
-        black_w := white_w * 3 / 5
+        if maps.update(MAPPING_NAMES, mapping) && mapping == 0 { tuning = 0 }
+        if grids.update(tuning_options(mapping), tuning) && tuning == 1 { puzzle = false }
+        if mapping == 0 { spellings.update(BACH_SPELLINGS, spelling) }
+        else { spellings.focused = false }
 
         if IsMouseButtonPressed(0) {
             mx := GetMouseX()
@@ -268,25 +270,9 @@ main := proc() {
                 if mx >= PUZZLE_X && mx < PUZZLE_X + SONG_BTN_W {
                     puzzle = puzzle.not(); puzzle_root = -1; feedback = ""; reveal = false
                     song_playing = false
-                    if puzzle.and(nathex_display) { display_mode = DISPLAY_MODE_SOLFEGE }
+                    if puzzle && tuning == 1 { mapping = 0; tuning = 0; spelling = 0 }
                 }
                 if mx >= MAP_BTN_X && mx < MAP_BTN_X + SONG_BTN_W { janko = janko.not(); reveal = false }
-                if mx >= TOGGLE_X && mx < TOGGLE_X + TOGGLE_W {
-                    display_mode = DISPLAY_MODE_SOLFEGE
-                }
-                hx := TOGGLE_X + TOGGLE_W + TOGGLE_GAP
-                if mx >= hx && mx < hx + TOGGLE_W {
-                    display_mode = DISPLAY_MODE_LETTERS
-                }
-                lx := hx + TOGGLE_W + TOGGLE_GAP
-                if mx >= lx && mx < lx + TOGGLE_W {
-                    display_mode = DISPLAY_MODE_HEXTAVES
-                }
-                nx := lx + TOGGLE_W + TOGGLE_GAP
-                if mx >= nx && mx < nx + TOGGLE_W {
-                    display_mode = DISPLAY_MODE_NATHEX
-                    puzzle = false
-                }
                 if mx >= SONG_BTN_X && mx < SONG_BTN_X + SONG_BTN_W {
                     puzzle = false
                     song_playing = true
@@ -308,6 +294,14 @@ main := proc() {
                 }
             }
         }
+
+        display_mode := instrument_display_mode(mapping, tuning, spelling)
+        nathex_display := tuning == 1
+        hextave_display := mapping == 1
+        mut white_key_count := STANDARD_WHITE_KEYS
+        if hextave_display { white_key_count = HEXTAVE_WHITE_KEYS }
+        white_w := WINDOW_WIDTH / white_key_count.to_i32()
+        black_w := white_w * 3 / 5
 
         // OR all held keys into note state so releasing an alias does not
         // silence its pitch while another touch point is still held.
@@ -627,33 +621,12 @@ main := proc() {
             }
         }
 
-        mut sol_color := BTN_ACTIVE
-        mut letter_color := BTN_INACTIVE
-        mut hex_color := BTN_INACTIVE
-        mut nathex_color := BTN_INACTIVE
-        if display_mode.eq(DISPLAY_MODE_LETTERS) {
-            sol_color = BTN_INACTIVE
-            letter_color = BTN_ACTIVE
-        }
-        if display_mode.eq(DISPLAY_MODE_HEXTAVES) {
-            sol_color = BTN_INACTIVE
-            hex_color = BTN_ACTIVE
-        }
-        if nathex_display {
-            sol_color = BTN_INACTIVE
-            nathex_color = BTN_ACTIVE
-        }
-        DrawRectangle(TOGGLE_X, TOGGLE_Y, TOGGLE_W, TOGGLE_H, sol_color)
-        DrawRectangle(TOGGLE_X + TOGGLE_W + TOGGLE_GAP, TOGGLE_Y, TOGGLE_W, TOGGLE_H, letter_color)
-        DrawRectangle(TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 2, TOGGLE_Y, TOGGLE_W, TOGGLE_H, hex_color)
-        DrawRectangle(TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 3, TOGGLE_Y, TOGGLE_W, TOGGLE_H, nathex_color)
+        maps.draw(MAPPING_NAMES, mapping, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, BUTTON_LABEL)
+        grids.draw(tuning_options(mapping), tuning, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, BUTTON_LABEL)
+        if mapping == 0 { spellings.draw(BACH_SPELLINGS, spelling, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, BUTTON_LABEL) }
         mut song_color := BTN_INACTIVE
         if song_playing { song_color = BTN_ACTIVE }
         DrawRectangle(SONG_BTN_X, TOGGLE_Y, SONG_BTN_W, TOGGLE_H, song_color)
-        DrawTextEx(fnt, "Solfege".c_str, Vector2(x = (TOGGLE_X + 14).to_f32(), y = (TOGGLE_Y + 7).to_f32()), FONT, 1, BUTTON_LABEL)
-        DrawTextEx(fnt, "Letters".c_str, Vector2(x = (TOGGLE_X + TOGGLE_W + TOGGLE_GAP + 14).to_f32(), y = (TOGGLE_Y + 7).to_f32()), FONT, 1, BUTTON_LABEL)
-        DrawTextEx(fnt, "Hextaves".c_str, Vector2(x = (TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 2 + 14).to_f32(), y = (TOGGLE_Y + 7).to_f32()), FONT, 1, BUTTON_LABEL)
-        DrawTextEx(fnt, "Nathex".c_str, Vector2(x = (TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 3 + 14).to_f32(), y = (TOGGLE_Y + 7).to_f32()), FONT, 1, BUTTON_LABEL)
         DrawTextEx(fnt, "Happy Birthday".c_str, Vector2(x = (SONG_BTN_X + 14).to_f32(), y = (TOGGLE_Y + 7).to_f32()), FONT, 1, BUTTON_LABEL)
         mut map_label := "QWERTY: Linear"
         mut map_color := BTN_INACTIVE
@@ -690,10 +663,10 @@ main := proc() {
             hint = "Letters display: same keys and sounds"
         }
         if display_mode.eq(DISPLAY_MODE_HEXTAVES) {
-            hint = "Hextaves display: same keys and sounds, C5=ca5 labels"
+            hint = "Delian 12-TET: hextave labels, same sounds; C5=ca5"
         }
         if nathex_display {
-            hint = "Nathex: same keys, separate 8-step doubling sounds, C4 key=ca4"
+            hint = "Delian 8-TET: eight steps per octave; C4 key=ca4"
         }
         if janko { hint = "Janko: Q/Z share a pitch; 1/A are one step higher. Move right for two steps." }
         if song_playing {
