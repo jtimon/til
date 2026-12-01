@@ -1417,13 +1417,20 @@ build_gui_raylib := proc(mut b: Build, target: Str) {
         // rglfw.c stopped at "Cannot disable Wayland and X11 at the same
         // time" (CI run 3279, the Windows job's log).
         argv.push(own "PLATFORM_OS=LINUX")
-        // REM -ffile-reproducible: __FILE__ with the target's separator.
-        // Six of raylib's seven objects keep the path of a header they
-        // include from external/ (asserts in stb, miniaudio, glfw...);
-        // clang on the Windows host wrote it with a backslash, and those
+        // REM Six of raylib's seven objects keep the path of a file they
+        // include from external/ (asserts in stb, miniaudio, glfw...), as
+        // the compiler joined it: "./external/sdefl.h" here, and with a
+        // backslash after the dot from clang on the Windows host. Those
         // six members were the ones that differed from the other three
         // hosts' (CI run 3281; rshapes.o, which keeps none, was equal).
-        argv.push(own format("CC=clang --target=", linux_pinned_triple(target), " ", linux_pinned_flags(target), " -ffile-reproducible"))
+        // -ffile-reproducible drops the "./" for a posix target but leaves
+        // a backslash alone, being a name character there (CI run 3284:
+        // the Windows host's archive did not change with it); the prefix
+        // map drops the Windows host's ".\", which no path on the other
+        // hosts starts with. Quoted for the shell raylib's Makefile runs
+        // the compiler through.
+        argv.push(own format("CC=clang --target=", linux_pinned_triple(target), " ", linux_pinned_flags(target),
+            " -ffile-reproducible '-fmacro-prefix-map=.\\='"))
         argv.push(own "AR=llvm-ar")
     } else if is_host.not() {
         argv.push(own format("CC=", t.cc))
