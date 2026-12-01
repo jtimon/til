@@ -1210,13 +1210,13 @@ priv parse_ns_decl := proc(mut p: Parser, member_priv: Bool) returns Declaration
     ns_line := peek_line(p)
     ns_col := peek_col(p)
     ns_decl.default_value = Option(Expr).Some(own parse_expr_for_decl_type(p, ns_type_name))
-    // Issue #506, first step: only a priv top-level binding honours
-    // ext_symbol (see parse_statement).
+    // Issue #506: a namespace member's C name is its type's flattened
+    // `Type_member`, which ext_symbol does not reach yet.
     switch ns_decl.default_expr().node_type {
     case .FuncDef(fd):
         if fd.sig.ext_symbol.len() > 0 {
             parse_fail(p, ns_line, ns_col, "ext_symbol on namespace member '", ns_name,
-                "': only a priv top-level binding can name its C symbol yet (issue #506)")
+                "': only a top-level binding can name its C symbol yet (issue #506)")
         }
     case:
     }
@@ -2938,25 +2938,6 @@ priv parse_statement := proc(mut p: Parser) returns Expr {
         case:
             parse_fail(p, priv_line, priv_col, "error: 'priv' must precede a declaration")
         }
-    }
-    // Issue #506, first step: ext_symbol is honoured on a priv top-level
-    // binding, whose til name never leaves its file (init_private_names
-    // renames it to the symbol). A public one would need its importers'
-    // references renamed too; until then it is an error, not a binding
-    // that silently calls its til name.
-    switch stmt.node_type {
-    case .Decl(dd):
-        if is_priv.not().and(stmt.children.len() > 0) {
-            switch stmt.children[0].node_type {
-            case .FuncDef(fd):
-                if fd.sig.ext_symbol.len() > 0 {
-                    parse_fail(p, priv_line, priv_col, "ext_symbol on '", dd.name,
-                        "': only a priv binding can name its C symbol yet (issue #506); declare it priv and wrap it")
-                }
-            case:
-            }
-        }
-    case:
     }
     if p.pending_doc.is_empty().not() {
         switch stmt.node_type {

@@ -1,6 +1,6 @@
 # priority: medium
 # category: features
-** OPEN #506 An ext_func/ext_proc binding whose til name is not its C symbol
+** WIP #506 An ext_func/ext_proc binding whose til name is not its C symbol
 
 An ~ext_func~ / ~ext_proc~ binding's name IS the C symbol it calls: the
 builder emits a prototype under that name, the interpreter looks it up by
@@ -55,26 +55,37 @@ Discarded:
   stores it in ~FuncSig.ext_symbol~; ~init_private_names~ renames the
   binding to the symbol instead of its ~priv__~ mangle and rewrites the
   file's uses, so the interpreter (FFI lookup) and the C codegen
-  (prototype, calls) see the symbol with no change of their own. The
-  typer's priv checks that spotted a top-level priv by its ~priv__~
-  prefix also take ~is_priv~ now. On a public binding or a namespace
-  member the clause is a parse error naming this issue. Test:
-  ~test/ext_symbol.til~ (both modes), ~test/ext_symbol_public_error.til~.
-- [ ] Step 2: public bindings, whose importers' references need the
-  rename too; then the generated bindings' names (below).
+  (prototype, calls) see the symbol with no change of their own.
+  ~check_priv_access~ knows the renamed binding (~is_ext_symbol_binding~)
+  where it told top-level privs from hoisted locals by the prefix.
+- [X] Step 2: public top-level bindings. The declaration keeps its til
+  name, so importers resolve it as any public name; the interpreter's
+  FFI scan resolves ~ext_symbol~ (registered under the til name) and the
+  C backend writes the symbol at the prototype
+  (~emit_ext_func_declarations~) and at direct calls (~callee_c_name~).
+  Test: ~test/ext_symbol.til~ (both modes) with the public binding in
+  ~test/ext_symbol_lib.til~.
+- [ ] A struct namespace member with ~ext_symbol~: a parse error for
+  now (~test/ext_symbol_namespace_error.til~); its C name is the type's
+  flattened ~Type_member~.
+- [ ] The HolyC backend: refuses an ~ext_symbol~ binding at its emit.
+- [ ] Then CLAUDE.md's Naming exception for underscore-led bindings can
+  go (Jorge's call), though a direct ~_putenv_s~ binding still meets the
+  dllimport problem below.
 
-*** Still to decide
+*** Settled along the way
 
-- Whether ~ext_symbol~ is allowed on ~priv~ bindings, which could then
-  be private to their file under any til name (only the til name would
-  be mangled, never the symbol).
-- What the generated bindings (~gen/til/*.til~, Python, JNI) do with a
-  renamed function: which name each side shows (the proposal: the til
-  name, the API the library author chose).
-- Later, maybe: one form for every ~ext_*~. ~ext_global(T, "x")~ is
-  call-shaped and ~ext_symbol "x"~ is a clause; the globals could take
-  the clause too (~COUNT := ext_global(I64) ext_symbol "library_count"~).
-  Not part of this issue's first step.
+- ~priv~ on an ext binding hides the til name from importers and never
+  touches the C symbol (2026-11-29: "the whole point of priv is, not
+  exposed to importers").
+- Generated bindings: an ext declaration is an import, never part of a
+  library's exports, so ~gen/til~, Python and JNI never show one.
+
+*** Later, maybe
+
+- One form for every ~ext_*~. ~ext_global(T, "x")~ is call-shaped and
+  ~ext_symbol "x"~ is a clause; the globals could take the clause too
+  (~COUNT := ext_global(I64) ext_symbol "library_count"~).
 
 *** Not solved by this
 

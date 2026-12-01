@@ -1,0 +1,6 @@
+mode lib
+
+// Issue #506: a PUBLIC binding named apart from its C symbol. Importers
+// (test/ext_symbol.til) call it by its til name; the interpreter looks the
+// symbol up and the C backend emits it, at the prototype and every call.
+unset_variable := ext_proc(name: I8) returns shallow I32 ext_symbol "unsetenv" {}

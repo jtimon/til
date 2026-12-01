@@ -1,0 +1,14 @@
+mode cli
+
+// Issue #506: a namespace member's C name is its type's flattened
+// `Type_member`, which ext_symbol does not reach yet, so the clause there
+// is an error rather than a binding that silently calls `Env_unset`.
+Env := struct {
+    count := 0
+namespace:
+    unset := ext_proc(name: I8) returns shallow I32 ext_symbol "unsetenv" {}
+}
+
+main := proc() {
+    Env.unset("TIL_ISSUE_506".c_str)
+}

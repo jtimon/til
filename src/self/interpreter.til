@@ -13346,7 +13346,11 @@ ffi_init_scan_program := proc(program: Expr, mut ctx: Context, runtime_decl: Boo
                         switch stmt.node_type {
                         case .Decl(dname):
                             mut host_layout := false
-                            ref fn_ptr : U8 = ffi_resolve(dname.name, runtime_decl, host_layout, ctx.eval.embedded)
+                            // Issue #506: an ext_symbol binding resolves its C
+                            // symbol, registered under the til name calls use.
+                            mut c_symbol := dname.name.clone()
+                            if fd.sig.ext_symbol.len() > 0 { c_symbol = fd.sig.ext_symbol.clone() }
+                            ref fn_ptr : U8 = ffi_resolve(c_symbol, runtime_decl, host_layout, ctx.eval.embedded)
                             if fn_ptr.is_null().not() {
                                 ffi_register(dname.name, fn_ptr, fdef, host_layout, ctx)
                             }

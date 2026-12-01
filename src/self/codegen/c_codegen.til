@@ -953,6 +953,25 @@ priv func_to_c := func(name: Str) returns Str {
     return c_ident(name).clone()
 }
 
+// Issue #506: the C name a direct call to `name` writes: its ext binding's
+// `ext_symbol` when it names one, else the til name's C spelling. A priv
+// binding was already renamed to its symbol (init_private_names); a public
+// one keeps its til name for importers, so the symbol is applied here and
+// at its prototype (emit_ext_func_declarations).
+priv callee_c_name := func(name: Str, ctx: Context) returns Str {
+    fdef_o := find_callee_fdef(name, ctx)
+    // REM: the lookup misses for a callee that is no top-level function
+    // (a closure-typed value); that keeps its til name.
+    if fdef_o.is_some() {
+        switch fdef_o.unwrap().node_type {
+        case .FuncDef(fd):
+            if fd.sig.ext_symbol.len() > 0 { return fd.sig.ext_symbol.clone() }
+        case:
+        }
+    }
+    return func_to_c(name)
+}
+
 priv type_name_to_c := func(name: Str, mut ctx: Context) returns Str {
     switch name {
     case "I64":     return "I64 *"
@@ -5395,7 +5414,7 @@ priv emit_expr_value := proc(f: File, e: Expr, shallow depth: I32, mut ctx: Cont
             }
         } else {
             // User-defined function call
-            fc := func_to_c(name.ident_name(ctx.symbols.names))
+            fc := callee_c_name(name.ident_name(ctx.symbols.names), ctx)
             if fcall_has_inline_capturing_func_arg(e) {
                 emit_user_fcall_with_inline_closure_cleanup(f, e, name.ident_name(ctx.symbols.names), fc, depth, ctx)
             } else {
@@ -14526,13 +14545,17 @@ priv emit_ext_func_declarations := proc(f: File, program: Expr, mut ctx: Context
         // does. Exempting it with the exports left 597 raylib prototypes in
         // the generated binding, none of them called anywhere in the file.
         if ctx.builder_ns_member_sites.has(dd.name).not() { continue }
+        // Issue #506: the prototype names the C symbol, which a public
+        // ext_symbol binding spells apart from its til name.
+        mut ext_c_name := func_to_c(dd.name)
+        if fd.sig.ext_symbol.len() > 0 { ext_c_name = fd.sig.ext_symbol.clone() }
         if fd.sig.return_type.len() > 0 {
             mut rt := ""
             if func_returns_c_value(fd) { rt = type_name_to_c_value(fd.sig.return_type, ctx) }
             else { rt = type_name_to_c(fd.sig.return_type, ctx) }
-            f.write(rt).write(" "); fc := func_to_c(dd.name); f.write(fc).write("(")
+            f.write(rt).write(" "); f.write(ext_c_name).write("(")
         } else {
-            f.write("void "); fc := func_to_c(dd.name); f.write(fc).write("(")
+            f.write("void "); f.write(ext_c_name).write("(")
         }
         emit_param_list(f, fdef, false, true, ctx)
         f.write(");\n")

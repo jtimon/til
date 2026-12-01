@@ -2449,8 +2449,9 @@ main := proc(args: ..Str) returns I64 {
     // Windows C runtime has no setenv or unsetenv (its _putenv_s is another
     // function).
     if host_os() != "windows" { add_both(tests, "test/ext_libc.til", flags) }
-    // Issue #506: priv ext bindings named apart from their C symbols
-    // (ext_symbol "setenv"); POSIX hosts only, for the same reason.
+    // Issue #506: ext bindings named apart from their C symbols, a priv
+    // one and an imported public one (ext_symbol "setenv" / "unsetenv");
+    // POSIX hosts only, for the same reason.
     if host_os() != "windows" { add_both(tests, "test/ext_symbol.til", flags) }
     // Issue #420: a program calling libffi directly links the target's own
     // archive; ffi_prep_cif answers FFI_OK only for the running arch's
@@ -3266,10 +3267,10 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "builtin_type_name_error", "typer",
         "'Fn' is a builtin type name and cannot be declared", 1,
         format(til_bin, " build", asan_flag, " test/builtin_type_name_error.til"))
-    // Issue #506, first step: ext_symbol on a public binding is an error.
-    add_count(tests, "ext_symbol_public_error", "parser",
-        "only a priv binding can name its C symbol yet", 1,
-        format(til_bin, " interpret test/ext_symbol_public_error.til"))
+    // Issue #506: ext_symbol on a namespace member is an error for now.
+    add_count(tests, "ext_symbol_namespace_error", "parser",
+        "only a top-level binding can name its C symbol yet", 1,
+        format(til_bin, " interpret test/ext_symbol_namespace_error.til"))
     add_count(tests, "priv_error_interp", "typer",
         "is private to", 4,
         format(til_bin, " interpret test/priv_error.til"))

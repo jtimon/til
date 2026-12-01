@@ -869,20 +869,20 @@ generated C.
 
 ** A binding named apart from its C symbol
 
-An ~ext_func~ / ~ext_proc~ binding's name is the C symbol it calls. A
-~priv~ binding can name the symbol instead, in a trailing ~ext_symbol~ clause
-after ~returns~ / ~throws~ (issue #506), and take any til name:
+An ~ext_func~ / ~ext_proc~ binding's name is the C symbol it calls, unless a
+trailing ~ext_symbol~ clause after ~returns~ / ~throws~ names the symbol
+(issue #506); the til name is then free:
 
 #+begin_src til
 priv set_variable := ext_proc(name: I8, value: I8, shallow overwrite: I32) returns shallow I32 ext_symbol "setenv" {}
-
-set_variable("NAME".c_str, "value".c_str, 1)
+unset_variable := ext_proc(name: I8) returns shallow I32 ext_symbol "unsetenv" {}
 #+end_src
 
-~priv~ hides the til name from importers; the C symbol is used exactly as
-written, never mangled. A public binding with ~ext_symbol~ is an error for now:
-importers would see the til name, which the rename does not reach yet. Wrap
-the ~priv~ binding in a public til function instead.
+Til code, importers included, calls the til name; the interpreter looks up the
+symbol and the C backend writes it, never mangled: ~priv~ only hides the til
+name from importers. Not yet: a struct namespace member with ~ext_symbol~
+(an error; its C name is the type's ~Type_member~) and the HolyC backend
+(an error at its emit).
 
 ** External globals
 

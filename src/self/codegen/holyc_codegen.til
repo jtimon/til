@@ -5859,6 +5859,13 @@ priv holyc_emit_function := func(name: Str, func_expr: Expr, ctx: Context,
         return
     }
     if funcdef_of(func_expr).sig.func_type.is_ext() {
+        // Issue #506: this backend names an ext binding by its til name
+        // everywhere; one that names its C symbol apart is refused here,
+        // not emitted under a name the symbol does not have.
+        if funcdef_of(func_expr).sig.ext_symbol.len() > 0 {
+            error = format(name, ": ext_symbol is not supported by the HolyC backend yet (issue #506)")
+            return
+        }
         prototypes = format(prototypes, "extern ", signature, ";\n")
         return
     }
