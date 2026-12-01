@@ -10,6 +10,7 @@
 *** [[./open/502.org][#502]] A for-in loop variable shadowing a local of the same name miscompiles in C
 *** [[./open/518.org][#518]] Namespaced imports do not keep same-named public declarations apart
 *** [[./open/519.org][#519]] An ext_func / ext_proc binding inside a function body is undefined
+*** [[./open/520.org][#520]] Transfer ownership when reassigning an array or vec literal
 ** Low
 *** [[./open/427.org][#427]] func<G> fails when G appears inside another type in its signature
 *** [[./open/428.org][#428]] Errors inside an instantiated template point at the user's file and cascade

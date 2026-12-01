@@ -1,0 +1,25 @@
+# priority: medium
+# category: bugs
+** OPEN #520 Transfer ownership when reassigning an array or vec literal
+
+#+begin_src til
+mode script
+
+mut names := array(Str, "old")
+if names[0] == "old" {
+    names = array(Str, "new")
+}
+println(names[0])
+#+end_src
+
+Expected: print ~new~. Release the old array on replacement; the new array
+belongs to ~names~ after the block ends.
+
+Before b7d66deca, lowering the RHS to a temporary copied its header to
+~names~ and freed its storage at block exit. This caused the harmonics tab
+in ~examples/music_modes.til~ to read freed labels while drawing (#507).
+Master now preserves correctness by inserting a clone in this assignment
+case. What remains: transfer the fresh temporary through the normal
+ownership path without cloning its contents or deleting it twice. Check
+both ~array(...)~ and ~vec(...)~; see ~test_collection_literal_replacement~
+in ~test/arrays.til~ and inspect the generated code for the example above.
