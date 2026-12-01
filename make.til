@@ -1425,12 +1425,15 @@ build_gui_raylib := proc(mut b: Build, target: Str) {
         // hosts' (CI run 3281; rshapes.o, which keeps none, was equal).
         // -ffile-reproducible drops the "./" for a posix target but leaves
         // a backslash alone, being a name character there (CI run 3284:
-        // the Windows host's archive did not change with it); the prefix
-        // map drops the Windows host's ".\", which no path on the other
-        // hosts starts with. Quoted for the shell raylib's Makefile runs
-        // the compiler through.
-        argv.push(own format("CC=clang --target=", linux_pinned_triple(target), " ", linux_pinned_flags(target),
-            " -ffile-reproducible '-fmacro-prefix-map=.\\='"))
+        // the Windows host's archive did not change with it), so on that
+        // host a prefix map drops the leading dot and backslash. Only
+        // there, and unquoted: mingw32-make runs the compiler without a
+        // shell and handed it the quotes (CI run 3287, "no such file or
+        // directory"), and a shell would eat an unquoted backslash and
+        // leave a map of every path that starts with a dot.
+        mut file_flags := " -ffile-reproducible"
+        if b.host.os == "windows" { file_flags = format(file_flags, " -fmacro-prefix-map=.\\=") }
+        argv.push(own format("CC=clang --target=", linux_pinned_triple(target), " ", linux_pinned_flags(target), file_flags))
         argv.push(own "AR=llvm-ar")
     } else if is_host.not() {
         argv.push(own format("CC=", t.cc))
