@@ -35,9 +35,6 @@ DIFF_LABEL_X : I32 = 535
 DIFF_X : I32 = 665
 DIFF_BTN_W : I32 = 25
 
-COLOR_LABELS := array(Str, "White", "Black")
-MODE_LABELS := array(Str, "1P", "2P")
-SIZE_LABELS := array(Str, "9x9", "13x13", "19x19")
 
 // Copy board
 copy_board := func(mut dst: Array(I64), src: Array(I64), total: I64) {
@@ -582,13 +579,22 @@ main := proc() {
     mut stk := Vec(I64).new()
 
     // Radio button state (only applied on restart / initial start)
-    mut choices := array(USize, 0, 0, 2, 0) // white, one player, 19x19, depth 1
-    labels := array(Array__Str, COLOR_LABELS, MODE_LABELS, SIZE_LABELS, array(Str, "1", "2", "3", "4", "5"))
-    mut groups := array(RadioGroup,
-        RadioGroup(x=COLOR_X, y=RADIO_Y, option_width=COLOR_BTN_W, height=BTN_H, pad_x=BTN_PAD_X, pad_y=BTN_PAD_Y),
-        RadioGroup(x=MODE_X, y=RADIO_Y, option_width=MODE_BTN_W, height=BTN_H, pad_x=BTN_PAD_X, pad_y=BTN_PAD_Y),
-        RadioGroup(x=SIZE_X, y=RADIO_Y, option_width=SIZE_BTN_W, height=BTN_H, pad_x=BTN_PAD_X, pad_y=BTN_PAD_Y),
-        RadioGroup(x=DIFF_X, y=RADIO_Y, option_width=DIFF_BTN_W, height=BTN_H, pad_x=BTN_PAD_X / 2, pad_y=BTN_PAD_Y))
+    mut side := RadioGroup(value="white", x=COLOR_X, y=RADIO_Y, option_width=COLOR_BTN_W, height=BTN_H,
+        pad_x=BTN_PAD_X, pad_y=BTN_PAD_Y, active=DARK_TEAL, inactive=GRAY_40, text=GRAY_220)
+    side.add(own RadioButton(label="White", value="white"))
+    side.add(own RadioButton(label="Black", value="black"))
+    mut players := RadioGroup(value="one", x=MODE_X, y=RADIO_Y, option_width=MODE_BTN_W, height=BTN_H,
+        pad_x=BTN_PAD_X, pad_y=BTN_PAD_Y, active=DARK_TEAL, inactive=GRAY_40, text=GRAY_220)
+    players.add(own RadioButton(label="1P", value="one"))
+    players.add(own RadioButton(label="2P", value="two"))
+    mut board_choice := RadioGroup(value="19", x=SIZE_X, y=RADIO_Y, option_width=SIZE_BTN_W, height=BTN_H,
+        pad_x=BTN_PAD_X, pad_y=BTN_PAD_Y, active=DARK_TEAL, inactive=GRAY_40, text=GRAY_220)
+    board_choice.add(own RadioButton(label="9x9", value="9"))
+    board_choice.add(own RadioButton(label="13x13", value="13"))
+    board_choice.add(own RadioButton(label="19x19", value="19"))
+    mut difficulty := RadioGroup(value="1", x=DIFF_X, y=RADIO_Y, option_width=DIFF_BTN_W, height=BTN_H,
+        pad_x=BTN_PAD_X / 2, pad_y=BTN_PAD_Y, active=DARK_TEAL, inactive=GRAY_40, text=GRAY_220)
+    for depth in 1..6 { difficulty.add(own RadioButton(label=depth.to_str(), value=depth.to_str())) }
     font := GetFontDefault()
 
     // Active game settings (set on restart/init from radio state)
@@ -618,47 +624,40 @@ main := proc() {
     while !WindowShouldClose() {
         // --- INPUT: restart + radio buttons ---
         if IsKeyPressed(KEY_TAB) {
-            mut visible := groups.len()
-            if choices[1] == 1 { visible-- }
-            mut next: USize = 0
-            backwards := IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)
-            if backwards { next = visible - 1 }
-            for i, group: RadioGroup in groups {
-                if group.focused {
-                    next = (i + 1) % visible
-                    if backwards { next = (i + visible - 1) % visible }
-                    break
-                }
-            }
-            for i, mut group: RadioGroup in groups { group.focused = i == next }
+            mut visible: I32 = 4
+            if players.value == "two" { visible-- }
+            mut focus: I32 = -1
+            if side.focused { focus = 0 }
+            if players.focused { focus = 1 }
+            if board_choice.focused { focus = 2 }
+            if difficulty.focused { focus = 3 }
+            if IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) {
+                if focus < 0 { focus = 0 }; focus = (focus + visible - 1) % visible
+            } else { focus = (focus + 1) % visible }
+            side.focused = focus == 0
+            players.focused = focus == 1
+            board_choice.focused = focus == 2
+            difficulty.focused = focus == 3
         }
-        for i, mut group: RadioGroup in groups {
-            if i == 3 && choices[1] == 1 { group.focused = false; continue }
-            group.update(labels[i], choices[i])
-        }
+        side.update()
+        players.update()
+        board_choice.update()
+        if players.value == "one" { difficulty.update() } else { difficulty.focused = false }
         if IsMouseButtonPressed(0) {
             raw_mx := GetMouseX()
             raw_my := GetMouseY()
             if raw_my >= RADIO_Y && raw_my < RADIO_Y + BTN_H {
                 // Restart button (leftmost): apply radio settings + reset board
                 if raw_mx >= RESTART_X && raw_mx < RESTART_X + RESTART_BTN_W {
-                    if choices[0] == 0 {
+                    if side.value == "white" {
                         human_color = 2
                     } else {
                         human_color = 1
                     }
                     ai_color = 3 - human_color
-                    if choices[1] == 0 { vs_ai = 2 } else { vs_ai = 1 }
-                    if choices[2] == 0 {
-                        board_size = 9
-                    } else {
-                        if choices[2] == 1 {
-                            board_size = 13
-                        } else {
-                            board_size = 19
-                        }
-                    }
-                    ai.depth = choices[3].to_i64() + 1
+                    if players.value == "one" { vs_ai = 2 } else { vs_ai = 1 }
+                    board_size = board_choice.value.to_i64()
+                    ai.depth = difficulty.value.to_i64()
                     rt := board_size * board_size
                     clear_arr(board, rt)
                     clear_arr(ko_board, rt)
@@ -928,11 +927,11 @@ main := proc() {
         DrawRectangle(RESTART_X, RADIO_Y, RESTART_BTN_W - 2, BTN_H - 2, RESTART_BROWN)
         DrawText("Restart".c_str, RESTART_X + BTN_PAD_X, RADIO_Y + BTN_PAD_Y, FONT_SZ, GRAY_240)
 
-        for i, group: RadioGroup in groups {
-            if i == 3 && choices[1] == 1 { continue }
-            group.draw(labels[i], choices[i], font, FONT_SZ, DARK_TEAL, GRAY_40, GRAY_220)
-        }
-        if choices[1] == 0 {
+        side.draw(font, FONT_SZ)
+        players.draw(font, FONT_SZ)
+        board_choice.draw(font, FONT_SZ)
+        if players.value == "one" {
+            difficulty.draw(font, FONT_SZ)
             DrawText("Difficulty".c_str, DIFF_LABEL_X, RADIO_Y + BTN_PAD_Y, FONT_SZ, GRAY_200)
         }
 

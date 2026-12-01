@@ -168,6 +168,12 @@ test_puzzle_clue_voicing := test() {
     }
 }
 
+priv choice_row := func(names: Array(Str), x: I32) returns RadioGroup {
+    mut row := RadioGroup(value="0", x=x, y=TOGGLE_Y, option_width=130, height=TOGGLE_H, active=TEAL, inactive=GRAY_50, text=GRAY_220)
+    for i, name: Str in names { row.add(own RadioButton(label=name.clone(), value=i.to_str())) }
+    return row
+}
+
 main := proc() {
     InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "piano".c_str)
     SetTargetFPS(FPS)
@@ -193,12 +199,9 @@ main := proc() {
     }
     mut ev_count : I64 = 0
     mut ev_head : I64 = 0
-    mut mapping : USize = 0
-    mut tuning : USize = 0
-    mut spelling : USize = 0
-    mut maps := RadioGroup(x=TOGGLE_X, y=TOGGLE_Y, option_width=130, height=TOGGLE_H)
-    mut grids := RadioGroup(x=TOGGLE_X + 270, y=TOGGLE_Y, option_width=130, height=TOGGLE_H)
-    mut spellings := RadioGroup(x=TOGGLE_X + 540, y=TOGGLE_Y, option_width=130, height=TOGGLE_H)
+    mut maps := choice_row(MAPPING_NAMES, TOGGLE_X)
+    mut grids := choice_row(BACH_TUNINGS, TOGGLE_X + 270)
+    mut spellings := choice_row(BACH_SPELLINGS, TOGGLE_X + 540)
     mut song_playing := false
     mut song_idx : USize = 0
     mut song_timer : I64 = 0
@@ -258,9 +261,9 @@ main := proc() {
         dt := (GetFrameTime() * 1000).to_i64()
         timer = timer + dt
 
-        if maps.update(MAPPING_NAMES, mapping) && mapping == 0 { tuning = 0 }
-        if grids.update(tuning_options(mapping), tuning) && tuning == 1 { puzzle = false }
-        if mapping == 0 { spellings.update(BACH_SPELLINGS, spelling) }
+        if maps.update() { grids = choice_row(tuning_options(maps.value.to_i64().to_usize()), TOGGLE_X + 270) }
+        if grids.update() && grids.value == "1" { puzzle = false }
+        if maps.value == "0" { spellings.update() }
         else { spellings.focused = false }
 
         if IsMouseButtonPressed(0) {
@@ -270,7 +273,10 @@ main := proc() {
                 if mx >= PUZZLE_X && mx < PUZZLE_X + SONG_BTN_W {
                     puzzle = puzzle.not(); puzzle_root = -1; feedback = ""; reveal = false
                     song_playing = false
-                    if puzzle && tuning == 1 { mapping = 0; tuning = 0; spelling = 0 }
+                    if puzzle && grids.value == "1" {
+                        maps.value = "0"; spellings.value = "0"
+                        grids = choice_row(BACH_TUNINGS, TOGGLE_X + 270)
+                    }
                 }
                 if mx >= MAP_BTN_X && mx < MAP_BTN_X + SONG_BTN_W { janko = janko.not(); reveal = false }
                 if mx >= SONG_BTN_X && mx < SONG_BTN_X + SONG_BTN_W {
@@ -295,7 +301,9 @@ main := proc() {
             }
         }
 
-        display_mode := instrument_display_mode(mapping, tuning, spelling)
+        mapping := maps.value.to_i64().to_usize()
+        tuning := grids.value.to_i64().to_usize()
+        display_mode := instrument_display_mode(mapping, tuning, spellings.value.to_i64().to_usize())
         nathex_display := tuning == 1
         hextave_display := mapping == 1
         mut white_key_count := STANDARD_WHITE_KEYS
@@ -621,9 +629,9 @@ main := proc() {
             }
         }
 
-        maps.draw(MAPPING_NAMES, mapping, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, BUTTON_LABEL)
-        grids.draw(tuning_options(mapping), tuning, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, BUTTON_LABEL)
-        if mapping == 0 { spellings.draw(BACH_SPELLINGS, spelling, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, BUTTON_LABEL) }
+        maps.draw(fnt, FONT.cast(I32))
+        grids.draw(fnt, FONT.cast(I32))
+        if mapping == 0 { spellings.draw(fnt, FONT.cast(I32)) }
         mut song_color := BTN_INACTIVE
         if song_playing { song_color = BTN_ACTIVE }
         DrawRectangle(SONG_BTN_X, TOGGLE_Y, SONG_BTN_W, TOGGLE_H, song_color)

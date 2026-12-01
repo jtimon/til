@@ -110,43 +110,73 @@ Colors := namespace {
     NOTE_TEAL_4 := Color(r = 0, g = 210, b = 215, a = 255)
 }
 
-/// A row of mutually exclusive options. Selection is the caller's single
-/// index into labels. As with NumericInput, the caller owns Tab traversal.
+/// A choice has a display label and a stable value independent of its label.
+RadioButton := struct {
+    label: Str
+    value: Str
+    active := Option(Color).None
+    inactive := Option(Color).None
+    text := Option(Color).None
+    position := Option(Vector2).None
+}
+
+/// One selected value for the whole group. The caller owns Tab traversal.
 RadioGroup := struct {
+    value: Str
+    priv buttons := Vec(RadioButton).new()
     x: I32 = 0
     y: I32 = 0
-    option_width: I32
-    height: I32
+    option_width: I32 = 100
+    height: I32 = 32
     gap: I32 = 2
     pad_x: I32 = 4
     pad_y: I32 = 4
     focused := false
+    active: Color = Colors.TEAL
+    inactive: Color = Colors.GRAY_40
+    text: Color = Colors.WHITE
 namespace:
-    update := proc(mut self: RadioGroup, labels: Array(Str), mut selected: USize) returns Bool {
-        assert(selected < labels.len())
+    add := func(mut self: RadioGroup, own button: RadioButton) {
+        for b: RadioButton in self.buttons { assert(b.value != button.value, "duplicate radio value") }
+        self.buttons.push(own button)
+    }
+    priv origin := func(self: RadioGroup, b: RadioButton, index: USize) returns Vector2 {
+        return b.position.unwrap_or(Vector2(x=(self.x + index.to_i32() * self.option_width).to_f32(), y=self.y.to_f32()))
+    }
+    update := proc(mut self: RadioGroup) returns Bool {
+        mut selected := self.buttons.len()
+        for i, b: RadioButton in self.buttons { if b.value == self.value { selected = i; break } }
+        assert(selected < self.buttons.len(), "radio value must name a button")
         previous := selected
         if IsMouseButtonPressed(0) {
-            dx := GetMouseX() - self.x
-            dy := GetMouseY() - self.y
-            self.focused = dx >= 0 && dx < self.option_width * labels.len().to_i32() && dy >= 0 && dy < self.height
-            if self.focused { selected = (dx / self.option_width).to_usize() }
+            self.focused = false
+            for i, b: RadioButton in self.buttons {
+                pos := self.origin(b, i)
+                dx := GetMouseX() - pos.x.cast(I32); dy := GetMouseY() - pos.y.cast(I32)
+                if dx >= 0 && dx < self.option_width && dy >= 0 && dy < self.height {
+                    selected = i; self.focused = true; break
+                }
+            }
         }
         if self.focused {
-            if IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_UP) { selected = (selected + labels.len() - 1) % labels.len() }
-            else if IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_DOWN) { selected = (selected + 1) % labels.len() }
+            if IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_UP) { selected = (selected + self.buttons.len() - 1) % self.buttons.len() }
+            else if IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_DOWN) { selected = (selected + 1) % self.buttons.len() }
         }
-        return selected != previous
+        if selected == previous { return false }
+        self.value = self.buttons[selected].value.clone()
+        return true
     }
 
-    draw := proc(self: RadioGroup, labels: Array(Str), selected: USize, font: Font, size: I32,
-                 active: Color, inactive: Color, text: Color) {
-        for i, label: Str in labels {
-            left := self.x + i.to_i32() * self.option_width
-            mut fill := inactive
-            if i == selected { fill = active }
-            DrawRectangle(left, self.y, self.option_width - self.gap, self.height - self.gap, fill)
-            if self.focused && i == selected { DrawRectangleLines(left, self.y, self.option_width - self.gap, self.height - self.gap, text) }
-            DrawTextEx(font, label.c_str, Vector2(x = (left + self.pad_x).to_f32(), y = (self.y + self.pad_y).to_f32()), size.to_f32(), 1, text)
+    draw := proc(self: RadioGroup, font: Font, size: I32) {
+        for i, b: RadioButton in self.buttons {
+            pos := self.origin(b, i); left := pos.x.cast(I32); top := pos.y.cast(I32)
+            checked := b.value == self.value
+            mut fill := b.inactive.unwrap_or(self.inactive)
+            if checked { fill = b.active.unwrap_or(self.active) }
+            ink := b.text.unwrap_or(self.text)
+            DrawRectangle(left, top, self.option_width - self.gap, self.height - self.gap, fill)
+            if self.focused && checked { DrawRectangleLines(left, top, self.option_width - self.gap, self.height - self.gap, ink) }
+            DrawTextEx(font, b.label.c_str, Vector2(x = (left + self.pad_x).to_f32(), y = (top + self.pad_y).to_f32()), size.to_f32(), 1, ink)
         }
     }
 }

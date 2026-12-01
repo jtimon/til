@@ -383,18 +383,21 @@ test_fret_layout := test() {
     assert_eq(I32, prev_fret_step(false, true, 32), 30)
 }
 
+priv choice_row := func(names: Array(Str), x: I32) returns RadioGroup {
+    mut row := RadioGroup(value="0", x=x, y=TOP_Y, option_width=140, height=BTN_H, active=TEAL, inactive=GRAY_50, text=GRAY_220)
+    for i, name: Str in names { row.add(own RadioButton(label=name.clone(), value=i.to_str())) }
+    return row
+}
+
 main := proc() {
     InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "guitar".c_str)
     SetTargetFPS(FPS)
     InitAudioDevice()
     fnt := LoadFontEx("img/DejaVuSans.ttf".c_str, 48, Option(ref I32).None, 0)
 
-    mut mapping : USize = 0
-    mut tuning : USize = 0
-    mut spelling : USize = 0
-    mut maps := RadioGroup(x=MARGIN, y=TOP_Y, option_width=140, height=BTN_H)
-    mut grids := RadioGroup(x=MARGIN + 292, y=TOP_Y, option_width=140, height=BTN_H)
-    mut spellings := RadioGroup(x=MARGIN + 584, y=TOP_Y, option_width=140, height=BTN_H)
+    mut maps := choice_row(MAPPING_NAMES, MARGIN)
+    mut grids := choice_row(BACH_TUNINGS, MARGIN + 292)
+    mut spellings := choice_row(BACH_SPELLINGS, MARGIN + 584)
     mut all_fourths := false
     mut active_string : I32 = -1
     mut active_fret : I32 = -1
@@ -422,12 +425,14 @@ main := proc() {
     while !WindowShouldClose() {
         dt : I32 = (GetFrameTime() * 1000).to_i64().to_i32()
         if !show_spacing {
-            if maps.update(MAPPING_NAMES, mapping) && mapping == 0 { tuning = 0 }
-            grids.update(tuning_options(mapping), tuning)
-            if mapping == 0 { spellings.update(BACH_SPELLINGS, spelling) }
+            if maps.update() { grids = choice_row(tuning_options(maps.value.to_i64().to_usize()), MARGIN + 292) }
+            grids.update()
+            if maps.value == "0" { spellings.update() }
             else { spellings.focused = false }
         }
-        display_mode := instrument_display_mode(mapping, tuning, spelling)
+        mapping := maps.value.to_i64().to_usize()
+        tuning := grids.value.to_i64().to_usize()
+        display_mode := instrument_display_mode(mapping, tuning, spellings.value.to_i64().to_usize())
         use_nathex := tuning == 1
         max_step := active_step_max(use_nathex, use_microtones)
         board_end := fret_x(use_nathex, use_microtones, max_step)
@@ -544,9 +549,9 @@ main := proc() {
         BeginDrawing()
         ClearBackground(BG_COLOR)
 
-        maps.draw(MAPPING_NAMES, mapping, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        grids.draw(tuning_options(mapping), tuning, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        if mapping == 0 { spellings.draw(BACH_SPELLINGS, spelling, fnt, FONT.cast(I32), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR) }
+        maps.draw(fnt, FONT.cast(I32))
+        grids.draw(fnt, FONT.cast(I32))
+        if mapping == 0 { spellings.draw(fnt, FONT.cast(I32)) }
         micro_x := MARGIN + (BTN_W + BTN_GAP) * 5
         draw_toggle(fnt, micro_x, TOP_Y, "Tones", !use_microtones, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         draw_toggle(fnt, micro_x + BTN_W + BTN_GAP, TOP_Y, "Microtones", use_microtones, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)

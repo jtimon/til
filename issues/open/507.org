@@ -9,10 +9,12 @@ this field uses raylib input and drawing directly. ~test/gui_numeric_input.til~
 exercises it in a native window, and guitar's ~test_fret_layout~ checks
 both decimal spellings against the octave fret distance.
 
-~RadioGroup~ takes an ordered list of labels and a single selected index;
-~update~ reports a change only when that index changes. The first user is
-the mode selector in ~examples/music_modes.til~. Its rectangular appearance
-comes from the supplied colors, font, spacing and padding. A web renderer
+~RadioGroup~ owns its ~RadioButton~ options and a single selected value.
+Each button declares its label and value together; it inherits the group's
+colors unless it specifies its own. Chess declares its side selector as
+~side.add(own RadioButton(label="White", value="white"))~ and reads
+~side.value~ on Restart. For an immediate reaction use ~if side.update()~:
+it returns true only when the value changes. A web renderer
 could style native radio inputs through ~:checked~ and ~:focus-visible~;
 the choice of stylesheet syntax for native renderers is open.
 ~test/gui_radio_group.til~ checks selection with the mouse and arrow keys

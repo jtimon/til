@@ -8,38 +8,40 @@ gui_mouse_button := ext_proc(shallow button: I32, shallow action: I32) {}
 
 choices := array(Str, "One", "Two", "Three")
 
-priv frame := proc(mut group: RadioGroup, mut choice: USize) returns Bool {
-    changed := group.update(choices, choice)
+priv frame := proc(mut group: RadioGroup) returns Bool {
+    changed := group.update()
     BeginDrawing()
     ClearBackground(Colors.BLACK)
-    group.draw(choices, choice, GetFontDefault(), 16, Colors.TEAL, Colors.GRAY_50, Colors.WHITE)
+    group.draw(GetFontDefault(), 16)
     EndDrawing()
     return changed
 }
 
 main := proc() {
     InitWindow(320, 200, "Radio group acceptance".c_str)
-    mut group := RadioGroup(x = 10, y = 10, option_width = 90, height = 32)
-    mut choice: USize = 1
-    assert(!frame(group, choice))
+    mut group := RadioGroup(value="second", inactive=Colors.GRAY_50, x = 10, y = 10, option_width = 90, height = 32)
+    group.add(own RadioButton(label="One", value="first"))
+    group.add(own RadioButton(label="Two", value="second"))
+    group.add(own RadioButton(label="Three", value="third", active=Option(Color).Some(Colors.AMBER.clone())))
+    assert(!frame(group))
     gui_mouse_move(220, 28); gui_mouse_button(0, 1)
-    assert(frame(group, choice)); assert(choice == 2 && group.focused)
+    assert(frame(group)); assert(group.value == "third" && group.focused)
     image := LoadImageFromScreen()
     for i, label: Str in choices {
         pixel := GetImageColor(image, i.to_i32() * 90 + 85, 30)
         mut expected := Colors.GRAY_50
-        if i == choice { expected = Colors.TEAL }
+        if i == 2 { expected = Colors.AMBER }
         expect(pixel.r == expected.r && pixel.g == expected.g && pixel.b == expected.b, label)
     }
     UnloadImage(image)
-    gui_mouse_button(0, 0); assert(!frame(group, choice))
-    gui_mouse_button(0, 1); assert(!frame(group, choice))
-    gui_mouse_button(0, 0); assert(!frame(group, choice))
-    gui_keyboard_key(KEY_RIGHT, 1); assert(frame(group, choice)); assert(choice == 0)
-    gui_keyboard_key(KEY_RIGHT, 0); assert(!frame(group, choice))
-    gui_keyboard_key(KEY_LEFT, 1); assert(frame(group, choice)); assert(choice == 2)
-    gui_mouse_move(12, 100); gui_mouse_button(0, 1); assert(!frame(group, choice))
-    gui_keyboard_key(KEY_RIGHT, 1); assert(!frame(group, choice)); assert(choice == 2 && !group.focused)
+    gui_mouse_button(0, 0); assert(!frame(group))
+    gui_mouse_button(0, 1); assert(!frame(group))
+    gui_mouse_button(0, 0); assert(!frame(group))
+    gui_keyboard_key(KEY_RIGHT, 1); assert(frame(group)); assert(group.value == "first")
+    gui_keyboard_key(KEY_RIGHT, 0); assert(!frame(group))
+    gui_keyboard_key(KEY_LEFT, 1); assert(frame(group)); assert(group.value == "third")
+    gui_mouse_move(12, 100); gui_mouse_button(0, 1); assert(!frame(group))
+    gui_keyboard_key(KEY_RIGHT, 1); assert(!frame(group)); assert(group.value == "third" && !group.focused)
     CloseWindow()
     println("Radio group acceptance passed")
 }

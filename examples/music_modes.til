@@ -856,34 +856,16 @@ namespace:
     row := proc(mut self: ChoicePanel, font: Font, labels: Array(Str), mut selection: USize,
                 x: I32, y: I32, width: I32, size: I32 = FONT_SM, active: Color = BUTTON_TEAL,
                 inactive: Color = GRAY_50, text: Color = GRAY_235, positions: Array(Vector2) = Array(Vector2).new(0)) returns Bool {
-        mut group := RadioGroup(x=x, y=y, option_width=width, height=BTN_H, pad_x=PAD_X, pad_y=PAD_Y,
-            focused=self.focus == self.count)
-        mut changed := false
-        if positions.len() == 0 {
-            changed = group.update(labels, selection)
-            group.draw(labels, selection, font, size, active, inactive, text)
-        } else {
-            // The root grid and circle use the same logical selection and
-            // arrow order as a row, with individually positioned faces.
-            assert(positions.len() == labels.len())
-            if !IsMouseButtonPressed(0) { changed = group.update(labels, selection) }
-            else {
-                for i, point: Vector2 in positions {
-                    group.x = point.x.cast(I32); group.y = point.y.cast(I32)
-                    mut only: USize = 0
-                    group.update(array(Str, labels[i]), only)
-                    if group.focused { changed = selection != i; selection = i; break }
-                }
-            }
-            item_focus := group.focused
-            for i, point: Vector2 in positions {
-                group.x = point.x.cast(I32); group.y = point.y.cast(I32)
-                group.focused = item_focus && selection == i
-                mut fill := inactive; if selection == i { fill = active }
-                group.draw(array(Str, labels[i]), 0, font, size, fill, inactive, text)
-            }
-            group.focused = item_focus
+        mut group := RadioGroup(value=selection.to_str(), x=x, y=y, option_width=width, height=BTN_H, pad_x=PAD_X, pad_y=PAD_Y,
+            active=active, inactive=inactive, text=text, focused=self.focus == self.count)
+        for i, label: Str in labels {
+            mut button := RadioButton(label=label.clone(), value=i.to_str())
+            if positions.len() > 0 { button.position = Option(Vector2).Some(positions[i].clone()) }
+            group.add(own button)
         }
+        changed := group.update()
+        if changed { selection = group.value.to_i64().to_usize() }
+        group.draw(font, size)
         if group.focused { self.focus = self.count }
         self.count++
         return changed
