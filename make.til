@@ -1411,6 +1411,12 @@ build_gui_raylib := proc(mut b: Build, target: Str) {
         argv.push(own format("PLATFORM_OS=", t.platform_os))
     }
     if pinned_linux {
+        // REM raylib's Makefile takes PLATFORM_OS from the machine it runs
+        // on. On the Windows host and on a Mac it built a linux target's
+        // objects with that host's flags: no -fPIC and no -D_GLFW_X11, and
+        // rglfw.c stopped at "Cannot disable Wayland and X11 at the same
+        // time" (CI run 3279, the Windows job's log).
+        argv.push(own "PLATFORM_OS=LINUX")
         argv.push(own format("CC=clang --target=", linux_pinned_triple(target), " ", linux_pinned_flags(target)))
         argv.push(own "AR=llvm-ar")
     } else if is_host.not() {
@@ -1535,7 +1541,11 @@ build_gui_tinyfd := proc(mut b: Build, target: Str) {
         argv.push(own format("--target=", linux_pinned_triple(target)))
         for flag : Str in linux_pinned_flags(target).split(" ") { argv.push(own flag.clone()) }
     }
-    if is_host {
+    // REM A pinned linux target's object is built with the host's flags
+    // whichever host builds it: with -fPIC only where the target is the
+    // host, linux-x64's and linux-arm64's archives were one thing from the
+    // x64 host and another from the arm64 one (CI run 3279).
+    if is_host.or(pinned_linux) {
         argv.push(own "-Wall")
         argv.push(own "-Wextra")
         argv.push(own "-fPIC")
