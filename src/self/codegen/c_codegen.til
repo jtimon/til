@@ -953,22 +953,14 @@ priv func_to_c := func(name: Str) returns Str {
     return c_ident(name).clone()
 }
 
-// Issue #506: the C name a direct call to `name` writes: its ext binding's
-// `ext_symbol` when it names one, else the til name's C spelling. A priv
-// binding was already renamed to its symbol (init_private_names); a public
-// one keeps its til name for importers, so the symbol is applied here and
-// at its prototype (emit_ext_func_declarations).
+// Issue #506: the C name a direct call to `name` writes: the symbol an
+// ext binding with `ext_symbol` calls, else the til name's C spelling.
+// `name` is what the call names -- a top-level binding, or a namespace
+// member's flattened `Type_member`; builder_ext_func_symbols maps both. A
+// priv top-level binding was already renamed to its symbol
+// (init_private_names), so it maps to itself.
 priv callee_c_name := func(name: Str, ctx: Context) returns Str {
-    fdef_o := find_callee_fdef(name, ctx)
-    // REM: the lookup misses for a callee that is no top-level function
-    // (a closure-typed value); that keeps its til name.
-    if fdef_o.is_some() {
-        switch fdef_o.unwrap().node_type {
-        case .FuncDef(fd):
-            if fd.sig.ext_symbol.len() > 0 { return fd.sig.ext_symbol.clone() }
-        case:
-        }
-    }
+    if ctx.builder_ext_func_symbols.has(name) { return ctx.builder_ext_func_symbols[name].clone() }
     return func_to_c(name)
 }
 
@@ -4876,9 +4868,9 @@ priv emit_expr_value := proc(f: File, e: Expr, shallow depth: I32, mut ctx: Cont
                 emit_deref(f, e.children[1], depth, ctx)
                 f.write(")")
             } else {
-                f.write(sname)
-                f.write("_")
-                f.write(mname.field_access_name(ctx.symbols.names))
+                // Issue #506: callee_c_name writes the C symbol of a
+                // namespace ext member with ext_symbol, else `flat`.
+                f.write(callee_c_name(flat, ctx))
                 f.write("(")
                 for i in 1..e.children.len() {
                     if i > 1 { f.write(", ") }
@@ -7933,6 +7925,22 @@ priv emit_func_forward_decl := proc(f: File, name: Str, fdef: Expr, top_level: B
     // covers them.
     if top_level.and(fd.sig.func_type.is_bodyless()) { return }
     if name == "main" { return }
+    // Issue #506: a namespace ext member naming its C symbol declares that
+    // symbol, in the FFI convention emit_ext_func_declarations writes a
+    // top-level binding's in (const pointers, unnamed parameters, never
+    // static): the symbol is a C library's, which its own header may
+    // declare too, and the two must agree.
+    if fd.sig.func_type.is_ext().and(fd.sig.ext_symbol.len() > 0) {
+        if lp_header_hides(name, ctx) { return }
+        if ctx.builder_forward_declared.has(name).not() { ctx.builder_forward_declared.add(own name.clone()) }
+        if fd.sig.return_type.len() == 0 { f.write("void ") }
+        else if func_returns_c_value(fd) { f.write(type_name_to_c_value(fd.sig.return_type, ctx)).write(" ") }
+        else { f.write(type_name_to_c(fd.sig.return_type, ctx)).write(" ") }
+        f.write(fd.sig.ext_symbol).write("(")
+        emit_param_list(f, fdef, false, true, ctx)
+        f.write(");\n")
+        return
+    }
     // #326: a HEADER (builder_static_ok false) for a CLOSED WORLD declares
     // only what another translation unit can actually call. Everything
     // else is static in the .c, so a prototype here advertises a symbol
@@ -13853,22 +13861,22 @@ priv emit_dyn_call_bodies := proc(f: File, mut lp: LoadedProgram) {
                     if info.nargs == 2 {
                         if info.has_return {
                             if ret_sh {
-                                f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(ret_ct).write(" *_r = malloc(TIL_BOX(").write(ret_ct).write(")); *_r = ").write(dd.name).write("_").write(method).write("(").write(arg1).write(", ").write(arg2_s).write("); return _r; }\n")
+                                f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(ret_ct).write(" *_r = malloc(TIL_BOX(").write(ret_ct).write(")); *_r = ").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write(", ").write(arg2_s).write("); return _r; }\n")
                             } else {
-                                f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) return (void *)").write(dd.name).write("_").write(method).write("(").write(arg1).write(", ").write(arg2_s).write(");\n")
+                                f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) return (void *)").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write(", ").write(arg2_s).write(");\n")
                             }
                         } else {
-                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(dd.name).write("_").write(method).write("(").write(arg1).write(", ").write(arg2_s).write("); return; }\n")
+                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write(", ").write(arg2_s).write("); return; }\n")
                         }
                     } else {
                         if info.has_return {
                             if ret_sh {
-                                f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(ret_ct).write(" *_r = malloc(TIL_BOX(").write(ret_ct).write(")); *_r = ").write(dd.name).write("_").write(method).write("(").write(arg1).write("); return _r; }\n")
+                                f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(ret_ct).write(" *_r = malloc(TIL_BOX(").write(ret_ct).write(")); *_r = ").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write("); return _r; }\n")
                             } else {
-                                f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) return (void *)").write(dd.name).write("_").write(method).write("(").write(arg1).write(");\n")
+                                f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) return (void *)").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write(");\n")
                             }
                         } else {
-                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(dd.name).write("_").write(method).write("(").write(arg1).write("); return; }\n")
+                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write("); return; }\n")
                         }
                     }
                     case:
@@ -13931,22 +13939,22 @@ priv emit_dyn_call_bodies := proc(f: File, mut lp: LoadedProgram) {
                 if info.nargs == 2 {
                     if info.has_return {
                         if ret_sh {
-                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(ret_ct).write(" *_r = malloc(TIL_BOX(").write(ret_ct).write(")); *_r = ").write(dd.name).write("_").write(method).write("(").write(arg1).write(", ").write(arg2_s).write("); return _r; }\n")
+                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(ret_ct).write(" *_r = malloc(TIL_BOX(").write(ret_ct).write(")); *_r = ").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write(", ").write(arg2_s).write("); return _r; }\n")
                         } else {
-                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) return (void *)").write(dd.name).write("_").write(method).write("(").write(arg1).write(", ").write(arg2_s).write(");\n")
+                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) return (void *)").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write(", ").write(arg2_s).write(");\n")
                         }
                     } else {
-                        f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(dd.name).write("_").write(method).write("(").write(arg1).write(", ").write(arg2_s).write("); return; }\n")
+                        f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write(", ").write(arg2_s).write("); return; }\n")
                     }
                 } else {
                     if info.has_return {
                         if ret_sh {
-                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(ret_ct).write(" *_r = malloc(TIL_BOX(").write(ret_ct).write(")); *_r = ").write(dd.name).write("_").write(method).write("(").write(arg1).write("); return _r; }\n")
+                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(ret_ct).write(" *_r = malloc(TIL_BOX(").write(ret_ct).write(")); *_r = ").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write("); return _r; }\n")
                         } else {
-                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) return (void *)").write(dd.name).write("_").write(method).write("(").write(arg1).write(");\n")
+                            f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) return (void *)").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write(");\n")
                         }
                     } else {
-                        f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(dd.name).write("_").write(method).write("(").write(arg1).write("); return; }\n")
+                        f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(dd.name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) { ").write(callee_c_name(dd.name.concat3("_", method), lp.ctx)).write("(").write(arg1).write("); return; }\n")
                     }
                 }
                 case:
@@ -16564,7 +16572,46 @@ priv collect_collection_builtins := proc(e: Expr, mut infos: Vec(CollectionInfo)
         collect_collection_builtins(e_ci, infos, symbols)
     }
 }
+// Issue #506: every ext_func / ext_proc that names its C symbol with
+// `ext_symbol`, by the C name the emitters would otherwise write: a
+// top-level binding's own name, a struct or enum namespace member's
+// flattened `Type_member`. callee_c_name and the prototype emitters map
+// through it.
+priv builder_fill_ext_func_symbols := func(mut lp: LoadedProgram) {
+    lp.ctx.builder_ext_func_symbols = Map(Str, Str).new()
+    for path : Str in lp.unit_paths() {
+        for stmt : Expr in lp.ctx.imported[path].ast.children {
+            if stmt.node_type.is(NodeType.Decl).not() { continue }
+            if stmt.children.len() == 0 { continue }
+            ref declaration : Declaration = decl_of(stmt)
+            ref rhs : Expr = stmt.children[0]
+            switch rhs.node_type {
+            case .FuncDef(fd):
+                if fd.sig.func_type.is_ext().and(fd.sig.ext_symbol.len() > 0) {
+                    lp.ctx.builder_ext_func_symbols.set(declaration.name, own fd.sig.ext_symbol.clone())
+                }
+            case:
+            }
+            if is_struct_or_enum(stmt) {
+                ref members : Vec(Declaration) = def_ns_decls(rhs)
+                for i, member : Declaration in members {
+                    if member.default_value.is_none() { continue }
+                    switch member.default_expr().node_type {
+                    case .FuncDef(mfd):
+                        if mfd.sig.func_type.is_ext().and(mfd.sig.ext_symbol.len() > 0) {
+                            lp.ctx.builder_ext_func_symbols.set(declaration.name.concat3("_", def_ns_name_at(rhs, i)),
+                                own mfd.sig.ext_symbol.clone())
+                        }
+                    case:
+                    }
+                }
+            }
+        }
+    }
+}
+
 priv builder_fill_emit_inventory := proc(mut lp: LoadedProgram) {
+    builder_fill_ext_func_symbols(lp)
     lp.ctx.builder_reflect_inventory = Set(Str).new()
     lp.ctx.builder_dyn_fn_targets = Set(Str).new()
     lp.ctx.builder_typed_dyn_fn_sigs = Set(Str).new()

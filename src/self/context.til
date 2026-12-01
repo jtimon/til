@@ -2205,6 +2205,12 @@ Context := struct {
     // before C emission from Declaration.external_symbol; not persistent.
     builder_external_globals := Map(Str, Str).new()
 
+    // Issue #506: the C name of an ext_func / ext_proc with `ext_symbol` --
+    // a top-level binding's til name, or a namespace member's flattened
+    // `Type_member` -- to the symbol it calls. Built by
+    // builder_fill_emit_inventory before C emission; not persistent.
+    builder_ext_func_symbols := Map(Str, Str).new()
+
     // Kept last so every Context-owned AST/registry using symbols is deleted
     // before the canonical name table that gives those symbols meaning.
     symbols := SymbolPool()

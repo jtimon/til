@@ -65,10 +65,17 @@ Discarded:
   (~emit_ext_func_declarations~) and at direct calls (~callee_c_name~).
   Test: ~test/ext_symbol.til~ (both modes) with the public binding in
   ~test/ext_symbol_lib.til~.
-- [ ] A struct namespace member with ~ext_symbol~: a parse error for
-  now (~test/ext_symbol_namespace_error.til~); its C name is the type's
-  flattened ~Type_member~.
+- [X] Step 3: struct and enum namespace members. The interpreter's FFI
+  scan resolves a member's ~ext_symbol~ (it now scans enum namespaces
+  too, which it never did: an enum's ext member was undefined there).
+  The C backend keeps one table, ~builder_ext_func_symbols~ (a binding's
+  C name -- top-level name or flattened ~Type_member~ -- to its symbol),
+  filled before emission; ~callee_c_name~ maps direct calls, namespace
+  calls and the dyn dispatch arms through it, and ~emit_func_forward_decl~
+  writes a member's prototype under the symbol in the top-level FFI
+  convention. Test: the ~Env~ / ~Var~ members in ~test/ext_symbol.til~.
 - [ ] The HolyC backend: refuses an ~ext_symbol~ binding at its emit.
+  Left to the HolyC session (Jorge, 2026-12-01).
 - [ ] Then CLAUDE.md's Naming exception for underscore-led bindings can
   go (Jorge's call), though a direct ~_putenv_s~ binding still meets the
   dllimport problem below.

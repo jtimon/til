@@ -1207,19 +1207,7 @@ priv parse_ns_decl := proc(mut p: Parser, member_priv: Bool) returns Declaration
     // literal Str in the value tree and leaking it with the AST -- the
     // #252 regression). decl_typed does not touch the parser, so parsing
     // here keeps the same token position as the old constructor form.
-    ns_line := peek_line(p)
-    ns_col := peek_col(p)
     ns_decl.default_value = Option(Expr).Some(own parse_expr_for_decl_type(p, ns_type_name))
-    // Issue #506: a namespace member's C name is its type's flattened
-    // `Type_member`, which ext_symbol does not reach yet.
-    switch ns_decl.default_expr().node_type {
-    case .FuncDef(fd):
-        if fd.sig.ext_symbol.len() > 0 {
-            parse_fail(p, ns_line, ns_col, "ext_symbol on namespace member '", ns_name,
-                "': only a top-level binding can name its C symbol yet (issue #506)")
-        }
-    case:
-    }
     return ns_decl
 }
 

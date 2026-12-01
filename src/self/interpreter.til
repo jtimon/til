@@ -13360,27 +13360,36 @@ ffi_init_scan_program := proc(program: Expr, mut ctx: Context, runtime_decl: Boo
                 case:
                 }
             }
-            // Struct namespace ext_func/ext_proc
-            if stmt.children[0].node_type.is(NodeType.StructDef) {
+            // Struct and enum namespace ext_func/ext_proc. Issue #506: the
+            // enum namespaces too -- they were never scanned, so an enum's
+            // ext member was undefined in the interpreter.
+            if stmt.children[0].node_type.is(NodeType.StructDef).or(stmt.children[0].node_type.is(NodeType.EnumDef)) {
                 ref sdd : Declaration = decl_of(stmt)
-                ref sdd_data : StructDef = structdef_of(stmt.children[0])
+                ref ns_def : Expr = stmt.children[0]
                 mut fni : USize = 0
-                for fdd : Declaration in sdd_data.ns_decls {
+                ref ns_members : Vec(Declaration) = def_ns_decls(ns_def)
+                for fdd : Declaration in ns_members {
                     cur_ni := fni
                     fni = fni + 1
                     if fdd.default_value.is_none() { continue }
                     ref fdef : Expr = fdd.default_expr()
                     mut fd_func_type := FuncType.Func
+                    mut fd_ext_symbol := ""
                     switch fdef.node_type {
                     case .FuncDef(fd):
                         fd_func_type = fd.sig.func_type
+                        fd_ext_symbol = fd.sig.ext_symbol.clone()
                     case:
                         continue
                     }
                     if fd_func_type.is_ext() {
-                        flat_name := sdd.name.concat3("_", sdd_data.member_name_at(cur_ni))
+                        flat_name := sdd.name.concat3("_", def_ns_name_at(ns_def, cur_ni))
+                        // Issue #506: a member with ext_symbol resolves that C
+                        // symbol, registered under the flat name calls use.
+                        mut c_symbol := flat_name.clone()
+                        if fd_ext_symbol.len() > 0 { c_symbol = fd_ext_symbol.clone() }
                         mut host_layout := false
-                        ref fn_ptr : U8 = ffi_resolve(flat_name, runtime_decl, host_layout, ctx.eval.embedded)
+                        ref fn_ptr : U8 = ffi_resolve(c_symbol, runtime_decl, host_layout, ctx.eval.embedded)
                         if fn_ptr.is_null().not() {
                             ffi_register(flat_name, fn_ptr, fdef, host_layout, ctx)
                         }

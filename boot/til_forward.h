@@ -3127,6 +3127,7 @@ typedef struct Context {
     FfiState ffi;
     Map__Str_Expr type_gen_binding_sources;
     Map__Str_Str builder_external_globals;
+    Map__Str_Str builder_ext_func_symbols;
     SymbolPool symbols;
 } Context;
 
