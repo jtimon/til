@@ -26,6 +26,12 @@ main := proc() {
     assert(!frame(group))
     gui_mouse_move(220, 28); gui_mouse_button(0, 1)
     assert(frame(group)); assert(group.value == "third" && group.focused)
+    // REM: read after the scene's second frame, as examples/gui_rectangle.til
+    // does. GL leaves the back buffer undefined after a swap; Mesa on Windows
+    // exchanges buffers, so a read right after this scene's first frame
+    // returned the frame before it, with "Two" still selected (CI runs 3289
+    // and 3295, the Windows host: "assert failed: Two").
+    assert(!frame(group))
     image := LoadImageFromScreen()
     for i, label: Str in choices {
         pixel := GetImageColor(image, i.to_i32() * 90 + 85, 30)

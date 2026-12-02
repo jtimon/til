@@ -559,10 +559,15 @@ produce_android_binary := proc(compiler: Str, target: Str, mut lines: Vec(Str), 
 // compiler as bin/til_boot, and the checkout's vendor/. Measured on one
 // host: a build in such a root is bin/til byte for byte. On the target's
 // own host nothing is built: the file listed is the one the suite ran.
+// REM "Own host" is this machine listing under its own name. A producer
+// whose compiler runs under an emulator (the linux-riscv64 job: til for
+// riscv64 under qemu on an x64 machine, through a script) has no suite's
+// bin/til of its own here, and this machine's is another producer's: it
+// builds every target's til, its own included, as a cross build.
 // Returns the binary's path.
-make_til := proc(compiler: Str, target: Str, directory: Str, extension: Str) returns Str {
+make_til := proc(producer: Str, compiler: Str, target: Str, directory: Str, extension: Str) returns Str {
     name := format("bin/til", extension)
-    if target_to_str(detect_current_target()) == target {
+    if producer == target && target_to_str(detect_current_target()) == target {
         if File.is_file(name).not() { fail(format(name, " is not built; run make first")) }
         return name
     }
@@ -871,7 +876,7 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
             // the same build in a root of its own on every other.
             levels.push(own target_level.clone())
             items.push(own "make bin/til")
-            paths.push(own make_til(compiler, target, directory, extension))
+            paths.push(own make_til(producer, compiler, target, directory, extension))
         }
 
         hashes := sha256_of(paths)

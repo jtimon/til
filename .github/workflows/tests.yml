@@ -1104,7 +1104,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/linux
-          key: linux-trees-linux-riscv64-${{ steps.linux-trees.outputs.key }}
+          key: linux-trees-linux-riscv64-host-${{ steps.linux-trees.outputs.key }}
       - name: The pinned LLVM and C library for linux-riscv64
         run: |
           make llvm
@@ -1166,6 +1166,59 @@ jobs:
           make vendor/raylib/build-linux-riscv64/libraylib.a vendor/tinyfiledialogs/build-linux-riscv64/libtinyfd.a
           ./bin/til build --target=linux-riscv64 -o bin/hello_gui_riscv64 examples/hello_gui.til
           file bin/hello_gui_riscv64 | grep -q "RISC-V"
+      # Issue #472: riscv64 as a HOST. No runner is a riscv64 machine, so the
+      # compiler built above for this target runs under qemu and writes the
+      # lists every host writes: what it holds at each phase, the C it emits
+      # for every target, and the binaries it builds. The kernel is told to
+      # run riscv64 programs through qemu (binfmt_misc), so that compiler is
+      # an ordinary executable to the collector, and it stands at bin/til:
+      # a program's stamp names the compiler by its path from the output
+      # (builder.til, set_reuse_stamps), and every host's is bin/til. The
+      # collector itself is this machine's program, built before the swap.
+      # The C compiler and linker til runs are this machine's own files, as
+      # on every host: only til is emulated. Measured before this step was
+      # written, same revision, this machine's til against the emulated
+      # one: the frontend and source lists (1324 lines) and the binary list
+      # for linux-riscv64 and linux-arm32 (287 lines) were the same.
+      - name: til for riscv64 as a host, under qemu
+        run: |
+          test -e /proc/sys/fs/binfmt_misc/qemu-riscv64 || printf '%s' ':qemu-riscv64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xf3\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-riscv64:' | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
+          echo "QEMU_LD_PREFIX=$LINUX_SYSROOT" >> "$GITHUB_ENV"
+          ./bin/til build -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til
+          cp bin/til bin/til_x64
+          cp bin/til_riscv64 bin/til
+          file bin/til | grep -q "RISC-V"
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til -v
+      - name: Write the hash lists from the riscv64 host
+        run: |
+          mkdir -p tmp/hashes
+          bin/c/ci_collect produce linux-riscv64 tmp/hashes/linux-riscv64.txt bin/til
+      - name: Upload the hash lists
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-linux-riscv64
+          path: tmp/hashes/linux-riscv64.txt
+          if-no-files-found: error
+      # The six linux targets from the riscv64 host, its own among them. The
+      # archives are built by bin/make, this machine's program, as on every
+      # host; gen/lib is emptied so the emulated compiler builds the runtime
+      # libraries it lists.
+      - name: Write the linux binary hash list from the riscv64 host
+        run: |
+          ./bin/make linux_sysroots
+          for target in linux-x64 linux-arm64 linux-arm32 linux-riscv64 linux-x86 linux-riscv32; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a
+          done
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary
+          bin/c/ci_collect produce-binary linux-riscv64 tmp/hashes-binary/linux-riscv64.txt bin/til linux-x64 linux-arm64 linux-arm32 linux-riscv64 linux-x86 linux-riscv32
+      - name: Upload the linux binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-linux-riscv64
+          path: tmp/hashes-binary/linux-riscv64.txt
+          if-no-files-found: error
 
   linux-x86:
     needs: doc-gate
@@ -2603,7 +2656,7 @@ jobs:
   # arrived, and it failed saying so.
   collect:
     name: collect (compare the producers' hash lists)
-    needs: [doc-gate, linux-x64, linux-arm64-native, windows-x64-native, macos-arm64, macos-x64, android-runtime]
+    needs: [doc-gate, linux-x64, linux-arm64-native, linux-riscv64, windows-x64-native, macos-arm64, macos-x64, android-runtime]
     if: always() && needs.doc-gate.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -2612,13 +2665,14 @@ jobs:
         env:
           LINUX_X64: ${{ needs.linux-x64.result }}
           LINUX_ARM64: ${{ needs.linux-arm64-native.result }}
+          LINUX_RISCV64: ${{ needs.linux-riscv64.result }}
           WINDOWS_X64_NATIVE: ${{ needs.windows-x64-native.result }}
           ANDROID_RUNTIME: ${{ needs.android-runtime.result }}
           MACOS_ARM64: ${{ needs.macos-arm64.result }}
           MACOS_X64: ${{ needs.macos-x64.result }}
         run: |
           status=0
-          for pair in "linux-x64=$LINUX_X64" "linux-arm64-native=$LINUX_ARM64" \
+          for pair in "linux-x64=$LINUX_X64" "linux-arm64-native=$LINUX_ARM64" "linux-riscv64=$LINUX_RISCV64" \
             "windows-x64-native=$WINDOWS_X64_NATIVE" "android-runtime=$ANDROID_RUNTIME" \
             "macos-arm64=$MACOS_ARM64" "macos-x64=$MACOS_X64"; do
             echo "$pair"
