@@ -5,19 +5,56 @@ import("std/file")
 /// Comma-separated files with string fields. Headers are ordinary rows.
 Csv := struct {
 namespace:
+    /// Encode one complete record, including its CRLF terminator. Keep the
+    /// result as text or pass it to an open file: ~file.write(Csv.encode_row(row))~.
+    encode_row := func(row: Vec(Str)) returns Str {
+        mut size : USize = 2 // CRLF
+        mut quoted := Vec(Bool).new()
+        for i, field : Str in row {
+            if i != 0 { size++ }
+            size = size + field.len()
+            // A blank line is a zero-field row. Quote a lone empty field
+            // so the reader can distinguish the two.
+            mut quote := row.len().eq(1).and(field.is_empty())
+            for byte : I8 in field {
+                if byte.eq('"') { size++; quote = true }
+                else if byte.eq(',').or(byte.eq('\r')).or(byte.eq('\n')) { quote = true }
+            }
+            if quote { size = size + 2 }
+            quoted.push(own quote)
+        }
+        mut out := Str.with_capacity(size)
+        for i, field : Str in row {
+            if i != 0 { out.push_str(",") }
+            if quoted[i] {
+                out.push_str("\"")
+                mut start : USize = 0
+                for j, byte : I8 in field {
+                    if byte.eq('"') {
+                        out.push_str(field.substr(start, j - start))
+                        out.push_str("\"\"")
+                        start = j + 1
+                    }
+                }
+                out.push_str(field.substr(start, field.len() - start))
+                out.push_str("\"")
+            } else { out.push_str(field) }
+        }
+        out.push_str("\r\n")
+        return out
+    }
+
     /// Replace the file with rows, using doubled quotes and CRLF record ends.
+    ///
+    /// #+begin_src til
+    /// header := vec(Str, "name", "city")
+    /// person := vec(Str, "Ana", "Lima, Peru")
+    /// Csv.write("tmp/people.csv", vec(Vec(Str), header, person))
+    /// #+end_src
     write := proc(path: Str, rows: Vec(Vec(Str))) {
         file := File.new(path, true)
         for row : Vec(Str) in rows {
-            for i, field : Str in row {
-                if i != 0 { file.write(",") }
-                if field.contains(",").or(field.contains("\"")).or(field.contains("\r")).or(field.contains("\n")).or(row.len().eq(1).and(field.len().eq(0))) {
-                    file.write("\"")
-                    file.write(field.replace("\"", "\"\""))
-                    file.write("\"")
-                } else { file.write(field) }
-            }
-            file.write("\r\n")
+            file.write(Csv.encode_row(row))
         }
     }
 

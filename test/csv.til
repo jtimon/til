@@ -3,6 +3,16 @@ mode script
 import("std/csv")
 import("std/file")
 
+expect_read_error := proc(path: Str, input: Str, reason: Str) {
+    File.writefile(path, input)
+    Csv.read(path)?
+    catch (err: Str) {
+        assert_eq(Str, err, format(path, ": ", reason))
+        return
+    }
+    panic("Csv.read accepted malformed input: ", input)
+}
+
 path := "tmp/test-std-csv.csv"
 mut rows := Vec(Vec(Str)).new()
 rows.push(own vec(Str, "name", "city", "note"))
@@ -24,4 +34,21 @@ assert_eq(USize, mixed.len(), 3)
 ref last : Vec(Str) = mixed.get(2)!
 assert_eq(USize, last.len(), 2)
 assert_eq(Str, last.get(1)!, "")
+File.writefile(path, "")
+empty : Vec(Vec(Str)) = Csv.read(path)!
+assert_eq(USize, empty.len(), 0)
+expect_read_error(path, "\"abc", "unterminated quoted field")
+expect_read_error(path, "\"abc\"x", "expected comma or newline after quoted field")
+header := vec(Str, "name", "city")
+person := vec(Str, "Ana", "Lima, Peru")
+Csv.write(path, vec(Vec(Str), header, person))
+{
+    file := File.append(path)
+    row := vec(Str, "left,right", "say \"hi\"")
+    record := Csv.encode_row(row)
+    assert_eq(Str, record, "\"left,right\",\"say \"\"hi\"\"\"\r\n")
+    file.write(record)
+    file.write(Csv.encode_row(vec(Str, "last")))
+}
+assert_eq(Str, File.readfile(path), "name,city\r\nAna,\"Lima, Peru\"\r\n\"left,right\",\"say \"\"hi\"\"\"\r\nlast\r\n")
 File.remove(path)

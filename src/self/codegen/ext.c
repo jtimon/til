@@ -2714,16 +2714,41 @@ void stdio_capture_end(void) {
 
 // --- File handle I/O ---
 
-void *cfile_open(const Str *path, Bool is_write) {
+Str *cfile_error_message(I32 error) {
+    const char *msg = strerror(error);
+    return ext_str_box_bytes(msg, strlen(msg));
+}
+
+void *cfile_open_checked(const Str *path, I32 mode, I32 *error) {
+    static const char *const modes[] = { "rb", "wb", "r+b", "ab" };
     char *p = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
-    FILE *f = fopen(p, is_write ? "wb" : "rb");
-    if (!f) {
-        fprintf(stderr, "cfile_open: could not open '%s'\n", p);
-        free(p);
-        exit(1);
+    FILE *f = NULL;
+    if (mode < 0 || mode >= 4) *error = EINVAL;
+    else {
+        f = fopen(p, modes[mode]);
+        *error = f ? 0 : errno;
     }
     free(p);
     return (void *)f;
+}
+
+static void *file_open_or_exit(const Str *path, I32 mode, const char *operation) {
+    I32 error;
+    void *handle = cfile_open_checked(path, mode, &error);
+    if (error) {
+        fprintf(stderr, "%s: could not open '%.*s': %s\n", operation, (int)path->count,
+                (const char *)TIL_OWN_GET(I8, path->c_str), strerror(error));
+        exit(1);
+    }
+    return handle;
+}
+
+void *cfile_open(const Str *path, Bool is_write) {
+    return file_open_or_exit(path, is_write ? 1 : 0, "cfile_open");
+}
+
+I32 cfile_close_checked(const void *handle) {
+    return fclose((FILE *)handle) == 0 ? 0 : errno;
 }
 
 void cfile_close(const void *handle) {
@@ -2737,10 +2762,16 @@ void cfile_close(const void *handle) {
     // The buffer is gone either way: fclose frees the stream even when it
     // reports failure, so there is nothing to retry, only something to
     // report before the caller believes its data is on disk.
-    if (fclose((FILE *)handle) != 0) {
-        fprintf(stderr, "cfile_close: %s\n", strerror(errno));
+    I32 error = cfile_close_checked(handle);
+    if (error) {
+        fprintf(stderr, "cfile_close: %s\n", strerror(error));
         exit(1);
     }
+}
+
+I32 cfile_write_checked(const void *handle, const Str *s) {
+    size_t put = fwrite(TIL_OWN_GET(I8, s->c_str), 1, (size_t)s->count, (FILE *)handle);
+    return put == (size_t)s->count ? 0 : errno;
 }
 
 void cfile_write_str(const void *handle, const Str *s) {
@@ -2752,10 +2783,9 @@ void cfile_write_str(const void *handle, const Str *s) {
     // exceeded, a broken pipe. Discarding fwrite's return let writefile
     // report success having written nothing (copy_file above already
     // compares it; this was the one write path that did not).
-    size_t put = fwrite(TIL_OWN_GET(I8, s->c_str), 1, (size_t)s->count, (FILE *)handle);
-    if (put != (size_t)s->count) {
-        fprintf(stderr, "cfile_write_str: wrote %llu of %llu bytes: %s\n",
-                (unsigned long long)put, (unsigned long long)s->count, strerror(errno));
+    I32 error = cfile_write_checked(handle, s);
+    if (error) {
+        fprintf(stderr, "cfile_write_str: %s\n", strerror(error));
         exit(1);
     }
 }
@@ -2764,30 +2794,14 @@ void cfile_write_str(const void *handle, const Str *s) {
 // allowed and the cursor can move freely with cfile_seek, so small
 // regions can be patched without rewriting the whole file.
 void *cfile_open_update(const Str *path) {
-    char *p = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
-    FILE *f = fopen(p, "r+b");
-    if (!f) {
-        fprintf(stderr, "cfile_open_update: could not open '%s'\n", p);
-        free(p);
-        exit(1);
-    }
-    free(p);
-    return (void *)f;
+    return file_open_or_exit(path, 2, "cfile_open_update");
 }
 
 // Open a file for appending ("ab"): every write goes to the end of the
 // file and existing contents are kept, unlike cfile_open's "wb" which
 // truncates. The file is created when it does not exist.
 void *cfile_open_append(const Str *path) {
-    char *p = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
-    FILE *f = fopen(p, "ab");
-    if (!f) {
-        fprintf(stderr, "cfile_open_append: could not open '%s'\n", p);
-        free(p);
-        exit(1);
-    }
-    free(p);
-    return (void *)f;
+    return file_open_or_exit(path, 3, "cfile_open_append");
 }
 
 // True when `path` names an existing directory entry. stat, not fopen:
@@ -2898,6 +2912,17 @@ void cfile_seek_end(const void *handle, I64 delta) {
 // returned Str's count reflects how many bytes were actually read (fewer
 // than `count` near end-of-file).
 Str *cfile_read_n(const void *handle, I64 count) {
+    I32 error;
+    Str *s = cfile_read_n_checked(handle, count, &error);
+    if (error) {
+        fprintf(stderr, "cfile_read_n: %s\n", strerror(error));
+        exit(1);
+    }
+    return s;
+}
+
+Str *cfile_read_n_checked(const void *handle, I64 count, I32 *error) {
+    *error = 0;
     if (!handle) {
         fprintf(stderr, "cfile_read_n: file not open\n");
         exit(1);
@@ -2911,8 +2936,9 @@ Str *cfile_read_n(const void *handle, I64 count) {
     // separates the two. Without it a failing disk hands back a short Str
     // that reads exactly like a normal end-of-file.
     if (ferror(f)) {
-        fprintf(stderr, "cfile_read_n: %s\n", strerror(errno));
-        exit(1);
+        *error = errno;
+        free(buf);
+        return ext_str_box_bytes("", 0);
     }
     buf[got] = '\0';
     Str *s = malloc(sizeof(Str));
@@ -3543,6 +3569,17 @@ I64 repl_history_write(const Str *path, const Str *contents, Str *err) {
 }
 
 Str *cfile_read_all(const void *handle) {
+    I32 error;
+    Str *s = cfile_read_all_checked(handle, &error);
+    if (error) {
+        fprintf(stderr, "cfile_read_all: read error: %s\n", strerror(error));
+        exit(1);
+    }
+    return s;
+}
+
+Str *cfile_read_all_checked(const void *handle, I32 *error) {
+    *error = 0;
     if (!handle) {
         fprintf(stderr, "cfile_read_all: file not open\n");
         exit(1);
@@ -3588,8 +3625,9 @@ Str *cfile_read_all(const void *handle) {
     // fread reports a mid-file read error as a short read, which would
     // hand back a silently truncated file.
     if (ferror(f)) {
-        fprintf(stderr, "cfile_read_all: read error\n");
-        exit(1);
+        *error = errno;
+        free(buf);
+        return ext_str_box_bytes("", 0);
     }
     char *exact = realloc(buf, len + 1);
     if (!exact) {

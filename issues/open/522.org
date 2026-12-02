@@ -1,0 +1,13 @@
+# priority: low
+# category: features
+** OPEN #522 Consider a catch-all handler for thrown errors
+
+If a call declares ~throws ReadError, WriteError~, a caller may want to
+handle both failures by returning the same fallback. Today it must name
+each type in a separate catch. Consider allowing one recovery block for
+any remaining thrown error. The block would be skipped on success.
+
+Leave the spelling open. Should a final catch-all follow typed catches
+so that a caller can handle one error specially? Would it bind a value,
+and if so, how could the caller inspect or rethrow it? Weigh the shorter
+call site against silently handling a new error type added by the callee.
