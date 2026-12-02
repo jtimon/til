@@ -536,6 +536,7 @@ typedef struct priv___src_self_interpreter_til__NativeCallablePrefix priv___src_
 typedef struct NativeCallableThunk NativeCallableThunk;
 typedef struct priv___src_self_interpreter_til__NativeGuestCallable priv___src_self_interpreter_til__NativeGuestCallable;
 typedef struct priv___src_self_interpreter_til__NativeImportedCallable priv___src_self_interpreter_til__NativeImportedCallable;
+typedef struct priv___src_self_interpreter_til__NativeCallableArgument priv___src_self_interpreter_til__NativeCallableArgument;
 typedef struct priv___src_self_interpreter_til__ExtStr priv___src_self_interpreter_til__ExtStr;
 typedef struct FFIEntry FFIEntry;
 typedef struct FFIEntryBox FFIEntryBox;
@@ -552,9 +553,11 @@ typedef struct Map__Str_HeapBinding Map__Str_HeapBinding;
 typedef struct Option__ref_Dynamic Option__ref_Dynamic;
 typedef struct Option__FuncSig Option__FuncSig;
 typedef struct Option__ref_HeapBinding Option__ref_HeapBinding;
+typedef struct Option__ref_mut_priv___src_self_interpreter_til__NativeImportedCallable Option__ref_mut_priv___src_self_interpreter_til__NativeImportedCallable;
 typedef struct Vec__priv___src_self_interpreter_til__DynPtrBox Vec__priv___src_self_interpreter_til__DynPtrBox;
 typedef struct Vec__priv___src_self_interpreter_til__InterpAlias Vec__priv___src_self_interpreter_til__InterpAlias;
 typedef struct Option__ref_ffi_type Option__ref_ffi_type;
+typedef struct Vec__priv___src_self_interpreter_til__NativeCallableArgument Vec__priv___src_self_interpreter_til__NativeCallableArgument;
 typedef struct Array__U64 Array__U64;
 typedef struct Vec__HeapBinding Vec__HeapBinding;
 typedef struct priv___src_self_builder_til__BuildPaths priv___src_self_builder_til__BuildPaths;
@@ -2092,6 +2095,12 @@ typedef struct NativeCallableThunk {
 } NativeCallableThunk;
 
 
+typedef struct priv___src_self_interpreter_til__NativeCallableArgument {
+    USize index;
+    priv___src_self_interpreter_til__NativeImportedCallable *box;
+} priv___src_self_interpreter_til__NativeCallableArgument;
+
+
 typedef struct priv___src_self_interpreter_til__ExtStr {
     TIL_OWN_PTR(U8) data;
     USize count;
@@ -2177,6 +2186,10 @@ struct Option__ref_HeapBinding {
     HeapBinding *data;
 };
 
+struct Option__ref_mut_priv___src_self_interpreter_til__NativeImportedCallable {
+    priv___src_self_interpreter_til__NativeImportedCallable *data;
+};
+
 typedef struct Vec__priv___src_self_interpreter_til__DynPtrBox {
     TIL_OWN_PTR(U8) data;
     USize count;
@@ -2194,6 +2207,13 @@ typedef struct Vec__priv___src_self_interpreter_til__InterpAlias {
 struct Option__ref_ffi_type {
     ffi_type *data;
 };
+
+typedef struct Vec__priv___src_self_interpreter_til__NativeCallableArgument {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__priv___src_self_interpreter_til__NativeCallableArgument;
+
 
 typedef struct Array__U64 {
     TIL_OWN_PTR(U8) data;

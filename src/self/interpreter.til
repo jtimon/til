@@ -3913,8 +3913,7 @@ priv eval_callable_call := proc(mut caller_scope: Scope, e: Expr, mut callable: 
         ref mut box: NativeImportedCallable = to_ptr(deref(callable))
         box.active = box.active + 1
         result: Dynamic = native_callable_import_invoke(box, caller_scope, e, ctx, destination)
-        box.active = box.active - 1
-        if box.retired.and(box.active == 0) { NativeImportedCallable.delete(own to_ptr(box), true) }
+        native_callable_end_use(box)
         return result
     }
     ref func_def : Expr = callable_raw_func_def(callable)
@@ -7243,6 +7242,34 @@ namespace:
 }
 
 priv NATIVE_CALLABLE_MAGIC: U64 = 7811882221234791352
+
+priv native_callable_end_use := func(mut box: NativeImportedCallable) {
+    box.active = box.active - 1
+    if box.retired.and(box.active == 0) { NativeImportedCallable.delete(own to_ptr(box), true) }
+}
+
+priv NativeCallableArgument := struct { index: USize; ref mut box: NativeImportedCallable }
+
+// Generated Til library bindings forward their already-bound arguments by
+// name. Inspect the slot without evaluating or copying its capture state.
+priv imported_argument_box := func(arg: Expr, mut scope: Scope, ctx: Context) returns Option(ref mut NativeImportedCallable) {
+    switch arg.node_type {
+    case .Ident(id):
+        binding := scope_lookup_heap_binding(scope, id.ident_name(ctx.symbols.names))
+        if binding.is_some() {
+            ref hb: HeapBinding = binding.unwrap()
+            if heap_type_is_callable(hb_type(hb)) && hb.moved_out.not() && ffi_place_is_foreign(hb.ptr, ctx).not() {
+                ref mut stored: Dynamic = deref(hb.ptr)
+                if native_callable_box_is(stored) {
+                    ref mut box: NativeImportedCallable = to_ptr(stored)
+                    if box.borrowed.not() { return Option(ref mut NativeImportedCallable).Some(box) }
+                }
+            }
+        }
+    case:
+    }
+    return Option(ref mut NativeImportedCallable).None
+}
 priv native_callable_box_is := func(value: Dynamic) returns Bool {
     if value.is_null() { return false } // Empty/moved callable slots.
     ref magic: U64 = value
@@ -12226,11 +12253,21 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     ref mut fe : FFIEntry = to_ptr(ctx.ffi.entries[name].value)
     // Interpreted static functions are AST addresses, and interpreted
     // closures have a different descriptor from compiled Til closures.
-    // The enum-payload bridge converts those explicitly. A bare callable
-    // parameter has no such bridge. Check the declared ABI before any arg
-    // is evaluated, cloned, or handed to the native function.
+    // A closure imported from native Til already owns the native descriptor.
+    // Borrow it by value; the compiled callee clones it if it needs to keep
+    // a copy. Mutable slots and ownership transfer need different ABIs.
+    mut native_args := Vec(NativeCallableArgument).new()
     for i, param_type: Str in fe.param_types {
         if type_name_is_callable_storage(param_type, ctx) {
+            ref mutable: Bool = ptr_add(fe.param_mutables, i)
+            ref owns: Bool = ptr_add(fe.param_owns, i)
+            if mutable.or(owns).not() {
+                imported := imported_argument_box(e.children[i + 1], scope, ctx)
+                if imported.is_some() {
+                    native_args.push(own NativeCallableArgument(index = i, box = imported.unwrap()))
+                    continue
+                }
+            }
             interp_eval_error(e, format("cannot pass bare callable argument ", (i + 1).to_str(),
                 " ('", param_type, "') to native function '", name, "' from the interpreter"), ctx)
             return false
@@ -12253,7 +12290,24 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     mut marshaled_args : UPtr = calloc(alloc_n, UPtr.size())
     mut marshal_sources : UPtr = calloc(alloc_n, UPtr.size())
 
+    for arg: NativeCallableArgument in native_args { arg.box.active++ }
+    mut ni: USize = 0
     for i in 0..nargs {
+        if ni < native_args.len() && native_args[ni].index == i {
+            ref box: NativeImportedCallable = native_args[ni].box
+            write_ptr(ptr_add(args, i.mul(8)), box.native)
+            write_ptr(ptr_add(arg_ptrs, i.mul(8)), ptr_add(args, i.mul(8)))
+            write_ptr(ptr_add(marshal_sources, i.mul(8)), box.native)
+            // The pinned box owns the descriptor. No evaluated temporary or
+            // ownership transfer for the ordinary argument cleanup below.
+            off := i.mul(16)
+            write_ptr(ptr_add(arg_raws, off), bits_word(0))
+            write_bool(ptr_add(arg_raws, off.add(8)), true)
+            write_bool(ptr_add(arg_raws, off.add(9)), false)
+            write_bool(ptr_add(arg_raws, off.add(10)), false)
+            ni++
+            continue
+        }
         ref arg_expr : Expr = e.children[i + 1]
         mut arg_info := raw_result_info_new()
         if interp_c_str_arg_shape(arg_expr, ctx.symbols).and(interp_ext_c_string_param(scope, name, i, ctx.symbols)) {
@@ -12610,6 +12664,7 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
             raw_result_drop(arg_expr.til_type(), owned_arg_raw, arg_is_ref, ctx)
         }
     }
+    for arg: NativeCallableArgument in native_args { native_callable_end_use(arg.box) }
     free(own arg_raws)
     free(own marshaled_args)
     free(own marshal_sources)

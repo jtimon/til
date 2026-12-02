@@ -618,10 +618,15 @@ The caller owns the returned closure. Copying it preserves its captures
 after the original goes out of scope. The native library that provides the
 code stays loaded, as for other imported functions.
 
-The interpreter rejects a native call whose parameter is a bare Til callable,
-whether the argument is a static function or a capturing closure. The
-diagnostic names the parameter position, callable type and native function.
-A compiled Til host can pass that argument directly.
+The guest can pass that native closure back to a library through an ordinary
+borrowed callable parameter: ~register_adder(add3)~ lends the same captured
+environment for the call. If the library stores a copy, it can invoke that
+copy after the guest's ~add3~ goes out of scope.
+
+A guest-created static function or capturing closure still cannot be passed
+as a bare native argument; neither can a mutable callable slot or an ownership
+transfer. The interpreter reports the argument position, type and function
+before entering native code.
 
 Value callable enum payloads cross through an adapter, not a pointer cast between
 native ~TilClosure~ objects and interpreted callable storage. The existing

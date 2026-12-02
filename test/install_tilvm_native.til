@@ -136,6 +136,10 @@ main := proc(args: ..Str) returns I64 {
         "native_accept_action := proc(_action: NativeAction) { noop_proc(); native_counter++ }\n",
         "NativeAdd := func(I64) returns I64\n",
         "make_adder := func(delta: I64) returns NativeAdd { return func(x: I64) returns I64 [own delta] { return x + delta } }\n",
+        "priv mut retained_add := Option(NativeAdd).None\n",
+        "register_adder := proc(action: NativeAdd) { noop_proc(); retained_add = Option(NativeAdd).Some(action) }\n",
+        "run_adder := proc(x: I64) returns I64 { noop_proc(); switch retained_add { case .Some(action): return action(x); case: panic(\"missing adder\") } }\n",
+        "clear_adder := proc() { noop_proc(); retained_add = Option(NativeAdd).None }\n",
         "native_callable_choice := func() returns NativeCallableChoice { return NativeCallableChoice.None }\n",
         "mut native_choice_state := NativeChoice.Empty\nmut native_maybe_state := NativeMaybeConfig.None\n",
         "native_choice_echo := func(shallow value: NativeChoice) returns NativeChoice { return value.clone() }\n",
@@ -166,7 +170,8 @@ main := proc(args: ..Str) returns I64 {
     File.writefile(format(work, "/tilvm_native_cases.til"), File.readfile("test/tilvm_native_cases.til"))
     File.writefile(format(work, "/adder_check.til"), format("mode lib\nimport(\"./gen/til/vm_native\")\n",
         "check_adders := proc() { noop_proc(); mut copy := make_adder(0); add7 := make_adder(7); ",
-        "{ add3 := make_adder(3); copy = add3; assert(add3(10) == 13) }; assert(copy(10) == 13 && add7(10) == 17) }\n"))
+        "{ add3 := make_adder(3); copy = add3; register_adder(add3); assert(add3(10) == 13) }; ",
+        "assert(run_adder(20) == 23); register_adder(add7); assert(run_adder(20) == 27); clear_adder(); assert(copy(10) == 13 && add7(10) == 17) }\n"))
     File.writefile(format(work, "/tilvm_native.til"), File.readfile(format("test/", fixture, ".til")))
     native_host := Cmd.new(installed_til, "build", "--cc=clang")
     if asan { native_host.arg("--asan") }
