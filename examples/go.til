@@ -595,6 +595,8 @@ main := proc() {
     mut difficulty := RadioGroup(value="1", x=DIFF_X, y=RADIO_Y, option_width=DIFF_BTN_W, height=BTN_H,
         pad_x=BTN_PAD_X / 2, pad_y=BTN_PAD_Y, active=DARK_TEAL, inactive=GRAY_40, text=GRAY_220)
     for depth in 1..6 { difficulty.add(own RadioButton(label=depth.to_str(), value=depth.to_str())) }
+    mut restart := Button(label="Restart", x=RESTART_X, y=RADIO_Y, width=RESTART_BTN_W - 2, height=BTN_H - 2,
+        pad_x=BTN_PAD_X, pad_y=BTN_PAD_Y, fill=RESTART_BROWN, text=GRAY_240)
     font := GetFontDefault()
 
     // Active game settings (set on restart/init from radio state)
@@ -624,56 +626,51 @@ main := proc() {
     while !WindowShouldClose() {
         // --- INPUT: restart + radio buttons ---
         if IsKeyPressed(KEY_TAB) {
-            mut visible: I32 = 4
+            mut visible: I32 = 5
             if players.value == "two" { visible-- }
             mut focus: I32 = -1
-            if side.focused { focus = 0 }
-            if players.focused { focus = 1 }
-            if board_choice.focused { focus = 2 }
-            if difficulty.focused { focus = 3 }
+            if restart.focused { focus = 0 }
+            if side.focused { focus = 1 }
+            if players.focused { focus = 2 }
+            if board_choice.focused { focus = 3 }
+            if difficulty.focused { focus = 4 }
             if IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) {
                 if focus < 0 { focus = 0 }; focus = (focus + visible - 1) % visible
             } else { focus = (focus + 1) % visible }
-            side.focused = focus == 0
-            players.focused = focus == 1
-            board_choice.focused = focus == 2
-            difficulty.focused = focus == 3
+            restart.focused = focus == 0
+            side.focused = focus == 1
+            players.focused = focus == 2
+            board_choice.focused = focus == 3
+            difficulty.focused = focus == 4
         }
         side.update()
         players.update()
         board_choice.update()
         if players.value == "one" { difficulty.update() } else { difficulty.focused = false }
-        if IsMouseButtonPressed(0) {
-            raw_mx := GetMouseX()
-            raw_my := GetMouseY()
-            if raw_my >= RADIO_Y && raw_my < RADIO_Y + BTN_H {
-                // Restart button (leftmost): apply radio settings + reset board
-                if raw_mx >= RESTART_X && raw_mx < RESTART_X + RESTART_BTN_W {
-                    if side.value == "white" {
-                        human_color = 2
-                    } else {
-                        human_color = 1
-                    }
-                    ai_color = 3 - human_color
-                    if players.value == "one" { vs_ai = 2 } else { vs_ai = 1 }
-                    board_size = board_choice.value.to_i64()
-                    ai.depth = difficulty.value.to_i64()
-                    rt := board_size * board_size
-                    clear_arr(board, rt)
-                    clear_arr(ko_board, rt)
-                    turn = 1
-                    pass_count = 0
-                    game_over = false
-                    black_caps = 0
-                    white_caps = 0
-                    black_score = 0
-                    white_score = 0
-                    ai_timer = 0
-                    last_move = -1
-                    has_ko = false
-                    move_num = 0
-                }
+        if restart.update() {
+            if side.value == "white" {
+                human_color = 2
+            } else {
+                human_color = 1
             }
+            ai_color = 3 - human_color
+            if players.value == "one" { vs_ai = 2 } else { vs_ai = 1 }
+            board_size = board_choice.value.to_i64()
+            ai.depth = difficulty.value.to_i64()
+            rt := board_size * board_size
+            clear_arr(board, rt)
+            clear_arr(ko_board, rt)
+            turn = 1
+            pass_count = 0
+            game_over = false
+            black_caps = 0
+            white_caps = 0
+            black_score = 0
+            white_score = 0
+            ai_timer = 0
+            last_move = -1
+            has_ko = false
+            move_num = 0
         }
 
         // --- LAYOUT (depends on board_size, recomputed after possible restart) ---
@@ -924,8 +921,7 @@ main := proc() {
 
         // --- HEADER BUTTONS: restart (leftmost) + color + mode + size + difficulty (1P only) ---
         // Restart button (always-on color, distinct from radios)
-        DrawRectangle(RESTART_X, RADIO_Y, RESTART_BTN_W - 2, BTN_H - 2, RESTART_BROWN)
-        DrawText("Restart".c_str, RESTART_X + BTN_PAD_X, RADIO_Y + BTN_PAD_Y, FONT_SZ, GRAY_240)
+        restart.draw(font, FONT_SZ)
 
         side.draw(font, FONT_SZ)
         players.draw(font, FONT_SZ)

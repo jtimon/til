@@ -395,38 +395,39 @@ main := proc() {
         init_i++
     }
 
+    mut restart := Button(label="Restart", x=RESTART_X, y=RADIO_Y, width=RESTART_BTN_W - 2, height=BTN_H - 2, pad_x=BTN_PAD_X, pad_y=BTN_PAD_Y, fill=RESTART_BROWN, text=GRAY_240)
     while !WindowShouldClose() {
         // --- INPUT: restart + radio buttons ---
+        if IsKeyPressed(KEY_TAB) { restart.focused = !restart.focused }
+        if restart.update() {
+            if sel_color == 0 {
+                human_side = 1
+            } else {
+                human_side = 2
+            }
+            ai_side = 3 - human_side
+            if sel_2p == 0 { vs_ai = 2 } else { vs_ai = 1 }
+            ai.depth = sel_difficulty
+            mut ri := 0
+            while ri < 64 {
+                ref init_p : I64 = INIT_BOARD[ri.to_usize()]
+                board[ri.to_usize()] = init_p.clone()
+                ri = ri + 1
+            }
+            turn = 1
+            selected = -1
+            valid_count = 0
+            game_over = 0
+            ai_timer = 0
+            must_capture = false
+            multi_jump_idx = -1
+            red_caps = 0
+            black_caps = 0
+        }
         if IsMouseButtonPressed(0) {
             raw_mx := GetMouseX()
             raw_my := GetMouseY()
              if raw_my >= RADIO_Y && raw_my < RADIO_Y + BTN_H {
-                // Restart button (leftmost): apply radio settings + reset board
-                 if raw_mx >= RESTART_X && raw_mx < RESTART_X + RESTART_BTN_W {
-                    if sel_color == 0 {
-                        human_side = 1
-                    } else {
-                        human_side = 2
-                    }
-                    ai_side = 3 - human_side
-                    if sel_2p == 0 { vs_ai = 2 } else { vs_ai = 1 }
-                    ai.depth = sel_difficulty
-                    mut ri := 0
-                    while ri < 64 {
-                        ref init_p : I64 = INIT_BOARD[ri.to_usize()]
-                        board[ri.to_usize()] = init_p.clone()
-                        ri = ri + 1
-                    }
-                    turn = 1
-                    selected = -1
-                    valid_count = 0
-                    game_over = 0
-                    ai_timer = 0
-                    must_capture = false
-                    multi_jump_idx = -1
-                    red_caps = 0
-                    black_caps = 0
-                }
                 // Color radio (Red / Black)
                  if raw_mx >= COLOR_X && raw_mx < COLOR_X + COLOR_BTN_W * 2 {
                     sel_color = ((raw_mx - COLOR_X) / COLOR_BTN_W).cast(I64)
@@ -822,8 +823,10 @@ main := proc() {
 
         // --- HEADER BUTTONS: restart (leftmost) + color + mode + difficulty (1P only) ---
         // Restart button (always-on color, distinct from radios)
-        DrawRectangle(RESTART_X, RADIO_Y, RESTART_BTN_W - 2, BTN_H - 2, RESTART_BROWN)
-        DrawText("Restart".c_str, RESTART_X + BTN_PAD_X, RADIO_Y + BTN_PAD_Y, FONT_SZ, GRAY_240)
+        // Use the built-in bitmap font on TempleOS as well as native targets.
+        DrawRectangle(restart.x, restart.y, restart.width, restart.height, restart.fill)
+        if restart.focused { DrawRectangle(restart.x, restart.y, restart.width, 2, restart.text) }
+        DrawText(restart.label.c_str, restart.x + restart.pad_x, restart.y + restart.pad_y, FONT_SZ, restart.text)
 
         // Color radio
         mut bi : I32 = 0

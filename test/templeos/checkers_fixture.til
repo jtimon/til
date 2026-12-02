@@ -46,6 +46,7 @@ checkers_acceptance_source := func(game: Str) returns Str {
         "    if checkers_red_row(image,4) != 0 || checkers_red_row(image,5) != 4 { panic(\"checkers restart after move\") }\n",
         "    UnloadImage(image); checkers_stage = 5\n  }\n",
         // Keep the native pointer out of the composited board pixel samples.
-        "  if checkers_frames == 35 || checkers_frames == 43 || checkers_frames == 51 || checkers_frames == 59 || checkers_frames == 67 { gui_mouse_button(0,0); gui_mouse_move(0,0) }\n",
+        "  if checkers_frames == 35 || checkers_frames == 43 || checkers_frames == 51 || checkers_frames == 59 || checkers_frames == 67 { gui_mouse_button(0,0) }\n",
+        "  if checkers_frames == 36 || checkers_frames == 44 || checkers_frames == 52 || checkers_frames == 60 || checkers_frames == 68 { gui_mouse_move(0,0) }\n",
         "}\ncheckers_finish := proc() { if checkers_stage != 5 { panic(\"checkers acceptance incomplete\") }; println(\"Checkers interaction passed\") }\n")
 }

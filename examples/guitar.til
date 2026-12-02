@@ -318,10 +318,10 @@ Spacing := struct {
     length_mm := NumericInput(text = "647.7", step = "0.25")
     tet : I32 = 12
     partial : Bool = false
+    partial_button := Button(label="Full 24-TET", width=BTN_W, height=BTN_H, pad_x=14, pad_y=8)
 }
 
 spacing_frame := proc(mut s: Spacing, fnt: Font, active: Color, inactive: Color, text: Color) {
-    if IsKeyPressed(KEY_TAB) { s.length_mm.focused = s.length_mm.focused.not() }
     s.length_mm.draw("Scale length (mm):", MARGIN, TOP_Y, BTN_W, BTN_H, FONT.cast(I32), 9)
     spacing_text(fnt, "Use nominal scale length. On a standard guitar, double the nut-to-12th-fret distance. Measure from the nut's string contact edge to fret centers.", MARGIN, TOP_Y + BTN_H, text)
     row := TOP_Y + BTN_H * 2
@@ -334,10 +334,11 @@ spacing_frame := proc(mut s: Spacing, fnt: Font, active: Color, inactive: Color,
     }
     if s.tet.eq(24) {
         x := MARGIN + SPACING_TETS.len().to_i32() * (BTN_W + BTN_GAP)
-        if click.and(GetMouseX().gte(x)).and(GetMouseX().lt(x + BTN_W)) { s.partial = s.partial.not() }
-        mut label := "Full 24-TET"
-        if s.partial { label = "Partial 24-TET" }
-        draw_toggle(fnt, x, row, label, s.partial, active, inactive, text)
+        s.partial_button.x = x; s.partial_button.y = row
+        if s.partial_button.update() { s.partial = !s.partial }
+        s.partial_button.label = "Full 24-TET"; s.partial_button.fill = inactive
+        if s.partial { s.partial_button.label = "Partial 24-TET"; s.partial_button.fill = active }
+        s.partial_button.text = text; s.partial_button.draw(fnt, FONT.cast(I32))
     }
     if s.length_mm.text.is_empty() { return }
     number := s.length_mm.value()
@@ -422,6 +423,12 @@ main := proc() {
     BTN_ACTIVE := TEAL
     BTN_INACTIVE := GRAY_50
 
+    mut actions := array(Button,
+        Button(label="Fret spacing", x=SPACING_X, y=TOP_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220),
+        Button(label="Happy Birthday", x=SONG_BTN_X, y=ROW2_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220),
+        Button(label="Fabienk climb", x=SONG_BTN_X + (BTN_W + BTN_GAP) * 1, y=ROW2_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220),
+        Button(label="Fabienk hook", x=SONG_BTN_X + (BTN_W + BTN_GAP) * 2, y=ROW2_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220),
+        Button(label="Micro Happy", x=SONG_BTN_X + (BTN_W + BTN_GAP) * 3, y=ROW2_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220))
     while !WindowShouldClose() {
         dt : I32 = (GetFrameTime() * 1000).to_i64().to_i32()
         if !show_spacing {
@@ -437,9 +444,33 @@ main := proc() {
         max_step := active_step_max(use_nathex, use_microtones)
         board_end := fret_x(use_nathex, use_microtones, max_step)
 
-        if IsMouseButtonPressed(0).and(GetMouseX().gte(SPACING_X)).and(GetMouseX().lt(SPACING_X + BTN_W)).and(GetMouseY().gte(TOP_Y)).and(GetMouseY().lt(TOP_Y + BTN_H)) {
+        ref mut navigation: Button = actions[0]
+        visible := actions.len()
+        if !show_spacing {
+        if IsKeyPressed(KEY_TAB) {
+            mut next: USize = 0
+            backwards := IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)
+            if backwards { next = visible - 1 }
+            for i, button: Button in actions {
+                if button.focused { next = (i + 1) % visible; if backwards { next = (i + visible - 1) % visible }; break }
+            }
+            for i, mut button: Button in actions { button.focused = i == next }
+        }
+        } else if IsKeyPressed(KEY_TAB) {
+            mut count: I32 = 2; if spacing.tet == 24 { count = 3 }
+            mut next: I32 = -1
+            if navigation.focused { next = 0 }; if spacing.length_mm.focused { next = 1 }
+            if spacing.partial_button.focused { next = 2 }
+            if IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) {
+                if next < 0 { next = 0 }; next = (next + count - 1) % count
+            } else { next = (next + 1) % count }
+            navigation.focused = next == 0; spacing.length_mm.focused = next == 1; spacing.partial_button.focused = next == 2
+        }
+        if navigation.update() {
             show_spacing = show_spacing.not()
             spacing.length_mm.focused = false
+            spacing.partial_button.focused = false
+            for i, mut song: Button in actions { if i > 0 { song.focused = false } }
             if show_spacing {
                 spacing.tet = active_step_max(use_nathex, use_microtones) / 2
                 spacing.partial = use_microtones.and(use_nathex.not())
@@ -448,7 +479,7 @@ main := proc() {
         }
         if show_spacing {
             BeginDrawing(); ClearBackground(BG_COLOR)
-            draw_toggle(fnt, SPACING_X, TOP_Y, "Back to guitar", true, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
+            navigation.label = "Back to guitar"; navigation.fill = BTN_ACTIVE; navigation.draw(fnt, FONT.cast(I32))
             spacing_frame(spacing, fnt, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
             EndDrawing(); continue
         }
@@ -469,36 +500,7 @@ main := proc() {
                 if mx >= tx && mx < tx + BTN_W { all_fourths = false }
                 fx := tx + BTN_W + BTN_GAP
                 if mx >= fx && mx < fx + BTN_W { all_fourths = true }
-                if mx >= SONG_BTN_X && mx < SONG_BTN_X + BTN_W {
-                    song_playing = true
-                    song_id = SONG_HAPPY_BIRTHDAY
-                    song_idx = 0
-                    song_timer = 0
-                }
-                climb_x := SONG_BTN_X + BTN_W + BTN_GAP
-                if mx >= climb_x && mx < climb_x + BTN_W {
-                    use_microtones = true
-                    song_playing = true
-                    song_id = SONG_FABIENK_CLIMB
-                    song_idx = 0
-                    song_timer = 0
-                }
-                hook_x := climb_x + BTN_W + BTN_GAP
-                if mx >= hook_x && mx < hook_x + BTN_W {
-                    use_microtones = true
-                    song_playing = true
-                    song_id = SONG_FABIENK_HOOK
-                    song_idx = 0
-                    song_timer = 0
-                }
-                micro_happy_x := hook_x + BTN_W + BTN_GAP
-                if mx >= micro_happy_x && mx < micro_happy_x + BTN_W {
-                    use_microtones = true
-                    song_playing = true
-                    song_id = SONG_MICRO_HAPPY
-                    song_idx = 0
-                    song_timer = 0
-                }
+
             }
 
             if mx >= BOARD_X && mx < board_end && my >= BOARD_Y && my < BOARD_Y + BOARD_H {
@@ -514,6 +516,12 @@ main := proc() {
             }
         }
 
+        for i, mut button: Button in actions {
+            if i == 0 { continue }
+            if button.update() {
+                song_id = i.to_i32() - 1; song_playing = true; song_idx = 0; song_timer = 0
+            }
+        }
         if song_playing {
             if song_uses_microtones(song_id) { use_microtones = true }
             ref note_ms : I64 = song_note_duration(song_id, song_idx)
@@ -555,15 +563,16 @@ main := proc() {
         micro_x := MARGIN + (BTN_W + BTN_GAP) * 5
         draw_toggle(fnt, micro_x, TOP_Y, "Tones", !use_microtones, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         draw_toggle(fnt, micro_x + BTN_W + BTN_GAP, TOP_Y, "Microtones", use_microtones, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        draw_toggle(fnt, SPACING_X, TOP_Y, "Fret spacing", false, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
+        navigation.label = "Fret spacing"; navigation.fill = BTN_INACTIVE; navigation.draw(fnt, FONT.cast(I32))
 
         tuning_x := MARGIN
         draw_toggle(fnt, tuning_x, ROW2_Y, "Standard", !all_fourths, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         draw_toggle(fnt, tuning_x + BTN_W + BTN_GAP, ROW2_Y, "All-fourths", all_fourths, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        draw_toggle(fnt, SONG_BTN_X, ROW2_Y, "Happy Birthday", song_id.eq(SONG_HAPPY_BIRTHDAY), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        draw_toggle(fnt, SONG_BTN_X + BTN_W + BTN_GAP, ROW2_Y, "Fabienk climb", song_id.eq(SONG_FABIENK_CLIMB), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        draw_toggle(fnt, SONG_BTN_X + (BTN_W + BTN_GAP) * 2, ROW2_Y, "Fabienk hook", song_id.eq(SONG_FABIENK_HOOK), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-        draw_toggle(fnt, SONG_BTN_X + (BTN_W + BTN_GAP) * 3, ROW2_Y, "Micro Happy", song_id.eq(SONG_MICRO_HAPPY), BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
+        for i, mut button: Button in actions {
+            if i == 0 { continue }
+            button.fill = BTN_INACTIVE; if song_id == i.to_i32() - 1 { button.fill = BTN_ACTIVE }
+            button.draw(fnt, FONT.cast(I32))
+        }
 
         mut fret_hint := "24 frets; click a string/fret to play"
         if use_nathex { fret_hint = "Delian 8-TET: 16 frets over two octaves" }

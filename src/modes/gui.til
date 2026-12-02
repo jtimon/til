@@ -110,6 +110,38 @@ Colors := namespace {
     NOTE_TEAL_4 := Color(r = 0, g = 210, b = 215, a = 255)
 }
 
+/// A momentary action. Tab traversal belongs to the caller, as for RadioGroup.
+Button := struct {
+    label: Str
+    x: I32 = 0
+    y: I32 = 0
+    width: I32 = 100
+    height: I32 = 32
+    pad_x: I32 = 4
+    pad_y: I32 = 4
+    fill: Color = Colors.GRAY_40
+    text: Color = Colors.WHITE
+    focused := false
+    priv armed := false
+namespace:
+    update := proc(mut self: Button) returns Bool {
+        mx := GetMouseX() - self.x; my := GetMouseY() - self.y
+        inside := mx >= 0 && mx < self.width && my >= 0 && my < self.height
+        if IsMouseButtonPressed(0) { self.focused = inside; self.armed = inside }
+        if IsMouseButtonReleased(0) {
+            click := self.armed && inside && self.focused
+            self.armed = false
+            if click { return true }
+        }
+        return self.focused && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
+    }
+    draw := proc(self: Button, font: Font, size: I32) {
+        DrawRectangle(self.x, self.y, self.width, self.height, self.fill)
+        if self.focused { DrawRectangleLines(self.x, self.y, self.width, self.height, self.text) }
+        DrawTextEx(font, self.label.c_str, Vector2(x=(self.x + self.pad_x).to_f32(), y=(self.y + self.pad_y).to_f32()), size.to_f32(), 1, self.text)
+    }
+}
+
 /// A choice has a display label and a stable value independent of its label.
 RadioButton := struct {
     label: Str

@@ -20,6 +20,12 @@ the choice of stylesheet syntax for native renderers is open.
 ~test/gui_radio_group.til~ checks selection with the mouse and arrow keys
 and samples the selected and unselected fills.
 
+Chess, Go and Checkers use ~Button~ for Restart. Piano, Guitar and Music
+Modes use it for playback, navigation and other actions. ~if restart.update()~ runs the
+action on a completed click or a focused Enter/Space press. Holding the
+key or releasing the mouse outside does not activate it again; see
+~test/gui_button.til~.
+
 The goal is to write one ~mode gui~ program and run it on every supported
 target, including the browser. [[file:../fixed/228.org][#228]] introduced the browser WASM target;
 [[file:../fixed/377.org][#377]] made the ordinary raylib frame loop work there. That loop must yield

@@ -713,7 +713,7 @@ just_frame := proc(mut s: JustStaff, fnt: Font, mut lang: USize, dt: I32, mut pa
     else if s.full { count = SEVEN_FULL_SCALE_NOTES }
     mut action := JUST_PLAY[lang].clone()
     if s.playing { action = JUST_STOP[lang].clone() }
-    if series_button(fnt, action, MARGIN + BTN_W * 2 + GAP, PLAYBACK_ROW_Y, BTN_W, s.playing) {
+    if panel.action(fnt, action, MARGIN + BTN_W * 2 + GAP, PLAYBACK_ROW_Y, BTN_W, s.playing) {
         s.playing = s.playing.not(); s.selected = -1; s.timer = 0; stop_viewer_sound()
     }
     panel.row(fnt, LANG_NAMES, lang, MARGIN + BTN_W * 3 + GAP * 2, PLAYBACK_ROW_Y, LANG_BTN_W)
@@ -842,6 +842,7 @@ SeriesView := struct {
 priv ChoicePanel := struct {
     focus: I32 = -1
     count: I32 = 0
+    held := Button(label="")
 namespace:
     begin := proc(mut self: ChoicePanel) {
         if IsMouseButtonPressed(0) { self.focus = -1 }
@@ -852,6 +853,20 @@ namespace:
             } else { self.focus = (self.focus + 1) % self.count }
         }
         self.count = 0
+    }
+    action := proc(mut self: ChoicePanel, font: Font, label: Str, x: I32, y: I32, width: I32, active: Bool) returns Bool {
+        mut button := Button(label=label.clone(), x=x, y=y, width=width - 2, height=BTN_H - 2,
+            pad_x=PAD_X, pad_y=PAD_Y, fill=GRAY_50, text=GRAY_235, focused=self.focus == self.count)
+        if active { button.fill = BUTTON_TEAL }
+        if button.focused && self.held.x == x && self.held.y == y {
+            self.held.label = label.clone(); self.held.fill = button.fill
+            button = self.held.clone(); button.focused = true
+        }
+        fired := button.update()
+        button.draw(font, FONT_SM)
+        if button.focused { self.focus = self.count; self.held = button.clone() }
+        self.count++
+        return fired
     }
     row := proc(mut self: ChoicePanel, font: Font, labels: Array(Str), mut selection: USize,
                 x: I32, y: I32, width: I32, size: I32 = FONT_SM, active: Color = BUTTON_TEAL,
@@ -880,13 +895,6 @@ series_text := proc(fnt: Font, s: Str, x: I32, y: I32) {
     DrawTextEx(fnt, s.c_str, Vector2(x = x.to_f32(), y = y.to_f32()), FONT_SM.to_f32(), 1, GRAY_235)
 }
 
-series_button := proc(fnt: Font, label: Str, x: I32, y: I32, w: I32, active: Bool) returns Bool {
-    mut color := GRAY_50
-    if active { color = BUTTON_TEAL }
-    DrawRectangle(x, y, w - 2, BTN_H - 2, color)
-    series_text(fnt, label, x + PAD_X, y + PAD_Y)
-    return IsMouseButtonPressed(0).and(GetMouseX().gte(x)).and(GetMouseX().lt(x + w)).and(GetMouseY().gte(y)).and(GetMouseY().lt(y + BTN_H))
-}
 
 series_tone := proc(h: I32, first: I32, n: I32, grid: Bool) {
     mut ratio := partial_ratio(h, first)
@@ -919,7 +927,7 @@ series_frame := proc(mut s: SeriesView, fnt: Font, mut lang: USize, dt: I32, mut
     for mode : USize in 0..2 {
         mut label := EXACT_LABEL[lang].clone()
         if mode.eq(1) { label = GRID_LABEL[lang].clone() }
-        if series_button(fnt, label, MARGIN + mode.to_i32() * 260, play_y, 260, s.running.and(s.grid.eq(mode.eq(1)))) {
+        if panel.action(fnt, label, MARGIN + mode.to_i32() * 260, play_y, 260, s.running.and(s.grid.eq(mode.eq(1)))) {
             s.grid = mode.eq(1); s.running = true; s.current = s.first - 1; s.timer = 0
         }
     }
@@ -953,11 +961,11 @@ series_frame := proc(mut s: SeriesView, fnt: Font, mut lang: USize, dt: I32, mut
         g := grid_ratio(step, n)
         row := header + BTN_H + (i - s.first) * (BTN_H + GAP)
         series_text(fnt, h.to_str(), MARGIN, row + PAD_Y)
-        if series_button(fnt, (SERIES_C4 * r).to_str(), MARGIN + 75, row, 210, s.current.eq(i).and(s.grid.not())) {
+        if panel.action(fnt, (SERIES_C4 * r).to_str(), MARGIN + 75, row, 210, s.current.eq(i).and(s.grid.not())) {
             s.running = false; s.current = i; s.grid = false; series_tone(i, s.first, n, false)
         }
         grid_label := format(series_note_name(step, n), "  ", (SERIES_C4 * g).to_str())
-        if series_button(fnt, grid_label, MARGIN + 295, row, 210, s.current.eq(i).and(s.grid)) {
+        if panel.action(fnt, grid_label, MARGIN + 295, row, 210, s.current.eq(i).and(s.grid)) {
             s.running = false; s.current = i; s.grid = true; series_tone(i, s.first, n, true)
         }
         cents := log2f(g / r) * 1200
@@ -1041,8 +1049,8 @@ circle_frame := proc(mut c: CircleView, fnt: Font, mut lang: USize, dt: I32, mut
         c.timer = c.timer - dt
         if c.timer.lte(0) { circle_sound(c.next_key); c.next_key = -1 }
     }
-    if series_button(fnt, FOURTH_LABEL[lang], MARGIN, PLAYBACK_ROW_Y, BTN_W, false) { circle_move(c, false) }
-    if series_button(fnt, FIFTH_LABEL[lang], MARGIN + BTN_W, PLAYBACK_ROW_Y, BTN_W, false) { circle_move(c, true) }
+    if panel.action(fnt, FOURTH_LABEL[lang], MARGIN, PLAYBACK_ROW_Y, BTN_W, false) { circle_move(c, false) }
+    if panel.action(fnt, FIFTH_LABEL[lang], MARGIN + BTN_W, PLAYBACK_ROW_Y, BTN_W, false) { circle_move(c, true) }
     panel.row(fnt, LANG_NAMES, lang, MARGIN + BTN_W * 2 + GAP, PLAYBACK_ROW_Y, LANG_BTN_W)
     cx := WINDOW_WIDTH / 2
     cy := WINDOW_HEIGHT / 2

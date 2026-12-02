@@ -1,0 +1,35 @@
+mode gui
+link_c("templeos/gui_keyboard.c")
+link_c("templeos/gui_mouse.c")
+gui_keyboard_key := ext_proc(shallow key: I32, shallow action: I32) {}
+gui_mouse_move := ext_proc(shallow x: I32, shallow y: I32) {}
+gui_mouse_button := ext_proc(shallow button: I32, shallow action: I32) {}
+
+priv frame := proc(mut button: Button) returns Bool {
+    activated := button.update()
+    BeginDrawing(); ClearBackground(Colors.BLACK)
+    button.draw(GetFontDefault(), 18)
+    EndDrawing()
+    return activated
+}
+
+main := proc() {
+    InitWindow(320, 200, "Button acceptance".c_str)
+    mut button := Button(label="Restart", x=10, y=10, width=100, height=32)
+    assert(!frame(button))
+    gui_mouse_move(30, 20); gui_mouse_button(0, 1)
+    assert(!frame(button)); assert(!frame(button))
+    gui_mouse_button(0, 0); assert(frame(button)); assert(!frame(button))
+    for key: I32 in array(I32, KEY_SPACE, KEY_ENTER) {
+        gui_keyboard_key(key, 1); assert(frame(button)); assert(!frame(button))
+        gui_keyboard_key(key, 2); assert(!frame(button))
+        gui_keyboard_key(key, 0); assert(!frame(button))
+    }
+    gui_mouse_button(0, 1); assert(!frame(button))
+    gui_mouse_move(200, 80); gui_mouse_button(0, 0); assert(!frame(button))
+    gui_mouse_button(0, 1); assert(!frame(button)); assert(!button.focused)
+    gui_mouse_move(30, 20); gui_mouse_button(0, 0); assert(!frame(button))
+    gui_keyboard_key(KEY_SPACE, 1); assert(!frame(button))
+    CloseWindow()
+    println("Button acceptance passed")
+}
