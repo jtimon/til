@@ -195,6 +195,7 @@ main := proc() {
     InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "piano".c_str)
     SetTargetFPS(FPS)
     InitAudioDevice()
+    mut volume := Slider(label="Volume (%)", value=100, x=WINDOW_WIDTH - 200, y=TOGGLE_Y)
     fnt := LoadFontEx("img/DejaVuSans.ttf".c_str, 48, Option(ref I32).None, 0)
 
     // Key state tracking
@@ -311,8 +312,10 @@ main := proc() {
             order.push(maps.focused); order.push(grids.focused)
             if maps.value == "0" { order.push(spellings.focused) }
             for i, mut button: Button in actions { if i < visible { order.push(button.focused) } }
+            order.push(volume.focused)
             tab_focus(order)
         }
+        if volume.update() { SetMasterVolume(volume.value.to_f32() / 100) }
         mut action_focused := false
         for i, mut button: Button in actions {
             if i >= visible { button.focused = false; continue }
@@ -725,6 +728,7 @@ main := proc() {
             hint = "Playing Happy Birthday"
         }
         DrawTextEx(fnt, hint.c_str, Vector2(x = MARGIN, y = (PIANO_Y - 30).to_f32()), FONT, 1, KEY_LABEL_COLOR)
+        volume.draw()
 
         EndDrawing()
     }

@@ -23,7 +23,7 @@ SEVEN_CYCLE : I32 = 12
 // -- Derived metrics --
 MARGIN : I32 = WINDOW_WIDTH / 48
 BTN_W : I32 = (WINDOW_WIDTH - MARGIN * 2) / SEVEN_NATURAL_COUNT.to_i32()
-SYSTEM_BTN_W : I32 = (WINDOW_WIDTH - MARGIN * 2) / 5
+SYSTEM_BTN_W : I32 = (WINDOW_WIDTH - MARGIN * 2 - 200) / 5
 BTN_H : I32 = WINDOW_HEIGHT / 27
 GAP : I32 = WINDOW_HEIGHT / 90
 FONT : I32 = WINDOW_HEIGHT / 45
@@ -859,6 +859,13 @@ namespace:
         if self.count == self.flags.len() { self.flags.push(own false) }
         return self.flags[self.count].clone()
     }
+    slider := proc(mut self: ChoicePanel, mut control: Slider) returns Bool {
+        control.focused = self.current()
+        changed := control.update()
+        self.flags[self.count] = control.focused; self.count++
+        control.draw()
+        return changed
+    }
     action := proc(mut self: ChoicePanel, font: Font, label: Str, x: I32, y: I32, width: I32, active: Bool) returns Bool {
         mut button := Button(label=label.clone(), x=x, y=y, width=width - 2, height=BTN_H - 2,
             pad_x=PAD_X, pad_y=PAD_Y, fill=GRAY_50, text=GRAY_235, focused=self.current())
@@ -1082,6 +1089,7 @@ main := proc() {
     init_window(WINDOW_WIDTH, WINDOW_HEIGHT, "music modes")
     SetTargetFPS(FPS)
     InitAudioDevice()
+    mut volume := Slider(label="Volume (%)", value=100, x=WINDOW_WIDTH - MARGIN - 160, y=SYSTEM_ROW_Y)
 
     fnt := LoadFontEx("img/DejaVuSans.ttf".c_str, 48, Option(ref I32).None, 0)
 
@@ -1131,6 +1139,7 @@ main := proc() {
         BeginDrawing()
         ClearBackground(BLACK)
         panel.begin()
+        if panel.slider(volume) { SetMasterVolume(volume.value.to_f32() / 100) }
         tabs := array(Str, "7 Greek modes", "5 Global modes", SERIES_TITLES[sel_lang], JUST_TITLES[sel_lang], CIRCLE_TITLE[sel_lang])
         if panel.row(fnt, tabs, active_tab, MARGIN, SYSTEM_ROW_Y, SYSTEM_BTN_W, FONT_SM, TEAL, GRAY_50, GRAY_220) {
             circle.next_key = -1

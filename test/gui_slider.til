@@ -1,0 +1,28 @@
+mode gui
+link_c("templeos/gui_keyboard.c")
+link_c("templeos/gui_mouse.c")
+gui_keyboard_key := ext_proc(shallow key: I32, shallow action: I32) {}
+gui_mouse_move := ext_proc(shallow x: I32, shallow y: I32) {}
+gui_mouse_button := ext_proc(shallow button: I32, shallow action: I32) {}
+
+priv frame := proc(mut slider: Slider) returns Bool {
+    mut order := Vec(ref mut Bool).new(); order.push(slider.focused); tab_focus(order)
+    changed := slider.update()
+    BeginDrawing(); ClearBackground(Colors.BLACK); slider.draw(); EndDrawing()
+    return changed
+}
+
+main := proc() {
+    InitWindow(320, 200, "Slider acceptance".c_str)
+    mut slider := Slider(label="Level", x=20, y=20, width=101, max=10, step=2)
+    assert(!frame(slider))
+    gui_keyboard_key(KEY_TAB, 1); assert(!frame(slider)); assert(slider.focused)
+    gui_keyboard_key(KEY_RIGHT, 1); assert(frame(slider)); assert(slider.value == 2)
+    gui_keyboard_key(KEY_RIGHT, 0); gui_keyboard_key(KEY_TAB, 0); assert(!frame(slider))
+    gui_mouse_move(68, 47); gui_mouse_button(0, 1); assert(frame(slider)); assert(slider.value == 4)
+    gui_mouse_move(200, 80); assert(frame(slider)); assert(slider.value == 10)
+    gui_mouse_move(0, 80); assert(frame(slider)); assert(slider.value == 0)
+    gui_mouse_button(0, 0); assert(!frame(slider))
+    gui_mouse_move(120, 47); assert(!frame(slider)); assert(slider.value == 0)
+    CloseWindow(); println("Slider acceptance passed")
+}

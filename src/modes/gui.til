@@ -127,6 +127,55 @@ tab_focus := proc(order: Vec(ref mut Bool)) {
     for i, mut focused: Bool in order { focused = i == next }
 }
 
+/// Horizontal integer slider. Both endpoints must lie on the step grid.
+Slider := struct {
+    label: Str
+    min: I32 = 0
+    max: I32 = 100
+    step: I32 = 1
+    value: I32 = 0
+    x: I32 = 0
+    y: I32 = 0
+    width: I32 = 160
+    focused := false
+    priv dragging := false
+namespace:
+    update := proc(mut self: Slider) returns Bool {
+        span := self.max.cast(I64) - self.min.cast(I64)
+        stride := self.step.cast(I64)
+        assert(span > 0 && stride > 0 && span % stride == 0 && self.width > 1)
+        offset := self.value.cast(I64) - self.min.cast(I64)
+        assert(offset >= 0 && offset <= span && offset % stride == 0)
+        old := self.value
+        mut dx := GetMouseX().cast(I64) - self.x.cast(I64)
+        pixels := self.width.cast(I64) - 1
+        if IsMouseButtonPressed(0) {
+            dy := GetMouseY() - self.y
+            self.focused = dx >= 0 && dx <= pixels && dy >= 0 && dy < 36
+            self.dragging = self.focused
+        }
+        if self.dragging {
+            if dx < 0 { dx = 0 }; if dx > pixels { dx = pixels }
+            tick := (dx * (span / stride) + pixels / 2) / pixels
+            self.value = (self.min.cast(I64) + tick * stride).to_i32()
+            if !IsMouseButtonDown(0) { self.dragging = false }
+        } else if self.focused {
+            if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_DOWN)) && self.value > self.min { self.value = self.value - self.step }
+            else if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_UP)) && self.value < self.max { self.value = self.value + self.step }
+        }
+        return old != self.value
+    }
+    draw := proc(self: Slider) {
+        span := self.max.cast(I64) - self.min.cast(I64)
+        offset := self.value.cast(I64) - self.min.cast(I64)
+        thumb := self.x + ((offset * (self.width.cast(I64) - 1) + span / 2) / span).to_i32()
+        DrawText(format(self.label, ": ", self.value.to_str()).c_str, self.x, self.y, 16, Colors.WHITE)
+        DrawRectangle(self.x, self.y + 26, self.width, 3, Colors.HINT_GRAY)
+        DrawCircle(thumb, self.y + 27, 6, Colors.TEAL)
+        if self.focused { DrawRectangleLines(self.x - 7, self.y - 2, self.width + 14, 38, Colors.WHITE) }
+    }
+}
+
 /// A momentary action. Tab traversal belongs to the caller, as for RadioGroup.
 Button := struct {
     label: Str

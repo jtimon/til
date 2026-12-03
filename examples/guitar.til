@@ -503,6 +503,7 @@ main := proc() {
     InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "guitar".c_str)
     SetTargetFPS(FPS)
     InitAudioDevice()
+    mut volume := Slider(label="Volume (%)", value=100, x=WINDOW_WIDTH - 220, y=10)
     fnt := LoadFontEx("img/DejaVuSans.ttf".c_str, 48, Option(ref I32).None, 0)
 
     mut tonic : I32 = 0
@@ -574,8 +575,10 @@ main := proc() {
                 if mapping == 0 { order.push(spellings.focused) }
                 for mut button: Button in actions { order.push(button.focused) }
             }
+            order.push(volume.focused)
             tab_focus(order)
         }
+        if volume.update() { SetMasterVolume(volume.value.to_f32() / 100) }
         if navigation.update() {
             show_spacing = show_spacing.not()
             spacing.length_mm.focused = false
@@ -597,7 +600,7 @@ main := proc() {
             BeginDrawing(); ClearBackground(BG_COLOR)
             navigation.label = "Back to guitar"; navigation.fill = BTN_ACTIVE; navigation.draw(fnt, FONT.cast(I32))
             spacing_frame(spacing, fnt, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
-            EndDrawing(); continue
+            volume.draw(); EndDrawing(); continue
         }
 
         if IsMouseButtonPressed(0) {
@@ -822,7 +825,7 @@ main := proc() {
         if use_microtones { tuning_label = format(tuning_label, " with microtones") }
         DrawTextEx(fnt, tuning_label.c_str, Vector2(x = MARGIN.to_f32(), y = (BOARD_Y + BOARD_H + 35).to_f32()), FONT, 1, TEXT_COLOR)
 
-        EndDrawing()
+        volume.draw(); EndDrawing()
     }
 
     UnloadFont(fnt)
