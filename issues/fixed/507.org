@@ -1,6 +1,15 @@
 # priority: medium
 # category: features
-** WIP #507 Reusable interactive controls for mode gui
+** FIXED #507 Reusable interactive controls for mode gui
+
+The original guitar field polled keys without a clickable editing or focus
+model. The GUI controls below now share focus traversal, and ~TextInput~
+and ~NumericInput~ share single-line caret movement, insertion and deletion
+at UTF-8 character boundaries. ~test/gui_numeric_input.til~ exercises both.
+The same controls ran in Chromium from ~test/gui_controls.til~ compiled
+as single-file wasm32 HTML: enter cat, insert r before t, tab to Amount
+and enter 3, click Right, adjust Level to 8, then activate Apply. The
+page reports ~Applied: cart / 3 / right / 8~.
 
 First control: ~NumericInput~ keeps editable decimal text separate from
 its optional numeric value. Guitar's Scale length uses it. The vendored
@@ -52,7 +61,7 @@ focused control is visible. Describe each control by what the user does:
 - A slider lets the user drag to a value within a range or adjust it by
   one step with the arrow keys. Neither action moves past the endpoints.
 
-First use: [[24.org][#24]], ~examples/guitar.til~. Open Fret spacing and try to enter
+First use: [[file:../open/24.org][#24]], ~examples/guitar.til~. Open Fret spacing and try to enter
 the scale length in millimeters. The user reports that typing as instructed
 does not work. The view draws a string with a trailing underscore and polls
 ~GetCharPressed~; there is no field to click or visible focus state. The

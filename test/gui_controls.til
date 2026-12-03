@@ -1,0 +1,35 @@
+mode gui
+
+// Interactive acceptance page: build --target=wasm32 test/gui_controls.til.
+main := proc() {
+    InitWindow(480, 300, "GUI controls".c_str)
+    SetTargetFPS(60)
+    font := GetFontDefault()
+    mut name := TextInput()
+    mut amount := NumericInput()
+    mut side := RadioGroup(value="left", x=20, y=100)
+    side.add(own RadioButton(label="Left", value="left"))
+    side.add(own RadioButton(label="Right", value="right"))
+    mut level := Slider(label="Level", x=20, y=150, width=101, max=10, step=2)
+    mut apply := Button(label="Apply", x=20, y=210)
+    mut result := ""
+    while !WindowShouldClose() {
+        if IsKeyPressed(KEY_TAB) {
+            mut order := Vec(ref mut Bool).new()
+            order.push(name.focused); order.push(amount.focused); order.push(side.focused)
+            order.push(level.focused); order.push(apply.focused); tab_focus(order)
+        }
+        BeginDrawing(); ClearBackground(Colors.BLACK)
+        name.draw("Name", 20, 10, 170, 32, 18, 24)
+        amount.draw("Amount", 20, 55, 170, 32, 18, 9)
+        side.update(); side.draw(font, 18)
+        level.update(); level.draw()
+        if apply.update() {
+            result = format("Applied: ", name.text, " / ", amount.text, " / ", side.value, " / ", level.value.to_str())
+            println(result)
+        }
+        apply.draw(font, 18); DrawText(result.c_str, 20, 260, 18, Colors.WHITE)
+        EndDrawing()
+    }
+    CloseWindow()
+}
