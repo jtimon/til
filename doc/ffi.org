@@ -624,8 +624,10 @@ environment for the call. If the library stores a copy, it can invoke that
 copy after the guest's ~add3~ goes out of scope.
 
 A guest-defined function or capturing closure can be passed the same way. The
-library can invoke it immediately or retain a copy. Mutable callable slots and
-ownership transfers are rejected before entering native code. A bare callback
+library can invoke it immediately or retain a copy. With an ~own~ parameter,
+~take_adder(own action)~ instead transfers the callable and its existing
+environment to the library without cloning captures. Mutable callable slots
+are rejected before entering native code. A bare callback
 without ~TilVmError~ has compiled failure semantics: a panic terminates the
 process with a diagnostic and ~exit(n)~ terminates it with status ~n~. Declare
 ~throws TilVmError~ when the native caller needs to recover from guest failure.

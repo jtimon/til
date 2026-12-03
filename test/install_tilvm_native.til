@@ -137,6 +137,10 @@ main := proc(args: ..Str) returns I64 {
         "NativeAction := proc()\nNativeCallableChoice := enum { None, Action: NativeAction }\n",
         "native_accept_action := proc(action: NativeAction) { action(); native_counter++ }\n",
         "NativeAdd := func(I64) returns I64\n",
+        "priv identity := func(x: I64) returns I64 { return x }\npriv mut moved_add: NativeAdd = identity\n",
+        "take_adder := proc(own value: NativeAdd) { noop_proc(); moved_add = func(x: I64) returns I64 [own value] { return value(x) } }\n",
+        "run_moved := proc(x: I64) returns I64 { noop_proc(); return moved_add(x) }\n",
+        "clear_moved := proc() { noop_proc(); moved_add = identity }\n",
         "apply_adder := func(action: NativeAdd, x: I64) returns I64 { return action(x) }\n",
         "make_adder := func(delta: I64) returns NativeAdd { return func(x: I64) returns I64 [own delta] { return x + delta } }\n",
         "priv mut retained_add := Option(NativeAdd).None\n",
@@ -181,6 +185,8 @@ main := proc(args: ..Str) returns I64 {
         "delete := func(own self: Counted, call_free: Bool = true) { self.counts.drops++; if call_free { free(own self) } } }\n",
         "install_counted := proc(mut counts: Counts, delta: I64) { value := Counted(counts = counts, delta = delta); ",
         "add: NativeAdd = func(x: I64) returns I64 [own value] { return x + value.delta }; register_adder(add) }\n",
+        "move_counted := proc(mut counts: Counts) { value := Counted(counts = counts, delta = 9); ",
+        "add: NativeAdd = func(x: I64) returns I64 [own value] { return x + value.delta }; take_adder(own add) }\n",
         "check_adders := proc() { noop_proc(); mut copy := make_adder(0); add7 := make_adder(7); ",
         "result := apply_config(reply, NativeConfig(width = 9, title = \"test\")); assert(result.width == 10 && result.title == \"reply test\"); ",
         "{ add3 := make_adder(3); copy = add3; register_adder(add3); assert(add3(10) == 13) }; ",
@@ -191,7 +197,9 @@ main := proc(args: ..Str) returns I64 {
         "assert_eq(I64, counts.clones, 1); assert_eq(I64, counts.drops, 1); assert_eq(I64, run_adder(0), 11); ",
         "install_counted(counts, 2); assert_eq(I64, counts.clones, 2); assert_eq(I64, counts.drops, 3); ",
         "assert_eq(I64, run_adder_copy(0), 22); assert_eq(I64, counts.clones, 3); assert_eq(I64, counts.drops, 4); ",
-        "assert_eq(I64, run_adder(0), 12); clear_adder(); assert_eq(I64, counts.drops, 5) }\n"))!
+        "assert_eq(I64, run_adder(0), 12); clear_adder(); assert_eq(I64, counts.drops, 5); ",
+        "mut moved := Counts(); move_counted(moved); assert_eq(I64, run_moved(2), 11); assert_eq(I64, moved.clones, 0); assert_eq(I64, moved.drops, 0); ",
+        "clear_moved(); assert_eq(I64, moved.drops, 1); native := make_adder(6); take_adder(own native); assert_eq(I64, run_moved(8), 14); clear_moved() }\n"))!
     File.writefile(format(work, "/tilvm_native.til"), File.readfile(format("test/", fixture, ".til"))!)!
     native_host := Cmd.new(installed_til, "build", "--cc=clang")
     if asan { native_host.arg("--asan") }

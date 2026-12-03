@@ -2116,6 +2116,7 @@ typedef struct priv___src_self_interpreter_til__NativeCallableArgument {
     void * *source;
     void * *native;
     Bool imported;
+    Bool transfers;
 } priv___src_self_interpreter_til__NativeCallableArgument;
 
 

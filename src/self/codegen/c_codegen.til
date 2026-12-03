@@ -3039,10 +3039,10 @@ priv emit_stmt := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
             return
         }
         callable_param := is_current_func_param(aname, ctx)
-        if type_is_callable_storage(e.til_type()).and(is_value_global(assign_sym, ctx).not())
+        if type_is_callable_storage(e.til_type())
             .and(ctx.closure_emit_captures.has(assign_sym).not()) {
             // Any other value into a `mut` callable parameter (the caller's
-            // slot), a ref local or a local: drop the closure it held -- a
+            // slot), a ref local or a value (including a global): drop the closure it held -- a
             // capture-free one has no drop and is static storage -- then
             // store the new one.
             mut slot := acname.clone()

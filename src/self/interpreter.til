@@ -7249,21 +7249,22 @@ priv native_callable_end_use := func(mut box: NativeImportedCallable) {
     if box.retired.and(box.active == 0) { NativeImportedCallable.delete(own to_ptr(box), true) }
 }
 
-priv NativeCallableArgument := struct { index: USize; ref mut source: Dynamic; ref native: Dynamic = 0; imported := false }
+priv NativeCallableArgument := struct { index: USize; ref mut source: Dynamic; ref native: Dynamic = 0; imported := false; transfers := false }
 
 // Generated Til library bindings forward their already-bound arguments by
 // name. Inspect the slot without evaluating or copying its capture state.
-priv callable_argument_source := func(arg: Expr, mut scope: Scope, ctx: Context) returns Option(ref mut Dynamic) {
+priv callable_argument_source := func(arg: Expr, mut scope: Scope, ctx: Context, transfers: Bool) returns Option(ref mut Dynamic) {
     switch arg.node_type {
     case .Ident(id):
         binding := scope_lookup_heap_binding(scope, id.ident_name(ctx.symbols.names))
         if binding.is_some() {
             ref hb: HeapBinding = binding.unwrap()
+            if transfers && (hb.is_borrowed || hb.is_local.not()) { return Option(ref mut Dynamic).None }
             if heap_type_is_callable(hb_type(hb)) && hb.moved_out.not() && ffi_place_is_foreign(hb.ptr, ctx).not() {
                 ref mut stored: Dynamic = deref(hb.ptr)
                 if native_callable_box_is(stored) {
                     ref mut box: NativeImportedCallable = to_ptr(stored)
-                    if box.borrowed { return Option(ref mut Dynamic).None }
+                    if box.borrowed || (transfers && box.active > 0) { return Option(ref mut Dynamic).None }
                 }
                 return Option(ref mut Dynamic).Some(stored)
             }
@@ -12282,19 +12283,19 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     // closures have a different descriptor from compiled Til closures.
     // A closure imported from native Til already owns the native descriptor.
     // Borrow it by value; the compiled callee clones it if it needs to keep
-    // a copy. Mutable slots and ownership transfer need different ABIs.
+    // a copy. An own handoff uses the same value ABI but changes who drops it.
     mut native_args := Vec(NativeCallableArgument).new()
     for i, param_type: Str in fe.param_types {
         if type_name_is_callable_storage(param_type, ctx) {
             ref mutable: Bool = ptr_add(fe.param_mutables, i)
             ref owns: Bool = ptr_add(fe.param_owns, i)
-            if mutable.or(owns).not() {
-                source := callable_argument_source(e.children[i + 1], scope, ctx)
+            if mutable.not() && (owns.not() || (get_own_arg(e, i + 1) && get_keep_outer_arg(e, i + 1).not())) {
+                source := callable_argument_source(e.children[i + 1], scope, ctx, owns)
                 if source.is_some() {
                     imported := native_callable_box_is(source.unwrap())
                     declaration := ctx.scope.lookup_func_name(param_type, ctx.symbols)
                     if imported || (declaration.is_some() && interp_lookup_signature(funcdef_of(declaration.unwrap()), ctx).is_some()) {
-                        native_args.push(own NativeCallableArgument(index = i, source = source.unwrap(), imported = imported))
+                        native_args.push(own NativeCallableArgument(index = i, source = source.unwrap(), imported = imported, transfers = owns))
                         continue
                     }
                 }
@@ -12331,7 +12332,7 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
             signature := native_callable_signature(type_name, ctx)
             key := format("library.", type_name)
             for operation in 0..3 { _ : Dynamic = native_callable_thunk(key, signature, operation, ctx, library_abi = true) }
-            adapter: Dynamic = native_callable_export(key, arg.source, signature, ctx, borrowed = true, library_abi = true)
+            adapter: Dynamic = native_callable_export(key, arg.source, signature, ctx, borrowed = arg.transfers.not(), take = arg.transfers, library_abi = true)
             arg.native = adapter
         }
     }
@@ -12526,6 +12527,23 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
             shallow_struct_raw = calloc(1, return_layout.ptr.size.to_usize())
             return_buffer = shallow_struct_raw
         }
+    }
+    // Commit a move only after all arguments have been marshalled. The
+    // generated binding owns the outer interpreter slot, not a second copy
+    // of the descriptor. Native code may invoke or destroy it immediately.
+    for arg: NativeCallableArgument in native_args {
+        if arg.transfers.not() { continue }
+        if arg.imported {
+            ref mut box: NativeImportedCallable = to_ptr(arg.source)
+            box.borrowed = true // The descriptor is now the callee's.
+            box.retired = true
+            native_callable_end_use(box)
+        }
+        ref mut binding: HeapBinding = scope_find_heap_binding(scope, ident_of(e.children[arg.index + 1]).ident_name(ctx.symbols.names)).unwrap()
+        mut slot: Dynamic = binding.ptr
+        binding.ptr = bits_word(0)
+        binding.moved_out = true
+        EvalHeap.heap_free(own slot)
     }
     ffi_call(fe.cif, fe.fn, return_buffer, arg_ptrs)
     mut call_failed := false
@@ -12722,6 +12740,7 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
         }
     }
     for arg: NativeCallableArgument in native_args {
+        if arg.transfers { continue }
         if arg.imported { ref mut box: NativeImportedCallable = to_ptr(arg.source); native_callable_end_use(box) }
         else { til_closure_delete(to_ptr(arg.native)) }
     }
