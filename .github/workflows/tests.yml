@@ -190,11 +190,9 @@ jobs:
       # Linux x64 runner, wrote this list: the same hash from both.) The
       # 32-bit targets list no til: til is not a 32-bit program.
       # Issue #472: raylib, tinyfiledialogs for the linux targets, for
-      # the list below, on trial. A first try on this host: the step may
-      # fail, and the list then says "refused" for what was not built.
-      - name: The gui archives for the linux targets (on trial)
-        if: always()
-        continue-on-error: true
+      # the list below. Strict since CI run 3301: each archive and its
+      # members were the same from every host that lists the target.
+      - name: The gui archives for the linux targets
         run: |
           ./bin/make linux_sysroots
           status=0
@@ -372,11 +370,9 @@ jobs:
       # vendor/llvm, kept between runs: one cache entry per release and
       # runner kind.
       # Issue #472: raylib, tinyfiledialogs and libsecp256k1 for the mac targets, for
-      # the list below, on trial. A first try on this host: the step may
-      # fail, and the list then says "refused" for what was not built.
-      - name: The gui archives for the mac targets (on trial)
-        if: always()
-        continue-on-error: true
+      # the list below. Strict since CI run 3301: each archive and its
+      # members were the same from every host that lists the target.
+      - name: The gui archives for the mac targets
         run: |
           export PATH="$PWD/vendor/llvm/bin:$PATH"
           ./bin/make vendor/macos/frameworks/.stamp || true
@@ -902,11 +898,9 @@ jobs:
       # vendor/llvm, kept between runs: one cache entry per release and
       # runner kind.
       # Issue #472: raylib, tinyfiledialogs and libsecp256k1 for the mac targets, for
-      # the list below, on trial. A first try on this host: the step may
-      # fail, and the list then says "refused" for what was not built.
-      - name: The gui archives for the mac targets (on trial)
-        if: always()
-        continue-on-error: true
+      # the list below. Strict since CI run 3301: each archive and its
+      # members were the same from every host that lists the target.
+      - name: The gui archives for the mac targets
         run: |
           export PATH="$PWD/vendor/llvm/bin:$PATH"
           ./bin/make vendor/macos/frameworks/.stamp || true
@@ -949,11 +943,9 @@ jobs:
       # equal for all six targets, each host's own bin/til included.
       # The 32-bit targets list no til: til is not a 32-bit program.
       # Issue #472: raylib, tinyfiledialogs for the linux targets, for
-      # the list below, on trial. A first try on this host: the step may
-      # fail, and the list then says "refused" for what was not built.
-      - name: The gui archives for the linux targets (on trial)
-        if: always()
-        continue-on-error: true
+      # the list below. Strict since CI run 3301: each archive and its
+      # members were the same from every host that lists the target.
+      - name: The gui archives for the linux targets
         run: |
           export PATH="$PWD/vendor/llvm/bin:$PATH"
           ./bin/make linux_sysroots
@@ -2049,11 +2041,9 @@ jobs:
       # done, so two lists keep the first target's lines whatever the
       # second does.
       # Issue #472: raylib, tinyfiledialogs and libsecp256k1 for the mac targets, for
-      # the list below, on trial. A first try on this host: the step may
-      # fail, and the list then says "refused" for what was not built.
-      - name: The gui archives for the mac targets (on trial)
-        if: always()
-        continue-on-error: true
+      # the list below. Strict since CI run 3301: each archive and its
+      # members were the same from every host that lists the target.
+      - name: The gui archives for the mac targets
         shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
         run: |
           export PATH="$PWD/vendor/llvm/bin:$PWD/vendor/llvm-mingw/bin:$PATH"
@@ -2092,11 +2082,9 @@ jobs:
       # linux-arm64 since CI run 3211, the other four since run 3237,
       # every item the Linux hosts' and the arm64 Mac's.
       # Issue #472: raylib, tinyfiledialogs for the linux targets, for
-      # the list below, on trial. A first try on this host: the step may
-      # fail, and the list then says "refused" for what was not built.
-      - name: The gui archives for the linux targets (on trial)
-        if: always()
-        continue-on-error: true
+      # the list below. Strict since CI run 3301: each archive and its
+      # members were the same from every host that lists the target.
+      - name: The gui archives for the linux targets
         shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
         run: |
           export PATH="$PWD/vendor/llvm/bin:$PWD/vendor/llvm-mingw/bin:$PATH"
@@ -2307,11 +2295,9 @@ jobs:
       # did that, with bin/til. The mac targets are strict in collect;
       # Android producer failures are blocking after 3167.
       # Issue #472: raylib, tinyfiledialogs and libsecp256k1 for the mac targets, for
-      # the list below, on trial. A first try on this host: the step may
-      # fail, and the list then says "refused" for what was not built.
-      - name: The gui archives for the mac targets (on trial)
-        if: always()
-        continue-on-error: true
+      # the list below. Strict since CI run 3301: each archive and its
+      # members were the same from every host that lists the target.
+      - name: The gui archives for the mac targets
         run: |
           export PATH="$PWD/vendor/llvm/bin:$PATH"
           # This Mac's suite built its own target's archives with Apple's
@@ -2424,11 +2410,9 @@ jobs:
           path: vendor/linux
           key: linux-trees-macos-arm64-six-${{ steps.linux-trees.outputs.key }}
       # Issue #472: raylib, tinyfiledialogs for the linux targets, for
-      # the list below, on trial. A first try on this host: the step may
-      # fail, and the list then says "refused" for what was not built.
-      - name: The gui archives for the linux targets (on trial)
-        if: always()
-        continue-on-error: true
+      # the list below. Strict since CI run 3301: each archive and its
+      # members were the same from every host that lists the target.
+      - name: The gui archives for the linux targets
         run: |
           export PATH="$PWD/vendor/llvm/bin:$PATH"
           ./bin/make linux_sysroots
@@ -2627,11 +2611,9 @@ jobs:
       # 3167, 3173 and 3178 showed this Mac's lists for both mac targets
       # equal to the other three hosts'.
       # Issue #472: raylib, tinyfiledialogs and libsecp256k1 for the mac targets, for
-      # the list below, on trial. A first try on this host: the step may
-      # fail, and the list then says "refused" for what was not built.
-      - name: The gui archives for the mac targets (on trial)
-        if: always()
-        continue-on-error: true
+      # the list below. Strict since CI run 3301: each archive and its
+      # members were the same from every host that lists the target.
+      - name: The gui archives for the mac targets
         run: |
           export PATH="$PWD/tmp/mac-tools:$PATH"
           # This Mac's suite built its own target's archives with Apple's
