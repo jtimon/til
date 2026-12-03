@@ -1,0 +1,38 @@
+mode cli
+
+// Issue #519: an ext_func / ext_proc binding declared inside a function
+// body. Left in place, neither the interpreter's FFI scan nor the C
+// backend's callee lookups saw it: a call was "undefined" interpreted and
+// emitted as a boxed result compiled. Lifted like any nested definition,
+// it keeps its C symbol through ext_symbol. abs and getenv are in every C
+// runtime, Windows' included.
+
+absolute := func(n: I32) returns I32 {
+    abs := ext_func(shallow n: I32) returns shallow I32 {}
+    return abs(n)
+}
+
+// A til name of its own for the nested binding.
+magnitude := func(n: I32) returns I32 {
+    size_of := ext_func(shallow n: I32) returns shallow I32 ext_symbol "abs" {}
+    return size_of(n)
+}
+
+Probe := struct {
+    count := 0
+namespace:
+    has_path := proc() returns Bool {
+        getenv := ext_proc(name: I8) returns ref I8 {}
+        ref value : I8 = getenv("PATH".c_str)
+        return is_null(value).not()
+    }
+}
+
+main := proc() {
+    if absolute(-5).neq(5) { panic("nested abs in a function") }
+    if magnitude(-7).neq(7) { panic("nested abs under its own name") }
+    abs := ext_func(shallow n: I32) returns shallow I32 {}
+    if abs(-9).neq(9) { panic("nested abs in main") }
+    if Probe.has_path().not() { panic("nested getenv in a namespace method") }
+    println("ok")
+}

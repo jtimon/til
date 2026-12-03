@@ -2480,6 +2480,9 @@ main := proc(args: ..Str) returns I64 {
     // Its Windows twin: _putenv_s under a til name (ext_symbol, #506),
     // whose prototype compiles beside the C runtime's dllimport one.
     if host_os() == "windows" { add_both(tests, "test/ext_libc_windows.til", flags) }
+    // Issue #519: ext bindings declared inside function bodies, lifted
+    // with their C symbols; abs and getenv exist on every host.
+    add_both(tests, "test/ext_local.til", flags)
     // Issue #506: ext bindings named apart from their C symbols -- a priv
     // one, an imported public one, struct and enum namespace members
     // (ext_symbol "setenv" / "unsetenv");

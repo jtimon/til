@@ -2516,8 +2516,13 @@ priv infer_top_level_decl_type := func(stmt: Expr, scope: TypeScope, mut out_typ
 // each iteration, so the lifted decls get registered by the same walk
 // in subsequent iterations -- one walk does both jobs.
 //
-// ext_func / ext_proc forward declarations stay in place (they refer
-// to externally-linked C symbols).
+// Issue #519: ext_func / ext_proc declarations are lifted too. They used
+// to stay in place, because the `<parent>_<orig>` name would have changed
+// the C symbol they call; left in a top-level function's body, though,
+// neither the interpreter's FFI scan nor the C backend's callee lookups
+// ever saw them, so a call was "undefined" (interpreted) or emitted as a
+// boxed result (compiled). Lifted, a binding keeps its symbol through
+// `ext_symbol` (#506): the original name, unless it named one itself.
 
 priv init_is_lift_target := func(stmt: Expr) returns Bool {
     if stmt.node_type.is(NodeType.Decl).not() { return false }
@@ -2537,8 +2542,6 @@ priv init_is_lift_target := func(stmt: Expr) returns Bool {
         if rhs.children.len() == 0 { return false }
         switch rhs.node_type {
         case .FuncDef(rhs_fd):
-            if rhs_fd.sig.func_type.is(FuncType.ExtFunc) { return false }
-            if rhs_fd.sig.func_type.is(FuncType.ExtProc) { return false }
             if rhs_fd.sig.func_type.is(FuncType.CoreFunc) { return false }
             if rhs_fd.sig.func_type.is(FuncType.CoreProc) { return false }
             // Issue #54: a capturing nested function is a closure -- it
@@ -2697,6 +2700,12 @@ init_lift_in_body := proc(mut body: Expr, parent_prefix: Str, mut top_level: Vec
         ref slot_dd : Declaration = decl_of(slot)
         ref mut slot_rhs : Expr = slot.children[0]
         if slot_rhs.node_type.is(NodeType.FuncDef) {
+            // Issue #519: a lifted ext binding calls the symbol its
+            // original name spelled, not its `<parent>_<orig>` name.
+            ref mut slot_fd : FunctionDef = funcdef_of_mut(slot_rhs)
+            if slot_fd.sig.func_type.is_ext().and(slot_fd.sig.ext_symbol.len() == 0) {
+                slot_fd.sig.ext_symbol = slot_dd.orig_name.clone()
+            }
             if slot_rhs.children.len() > 0 {
                 ref mut fbody : Expr = slot_rhs.children[0]
                 init_lift_in_body(fbody, slot_dd.name, top_level, symbols)

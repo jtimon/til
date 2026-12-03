@@ -1,0 +1,58 @@
+# priority: medium
+# category: bugs
+** FIXED #519 An ext_func / ext_proc binding inside a function body is undefined
+
+*** Post-mortem (2026-12-03)
+
+Root cause: #93 lifts nested definitions out of function bodies to the
+top level (renamed ~<parent>_<orig>~) but deliberately left ext_func /
+ext_proc declarations in place, since the new name would have changed
+the C symbol they call. Left inside a top-level function's body, a
+binding was invisible to the interpreter's FFI scan (which looks at
+top-level declarations and, since the C original of April, inside
+namespace methods' bodies only) and to the C backend's callee lookups
+(which consult the program scope), so a call was "undefined" in the
+interpreter and emitted with the boxed-result adapter in C. Inside a
+namespace method it already worked. No test bound one in a function
+body, which is how it went unnoticed; the git history never had one.
+
+Fix: ~init_is_lift_target~ lifts ext declarations like any other nested
+definition, and ~init_lift_in_body~ gives a lifted one ~ext_symbol~ = its
+original name (unless it named a symbol itself), so it keeps calling
+that symbol under its ~<parent>_<orig>~ til name (#506's machinery: the
+interpreter resolves it, the C backend writes it at the prototype and
+the calls).
+
+Regression test: ~test/ext_local.til~ (both modes, every host): a
+binding in a top-level function, one with ~ext_symbol~, one in ~main~
+and one in a namespace method.
+
+Found 2026-11-30 (the Windows session, during #506), with bin/til built
+from master fe07bca. Jorge is fairly sure this used to work.
+
+#+begin_src til
+mode cli
+main := proc() {
+    unsetenv := ext_proc(name: I8) returns shallow I32 {}
+    if unsetenv("TIL_ES_LOCAL".c_str).neq(0) { panic("unsetenv failed") }
+    println("ok")
+}
+#+end_src
+
+- ~bin/til interpret~: ~error: unsetenv is undefined~.
+- ~bin/til run~ (compiled): C compilation fails; the call names a
+  function with no prototype (~implicit declaration of function~).
+
+The same with ~ext_symbol "unsetenv"~ and another til name (#506).
+No test binds an ext declaration inside a function body, which is how it
+could break unnoticed.
+
+*** A lead, not yet checked
+
+Issue #93 hoists nested definitions out of function bodies and names them
+~<parent>_<orig>~. A hoisted ext binding would then be looked up (and
+declared in C) under that mangled name, e.g. ~main_unsetenv~, which no
+library exports. The interpreter's FFI scan
+(~ffi_init_scan_program~) only looks inside namespace methods' bodies
+for nested ext declarations, never inside top-level functions. A
+~git bisect~ over a test like the one above would find the commit.
