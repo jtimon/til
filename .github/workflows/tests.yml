@@ -701,6 +701,9 @@ jobs:
           done
           ./bin/til build -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til
           ./bin/til build --usize=64 -o bin/til_wide src/til.til
+          # The mac framework stubs now: that target builds bin/til, and
+          # would rebuild this machine's over the compiler put there below.
+          ./bin/make vendor/macos/frameworks/.stamp
           cp bin/til bin/til_default
           cp bin/til_wide bin/til
           ./bin/til -v
@@ -724,6 +727,51 @@ jobs:
         with:
           name: hashes-binary-linux-x64-usize64
           path: tmp/hashes-binary/linux-x64-usize64.txt
+          if-no-files-found: error
+      # Issue #472: the windows, mac and Android targets from this producer
+      # too, so that it lists every target the other hosts list. The
+      # archives are bin/make's, with the pinned LLVM first on PATH and
+      # the pinned llvm-mingw after it, as on the arm64 host. Measured
+      # before these steps were written, same revision, the --usize=64 til
+      # against the default one on one machine: the list for these six
+      # targets (1041 lines) was the same. This is that producer.
+      - name: The pinned llvm-mingw release
+        id: llvm-mingw
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_MINGW_RELEASE := "\(.*\)"$/\1/p' make.til)
+          layout=$(sed -n 's/^LLVM_MINGW_LAYOUT := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          test -n "$layout"
+          echo "release=$release-$layout" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned llvm-mingw
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm-mingw
+          key: llvm-mingw-${{ steps.llvm-mingw.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Write the windows, mac and Android binary hash list as linux-x64-usize64
+        run: |
+          make llvm_mingw
+          export PATH="$PWD/vendor/llvm/bin:$PATH:$PWD/vendor/llvm-mingw/bin"
+          clang --version | grep -q "clang version 23.1.5"
+          x86_64-w64-mingw32-gcc --version | grep -q clang
+          for target in windows-x64 windows-x86 macos-arm64 macos-x64; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a
+          done
+          for target in macos-arm64 macos-x64; do
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+          done
+          ./bin/make vendor/raylib/build-android-x64/libraylib.a vendor/raylib/build-android-arm64/libraylib.a
+          # Still the producer's compiler: nothing above may have rebuilt it.
+          cmp bin/til bin/til_wide
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary-cross
+          bin/c/ci_collect produce-binary linux-x64-usize64 tmp/hashes-binary-cross/linux-x64-usize64.txt bin/til windows-x64 windows-x86 macos-arm64 macos-x64 android-x64 android-arm64
+      - name: Upload the windows, mac and Android binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-cross-linux-x64-usize64
+          path: tmp/hashes-binary-cross/linux-x64-usize64.txt
           if-no-files-found: error
 
   # Issue #25: aarch64-linux as a native HOST (GitHub's free arm64
@@ -1124,6 +1172,9 @@ jobs:
           test -e /proc/sys/fs/binfmt_misc/qemu-aarch64 || printf '%s' ':qemu-aarch64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xb7\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-aarch64:' | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
           echo "QEMU_LD_PREFIX=$LINUX_SYSROOT" >> "$GITHUB_ENV"
           ./bin/til build -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til
+          # The mac framework stubs now: that target builds bin/til, and
+          # would rebuild this machine's over the compiler put there below.
+          ./bin/make vendor/macos/frameworks/.stamp
           cp bin/til bin/til_x64
           cp bin/til_arm64 bin/til
           file bin/til | grep -q "aarch64"
@@ -1157,6 +1208,51 @@ jobs:
         with:
           name: hashes-binary-linux-arm64-qemu
           path: tmp/hashes-binary/linux-arm64-qemu.txt
+          if-no-files-found: error
+      # Issue #472: the windows, mac and Android targets from this producer
+      # too, so that it lists every target the other hosts list. The
+      # archives are bin/make's, with the pinned LLVM first on PATH and
+      # the pinned llvm-mingw after it, as on the arm64 host. Measured
+      # before these steps were written, same revision, the --usize=64 til
+      # against the default one on one machine: the list for these six
+      # targets (1041 lines) was the same. Under qemu it is first tried in CI.
+      - name: The pinned llvm-mingw release
+        id: llvm-mingw
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_MINGW_RELEASE := "\(.*\)"$/\1/p' make.til)
+          layout=$(sed -n 's/^LLVM_MINGW_LAYOUT := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          test -n "$layout"
+          echo "release=$release-$layout" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned llvm-mingw
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm-mingw
+          key: llvm-mingw-${{ steps.llvm-mingw.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Write the windows, mac and Android binary hash list as linux-arm64-qemu
+        run: |
+          make llvm_mingw
+          export PATH="$PWD/vendor/llvm/bin:$PATH:$PWD/vendor/llvm-mingw/bin"
+          clang --version | grep -q "clang version 23.1.5"
+          x86_64-w64-mingw32-gcc --version | grep -q clang
+          for target in windows-x64 windows-x86 macos-arm64 macos-x64; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a
+          done
+          for target in macos-arm64 macos-x64; do
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+          done
+          ./bin/make vendor/raylib/build-android-x64/libraylib.a vendor/raylib/build-android-arm64/libraylib.a
+          # Still the producer's compiler: nothing above may have rebuilt it.
+          cmp bin/til bin/til_arm64
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary-cross
+          bin/c/ci_collect produce-binary linux-arm64-qemu tmp/hashes-binary-cross/linux-arm64-qemu.txt bin/til windows-x64 windows-x86 macos-arm64 macos-x64 android-x64 android-arm64
+      - name: Upload the windows, mac and Android binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-cross-linux-arm64-qemu
+          path: tmp/hashes-binary-cross/linux-arm64-qemu.txt
           if-no-files-found: error
 
   linux-riscv64:
@@ -1295,6 +1391,9 @@ jobs:
           test -e /proc/sys/fs/binfmt_misc/qemu-riscv64 || printf '%s' ':qemu-riscv64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xf3\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-riscv64:' | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
           echo "QEMU_LD_PREFIX=$LINUX_SYSROOT" >> "$GITHUB_ENV"
           ./bin/til build -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til
+          # The mac framework stubs now: that target builds bin/til, and
+          # would rebuild this machine's over the compiler put there below.
+          ./bin/make vendor/macos/frameworks/.stamp
           cp bin/til bin/til_x64
           cp bin/til_riscv64 bin/til
           file bin/til | grep -q "RISC-V"
@@ -1328,6 +1427,51 @@ jobs:
         with:
           name: hashes-binary-linux-riscv64
           path: tmp/hashes-binary/linux-riscv64.txt
+          if-no-files-found: error
+      # Issue #472: the windows, mac and Android targets from this producer
+      # too, so that it lists every target the other hosts list. The
+      # archives are bin/make's, with the pinned LLVM first on PATH and
+      # the pinned llvm-mingw after it, as on the arm64 host. Measured
+      # before these steps were written, same revision, the --usize=64 til
+      # against the default one on one machine: the list for these six
+      # targets (1041 lines) was the same. Under qemu it is first tried in CI.
+      - name: The pinned llvm-mingw release
+        id: llvm-mingw
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_MINGW_RELEASE := "\(.*\)"$/\1/p' make.til)
+          layout=$(sed -n 's/^LLVM_MINGW_LAYOUT := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          test -n "$layout"
+          echo "release=$release-$layout" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned llvm-mingw
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm-mingw
+          key: llvm-mingw-${{ steps.llvm-mingw.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Write the windows, mac and Android binary hash list as linux-riscv64
+        run: |
+          make llvm_mingw
+          export PATH="$PWD/vendor/llvm/bin:$PATH:$PWD/vendor/llvm-mingw/bin"
+          clang --version | grep -q "clang version 23.1.5"
+          x86_64-w64-mingw32-gcc --version | grep -q clang
+          for target in windows-x64 windows-x86 macos-arm64 macos-x64; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a
+          done
+          for target in macos-arm64 macos-x64; do
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+          done
+          ./bin/make vendor/raylib/build-android-x64/libraylib.a vendor/raylib/build-android-arm64/libraylib.a
+          # Still the producer's compiler: nothing above may have rebuilt it.
+          cmp bin/til bin/til_riscv64
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary-cross
+          bin/c/ci_collect produce-binary linux-riscv64 tmp/hashes-binary-cross/linux-riscv64.txt bin/til windows-x64 windows-x86 macos-arm64 macos-x64 android-x64 android-arm64
+      - name: Upload the windows, mac and Android binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-cross-linux-riscv64
+          path: tmp/hashes-binary-cross/linux-riscv64.txt
           if-no-files-found: error
 
   linux-x86:
@@ -2530,6 +2674,22 @@ jobs:
           echo "clang: $(clang --version 2>&1 | head -1)"
           echo "ld: $(ld -v 2>&1 | head -1)"
           echo "sdk: $(xcrun --show-sdk-version 2>&1 | head -1)"
+      # Issue #472: this host builds no RISC-V linux target. LLVM publishes
+      # no build for Intel macOS, and llvm-mingw's clang, the pinned
+      # compiler here, has the x86, ARM and AArch64 backends only (read
+      # with --print-targets). Two things to read from this log before
+      # choosing a compiler with RISC-V for this host: the backends Apple's
+      # clang has, and the LLVM version Homebrew offers an Intel Mac.
+      # Read-only, and never failing: it decides nothing in this job.
+      - name: Which compilers with RISC-V this host could have
+        continue-on-error: true
+        run: |
+          echo "--- Apple clang targets:"
+          clang --print-targets || true
+          echo "--- Homebrew llvm:"
+          brew info llvm 2>&1 | head -12 || true
+          echo "--- Homebrew lld:"
+          brew info lld 2>&1 | head -6 || true
       # Issue #472/#473: bin/til is built with this Mac's pinned compiler,
       # as in the macos-arm64 job: llvm-mingw's clang and lld under the mac
       # names (LLVM publishes no build for Intel macOS; see the list step

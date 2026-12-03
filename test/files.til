@@ -319,9 +319,17 @@ test_file_append := test() {
     // bytes written, which a Mac's C library answered for a program linked
     // with Apple's SDK (CI run 3186). A handle of its own: the read above
     // sees " tail" because f is closed at its last use.
-    again := File.append(path)!
+    mut again := File.append(path)!
     again.seek(0)!.write("!")!
     assert_eq(I64, again.tell()!, 11)
+    // REM Closed by hand before the read. `again` is not closed at its last
+    // use here: the reference seek returns borrows it, and the handle's
+    // delete lands after the read below (read from the generated C). The
+    // Linux and Mac hosts never noticed, because tell flushes an append
+    // handle there (cfile_tell_checked); on Windows the "!" was still in
+    // the C library's buffer: "expected 'reset tail', found 'reset tail!'"
+    // (CI runs 3309 and 3313, compiled, since seek became a throwing call).
+    again.close()!
     assert_eq(Str, File.readfile(path)!, "reset tail!")
 }
 

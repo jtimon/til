@@ -43,3 +43,24 @@ buildable to those bytes on the Intel Mac.
 - If it goes: the ~macos-x64~ job is removed; macos-x64 stays a target,
   built by four hosts, but then no CI job RUNS a macos-x64 binary
   (the arm64 runners could run one under Rosetta: not tried).
+
+*** Added 2026-12-03 (issue 472, every job in the hash matrix)
+
+- llvm-mingw's clang has no RISC-V backend: ~--print-targets~ on the
+  pinned release lists aarch64, arm, nvptx and x86 only. So besides
+  the ~.comment~ difference above, linux-riscv64 and linux-riscv32
+  cannot be built on this host at all with what it has.
+- Its ~dsymutil~ is Apple's ("Apple LLVM version 17.0.0" in the
+  toolchain line of CI run 3279), where every other host runs the
+  pinned one. The mac binaries it lists are the other hosts' all the
+  same.
+- Apple's own clang is there too, but it is another compiler than the
+  pinned LLVM 23.1.5, so it cannot write the same bytes; whether it
+  has a RISC-V backend is not known here.
+- A step in the ~macos-x64~ job now prints, without deciding anything,
+  the backends Apple's clang has and the LLVM version Homebrew offers
+  an Intel Mac: if Homebrew has 23.1.5, it is a compiler with every
+  backend for this host without building one.
+- Windows 32-bit is a different case (Jorge, 2026-12-03): it still
+  runs under wine and under 64-bit Windows. Whether to drop it too at
+  some point is not decided.
