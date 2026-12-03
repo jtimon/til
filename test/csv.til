@@ -27,7 +27,7 @@ Csv.write(path, rows)!
 assert_eq(Str, File.readfile(path)!, "name,city,note\r\nAna,\"Lima, Peru\",\"a\"\"b\r\nc\"\r\n\r\n\"\"\r\n")
 actual : Vec(Vec(Str)) = Csv.read(path)!
 memory : Vec(Vec(Str)) = Csv.parse(File.readfile(path)!)!
-file_cursor := File.new(path, false)!
+mut file_cursor := File.new(path, false)!
 mut cursor := CsvReader(chunk_size = 1)
 mut streamed := Vec(Str).new()
 assert_eq(USize, actual.len(), rows.len())
@@ -46,6 +46,10 @@ for i, row : Vec(Str) in rows {
     }
 }
 assert(cursor.next(file_cursor, streamed)!.not())
+// REM Closed here, not at the script's end: a top-level handle lives as long
+// as the script, and Windows does not remove a file that is still open
+// ("cfile_remove: could not remove", CI run 3309, the Windows host).
+file_cursor.close()!
 File.writefile(path, "a\nb\rc,")!
 mixed : Vec(Vec(Str)) = Csv.read(path)!
 assert_eq(USize, mixed.len(), 3)

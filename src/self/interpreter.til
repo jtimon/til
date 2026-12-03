@@ -12567,11 +12567,24 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
             ref sp : ExtStr = raw_ptr
             // Adopt the owned host-layout result, preserving the ownership
             // sentinels. Borrowed Str results took the ref path above.
-            c_str_fl := place_field_layout(ctx.eval.cached_str_name, "c_str", result, ctx)
-            own_slot_store(result, sp.data, c_str_fl.size)
-            mut adopted_cap : USize = sp.count
-            if sp.cap >= CAP_VIEW { adopted_cap = sp.cap }
-            str_write_count_cap(result, sp.count, adopted_cap, ctx)
+            if sp.count == 0 && sp.cap < CAP_VIEW {
+                // REM An owned buffer with no bytes in it: the adopted cap
+                // below is the count, and a Str whose cap is 0 owns nothing
+                // here (str_owns_c_str), so the buffer was never freed. A
+                // read at end of file returns one (cfile_read_n_checked):
+                // test/csv.til leaked 16 bytes under ASAN on the last
+                // CsvReader.next (CI run 3309). The empty Str is the literal
+                // one, as dispatch_write_str writes it.
+                mut empty_buffer : Dynamic = sp.data
+                free(own empty_buffer)
+                dispatch_write_str(result, "".c_str, 0, ctx)
+            } else {
+                c_str_fl := place_field_layout(ctx.eval.cached_str_name, "c_str", result, ctx)
+                own_slot_store(result, sp.data, c_str_fl.size)
+                mut adopted_cap : USize = sp.count
+                if sp.cap >= CAP_VIEW { adopted_cap = sp.cap }
+                str_write_count_cap(result, sp.count, adopted_cap, ctx)
+            }
             mut owned_str_wrapper : Dynamic = raw_ptr
             EvalHeap.heap_free(own owned_str_wrapper)
         } else if rtype == "Dynamic" {

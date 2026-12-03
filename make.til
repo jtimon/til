@@ -951,6 +951,16 @@ suite_cmd := proc(mut b: Build, extra: ..Str) returns Cmd {
         // /dev/null, and a gui test that could not open the display then
         // left nothing to read (run_suite prints it when the suite fails).
         c.arg(format("--error-file=", XVFB_LOG))
+        // REM -noreset: an X server resets when its last client leaves, and
+        // refuses a client that connects while it does. The suite's gui
+        // tests come and go on one server, so now and then one of them got
+        // "X11: Failed to open display :99" with nothing in the log (CI runs
+        // 3203, 3210, 3218, and both Linux hosts in 3304, a different test
+        // each time). Measured here with three streams of hello_gui under
+        // timeout: 13 refusals in 1380 starts without the flag, none in 780
+        // with it. The screen is xvfb-run's own default, which giving
+        // --server-args replaces.
+        c.arg("--server-args=-screen 0 1280x1024x24 -noreset")
     }
     c.arg("bin/tests")
     mut i : USize = 0
