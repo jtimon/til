@@ -399,15 +399,19 @@ from the same tonic, not just the same number of TET divisions. For Do4:
 - The just Ionian staff gives Sol the ratio 3/2. In Tuning comparison with
   f0=C2 and the window starting at C4, this is partial 6 relative to partial
   4. In 32-TET its nearest pitch is step 19 (712.5 cents).
-- Current Greek Ionian + Delian preserves the written offsets 0,2,4,5,7,9,11,12.
-  The modes player looks up offset 7 in the compile-time Delian table. This gives
-  15/8, not 3/2, then rounds to step 29 (1087.5 cents). The rounding agrees
-  with the chart algorithm but the input ratio differs. Tests for tuning
-  math or guitar fret coverage do not establish that the degree mapping
-  matches the reference. The chart currently auditions rows; clicking one
-  does not assign that partial to a degree in the modes player.
+- Previously, Greek Ionian + Delian 32-TET used the Global table: offset 7
+  meant 15/8, producing step 29 (490.33 Hz). The corrected fine-grid lookup
+  takes the ratio from the mode family. Greek Ionian uses the same source
+  ratios as the just Ionian staff. Written indices remain unchanged; degree
+  5 is step 19 (394.836 Hz) and degree 8 doubles the tonic. Plain Delian
+  8-TET still plays the original uniform numbered positions. Global 16/32
+  still use the eight-position Global targets (3/2 at offset 5).
+- On standalone piano and guitar select Delian, 16- or 32-TET, then
+  ~7 Greek targets~ to compare the same degree. ~5 Global targets~ is the
+  original instrument setting. The tonic remains anchored to the same
+  open-key pitch as before. Fret placement follows the new stopped Hz.
 
-To reproduce the discrepancy, run the following from the worktree root as
+To check the agreement, run the following from the worktree root as
 ~bin/til tmp/check_ionian_targets.til~. Use the same til library that the
 examples import, so the numbers follow the implementation under review.
 
@@ -417,10 +421,11 @@ import("../examples/lib/music")
 ratio: F32 = 1.5
 step := nearest_step(ratio, 32)
 println(format("C4, harmonic 6 relative to partial 4: step ", step.to_str(), " = ", (SERIES_C4 * grid_ratio(step, 32)).to_str(), " Hz"))
-println(format("Greek Ionian degree 5, Delian key 7: step ", target_grid_key(7, 0, 32).to_str(), " = ", target_grid_hz(7, 0, 32).to_str(), " Hz"))
+println(format("Greek Ionian degree 5, Delian key 7: step ", target_grid_key(7, 0, 32, true).to_str(), " = ", target_grid_hz(7, 0, 32, true).to_str(), " Hz"))
 #+end_src
 
-The probe returned 394.836 Hz and 490.33 Hz respectively. This checks the
+Both should give 394.836 Hz. The modes regression also compares all 15
+degrees in two Ionian cycles on both fine Delian grids. This checks the
 frequencies sent to the synthesizer, not a recording of speaker output.
 
 The separate 12-TET circle starts on C. Click any pitch class, or play

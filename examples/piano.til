@@ -112,7 +112,15 @@ piano_pitch_factor := func(index: USize, tonic: I32, bach24: Bool) returns F32 {
     return hz / piano_key_freq(false, index).to_f32()
 }
 
+piano_delian_pitch_factor := func(index: USize, root: I32, fine: I32, greek: Bool) returns F32 {
+    hz := written_key_hz(index.to_i32() - PIANO_C4_KEY_OFFSET.to_i32(), root, fine, true, greek)
+    return hz / piano_key_freq(true, index).to_f32()
+}
+
 test_piano_harmonic_seventh := test() {
+    fifth := PIANO_C4_KEY_OFFSET + 7
+    played := piano_key_freq(true, fifth).to_f32() * piano_delian_pitch_factor(fifth, 0, 32, true)
+    assert_eq(I64, (played * 1000 + 0.5).to_i64(), 394836)
     key := PIANO_C4_KEY_OFFSET + 10
     base := piano_key_freq(false, key).to_f32()
     assert_eq(I64, (base * piano_pitch_factor(key, 0, true) * 100 + 0.5).to_i64(), 45289)
@@ -218,6 +226,8 @@ main := proc() {
     mut ev_count : I64 = 0
     mut ev_head : I64 = 0
     mut tonic : I32 = 0
+    mut targets := choice_row(FAMILY_TARGETS, TOGGLE_X)
+    targets.y = PUZZLE_Y
     mut maps := choice_row(MAPPING_NAMES, TOGGLE_X)
     mut grids := choice_row(BACH_TUNINGS, TOGGLE_X + 270)
     mut spellings := choice_row(BACH_SPELLINGS, TOGGLE_X + 540)
@@ -284,6 +294,7 @@ main := proc() {
         Button(label="Check (Enter)", x=TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 4, y=PUZZLE_Y, width=TOGGLE_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220))
     while !WindowShouldClose() {
         old_tonic := tonic.clone()
+        old_targets := targets.value.clone()
         old_tuning := grids.value.to_i64().to_usize()
         old_mapping := maps.value.to_i64().to_usize()
         mut check_now := false
@@ -304,13 +315,16 @@ main := proc() {
 
         root_x := PUZZLE_X + SONG_BTN_W + TOGGLE_GAP
         selected_fine := target_divisions(maps.value.to_i64().to_usize(), grids.value.to_i64().to_usize())
-        if IsMouseButtonPressed(0) && selected_fine > 0 && GetMouseX() >= root_x && GetMouseX() < root_x + TOGGLE_W && GetMouseY() >= TOGGLE_Y && GetMouseY() < TOGGLE_Y + TOGGLE_H { tonic = (tonic + 1) % target_cycle(selected_fine) }
+        if family_target_choice(selected_fine) { targets.update() } else { targets.focused = false }
+        greek := family_target_choice(selected_fine) && targets.value == "1"
+        if IsMouseButtonPressed(0) && selected_fine > 0 && GetMouseX() >= root_x && GetMouseX() < root_x + TOGGLE_W && GetMouseY() >= TOGGLE_Y && GetMouseY() < TOGGLE_Y + TOGGLE_H { tonic = (tonic + 1) % target_cycle(selected_fine, greek) }
         mut visible: USize = 3
         if puzzle { visible = actions.len() }
         if IsKeyPressed(KEY_TAB) {
             mut order := Vec(ref mut Bool).new()
             order.push(maps.focused); order.push(grids.focused)
             if maps.value == "0" { order.push(spellings.focused) }
+            if family_target_choice(selected_fine) { order.push(targets.focused) }
             for i, mut button: Button in actions { if i < visible { order.push(button.focused) } }
             order.push(volume.focused)
             tab_focus(order)
@@ -343,7 +357,7 @@ main := proc() {
         tuning := grids.value.to_i64().to_usize()
         display_mode := instrument_display_mode(mapping, tuning, spellings.value.to_i64().to_usize())
         nathex_display := eight_step_tuning(tuning)
-        if nathex_display { tonic = tonic % 8 }
+        if nathex_display && !greek { tonic = tonic % 8 }
         fine := target_divisions(mapping, tuning)
         bach24 := fine == 24
         hextave_display := mapping == 1
@@ -470,12 +484,12 @@ main := proc() {
             ref kd : I32 = key_down[i]
             ref pd : I32 = prev_down[i]
             // Retune held notes without adding a second piano-roll event.
-            retuned := tonic != old_tonic || tuning != old_tuning || mapping != old_mapping
+            retuned := tonic != old_tonic || tuning != old_tuning || mapping != old_mapping || targets.value != old_targets
             if kd == 1 && (pd == 0 || retuned) {
                 if pd == 1 { StopSound(sounds[i]); StopSound(nathex_sounds[i]) }
                 if nathex_display {
                     ref s : Sound = nathex_sounds[i]
-                    pitch := written_key_hz(i.to_i32() - 12, tonic, fine, true) / piano_key_freq(true, i).to_f32()
+                    pitch := piano_delian_pitch_factor(i, tonic, fine, greek)
                     SetSoundPitch(s, pitch)
                     PlaySound(s)
                 } else {
@@ -592,7 +606,7 @@ main := proc() {
         for i in 0..NUM_KEYS {
             ny := ROLL_H - (i.to_i32() + 1) * note_h
             mut note_label := piano_note_label(display_mode, i.to_i32())
-            if fine > 0 { note_label = format(note_label, target_adjustment(i.to_i32() - 12, tonic, fine)) }
+            if fine > 0 { note_label = format(note_label, target_adjustment(i.to_i32() - 12, tonic, fine, greek)) }
             DrawTextEx(fnt, note_label.c_str, Vector2(x = 4, y = ny.to_f32()), (note_h - 2).to_f32(), 1, LABEL_COLOR)
         }
 
@@ -682,6 +696,7 @@ main := proc() {
         maps.draw(fnt, FONT.cast(I32))
         grids.draw(fnt, FONT.cast(I32))
         if mapping == 0 { spellings.draw(fnt, FONT.cast(I32)) }
+        if family_target_choice(fine) { targets.draw(fnt, 15) }
         for i, mut button: Button in actions {
             if i >= 3 && !puzzle { continue }
             button.fill = BTN_INACTIVE
@@ -694,7 +709,7 @@ main := proc() {
             x := PUZZLE_X + SONG_BTN_W + TOGGLE_GAP
             DrawRectangle(x, TOGGLE_Y, TOGGLE_W, TOGGLE_H, BTN_ACTIVE)
             mut name := LETTER_NOTE_NAMES[tonic.to_usize()].clone()
-            if nathex_display { name = FIVE_NAMES[tonic.to_usize()].clone() }
+            if nathex_display { name = piano_note_label(display_mode, tonic + PIANO_C4_KEY_OFFSET.to_i32()) }
             else if mapping == 1 { name = piano_note_label(display_mode, tonic + PIANO_C4_KEY_OFFSET.to_i32()) }
             label := format("Root: ", name, " >")
             DrawTextEx(fnt, label.c_str, Vector2(x=(x + 14).to_f32(), y=(TOGGLE_Y + 7).to_f32()), FONT, 1, BUTTON_LABEL)

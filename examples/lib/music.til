@@ -44,11 +44,15 @@ fret_fraction := func(open_hz: F32, stopped_hz: F32) returns F32 {
 
 // One experimental harmonic target per chromatic interval from the chosen
 // tonic, in semitone order. Shared by all modes (including accidentals).
-// The tonic itself stays at its ordinary 12-TET pitch, anchored to C4.
-quantized_targets := macro(divisions: I32) returns Array(I32) {
-    mut nums := array(I32, 1, 16, 9, 6, 5, 4, 11, 3, 13, 5, 7, 15)
-    mut dens := array(I32, 1, 15, 8, 5, 4, 3,  8, 2,  8, 3, 4,  8)
-    if divisions == 16 || divisions == 32 {
+// Transpose each interval from the nearest grid tonic, anchored to C4.
+greek_numerators := macro() returns Array(I32) { return array(I32, 1, 16, 9, 6, 5, 4, 11, 3, 13, 5, 7, 15) }
+greek_denominators := macro() returns Array(I32) { return array(I32, 1, 15, 8, 5, 4, 3, 8, 2, 8, 3, 4, 8) }
+GREEK_NUM := greek_numerators()
+GREEK_DEN := greek_denominators()
+quantized_targets := macro(divisions: I32, global_targets: Bool) returns Array(I32) {
+    mut nums := greek_numerators()
+    mut dens := greek_denominators()
+    if global_targets {
         // Eight Delian interval classes at 0,150,...,1050 cents.
         nums = array(I32, 1, 12, 6, 9, 7, 3, 7, 15)
         dens = array(I32, 1, 11, 5, 7, 5, 2, 4,  8)
@@ -59,10 +63,12 @@ quantized_targets := macro(divisions: I32) returns Array(I32) {
     }
     return steps
 }
-BACH12_STEPS := quantized_targets(12)
-BACH24_STEPS := quantized_targets(24)
-DELIAN16_STEPS := quantized_targets(16)
-DELIAN32_STEPS := quantized_targets(32)
+BACH12_STEPS := quantized_targets(12, false)
+BACH24_STEPS := quantized_targets(24, false)
+GREEK16_STEPS := quantized_targets(16, false)
+GREEK32_STEPS := quantized_targets(32, false)
+DELIAN16_STEPS := quantized_targets(16, true)
+DELIAN32_STEPS := quantized_targets(32, true)
 
 eight_step_tuning := func(tuning: USize) returns Bool { return tuning >= 2 }
 
@@ -79,40 +85,57 @@ target_divisions := func(mapping: USize, tuning: USize) returns I32 {
     return 0
 }
 
-target_cycle := func(divisions: I32) returns I32 {
-    if divisions == 16 || divisions == 32 { return 8 }
-    assert(divisions == 12 || divisions == 24)
+target_cycle := func(divisions: I32, greek: Bool = false) returns I32 {
+    assert(divisions == 12 || divisions == 16 || divisions == 24 || divisions == 32)
+    if !greek && (divisions == 16 || divisions == 32) { return 8 }
     return 12
 }
 
-target_grid_key := func(key: I32, root: I32, divisions: I32) returns I32 {
-    cycle := target_cycle(divisions)
+// Instruments have no selected mode. Let them audition either family of
+// targets on the fine Delian grids, as in the two mode-family tabs.
+FAMILY_TARGETS := array(Str, "5 Global targets", "7 Greek targets")
+family_target_choice := func(fine: I32) returns Bool { return fine == 16 || fine == 32 }
+
+target_grid_key := func(key: I32, root: I32, divisions: I32, greek: Bool = false) returns I32 {
+    cycle := target_cycle(divisions, greek)
     interval := key - root
     pc := ((interval % cycle) + cycle) % cycle
     i := pc.to_usize()
     mut step := BACH12_STEPS[i].clone()
     if divisions == 24 { step = BACH24_STEPS[i].clone() }
-    if divisions == 16 { step = DELIAN16_STEPS[i].clone() }
-    if divisions == 32 { step = DELIAN32_STEPS[i].clone() }
-    return root * (divisions / cycle) + (interval - pc) / cycle * divisions + step
+    if divisions == 16 {
+        if greek { step = GREEK16_STEPS[i].clone() } else { step = DELIAN16_STEPS[i].clone() }
+    }
+    if divisions == 32 {
+        if greek { step = GREEK32_STEPS[i].clone() } else { step = DELIAN32_STEPS[i].clone() }
+    }
+    // Keep the tonic on its original tuning grid. The family changes
+    // the intervals from that tonic, not the frequency assigned to it.
+    grid_root := root * (divisions / target_cycle(divisions))
+    return grid_root + (interval - pc) / cycle * divisions + step
 }
 
-target_grid_hz := func(key: I32, root: I32, divisions: I32) returns F32 {
-    return grid_hz(target_grid_key(key, root, divisions), divisions)
+target_grid_hz := func(key: I32, root: I32, divisions: I32, greek: Bool = false) returns F32 {
+    return grid_hz(target_grid_key(key, root, divisions, greek), divisions)
 }
 
-written_key_hz := func(key: I32, root: I32, fine: I32, eight_step: Bool) returns F32 {
-    if fine > 0 { return target_grid_hz(key, root, fine) }
+written_key_hz := func(key: I32, root: I32, fine: I32, eight_step: Bool, greek: Bool = false) returns F32 {
+    if fine > 0 { return target_grid_hz(key, root, fine, greek) }
     if eight_step { return grid_hz(key, 8) }
     return grid_hz(key, 12)
 }
 
 
-target_adjustment := func(key: I32, root: I32, divisions: I32) returns Str {
-    shift := target_grid_key(key, root, divisions) - key * (divisions / target_cycle(divisions))
+target_adjustment := func(key: I32, root: I32, divisions: I32, greek: Bool = false) returns Str {
+    cycle := target_cycle(divisions, greek)
+    // Both 12- and 8-position source cycles and all fine grids have exact
+    // half-cent coordinates. Subtract there, not in truncated grid steps.
+    half_cents: I32 = 2400
+    interval_steps := target_grid_key(key, root, divisions, greek) - target_grid_key(root, root, divisions, greek)
+    shift := interval_steps * (half_cents / divisions) - (key - root) * (half_cents / cycle)
     if shift != 0 {
         mut sign := "+"; if shift < 0 { sign = "-" }
-        twice_cents := shift.abs() * 2400 / divisions
+        twice_cents := shift.abs()
         mut suffix := "c"; if twice_cents % 2 == 1 { suffix = ".5c" }
         return format(sign, (twice_cents / 2).to_str(), suffix)
     }

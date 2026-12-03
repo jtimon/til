@@ -81,8 +81,18 @@ active_step_max := func(use_nathex: Bool, use_microtones: Bool) returns I32 {
 // Only the conventional quarter-tone board omits its upper inserts.
 partial_board := func(nathex: Bool, micro: Bool) returns Bool { return !nathex && micro }
 
+priv mut greek_targets := false
+
+named_frets := func(nathex: Bool, fine: I32) returns I32 {
+    if greek_targets && family_target_choice(fine) { return STANDARD_FRET_MAX }
+    return active_fret_max(nathex)
+}
+
 board_steps := func(nathex: Bool, micro: Bool, fine: I32) returns I32 {
-    if micro && fine > 0 { return fine * 2 }
+    if fine > 0 {
+        if micro { return named_frets(nathex, fine) * fret_subdivisions(fine) }
+        return named_frets(nathex, fine)
+    }
     return active_step_max(nathex, micro)
 }
 
@@ -245,7 +255,7 @@ priv song_stop := func(all_fourths: Bool, nathex: Bool, micro: Bool, partial: Bo
         mut fret := note_step - open_rel
         if micro {
             fret = note_step - open_rel * 2
-            if fine == 32 { fret = fret * 2 }
+            if fret_subdivisions(fine) == 4 { fret = fret * 2 }
         }
         if fret.gt(0).and(fret.lte(max_step)).and(is_fret_step(partial, fret)) { return SongStop(string_idx=string_idx, fret=fret) }
     }
@@ -271,11 +281,11 @@ guitar_key := func(rel: I32, fine: I32) returns I32 {
 
 mapped_fret_step := func(open_rel: I32, tonic: I32, fret: I32, fine: I32) returns I32 {
     open := guitar_key(open_rel, fine)
-    return target_grid_key(open + fret, tonic, fine) - target_grid_key(open, tonic, fine)
+    return target_grid_key(open + fret, tonic, fine, greek_targets) - target_grid_key(open, tonic, fine, greek_targets)
 }
 
 priv fret_subdivisions := func(fine: I32) returns I32 {
-    if fine == 32 { return 4 }
+    if fine == 32 && !greek_targets { return 4 }
     return 2
 }
 
@@ -283,15 +293,15 @@ fret_hz := func(nathex: Bool, micro: Bool, step: I32, open_rel: I32, fine: I32, 
     mut base := PIANO_C4_FREQ_OFFSET.to_i32()
     if nathex { base = NATHEX_MUSIC_MODES_FREQ_OFFSET.to_i32() }
     open := open_rel - base
-    if !micro { return written_key_hz(open + step, tonic, fine, nathex) }
+    if !micro { return written_key_hz(open + step, tonic, fine, nathex, greek_targets) }
     divisions := fret_subdivisions(fine)
     lower := open + step / divisions
     part := step % divisions
-    low_hz := written_key_hz(lower, tonic, fine, nathex)
+    low_hz := written_key_hz(lower, tonic, fine, nathex, greek_targets)
     if part == 0 { return low_hz }
     // Equal pitch intervals *between these two tuned stops*. The inserts
     // need not be on the TET grid used to quantize the named endpoints.
-    high_hz := written_key_hz(lower + 1, tonic, fine, nathex)
+    high_hz := written_key_hz(lower + 1, tonic, fine, nathex, greek_targets)
     return low_hz * exp2f(log2f(high_hz / low_hz) * part.to_f32() / divisions.to_f32())
 }
 
@@ -317,6 +327,16 @@ test_bach_fretlets := test() {
     assert_eq(I32, mapped_fret_step(24, 0, 6, 24), 11)
     assert_eq(I32, mapped_fret_step(24, 0, 5, 16), 9)
     assert_eq(I32, mapped_fret_step(24, 0, 5, 32), 19)
+}
+
+test_guitar_ionian_target := test() {
+    greek_targets = true
+    open := guitar_rel_note(false, 0, 0)
+    assert_eq(F32, fret_hz(true, false, 7, open, 32, 0), grid_hz(19, 32))
+    assert_eq(I32, mapped_fret_step(open, 0, 7, 32), 19)
+    assert_eq(F32, fret_hz(true, false, 12, open, 32, 0), SERIES_C4 * 2)
+    greek_targets = false
+    assert_eq(F32, fret_hz(true, false, 5, open, 32, 0), grid_hz(19, 32))
 }
 
 test_birthday_physical_reference := test() {
@@ -423,11 +443,12 @@ spacing_frame := proc(mut s: Spacing, fnt: Font, active: Color, inactive: Color,
     spacing_text(fnt, format("Tune open string ", (s.string_idx + 1).to_str(), " to ", mm_label(open), " Hz. From nut edge to fret center; gap from previous installed fret. Ideal, uncompensated."), MARGIN, BOARD_Y - 24, text)
     mut slot : I32 = 0
     mut previous : F32 = 0
-    for i : USize in 1..(s.tet * 2 + 1).to_usize() {
+    mut last := s.tet * 2
+    if s.mapped { last = board_steps(s.eight_step, s.micro, s.tet) }
+    for i : USize in 1..(last + 1).to_usize() {
         mut step := i.to_i32()
         mut stopped := open * grid_ratio(step, s.tet)
         if s.mapped && !s.micro {
-            if step > target_cycle(s.tet) * 2 { break }
             stopped = fret_hz(s.eight_step, false, step, rel, s.tet, s.tonic)
             step = mapped_fret_step(rel, s.tonic, step, s.tet)
         } else {
@@ -508,6 +529,8 @@ main := proc() {
 
     mut tonic : I32 = 0
     mut maps := choice_row(MAPPING_NAMES, MARGIN)
+    mut targets := choice_row(FAMILY_TARGETS, SONG_BTN_X + (BTN_W + BTN_GAP) * 4)
+    targets.y = ROW2_Y
     mut grids := choice_row(BACH_TUNINGS, MARGIN + 292)
     mut spellings := choice_row(BACH_SPELLINGS, MARGIN + 584)
     mut all_fourths := false
@@ -560,7 +583,9 @@ main := proc() {
         display_mode := instrument_display_mode(mapping, tuning, spelling)
         use_nathex := eight_step_tuning(tuning)
         fine := target_divisions(mapping, tuning)
-        if use_nathex { tonic = tonic % 8 }
+        if family_target_choice(fine) && !show_spacing { targets.update() } else { targets.focused = false }
+        greek_targets = family_target_choice(fine) && targets.value == "1"
+        if use_nathex && !greek_targets { tonic = tonic % 8 }
         mut max_step := board_steps(use_nathex, use_microtones, fine)
         board_end := BOARD_X + BOARD_W
 
@@ -572,6 +597,7 @@ main := proc() {
                 if spacing.tet == 24 { order.push(spacing.partial_button.focused) }
             } else {
                 order.push(maps.focused); order.push(grids.focused)
+                if family_target_choice(fine) { order.push(targets.focused) }
                 if mapping == 0 { order.push(spellings.focused) }
                 for mut button: Button in actions { order.push(button.focused) }
             }
@@ -615,7 +641,8 @@ main := proc() {
             }
 
             if my >= ROW2_Y && my < ROW2_Y + BTN_H {
-                if fine > 0 && mx >= SPACING_X && mx < SPACING_X + BTN_W { tonic = (tonic + 1) % target_cycle(fine) }
+                root_x := SPACING_X + BTN_W + BTN_GAP
+                if fine > 0 && mx >= root_x && mx < root_x + BTN_W { tonic = (tonic + 1) % target_cycle(fine, greek_targets) }
                 tx := MARGIN
                 if mx >= tx && mx < tx + BTN_W { all_fourths = false }
                 fx := tx + BTN_W + BTN_GAP
@@ -687,12 +714,13 @@ main := proc() {
         navigation.label = "Fret spacing"; navigation.fill = BTN_INACTIVE; navigation.draw(fnt, FONT.cast(I32))
         if fine > 0 {
             mut name := LETTER_NOTE_NAMES[tonic.to_usize()].clone()
-            if use_nathex { name = FIVE_NAMES[tonic.to_usize()].clone() }
+            if use_nathex { name = format(FIVE_NAMES[(tonic % 8).to_usize()], (tonic / 8 + 4).to_str()) }
             else if mapping == 1 { name = guitar_note_label(display_mode, tonic + PIANO_C4_FREQ_OFFSET.to_i32()) }
-            draw_toggle(fnt, SPACING_X, ROW2_Y, format("Root: ", name, " >"), true, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
+            draw_toggle(fnt, SPACING_X + BTN_W + BTN_GAP, ROW2_Y, format("Root: ", name, " >"), true, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         }
 
         tuning_x := MARGIN
+        if family_target_choice(fine) { targets.draw(fnt, 15) }
         draw_toggle(fnt, tuning_x, ROW2_Y, "Standard", !all_fourths, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         draw_toggle(fnt, tuning_x + BTN_W + BTN_GAP, ROW2_Y, "All-fourths", all_fourths, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         for i, mut button: Button in actions {
@@ -746,21 +774,22 @@ main := proc() {
                 prev_step := prev_fret_step(partial, step_i)
                 mut left := fret_x(use_nathex, use_microtones, prev_step)
                 mut right := fret_x(use_nathex, use_microtones, step_i)
-                if fine > 0 && use_microtones {
-                    left = string_fret_x(use_nathex, true, prev_step, 0, fine, tonic)
-                    right = string_fret_x(use_nathex, true, step_i, 0, fine, tonic)
+                if fine > 0 {
+                    reference_open := guitar_rel_note(all_fourths, 0, 0)
+                    left = string_fret_x(use_nathex, use_microtones, prev_step, reference_open, fine, tonic)
+                    right = string_fret_x(use_nathex, use_microtones, step_i, reference_open, fine, tonic)
                 }
                 cx := left + (right - left) / 2
                 mut subdivision : I32 = 2
-                if fine == 32 { subdivision = 4 }
+                if fine > 0 { subdivision = fret_subdivisions(fine) }
                 if (!use_microtones).or(step_i.mod(subdivision).eq(0)) {
                     mut flabel := step.to_str()
                     if use_microtones { flabel = (step_i / subdivision).to_str() }
                     DrawTextEx(fnt, flabel.c_str, Vector2(x = (cx - 8).to_f32(), y = (BOARD_Y - 30).to_f32()), FONT_SM, 1, TEXT_COLOR)
                 }
 
-                mut marker_style := fret_marker_style(use_nathex, use_microtones, step_i)
-                if fine == 32 && use_microtones { marker_style = 0; if step_i % 2 == 0 { marker_style = fret_marker_style(true, true, step_i / 2) } }
+                mut marker_style := fret_marker_style(use_nathex && !greek_targets, use_microtones, step_i)
+                if fine == 32 && !greek_targets && use_microtones { marker_style = 0; if step_i % 2 == 0 { marker_style = fret_marker_style(true, true, step_i / 2) } }
                 if marker_style.eq(2) {
                     DrawCircle(cx, BOARD_Y + BOARD_H / 3, 8, DOT_COLOR)
                     DrawCircle(cx, BOARD_Y + BOARD_H * 2 / 3, 8, DOT_COLOR)
@@ -777,7 +806,7 @@ main := proc() {
 
             open_rel := guitar_rel_note(all_fourths, string_idx, 0)
             mut open_label := guitar_note_label(display_mode, open_rel)
-            if fine > 0 { open_label = format(open_label, target_adjustment(guitar_key(open_rel, fine), tonic, fine)) }
+            if fine > 0 { open_label = format(open_label, target_adjustment(guitar_key(open_rel, fine), tonic, fine, greek_targets)) }
             DrawTextEx(fnt, open_label.c_str, Vector2(x = MARGIN.to_f32(), y = (sy - 10).to_f32()), FONT_SM, 1, TEXT_COLOR)
             open_hz := fret_hz(use_nathex, use_microtones, 0, open_rel, fine, tonic)
             spacing_text(fnt, format(mm_label(open_hz), " Hz"), 8, sy + 18, TEXT_COLOR)
@@ -791,11 +820,11 @@ main := proc() {
                     if fine > 0 { DrawRectangle(right, sy - STRING_H / 2, 2, STRING_H, FRET_COLOR) }
                     cell_w := right - left
                     mut label := guitar_step_label(display_mode, all_fourths, use_microtones, string_idx, step_i)
-                    if fine > 0 && !use_microtones { label = format(label, target_adjustment(guitar_key(open_rel + step_i, fine), tonic, fine)) }
+                    if fine > 0 && !use_microtones { label = format(label, target_adjustment(guitar_key(open_rel + step_i, fine), tonic, fine, greek_targets)) }
                     if fine > 0 && use_microtones {
                         divs := fret_subdivisions(fine)
                         nominal := open_rel + step_i / divs
-                        label = format(guitar_note_label(display_mode, nominal), target_adjustment(guitar_key(nominal, fine), tonic, fine))
+                        label = format(guitar_note_label(display_mode, nominal), target_adjustment(guitar_key(nominal, fine), tonic, fine, greek_targets))
                         if step_i % divs != 0 { label = format(label, "+", (step_i % divs).to_str(), "/", divs.to_str()) }
                     }
                     lx := left + 4
@@ -809,7 +838,7 @@ main := proc() {
                 }
             }
             if use_microtones {
-                for i: USize in 1..(active_fret_max(use_nathex) + 1).to_usize() {
+                for i: USize in 1..(named_frets(use_nathex, fine) + 1).to_usize() {
                     wire := i.to_i32() * fret_subdivisions(fine)
                     if is_fret_step(partial, wire) {
                         x := string_fret_x(use_nathex, true, wire, open_rel, fine, tonic)
