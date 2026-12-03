@@ -7469,8 +7469,18 @@ priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
                     }
                         if b.own_type.is(OwnType.Ref).and(b.is_alias).or(b.is_param.and(b.own_type.is(OwnType.Own).not())) {
                             tname := type_to_name(stmt.til_type(), ctx.symbols)
-                            // Issue #58 / #147 step 5: FuncPtr/FuncPtrSig has no T_clone.
-                            if tname.len().gt(0).and(stmt.til_type().is_funcptr().or(stmt.til_type().is(Type.Body)).not()) {
+                            // Returning a borrowed named callable by value owns a
+                            // copy, including when the borrow is an enum payload.
+                            if stmt.til_type().is_funcptr() && scope.lookup_func_name(return_type_name, ctx.symbols).is_some() {
+                                start := ctx.generic_pending.children.len()
+                                target := init_require_callable_method(func_state.typer_return_type_name, "clone", false, ctx)
+                                type_repl_delta_decls_from(ctx.generic_pending, start, ctx)
+                                mut call := Expr.new(own NodeType.FCall(FCallData()), stmt.line, stmt.col)
+                                call.add_child(own Expr.new(own ident_node(ctx.symbols.intern(target)), stmt.line, stmt.col))
+                                call.add_child(own stmt.children[0].clone())
+                                infer_fcall_expr(scope, call, in_func, ctx)
+                                stmt.children[0] = call
+                            } else if tname.len().gt(0).and(stmt.til_type().is_funcptr().or(stmt.til_type().is(Type.Body)).not()) {
                                 mc := make_clone_call(tname, stmt.til_type(), stmt.children[0], stmt, ctx.symbols)
                                 stmt.children[0] = mc
                             }

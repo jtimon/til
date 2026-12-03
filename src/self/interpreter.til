@@ -7205,6 +7205,7 @@ priv NativeGuestCallable := struct {
     ref mut context: Context
     signature := FuncSig()
     own callable: U8
+    library_abi := false
     borrowed_callable := false
     active: USize = 0
     retired := false
@@ -7417,6 +7418,13 @@ priv native_callable_import_invoke := proc(box: NativeImportedCallable, mut call
     return output
 }
 
+priv native_guest_callable_release := proc(mut state: NativeGuestCallable) {
+    if state.borrowed_callable.not() {
+        eval_callable_capture_delete(deref(state.callable), callable_raw_func_def(state.callable), state.context)
+    }
+    NativeGuestCallable.delete(own to_ptr(state), true)
+}
+
 priv native_callable_handler := proc(mut result: Dynamic, mut arguments: Dynamic, user_data: Dynamic) {
     noop_proc()
     ref mut environment_slot: Dynamic = deref(arguments)
@@ -7425,9 +7433,9 @@ priv native_callable_handler := proc(mut result: Dynamic, mut arguments: Dynamic
     operation := word_bits(user_data)
     if operation == 1 {
         mut slot: U8 = malloc(Dynamic.size())
-        write_ptr(slot, callable_storage_clone(deref(state.callable)))
+        write_ptr(slot, eval_callable_clone(deref(state.callable), callable_raw_func_def(state.callable), state.context))
         mut copy: Dynamic = EvalHeap.heap_alloc(NativeGuestCallable.size())
-        adopt(NativeGuestCallable, copy, own NativeGuestCallable(context = state.context, signature = state.signature.clone(), callable = slot))
+        adopt(NativeGuestCallable, copy, own NativeGuestCallable(context = state.context, signature = state.signature.clone(), callable = slot, library_abi = state.library_abi))
         write_ptr(result, copy)
         return
     }
@@ -7435,17 +7443,17 @@ priv native_callable_handler := proc(mut result: Dynamic, mut arguments: Dynamic
         // Removing a registration during its own invocation releases the owner,
         // but the invocation still borrows its environment until it returns.
         if state.active > 0 { state.retired = true }
-        else { NativeGuestCallable.delete(own to_ptr(state), true) }
+        else { native_guest_callable_release(state) }
         return
     }
     if operation != 0 { panic("invalid native callable operation") }
     state.active = state.active + 1
     native_callable_invoke(state, result, arguments)
     state.active = state.active - 1
-    if state.retired.and(state.active == 0) { NativeGuestCallable.delete(own to_ptr(state), true) }
+    if state.retired.and(state.active == 0) { native_guest_callable_release(state) }
 }
 
-priv native_callable_thunk := proc(name: Str, signature: FuncSig, operation: I64, mut ctx: Context) returns Dynamic {
+priv native_callable_thunk := proc(name: Str, signature: FuncSig, operation: I64, mut ctx: Context, library_abi: Bool = false) returns Dynamic {
     key := format(name, ":", operation.to_str())
     if ctx.ffi.callable_thunks.has(key) {
         ref thunk: NativeCallableThunk = ctx.ffi.callable_thunks[key]
@@ -7467,7 +7475,7 @@ priv native_callable_thunk := proc(name: Str, signature: FuncSig, operation: I64
     if operation == 0 {
         for parameter: Declaration in signature.params {
             mut ref type: ffi_type = ffi_type_ref("ffi_type_pointer")
-            if parameter.own_type.is(OwnType.Shallow) { type = shallow_ffi_type(parameter.type_name(), ctx, true) }
+            if parameter.own_type.is(OwnType.Shallow) { type = shallow_ffi_type(parameter.type_name(), ctx, library_abi.not()) }
             write_ptr(ptr_add(types, index.mul(Dynamic.size())), type)
             index++
         }
@@ -7480,7 +7488,7 @@ priv native_callable_thunk := proc(name: Str, signature: FuncSig, operation: I64
     if operation == 1 { result_type = ffi_type_ref("ffi_type_pointer") }
     if operation.eq(0).and(signature.return_type.len() > 0) {
         if signature.return_own_type.is(OwnType.Ref) { result_type = ffi_type_ref("ffi_type_pointer") }
-        else { result_type = shallow_ffi_type(signature.return_type, ctx, true) }
+        else { result_type = shallow_ffi_type(signature.return_type, ctx, library_abi.not()) }
     }
     mut cif_storage: U8 = malloc(ffi_cif.size())
     ref mut cif: ffi_cif = to_ptr(cif_storage)
@@ -7511,7 +7519,7 @@ priv native_callable_entry := func(name: Str, operation: I64, ctx: Context) retu
 }
 
 priv native_callable_export := func(name: Str, source: Dynamic, signature: FuncSig, mut ctx: Context,
-    borrowed: Bool = false, take: Bool = false) returns Dynamic {
+    borrowed: Bool = false, take: Bool = false, library_abi: Bool = false) returns Dynamic {
     if native_callable_box_is(source).and(borrowed.not()) {
         ref imported: NativeImportedCallable = to_ptr(source)
         mut slot: U8 = malloc(Dynamic.size())
@@ -7525,10 +7533,9 @@ priv native_callable_export := func(name: Str, source: Dynamic, signature: FuncS
         return result
     }
     mut slot: U8 = malloc(Dynamic.size())
-    if borrowed.or(take) { write_ptr(slot, source) }
-    else { write_ptr(slot, callable_storage_clone(source)) }
+    write_ptr(slot, source)
     mut state: Dynamic = EvalHeap.heap_alloc(NativeGuestCallable.size())
-    adopt(NativeGuestCallable, state, own NativeGuestCallable(context = ctx, signature = signature.clone(), callable = slot, borrowed_callable = borrowed))
+    adopt(NativeGuestCallable, state, own NativeGuestCallable(context = ctx, signature = signature.clone(), callable = slot, borrowed_callable = borrowed, library_abi = library_abi))
     mut native: NativeCallablePrefix = malloc(NativeCallablePrefix.size())
     adopt(NativeCallablePrefix, native, own NativeCallablePrefix(
         call = native_callable_entry(name, 0, ctx), env = state,
@@ -7620,6 +7627,9 @@ priv native_callable_invoke := proc(mut state: NativeGuestCallable, mut native_r
     }
     mut result_info := raw_result_info_new()
     value: Dynamic = eval_callable_call(temps, call, state.callable, ctx, result_info, destination)
+    // A type in a library binding need not exist in the embedding executable's
+    // reflection inventory. Use its registered native layout, as for ffi_call.
+    library_record := state.library_abi.and(is_aggregate(result_type))
     mut returned_kind: I64 = 0
     if state.signature.throw_types.len() > 0 {
         ref kind: I64 = to_ptr(native_callable_error_slot(state.signature, "_err_kind", arguments, ctx))
@@ -7643,7 +7653,8 @@ priv native_callable_invoke := proc(mut state: NativeGuestCallable, mut native_r
             else {
                 ctx.eval.eval_aborted = false
                 default_value: Dynamic = interp_callback_default(state.signature.return_type, temps, ctx)
-                memcpy(native_result, default_value, interp_callback_native_size(result_type, ctx))
+                if library_record { ffi_marshal_struct_into(state.signature.return_type, default_value, true, native_result, false, ctx, transfer_owned = true) }
+                else { memcpy(native_result, default_value, interp_callback_native_size(result_type, ctx)) }
                 EvalHeap.heap_free(own default_value)
                 ctx.eval.eval_aborted = true
             }
@@ -7654,7 +7665,10 @@ priv native_callable_invoke := proc(mut state: NativeGuestCallable, mut native_r
             // A declared throw returns an unused ABI placeholder. It need not
             // be a valid enum tag; transfer its initialized storage without
             // interpreting it as a successful value.
-            memcpy(native_result, destination, interp_callback_native_size(result_type, ctx))
+            if library_record { memset(native_result, 0, ffi_struct_layout(state.signature.return_type, ctx, false).ptr.size.to_usize()) }
+            else { memcpy(native_result, destination, interp_callback_native_size(result_type, ctx)) }
+        } else if library_record {
+            ffi_marshal_struct_into(state.signature.return_type, value, true, native_result, false, ctx, transfer_owned = true)
         }
         else {
             copied: Dynamic = interp_callback_error_copy(state.signature.return_type, value, ctx)
@@ -7813,7 +7827,11 @@ priv interp_callback_error_copy := proc(name: Str, source: Dynamic, mut ctx: Con
                 signature := func_sig_of(variant.payload_type)
                 mut converted: Dynamic = 0
                 if to_guest { converted = native_callable_import(variant.payload_type, source_callable, signature, ctx) }
-                else { converted = native_callable_export(variant.payload_type, source_callable, signature, ctx) }
+                else {
+                    ref slot: Dynamic = ptr_add(source, offset.to_usize())
+                    copied: Dynamic = eval_callable_clone(source_callable, callable_raw_func_def(slot), ctx)
+                    converted = native_callable_export(variant.payload_type, copied, signature, ctx, take = true)
+                }
                 write_ptr(ptr_add(out, offset.to_usize()), converted)
                 return out
             }
@@ -12311,8 +12329,9 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
         } else {
             ref type_name: Str = fe.param_types[arg.index]
             signature := native_callable_signature(type_name, ctx)
-            for operation in 0..3 { _ : Dynamic = native_callable_thunk(type_name, signature, operation, ctx) }
-            adapter: Dynamic = native_callable_export(type_name, arg.source, signature, ctx, borrowed = true)
+            key := format("library.", type_name)
+            for operation in 0..3 { _ : Dynamic = native_callable_thunk(key, signature, operation, ctx, library_abi = true) }
+            adapter: Dynamic = native_callable_export(key, arg.source, signature, ctx, borrowed = true, library_abi = true)
             arg.native = adapter
         }
     }

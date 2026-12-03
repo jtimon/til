@@ -2940,6 +2940,7 @@ typedef struct priv___src_self_interpreter_til__NativeGuestCallable {
     Context *context;
     FuncSig signature;
     TIL_OWN_PTR(U8) callable;
+    Bool library_abi;
     Bool borrowed_callable;
     USize active;
     Bool retired;

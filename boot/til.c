@@ -2946,6 +2946,7 @@ typedef struct priv___src_self_interpreter_til__NativeGuestCallable {
     Context *context;
     FuncSig signature;
     TIL_OWN_PTR(U8) callable;
+    Bool library_abi;
     Bool borrowed_callable;
     USize active;
     Bool retired;
@@ -8104,12 +8105,13 @@ static void * priv___src_self_interpreter_til__native_callable_import(Str * name
 static FuncSig priv___src_self_interpreter_til__native_callable_signature(Str * name, Context * ctx);
 static void * priv___src_self_interpreter_til__native_callable_slot_import(Str * name, void * source, Context * ctx, Bool borrowed);
 static void * priv___src_self_interpreter_til__native_callable_import_invoke(priv___src_self_interpreter_til__NativeImportedCallable * box, Scope * caller, Expr * e, Context * ctx, void * destination);
+static void priv___src_self_interpreter_til__native_guest_callable_release(priv___src_self_interpreter_til__NativeGuestCallable * state);
 static void priv___src_self_interpreter_til__native_callable_handler(void * result, void * arguments, void * user_data);
 static void priv___src_self_interpreter_til__native_callable_handler__til_closure_call(void *_til_env, void * result, void * arguments, void * user_data);
 static TilClosure priv___src_self_interpreter_til__native_callable_handler__til_closure;
-static void * priv___src_self_interpreter_til__native_callable_thunk(Str * name, FuncSig * signature, I64 operation, Context * ctx);
+static void * priv___src_self_interpreter_til__native_callable_thunk(Str * name, FuncSig * signature, I64 operation, Context * ctx, Bool library_abi);
 static void * priv___src_self_interpreter_til__native_callable_entry(Str * name, I64 operation, Context * ctx);
-static void * priv___src_self_interpreter_til__native_callable_export(Str * name, void * source, FuncSig * signature, Context * ctx, Bool borrowed, Bool take);
+static void * priv___src_self_interpreter_til__native_callable_export(Str * name, void * source, FuncSig * signature, Context * ctx, Bool borrowed, Bool take, Bool library_abi);
 static void * priv___src_self_interpreter_til__native_callable_error_slot(FuncSig * signature, Str * name, void * arguments, Context * ctx);
 static void priv___src_self_interpreter_til__native_callable_invoke(priv___src_self_interpreter_til__NativeGuestCallable * state, void * native_result, void * arguments);
 static USize priv___src_self_interpreter_til__stored_ref_size(void);
@@ -17428,33 +17430,33 @@ static struct {
     Str hoisted__Str_self_interpreter_eval_user_func_call_6;
     Str hoisted__Str_self_interpreter_eval_while_4;
     Str hoisted__Str_self_interpreter_eval_while_9;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_106;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_141;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_101;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_113;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_148;
     Str hoisted__Str_self_interpreter_ext_dispatch_ffi_18;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_214;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_221;
     Str hoisted__Str_self_interpreter_ext_dispatch_ffi_23;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_241;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_255;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_298;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_317;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_330;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_345;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_359;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_372;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_479;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_523;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_543;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_570;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_575;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_580;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_586;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_248;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_262;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_305;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_324;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_337;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_352;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_366;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_379;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_486;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_530;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_550;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_577;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_582;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_587;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_593;
     Str hoisted__Str_self_interpreter_ext_dispatch_ffi_6;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_608;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_613;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_643;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_670;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_615;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_620;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_650;
+    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_677;
     Str hoisted__Str_self_interpreter_ext_dispatch_ffi_71;
-    Str hoisted__Str_self_interpreter_ext_dispatch_ffi_94;
     Str hoisted__Str_self_interpreter_ext_function_dispatch_4;
     Str hoisted__Str_self_interpreter_f64_bits_apply_19;
     Str hoisted__Str_self_interpreter_ffi_borrow_place_walk_10;
@@ -17472,11 +17474,11 @@ static struct {
     Str hoisted__Str_self_interpreter_ffi_contains_reference_22;
     Str hoisted__Str_self_interpreter_ffi_contains_reference_27;
     Str hoisted__Str_self_interpreter_ffi_contains_reference_76;
-    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_128;
-    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_134;
-    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_199;
-    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_203;
-    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_235;
+    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_129;
+    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_135;
+    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_200;
+    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_204;
+    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_236;
     Str hoisted__Str_self_interpreter_ffi_copy_struct_into_35;
     Str hoisted__Str_self_interpreter_ffi_copy_struct_into_40;
     Str hoisted__Str_self_interpreter_ffi_copy_struct_into_64;
@@ -17496,8 +17498,8 @@ static struct {
     Str hoisted__Str_self_interpreter_ffi_place_is_foreign_5;
     Str hoisted__Str_self_interpreter_ffi_place_release_borrow_3;
     Str hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_12;
-    Str hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_31;
-    Str hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_57;
+    Str hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_32;
+    Str hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_58;
     Str hoisted__Str_self_interpreter_ffi_rebase_reference_122;
     Str hoisted__Str_self_interpreter_ffi_rebase_reference_150;
     Str hoisted__Str_self_interpreter_ffi_rebase_reference_156;
@@ -17733,8 +17735,8 @@ static struct {
     Str hoisted__Str_self_interpreter_interp_callback_error_copy_15;
     Str hoisted__Str_self_interpreter_interp_callback_error_copy_25;
     Str hoisted__Str_self_interpreter_interp_callback_error_copy_30;
-    Str hoisted__Str_self_interpreter_interp_callback_error_copy_57;
-    Str hoisted__Str_self_interpreter_interp_callback_error_copy_95;
+    Str hoisted__Str_self_interpreter_interp_callback_error_copy_60;
+    Str hoisted__Str_self_interpreter_interp_callback_error_copy_98;
     Str hoisted__Str_self_interpreter_interp_callback_param_index_13;
     Str hoisted__Str_self_interpreter_interp_eval_exact_line_18;
     Str hoisted__Str_self_interpreter_interp_eval_exact_line_5;
@@ -17777,7 +17779,7 @@ static struct {
     Str hoisted__Str_self_interpreter_native_callable_import_invoke_205;
     Str hoisted__Str_self_interpreter_native_callable_import_invoke_54;
     Str hoisted__Str_self_interpreter_native_callable_import_invoke_59;
-    Str hoisted__Str_self_interpreter_native_callable_invoke_110;
+    Str hoisted__Str_self_interpreter_native_callable_invoke_126;
     Str hoisted__Str_self_interpreter_native_callable_invoke_16;
     Str hoisted__Str_self_interpreter_native_callable_invoke_4;
     Str hoisted__Str_self_interpreter_native_callable_signature_11;
@@ -19010,11 +19012,13 @@ static struct {
     Str hoisted__Str_self_typer_infer_return_stmt_167;
     Str hoisted__Str_self_typer_infer_return_stmt_172;
     Str hoisted__Str_self_typer_infer_return_stmt_201;
-    Str hoisted__Str_self_typer_infer_return_stmt_246;
-    Str hoisted__Str_self_typer_infer_return_stmt_251;
+    Str hoisted__Str_self_typer_infer_return_stmt_238;
+    Str hoisted__Str_self_typer_infer_return_stmt_243;
     Str hoisted__Str_self_typer_infer_return_stmt_26;
-    Str hoisted__Str_self_typer_infer_return_stmt_280;
+    Str hoisted__Str_self_typer_infer_return_stmt_296;
+    Str hoisted__Str_self_typer_infer_return_stmt_301;
     Str hoisted__Str_self_typer_infer_return_stmt_31;
+    Str hoisted__Str_self_typer_infer_return_stmt_330;
     Str hoisted__Str_self_typer_infer_return_stmt_4;
     Str hoisted__Str_self_typer_infer_return_stmt_42;
     Str hoisted__Str_self_typer_infer_return_stmt_47;
@@ -19668,8 +19672,8 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_append_switch_else_if_14), "./src/self/desugarer.til:3815:57", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_append_switch_else_if_4), "./src/self/desugarer.til:3812:17", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_append_switch_else_if_9), "./src/self/desugarer.til:3814:34", 32ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_arg_addressed_ident_11), "./src/self/typer.til:12647:40", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_arg_addressed_ident_6), "./src/self/typer.til:12644:32", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_arg_addressed_ident_11), "./src/self/typer.til:12657:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_arg_addressed_ident_6), "./src/self/typer.til:12654:32", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_array_vec_elem_type_name_5), "./src/self/context.til:3036:26", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_attach_switch_default_body_14), "./src/self/desugarer.til:3830:62", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_attach_switch_default_body_4), "./src/self/desugarer.til:3827:17", 32ULL},
@@ -19773,7 +19777,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_desugar_fcall_args_for_fdef_55), "./src/self/desugarer.til:89:13", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_desugar_fcall_args_for_fdef_62), "./src/self/desugarer.til:97:21", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_desugar_user_func_fcall_args_1), "./src/self/desugarer.til:222:35", 31ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_dispatch_result_alloc_20), "./src/self/interpreter.til:9418:9", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_dispatch_result_alloc_20), "./src/self/interpreter.til:9436:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_dyn_fn_signature_matches_15), "./src/self/typer.til:1581:87", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_dyn_fn_signature_matches_49), "./src/self/typer.til:1593:108", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_dyn_fn_uses_typed_abi_27), "./src/self/typer.til:1566:29", 28ULL},
@@ -19815,33 +19819,33 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_eval_body_332), "./src/self/interpreter.til:3405:48", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_eval_body_35), "./src/self/interpreter.til:3127:40", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_eval_body_6), "./src/self/interpreter.til:3108:25", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_eval_generator_condition_13), "./src/self/typer.til:10439:48", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_eval_generator_condition_30), "./src/self/typer.til:10449:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_eval_generator_condition_5), "./src/self/typer.til:10436:65", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_eval_generator_condition_13), "./src/self/typer.til:10449:48", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_eval_generator_condition_30), "./src/self/typer.til:10459:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_eval_generator_condition_5), "./src/self/typer.til:10446:65", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expand_lazy_in_expr_40), "./src/self/loader.til:3435:17", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expand_lazy_in_expr_53), "./src/self/loader.til:3440:30", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expand_lazy_in_expr_74), "./src/self/loader.til:3466:59", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expand_lazy_in_expr_87), "./src/self/loader.til:3473:59", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_119), "./src/self/typer.til:13885:25", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_125), "./src/self/typer.til:13906:96", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_136), "./src/self/typer.til:13908:66", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_22), "./src/self/typer.til:13860:51", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_48), "./src/self/typer.til:13885:25", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_54), "./src/self/typer.til:13906:96", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_65), "./src/self/typer.til:13908:66", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_flow_facts_35), "./src/self/typer.til:13110:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_flow_facts_52), "./src/self/typer.til:13122:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_ptr_escapes_12), "./src/self/typer.til:12956:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_ptr_escapes_21), "./src/self/typer.til:12962:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_110), "./src/self/typer.til:13227:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_12), "./src/self/typer.til:13160:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_21), "./src/self/typer.til:13166:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_44), "./src/self/typer.til:13185:51", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_96), "./src/self/typer.til:13213:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_is_borrowed_iface_box_ctor_20), "./src/self/typer.til:8427:12", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_is_borrowed_iface_box_ctor_6), "./src/self/typer.til:8422:22", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_transfers_own_49), "./src/self/typer.til:12789:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_transfers_own_61), "./src/self/typer.til:12808:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_119), "./src/self/typer.til:13895:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_125), "./src/self/typer.til:13916:96", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_136), "./src/self/typer.til:13918:66", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_22), "./src/self/typer.til:13870:51", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_48), "./src/self/typer.til:13895:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_54), "./src/self/typer.til:13916:96", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_borrow_roots_65), "./src/self/typer.til:13918:66", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_flow_facts_35), "./src/self/typer.til:13120:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_flow_facts_52), "./src/self/typer.til:13132:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_ptr_escapes_12), "./src/self/typer.til:12966:26", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_ptr_escapes_21), "./src/self/typer.til:12972:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_110), "./src/self/typer.til:13237:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_12), "./src/self/typer.til:13170:26", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_21), "./src/self/typer.til:13176:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_44), "./src/self/typer.til:13195:51", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_collect_stmt_facts_96), "./src/self/typer.til:13223:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_is_borrowed_iface_box_ctor_20), "./src/self/typer.til:8437:12", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_is_borrowed_iface_box_ctor_6), "./src/self/typer.til:8432:22", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_transfers_own_49), "./src/self/typer.til:12799:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_expr_transfers_own_61), "./src/self/typer.til:12818:30", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_extend_throwing_func_sigs_101), "./src/self/desugarer.til:1302:56", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_extend_throwing_func_sigs_115), "./src/self/desugarer.til:1308:30", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_extend_throwing_func_sigs_38), "./src/self/desugarer.til:1230:21", 32ULL},
@@ -19859,17 +19863,17 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_62), "./src/self/codegen/fasm_codegen.til:3039:61", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_93), "./src/self/codegen/fasm_codegen.til:3045:41", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_source_declarations_2), "./src/self/codegen/fasm_codegen.til:2150:61", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_16), "./src/self/typer.til:13474:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_25), "./src/self/typer.til:13475:70", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_4), "./src/self/typer.til:13471:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_40), "./src/self/typer.til:13478:70", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_callee_fdef_11), "./src/self/typer.til:13423:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_callee_fdef_27), "./src/self/typer.til:13440:55", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_callee_fdef_4), "./src/self/typer.til:13416:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_16), "./src/self/typer.til:13484:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_25), "./src/self/typer.til:13485:70", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_4), "./src/self/typer.til:13481:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_40), "./src/self/typer.til:13488:70", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_callee_fdef_11), "./src/self/typer.til:13433:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_callee_fdef_27), "./src/self/typer.til:13450:55", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_callee_fdef_4), "./src/self/typer.til:13426:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_has_ref_args_0), "./src/self/parser.til:3615:27", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_is_direct_13), "./src/self/context.til:3993:11", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_is_direct_4), "./src/self/context.til:3992:35", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_is_get_method_6), "./src/self/typer.til:16485:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_is_get_method_6), "./src/self/typer.til:16495:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_is_struct_ctor_15), "./src/self/context.til:3073:24", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_kwargs_count_14), "./src/self/context.til:4131:9", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_kwargs_count_5), "./src/self/context.til:4125:17", 30ULL},
@@ -19877,21 +19881,21 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_own_37), "./src/self/typer.til:653:35", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_own_54), "./src/self/typer.til:671:58", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_own_6), "./src/self/typer.til:632:9", 26ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_ref_19), "./src/self/typer.til:16503:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_ref_32), "./src/self/typer.til:16517:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_ref_48), "./src/self/typer.til:16537:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_ref_6), "./src/self/typer.til:16497:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_ref_19), "./src/self/typer.til:16513:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_ref_32), "./src/self/typer.til:16527:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_ref_48), "./src/self/typer.til:16547:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_returns_ref_6), "./src/self/typer.til:16507:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_variadic_count_10), "./src/self/context.til:4165:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_104), "./src/self/interpreter.til:13455:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_12), "./src/self/interpreter.til:13430:21", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_26), "./src/self/interpreter.til:13454:29", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_39), "./src/self/interpreter.til:13454:82", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_50), "./src/self/interpreter.til:13456:21", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_64), "./src/self/interpreter.til:13489:29", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_7), "./src/self/interpreter.til:13429:29", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_79), "./src/self/interpreter.til:13492:37", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_80), "./src/self/interpreter.til:13496:67", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_struct_defs_append_15), "./src/self/interpreter.til:9301:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_104), "./src/self/interpreter.til:13474:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_12), "./src/self/interpreter.til:13449:21", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_26), "./src/self/interpreter.til:13473:29", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_39), "./src/self/interpreter.til:13473:82", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_50), "./src/self/interpreter.til:13475:21", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_64), "./src/self/interpreter.til:13508:29", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_7), "./src/self/interpreter.til:13448:29", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_79), "./src/self/interpreter.til:13511:37", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_scan_program_80), "./src/self/interpreter.til:13515:67", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ffi_init_struct_defs_append_15), "./src/self/interpreter.til:9319:13", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_format_decl_info_5), "./src/self/loader.til:2020:13", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_func_param_has_stack_outer_12), "./src/self/context.til:2897:9", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_func_param_has_stack_outer_23), "./src/self/context.til:2906:41", 30ULL},
@@ -19934,11 +19938,11 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_missing_enum_clone_for_stmt_37), "./src/self/initer.til:1434:29", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_missing_enum_clone_for_stmt_4), "./src/self/initer.til:1428:21", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_missing_enum_clone_for_stmt_9), "./src/self/initer.til:1434:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_4), "./src/self/typer.til:11935:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_51), "./src/self/typer.til:11943:38", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_57), "./src/self/typer.til:11970:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_58), "./src/self/typer.til:11973:32", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_66), "./src/self/typer.til:11937:18", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_4), "./src/self/typer.til:11945:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_51), "./src/self/typer.til:11953:38", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_57), "./src/self/typer.til:11980:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_58), "./src/self/typer.til:11983:32", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_size_for_target_method_for_stmt_66), "./src/self/typer.til:11947:18", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_struct_clone_delete_for_stmt_20), "./src/self/initer.til:384:73", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_struct_clone_delete_for_stmt_25), "./src/self/initer.til:384:17", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_gen_struct_clone_delete_for_stmt_4), "./src/self/initer.til:365:21", 28ULL},
@@ -20021,18 +20025,18 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_host_niche_slot_size_4), "./src/self/context.til:2548:9", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_host_niche_slot_size_6), "./src/self/context.til:2547:25", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_import_path_for_stmt_5), "./src/self/context.til:1357:50", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_25), "./src/self/typer.til:9758:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_43), "./src/self/typer.til:9759:110", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_53), "./src/self/typer.til:9760:23", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_56), "./src/self/typer.til:9760:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_14), "./src/self/typer.til:9561:21", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_22), "./src/self/typer.til:9576:26", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_35), "./src/self/typer.til:9583:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_4), "./src/self/typer.til:9554:21", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_48), "./src/self/typer.til:9588:13", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_74), "./src/self/typer.til:9640:44", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_86), "./src/self/typer.til:9651:21", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_9), "./src/self/typer.til:9556:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_25), "./src/self/typer.til:9768:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_43), "./src/self/typer.til:9769:110", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_53), "./src/self/typer.til:9770:23", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_56), "./src/self/typer.til:9770:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_14), "./src/self/typer.til:9571:21", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_22), "./src/self/typer.til:9586:26", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_35), "./src/self/typer.til:9593:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_4), "./src/self/typer.til:9564:21", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_48), "./src/self/typer.til:9598:13", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_74), "./src/self/typer.til:9650:44", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_86), "./src/self/typer.til:9661:21", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_infer_body_stmt_9), "./src/self/typer.til:9566:29", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_init_file_6), "./src/self/initer.til:6574:13", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_init_lift_in_body_27), "./src/self/initer.til:2696:17", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_init_lift_in_body_32), "./src/self/initer.til:2698:17", 29ULL},
@@ -20065,37 +20069,37 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interface_concrete_type_name_24), "./src/self/initer.til:6417:41", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interface_concrete_type_name_37), "./src/self/initer.til:6425:16", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interface_method_requires_concrete_types_12), "./src/self/initer.til:6389:70", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_core_once_6), "./src/self/interpreter.til:8422:17", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_current_root_4), "./src/self/interpreter.til:8544:9", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_current_root_9), "./src/self/interpreter.til:8545:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_current_tail_4), "./src/self/interpreter.til:8556:9", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_current_tail_9), "./src/self/interpreter.til:8557:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_imported_once_11), "./src/self/interpreter.til:8455:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_imported_once_6), "./src/self/interpreter.til:8453:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_user_units_6), "./src/self/interpreter.til:8434:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_113), "./src/self/interpreter.til:8335:52", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_125), "./src/self/interpreter.til:8338:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_188), "./src/self/interpreter.til:8372:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_19), "./src/self/interpreter.til:8300:21", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_220), "./src/self/interpreter.til:8386:17", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_233), "./src/self/interpreter.til:8398:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_246), "./src/self/interpreter.til:8403:17", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_26), "./src/self/interpreter.til:8307:51", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_31), "./src/self/interpreter.til:8311:50", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_38), "./src/self/interpreter.til:8314:31", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_4), "./src/self/interpreter.til:8295:27", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_50), "./src/self/interpreter.til:8317:46", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_68), "./src/self/interpreter.til:8322:27", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_79), "./src/self/interpreter.til:8307:24", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_core_once_6), "./src/self/interpreter.til:8440:17", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_current_root_4), "./src/self/interpreter.til:8562:9", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_current_root_9), "./src/self/interpreter.til:8563:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_current_tail_4), "./src/self/interpreter.til:8574:9", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_current_tail_9), "./src/self/interpreter.til:8575:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_imported_once_11), "./src/self/interpreter.til:8473:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_imported_once_6), "./src/self/interpreter.til:8471:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_eval_user_units_6), "./src/self/interpreter.til:8452:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_113), "./src/self/interpreter.til:8353:52", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_125), "./src/self/interpreter.til:8356:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_188), "./src/self/interpreter.til:8390:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_19), "./src/self/interpreter.til:8318:21", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_220), "./src/self/interpreter.til:8404:17", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_233), "./src/self/interpreter.til:8416:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_246), "./src/self/interpreter.til:8421:17", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_26), "./src/self/interpreter.til:8325:51", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_31), "./src/self/interpreter.til:8329:50", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_38), "./src/self/interpreter.til:8332:31", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_4), "./src/self/interpreter.til:8313:27", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_50), "./src/self/interpreter.til:8335:46", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_68), "./src/self/interpreter.til:8340:27", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interp_session_prepare_context_79), "./src/self/interpreter.til:8325:24", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_interpreter_init_ns_7), "./src/self/interpreter.til:6397:21", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_clone_fcall_6), "./src/self/typer.til:899:22", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_compile_directive_6), "./src/self/typer.til:9214:22", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_compile_directive_6), "./src/self/typer.til:9224:22", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_def_5), "./src/self/context.til:3187:9", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_func_decl_5), "./src/self/context.til:3182:25", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_macro_call_7), "./src/self/constfolder.til:1317:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_range_new_call_16), "./src/self/context.til:4061:31", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_range_new_call_6), "./src/self/context.til:4053:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_simple_lvalue_expr_5), "./src/self/typer.til:9205:52", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_simple_lvalue_expr_5), "./src/self/typer.til:9215:52", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_is_struct_or_enum_5), "./src/self/context.til:3176:9", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_lazy_body_split_point_6), "./src/self/context.til:3842:46", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_lazy_recursive_variadic_def_10), "./src/self/loader.til:2991:30", 29ULL},
@@ -20267,9 +20271,9 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_resolve_target_cpu_59), "./src/self/targets.til:168:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_reuse_translation_5), "./src/self/builder.til:2269:81", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_allocator_call_6), "./src/self/context.til:3647:22", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_clone_fcall_6), "./src/self/typer.til:11104:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_payload_binding_14), "./src/self/typer.til:17076:68", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_payload_binding_6), "./src/self/typer.til:17071:24", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_clone_fcall_6), "./src/self/typer.til:11114:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_payload_binding_14), "./src/self/typer.til:17086:68", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_payload_binding_6), "./src/self/typer.til:17081:24", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_run_cmd_13), "./src/std/sys.til:303:5", 23ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_run_cmd_5), "./src/std/sys.til:285:13", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_run_repl_session_111), "src/til.til:581:22", 18ULL},
@@ -23517,19 +23521,19 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_container_instance_arg_66), "./src/self/interpreter.til:4677:38", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_context_return_set_3), "./src/self/interpreter.til:1704:30", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_context_return_take_3), "./src/self/interpreter.til:1711:36", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_dispatch_enum_size_20), "./src/self/interpreter.til:9379:9", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_dispatch_enum_size_20), "./src/self/interpreter.til:9397:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_dispatch_scratch_push_3), "./src/self/interpreter.til:1122:59", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_dyn_type_to_str_raw_115), "./src/self/interpreter.til:10524:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_dyn_type_to_str_raw_3), "./src/self/interpreter.til:10419:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_dyn_type_to_str_raw_54), "./src/self/interpreter.til:10505:17", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_core_is_eval_13), "./src/self/interpreter.til:13056:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_core_is_eval_8), "./src/self/interpreter.til:13055:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_34), "./src/self/interpreter.til:11514:21", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_4), "./src/self/interpreter.til:11492:26", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_56), "./src/self/interpreter.til:11528:21", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_63), "./src/self/interpreter.til:11537:53", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_70), "./src/self/interpreter.til:11539:51", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_9), "./src/self/interpreter.til:11494:17", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_dyn_type_to_str_raw_115), "./src/self/interpreter.til:10542:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_dyn_type_to_str_raw_3), "./src/self/interpreter.til:10437:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_dyn_type_to_str_raw_54), "./src/self/interpreter.til:10523:17", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_core_is_eval_13), "./src/self/interpreter.til:13075:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_core_is_eval_8), "./src/self/interpreter.til:13074:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_34), "./src/self/interpreter.til:11532:21", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_4), "./src/self/interpreter.til:11510:26", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_56), "./src/self/interpreter.til:11546:21", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_63), "./src/self/interpreter.til:11555:53", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_70), "./src/self/interpreter.til:11557:51", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_method_dispatch_9), "./src/self/interpreter.til:11512:17", 35ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_payload_deep_clone_14), "./src/self/interpreter.til:829:34", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_payload_deep_clone_23), "./src/self/interpreter.til:852:9", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_enum_payload_deep_free_15), "./src/self/interpreter.til:775:34", 33ULL},
@@ -23592,7 +23596,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_if_18), "./src/self/interpreter.til:2993:44", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_if_4), "./src/self/interpreter.til:2986:45", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_if_9), "./src/self/interpreter.til:2989:44", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_index_arg_4), "./src/self/interpreter.til:9972:38", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_index_arg_4), "./src/self/interpreter.til:9990:38", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_interface_call_101), "./src/self/interpreter.til:4045:57", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_interface_call_114), "./src/self/interpreter.til:4046:70", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_interface_call_119), "./src/self/interpreter.til:4046:51", 34ULL},
@@ -23654,115 +23658,115 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_user_func_call_6), "./src/self/interpreter.til:3541:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_while_4), "./src/self/interpreter.til:3005:49", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_eval_while_9), "./src/self/interpreter.til:3008:45", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_106), "./src/self/interpreter.til:12322:17", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_141), "./src/self/interpreter.til:12336:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_18), "./src/self/interpreter.til:12274:62", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_214), "./src/self/interpreter.til:12385:90", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_23), "./src/self/interpreter.til:12278:86", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_241), "./src/self/interpreter.til:12387:17", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_255), "./src/self/interpreter.til:12396:69", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_298), "./src/self/interpreter.til:12429:76", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_317), "./src/self/interpreter.til:12445:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_330), "./src/self/interpreter.til:12451:72", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_345), "./src/self/interpreter.til:12467:80", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_359), "./src/self/interpreter.til:12478:80", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_372), "./src/self/interpreter.til:12482:76", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_479), "./src/self/interpreter.til:12535:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_523), "./src/self/interpreter.til:12582:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_543), "./src/self/interpreter.til:12594:51", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_570), "./src/self/interpreter.til:12609:76", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_575), "./src/self/interpreter.til:12613:53", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_580), "./src/self/interpreter.til:12614:34", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_586), "./src/self/interpreter.til:12617:69", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_6), "./src/self/interpreter.til:12262:51", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_608), "./src/self/interpreter.til:12624:65", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_613), "./src/self/interpreter.til:12628:59", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_643), "./src/self/interpreter.til:12653:66", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_670), "./src/self/interpreter.til:12668:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_71), "./src/self/interpreter.til:12312:17", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_94), "./src/self/interpreter.til:12321:49", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_function_dispatch_4), "./src/self/interpreter.til:13230:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_f64_bits_apply_19), "./src/self/interpreter.til:12788:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_101), "./src/self/interpreter.til:12340:49", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_113), "./src/self/interpreter.til:12341:17", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_148), "./src/self/interpreter.til:12355:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_18), "./src/self/interpreter.til:12292:62", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_221), "./src/self/interpreter.til:12404:90", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_23), "./src/self/interpreter.til:12296:86", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_248), "./src/self/interpreter.til:12406:17", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_262), "./src/self/interpreter.til:12415:69", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_305), "./src/self/interpreter.til:12448:76", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_324), "./src/self/interpreter.til:12464:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_337), "./src/self/interpreter.til:12470:72", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_352), "./src/self/interpreter.til:12486:80", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_366), "./src/self/interpreter.til:12497:80", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_379), "./src/self/interpreter.til:12501:76", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_486), "./src/self/interpreter.til:12554:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_530), "./src/self/interpreter.til:12601:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_550), "./src/self/interpreter.til:12613:51", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_577), "./src/self/interpreter.til:12628:76", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_582), "./src/self/interpreter.til:12632:53", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_587), "./src/self/interpreter.til:12633:34", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_593), "./src/self/interpreter.til:12636:69", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_6), "./src/self/interpreter.til:12280:51", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_615), "./src/self/interpreter.til:12643:65", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_620), "./src/self/interpreter.til:12647:59", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_650), "./src/self/interpreter.til:12672:66", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_677), "./src/self/interpreter.til:12687:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_dispatch_ffi_71), "./src/self/interpreter.til:12330:17", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ext_function_dispatch_4), "./src/self/interpreter.til:13249:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_f64_bits_apply_19), "./src/self/interpreter.til:12807:5", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_borrow_place_walk_10), "./src/self/interpreter.til:1915:41", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_borrow_place_walk_18), "./src/self/interpreter.til:1921:13", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_borrow_place_walk_23), "./src/self/interpreter.til:1923:13", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_borrow_place_walk_5), "./src/self/interpreter.til:1913:41", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_borrow_place_walk_52), "./src/self/interpreter.til:1943:11", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_cached_layout_4), "./src/self/interpreter.til:1812:5", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_call_ret_struct_def_4), "./src/self/interpreter.til:12178:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_clear_struct_ownership_15), "./src/self/interpreter.til:12135:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_clear_struct_ownership_20), "./src/self/interpreter.til:12137:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_clear_struct_ownership_6), "./src/self/interpreter.til:12129:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_clear_struct_ownership_74), "./src/self/interpreter.til:12166:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_contains_reference_14), "./src/self/interpreter.til:12023:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_contains_reference_22), "./src/self/interpreter.til:12029:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_contains_reference_27), "./src/self/interpreter.til:12031:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_contains_reference_76), "./src/self/interpreter.til:12046:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_128), "./src/self/interpreter.til:11838:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_134), "./src/self/interpreter.til:11845:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_199), "./src/self/interpreter.til:11905:30", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_203), "./src/self/interpreter.til:11907:31", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_235), "./src/self/interpreter.til:11921:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_35), "./src/self/interpreter.til:11759:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_40), "./src/self/interpreter.til:11764:17", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_64), "./src/self/interpreter.til:11798:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_69), "./src/self/interpreter.til:11800:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_cell_type_11), "./src/self/interpreter.til:10821:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_has_callable_12), "./src/self/interpreter.til:13244:48", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_has_callable_35), "./src/self/interpreter.til:13257:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_layout_20), "./src/self/interpreter.til:10746:37", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_layout_48), "./src/self/interpreter.til:10772:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_layout_49), "./src/self/interpreter.til:10772:36", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_layout_59), "./src/self/interpreter.til:10775:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_payload_offset_4), "./src/self/interpreter.til:10793:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_host_default_abi_10), "./src/self/interpreter.til:9006:11", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_host_default_abi_13), "./src/self/interpreter.til:9006:5", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_marshal_struct_5), "./src/self/interpreter.til:11992:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_call_ret_struct_def_4), "./src/self/interpreter.til:12196:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_clear_struct_ownership_15), "./src/self/interpreter.til:12153:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_clear_struct_ownership_20), "./src/self/interpreter.til:12155:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_clear_struct_ownership_6), "./src/self/interpreter.til:12147:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_clear_struct_ownership_74), "./src/self/interpreter.til:12184:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_contains_reference_14), "./src/self/interpreter.til:12041:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_contains_reference_22), "./src/self/interpreter.til:12047:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_contains_reference_27), "./src/self/interpreter.til:12049:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_contains_reference_76), "./src/self/interpreter.til:12064:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_129), "./src/self/interpreter.til:11856:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_135), "./src/self/interpreter.til:11863:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_200), "./src/self/interpreter.til:11923:30", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_204), "./src/self/interpreter.til:11925:31", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_236), "./src/self/interpreter.til:11939:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_35), "./src/self/interpreter.til:11777:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_40), "./src/self/interpreter.til:11782:17", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_64), "./src/self/interpreter.til:11816:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_copy_struct_into_69), "./src/self/interpreter.til:11818:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_cell_type_11), "./src/self/interpreter.til:10839:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_has_callable_12), "./src/self/interpreter.til:13263:48", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_has_callable_35), "./src/self/interpreter.til:13276:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_layout_20), "./src/self/interpreter.til:10764:37", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_layout_48), "./src/self/interpreter.til:10790:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_layout_49), "./src/self/interpreter.til:10790:36", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_layout_59), "./src/self/interpreter.til:10793:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_payload_offset_4), "./src/self/interpreter.til:10811:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_host_default_abi_10), "./src/self/interpreter.til:9024:11", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_host_default_abi_13), "./src/self/interpreter.til:9024:5", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_marshal_struct_5), "./src/self/interpreter.til:12010:9", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_place_is_foreign_21), "./src/self/interpreter.til:1802:17", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_place_is_foreign_5), "./src/self/interpreter.til:1798:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_place_release_borrow_3), "./src/self/interpreter.til:1768:21", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_12), "./src/self/interpreter.til:13265:47", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_31), "./src/self/interpreter.til:13273:44", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_57), "./src/self/interpreter.til:13287:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_122), "./src/self/interpreter.til:12120:32", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_150), "./src/self/interpreter.til:12097:26", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_156), "./src/self/interpreter.til:12124:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_3), "./src/self/interpreter.til:12061:42", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_32), "./src/self/interpreter.til:12074:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_38), "./src/self/interpreter.til:12077:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_43), "./src/self/interpreter.til:12078:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_58), "./src/self/interpreter.til:12086:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_74), "./src/self/interpreter.til:12078:36", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_12), "./src/self/interpreter.til:13284:47", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_32), "./src/self/interpreter.til:13292:44", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_58), "./src/self/interpreter.til:13306:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_122), "./src/self/interpreter.til:12138:32", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_150), "./src/self/interpreter.til:12115:26", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_156), "./src/self/interpreter.til:12142:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_3), "./src/self/interpreter.til:12079:42", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_32), "./src/self/interpreter.til:12092:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_38), "./src/self/interpreter.til:12095:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_43), "./src/self/interpreter.til:12096:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_58), "./src/self/interpreter.til:12104:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_rebase_reference_74), "./src/self/interpreter.til:12096:36", 35ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_refresh_external_place_18), "./src/self/interpreter.til:1852:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_refresh_external_place_4), "./src/self/interpreter.til:1842:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_register_15), "./src/self/interpreter.til:13311:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_register_42), "./src/self/interpreter.til:13328:17", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_register_57), "./src/self/interpreter.til:13293:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_register_15), "./src/self/interpreter.til:13330:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_register_42), "./src/self/interpreter.til:13347:17", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_register_57), "./src/self/interpreter.til:13312:28", 35ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_release_binding_4), "./src/self/interpreter.til:1859:9", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_release_conversion_storage_11), "./src/self/interpreter.til:11935:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_release_conversion_storage_16), "./src/self/interpreter.til:11937:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_release_conversion_storage_4), "./src/self/interpreter.til:11929:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_release_conversion_storage_79), "./src/self/interpreter.til:11984:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_release_conversion_storage_11), "./src/self/interpreter.til:11953:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_release_conversion_storage_16), "./src/self/interpreter.til:11955:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_release_conversion_storage_4), "./src/self/interpreter.til:11947:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_release_conversion_storage_79), "./src/self/interpreter.til:12002:11", 35ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_remember_place_6), "./src/self/interpreter.til:1888:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_str_box_is_literal_21), "./src/self/interpreter.til:11698:26", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_str_box_is_literal_39), "./src/self/interpreter.til:11707:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_str_box_is_literal_4), "./src/self/interpreter.til:11698:58", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_str_box_is_literal_9), "./src/self/interpreter.til:11699:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_12), "./src/self/interpreter.til:10668:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_45), "./src/self/interpreter.til:10727:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_5), "./src/self/interpreter.til:10667:38", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_71), "./src/self/interpreter.til:10729:15", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_74), "./src/self/interpreter.til:10729:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_data_size_13), "./src/self/interpreter.til:11676:26", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_data_size_4), "./src/self/interpreter.til:11676:58", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_data_size_9), "./src/self/interpreter.til:11677:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_field_slot_13), "./src/self/interpreter.til:11666:26", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_field_slot_4), "./src/self/interpreter.til:11666:58", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_field_slot_9), "./src/self/interpreter.til:11667:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_usize_field_15), "./src/self/interpreter.til:11685:26", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_usize_field_29), "./src/self/interpreter.til:11692:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_usize_field_4), "./src/self/interpreter.til:11685:58", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_usize_field_9), "./src/self/interpreter.til:11686:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_str_box_is_literal_21), "./src/self/interpreter.til:11716:26", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_str_box_is_literal_39), "./src/self/interpreter.til:11725:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_str_box_is_literal_4), "./src/self/interpreter.til:11716:58", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_str_box_is_literal_9), "./src/self/interpreter.til:11717:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_12), "./src/self/interpreter.til:10686:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_45), "./src/self/interpreter.til:10745:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_5), "./src/self/interpreter.til:10685:38", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_71), "./src/self/interpreter.til:10747:15", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_struct_layout_74), "./src/self/interpreter.til:10747:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_data_size_13), "./src/self/interpreter.til:11694:26", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_data_size_4), "./src/self/interpreter.til:11694:58", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_data_size_9), "./src/self/interpreter.til:11695:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_field_slot_13), "./src/self/interpreter.til:11684:26", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_field_slot_4), "./src/self/interpreter.til:11684:58", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_field_slot_9), "./src/self/interpreter.til:11685:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_usize_field_15), "./src/self/interpreter.til:11703:26", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_usize_field_29), "./src/self/interpreter.til:11710:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_usize_field_4), "./src/self/interpreter.til:11703:58", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_vec_str_usize_field_9), "./src/self/interpreter.til:11704:9", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_field_access_base_14), "./src/self/interpreter.til:1976:58", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_field_access_base_38), "./src/self/interpreter.til:2005:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_field_access_sname_15), "./src/self/interpreter.til:1728:46", 34ULL},
@@ -23770,178 +23774,178 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_field_access_sname_9), "./src/self/interpreter.til:1725:22", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_free_container_data_5), "./src/self/interpreter.til:4981:31", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_free_tuple_data_6), "./src/self/interpreter.til:4810:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_get_payload_field_addr_17), "./src/self/interpreter.til:11143:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_and_11), "./src/self/interpreter.til:9450:48", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_and_4), "./src/self/interpreter.til:9445:40", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_eq_4), "./src/self/interpreter.til:9475:40", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_eq_9), "./src/self/interpreter.til:9476:40", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_not_4), "./src/self/interpreter.til:9465:40", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_or_11), "./src/self/interpreter.til:9460:48", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_or_4), "./src/self/interpreter.til:9455:40", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_F32_from_i64_4), "./src/self/interpreter.til:9502:44", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_F64_from_i64_4), "./src/self/interpreter.til:10575:62", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_I16_from_i64_4), "./src/self/interpreter.til:9487:44", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_I32_from_i64_4), "./src/self/interpreter.til:9497:44", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U16_from_i64_4), "./src/self/interpreter.til:9492:44", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U32_cmp_4), "./src/self/interpreter.til:9515:36", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U32_cmp_9), "./src/self/interpreter.til:9516:36", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U32_from_i64_4), "./src/self/interpreter.til:9507:44", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U8_from_i64_4), "./src/self/interpreter.til:9482:43", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_118), "./src/self/interpreter.til:9676:11", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_143), "./src/self/interpreter.til:9607:20", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_20), "./src/self/interpreter.til:9614:74", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_25), "./src/self/interpreter.til:9615:74", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_4), "./src/self/interpreter.til:9604:9", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_42), "./src/self/interpreter.til:9613:43", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_52), "./src/self/interpreter.til:9610:39", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_9), "./src/self/interpreter.til:9607:39", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_close_4), "./src/self/interpreter.til:11015:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_exists_4), "./src/self/interpreter.til:11259:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_open_4), "./src/self/interpreter.til:10596:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_open_9), "./src/self/interpreter.til:10597:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_open_append_4), "./src/self/interpreter.til:11252:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_open_update_4), "./src/self/interpreter.til:11245:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_read_all_4), "./src/self/interpreter.til:11235:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_read_n_4), "./src/self/interpreter.til:11301:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_read_n_9), "./src/self/interpreter.til:11304:102", 36ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_4), "./src/self/interpreter.til:11274:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_9), "./src/self/interpreter.til:11277:89", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_cur_4), "./src/self/interpreter.til:11283:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_cur_9), "./src/self/interpreter.til:11286:93", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_end_4), "./src/self/interpreter.til:11292:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_end_9), "./src/self/interpreter.til:11295:93", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_tell_4), "./src/self/interpreter.til:11265:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_write_str_4), "./src/self/interpreter.til:11024:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_write_str_9), "./src/self/interpreter.til:11027:39", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_check_cmd_status_4), "./src/self/interpreter.til:10551:61", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_14), "./src/self/interpreter.til:11439:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_23), "./src/self/interpreter.til:11444:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_34), "./src/self/interpreter.til:11454:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_4), "./src/self/interpreter.til:11423:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_9), "./src/self/interpreter.til:11424:43", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_fn_30), "./src/self/interpreter.til:9783:38", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_fn_32), "./src/self/interpreter.til:9784:41", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_fn_4), "./src/self/interpreter.til:9777:46", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_fn_9), "./src/self/interpreter.til:9778:43", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_has_method_4), "./src/self/interpreter.til:9761:46", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_has_method_9), "./src/self/interpreter.til:9762:43", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_size_of_30), "./src/self/interpreter.til:9840:11", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_size_of_4), "./src/self/interpreter.til:9812:76", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_storage_kind_17), "./src/self/interpreter.til:9873:11", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_storage_kind_4), "./src/self/interpreter.til:9865:46", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_type_to_str_31), "./src/self/interpreter.til:10541:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_type_to_str_37), "./src/self/interpreter.til:10543:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_type_to_str_4), "./src/self/interpreter.til:10531:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_decl_tag_type_4), "./src/self/interpreter.til:10051:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_count_11), "./src/self/interpreter.til:10111:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_count_4), "./src/self/interpreter.til:10107:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_has_payload_12), "./src/self/interpreter.til:10143:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_has_payload_20), "./src/self/interpreter.til:10138:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_has_payload_4), "./src/self/interpreter.til:10133:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_name_12), "./src/self/interpreter.til:10127:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_name_18), "./src/self/interpreter.til:10122:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_name_4), "./src/self/interpreter.til:10117:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_const_12), "./src/self/interpreter.til:10191:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_const_20), "./src/self/interpreter.til:10186:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_const_4), "./src/self/interpreter.til:10181:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_funcsig_12), "./src/self/interpreter.til:10067:19", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_funcsig_21), "./src/self/interpreter.til:10062:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_funcsig_4), "./src/self/interpreter.til:10058:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_ref_12), "./src/self/interpreter.til:10207:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_ref_20), "./src/self/interpreter.til:10202:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_ref_4), "./src/self/interpreter.til:10197:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_ref_mut_12), "./src/self/interpreter.til:10081:19", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_ref_mut_21), "./src/self/interpreter.til:10076:23", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_ref_mut_4), "./src/self/interpreter.til:10072:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_type_12), "./src/self/interpreter.til:10159:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_type_18), "./src/self/interpreter.til:10154:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_type_4), "./src/self/interpreter.til:10149:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_tag_value_12), "./src/self/interpreter.til:10175:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_tag_value_18), "./src/self/interpreter.til:10170:24", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_tag_value_4), "./src/self/interpreter.til:10165:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_eprint_single_4), "./src/self/interpreter.til:9696:40", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_exit_6), "./src/self/interpreter.til:9725:39", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_file_mtime_4), "./src/self/interpreter.til:10561:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_free_11), "./src/self/interpreter.til:10833:29", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_free_18), "./src/self/interpreter.til:10835:27", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_free_34), "./src/self/interpreter.til:10850:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_free_4), "./src/self/interpreter.til:10830:22", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_func_type_11), "./src/self/interpreter.til:10245:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_func_type_4), "./src/self/interpreter.til:10241:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_kwargs_index_11), "./src/self/interpreter.til:10346:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_kwargs_index_4), "./src/self/interpreter.til:10342:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_count_11), "./src/self/interpreter.til:10255:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_count_4), "./src/self/interpreter.til:10251:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_is_mut_12), "./src/self/interpreter.til:10302:21", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_is_mut_20), "./src/self/interpreter.til:10297:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_is_mut_4), "./src/self/interpreter.til:10292:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_own_type_12), "./src/self/interpreter.til:10287:47", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_own_type_18), "./src/self/interpreter.til:10282:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_own_type_4), "./src/self/interpreter.til:10277:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_type_12), "./src/self/interpreter.til:10271:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_type_18), "./src/self/interpreter.til:10266:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_type_4), "./src/self/interpreter.til:10261:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_count_13), "./src/self/interpreter.til:10311:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_count_4), "./src/self/interpreter.til:10307:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_origin_param_11), "./src/self/interpreter.til:10395:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_origin_param_4), "./src/self/interpreter.til:10391:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_own_type_11), "./src/self/interpreter.til:10356:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_own_type_4), "./src/self/interpreter.til:10352:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_ref_mut_14), "./src/self/interpreter.til:10375:27", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_ref_mut_4), "./src/self/interpreter.til:10372:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_shallow_explicit_13), "./src/self/interpreter.til:10366:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_shallow_explicit_4), "./src/self/interpreter.til:10362:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_type_22), "./src/self/interpreter.til:10322:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_type_4), "./src/self/interpreter.til:10317:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_count_11), "./src/self/interpreter.til:10385:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_count_4), "./src/self/interpreter.til:10381:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_type_12), "./src/self/interpreter.til:10411:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_type_18), "./src/self/interpreter.til:10406:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_type_4), "./src/self/interpreter.til:10401:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_variadic_index_11), "./src/self/interpreter.til:10336:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_variadic_index_4), "./src/self/interpreter.til:10332:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_get_payload_14), "./src/self/interpreter.til:11191:64", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_get_payload_25), "./src/self/interpreter.til:11199:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_get_payload_4), "./src/self/interpreter.til:11180:48", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_is_n_4), "./src/self/interpreter.til:11063:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_is_n_54), "./src/self/interpreter.til:11104:118", 36ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_is_n_9), "./src/self/interpreter.til:11064:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_is_null_4), "./src/self/interpreter.til:11050:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_print_single_4), "./src/self/interpreter.til:9682:40", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_ptr_add_4), "./src/self/interpreter.til:11034:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_ptr_add_9), "./src/self/interpreter.til:11037:93", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_sleep_4), "./src/self/interpreter.til:10556:40", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_spawn_cmd_4), "./src/self/interpreter.til:9755:40", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_str_parse_f32_4), "./src/self/interpreter.til:10580:40", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_str_parse_f64_4), "./src/self/interpreter.til:10567:45", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_count_11), "./src/self/interpreter.til:9962:26", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_count_4), "./src/self/interpreter.til:9958:46", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_is_mut_15), "./src/self/interpreter.til:9996:26", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_is_mut_4), "./src/self/interpreter.til:9991:46", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_name_13), "./src/self/interpreter.til:9981:26", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_name_4), "./src/self/interpreter.til:9976:46", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_own_type_14), "./src/self/interpreter.til:10027:26", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_own_type_4), "./src/self/interpreter.til:10023:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_referent_mut_16), "./src/self/interpreter.til:10041:25", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_referent_mut_4), "./src/self/interpreter.til:10037:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_type_13), "./src/self/interpreter.til:10012:26", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_type_4), "./src/self/interpreter.til:10007:46", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_100), "./src/self/interpreter.til:10932:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_11), "./src/self/interpreter.til:10867:29", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_32), "./src/self/interpreter.til:10880:55", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_4), "./src/self/interpreter.til:10864:22", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_52), "./src/self/interpreter.til:10897:22", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_57), "./src/self/interpreter.til:10898:17", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_79), "./src/self/interpreter.til:10925:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_clone_4), "./src/self/interpreter.til:10963:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_delete_4), "./src/self/interpreter.til:10943:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_pop_4), "./src/self/interpreter.til:10975:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_16), "./src/self/interpreter.til:10994:36", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_23), "./src/self/interpreter.til:10996:34", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_37), "./src/self/interpreter.til:10998:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_4), "./src/self/interpreter.til:10986:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_46), "./src/self/interpreter.til:11008:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_9), "./src/self/interpreter.til:10990:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_get_payload_field_addr_17), "./src/self/interpreter.til:11161:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_and_11), "./src/self/interpreter.til:9468:48", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_and_4), "./src/self/interpreter.til:9463:40", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_eq_4), "./src/self/interpreter.til:9493:40", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_eq_9), "./src/self/interpreter.til:9494:40", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_not_4), "./src/self/interpreter.til:9483:40", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_or_11), "./src/self/interpreter.til:9478:48", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_Bool_or_4), "./src/self/interpreter.til:9473:40", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_F32_from_i64_4), "./src/self/interpreter.til:9520:44", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_F64_from_i64_4), "./src/self/interpreter.til:10593:62", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_I16_from_i64_4), "./src/self/interpreter.til:9505:44", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_I32_from_i64_4), "./src/self/interpreter.til:9515:44", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U16_from_i64_4), "./src/self/interpreter.til:9510:44", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U32_cmp_4), "./src/self/interpreter.til:9533:36", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U32_cmp_9), "./src/self/interpreter.til:9534:36", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U32_from_i64_4), "./src/self/interpreter.til:9525:44", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_U8_from_i64_4), "./src/self/interpreter.til:9500:43", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_118), "./src/self/interpreter.til:9694:11", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_143), "./src/self/interpreter.til:9625:20", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_20), "./src/self/interpreter.til:9632:74", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_25), "./src/self/interpreter.til:9633:74", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_4), "./src/self/interpreter.til:9622:9", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_42), "./src/self/interpreter.til:9631:43", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_52), "./src/self/interpreter.til:9628:39", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cast_9), "./src/self/interpreter.til:9625:39", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_close_4), "./src/self/interpreter.til:11033:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_exists_4), "./src/self/interpreter.til:11277:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_open_4), "./src/self/interpreter.til:10614:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_open_9), "./src/self/interpreter.til:10615:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_open_append_4), "./src/self/interpreter.til:11270:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_open_update_4), "./src/self/interpreter.til:11263:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_read_all_4), "./src/self/interpreter.til:11253:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_read_n_4), "./src/self/interpreter.til:11319:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_read_n_9), "./src/self/interpreter.til:11322:102", 36ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_4), "./src/self/interpreter.til:11292:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_9), "./src/self/interpreter.til:11295:89", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_cur_4), "./src/self/interpreter.til:11301:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_cur_9), "./src/self/interpreter.til:11304:93", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_end_4), "./src/self/interpreter.til:11310:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_seek_end_9), "./src/self/interpreter.til:11313:93", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_tell_4), "./src/self/interpreter.til:11283:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_write_str_4), "./src/self/interpreter.til:11042:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_cfile_write_str_9), "./src/self/interpreter.til:11045:39", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_check_cmd_status_4), "./src/self/interpreter.til:10569:61", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_14), "./src/self/interpreter.til:11457:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_23), "./src/self/interpreter.til:11462:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_34), "./src/self/interpreter.til:11472:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_4), "./src/self/interpreter.til:11441:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_call_9), "./src/self/interpreter.til:11442:43", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_fn_30), "./src/self/interpreter.til:9801:38", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_fn_32), "./src/self/interpreter.til:9802:41", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_fn_4), "./src/self/interpreter.til:9795:46", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_fn_9), "./src/self/interpreter.til:9796:43", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_has_method_4), "./src/self/interpreter.til:9779:46", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_has_method_9), "./src/self/interpreter.til:9780:43", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_size_of_30), "./src/self/interpreter.til:9858:11", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_size_of_4), "./src/self/interpreter.til:9830:76", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_storage_kind_17), "./src/self/interpreter.til:9891:11", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_storage_kind_4), "./src/self/interpreter.til:9883:46", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_type_to_str_31), "./src/self/interpreter.til:10559:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_type_to_str_37), "./src/self/interpreter.til:10561:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_dyn_type_to_str_4), "./src/self/interpreter.til:10549:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_decl_tag_type_4), "./src/self/interpreter.til:10069:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_count_11), "./src/self/interpreter.til:10129:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_count_4), "./src/self/interpreter.til:10125:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_has_payload_12), "./src/self/interpreter.til:10161:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_has_payload_20), "./src/self/interpreter.til:10156:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_has_payload_4), "./src/self/interpreter.til:10151:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_name_12), "./src/self/interpreter.til:10145:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_name_18), "./src/self/interpreter.til:10140:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_name_4), "./src/self/interpreter.til:10135:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_const_12), "./src/self/interpreter.til:10209:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_const_20), "./src/self/interpreter.til:10204:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_const_4), "./src/self/interpreter.til:10199:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_funcsig_12), "./src/self/interpreter.til:10085:19", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_funcsig_21), "./src/self/interpreter.til:10080:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_funcsig_4), "./src/self/interpreter.til:10076:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_ref_12), "./src/self/interpreter.til:10225:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_ref_20), "./src/self/interpreter.til:10220:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_is_ref_4), "./src/self/interpreter.til:10215:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_ref_mut_12), "./src/self/interpreter.til:10099:19", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_ref_mut_21), "./src/self/interpreter.til:10094:23", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_ref_mut_4), "./src/self/interpreter.til:10090:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_type_12), "./src/self/interpreter.til:10177:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_type_18), "./src/self/interpreter.til:10172:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_payload_type_4), "./src/self/interpreter.til:10167:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_tag_value_12), "./src/self/interpreter.til:10193:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_tag_value_18), "./src/self/interpreter.til:10188:24", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_enum_variant_tag_value_4), "./src/self/interpreter.til:10183:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_eprint_single_4), "./src/self/interpreter.til:9714:40", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_exit_6), "./src/self/interpreter.til:9743:39", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_file_mtime_4), "./src/self/interpreter.til:10579:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_free_11), "./src/self/interpreter.til:10851:29", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_free_18), "./src/self/interpreter.til:10853:27", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_free_34), "./src/self/interpreter.til:10868:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_free_4), "./src/self/interpreter.til:10848:22", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_func_type_11), "./src/self/interpreter.til:10263:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_func_type_4), "./src/self/interpreter.til:10259:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_kwargs_index_11), "./src/self/interpreter.til:10364:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_kwargs_index_4), "./src/self/interpreter.til:10360:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_count_11), "./src/self/interpreter.til:10273:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_count_4), "./src/self/interpreter.til:10269:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_is_mut_12), "./src/self/interpreter.til:10320:21", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_is_mut_20), "./src/self/interpreter.til:10315:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_is_mut_4), "./src/self/interpreter.til:10310:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_own_type_12), "./src/self/interpreter.til:10305:47", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_own_type_18), "./src/self/interpreter.til:10300:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_own_type_4), "./src/self/interpreter.til:10295:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_type_12), "./src/self/interpreter.til:10289:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_type_18), "./src/self/interpreter.til:10284:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_param_type_4), "./src/self/interpreter.til:10279:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_count_13), "./src/self/interpreter.til:10329:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_count_4), "./src/self/interpreter.til:10325:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_origin_param_11), "./src/self/interpreter.til:10413:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_origin_param_4), "./src/self/interpreter.til:10409:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_own_type_11), "./src/self/interpreter.til:10374:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_own_type_4), "./src/self/interpreter.til:10370:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_ref_mut_14), "./src/self/interpreter.til:10393:27", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_ref_mut_4), "./src/self/interpreter.til:10390:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_shallow_explicit_13), "./src/self/interpreter.til:10384:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_shallow_explicit_4), "./src/self/interpreter.til:10380:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_type_22), "./src/self/interpreter.til:10340:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_return_type_4), "./src/self/interpreter.til:10335:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_count_11), "./src/self/interpreter.til:10403:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_count_4), "./src/self/interpreter.til:10399:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_type_12), "./src/self/interpreter.til:10429:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_type_18), "./src/self/interpreter.til:10424:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_throw_type_4), "./src/self/interpreter.til:10419:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_variadic_index_11), "./src/self/interpreter.til:10354:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_func_sig_variadic_index_4), "./src/self/interpreter.til:10350:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_get_payload_14), "./src/self/interpreter.til:11209:64", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_get_payload_25), "./src/self/interpreter.til:11217:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_get_payload_4), "./src/self/interpreter.til:11198:48", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_is_n_4), "./src/self/interpreter.til:11081:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_is_n_54), "./src/self/interpreter.til:11122:118", 36ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_is_n_9), "./src/self/interpreter.til:11082:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_is_null_4), "./src/self/interpreter.til:11068:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_print_single_4), "./src/self/interpreter.til:9700:40", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_ptr_add_4), "./src/self/interpreter.til:11052:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_ptr_add_9), "./src/self/interpreter.til:11055:93", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_sleep_4), "./src/self/interpreter.til:10574:40", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_spawn_cmd_4), "./src/self/interpreter.til:9773:40", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_str_parse_f32_4), "./src/self/interpreter.til:10598:40", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_str_parse_f64_4), "./src/self/interpreter.til:10585:45", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_count_11), "./src/self/interpreter.til:9980:26", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_count_4), "./src/self/interpreter.til:9976:46", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_is_mut_15), "./src/self/interpreter.til:10014:26", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_is_mut_4), "./src/self/interpreter.til:10009:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_name_13), "./src/self/interpreter.til:9999:26", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_name_4), "./src/self/interpreter.til:9994:46", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_own_type_14), "./src/self/interpreter.til:10045:26", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_own_type_4), "./src/self/interpreter.til:10041:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_referent_mut_16), "./src/self/interpreter.til:10059:25", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_referent_mut_4), "./src/self/interpreter.til:10055:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_type_13), "./src/self/interpreter.til:10030:26", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_struct_field_type_4), "./src/self/interpreter.til:10025:46", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_100), "./src/self/interpreter.til:10950:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_11), "./src/self/interpreter.til:10885:29", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_32), "./src/self/interpreter.til:10898:55", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_4), "./src/self/interpreter.til:10882:22", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_52), "./src/self/interpreter.til:10915:22", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_57), "./src/self/interpreter.til:10916:17", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_delete_79), "./src/self/interpreter.til:10943:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_clone_4), "./src/self/interpreter.til:10981:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_delete_4), "./src/self/interpreter.til:10961:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_pop_4), "./src/self/interpreter.til:10993:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_16), "./src/self/interpreter.til:11012:36", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_23), "./src/self/interpreter.til:11014:34", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_37), "./src/self/interpreter.til:11016:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_4), "./src/self/interpreter.til:11004:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_46), "./src/self/interpreter.til:11026:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_h_til_closure_slot_take_9), "./src/self/interpreter.til:11008:9", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_heap_clone_12), "./src/self/interpreter.til:199:9", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_heap_clone_17), "./src/self/interpreter.til:206:13", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_heap_clone_55), "./src/self/interpreter.til:273:25", 33ULL},
@@ -23953,65 +23957,65 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_heap_move_ptr_into_slot_37), "./src/self/interpreter.til:5654:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_heap_slot_is_static_callable_4), "./src/self/interpreter.til:5350:27", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_intern_simple_index_11), "./src/self/interpreter.til:5728:9", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_c_str_arg_shape_6), "./src/self/interpreter.til:12237:33", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_default_5), "./src/self/interpreter.til:8019:38", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_13), "./src/self/interpreter.til:7798:17", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_15), "./src/self/interpreter.til:7798:40", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_25), "./src/self/interpreter.til:7806:24", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_30), "./src/self/interpreter.til:7808:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_57), "./src/self/interpreter.til:7808:36", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_95), "./src/self/interpreter.til:7830:26", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_param_index_13), "./src/self/interpreter.til:7900:5", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_eval_exact_line_18), "./src/self/interpreter.til:8506:21", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_eval_exact_line_5), "./src/self/interpreter.til:8498:28", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_ext_c_string_param_7), "./src/self/interpreter.til:12250:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_c_str_arg_shape_6), "./src/self/interpreter.til:12255:33", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_default_5), "./src/self/interpreter.til:8037:38", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_13), "./src/self/interpreter.til:7812:17", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_15), "./src/self/interpreter.til:7812:40", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_25), "./src/self/interpreter.til:7820:24", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_30), "./src/self/interpreter.til:7822:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_60), "./src/self/interpreter.til:7822:36", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_error_copy_98), "./src/self/interpreter.til:7848:26", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_callback_param_index_13), "./src/self/interpreter.til:7918:5", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_eval_exact_line_18), "./src/self/interpreter.til:8524:21", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_eval_exact_line_5), "./src/self/interpreter.til:8516:28", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_ext_c_string_param_7), "./src/self/interpreter.til:12268:13", 35ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_fa_namespace_def_4), "./src/self/interpreter.til:6323:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_fa_namespace_def_inner_4), "./src/self/interpreter.til:6260:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_fa_namespace_def_with_name_4), "./src/self/interpreter.til:6297:9", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_first_stmt_at_line_5), "./src/self/interpreter.til:8487:28", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_lowering_preamble_count_5), "./src/self/interpreter.til:8523:32", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_first_stmt_at_line_5), "./src/self/interpreter.til:8505:28", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_lowering_preamble_count_5), "./src/self/interpreter.til:8541:32", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_ret_type_name_2), "./src/self/interpreter.til:5189:15", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interp_ret_type_name_5), "./src/self/interpreter.til:5189:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_register_aliases_6), "./src/self/interpreter.til:6937:33", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_register_defs_14), "./src/self/interpreter.til:6884:21", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_register_defs_36), "./src/self/interpreter.til:6894:49", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_110), "./src/self/interpreter.til:8675:17", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_13), "./src/self/interpreter.til:8590:41", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_134), "./src/self/interpreter.til:8702:25", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_139), "./src/self/interpreter.til:8712:110", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_145), "./src/self/interpreter.til:8715:59", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_169), "./src/self/interpreter.til:8720:64", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_18), "./src/self/interpreter.til:8598:68", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_199), "./src/self/interpreter.til:8672:36", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_23), "./src/self/interpreter.til:8598:80", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_50), "./src/self/interpreter.til:8611:29", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_6), "./src/self/interpreter.til:8587:21", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_63), "./src/self/interpreter.til:8628:74", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_110), "./src/self/interpreter.til:8693:17", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_13), "./src/self/interpreter.til:8608:41", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_134), "./src/self/interpreter.til:8720:25", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_139), "./src/self/interpreter.til:8730:110", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_145), "./src/self/interpreter.til:8733:59", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_169), "./src/self/interpreter.til:8738:64", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_18), "./src/self/interpreter.til:8616:68", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_199), "./src/self/interpreter.til:8690:36", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_23), "./src/self/interpreter.til:8616:80", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_50), "./src/self/interpreter.til:8629:29", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_6), "./src/self/interpreter.til:8605:21", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_interpret_units_63), "./src/self/interpreter.til:8646:74", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_make_interp_closure_15), "./src/self/interpreter.til:6028:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_mark_deleted_receiver_15), "./src/self/interpreter.til:2975:25", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_mark_deleted_receiver_4), "./src/self/interpreter.til:2969:25", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_namespace_func_qname_2), "./src/self/interpreter.til:5443:36", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_namespace_func_qname_45), "./src/self/interpreter.til:5439:28", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_namespace_func_qname_7), "./src/self/interpreter.til:5443:30", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_entry_4), "./src/self/interpreter.til:7510:35", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_error_slot_30), "./src/self/interpreter.til:7548:9", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_handler_13), "./src/self/interpreter.til:7441:25", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_101), "./src/self/interpreter.til:7360:38", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_129), "./src/self/interpreter.til:7374:92", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_161), "./src/self/interpreter.til:7382:64", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_180), "./src/self/interpreter.til:7398:74", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_205), "./src/self/interpreter.til:7312:30", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_54), "./src/self/interpreter.til:7337:45", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_59), "./src/self/interpreter.til:7341:61", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_invoke_110), "./src/self/interpreter.til:7579:27", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_invoke_16), "./src/self/interpreter.til:7598:17", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_invoke_4), "./src/self/interpreter.til:7580:39", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_signature_11), "./src/self/interpreter.til:7299:36", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_signature_4), "./src/self/interpreter.til:7298:82", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_thunk_4), "./src/self/interpreter.til:7451:13", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_thunk_65), "./src/self/interpreter.til:7488:9", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_thunk_69), "./src/self/interpreter.til:7492:31", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_thunk_75), "./src/self/interpreter.til:7500:9", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_entry_4), "./src/self/interpreter.til:7518:35", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_error_slot_30), "./src/self/interpreter.til:7555:9", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_handler_13), "./src/self/interpreter.til:7449:25", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_101), "./src/self/interpreter.til:7361:38", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_129), "./src/self/interpreter.til:7375:92", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_161), "./src/self/interpreter.til:7383:64", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_180), "./src/self/interpreter.til:7399:74", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_205), "./src/self/interpreter.til:7313:30", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_54), "./src/self/interpreter.til:7338:45", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_import_invoke_59), "./src/self/interpreter.til:7342:61", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_invoke_126), "./src/self/interpreter.til:7586:27", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_invoke_16), "./src/self/interpreter.til:7605:17", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_invoke_4), "./src/self/interpreter.til:7587:39", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_signature_11), "./src/self/interpreter.til:7300:36", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_signature_4), "./src/self/interpreter.til:7299:82", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_thunk_4), "./src/self/interpreter.til:7459:13", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_thunk_65), "./src/self/interpreter.til:7496:9", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_thunk_69), "./src/self/interpreter.til:7500:31", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_native_callable_thunk_75), "./src/self/interpreter.til:7508:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ns_field_type_19), "./src/self/interpreter.til:6608:39", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ns_field_type_25), "./src/self/interpreter.til:6610:25", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ns_scope_2), "./src/self/interpreter.til:6488:23", 34ULL},
@@ -24036,42 +24040,42 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_raw_type_size_17), "./src/self/interpreter.til:1417:9", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_resolve_field_assign_base_6), "./src/self/interpreter.til:2477:31", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_resolve_field_assign_sname_7), "./src/self/interpreter.til:2494:31", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_f32_14), "./src/self/interpreter.til:12799:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_f32_19), "./src/self/interpreter.til:12799:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_i64_43), "./src/self/interpreter.til:12775:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_i64_48), "./src/self/interpreter.til:12775:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_u64_26), "./src/self/interpreter.til:12752:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_u64_31), "./src/self/interpreter.til:12752:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_f32_20), "./src/self/interpreter.til:12851:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_f32_25), "./src/self/interpreter.til:12851:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_i64_20), "./src/self/interpreter.til:12837:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_i64_25), "./src/self/interpreter.til:12837:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_u64_20), "./src/self/interpreter.til:12823:11", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_u64_25), "./src/self/interpreter.til:12823:5", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_141), "./src/self/interpreter.til:12974:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_169), "./src/self/interpreter.til:12987:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_182), "./src/self/interpreter.til:12996:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_187), "./src/self/interpreter.til:12997:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_28), "./src/self/interpreter.til:12926:41", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_43), "./src/self/interpreter.til:12927:60", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_52), "./src/self/interpreter.til:12933:57", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_57), "./src/self/interpreter.til:12934:57", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_62), "./src/self/interpreter.til:12935:57", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_75), "./src/self/interpreter.til:12940:18", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_94), "./src/self/interpreter.til:12948:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_99), "./src/self/interpreter.til:12949:13", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_13), "./src/self/interpreter.til:12888:29", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_16), "./src/self/interpreter.til:12891:33", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_22), "./src/self/interpreter.til:12891:27", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_25), "./src/self/interpreter.til:12893:57", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_31), "./src/self/interpreter.til:12893:51", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_4), "./src/self/interpreter.til:12882:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_42), "./src/self/interpreter.til:12897:15", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_45), "./src/self/interpreter.til:12897:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_7), "./src/self/interpreter.til:12888:35", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_f32_14), "./src/self/interpreter.til:12818:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_f32_19), "./src/self/interpreter.til:12818:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_i64_43), "./src/self/interpreter.til:12794:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_i64_48), "./src/self/interpreter.til:12794:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_u64_26), "./src/self/interpreter.til:12771:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_apply_u64_31), "./src/self/interpreter.til:12771:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_f32_20), "./src/self/interpreter.til:12870:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_f32_25), "./src/self/interpreter.til:12870:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_i64_20), "./src/self/interpreter.til:12856:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_i64_25), "./src/self/interpreter.til:12856:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_u64_20), "./src/self/interpreter.til:12842:11", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_cmp_u64_25), "./src/self/interpreter.til:12842:5", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_141), "./src/self/interpreter.til:12993:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_169), "./src/self/interpreter.til:13006:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_182), "./src/self/interpreter.til:13015:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_187), "./src/self/interpreter.til:13016:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_28), "./src/self/interpreter.til:12945:41", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_43), "./src/self/interpreter.til:12946:60", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_52), "./src/self/interpreter.til:12952:57", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_57), "./src/self/interpreter.til:12953:57", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_62), "./src/self/interpreter.til:12954:57", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_75), "./src/self/interpreter.til:12959:18", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_94), "./src/self/interpreter.til:12967:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_core_op_eval_99), "./src/self/interpreter.til:12968:13", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_13), "./src/self/interpreter.til:12907:29", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_16), "./src/self/interpreter.til:12910:33", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_22), "./src/self/interpreter.til:12910:27", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_25), "./src/self/interpreter.til:12912:57", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_31), "./src/self/interpreter.til:12912:51", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_4), "./src/self/interpreter.til:12901:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_42), "./src/self/interpreter.til:12916:15", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_45), "./src/self/interpreter.til:12916:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_step_cell_7), "./src/self/interpreter.til:12907:35", 35ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_word_encode_41), "./src/self/interpreter.til:1017:5", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_word_store_20), "./src/self/interpreter.til:1079:5", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_write_raw_12), "./src/self/interpreter.til:12866:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scalar_write_raw_12), "./src/self/interpreter.til:12885:9", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scope_get_binding_scope_3), "./src/self/interpreter.til:5268:23", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scope_get_binding_scope_8), "./src/self/interpreter.til:5268:17", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scope_move_bound_raw_11), "./src/self/interpreter.til:5693:23", 34ULL},
@@ -24088,25 +24092,25 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_scope_set_borrowed_5), "./src/self/interpreter.til:5925:33", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_session_global_2), "./src/self/interpreter.til:7000:23", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_session_global_5), "./src/self/interpreter.til:7000:17", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_103), "./src/self/interpreter.til:13113:67", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_110), "./src/self/interpreter.til:13116:45", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_124), "./src/self/interpreter.til:13122:48", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_129), "./src/self/interpreter.til:13123:48", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_169), "./src/self/interpreter.til:13138:39", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_187), "./src/self/interpreter.til:13142:61", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_206), "./src/self/interpreter.til:13150:64", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_211), "./src/self/interpreter.til:13151:64", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_216), "./src/self/interpreter.til:13152:64", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_229), "./src/self/interpreter.til:13164:22", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_266), "./src/self/interpreter.til:13175:70", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_271), "./src/self/interpreter.til:13176:70", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_276), "./src/self/interpreter.til:13177:71", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_306), "./src/self/interpreter.til:13192:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_311), "./src/self/interpreter.til:13193:9", 34ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_358), "./src/self/interpreter.til:13099:28", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_77), "./src/self/interpreter.til:13101:52", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_82), "./src/self/interpreter.til:13106:67", 35ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_unsigned_ffi_type_for_name_23), "./src/self/interpreter.til:9324:5", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_103), "./src/self/interpreter.til:13132:67", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_110), "./src/self/interpreter.til:13135:45", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_124), "./src/self/interpreter.til:13141:48", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_129), "./src/self/interpreter.til:13142:48", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_169), "./src/self/interpreter.til:13157:39", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_187), "./src/self/interpreter.til:13161:61", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_206), "./src/self/interpreter.til:13169:64", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_211), "./src/self/interpreter.til:13170:64", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_216), "./src/self/interpreter.til:13171:64", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_229), "./src/self/interpreter.til:13183:22", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_266), "./src/self/interpreter.til:13194:70", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_271), "./src/self/interpreter.til:13195:70", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_276), "./src/self/interpreter.til:13196:71", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_306), "./src/self/interpreter.til:13211:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_311), "./src/self/interpreter.til:13212:9", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_358), "./src/self/interpreter.til:13118:28", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_77), "./src/self/interpreter.til:13120:52", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_simd_core_op_eval_82), "./src/self/interpreter.til:13125:67", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_unsigned_ffi_type_for_name_23), "./src/self/interpreter.til:9342:5", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_write_runtime_type_13), "./src/self/interpreter.til:2217:40", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_write_runtime_type_3), "./src/self/interpreter.til:2182:31", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_lexer_lookup_keyword_4), "./src/self/lexer.til:362:18", 27ULL},
@@ -24663,8 +24667,8 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_borrow_call_argument_4), "./src/self/typer.til:6071:41", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_borrow_call_argument_9), "./src/self/typer.til:6072:81", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_borrow_call_contract_4), "./src/self/typer.til:6056:13", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_box_inferred_interface_value_53), "./src/self/typer.til:8539:53", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_box_inferred_interface_value_58), "./src/self/typer.til:8539:65", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_box_inferred_interface_value_53), "./src/self/typer.til:8549:53", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_box_inferred_interface_value_58), "./src/self/typer.til:8549:65", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_box_return_value_14), "./src/self/typer.til:7252:47", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_box_return_value_19), "./src/self/typer.til:7253:53", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_box_return_value_31), "./src/self/typer.til:7257:95", 28ULL},
@@ -24674,12 +24678,12 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_box_return_value_46), "./src/self/typer.til:7259:44", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_box_return_value_9), "./src/self/typer.til:7251:36", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_capture_borrow_permission_4), "./src/self/typer.til:6043:52", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_capture_private_mut_end_12), "./src/self/typer.til:9448:31", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_capture_private_mut_end_17), "./src/self/typer.til:9449:35", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_carries_borrow_memo_clear_15), "./src/self/typer.til:13631:44", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_carries_borrow_memo_clear_36), "./src/self/typer.til:13631:44", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_capture_private_mut_end_12), "./src/self/typer.til:9458:31", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_capture_private_mut_end_17), "./src/self/typer.til:9459:35", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_carries_borrow_memo_clear_15), "./src/self/typer.til:13641:44", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_carries_borrow_memo_clear_36), "./src/self/typer.til:13641:44", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_all_paths_return_30), "./src/self/typer.til:6873:46", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_carried_borrow_of_local_return_4), "./src/self/typer.til:12623:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_carried_borrow_of_local_return_4), "./src/self/typer.til:12633:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_delete_inline_field_call_free_15), "./src/self/typer.til:3206:22", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_delete_inline_field_call_free_20), "./src/self/typer.til:3208:22", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_delete_inline_field_call_free_25), "./src/self/typer.til:3209:13", 28ULL},
@@ -24687,27 +24691,27 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_delete_inline_field_call_free_35), "./src/self/typer.til:3223:17", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_delete_inline_field_call_free_4), "./src/self/typer.til:3201:22", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_delete_inline_field_call_free_46), "./src/self/typer.til:3233:23", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_dyn_call_delete_of_local_19), "./src/self/typer.til:12354:22", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_dyn_call_delete_of_local_31), "./src/self/typer.til:12367:23", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_dyn_call_delete_of_local_4), "./src/self/typer.til:12347:18", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_dyn_call_delete_of_local_9), "./src/self/typer.til:12349:22", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_dyn_call_delete_of_local_19), "./src/self/typer.til:12364:22", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_dyn_call_delete_of_local_31), "./src/self/typer.til:12377:23", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_dyn_call_delete_of_local_4), "./src/self/typer.til:12357:18", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_dyn_call_delete_of_local_9), "./src/self/typer.til:12359:22", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_free_managed_local_4), "./src/self/typer.til:3248:22", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_free_managed_local_44), "./src/self/typer.til:3288:22", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_free_managed_local_49), "./src/self/typer.til:3289:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_free_managed_local_54), "./src/self/typer.til:3300:38", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_free_managed_local_59), "./src/self/typer.til:3303:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_global_escape_call_4), "./src/self/typer.til:12601:40", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_indirect_call_writes_18), "./src/self/typer.til:16336:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_indirect_call_writes_4), "./src/self/typer.til:16326:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_is_null_arg_dynamic_4), "./src/self/typer.til:12138:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_global_escape_call_4), "./src/self/typer.til:12611:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_indirect_call_writes_18), "./src/self/typer.til:16346:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_indirect_call_writes_4), "./src/self/typer.til:16336:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_is_null_arg_dynamic_4), "./src/self/typer.til:12148:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_memcpy_managed_src_12), "./src/self/typer.til:3389:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_memcpy_managed_src_17), "./src/self/typer.til:3394:32", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_memcpy_managed_src_23), "./src/self/typer.til:3398:43", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_memcpy_managed_src_39), "./src/self/typer.til:3423:61", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_memcpy_managed_src_4), "./src/self/typer.til:3380:22", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_own_args_8), "./src/self/typer.til:12668:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_own_captures_34), "./src/self/typer.til:9316:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_own_captures_6), "./src/self/typer.til:9316:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_own_args_8), "./src/self/typer.til:12678:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_own_captures_34), "./src/self/typer.til:9326:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_own_captures_6), "./src/self/typer.til:9326:17", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_ref_assign_owned_rhs_4), "./src/self/typer.til:750:24", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_ref_decl_owned_init_4), "./src/self/typer.til:702:13", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_ref_function_returns_105), "./src/self/typer.til:5984:34", 28ULL},
@@ -24722,9 +24726,9 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_returned_borrowed_closure_captures_in_40), "./src/self/typer.til:6380:65", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_returned_borrowed_closure_captures_in_75), "./src/self/typer.til:6394:60", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_returned_borrowed_closure_captures_in_80), "./src/self/typer.til:6398:69", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_str_view_of_local_return_15), "./src/self/typer.til:12303:52", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_str_view_of_local_return_4), "./src/self/typer.til:12290:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_str_view_of_local_return_9), "./src/self/typer.til:12294:28", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_str_view_of_local_return_15), "./src/self/typer.til:12313:52", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_str_view_of_local_return_4), "./src/self/typer.til:12300:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_str_view_of_local_return_9), "./src/self/typer.til:12304:28", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_ufcs_arg_bitmap_1), "./src/self/typer.til:2366:29", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_unused_mut_params_20), "./src/self/typer.til:6907:30", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_unused_params_20), "./src/self/typer.til:6881:30", 28ULL},
@@ -24732,162 +24736,162 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_writable_payload_return_35), "./src/self/typer.til:7297:27", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_check_writable_payload_return_4), "./src/self/typer.til:7293:9", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_closure_lvalue_root_sym_5), "./src/self/typer.til:6341:76", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_collect_missing_paths_6), "./src/self/typer.til:16783:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_collect_own_arg_names_6), "./src/self/typer.til:12980:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_frame_3), "./src/self/typer.til:10066:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_125), "./src/self/typer.til:10382:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_33), "./src/self/typer.til:10342:67", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_44), "./src/self/typer.til:10346:72", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_52), "./src/self/typer.til:10346:72", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_80), "./src/self/typer.til:10354:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_10), "./src/self/typer.til:10142:56", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_15), "./src/self/typer.til:10143:54", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_24), "./src/self/typer.til:10145:56", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_29), "./src/self/typer.til:10146:54", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_45), "./src/self/typer.til:10160:40", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_50), "./src/self/typer.til:10167:40", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_64), "./src/self/typer.til:10173:44", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_81), "./src/self/typer.til:10149:8", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_84), "./src/self/typer.til:10151:28", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_global_22), "./src/self/typer.til:10254:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_global_45), "./src/self/typer.til:10255:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_global_57), "./src/self/typer.til:10256:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_global_67), "./src/self/typer.til:10251:38", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_member_4), "./src/self/typer.til:10273:22", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_member_48), "./src/self/typer.til:10279:15", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_14), "./src/self/typer.til:10189:69", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_29), "./src/self/typer.til:10191:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_34), "./src/self/typer.til:10196:55", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_39), "./src/self/typer.til:10196:67", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_4), "./src/self/typer.til:10188:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_9), "./src/self/typer.til:10189:57", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_14), "./src/self/typer.til:10099:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_19), "./src/self/typer.til:10100:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_24), "./src/self/typer.til:10101:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_38), "./src/self/typer.til:10111:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_54), "./src/self/typer.til:10124:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_value_15), "./src/self/typer.til:10218:44", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_value_20), "./src/self/typer.til:10218:56", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_value_37), "./src/self/typer.til:10211:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_15), "./src/self/typer.til:16400:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_18), "./src/self/typer.til:16409:42", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_23), "./src/self/typer.til:16411:40", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_33), "./src/self/typer.til:16418:40", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_45), "./src/self/typer.til:16399:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_collect_missing_paths_6), "./src/self/typer.til:16793:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_collect_own_arg_names_6), "./src/self/typer.til:12990:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_frame_3), "./src/self/typer.til:10076:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_125), "./src/self/typer.til:10392:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_33), "./src/self/typer.til:10352:67", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_44), "./src/self/typer.til:10356:72", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_52), "./src/self/typer.til:10356:72", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_expr_80), "./src/self/typer.til:10364:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_10), "./src/self/typer.til:10152:56", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_15), "./src/self/typer.til:10153:54", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_24), "./src/self/typer.til:10155:56", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_29), "./src/self/typer.til:10156:54", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_45), "./src/self/typer.til:10170:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_50), "./src/self/typer.til:10177:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_64), "./src/self/typer.til:10183:44", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_81), "./src/self/typer.til:10159:8", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_function_84), "./src/self/typer.til:10161:28", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_global_22), "./src/self/typer.til:10264:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_global_45), "./src/self/typer.til:10265:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_global_57), "./src/self/typer.til:10266:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_global_67), "./src/self/typer.til:10261:38", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_member_4), "./src/self/typer.til:10283:22", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_member_48), "./src/self/typer.til:10289:15", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_14), "./src/self/typer.til:10199:69", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_29), "./src/self/typer.til:10201:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_34), "./src/self/typer.til:10206:55", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_39), "./src/self/typer.til:10206:67", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_4), "./src/self/typer.til:10198:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_named_function_9), "./src/self/typer.til:10199:57", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_14), "./src/self/typer.til:10109:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_19), "./src/self/typer.til:10110:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_24), "./src/self/typer.til:10111:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_38), "./src/self/typer.til:10121:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_type_54), "./src/self/typer.til:10134:26", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_value_15), "./src/self/typer.til:10228:44", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_value_20), "./src/self/typer.til:10228:56", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_comptime_prepare_value_37), "./src/self/typer.til:10221:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_15), "./src/self/typer.til:16410:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_18), "./src/self/typer.til:16419:42", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_23), "./src/self/typer.til:16421:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_33), "./src/self/typer.til:16428:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_compute_ref_return_summaries_45), "./src/self/typer.til:16409:34", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_credit_mutable_return_33), "./src/self/typer.til:6267:56", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_credit_mutable_return_58), "./src/self/typer.til:6274:35", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ctor_arg_field_decl_5), "./src/self/typer.til:13724:63", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ctor_arg_value_4), "./src/self/typer.til:13731:46", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_declared_type_for_decl_2), "./src/self/typer.til:8218:31", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_deposit_sink_binding_17), "./src/self/typer.til:14437:61", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_deposit_sink_outlives_owner_19), "./src/self/typer.til:14462:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_165), "./src/self/typer.til:18334:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_180), "./src/self/typer.til:18342:88", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_199), "./src/self/typer.til:18347:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_20), "./src/self/typer.til:18209:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_318), "./src/self/typer.til:18462:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_351), "./src/self/typer.til:18253:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_357), "./src/self/typer.til:18285:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_4), "./src/self/typer.til:18186:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_9), "./src/self/typer.til:18187:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_90), "./src/self/typer.til:18290:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_kv_stmt_16), "./src/self/typer.til:18571:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_kv_stmt_22), "./src/self/typer.til:18575:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_kv_stmt_4), "./src/self/typer.til:18552:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_kv_stmt_46), "./src/self/typer.til:18612:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_16), "./src/self/typer.til:17981:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_28), "./src/self/typer.til:17989:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_39), "./src/self/typer.til:17997:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_4), "./src/self/typer.til:17977:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_44), "./src/self/typer.til:17998:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_69), "./src/self/typer.til:18046:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_75), "./src/self/typer.til:18049:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_9), "./src/self/typer.til:17978:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dotted_pattern_receiver_12), "./src/self/typer.til:17442:24", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dotted_pattern_receiver_17), "./src/self/typer.til:17443:45", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dotted_pattern_receiver_29), "./src/self/typer.til:17449:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dynvec_elem_from_new_14), "./src/self/typer.til:8673:27", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dynvec_elem_from_new_25), "./src/self/typer.til:8680:28", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dynvec_elem_from_new_35), "./src/self/typer.til:8685:28", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dynvec_elem_from_new_6), "./src/self/typer.til:8665:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_borrow_source_27), "./src/self/typer.til:13315:48", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ctor_arg_field_decl_5), "./src/self/typer.til:13734:63", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ctor_arg_value_4), "./src/self/typer.til:13741:46", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_declared_type_for_decl_2), "./src/self/typer.til:8228:31", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_deposit_sink_binding_17), "./src/self/typer.til:14447:61", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_deposit_sink_outlives_owner_19), "./src/self/typer.til:14472:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_165), "./src/self/typer.til:18344:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_180), "./src/self/typer.til:18352:88", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_199), "./src/self/typer.til:18357:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_20), "./src/self/typer.til:18219:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_318), "./src/self/typer.til:18472:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_351), "./src/self/typer.til:18263:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_357), "./src/self/typer.til:18295:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_4), "./src/self/typer.til:18196:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_9), "./src/self/typer.til:18197:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_collection_stmt_90), "./src/self/typer.til:18300:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_kv_stmt_16), "./src/self/typer.til:18581:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_kv_stmt_22), "./src/self/typer.til:18585:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_kv_stmt_4), "./src/self/typer.til:18562:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_kv_stmt_46), "./src/self/typer.til:18622:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_16), "./src/self/typer.til:17991:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_28), "./src/self/typer.til:17999:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_39), "./src/self/typer.til:18007:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_4), "./src/self/typer.til:17987:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_44), "./src/self/typer.til:18008:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_69), "./src/self/typer.til:18056:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_75), "./src/self/typer.til:18059:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_desugar_for_in_range_stmt_9), "./src/self/typer.til:17988:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dotted_pattern_receiver_12), "./src/self/typer.til:17452:24", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dotted_pattern_receiver_17), "./src/self/typer.til:17453:45", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dotted_pattern_receiver_29), "./src/self/typer.til:17459:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dynvec_elem_from_new_14), "./src/self/typer.til:8683:27", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dynvec_elem_from_new_25), "./src/self/typer.til:8690:28", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dynvec_elem_from_new_35), "./src/self/typer.til:8695:28", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_dynvec_elem_from_new_6), "./src/self/typer.til:8675:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_borrow_source_27), "./src/self/typer.til:13325:48", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_comptime_106), "./src/self/typer.til:392:30", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_comptime_17), "./src/self/typer.til:340:30", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_comptime_28), "./src/self/typer.til:340:30", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_comptime_40), "./src/self/typer.til:344:13", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_comptime_51), "./src/self/typer.til:362:17", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_comptime_95), "./src/self/typer.til:392:30", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_ref_decl_source_11), "./src/self/typer.til:13350:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_ref_decl_source_36), "./src/self/typer.til:13365:52", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_ref_decl_source_5), "./src/self/typer.til:13347:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_stable_field_base_17), "./src/self/typer.til:13337:52", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_names_global_storage_13), "./src/self/typer.til:13796:59", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_names_global_storage_25), "./src/self/typer.til:13806:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_names_global_storage_44), "./src/self/typer.til:13802:32", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_ref_decl_source_11), "./src/self/typer.til:13360:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_ref_decl_source_36), "./src/self/typer.til:13375:52", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_ref_decl_source_5), "./src/self/typer.til:13357:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_is_stable_field_base_17), "./src/self/typer.til:13347:52", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_names_global_storage_13), "./src/self/typer.til:13806:59", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_names_global_storage_25), "./src/self/typer.til:13816:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_names_global_storage_44), "./src/self/typer.til:13812:32", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_uses_self_field_21), "./src/self/typer.til:5245:34", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expr_uses_self_field_4), "./src/self/typer.til:5235:34", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_107), "./src/self/typer.til:16198:73", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_122), "./src/self/typer.til:16198:73", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_13), "./src/self/typer.til:16163:44", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_30), "./src/self/typer.til:16166:65", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_4), "./src/self/typer.til:16161:46", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_54), "./src/self/typer.til:16177:72", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_67), "./src/self/typer.til:16178:63", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_96), "./src/self/typer.til:16174:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_107), "./src/self/typer.til:16208:73", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_122), "./src/self/typer.til:16208:73", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_13), "./src/self/typer.til:16173:44", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_30), "./src/self/typer.til:16176:65", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_4), "./src/self/typer.til:16171:46", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_54), "./src/self/typer.til:16187:72", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_67), "./src/self/typer.til:16188:63", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_expression_places_96), "./src/self/typer.til:16184:35", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fa_is_ns_named_sym_9), "./src/self/typer.til:38:9", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_callee_declared_return_type_11), "./src/self/typer.til:3609:33", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_callee_declared_return_type_5), "./src/self/typer.til:3605:27", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_11), "./src/self/typer.til:13014:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_39), "./src/self/typer.til:13014:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_4), "./src/self/typer.til:13001:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_73), "./src/self/typer.til:13043:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_81), "./src/self/typer.til:13051:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_86), "./src/self/typer.til:13052:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_13), "./src/self/typer.til:12708:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_45), "./src/self/typer.til:12708:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_6), "./src/self/typer.til:12686:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_83), "./src/self/typer.til:12737:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_93), "./src/self/typer.til:12744:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_98), "./src/self/typer.til:12745:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_is_interface_clone_13), "./src/self/typer.til:12435:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_is_interface_clone_21), "./src/self/typer.til:12440:49", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_is_interface_clone_6), "./src/self/typer.til:12430:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_is_raw_alloc_6), "./src/self/typer.til:8255:22", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_namespace_name_11), "./src/self/typer.til:12024:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_namespace_name_5), "./src/self/typer.til:12020:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_struct_ctor_def_4), "./src/self/typer.til:13687:26", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_11), "./src/self/typer.til:13024:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_39), "./src/self/typer.til:13024:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_4), "./src/self/typer.til:13011:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_73), "./src/self/typer.til:13053:26", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_81), "./src/self/typer.til:13061:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_collect_own_arg_names_86), "./src/self/typer.til:13062:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_13), "./src/self/typer.til:12718:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_45), "./src/self/typer.til:12718:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_6), "./src/self/typer.til:12696:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_83), "./src/self/typer.til:12747:26", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_93), "./src/self/typer.til:12754:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_has_own_arg_98), "./src/self/typer.til:12755:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_is_interface_clone_13), "./src/self/typer.til:12445:31", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_is_interface_clone_21), "./src/self/typer.til:12450:49", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_is_interface_clone_6), "./src/self/typer.til:12440:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_is_raw_alloc_6), "./src/self/typer.til:8265:22", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_namespace_name_11), "./src/self/typer.til:12034:31", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_namespace_name_5), "./src/self/typer.til:12030:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fcall_struct_ctor_def_4), "./src/self/typer.til:13697:26", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fdef_deposits_param_19), "./src/self/typer.til:5945:5", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fdef_global_borrows_param_28), "./src/self/typer.til:5957:5", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fdef_global_borrows_param_5), "./src/self/typer.til:5951:9", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fdef_sig_mismatch_26), "./src/self/typer.til:1513:13", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fieldaccess_field_decl_4), "./src/self/typer.til:13654:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fieldaccess_field_decl_9), "./src/self/typer.til:13655:59", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fieldaccess_path_7), "./src/self/typer.til:14639:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_238), "./src/self/typer.til:8904:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_249), "./src/self/typer.til:8906:111", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_4), "./src/self/typer.til:8700:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_418), "./src/self/typer.til:9015:34", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_443), "./src/self/typer.til:9020:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_104), "./src/self/typer.til:9839:63", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_11), "./src/self/typer.til:9799:44", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_114), "./src/self/typer.til:9840:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_143), "./src/self/typer.til:9831:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_148), "./src/self/typer.til:9833:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_153), "./src/self/typer.til:9834:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_158), "./src/self/typer.til:9834:42", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_168), "./src/self/typer.til:9837:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_173), "./src/self/typer.til:9839:50", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_178), "./src/self/typer.til:9839:63", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_188), "./src/self/typer.til:9840:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_51), "./src/self/typer.til:9828:58", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_59), "./src/self/typer.til:9828:58", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_6), "./src/self/typer.til:9794:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_69), "./src/self/typer.til:9831:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_74), "./src/self/typer.til:9833:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_79), "./src/self/typer.til:9834:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_84), "./src/self/typer.til:9834:42", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_94), "./src/self/typer.til:9837:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_99), "./src/self/typer.til:9839:50", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fieldaccess_field_decl_4), "./src/self/typer.til:13664:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fieldaccess_field_decl_9), "./src/self/typer.til:13665:59", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_fieldaccess_path_7), "./src/self/typer.til:14649:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_238), "./src/self/typer.til:8914:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_249), "./src/self/typer.til:8916:111", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_4), "./src/self/typer.til:8710:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_418), "./src/self/typer.til:9025:34", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_finalize_decl_binding_443), "./src/self/typer.til:9030:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_104), "./src/self/typer.til:9849:63", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_11), "./src/self/typer.til:9809:44", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_114), "./src/self/typer.til:9850:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_143), "./src/self/typer.til:9841:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_148), "./src/self/typer.til:9843:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_153), "./src/self/typer.til:9844:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_158), "./src/self/typer.til:9844:42", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_168), "./src/self/typer.til:9847:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_173), "./src/self/typer.til:9849:50", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_178), "./src/self/typer.til:9849:63", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_188), "./src/self/typer.til:9850:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_51), "./src/self/typer.til:9838:58", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_59), "./src/self/typer.til:9838:58", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_6), "./src/self/typer.til:9804:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_69), "./src/self/typer.til:9841:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_74), "./src/self/typer.til:9843:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_79), "./src/self/typer.til:9844:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_84), "./src/self/typer.til:9844:42", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_94), "./src/self/typer.til:9847:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_flush_generic_pending_99), "./src/self/typer.til:9849:50", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_func_gen_macro_template_27), "./src/self/typer.til:4575:9", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_func_gen_macro_template_32), "./src/self/typer.til:4578:9", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_func_gen_macro_template_37), "./src/self/typer.til:4581:9", 27ULL},
@@ -24943,8 +24947,8 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_generic_rewrite_call_in_place_4), "./src/self/typer.til:4407:78", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_generic_rewrite_call_in_place_48), "./src/self/typer.til:4421:45", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_generic_rewrite_call_in_place_9), "./src/self/typer.til:4407:98", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_iface_decl_owns_payload_4), "./src/self/typer.til:8442:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_iface_decl_owns_payload_45), "./src/self/typer.til:8441:31", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_iface_decl_owns_payload_4), "./src/self/typer.til:8452:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_iface_decl_owns_payload_45), "./src/self/typer.til:8451:31", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_and_validate_fcall_args_115), "./src/self/typer.til:2106:35", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_and_validate_fcall_args_23), "./src/self/typer.til:2068:33", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_and_validate_fcall_args_30), "./src/self/typer.til:2090:17", 28ULL},
@@ -24995,21 +24999,21 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_array_vec_fcall_6), "./src/self/typer.til:3713:37", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_array_vec_fcall_62), "./src/self/typer.til:3760:57", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_array_vec_fcall_68), "./src/self/typer.til:3767:27", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_10), "./src/self/typer.til:10848:38", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_18), "./src/self/typer.til:10865:70", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_23), "./src/self/typer.til:10866:36", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_236), "./src/self/typer.til:10999:11", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_402), "./src/self/typer.til:11090:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_48), "./src/self/typer.til:10878:58", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_5), "./src/self/typer.til:10843:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_53), "./src/self/typer.til:10879:61", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_67), "./src/self/typer.til:10883:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_body_value_expr_13), "./src/self/typer.til:9360:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_body_value_expr_19), "./src/self/typer.til:9366:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_body_value_expr_24), "./src/self/typer.til:9368:13", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_capture_block_12), "./src/self/typer.til:9508:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_capture_block_5), "./src/self/typer.til:9491:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_capture_block_52), "./src/self/typer.til:9517:13", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_10), "./src/self/typer.til:10858:38", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_18), "./src/self/typer.til:10875:70", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_23), "./src/self/typer.til:10876:36", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_236), "./src/self/typer.til:11009:11", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_402), "./src/self/typer.til:11100:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_48), "./src/self/typer.til:10888:58", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_5), "./src/self/typer.til:10853:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_53), "./src/self/typer.til:10889:61", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_assign_stmt_67), "./src/self/typer.til:10893:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_body_value_expr_13), "./src/self/typer.til:9370:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_body_value_expr_19), "./src/self/typer.til:9376:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_body_value_expr_24), "./src/self/typer.til:9378:13", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_capture_block_12), "./src/self/typer.til:9518:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_capture_block_5), "./src/self/typer.til:9501:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_capture_block_52), "./src/self/typer.til:9527:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_cast_fcall_115), "./src/self/typer.til:3556:39", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_cast_fcall_116), "./src/self/typer.til:3557:39", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_cast_fcall_13), "./src/self/typer.til:3531:33", 28ULL},
@@ -25026,63 +25030,63 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_cast_fcall_80), "./src/self/typer.til:3562:98", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_cast_fcall_87), "./src/self/typer.til:3563:21", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_cast_fcall_92), "./src/self/typer.til:3565:27", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_12), "./src/self/typer.til:17351:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_136), "./src/self/typer.til:17403:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_163), "./src/self/typer.til:17419:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_20), "./src/self/typer.til:17368:87", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_32), "./src/self/typer.til:17378:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_4), "./src/self/typer.til:17332:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_55), "./src/self/typer.til:17351:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_63), "./src/self/typer.til:17368:87", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_75), "./src/self/typer.til:17378:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_106), "./src/self/typer.til:8090:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_14), "./src/self/typer.til:8037:37", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_5), "./src/self/typer.til:8028:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_59), "./src/self/typer.til:8053:58", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_64), "./src/self/typer.til:8064:37", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_70), "./src/self/typer.til:8071:58", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_81), "./src/self/typer.til:8053:34", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_119), "./src/self/typer.til:9124:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_124), "./src/self/typer.til:9125:33", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_147), "./src/self/typer.til:9141:53", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_15), "./src/self/typer.til:9042:60", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_152), "./src/self/typer.til:9156:50", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_157), "./src/self/typer.til:9157:107", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_173), "./src/self/typer.til:9161:67", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_181), "./src/self/typer.til:9163:44", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_186), "./src/self/typer.til:9166:62", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_190), "./src/self/typer.til:9164:48", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_199), "./src/self/typer.til:9167:49", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_203), "./src/self/typer.til:9162:60", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_21), "./src/self/typer.til:9046:40", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_214), "./src/self/typer.til:9185:43", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_219), "./src/self/typer.til:9187:80", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_235), "./src/self/typer.til:9033:38", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_249), "./src/self/typer.til:9182:35", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_33), "./src/self/typer.til:9052:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_4), "./src/self/typer.til:9036:22", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_44), "./src/self/typer.til:9055:49", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_45), "./src/self/typer.til:9054:37", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_53), "./src/self/typer.til:9084:67", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_61), "./src/self/typer.til:9086:37", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_66), "./src/self/typer.til:9090:59", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_77), "./src/self/typer.til:9099:45", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_alias_passthrough_12), "./src/self/typer.til:8097:31", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_alias_passthrough_4), "./src/self/typer.til:8096:21", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_def_30), "./src/self/typer.til:7987:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_def_5), "./src/self/typer.til:7966:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_def_77), "./src/self/typer.til:8015:46", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_def_83), "./src/self/typer.til:7967:31", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_typed_value_126), "./src/self/typer.til:8631:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_typed_value_4), "./src/self/typer.til:8553:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_typed_value_70), "./src/self/typer.til:8587:60", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_untyped_value_26), "./src/self/typer.til:8654:35", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_untyped_value_4), "./src/self/typer.til:8636:13", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_14), "./src/self/typer.til:8130:24", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_26), "./src/self/typer.til:8144:28", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_32), "./src/self/typer.til:8147:25", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_42), "./src/self/typer.til:8150:28", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_48), "./src/self/typer.til:8153:25", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_12), "./src/self/typer.til:17361:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_136), "./src/self/typer.til:17413:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_163), "./src/self/typer.til:17429:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_20), "./src/self/typer.til:17378:87", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_32), "./src/self/typer.til:17388:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_4), "./src/self/typer.til:17342:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_55), "./src/self/typer.til:17361:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_63), "./src/self/typer.til:17378:87", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_clike_switch_75), "./src/self/typer.til:17388:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_106), "./src/self/typer.til:8100:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_14), "./src/self/typer.til:8047:37", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_5), "./src/self/typer.til:8038:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_59), "./src/self/typer.til:8063:58", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_64), "./src/self/typer.til:8074:37", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_70), "./src/self/typer.til:8081:58", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_func_def_81), "./src/self/typer.til:8063:34", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_119), "./src/self/typer.til:9134:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_124), "./src/self/typer.til:9135:33", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_147), "./src/self/typer.til:9151:53", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_15), "./src/self/typer.til:9052:60", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_152), "./src/self/typer.til:9166:50", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_157), "./src/self/typer.til:9167:107", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_173), "./src/self/typer.til:9171:67", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_181), "./src/self/typer.til:9173:44", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_186), "./src/self/typer.til:9176:62", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_190), "./src/self/typer.til:9174:48", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_199), "./src/self/typer.til:9177:49", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_203), "./src/self/typer.til:9172:60", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_21), "./src/self/typer.til:9056:40", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_214), "./src/self/typer.til:9195:43", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_219), "./src/self/typer.til:9197:80", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_235), "./src/self/typer.til:9043:38", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_249), "./src/self/typer.til:9192:35", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_33), "./src/self/typer.til:9062:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_4), "./src/self/typer.til:9046:22", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_44), "./src/self/typer.til:9065:49", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_45), "./src/self/typer.til:9064:37", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_53), "./src/self/typer.til:9094:67", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_61), "./src/self/typer.til:9096:37", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_66), "./src/self/typer.til:9100:59", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_stmt_77), "./src/self/typer.til:9109:45", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_alias_passthrough_12), "./src/self/typer.til:8107:31", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_alias_passthrough_4), "./src/self/typer.til:8106:21", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_def_30), "./src/self/typer.til:7997:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_def_5), "./src/self/typer.til:7976:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_def_77), "./src/self/typer.til:8025:46", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_type_def_83), "./src/self/typer.til:7977:31", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_typed_value_126), "./src/self/typer.til:8641:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_typed_value_4), "./src/self/typer.til:8563:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_typed_value_70), "./src/self/typer.til:8597:60", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_untyped_value_26), "./src/self/typer.til:8664:35", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_decl_untyped_value_4), "./src/self/typer.til:8646:13", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_14), "./src/self/typer.til:8140:24", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_26), "./src/self/typer.til:8154:28", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_32), "./src/self/typer.til:8157:25", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_42), "./src/self/typer.til:8160:28", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ext_global_decl_48), "./src/self/typer.til:8163:25", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_fcall_expr_101), "./src/self/typer.til:4925:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_fcall_expr_15), "./src/self/typer.til:4782:18", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_fcall_expr_155), "./src/self/typer.til:4965:26", 28ULL},
@@ -25096,15 +25100,15 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_fcall_expr_47), "./src/self/typer.til:4832:45", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_fcall_expr_74), "./src/self/typer.til:4860:26", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_fcall_expr_85), "./src/self/typer.til:4899:22", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_112), "./src/self/typer.til:7599:40", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_14), "./src/self/typer.til:7561:56", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_19), "./src/self/typer.til:7568:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_24), "./src/self/typer.til:7575:34", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_34), "./src/self/typer.til:7577:34", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_4), "./src/self/typer.til:7559:36", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_51), "./src/self/typer.til:7586:42", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_74), "./src/self/typer.til:7631:71", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_9), "./src/self/typer.til:7560:51", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_112), "./src/self/typer.til:7609:40", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_14), "./src/self/typer.til:7571:56", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_19), "./src/self/typer.til:7578:29", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_24), "./src/self/typer.til:7585:34", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_34), "./src/self/typer.til:7587:34", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_4), "./src/self/typer.til:7569:36", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_51), "./src/self/typer.til:7596:42", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_74), "./src/self/typer.til:7641:71", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_expr_9), "./src/self/typer.til:7570:51", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_fcall_1002), "./src/self/typer.til:3007:49", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_fcall_1027), "./src/self/typer.til:3017:60", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_fcall_1076), "./src/self/typer.til:3038:38", 28ULL},
@@ -25174,16 +25178,16 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_fcall_912), "./src/self/typer.til:2963:49", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_fcall_929), "./src/self/typer.til:2983:25", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_access_fcall_975), "./src/self/typer.til:2999:55", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_10), "./src/self/typer.til:7693:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_15), "./src/self/typer.til:7702:76", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_20), "./src/self/typer.til:7703:68", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_25), "./src/self/typer.til:7704:36", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_30), "./src/self/typer.til:7709:62", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_325), "./src/self/typer.til:7898:26", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_39), "./src/self/typer.til:7711:61", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_4), "./src/self/typer.til:7687:36", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_52), "./src/self/typer.til:7715:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_57), "./src/self/typer.til:7716:13", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_10), "./src/self/typer.til:7703:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_15), "./src/self/typer.til:7712:76", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_20), "./src/self/typer.til:7713:68", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_25), "./src/self/typer.til:7714:36", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_30), "./src/self/typer.til:7719:62", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_325), "./src/self/typer.til:7908:26", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_39), "./src/self/typer.til:7721:61", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_4), "./src/self/typer.til:7697:36", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_52), "./src/self/typer.til:7725:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_field_assign_stmt_57), "./src/self/typer.til:7726:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_func_def_expr_32), "./src/self/typer.til:6475:21", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_func_def_expr_380), "./src/self/typer.til:6729:71", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_func_def_expr_407), "./src/self/typer.til:6771:72", 28ULL},
@@ -25203,27 +25207,27 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_funcptr_call_via_cast_4), "./src/self/typer.til:3625:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_generic_fcall_23), "./src/self/typer.til:4654:29", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_ident_expr_38), "./src/self/typer.til:5097:31", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_21), "./src/self/typer.til:7518:92", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_26), "./src/self/typer.til:7520:41", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_31), "./src/self/typer.til:7525:96", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_36), "./src/self/typer.til:7527:45", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_4), "./src/self/typer.til:7512:36", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_9), "./src/self/typer.til:7513:41", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_12), "./src/self/typer.til:8399:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_19), "./src/self/typer.til:8402:25", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_24), "./src/self/typer.til:8403:44", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_36), "./src/self/typer.til:8402:25", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_4), "./src/self/typer.til:8395:35", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_41), "./src/self/typer.til:8403:44", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_52), "./src/self/typer.til:8395:13", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_56), "./src/self/typer.til:8397:28", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_21), "./src/self/typer.til:7528:92", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_26), "./src/self/typer.til:7530:41", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_31), "./src/self/typer.til:7535:96", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_36), "./src/self/typer.til:7537:45", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_4), "./src/self/typer.til:7522:36", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_if_stmt_9), "./src/self/typer.til:7523:41", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_12), "./src/self/typer.til:8409:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_19), "./src/self/typer.til:8412:25", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_24), "./src/self/typer.til:8413:44", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_36), "./src/self/typer.til:8412:25", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_4), "./src/self/typer.til:8405:35", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_41), "./src/self/typer.til:8413:44", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_52), "./src/self/typer.til:8405:13", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_interface_payload_call_56), "./src/self/typer.til:8407:28", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_map_lit_expr_7), "./src/self/typer.til:5176:48", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_16), "./src/self/typer.til:16840:59", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_35), "./src/self/typer.til:16845:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_4), "./src/self/typer.til:16827:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_60), "./src/self/typer.til:16840:59", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_79), "./src/self/typer.til:16845:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_9), "./src/self/typer.til:16832:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_16), "./src/self/typer.til:16850:59", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_35), "./src/self/typer.til:16855:26", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_4), "./src/self/typer.til:16837:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_60), "./src/self/typer.til:16850:59", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_79), "./src/self/typer.til:16855:26", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_match_expr_9), "./src/self/typer.til:16842:53", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_named_arg_expr_4), "./src/self/typer.til:5158:40", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_named_funcptr_call_2), "./src/self/typer.til:2131:29", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_requested_value_method_10), "./src/self/typer.til:2423:38", 28ULL},
@@ -25236,11 +25240,13 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_167), "./src/self/typer.til:7456:54", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_172), "./src/self/typer.til:7458:54", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_201), "./src/self/typer.til:7462:33", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_246), "./src/self/typer.til:7474:92", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_251), "./src/self/typer.til:7475:46", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_238), "./src/self/typer.til:7480:65", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_243), "./src/self/typer.til:7482:46", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_26), "./src/self/typer.til:7339:44", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_280), "./src/self/typer.til:7485:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_296), "./src/self/typer.til:7484:92", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_301), "./src/self/typer.til:7485:46", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_31), "./src/self/typer.til:7340:55", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_330), "./src/self/typer.til:7495:17", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_4), "./src/self/typer.til:7328:46", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_42), "./src/self/typer.til:7344:40", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_return_stmt_47), "./src/self/typer.til:7348:47", 28ULL},
@@ -25309,44 +25315,44 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_struct_constructor_fcall_impl_85), "./src/self/typer.til:1180:45", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_struct_constructor_fcall_impl_866), "./src/self/typer.til:1386:44", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_struct_constructor_fcall_impl_888), "./src/self/typer.til:1156:36", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_112), "./src/self/typer.til:17554:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_117), "./src/self/typer.til:17556:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_123), "./src/self/typer.til:17558:76", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_146), "./src/self/typer.til:17554:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_151), "./src/self/typer.til:17556:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_157), "./src/self/typer.til:17558:76", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_16), "./src/self/typer.til:17521:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_194), "./src/self/typer.til:17615:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_241), "./src/self/typer.til:17666:15", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_282), "./src/self/typer.til:17694:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_29), "./src/self/typer.til:17523:32", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_292), "./src/self/typer.til:17694:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_325), "./src/self/typer.til:17732:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_331), "./src/self/typer.til:17738:46", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_342), "./src/self/typer.til:17748:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_347), "./src/self/typer.til:17749:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_354), "./src/self/typer.til:17755:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_38), "./src/self/typer.til:17536:25", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_388), "./src/self/typer.til:17774:106", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_398), "./src/self/typer.til:17786:93", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_4), "./src/self/typer.til:17504:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_408), "./src/self/typer.til:17786:93", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_423), "./src/self/typer.til:17815:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_428), "./src/self/typer.til:17825:54", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_479), "./src/self/typer.til:17732:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_485), "./src/self/typer.til:17738:46", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_496), "./src/self/typer.til:17748:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_501), "./src/self/typer.til:17749:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_508), "./src/self/typer.til:17755:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_542), "./src/self/typer.til:17774:106", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_552), "./src/self/typer.til:17786:93", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_562), "./src/self/typer.til:17786:93", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_577), "./src/self/typer.til:17815:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_582), "./src/self/typer.til:17825:54", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_63), "./src/self/typer.til:17521:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_76), "./src/self/typer.til:17523:32", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_85), "./src/self/typer.til:17536:25", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_9), "./src/self/typer.til:17505:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_112), "./src/self/typer.til:17564:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_117), "./src/self/typer.til:17566:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_123), "./src/self/typer.til:17568:76", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_146), "./src/self/typer.til:17564:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_151), "./src/self/typer.til:17566:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_157), "./src/self/typer.til:17568:76", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_16), "./src/self/typer.til:17531:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_194), "./src/self/typer.til:17625:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_241), "./src/self/typer.til:17676:15", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_282), "./src/self/typer.til:17704:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_29), "./src/self/typer.til:17533:32", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_292), "./src/self/typer.til:17704:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_325), "./src/self/typer.til:17742:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_331), "./src/self/typer.til:17748:46", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_342), "./src/self/typer.til:17758:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_347), "./src/self/typer.til:17759:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_354), "./src/self/typer.til:17765:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_38), "./src/self/typer.til:17546:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_388), "./src/self/typer.til:17784:106", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_398), "./src/self/typer.til:17796:93", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_4), "./src/self/typer.til:17514:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_408), "./src/self/typer.til:17796:93", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_423), "./src/self/typer.til:17825:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_428), "./src/self/typer.til:17835:54", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_479), "./src/self/typer.til:17742:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_485), "./src/self/typer.til:17748:46", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_496), "./src/self/typer.til:17758:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_501), "./src/self/typer.til:17759:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_508), "./src/self/typer.til:17765:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_542), "./src/self/typer.til:17784:106", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_552), "./src/self/typer.til:17796:93", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_562), "./src/self/typer.til:17796:93", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_577), "./src/self/typer.til:17825:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_582), "./src/self/typer.til:17835:54", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_63), "./src/self/typer.til:17531:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_76), "./src/self/typer.til:17533:32", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_85), "./src/self/typer.til:17546:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_switch_stmt_9), "./src/self/typer.til:17515:13", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_type_arg_query_10), "./src/self/typer.til:4700:33", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_type_arg_query_15), "./src/self/typer.til:4703:22", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_type_arg_query_32), "./src/self/typer.til:4719:22", 28ULL},
@@ -25354,30 +25360,30 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_type_arg_query_42), "./src/self/typer.til:4720:42", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_type_arg_query_78), "./src/self/typer.til:4725:45", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_type_def_expr_251), "./src/self/typer.til:5721:12", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_109), "./src/self/typer.til:7956:92", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_114), "./src/self/typer.til:7958:42", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_20), "./src/self/typer.til:7907:96", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_35), "./src/self/typer.til:7909:9", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_4), "./src/self/typer.til:7904:36", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_46), "./src/self/typer.til:7911:13", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_51), "./src/self/typer.til:7914:17", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_56), "./src/self/typer.til:7921:22", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_61), "./src/self/typer.til:7942:22", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_9), "./src/self/typer.til:7905:44", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_interface_box_storage_is_borrowed_21), "./src/self/typer.til:8382:64", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_109), "./src/self/typer.til:7966:92", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_114), "./src/self/typer.til:7968:42", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_20), "./src/self/typer.til:7917:96", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_35), "./src/self/typer.til:7919:9", 27ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_4), "./src/self/typer.til:7914:36", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_46), "./src/self/typer.til:7921:13", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_51), "./src/self/typer.til:7924:17", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_56), "./src/self/typer.til:7931:22", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_61), "./src/self/typer.til:7952:22", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_infer_while_stmt_9), "./src/self/typer.til:7915:44", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_interface_box_storage_is_borrowed_21), "./src/self/typer.til:8392:64", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_interface_contract_signature_38), "./src/self/typer.til:5347:35", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_checked_view_18), "./src/self/typer.til:6147:53", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_checked_view_30), "./src/self/typer.til:6155:31", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_enum_variant_ctor_with_payload_15), "./src/self/typer.til:12055:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_enum_variant_ctor_with_payload_6), "./src/self/typer.til:12047:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_16), "./src/self/typer.til:16623:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_4), "./src/self/typer.til:16605:32", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_40), "./src/self/typer.til:16634:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_45), "./src/self/typer.til:16637:39", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_50), "./src/self/typer.til:16640:47", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_57), "./src/self/typer.til:16652:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_63), "./src/self/typer.til:16654:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_9), "./src/self/typer.til:16608:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_enum_variant_ctor_with_payload_15), "./src/self/typer.til:12065:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_enum_variant_ctor_with_payload_6), "./src/self/typer.til:12057:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_16), "./src/self/typer.til:16633:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_4), "./src/self/typer.til:16615:32", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_40), "./src/self/typer.til:16644:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_45), "./src/self/typer.til:16647:39", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_50), "./src/self/typer.til:16650:47", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_57), "./src/self/typer.til:16662:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_63), "./src/self/typer.til:16664:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_is_pattern_covered_9), "./src/self/typer.til:16618:40", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_linked_borrow_argument_2), "./src/self/typer.til:6090:24", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_linked_return_source_21), "./src/self/typer.til:6109:58", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_linked_return_source_32), "./src/self/typer.til:6116:34", 28ULL},
@@ -25386,95 +25392,95 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_literal_instance_type_name_10), "./src/self/typer.til:5197:46", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_literal_instance_type_name_48), "./src/self/typer.til:5202:47", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_literal_instance_type_name_5), "./src/self/typer.til:5196:46", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lower_matches_in_stmt_4), "./src/self/typer.til:16892:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_109), "./src/self/typer.til:14132:63", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_14), "./src/self/typer.til:14065:85", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_236), "./src/self/typer.til:14121:36", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_25), "./src/self/typer.til:14069:75", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_53), "./src/self/typer.til:14089:54", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_67), "./src/self/typer.til:14099:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_73), "./src/self/typer.til:14099:16", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_callable_field_transfer_6), "./src/self/typer.til:7664:11", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_16), "./src/self/typer.til:16710:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_39), "./src/self/typer.til:16723:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_4), "./src/self/typer.til:16692:32", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_44), "./src/self/typer.til:16726:39", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_49), "./src/self/typer.til:16729:47", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_56), "./src/self/typer.til:16741:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_61), "./src/self/typer.til:16742:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_9), "./src/self/typer.til:16695:40", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_written_through_5), "./src/self/typer.til:14363:77", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_arm_value_type_22), "./src/self/typer.til:16878:45", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_arm_value_type_27), "./src/self/typer.til:16879:27", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_arm_value_type_4), "./src/self/typer.til:16862:36", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_arm_value_type_9), "./src/self/typer.til:16868:72", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_12), "./src/self/typer.til:16920:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_17), "./src/self/typer.til:16921:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_24), "./src/self/typer.til:16924:42", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_30), "./src/self/typer.til:16925:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_35), "./src/self/typer.til:16926:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_42), "./src/self/typer.til:16929:42", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_48), "./src/self/typer.til:16930:45", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_6), "./src/self/typer.til:16919:36", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_named_arg_inner_4), "./src/self/typer.til:11639:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_normalize_interface_requirements_13), "./src/self/typer.til:10539:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lower_matches_in_stmt_4), "./src/self/typer.til:16902:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_109), "./src/self/typer.til:14142:63", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_14), "./src/self/typer.til:14075:85", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_236), "./src/self/typer.til:14131:36", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_25), "./src/self/typer.til:14079:75", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_53), "./src/self/typer.til:14099:54", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_67), "./src/self/typer.til:14109:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_lvalue_write_roots_73), "./src/self/typer.til:14109:16", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_callable_field_transfer_6), "./src/self/typer.til:7674:11", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_16), "./src/self/typer.til:16720:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_39), "./src/self/typer.til:16733:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_4), "./src/self/typer.til:16702:32", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_44), "./src/self/typer.til:16736:39", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_49), "./src/self/typer.til:16739:47", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_56), "./src/self/typer.til:16751:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_61), "./src/self/typer.til:16752:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_pattern_coverage_9), "./src/self/typer.til:16705:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_mark_written_through_5), "./src/self/typer.til:14373:77", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_arm_value_type_22), "./src/self/typer.til:16888:45", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_arm_value_type_27), "./src/self/typer.til:16889:27", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_arm_value_type_4), "./src/self/typer.til:16872:36", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_arm_value_type_9), "./src/self/typer.til:16878:72", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_12), "./src/self/typer.til:16930:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_17), "./src/self/typer.til:16931:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_24), "./src/self/typer.til:16934:42", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_30), "./src/self/typer.til:16935:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_35), "./src/self/typer.til:16936:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_42), "./src/self/typer.til:16939:42", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_48), "./src/self/typer.til:16940:45", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_match_is_bool_identity_6), "./src/self/typer.til:16929:36", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_named_arg_inner_4), "./src/self/typer.til:11649:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_normalize_interface_requirements_13), "./src/self/typer.til:10549:25", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_numeric_operand_hint_16), "./src/self/typer.til:2441:26", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_numeric_operand_hint_22), "./src/self/typer.til:2450:45", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_103), "./src/self/typer.til:16252:61", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_110), "./src/self/typer.til:16256:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_117), "./src/self/typer.til:16262:25", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_129), "./src/self/typer.til:16265:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_147), "./src/self/typer.til:16272:66", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_175), "./src/self/typer.til:16289:89", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_185), "./src/self/typer.til:16278:39", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_19), "./src/self/typer.til:16224:25", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_24), "./src/self/typer.til:16225:51", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_54), "./src/self/typer.til:16233:50", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_72), "./src/self/typer.til:16240:70", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_93), "./src/self/typer.til:16246:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_98), "./src/self/typer.til:16248:23", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_callee_18), "./src/self/typer.til:16130:67", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_callee_21), "./src/self/typer.til:16134:61", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_callee_4), "./src/self/typer.til:16128:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_crosses_ref_28), "./src/self/typer.til:16108:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_crosses_ref_4), "./src/self/typer.til:16101:49", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_type_18), "./src/self/typer.til:16092:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_type_4), "./src/self/typer.til:16086:49", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_project_return_place_22), "./src/self/typer.til:14024:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_103), "./src/self/typer.til:16262:61", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_110), "./src/self/typer.til:16266:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_117), "./src/self/typer.til:16272:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_129), "./src/self/typer.til:16275:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_147), "./src/self/typer.til:16282:66", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_175), "./src/self/typer.til:16299:89", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_185), "./src/self/typer.til:16288:39", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_19), "./src/self/typer.til:16234:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_24), "./src/self/typer.til:16235:51", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_54), "./src/self/typer.til:16243:50", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_72), "./src/self/typer.til:16250:70", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_93), "./src/self/typer.til:16256:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_parameter_effect_walk_98), "./src/self/typer.til:16258:23", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_callee_18), "./src/self/typer.til:16140:67", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_callee_21), "./src/self/typer.til:16144:61", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_callee_4), "./src/self/typer.til:16138:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_crosses_ref_28), "./src/self/typer.til:16118:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_crosses_ref_4), "./src/self/typer.til:16111:49", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_type_18), "./src/self/typer.til:16102:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_place_type_4), "./src/self/typer.til:16096:49", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_project_return_place_22), "./src/self/typer.til:14034:29", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_propagate_priv_refs_16), "./src/self/typer.til:7038:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_propagate_priv_refs_21), "./src/self/typer.til:7041:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_push_param_names_6), "./src/self/typer.til:6329:29", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_13), "./src/self/typer.til:17486:61", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_27), "./src/self/typer.til:17489:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_47), "./src/self/typer.til:17483:23", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_54), "./src/self/typer.til:17486:61", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_6), "./src/self/typer.til:17483:23", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_68), "./src/self/typer.til:17489:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_raw_borrow_source_27), "./src/self/typer.til:13763:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_raw_borrow_source_4), "./src/self/typer.til:13759:24", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ref_container_source_stable_23), "./src/self/typer.til:14520:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ref_container_source_stable_54), "./src/self/typer.til:14533:36", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ref_container_source_stable_7), "./src/self/typer.til:14520:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_10), "./src/self/typer.til:16949:50", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_15), "./src/self/typer.til:16954:52", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_20), "./src/self/typer.til:16955:50", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_25), "./src/self/typer.til:16955:63", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_30), "./src/self/typer.til:16955:30", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_43), "./src/self/typer.til:16958:58", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_48), "./src/self/typer.til:16959:88", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_5), "./src/self/typer.til:16948:25", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_53), "./src/self/typer.til:16959:112", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_58), "./src/self/typer.til:16960:42", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_63), "./src/self/typer.til:16961:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_86), "./src/self/typer.til:16963:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_106), "./src/self/typer.til:9719:42", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_24), "./src/self/typer.til:9678:92", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_38), "./src/self/typer.til:9689:69", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_45), "./src/self/typer.til:9697:76", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_6), "./src/self/typer.til:9670:13", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_67), "./src/self/typer.til:9704:92", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_81), "./src/self/typer.til:9707:72", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_88), "./src/self/typer.til:9713:79", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_13), "./src/self/typer.til:17496:61", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_27), "./src/self/typer.til:17499:31", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_47), "./src/self/typer.til:17493:23", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_54), "./src/self/typer.til:17496:61", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_6), "./src/self/typer.til:17493:23", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_qualify_dotted_case_patterns_68), "./src/self/typer.til:17499:31", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_raw_borrow_source_27), "./src/self/typer.til:13773:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_raw_borrow_source_4), "./src/self/typer.til:13769:24", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ref_container_source_stable_23), "./src/self/typer.til:14530:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ref_container_source_stable_54), "./src/self/typer.til:14543:36", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_ref_container_source_stable_7), "./src/self/typer.til:14530:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_10), "./src/self/typer.til:16959:50", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_15), "./src/self/typer.til:16964:52", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_20), "./src/self/typer.til:16965:50", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_25), "./src/self/typer.til:16965:63", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_30), "./src/self/typer.til:16965:30", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_43), "./src/self/typer.til:16968:58", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_48), "./src/self/typer.til:16969:88", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_5), "./src/self/typer.til:16958:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_53), "./src/self/typer.til:16969:112", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_58), "./src/self/typer.til:16970:42", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_63), "./src/self/typer.til:16971:26", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_replace_matches_rec_86), "./src/self/typer.til:16973:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_106), "./src/self/typer.til:9729:42", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_24), "./src/self/typer.til:9688:92", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_38), "./src/self/typer.til:9699:69", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_45), "./src/self/typer.til:9707:76", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_6), "./src/self/typer.til:9680:13", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_67), "./src/self/typer.til:9714:92", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_81), "./src/self/typer.til:9717:72", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_reregister_scope_defs_88), "./src/self/typer.til:9723:79", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_resolve_fcall_return_type_109), "./src/self/typer.til:2210:29", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_resolve_fcall_return_type_114), "./src/self/typer.til:2211:89", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_resolve_fcall_return_type_17), "./src/self/typer.til:2144:17", 28ULL},
@@ -25482,10 +25488,10 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_resolve_fcall_return_type_39), "./src/self/typer.til:2161:19", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_resolve_fcall_return_type_75), "./src/self/typer.til:2180:27", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_resolve_fcall_return_type_77), "./src/self/typer.til:2182:49", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_return_escape_roots_16), "./src/self/typer.til:12488:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_return_escape_roots_40), "./src/self/typer.til:12488:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_return_escape_roots_16), "./src/self/typer.til:12498:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_return_escape_roots_40), "./src/self/typer.til:12498:21", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_return_fieldaccess_root_12), "./src/self/typer.til:7283:50", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_return_source_root_binding_6), "./src/self/typer.til:12389:96", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_return_source_root_binding_6), "./src/self/typer.til:12399:96", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_rewrite_ctor_field_shorthand_14), "./src/self/typer.til:1101:27", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_rewrite_ctor_field_shorthand_19), "./src/self/typer.til:1102:26", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_rewrite_ctor_field_shorthand_24), "./src/self/typer.til:1104:39", 28ULL},
@@ -25500,182 +25506,182 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_rewrite_til_type_arg_4), "./src/self/typer.til:132:9", 26ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_rewrite_til_type_arg_9), "./src/self/typer.til:140:24", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_set_fcall_own_args_for_own_params_18), "./src/self/typer.til:1061:32", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_28), "./src/self/typer.til:18171:23", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_35), "./src/self/typer.til:18171:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_4), "./src/self/typer.til:18158:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_49), "./src/self/typer.til:18178:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_56), "./src/self/typer.til:18178:28", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_15), "./src/self/typer.til:17284:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_22), "./src/self/typer.til:17288:24", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_29), "./src/self/typer.til:17293:24", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_40), "./src/self/typer.til:17316:45", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_46), "./src/self/typer.til:17322:50", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_payload_returns_14), "./src/self/typer.til:17239:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_payload_returns_21), "./src/self/typer.til:17246:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_payload_returns_29), "./src/self/typer.til:17248:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summarize_unit_walk_12), "./src/self/typer.til:16361:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_assignment_rebinds_15), "./src/self/typer.til:15631:80", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_assignment_rebinds_24), "./src/self/typer.til:15634:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_bind_case_11), "./src/self/typer.til:14708:24", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_bind_case_16), "./src/self/typer.til:14709:28", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_bind_case_31), "./src/self/typer.til:14727:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_bind_case_6), "./src/self/typer.til:14705:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_capture_bits_6), "./src/self/typer.til:14955:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_case_payload_ref_14), "./src/self/typer.til:14684:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_case_payload_ref_6), "./src/self/typer.til:14675:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_deposit_base_name_6), "./src/self/typer.til:15257:78", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_callee_18), "./src/self/typer.til:15483:55", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_callee_23), "./src/self/typer.til:15484:77", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_callee_4), "./src/self/typer.til:15481:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_sink_bits_20), "./src/self/typer.til:15464:16", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_sink_bits_7), "./src/self/typer.til:15457:60", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_110), "./src/self/typer.til:15070:25", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_132), "./src/self/typer.til:15070:25", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_171), "./src/self/typer.til:15101:59", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_186), "./src/self/typer.til:15101:59", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_32), "./src/self/typer.til:14987:45", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_37), "./src/self/typer.til:14992:48", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_6), "./src/self/typer.til:14980:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_74), "./src/self/typer.til:15028:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_96), "./src/self/typer.til:15028:16", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_arg_for_param_12), "./src/self/typer.til:13489:44", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_arg_for_param_19), "./src/self/typer.til:13492:48", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_arg_for_param_28), "./src/self/typer.til:13495:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_107), "./src/self/typer.til:15361:51", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_134), "./src/self/typer.til:15372:81", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_4), "./src/self/typer.til:15315:22", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_45), "./src/self/typer.til:15336:61", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_50), "./src/self/typer.til:15337:57", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_95), "./src/self/typer.til:15357:57", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fieldassign_stores_no_borrow_4), "./src/self/typer.til:14928:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fieldassign_targets_ref_4), "./src/self/typer.til:15420:48", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_14), "./src/self/typer.til:15151:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_19), "./src/self/typer.til:15152:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_34), "./src/self/typer.til:15157:54", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_39), "./src/self/typer.til:15165:12", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_4), "./src/self/typer.til:15145:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_9), "./src/self/typer.til:15148:40", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generic_dep_def_4), "./src/self/typer.til:14884:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generic_ref_ctor_arg_10), "./src/self/typer.til:14899:27", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generic_ref_ctor_arg_16), "./src/self/typer.til:14910:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generic_ref_ctor_arg_4), "./src/self/typer.til:14890:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_13), "./src/self/typer.til:15566:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_37), "./src/self/typer.til:15570:57", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_56), "./src/self/typer.til:15580:65", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_72), "./src/self/typer.til:15580:65", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_85), "./src/self/typer.til:15576:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_91), "./src/self/typer.til:15578:16", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_10), "./src/self/typer.til:15594:72", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_25), "./src/self/typer.til:15595:38", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_39), "./src/self/typer.til:15596:47", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_41), "./src/self/typer.til:15597:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_5), "./src/self/typer.til:15593:50", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_local_ref_receiver_11), "./src/self/typer.til:15621:56", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_local_ref_receiver_23), "./src/self/typer.til:15621:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_local_ref_receiver_28), "./src/self/typer.til:15621:56", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_local_ref_receiver_6), "./src/self/typer.til:15621:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_name_sink_bits_12), "./src/self/typer.til:15441:77", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_note_deposit_target_26), "./src/self/typer.til:15296:28", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_note_deposit_target_4), "./src/self/typer.til:15288:52", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_note_local_deposit_4), "./src/self/typer.til:15275:22", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_param_method_4), "./src/self/typer.til:14837:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_param_method_9), "./src/self/typer.til:14842:27", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_15), "./src/self/typer.til:15829:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_17), "./src/self/typer.til:15833:28", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_22), "./src/self/typer.til:15835:40", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_40), "./src/self/typer.til:15825:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_47), "./src/self/typer.til:15847:12", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_type_19), "./src/self/typer.til:14778:52", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_self_method_4), "./src/self/typer.til:14805:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_self_method_9), "./src/self/typer.til:14808:49", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_source_global_type_4), "./src/self/typer.til:15536:91", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_target_expr_global_22), "./src/self/typer.til:15520:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_target_expr_global_43), "./src/self/typer.til:15516:28", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_target_expr_global_6), "./src/self/typer.til:15506:79", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_105), "./src/self/typer.til:15684:97", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_118), "./src/self/typer.til:15687:46", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_123), "./src/self/typer.til:15688:45", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_149), "./src/self/typer.til:15700:75", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_166), "./src/self/typer.til:15701:51", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_178), "./src/self/typer.til:15706:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_18), "./src/self/typer.til:15661:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_188), "./src/self/typer.til:15706:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_205), "./src/self/typer.til:15710:33", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_210), "./src/self/typer.til:15711:51", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_25), "./src/self/typer.til:15664:60", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_251), "./src/self/typer.til:15729:49", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_256), "./src/self/typer.til:15730:58", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_263), "./src/self/typer.til:15734:54", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_268), "./src/self/typer.til:15735:66", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_280), "./src/self/typer.til:15734:54", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_285), "./src/self/typer.til:15735:66", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_310), "./src/self/typer.til:15743:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_315), "./src/self/typer.til:15744:70", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_320), "./src/self/typer.til:15746:57", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_326), "./src/self/typer.til:15750:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_35), "./src/self/typer.til:15664:60", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_378), "./src/self/typer.til:15769:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_392), "./src/self/typer.til:15774:69", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_397), "./src/self/typer.til:15775:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_402), "./src/self/typer.til:15778:58", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_410), "./src/self/typer.til:15781:57", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_421), "./src/self/typer.til:15789:80", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_60), "./src/self/typer.til:15672:49", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_66), "./src/self/typer.til:15673:42", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_71), "./src/self/typer.til:15674:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_76), "./src/self/typer.til:15675:44", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_28), "./src/self/typer.til:18181:23", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_35), "./src/self/typer.til:18181:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_4), "./src/self/typer.til:18168:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_49), "./src/self/typer.til:18188:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_source_type_spelling_56), "./src/self/typer.til:18188:28", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_15), "./src/self/typer.til:17294:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_22), "./src/self/typer.til:17298:24", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_29), "./src/self/typer.til:17303:24", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_40), "./src/self/typer.til:17326:45", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_own_param_payload_returns_46), "./src/self/typer.til:17332:50", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_payload_returns_14), "./src/self/typer.til:17249:31", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_payload_returns_21), "./src/self/typer.til:17256:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_steal_payload_returns_29), "./src/self/typer.til:17258:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summarize_unit_walk_12), "./src/self/typer.til:16371:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_assignment_rebinds_15), "./src/self/typer.til:15641:80", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_assignment_rebinds_24), "./src/self/typer.til:15644:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_bind_case_11), "./src/self/typer.til:14718:24", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_bind_case_16), "./src/self/typer.til:14719:28", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_bind_case_31), "./src/self/typer.til:14737:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_bind_case_6), "./src/self/typer.til:14715:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_capture_bits_6), "./src/self/typer.til:14965:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_case_payload_ref_14), "./src/self/typer.til:14694:31", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_case_payload_ref_6), "./src/self/typer.til:14685:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_deposit_base_name_6), "./src/self/typer.til:15267:78", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_callee_18), "./src/self/typer.til:15493:55", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_callee_23), "./src/self/typer.til:15494:77", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_callee_4), "./src/self/typer.til:15491:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_sink_bits_20), "./src/self/typer.til:15474:16", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_effect_sink_bits_7), "./src/self/typer.til:15467:60", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_110), "./src/self/typer.til:15080:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_132), "./src/self/typer.til:15080:25", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_171), "./src/self/typer.til:15111:59", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_186), "./src/self/typer.til:15111:59", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_32), "./src/self/typer.til:14997:45", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_37), "./src/self/typer.til:15002:48", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_6), "./src/self/typer.til:14990:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_74), "./src/self/typer.til:15038:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_expr_bits_96), "./src/self/typer.til:15038:16", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_arg_for_param_12), "./src/self/typer.til:13499:44", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_arg_for_param_19), "./src/self/typer.til:13502:48", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_arg_for_param_28), "./src/self/typer.til:13505:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_107), "./src/self/typer.til:15371:51", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_134), "./src/self/typer.til:15382:81", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_4), "./src/self/typer.til:15325:22", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_45), "./src/self/typer.til:15346:61", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_50), "./src/self/typer.til:15347:57", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fcall_deposits_95), "./src/self/typer.til:15367:57", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fieldassign_stores_no_borrow_4), "./src/self/typer.til:14938:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_fieldassign_targets_ref_4), "./src/self/typer.til:15430:48", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_14), "./src/self/typer.til:15161:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_19), "./src/self/typer.til:15162:31", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_34), "./src/self/typer.til:15167:54", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_39), "./src/self/typer.til:15175:12", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_4), "./src/self/typer.til:15155:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generated_clone_arg_9), "./src/self/typer.til:15158:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generic_dep_def_4), "./src/self/typer.til:14894:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generic_ref_ctor_arg_10), "./src/self/typer.til:14909:27", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generic_ref_ctor_arg_16), "./src/self/typer.til:14920:31", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_generic_ref_ctor_arg_4), "./src/self/typer.til:14900:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_13), "./src/self/typer.til:15576:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_37), "./src/self/typer.til:15580:57", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_56), "./src/self/typer.til:15590:65", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_72), "./src/self/typer.til:15590:65", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_85), "./src/self/typer.til:15586:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_candidate_91), "./src/self/typer.til:15588:16", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_10), "./src/self/typer.til:15604:72", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_25), "./src/self/typer.til:15605:38", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_39), "./src/self/typer.til:15606:47", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_41), "./src/self/typer.til:15607:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_global_ref_field_5), "./src/self/typer.til:15603:50", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_local_ref_receiver_11), "./src/self/typer.til:15631:56", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_local_ref_receiver_23), "./src/self/typer.til:15631:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_local_ref_receiver_28), "./src/self/typer.til:15631:56", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_local_ref_receiver_6), "./src/self/typer.til:15631:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_name_sink_bits_12), "./src/self/typer.til:15451:77", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_note_deposit_target_26), "./src/self/typer.til:15306:28", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_note_deposit_target_4), "./src/self/typer.til:15298:52", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_note_local_deposit_4), "./src/self/typer.til:15285:22", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_param_method_4), "./src/self/typer.til:14847:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_param_method_9), "./src/self/typer.til:14852:27", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_15), "./src/self/typer.til:15839:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_17), "./src/self/typer.til:15843:28", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_22), "./src/self/typer.til:15845:40", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_40), "./src/self/typer.til:15835:31", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_declarations_47), "./src/self/typer.til:15857:12", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_receiver_type_19), "./src/self/typer.til:14788:52", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_self_method_4), "./src/self/typer.til:14815:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_self_method_9), "./src/self/typer.til:14818:49", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_source_global_type_4), "./src/self/typer.til:15546:91", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_target_expr_global_22), "./src/self/typer.til:15530:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_target_expr_global_43), "./src/self/typer.til:15526:28", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_target_expr_global_6), "./src/self/typer.til:15516:79", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_105), "./src/self/typer.til:15694:97", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_118), "./src/self/typer.til:15697:46", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_123), "./src/self/typer.til:15698:45", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_149), "./src/self/typer.til:15710:75", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_166), "./src/self/typer.til:15711:51", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_178), "./src/self/typer.til:15716:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_18), "./src/self/typer.til:15671:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_188), "./src/self/typer.til:15716:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_205), "./src/self/typer.til:15720:33", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_210), "./src/self/typer.til:15721:51", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_25), "./src/self/typer.til:15674:60", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_251), "./src/self/typer.til:15739:49", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_256), "./src/self/typer.til:15740:58", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_263), "./src/self/typer.til:15744:54", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_268), "./src/self/typer.til:15745:66", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_280), "./src/self/typer.til:15744:54", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_285), "./src/self/typer.til:15745:66", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_310), "./src/self/typer.til:15753:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_315), "./src/self/typer.til:15754:70", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_320), "./src/self/typer.til:15756:57", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_326), "./src/self/typer.til:15760:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_35), "./src/self/typer.til:15674:60", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_378), "./src/self/typer.til:15779:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_392), "./src/self/typer.til:15784:69", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_397), "./src/self/typer.til:15785:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_402), "./src/self/typer.til:15788:58", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_410), "./src/self/typer.til:15791:57", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_421), "./src/self/typer.til:15799:80", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_60), "./src/self/typer.til:15682:49", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_66), "./src/self/typer.til:15683:42", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_71), "./src/self/typer.til:15684:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_summary_walk_76), "./src/self/typer.til:15685:44", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_try_ufcs_rewrite_107), "./src/self/typer.til:510:38", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_try_ufcs_rewrite_116), "./src/self/typer.til:496:33", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_try_ufcs_rewrite_21), "./src/self/typer.til:458:58", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_try_ufcs_rewrite_30), "./src/self/typer.til:459:30", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_try_ufcs_rewrite_49), "./src/self/typer.til:462:83", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_bodies_file_31), "./src/self/typer.til:10810:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_bodies_file_44), "./src/self/typer.til:10813:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_bodies_file_5), "./src/self/typer.til:10788:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_check_unit_22), "./src/self/typer.til:10009:51", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_check_unit_30), "./src/self/typer.til:10009:51", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_check_unit_42), "./src/self/typer.til:10051:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_decls_file_31), "./src/self/typer.til:10739:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_decls_file_5), "./src/self/typer.til:10711:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_fields_file_31), "./src/self/typer.til:10683:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_fields_file_5), "./src/self/typer.til:10668:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_file_5), "./src/self/typer.til:10517:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_101), "./src/self/typer.til:10575:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_114), "./src/self/typer.til:10577:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_14), "./src/self/typer.til:10563:99", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_24), "./src/self/typer.til:10565:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_37), "./src/self/typer.til:10567:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_49), "./src/self/typer.til:10565:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_6), "./src/self/typer.til:10563:99", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_62), "./src/self/typer.til:10567:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_76), "./src/self/typer.til:10575:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_89), "./src/self/typer.til:10577:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_decls_from_10), "./src/self/typer.til:10612:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_decls_from_5), "./src/self/typer.til:10608:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_fields_from_20), "./src/self/typer.til:10593:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_fields_from_39), "./src/self/typer.til:10591:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_fields_from_53), "./src/self/typer.til:10593:17", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_fields_from_6), "./src/self/typer.til:10591:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_bodies_file_31), "./src/self/typer.til:10820:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_bodies_file_44), "./src/self/typer.til:10823:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_bodies_file_5), "./src/self/typer.til:10798:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_check_unit_22), "./src/self/typer.til:10019:51", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_check_unit_30), "./src/self/typer.til:10019:51", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_check_unit_42), "./src/self/typer.til:10061:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_decls_file_31), "./src/self/typer.til:10749:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_decls_file_5), "./src/self/typer.til:10721:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_fields_file_31), "./src/self/typer.til:10693:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_fields_file_5), "./src/self/typer.til:10678:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_file_5), "./src/self/typer.til:10527:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_101), "./src/self/typer.til:10585:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_114), "./src/self/typer.til:10587:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_14), "./src/self/typer.til:10573:99", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_24), "./src/self/typer.til:10575:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_37), "./src/self/typer.til:10577:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_49), "./src/self/typer.til:10575:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_6), "./src/self/typer.til:10573:99", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_62), "./src/self/typer.til:10577:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_76), "./src/self/typer.til:10585:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_methods_from_89), "./src/self/typer.til:10587:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_decls_from_10), "./src/self/typer.til:10622:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_decls_from_5), "./src/self/typer.til:10618:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_fields_from_20), "./src/self/typer.til:10603:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_fields_from_39), "./src/self/typer.til:10601:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_fields_from_53), "./src/self/typer.til:10603:17", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_repl_delta_fields_from_6), "./src/self/typer.til:10601:17", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_type_template_returned_structs_12), "./src/self/typer.til:4685:26", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_parameter_effects_34), "./src/self/typer.til:16311:37", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_parameter_effects_50), "./src/self/typer.til:16315:71", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_parameter_effects_67), "./src/self/typer.til:16300:27", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_127), "./src/self/typer.til:15974:66", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_161), "./src/self/typer.til:15983:80", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_166), "./src/self/typer.til:15984:48", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_216), "./src/self/typer.til:16017:53", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_65), "./src/self/typer.til:15934:81", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_retained_params_17), "./src/self/typer.til:15894:80", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_retained_params_22), "./src/self/typer.til:15895:43", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_parameter_effects_34), "./src/self/typer.til:16321:37", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_parameter_effects_50), "./src/self/typer.til:16325:71", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_parameter_effects_67), "./src/self/typer.til:16310:27", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_127), "./src/self/typer.til:15984:66", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_161), "./src/self/typer.til:15993:80", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_166), "./src/self/typer.til:15994:48", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_216), "./src/self/typer.til:16027:53", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_ref_return_summary_65), "./src/self/typer.til:15944:81", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_retained_params_17), "./src/self/typer.til:15904:80", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_update_retained_params_22), "./src/self/typer.til:15905:43", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_fcall_own_args_2), "./src/self/typer.til:1028:35", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_fcall_own_args_for_fdef_18), "./src/self/typer.til:936:17", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_fcall_own_args_for_fdef_23), "./src/self/typer.til:938:17", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_17), "./src/self/typer.til:17021:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_30), "./src/self/typer.til:17021:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_4), "./src/self/typer.til:17012:24", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_47), "./src/self/typer.til:17039:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_57), "./src/self/typer.til:17039:21", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_9), "./src/self/typer.til:17014:28", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_17), "./src/self/typer.til:17031:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_30), "./src/self/typer.til:17031:13", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_4), "./src/self/typer.til:17022:24", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_47), "./src/self/typer.til:17049:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_57), "./src/self/typer.til:17049:21", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_validate_struct_pattern_rest_9), "./src/self/typer.til:17024:28", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_writable_borrow_problem_103), "./src/self/typer.til:6206:65", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_writable_borrow_problem_135), "./src/self/typer.til:6224:34", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_typer_writable_borrow_problem_192), "./src/self/typer.til:6217:31", 28ULL},
@@ -25692,8 +25698,8 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_stmt_always_diverges_57), "./src/self/context.til:3743:48", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_stmt_always_diverges_76), "./src/self/context.til:3741:17", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_stmt_always_diverges_82), "./src/self/context.til:3743:48", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_str_view_source_name_28), "./src/self/typer.til:12220:24", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_str_view_source_name_6), "./src/self/typer.til:12211:24", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_str_view_source_name_28), "./src/self/typer.til:12230:24", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_str_view_source_name_6), "./src/self/typer.til:12221:24", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_switch_is_clike_134), "./src/self/desugarer.til:3962:36", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_switch_is_clike_140), "./src/self/desugarer.til:3963:36", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_switch_is_clike_176), "./src/self/desugarer.til:3977:48", 32ULL},
@@ -25719,24 +25725,24 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_sym_of_4), "./src/self/parser.til:297:23", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_sym_of_9), "./src/self/parser.til:297:17", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_synth_symbol_suffix_4), "./src/self/context.til:2319:40", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_emitted_size_5), "./src/self/typer.til:11984:18", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_emitted_size_5), "./src/self/typer.til:11994:18", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_from_str_107), "./src/self/targets.til:71:5", 27ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_niche_slot_size_10), "./src/self/typer.til:11842:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_niche_slot_size_19), "./src/self/typer.til:11842:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_niche_slot_size_2), "./src/self/typer.til:11841:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_niche_slot_size_5), "./src/self/typer.til:11841:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_value_size_align_78), "./src/self/typer.til:11908:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_niche_slot_size_10), "./src/self/typer.til:11852:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_niche_slot_size_19), "./src/self/typer.til:11852:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_niche_slot_size_2), "./src/self/typer.til:11851:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_niche_slot_size_5), "./src/self/typer.til:11851:35", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_target_value_size_align_78), "./src/self/typer.til:11918:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_104), "./src/self/codegen/theme_codegen.til:338:61", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_143), "./src/self/codegen/theme_codegen.til:360:10", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_16), "./src/self/codegen/theme_codegen.til:309:41", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_57), "./src/self/codegen/theme_codegen.til:318:9", 42ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_62), "./src/self/codegen/theme_codegen.til:319:41", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_toolchain_extra_args_3), "./src/self/targets.til:496:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_12), "./src/self/typer.til:11670:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_20), "./src/self/typer.til:11687:74", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_46), "./src/self/typer.til:11670:41", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_5), "./src/self/typer.til:11652:34", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_54), "./src/self/typer.til:11687:74", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_12), "./src/self/typer.til:11680:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_20), "./src/self/typer.til:11697:74", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_46), "./src/self/typer.til:11680:41", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_5), "./src/self/typer.til:11662:34", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_54), "./src/self/typer.til:11697:74", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_translation_is_current_21), "./src/self/builder.til:2194:17", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_type_arg_query_name_11), "./src/self/context.til:2426:24", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_type_name_mentions_param_22), "./src/self/context.til:1226:20", 30ULL},
@@ -25765,8 +25771,8 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_typer_lift_lambdas_6), "./src/self/desugarer.til:381:21", 31ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_unsigned_prim_name_for_width_11), "./src/self/context.til:2491:5", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_unsigned_prim_width_for_name_19), "./src/self/context.til:2507:5", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_view_return_base_local_36), "./src/self/typer.til:12279:29", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_view_return_base_local_42), "./src/self/typer.til:12282:56", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_view_return_base_local_36), "./src/self/typer.til:12289:29", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_view_return_base_local_42), "./src/self/typer.til:12292:56", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_windows_archiver_7), "./src/self/targets.til:446:11", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_windows_toolchain_map_args_8), "./src/self/targets.til:394:46", 29ULL},
     };
@@ -29883,33 +29889,33 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_interpreter_eval_user_func_call_6 (_til_loc_lits_cage->hoisted__Str_self_interpreter_eval_user_func_call_6)
 #define hoisted__Str_self_interpreter_eval_while_4 (_til_loc_lits_cage->hoisted__Str_self_interpreter_eval_while_4)
 #define hoisted__Str_self_interpreter_eval_while_9 (_til_loc_lits_cage->hoisted__Str_self_interpreter_eval_while_9)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_106 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_106)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_141 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_141)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_101 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_101)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_113 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_113)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_148 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_148)
 #define hoisted__Str_self_interpreter_ext_dispatch_ffi_18 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_18)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_214 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_214)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_221 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_221)
 #define hoisted__Str_self_interpreter_ext_dispatch_ffi_23 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_23)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_241 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_241)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_255 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_255)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_298 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_298)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_317 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_317)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_330 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_330)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_345 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_345)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_359 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_359)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_372 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_372)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_479 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_479)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_523 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_523)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_543 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_543)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_570 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_570)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_575 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_575)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_580 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_580)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_586 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_586)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_248 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_248)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_262 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_262)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_305 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_305)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_324 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_324)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_337 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_337)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_352 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_352)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_366 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_366)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_379 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_379)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_486 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_486)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_530 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_530)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_550 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_550)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_577 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_577)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_582 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_582)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_587 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_587)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_593 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_593)
 #define hoisted__Str_self_interpreter_ext_dispatch_ffi_6 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_6)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_608 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_608)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_613 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_613)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_643 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_643)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_670 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_670)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_615 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_615)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_620 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_620)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_650 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_650)
+#define hoisted__Str_self_interpreter_ext_dispatch_ffi_677 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_677)
 #define hoisted__Str_self_interpreter_ext_dispatch_ffi_71 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_71)
-#define hoisted__Str_self_interpreter_ext_dispatch_ffi_94 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_dispatch_ffi_94)
 #define hoisted__Str_self_interpreter_ext_function_dispatch_4 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ext_function_dispatch_4)
 #define hoisted__Str_self_interpreter_f64_bits_apply_19 (_til_loc_lits_cage->hoisted__Str_self_interpreter_f64_bits_apply_19)
 #define hoisted__Str_self_interpreter_ffi_borrow_place_walk_10 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_borrow_place_walk_10)
@@ -29927,11 +29933,11 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_interpreter_ffi_contains_reference_22 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_contains_reference_22)
 #define hoisted__Str_self_interpreter_ffi_contains_reference_27 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_contains_reference_27)
 #define hoisted__Str_self_interpreter_ffi_contains_reference_76 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_contains_reference_76)
-#define hoisted__Str_self_interpreter_ffi_copy_struct_into_128 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_128)
-#define hoisted__Str_self_interpreter_ffi_copy_struct_into_134 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_134)
-#define hoisted__Str_self_interpreter_ffi_copy_struct_into_199 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_199)
-#define hoisted__Str_self_interpreter_ffi_copy_struct_into_203 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_203)
-#define hoisted__Str_self_interpreter_ffi_copy_struct_into_235 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_235)
+#define hoisted__Str_self_interpreter_ffi_copy_struct_into_129 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_129)
+#define hoisted__Str_self_interpreter_ffi_copy_struct_into_135 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_135)
+#define hoisted__Str_self_interpreter_ffi_copy_struct_into_200 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_200)
+#define hoisted__Str_self_interpreter_ffi_copy_struct_into_204 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_204)
+#define hoisted__Str_self_interpreter_ffi_copy_struct_into_236 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_236)
 #define hoisted__Str_self_interpreter_ffi_copy_struct_into_35 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_35)
 #define hoisted__Str_self_interpreter_ffi_copy_struct_into_40 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_40)
 #define hoisted__Str_self_interpreter_ffi_copy_struct_into_64 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_copy_struct_into_64)
@@ -29951,8 +29957,8 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_interpreter_ffi_place_is_foreign_5 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_place_is_foreign_5)
 #define hoisted__Str_self_interpreter_ffi_place_release_borrow_3 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_place_release_borrow_3)
 #define hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_12 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_12)
-#define hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_31 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_31)
-#define hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_57 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_57)
+#define hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_32 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_32)
+#define hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_58 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_58)
 #define hoisted__Str_self_interpreter_ffi_rebase_reference_122 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_rebase_reference_122)
 #define hoisted__Str_self_interpreter_ffi_rebase_reference_150 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_rebase_reference_150)
 #define hoisted__Str_self_interpreter_ffi_rebase_reference_156 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_rebase_reference_156)
@@ -30188,8 +30194,8 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_interpreter_interp_callback_error_copy_15 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_callback_error_copy_15)
 #define hoisted__Str_self_interpreter_interp_callback_error_copy_25 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_callback_error_copy_25)
 #define hoisted__Str_self_interpreter_interp_callback_error_copy_30 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_callback_error_copy_30)
-#define hoisted__Str_self_interpreter_interp_callback_error_copy_57 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_callback_error_copy_57)
-#define hoisted__Str_self_interpreter_interp_callback_error_copy_95 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_callback_error_copy_95)
+#define hoisted__Str_self_interpreter_interp_callback_error_copy_60 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_callback_error_copy_60)
+#define hoisted__Str_self_interpreter_interp_callback_error_copy_98 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_callback_error_copy_98)
 #define hoisted__Str_self_interpreter_interp_callback_param_index_13 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_callback_param_index_13)
 #define hoisted__Str_self_interpreter_interp_eval_exact_line_18 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_eval_exact_line_18)
 #define hoisted__Str_self_interpreter_interp_eval_exact_line_5 (_til_loc_lits_cage->hoisted__Str_self_interpreter_interp_eval_exact_line_5)
@@ -30232,7 +30238,7 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_interpreter_native_callable_import_invoke_205 (_til_loc_lits_cage->hoisted__Str_self_interpreter_native_callable_import_invoke_205)
 #define hoisted__Str_self_interpreter_native_callable_import_invoke_54 (_til_loc_lits_cage->hoisted__Str_self_interpreter_native_callable_import_invoke_54)
 #define hoisted__Str_self_interpreter_native_callable_import_invoke_59 (_til_loc_lits_cage->hoisted__Str_self_interpreter_native_callable_import_invoke_59)
-#define hoisted__Str_self_interpreter_native_callable_invoke_110 (_til_loc_lits_cage->hoisted__Str_self_interpreter_native_callable_invoke_110)
+#define hoisted__Str_self_interpreter_native_callable_invoke_126 (_til_loc_lits_cage->hoisted__Str_self_interpreter_native_callable_invoke_126)
 #define hoisted__Str_self_interpreter_native_callable_invoke_16 (_til_loc_lits_cage->hoisted__Str_self_interpreter_native_callable_invoke_16)
 #define hoisted__Str_self_interpreter_native_callable_invoke_4 (_til_loc_lits_cage->hoisted__Str_self_interpreter_native_callable_invoke_4)
 #define hoisted__Str_self_interpreter_native_callable_signature_11 (_til_loc_lits_cage->hoisted__Str_self_interpreter_native_callable_signature_11)
@@ -31465,11 +31471,13 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_typer_infer_return_stmt_167 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_167)
 #define hoisted__Str_self_typer_infer_return_stmt_172 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_172)
 #define hoisted__Str_self_typer_infer_return_stmt_201 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_201)
-#define hoisted__Str_self_typer_infer_return_stmt_246 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_246)
-#define hoisted__Str_self_typer_infer_return_stmt_251 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_251)
+#define hoisted__Str_self_typer_infer_return_stmt_238 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_238)
+#define hoisted__Str_self_typer_infer_return_stmt_243 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_243)
 #define hoisted__Str_self_typer_infer_return_stmt_26 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_26)
-#define hoisted__Str_self_typer_infer_return_stmt_280 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_280)
+#define hoisted__Str_self_typer_infer_return_stmt_296 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_296)
+#define hoisted__Str_self_typer_infer_return_stmt_301 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_301)
 #define hoisted__Str_self_typer_infer_return_stmt_31 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_31)
+#define hoisted__Str_self_typer_infer_return_stmt_330 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_330)
 #define hoisted__Str_self_typer_infer_return_stmt_4 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_4)
 #define hoisted__Str_self_typer_infer_return_stmt_42 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_42)
 #define hoisted__Str_self_typer_infer_return_stmt_47 (_til_loc_lits_cage->hoisted__Str_self_typer_infer_return_stmt_47)
@@ -140827,15 +140835,15 @@ static void priv___src_self_typer_til__check_writable_payload_return(TypeScope *
 static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr * stmt, I32 in_func, I32 returns_ref, Context * ctx) {
     I64 _err_kind = 0;
     TyperFuncState *func_state = TypeScope_typer_func_state(scope);
-    U32 hoisted__U32_343 = (stmt->children.count);
-    U32 hoisted__U32_344 = 0;
-    Bool hoisted__Bool_345 = ((Bool)(hoisted__U32_343 > hoisted__U32_344));
-    if (hoisted__Bool_345) {
+    U32 hoisted__U32_393 = (stmt->children.count);
+    U32 hoisted__U32_394 = 0;
+    Bool hoisted__Bool_395 = ((Bool)(hoisted__U32_393 > hoisted__U32_394));
+    if (hoisted__Bool_395) {
         Str *return_type_name = &func_state->typer_return_type_name;
-        U32 hoisted__U32_325 = (return_type_name->count);
-        U32 hoisted__U32_326 = 0;
-        Bool hoisted__Bool_327 = ((Bool)(hoisted__U32_325 > hoisted__U32_326));
-        if (hoisted__Bool_327) {
+        U32 hoisted__U32_375 = (return_type_name->count);
+        U32 hoisted__U32_376 = 0;
+        Bool hoisted__Bool_377 = ((Bool)(hoisted__U32_375 > hoisted__U32_376));
+        if (hoisted__Bool_377) {
             U32 hoisted__U32_5 = 0;
             Expr *_bang_ret_0 = (((Bool)((U32)(hoisted__U32_5) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_5))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
             I64 hoisted__I64_6 = 1;
@@ -140856,11 +140864,11 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
         }
         Str saved_ret_expected_type = Str_clone(&ctx->generic_expected_type);
         void *saved_ret_expected_for = ctx->generic_expected_for;
-        U32 hoisted__U32_328 = 0;
-        Expr *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_328) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_328))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-        I64 hoisted__I64_329 = 1;
-        Bool hoisted__Bool_330 = ((Bool)(_err_kind == hoisted__I64_329));
-        if (hoisted__Bool_330) {
+        U32 hoisted__U32_378 = 0;
+        Expr *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_378) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_378))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+        I64 hoisted__I64_379 = 1;
+        Bool hoisted__Bool_380 = ((Bool)(_err_kind == hoisted__I64_379));
+        if (hoisted__Bool_380) {
             I64 hoisted__I64_9 = 0;
             _err_kind = hoisted__I64_9;
             U32 hoisted__U32_10 = 1;
@@ -140925,11 +140933,11 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
         Str_delete(&_old, (Bool){0}); }
         Str_delete(&saved_ret_expected_type, 0);
         ctx->generic_expected_for = saved_ret_expected_for;
-        U32 hoisted__U32_331 = 0;
-        Expr *_bang_ret_4 = (((Bool)((U32)(hoisted__U32_331) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_331))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-        I64 hoisted__I64_332 = 1;
-        Bool hoisted__Bool_333 = ((Bool)(_err_kind == hoisted__I64_332));
-        if (hoisted__Bool_333) {
+        U32 hoisted__U32_381 = 0;
+        Expr *_bang_ret_4 = (((Bool)((U32)(hoisted__U32_381) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_381))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+        I64 hoisted__I64_382 = 1;
+        Bool hoisted__Bool_383 = ((Bool)(_err_kind == hoisted__I64_382));
+        if (hoisted__Bool_383) {
             I64 hoisted__I64_38 = 0;
             _err_kind = hoisted__I64_38;
             U32 hoisted__U32_39 = 1;
@@ -140939,12 +140947,12 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
             Array__Str_set(&_va_Array_4, hoisted__U32_40, &_til_str_lits.h4d3ab87300de, &_va_Array_4_ek);
             panic(&_va_Array_4, &hoisted__Str_self_typer_infer_return_stmt_42);
         }
-        Type *hoisted__Type_334 = Expr_til_type(_bang_ret_4);
-        Expr_set_til_type(stmt, DEREF(hoisted__Type_334));
-        U32 hoisted__U32_335 = (return_type_name->count);
-        U32 hoisted__U32_336 = 0;
-        Bool hoisted__Bool_337 = ((Bool)(hoisted__U32_335 > hoisted__U32_336));
-        if (hoisted__Bool_337) {
+        Type *hoisted__Type_384 = Expr_til_type(_bang_ret_4);
+        Expr_set_til_type(stmt, DEREF(hoisted__Type_384));
+        U32 hoisted__U32_385 = (return_type_name->count);
+        U32 hoisted__U32_386 = 0;
+        Bool hoisted__Bool_387 = ((Bool)(hoisted__U32_385 > hoisted__U32_386));
+        if (hoisted__Bool_387) {
             U32 hoisted__U32_48 = 0;
             Expr *_bang_ret_5 = (((Bool)((U32)(hoisted__U32_48) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_48))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
             I64 hoisted__I64_49 = 1;
@@ -140964,11 +140972,11 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
             priv___src_self_typer_til__rewrite_zero_to_null(_bang_ret_5, hoisted__Type_51, hoisted__Bool_52);
             Type_delete(&hoisted__Type_51, 0);
         }
-        U32 hoisted__U32_338 = 0;
-        Expr *_bang_ret_6 = (((Bool)((U32)(hoisted__U32_338) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_338))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-        I64 hoisted__I64_339 = 1;
-        Bool hoisted__Bool_340 = ((Bool)(_err_kind == hoisted__I64_339));
-        if (hoisted__Bool_340) {
+        U32 hoisted__U32_388 = 0;
+        Expr *_bang_ret_6 = (((Bool)((U32)(hoisted__U32_388) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_388))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+        I64 hoisted__I64_389 = 1;
+        Bool hoisted__Bool_390 = ((Bool)(_err_kind == hoisted__I64_389));
+        if (hoisted__Bool_390) {
             I64 hoisted__I64_53 = 0;
             _err_kind = hoisted__I64_53;
             U32 hoisted__U32_54 = 1;
@@ -141027,15 +141035,15 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
                 type_error(stmt, &hoisted__Str_self_typer_infer_return_stmt_76, ctx, &(DiagnosticPhase){.tag = DiagnosticPhase_TAG_Type});
             }
         }
-        I32 hoisted__I32_341 = 0;
-        Bool hoisted__Bool_342 = ((Bool)(returns_ref == hoisted__I32_341));
-        if (hoisted__Bool_342) {
+        I32 hoisted__I32_391 = 0;
+        Bool hoisted__Bool_392 = ((Bool)(returns_ref == hoisted__I32_391));
+        if (hoisted__Bool_392) {
             priv___src_self_typer_til__check_writable_payload_return(scope, stmt, ctx);
-            U32 hoisted__U32_261 = 0;
-            Expr *ret_val = (((Bool)((U32)(hoisted__U32_261) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_261))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-            I64 hoisted__I64_262 = 1;
-            Bool hoisted__Bool_263 = ((Bool)(_err_kind == hoisted__I64_262));
-            if (hoisted__Bool_263) {
+            U32 hoisted__U32_311 = 0;
+            Expr *ret_val = (((Bool)((U32)(hoisted__U32_311) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_311))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+            I64 hoisted__I64_312 = 1;
+            Bool hoisted__Bool_313 = ((Bool)(_err_kind == hoisted__I64_312));
+            if (hoisted__Bool_313) {
                 I64 hoisted__I64_80 = 0;
                 _err_kind = hoisted__I64_80;
                 U32 hoisted__U32_81 = 1;
@@ -141085,10 +141093,10 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
             if (_m_Bool_85) {
                 type_error(stmt, &_til_str_lits.he22c1de6c144, ctx, &(DiagnosticPhase){.tag = DiagnosticPhase_TAG_Type});
             }
-            Type *hoisted__Type_264 = Expr_til_type(stmt);
-            Str ret_agg_tn = type_to_name(hoisted__Type_264, &ctx->symbols);
-            Type *hoisted__Type_265 = Expr_til_type(stmt);
-            Bool ret_agg_owns_heap = is_aggregate(hoisted__Type_265);
+            Type *hoisted__Type_314 = Expr_til_type(stmt);
+            Str ret_agg_tn = type_to_name(hoisted__Type_314, &ctx->symbols);
+            Type *hoisted__Type_315 = Expr_til_type(stmt);
+            Bool ret_agg_owns_heap = is_aggregate(hoisted__Type_315);
             Bool _m_Bool_103 = 0;
             {
                 Bool hoisted__Bool_108 = 1;
@@ -141169,11 +141177,11 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
                 }
             }
             Bool returned_ref_iface_binding = 0;
-            U32 hoisted__U32_266 = 0;
-            Expr *_bang_ret_7 = (((Bool)((U32)(hoisted__U32_266) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_266))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-            I64 hoisted__I64_267 = 1;
-            Bool hoisted__Bool_268 = ((Bool)(_err_kind == hoisted__I64_267));
-            if (hoisted__Bool_268) {
+            U32 hoisted__U32_316 = 0;
+            Expr *_bang_ret_7 = (((Bool)((U32)(hoisted__U32_316) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_316))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+            I64 hoisted__I64_317 = 1;
+            Bool hoisted__Bool_318 = ((Bool)(_err_kind == hoisted__I64_317));
+            if (hoisted__Bool_318) {
                 I64 hoisted__I64_130 = 0;
                 _err_kind = hoisted__I64_130;
                 U32 hoisted__U32_131 = 1;
@@ -141239,16 +141247,16 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
                 break;
             }
             }
-            Bool hoisted__Bool_269 = ((Bool)(!(returned_ref_iface_binding)));
-            if (hoisted__Bool_269) {
+            Bool hoisted__Bool_319 = ((Bool)(!(returned_ref_iface_binding)));
+            if (hoisted__Bool_319) {
                 Bool hoisted__Bool_157 = 0;
                 priv___src_self_typer_til__check_carried_borrow_of_local_return(scope, stmt, hoisted__Bool_157, ctx);
             }
             priv___src_self_typer_til__check_str_view_of_local_return(scope, stmt, ctx);
-            Type *hoisted__Type_270 = Expr_til_type(stmt);
-            Bool hoisted__Bool_271 = ((Bool)((((Type *)(hoisted__Type_270))->tag) == Type_TAG_Dynamic));
-            Bool hoisted__Bool_272 = ((Bool)(!(hoisted__Bool_271)));
-            if (hoisted__Bool_272) {
+            Type *hoisted__Type_320 = Expr_til_type(stmt);
+            Bool hoisted__Bool_321 = ((Bool)((((Type *)(hoisted__Type_320))->tag) == Type_TAG_Dynamic));
+            Bool hoisted__Bool_322 = ((Bool)(!(hoisted__Bool_321)));
+            if (hoisted__Bool_322) {
                 U32 hoisted__U32_193 = 0;
                 Expr *_bang_ret_9 = (((Bool)((U32)(hoisted__U32_193) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_193))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
                 I64 hoisted__I64_194 = 1;
@@ -141318,11 +141326,11 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
                     Str_delete(&hoisted__Str_self_typer_infer_return_stmt_192, 0);
                 }
             }
-            U32 hoisted__U32_273 = 0;
-            Expr *_bang_ret_12 = (((Bool)((U32)(hoisted__U32_273) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_273))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-            I64 hoisted__I64_274 = 1;
-            Bool hoisted__Bool_275 = ((Bool)(_err_kind == hoisted__I64_274));
-            if (hoisted__Bool_275) {
+            U32 hoisted__U32_323 = 0;
+            Expr *_bang_ret_12 = (((Bool)((U32)(hoisted__U32_323) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_323))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+            I64 hoisted__I64_324 = 1;
+            Bool hoisted__Bool_325 = ((Bool)(_err_kind == hoisted__I64_324));
+            if (hoisted__Bool_325) {
                 I64 hoisted__I64_197 = 0;
                 _err_kind = hoisted__I64_197;
                 U32 hoisted__U32_198 = 1;
@@ -141335,8 +141343,8 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
             switch ((_bang_ret_12->node_type).tag) {
             case NodeType_TAG_Ident: {
                 IdentData *rn = ((void *)((U8 *)(&_bang_ret_12->node_type) + offsetof(NodeType, data)));
-                U32 hoisted__U32_260 = IdentData_ident_sym(rn);
-                ScopeFind sf = TypeScope_find_sym(scope, hoisted__U32_260);
+                U32 hoisted__U32_310 = IdentData_ident_sym(rn);
+                ScopeFind sf = TypeScope_find_sym(scope, hoisted__U32_310);
                 switch ((int)(TIL_OWN_GET(TypeBinding, ((sf).data)) != NULL)) {
                 case 1: {
                     TypeBinding *b = ((void *)TIL_OWN_GET(TypeBinding, (((ScopeFind *)(&sf))->data)));
@@ -141401,68 +141409,164 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
                         }
                     }
                     if (_m_Bool_213) {
-                        Type *hoisted__Type_259 = Expr_til_type(stmt);
-                        Str tname = type_to_name(hoisted__Type_259, &ctx->symbols);
+                        Type *hoisted__Type_309 = Expr_til_type(stmt);
+                        Str tname = type_to_name(hoisted__Type_309, &ctx->symbols);
                         Bool _m_Bool_226 = 0;
                         {
-                            U32 hoisted__U32_238 = (tname.count);
-                            U32 hoisted__U32_239 = 0;
-                            Bool _sw_Bool_227 = ((Bool)(hoisted__U32_238 > hoisted__U32_239));
-                            Bool hoisted__Bool_240 = 1;
-                            Bool hoisted__Bool_241 = ((Bool)(_sw_Bool_227 == hoisted__Bool_240));
-                            if (hoisted__Bool_241) {
-                                Bool _m_Bool_228 = 0;
-                                {
-                                    Type *hoisted__Type_233 = Expr_til_type(stmt);
-                                    Bool _sw_Bool_229 = is_funcptr(hoisted__Type_233);
-                                    Bool hoisted__Bool_234 = 1;
-                                    Bool hoisted__Bool_235 = ((Bool)(_sw_Bool_229 == hoisted__Bool_234));
-                                    if (hoisted__Bool_235) {
-                                        Bool hoisted__Bool_230 = 1;
-                                        _m_Bool_228 = hoisted__Bool_230;
-                                    } else {
-                                        Type *hoisted__Type_231 = Expr_til_type(stmt);
-                                        Bool hoisted__Bool_232 = ((Bool)((((Type *)(hoisted__Type_231))->tag) == Type_TAG_Body));
-                                        _m_Bool_228 = hoisted__Bool_232;
-                                    }
-                                }
-                                Bool hoisted__Bool_236 = ((Bool)(!(_m_Bool_228)));
-                                _m_Bool_226 = hoisted__Bool_236;
+                            Type *hoisted__Type_231 = Expr_til_type(stmt);
+                            Bool _sw_Bool_227 = is_funcptr(hoisted__Type_231);
+                            Bool hoisted__Bool_232 = 1;
+                            Bool hoisted__Bool_233 = ((Bool)(_sw_Bool_227 == hoisted__Bool_232));
+                            if (hoisted__Bool_233) {
+                                Option__ref_Expr hoisted__Option__ref_Expr_228 = TypeScope_lookup_func_name(scope, return_type_name, &ctx->symbols);
+                                Bool hoisted__Bool_229 = Option__ref_Expr_is_some(hoisted__Option__ref_Expr_228);
+                                _m_Bool_226 = hoisted__Bool_229;
                             } else {
-                                Bool hoisted__Bool_237 = 0;
-                                _m_Bool_226 = hoisted__Bool_237;
+                                Bool hoisted__Bool_230 = 0;
+                                _m_Bool_226 = hoisted__Bool_230;
                             }
                         }
                         if (_m_Bool_226) {
-                            U32 hoisted__U32_252 = 0;
-                            Expr *_bang_ret_13 = (((Bool)((U32)(hoisted__U32_252) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_252))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-                            I64 hoisted__I64_253 = 1;
-                            Bool hoisted__Bool_254 = ((Bool)(_err_kind == hoisted__I64_253));
-                            if (hoisted__Bool_254) {
-                                I64 hoisted__I64_242 = 0;
-                                _err_kind = hoisted__I64_242;
-                                U32 hoisted__U32_243 = 1;
-                                Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_243);
+                            U32 start = (TIL_OWN_GET(Expr, (ctx->generic_pending))->children.count);
+                            Bool hoisted__Bool_245 = 0;
+                            Str target = init_require_callable_method(&func_state->typer_return_type_name, &_til_str_lits.h00310f3b99b6, hoisted__Bool_245, ctx);
+                            priv___src_self_typer_til__type_repl_delta_decls_from(TIL_OWN_GET(Expr, (ctx->generic_pending)), start, ctx);
+                            Bool hoisted__Bool_247 = 0;
+                            Bool hoisted__Bool_248 = 0;
+                            Bool hoisted__Bool_249 = 0;
+                            U64 hoisted__U64_250 = 0ULL;
+                            U64 hoisted__U64_251 = 0ULL;
+                            Bool hoisted__Bool_252 = 0;
+                            U64 hoisted__U64_253 = 0ULL;
+                            U64 hoisted__U64_254 = 0ULL;
+                            Bool hoisted__Bool_255 = 0;
+                            Bool hoisted__Bool_256 = 0;
+                            Bool hoisted__Bool_257 = 0;
+                            Bool hoisted__Bool_258 = 0;
+                            Bool hoisted__Bool_259 = 0;
+                            Bool hoisted__Bool_260 = 0;
+                            U32 hoisted__U32_261 = 0;
+                            Bool hoisted__Bool_262 = 0;
+                            U64 hoisted__U64_263 = 0ULL;
+                            FCallData hoisted__FCallData_264 = {0};
+                            hoisted__FCallData_264.constfold_value = hoisted__Bool_247;
+                            hoisted__FCallData_264.does_throw = hoisted__Bool_248;
+                            hoisted__FCallData_264.is_bang = hoisted__Bool_249;
+                            hoisted__FCallData_264.own_args = hoisted__U64_250;
+                            hoisted__FCallData_264.keep_outer_args = hoisted__U64_251;
+                            hoisted__FCallData_264.swap_replace = hoisted__Bool_252;
+                            hoisted__FCallData_264.til_type = (Type){.tag = Type_TAG_Unknown};
+                            hoisted__FCallData_264.ref_args = hoisted__U64_253;
+                            hoisted__FCallData_264.splat_args = hoisted__U64_254;
+                            hoisted__FCallData_264.is_subscript = hoisted__Bool_255;
+                            hoisted__FCallData_264.is_throw_default = hoisted__Bool_256;
+                            hoisted__FCallData_264.iface_box_owns_payload = hoisted__Bool_257;
+                            hoisted__FCallData_264.propagates_error = hoisted__Bool_258;
+                            hoisted__FCallData_264.panic_on_error = hoisted__Bool_259;
+                            hoisted__FCallData_264.is_bang_check = hoisted__Bool_260;
+                            hoisted__FCallData_264.cast_path = hoisted__U32_261;
+                            hoisted__FCallData_264.storage_size_read = hoisted__Bool_262;
+                            hoisted__FCallData_264.ref_mut_args = hoisted__U64_263;
+                            NodeType hoisted__NodeType_265 = NodeType_FCall(&hoisted__FCallData_264);
+                            Expr call = Expr_new(&hoisted__NodeType_265, stmt->line, stmt->col);
+                            U32 hoisted__U32_266 = SymbolPool_intern(&ctx->symbols, &target);
+                            NodeType hoisted__NodeType_267 = ident_node(hoisted__U32_266);
+                            Expr hoisted__Expr_268 = Expr_new(&hoisted__NodeType_267, stmt->line, stmt->col);
+                            Expr_add_child(&call, &hoisted__Expr_268);
+                            U32 hoisted__U32_269 = 0;
+                            Expr *_bang_ret_13 = (((Bool)((U32)(hoisted__U32_269) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_269))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+                            I64 hoisted__I64_270 = 1;
+                            Bool hoisted__Bool_271 = ((Bool)(_err_kind == hoisted__I64_270));
+                            if (hoisted__Bool_271) {
+                                I64 hoisted__I64_234 = 0;
+                                _err_kind = hoisted__I64_234;
+                                U32 hoisted__U32_235 = 1;
+                                Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_235);
                                 I64 _va_Array_16_ek = 0;
-                                U32 hoisted__U32_244 = 0;
-                                Array__Str_set(&_va_Array_16, hoisted__U32_244, &_til_str_lits.h4d3ab87300de, &_va_Array_16_ek);
-                                panic(&_va_Array_16, &hoisted__Str_self_typer_infer_return_stmt_246);
+                                U32 hoisted__U32_236 = 0;
+                                Array__Str_set(&_va_Array_16, hoisted__U32_236, &_til_str_lits.h4d3ab87300de, &_va_Array_16_ek);
+                                panic(&_va_Array_16, &hoisted__Str_self_typer_infer_return_stmt_238);
                             }
-                            Type *hoisted__Type_255 = Expr_til_type(stmt);
-                            Expr mc = make_clone_call(&tname, DEREF(hoisted__Type_255), _bang_ret_13, stmt, &ctx->symbols);
-                            U32 hoisted__U32_256 = 0;
-                            Vec__Expr_set(&stmt->children, hoisted__U32_256, &mc, &_err_kind);
-                            I64 hoisted__I64_257 = 1;
-                            Bool hoisted__Bool_258 = ((Bool)(_err_kind == hoisted__I64_257));
-                            if (hoisted__Bool_258) {
-                                I64 hoisted__I64_247 = 0;
-                                _err_kind = hoisted__I64_247;
-                                U32 hoisted__U32_248 = 1;
-                                Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_248);
+                            Expr hoisted__Expr_272 = Expr_clone(_bang_ret_13);
+                            Expr_add_child(&call, &hoisted__Expr_272);
+                            priv___src_self_typer_til__infer_fcall_expr(scope, &call, in_func, ctx);
+                            U32 hoisted__U32_273 = 0;
+                            Vec__Expr_set(&stmt->children, hoisted__U32_273, &call, &_err_kind);
+                            Str_delete(&target, 0);
+                            I64 hoisted__I64_274 = 1;
+                            Bool hoisted__Bool_275 = ((Bool)(_err_kind == hoisted__I64_274));
+                            if (hoisted__Bool_275) {
+                                I64 hoisted__I64_239 = 0;
+                                _err_kind = hoisted__I64_239;
+                                U32 hoisted__U32_240 = 1;
+                                Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_240);
                                 I64 _va_Array_17_ek = 0;
-                                U32 hoisted__U32_249 = 0;
-                                Array__Str_set(&_va_Array_17, hoisted__U32_249, &_til_str_lits.h4d3ab87300de, &_va_Array_17_ek);
-                                panic(&_va_Array_17, &hoisted__Str_self_typer_infer_return_stmt_251);
+                                U32 hoisted__U32_241 = 0;
+                                Array__Str_set(&_va_Array_17, hoisted__U32_241, &_til_str_lits.h4d3ab87300de, &_va_Array_17_ek);
+                                panic(&_va_Array_17, &hoisted__Str_self_typer_infer_return_stmt_243);
+                            }
+                        } else {
+                            Bool _m_Bool_276 = 0;
+                            {
+                                U32 hoisted__U32_288 = (tname.count);
+                                U32 hoisted__U32_289 = 0;
+                                Bool _sw_Bool_277 = ((Bool)(hoisted__U32_288 > hoisted__U32_289));
+                                Bool hoisted__Bool_290 = 1;
+                                Bool hoisted__Bool_291 = ((Bool)(_sw_Bool_277 == hoisted__Bool_290));
+                                if (hoisted__Bool_291) {
+                                    Bool _m_Bool_278 = 0;
+                                    {
+                                        Type *hoisted__Type_283 = Expr_til_type(stmt);
+                                        Bool _sw_Bool_279 = is_funcptr(hoisted__Type_283);
+                                        Bool hoisted__Bool_284 = 1;
+                                        Bool hoisted__Bool_285 = ((Bool)(_sw_Bool_279 == hoisted__Bool_284));
+                                        if (hoisted__Bool_285) {
+                                            Bool hoisted__Bool_280 = 1;
+                                            _m_Bool_278 = hoisted__Bool_280;
+                                        } else {
+                                            Type *hoisted__Type_281 = Expr_til_type(stmt);
+                                            Bool hoisted__Bool_282 = ((Bool)((((Type *)(hoisted__Type_281))->tag) == Type_TAG_Body));
+                                            _m_Bool_278 = hoisted__Bool_282;
+                                        }
+                                    }
+                                    Bool hoisted__Bool_286 = ((Bool)(!(_m_Bool_278)));
+                                    _m_Bool_276 = hoisted__Bool_286;
+                                } else {
+                                    Bool hoisted__Bool_287 = 0;
+                                    _m_Bool_276 = hoisted__Bool_287;
+                                }
+                            }
+                            if (_m_Bool_276) {
+                                U32 hoisted__U32_302 = 0;
+                                Expr *_bang_ret_14 = (((Bool)((U32)(hoisted__U32_302) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_302))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+                                I64 hoisted__I64_303 = 1;
+                                Bool hoisted__Bool_304 = ((Bool)(_err_kind == hoisted__I64_303));
+                                if (hoisted__Bool_304) {
+                                    I64 hoisted__I64_292 = 0;
+                                    _err_kind = hoisted__I64_292;
+                                    U32 hoisted__U32_293 = 1;
+                                    Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_293);
+                                    I64 _va_Array_18_ek = 0;
+                                    U32 hoisted__U32_294 = 0;
+                                    Array__Str_set(&_va_Array_18, hoisted__U32_294, &_til_str_lits.h4d3ab87300de, &_va_Array_18_ek);
+                                    panic(&_va_Array_18, &hoisted__Str_self_typer_infer_return_stmt_296);
+                                }
+                                Type *hoisted__Type_305 = Expr_til_type(stmt);
+                                Expr mc = make_clone_call(&tname, DEREF(hoisted__Type_305), _bang_ret_14, stmt, &ctx->symbols);
+                                U32 hoisted__U32_306 = 0;
+                                Vec__Expr_set(&stmt->children, hoisted__U32_306, &mc, &_err_kind);
+                                I64 hoisted__I64_307 = 1;
+                                Bool hoisted__Bool_308 = ((Bool)(_err_kind == hoisted__I64_307));
+                                if (hoisted__Bool_308) {
+                                    I64 hoisted__I64_297 = 0;
+                                    _err_kind = hoisted__I64_297;
+                                    U32 hoisted__U32_298 = 1;
+                                    Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_298);
+                                    I64 _va_Array_19_ek = 0;
+                                    U32 hoisted__U32_299 = 0;
+                                    Array__Str_set(&_va_Array_19, hoisted__U32_299, &_til_str_lits.h4d3ab87300de, &_va_Array_19_ek);
+                                    panic(&_va_Array_19, &hoisted__Str_self_typer_infer_return_stmt_301);
+                                }
                             }
                         }
                         Str_delete(&tname, 0);
@@ -141481,104 +141585,104 @@ static void priv___src_self_typer_til__infer_return_stmt(TypeScope * scope, Expr
             }
             }
         } else {
-            U32 hoisted__U32_322 = 0;
-            Expr *ret_expr = (((Bool)((U32)(hoisted__U32_322) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_322))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-            I64 hoisted__I64_323 = 1;
-            Bool hoisted__Bool_324 = ((Bool)(_err_kind == hoisted__I64_323));
-            if (hoisted__Bool_324) {
-                I64 hoisted__I64_276 = 0;
-                _err_kind = hoisted__I64_276;
-                U32 hoisted__U32_277 = 1;
-                Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_277);
-                I64 _va_Array_18_ek = 0;
-                U32 hoisted__U32_278 = 0;
-                Array__Str_set(&_va_Array_18, hoisted__U32_278, &_til_str_lits.h4d3ab87300de, &_va_Array_18_ek);
-                panic(&_va_Array_18, &hoisted__Str_self_typer_infer_return_stmt_280);
+            U32 hoisted__U32_372 = 0;
+            Expr *ret_expr = (((Bool)((U32)(hoisted__U32_372) < stmt->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (stmt->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_372))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+            I64 hoisted__I64_373 = 1;
+            Bool hoisted__Bool_374 = ((Bool)(_err_kind == hoisted__I64_373));
+            if (hoisted__Bool_374) {
+                I64 hoisted__I64_326 = 0;
+                _err_kind = hoisted__I64_326;
+                U32 hoisted__U32_327 = 1;
+                Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_327);
+                I64 _va_Array_20_ek = 0;
+                U32 hoisted__U32_328 = 0;
+                Array__Str_set(&_va_Array_20, hoisted__U32_328, &_til_str_lits.h4d3ab87300de, &_va_Array_20_ek);
+                panic(&_va_Array_20, &hoisted__Str_self_typer_infer_return_stmt_330);
             }
-            Bool _m_Bool_281 = 0;
+            Bool _m_Bool_331 = 0;
             {
-                Bool _sw_Bool_282 = ((Bool)((((NodeType *)(&ret_expr->node_type))->tag) == NodeType_TAG_FCall));
-                Bool hoisted__Bool_285 = 1;
-                Bool hoisted__Bool_286 = ((Bool)(_sw_Bool_282 == hoisted__Bool_285));
-                if (hoisted__Bool_286) {
-                    Bool hoisted__Bool_283 = fcall_returns_own(ret_expr, scope, &ctx->symbols);
-                    _m_Bool_281 = hoisted__Bool_283;
+                Bool _sw_Bool_332 = ((Bool)((((NodeType *)(&ret_expr->node_type))->tag) == NodeType_TAG_FCall));
+                Bool hoisted__Bool_335 = 1;
+                Bool hoisted__Bool_336 = ((Bool)(_sw_Bool_332 == hoisted__Bool_335));
+                if (hoisted__Bool_336) {
+                    Bool hoisted__Bool_333 = fcall_returns_own(ret_expr, scope, &ctx->symbols);
+                    _m_Bool_331 = hoisted__Bool_333;
                 } else {
-                    Bool hoisted__Bool_284 = 0;
-                    _m_Bool_281 = hoisted__Bool_284;
+                    Bool hoisted__Bool_334 = 0;
+                    _m_Bool_331 = hoisted__Bool_334;
                 }
             }
-            if (_m_Bool_281) {
-                Str hoisted__Str_self_typer_infer_return_stmt_287 = (Str){.c_str = TIL_OWN_LIT("ref-typed function cannot return an owned value (.clone() / constructor / function returning own) -- return a borrow source directly, or change the signature to return owned", 173ULL), .count = 173ULL, .cap = TIL_CAP_LIT};
-                type_error(stmt, &hoisted__Str_self_typer_infer_return_stmt_287, ctx, &(DiagnosticPhase){.tag = DiagnosticPhase_TAG_Type});
+            if (_m_Bool_331) {
+                Str hoisted__Str_self_typer_infer_return_stmt_337 = (Str){.c_str = TIL_OWN_LIT("ref-typed function cannot return an owned value (.clone() / constructor / function returning own) -- return a borrow source directly, or change the signature to return owned", 173ULL), .count = 173ULL, .cap = TIL_CAP_LIT};
+                type_error(stmt, &hoisted__Str_self_typer_infer_return_stmt_337, ctx, &(DiagnosticPhase){.tag = DiagnosticPhase_TAG_Type});
             } else {
-                Bool hoisted__Bool_321 = 1;
-                priv___src_self_typer_til__check_carried_borrow_of_local_return(scope, stmt, hoisted__Bool_321, ctx);
-                Bool _m_Bool_288 = 0;
+                Bool hoisted__Bool_371 = 1;
+                priv___src_self_typer_til__check_carried_borrow_of_local_return(scope, stmt, hoisted__Bool_371, ctx);
+                Bool _m_Bool_338 = 0;
                 {
-                    I32 hoisted__I32_293 = 3;
-                    Bool _sw_Bool_289 = ((Bool)(returns_ref == hoisted__I32_293));
-                    Bool hoisted__Bool_294 = 1;
-                    Bool hoisted__Bool_295 = ((Bool)(_sw_Bool_289 == hoisted__Bool_294));
-                    if (hoisted__Bool_295) {
-                        Bool hoisted__Bool_290 = priv___src_self_typer_til__linked_return_source(scope, ret_expr, &func_state->return_origin_name, &ctx->symbols);
-                        Bool hoisted__Bool_291 = ((Bool)(!(hoisted__Bool_290)));
-                        _m_Bool_288 = hoisted__Bool_291;
+                    I32 hoisted__I32_343 = 3;
+                    Bool _sw_Bool_339 = ((Bool)(returns_ref == hoisted__I32_343));
+                    Bool hoisted__Bool_344 = 1;
+                    Bool hoisted__Bool_345 = ((Bool)(_sw_Bool_339 == hoisted__Bool_344));
+                    if (hoisted__Bool_345) {
+                        Bool hoisted__Bool_340 = priv___src_self_typer_til__linked_return_source(scope, ret_expr, &func_state->return_origin_name, &ctx->symbols);
+                        Bool hoisted__Bool_341 = ((Bool)(!(hoisted__Bool_340)));
+                        _m_Bool_338 = hoisted__Bool_341;
                     } else {
-                        Bool hoisted__Bool_292 = 0;
-                        _m_Bool_288 = hoisted__Bool_292;
+                        Bool hoisted__Bool_342 = 0;
+                        _m_Bool_338 = hoisted__Bool_342;
                     }
                 }
-                if (_m_Bool_288) {
-                    U32 hoisted__U32_296 = 3;
-                    Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_296);
-                    I64 _va_Array_19_ek = 0;
-                    U32 hoisted__U32_297 = 0;
-                    Str hoisted__Str_self_typer_infer_return_stmt_298 = (Str){.c_str = TIL_OWN_LIT("linked return must borrow the labelled parameter '", 50ULL), .count = 50ULL, .cap = TIL_CAP_LIT};
-                    Array__Str_set(&_va_Array_19, hoisted__U32_297, &hoisted__Str_self_typer_infer_return_stmt_298, &_va_Array_19_ek);
-                    U32 hoisted__U32_299 = 1;
-                    Str hoisted__Str_self_typer_infer_return_stmt_300 = Str_clone(&func_state->return_origin_name);
-                    Array__Str_set(&_va_Array_19, hoisted__U32_299, &hoisted__Str_self_typer_infer_return_stmt_300, &_va_Array_19_ek);
-                    U32 hoisted__U32_301 = 2;
-                    Str hoisted__Str_self_typer_infer_return_stmt_302 = (Str){.c_str = TIL_OWN_LIT("' or its mutable owned storage", 30ULL), .count = 30ULL, .cap = TIL_CAP_LIT};
-                    Array__Str_set(&_va_Array_19, hoisted__U32_301, &hoisted__Str_self_typer_infer_return_stmt_302, &_va_Array_19_ek);
-                    Str hoisted__Str_self_typer_infer_return_stmt_303 = format(&_va_Array_19);
-                    type_error(stmt, &hoisted__Str_self_typer_infer_return_stmt_303, ctx, &(DiagnosticPhase){.tag = DiagnosticPhase_TAG_Type});
-                    Str_delete(&hoisted__Str_self_typer_infer_return_stmt_303, 0);
+                if (_m_Bool_338) {
+                    U32 hoisted__U32_346 = 3;
+                    Array__Str _va_Array_21 = Array__Str_new(hoisted__U32_346);
+                    I64 _va_Array_21_ek = 0;
+                    U32 hoisted__U32_347 = 0;
+                    Str hoisted__Str_self_typer_infer_return_stmt_348 = (Str){.c_str = TIL_OWN_LIT("linked return must borrow the labelled parameter '", 50ULL), .count = 50ULL, .cap = TIL_CAP_LIT};
+                    Array__Str_set(&_va_Array_21, hoisted__U32_347, &hoisted__Str_self_typer_infer_return_stmt_348, &_va_Array_21_ek);
+                    U32 hoisted__U32_349 = 1;
+                    Str hoisted__Str_self_typer_infer_return_stmt_350 = Str_clone(&func_state->return_origin_name);
+                    Array__Str_set(&_va_Array_21, hoisted__U32_349, &hoisted__Str_self_typer_infer_return_stmt_350, &_va_Array_21_ek);
+                    U32 hoisted__U32_351 = 2;
+                    Str hoisted__Str_self_typer_infer_return_stmt_352 = (Str){.c_str = TIL_OWN_LIT("' or its mutable owned storage", 30ULL), .count = 30ULL, .cap = TIL_CAP_LIT};
+                    Array__Str_set(&_va_Array_21, hoisted__U32_351, &hoisted__Str_self_typer_infer_return_stmt_352, &_va_Array_21_ek);
+                    Str hoisted__Str_self_typer_infer_return_stmt_353 = format(&_va_Array_21);
+                    type_error(stmt, &hoisted__Str_self_typer_infer_return_stmt_353, ctx, &(DiagnosticPhase){.tag = DiagnosticPhase_TAG_Type});
+                    Str_delete(&hoisted__Str_self_typer_infer_return_stmt_353, 0);
                 }
-                Bool _m_Bool_304 = 0;
+                Bool _m_Bool_354 = 0;
                 {
-                    I32 hoisted__I32_309 = 2;
-                    Bool _sw_Bool_305 = ((Bool)(returns_ref == hoisted__I32_309));
-                    Bool hoisted__Bool_310 = 1;
-                    Bool hoisted__Bool_311 = ((Bool)(_sw_Bool_305 == hoisted__Bool_310));
-                    if (hoisted__Bool_311) {
-                        Bool hoisted__Bool_306 = NodeType_is_literal_null(&ret_expr->node_type);
-                        Bool hoisted__Bool_307 = ((Bool)(!(hoisted__Bool_306)));
-                        _m_Bool_304 = hoisted__Bool_307;
+                    I32 hoisted__I32_359 = 2;
+                    Bool _sw_Bool_355 = ((Bool)(returns_ref == hoisted__I32_359));
+                    Bool hoisted__Bool_360 = 1;
+                    Bool hoisted__Bool_361 = ((Bool)(_sw_Bool_355 == hoisted__Bool_360));
+                    if (hoisted__Bool_361) {
+                        Bool hoisted__Bool_356 = NodeType_is_literal_null(&ret_expr->node_type);
+                        Bool hoisted__Bool_357 = ((Bool)(!(hoisted__Bool_356)));
+                        _m_Bool_354 = hoisted__Bool_357;
                     } else {
-                        Bool hoisted__Bool_308 = 0;
-                        _m_Bool_304 = hoisted__Bool_308;
+                        Bool hoisted__Bool_358 = 0;
+                        _m_Bool_354 = hoisted__Bool_358;
                     }
                 }
-                if (_m_Bool_304) {
+                if (_m_Bool_354) {
                     Str problem = priv___src_self_typer_til__writable_borrow_problem(scope, ret_expr, &ctx->symbols);
-                    U32 hoisted__U32_318 = (problem.count);
-                    U32 hoisted__U32_319 = 0;
-                    Bool hoisted__Bool_320 = ((Bool)(hoisted__U32_318 > hoisted__U32_319));
-                    if (hoisted__Bool_320) {
-                        U32 hoisted__U32_312 = 2;
-                        Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_312);
-                        I64 _va_Array_20_ek = 0;
-                        U32 hoisted__U32_313 = 0;
-                        Str hoisted__Str_self_typer_infer_return_stmt_314 = (Str){.c_str = TIL_OWN_LIT("cannot return a writable reference: ", 36ULL), .count = 36ULL, .cap = TIL_CAP_LIT};
-                        Array__Str_set(&_va_Array_20, hoisted__U32_313, &hoisted__Str_self_typer_infer_return_stmt_314, &_va_Array_20_ek);
-                        U32 hoisted__U32_315 = 1;
-                        Str hoisted__Str_self_typer_infer_return_stmt_316 = Str_clone(&problem);
-                        Array__Str_set(&_va_Array_20, hoisted__U32_315, &hoisted__Str_self_typer_infer_return_stmt_316, &_va_Array_20_ek);
-                        Str hoisted__Str_self_typer_infer_return_stmt_317 = format(&_va_Array_20);
-                        type_error(stmt, &hoisted__Str_self_typer_infer_return_stmt_317, ctx, &(DiagnosticPhase){.tag = DiagnosticPhase_TAG_Type});
-                        Str_delete(&hoisted__Str_self_typer_infer_return_stmt_317, 0);
+                    U32 hoisted__U32_368 = (problem.count);
+                    U32 hoisted__U32_369 = 0;
+                    Bool hoisted__Bool_370 = ((Bool)(hoisted__U32_368 > hoisted__U32_369));
+                    if (hoisted__Bool_370) {
+                        U32 hoisted__U32_362 = 2;
+                        Array__Str _va_Array_22 = Array__Str_new(hoisted__U32_362);
+                        I64 _va_Array_22_ek = 0;
+                        U32 hoisted__U32_363 = 0;
+                        Str hoisted__Str_self_typer_infer_return_stmt_364 = (Str){.c_str = TIL_OWN_LIT("cannot return a writable reference: ", 36ULL), .count = 36ULL, .cap = TIL_CAP_LIT};
+                        Array__Str_set(&_va_Array_22, hoisted__U32_363, &hoisted__Str_self_typer_infer_return_stmt_364, &_va_Array_22_ek);
+                        U32 hoisted__U32_365 = 1;
+                        Str hoisted__Str_self_typer_infer_return_stmt_366 = Str_clone(&problem);
+                        Array__Str_set(&_va_Array_22, hoisted__U32_365, &hoisted__Str_self_typer_infer_return_stmt_366, &_va_Array_22_ek);
+                        Str hoisted__Str_self_typer_infer_return_stmt_367 = format(&_va_Array_22);
+                        type_error(stmt, &hoisted__Str_self_typer_infer_return_stmt_367, ctx, &(DiagnosticPhase){.tag = DiagnosticPhase_TAG_Type});
+                        Str_delete(&hoisted__Str_self_typer_infer_return_stmt_367, 0);
                     } else {
                         priv___src_self_typer_til__credit_mutable_return(scope, ret_expr, &ctx->symbols);
                     }
@@ -445757,51 +445861,63 @@ static void * priv___src_self_interpreter_til__native_callable_import_invoke(pri
     return output;
 }
 
+static void priv___src_self_interpreter_til__native_guest_callable_release(priv___src_self_interpreter_til__NativeGuestCallable * state) {
+    Bool hoisted__Bool_2 = ((Bool)(!(state->borrowed_callable)));
+    if (hoisted__Bool_2) {
+        void *hoisted__v_0 = deref(TIL_OWN_GET(U8, (state->callable)));
+        Expr *hoisted__Expr_1 = priv___src_self_interpreter_til__callable_raw_func_def(TIL_OWN_GET(U8, (state->callable)));
+        priv___src_self_interpreter_til__eval_callable_capture_delete(hoisted__v_0, hoisted__Expr_1, state->context);
+    }
+    priv___src_self_interpreter_til__NativeGuestCallable *hoisted__priv___src_self_interpreter_til__NativeGuestCallable_3 = to_ptr(state);
+    priv___src_self_interpreter_til__NativeGuestCallable_delete(hoisted__priv___src_self_interpreter_til__NativeGuestCallable_3, 1);
+}
+
 static void priv___src_self_interpreter_til__native_callable_handler(void * result, void * arguments, void * user_data) {
     noop_proc();
     void *environment_slot = deref(arguments);
     void *environment = deref(environment_slot);
     priv___src_self_interpreter_til__NativeGuestCallable *state = to_ptr(environment);
     U64 operation = word_bits(user_data);
-    U64 hoisted__U64_21 = 1ULL;
-    Bool hoisted__Bool_22 = ((Bool)(operation == hoisted__U64_21));
-    if (hoisted__Bool_22) {
+    U64 hoisted__U64_20 = 1ULL;
+    Bool hoisted__Bool_21 = ((Bool)(operation == hoisted__U64_20));
+    if (hoisted__Bool_21) {
         U8 *slot = malloc(8);
         void *hoisted__v_0 = deref(TIL_OWN_GET(U8, (state->callable)));
-        void * hoisted__v_1 = priv___src_self_interpreter_til__callable_storage_clone(hoisted__v_0);
-        write_ptr(slot, hoisted__v_1);
-        U32 hoisted__U32_2 = 96;
-        void * copy = EvalHeap_heap_alloc(hoisted__U32_2);
-        Bool hoisted__Bool_3 = 0;
+        Expr *hoisted__Expr_1 = priv___src_self_interpreter_til__callable_raw_func_def(TIL_OWN_GET(U8, (state->callable)));
+        void * hoisted__v_2 = priv___src_self_interpreter_til__eval_callable_clone(hoisted__v_0, hoisted__Expr_1, state->context);
+        write_ptr(slot, hoisted__v_2);
+        U32 hoisted__U32_3 = 96;
+        void * copy = EvalHeap_heap_alloc(hoisted__U32_3);
         Bool hoisted__Bool_4 = 0;
-        priv___src_self_interpreter_til__NativeGuestCallable hoisted__priv___src_self_interpreter_til__NativeGuestCallable_5 = {0};
-        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_5.context = state->context;
-        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_5.signature = FuncSig_clone(&state->signature);
-        TIL_OWN_SET((hoisted__priv___src_self_interpreter_til__NativeGuestCallable_5.callable), (slot));
-        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_5.borrowed_callable = hoisted__Bool_3;
-        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_5.active = 0;
-        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_5.retired = hoisted__Bool_4;
-        adopt__priv___src_self_interpreter_til__NativeGuestCallable(copy, &hoisted__priv___src_self_interpreter_til__NativeGuestCallable_5);
+        Bool hoisted__Bool_5 = 0;
+        priv___src_self_interpreter_til__NativeGuestCallable hoisted__priv___src_self_interpreter_til__NativeGuestCallable_6 = {0};
+        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_6.context = state->context;
+        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_6.signature = FuncSig_clone(&state->signature);
+        TIL_OWN_SET((hoisted__priv___src_self_interpreter_til__NativeGuestCallable_6.callable), (slot));
+        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_6.library_abi = state->library_abi;
+        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_6.borrowed_callable = hoisted__Bool_4;
+        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_6.active = 0;
+        hoisted__priv___src_self_interpreter_til__NativeGuestCallable_6.retired = hoisted__Bool_5;
+        adopt__priv___src_self_interpreter_til__NativeGuestCallable(copy, &hoisted__priv___src_self_interpreter_til__NativeGuestCallable_6);
         write_ptr(result, copy);
         return;
     }
-    U64 hoisted__U64_23 = 2ULL;
-    Bool hoisted__Bool_24 = ((Bool)(operation == hoisted__U64_23));
-    if (hoisted__Bool_24) {
+    U64 hoisted__U64_22 = 2ULL;
+    Bool hoisted__Bool_23 = ((Bool)(operation == hoisted__U64_22));
+    if (hoisted__Bool_23) {
         U32 hoisted__U32_8 = 0;
         Bool hoisted__Bool_9 = ((Bool)(state->active > hoisted__U32_8));
         if (hoisted__Bool_9) {
-            Bool hoisted__Bool_6 = 1;
-            state->retired = hoisted__Bool_6;
+            Bool hoisted__Bool_7 = 1;
+            state->retired = hoisted__Bool_7;
         } else {
-            priv___src_self_interpreter_til__NativeGuestCallable *hoisted__priv___src_self_interpreter_til__NativeGuestCallable_7 = to_ptr(state);
-            priv___src_self_interpreter_til__NativeGuestCallable_delete(hoisted__priv___src_self_interpreter_til__NativeGuestCallable_7, 1);
+            priv___src_self_interpreter_til__native_guest_callable_release(state);
         }
         return;
     }
-    U64 hoisted__U64_25 = 0ULL;
-    Bool hoisted__Bool_26 = ((Bool)(operation != hoisted__U64_25));
-    if (hoisted__Bool_26) {
+    U64 hoisted__U64_24 = 0ULL;
+    Bool hoisted__Bool_25 = ((Bool)(operation != hoisted__U64_24));
+    if (hoisted__Bool_25) {
         U32 hoisted__U32_10 = 1;
         Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_10);
         I64 _va_Array_0_ek = 0;
@@ -445810,13 +445926,13 @@ static void priv___src_self_interpreter_til__native_callable_handler(void * resu
         Array__Str_set(&_va_Array_0, hoisted__U32_11, &hoisted__Str_self_interpreter_native_callable_handler_12, &_va_Array_0_ek);
         panic(&_va_Array_0, &hoisted__Str_self_interpreter_native_callable_handler_13);
     }
-    U32 hoisted__U32_27 = 1;
-    U32 hoisted__U32_28 = ((U32)(state->active + hoisted__U32_27));
-    state->active = hoisted__U32_28;
+    U32 hoisted__U32_26 = 1;
+    U32 hoisted__U32_27 = ((U32)(state->active + hoisted__U32_26));
+    state->active = hoisted__U32_27;
     priv___src_self_interpreter_til__native_callable_invoke(state, result, arguments);
-    U32 hoisted__U32_29 = 1;
-    U32 hoisted__U32_30 = ((U32)(state->active - hoisted__U32_29));
-    state->active = hoisted__U32_30;
+    U32 hoisted__U32_28 = 1;
+    U32 hoisted__U32_29 = ((U32)(state->active - hoisted__U32_28));
+    state->active = hoisted__U32_29;
     Bool _m_Bool_14 = 0;
     {
         Bool hoisted__Bool_18 = 1;
@@ -445831,8 +445947,7 @@ static void priv___src_self_interpreter_til__native_callable_handler(void * resu
         }
     }
     if (_m_Bool_14) {
-        priv___src_self_interpreter_til__NativeGuestCallable *hoisted__priv___src_self_interpreter_til__NativeGuestCallable_20 = to_ptr(state);
-        priv___src_self_interpreter_til__NativeGuestCallable_delete(hoisted__priv___src_self_interpreter_til__NativeGuestCallable_20, 1);
+        priv___src_self_interpreter_til__native_guest_callable_release(state);
     }
 }
 static void priv___src_self_interpreter_til__native_callable_handler__til_closure_call(void *_til_env, void * result, void * arguments, void * user_data) {
@@ -445841,7 +445956,7 @@ static void priv___src_self_interpreter_til__native_callable_handler__til_closur
 }
 static TilClosure priv___src_self_interpreter_til__native_callable_handler__til_closure = { (void *)priv___src_self_interpreter_til__native_callable_handler__til_closure_call, NULL, NULL, NULL };
 
-static void * priv___src_self_interpreter_til__native_callable_thunk(Str * name, FuncSig * signature, I64 operation, Context * ctx) {
+static void * priv___src_self_interpreter_til__native_callable_thunk(Str * name, FuncSig * signature, I64 operation, Context * ctx, Bool library_abi) {
     I64 _err_kind = 0;
     U32 hoisted__U32_76 = 3;
     Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_76);
@@ -445947,7 +446062,7 @@ static void * priv___src_self_interpreter_til__native_callable_thunk(Str * name,
                 Bool hoisted__Bool_37 = ((Bool)((((OwnType *)(&parameter->own_type))->tag) == OwnType_TAG_Shallow));
                 if (hoisted__Bool_37) {
                     Str hoisted__Str_self_interpreter_native_callable_thunk_31 = Declaration_type_name(parameter);
-                    Bool hoisted__Bool_32 = 1;
+                    Bool hoisted__Bool_32 = ((Bool)(!(library_abi)));
                     type = priv___src_self_interpreter_til__shallow_ffi_type(&hoisted__Str_self_interpreter_native_callable_thunk_31, ctx, &hoisted__Bool_32);
                     Str_delete(&hoisted__Str_self_interpreter_native_callable_thunk_31, 0);
                 }
@@ -445998,7 +446113,7 @@ static void * priv___src_self_interpreter_til__native_callable_thunk(Str * name,
         if (hoisted__Bool_59) {
             result_type = priv___src_self_interpreter_til__ffi_type_ref(&_til_str_lits.hff61c05a163b);
         } else {
-            Bool hoisted__Bool_58 = 1;
+            Bool hoisted__Bool_58 = ((Bool)(!(library_abi)));
             result_type = priv___src_self_interpreter_til__shallow_ffi_type(&signature->return_type, ctx, &hoisted__Bool_58);
         }
     }
@@ -446099,7 +446214,7 @@ static void * priv___src_self_interpreter_til__native_callable_entry(Str * name,
     return hoisted__v_15;
 }
 
-static void * priv___src_self_interpreter_til__native_callable_export(Str * name, void * source, FuncSig * signature, Context * ctx, Bool borrowed, Bool take) {
+static void * priv___src_self_interpreter_til__native_callable_export(Str * name, void * source, FuncSig * signature, Context * ctx, Bool borrowed, Bool take, Bool library_abi) {
     Bool _m_Bool_0 = 0;
     {
         Bool _sw_Bool_1 = priv___src_self_interpreter_til__native_callable_box_is(source);
@@ -446129,50 +446244,34 @@ static void * priv___src_self_interpreter_til__native_callable_export(Str * name
         return result;
     }
     U8 *slot = malloc(8);
-    Bool _m_Bool_6 = 0;
-    {
-        Bool hoisted__Bool_9 = 1;
-        Bool hoisted__Bool_10 = ((Bool)(borrowed == hoisted__Bool_9));
-        if (hoisted__Bool_10) {
-            Bool hoisted__Bool_7 = 1;
-            _m_Bool_6 = hoisted__Bool_7;
-        } else {
-            Bool hoisted__Bool_8 = (take);
-            _m_Bool_6 = hoisted__Bool_8;
-        }
-    }
-    if (_m_Bool_6) {
-        write_ptr(slot, source);
-    } else {
-        void * hoisted__v_11 = priv___src_self_interpreter_til__callable_storage_clone(source);
-        write_ptr(slot, hoisted__v_11);
-    }
-    U32 hoisted__U32_12 = 96;
-    void * state = EvalHeap_heap_alloc(hoisted__U32_12);
-    Bool hoisted__Bool_13 = 0;
-    priv___src_self_interpreter_til__NativeGuestCallable hoisted__priv___src_self_interpreter_til__NativeGuestCallable_14 = {0};
-    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_14.context = ctx;
-    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_14.signature = FuncSig_clone(signature);
-    TIL_OWN_SET((hoisted__priv___src_self_interpreter_til__NativeGuestCallable_14.callable), (slot));
-    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_14.borrowed_callable = borrowed;
-    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_14.active = 0;
-    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_14.retired = hoisted__Bool_13;
-    adopt__priv___src_self_interpreter_til__NativeGuestCallable(state, &hoisted__priv___src_self_interpreter_til__NativeGuestCallable_14);
+    write_ptr(slot, source);
+    U32 hoisted__U32_6 = 96;
+    void * state = EvalHeap_heap_alloc(hoisted__U32_6);
+    Bool hoisted__Bool_7 = 0;
+    priv___src_self_interpreter_til__NativeGuestCallable hoisted__priv___src_self_interpreter_til__NativeGuestCallable_8 = {0};
+    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_8.context = ctx;
+    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_8.signature = FuncSig_clone(signature);
+    TIL_OWN_SET((hoisted__priv___src_self_interpreter_til__NativeGuestCallable_8.callable), (slot));
+    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_8.library_abi = library_abi;
+    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_8.borrowed_callable = borrowed;
+    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_8.active = 0;
+    hoisted__priv___src_self_interpreter_til__NativeGuestCallable_8.retired = hoisted__Bool_7;
+    adopt__priv___src_self_interpreter_til__NativeGuestCallable(state, &hoisted__priv___src_self_interpreter_til__NativeGuestCallable_8);
     priv___src_self_interpreter_til__NativeCallablePrefix *native = malloc(32);
-    I64 hoisted__I64_15 = 0;
-    I64 hoisted__I64_16 = 2;
-    I64 hoisted__I64_17 = 1;
-    void * hoisted__v_18 = priv___src_self_interpreter_til__native_callable_entry(name, hoisted__I64_15, ctx);
-    void * hoisted__v_19 = priv___src_self_interpreter_til__native_callable_entry(name, hoisted__I64_16, ctx);
-    void * hoisted__v_20 = priv___src_self_interpreter_til__native_callable_entry(name, hoisted__I64_17, ctx);
-    priv___src_self_interpreter_til__NativeCallablePrefix hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_21 = {0};
-    hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_21.call = hoisted__v_18;
-    hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_21.env = state;
-    hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_21.drop = hoisted__v_19;
-    hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_21.copy = hoisted__v_20;
-    adopt__priv___src_self_interpreter_til__NativeCallablePrefix(native, &hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_21);
-    void *hoisted__v_22 = to_ptr(native);
-    return hoisted__v_22;
+    I64 hoisted__I64_9 = 0;
+    I64 hoisted__I64_10 = 2;
+    I64 hoisted__I64_11 = 1;
+    void * hoisted__v_12 = priv___src_self_interpreter_til__native_callable_entry(name, hoisted__I64_9, ctx);
+    void * hoisted__v_13 = priv___src_self_interpreter_til__native_callable_entry(name, hoisted__I64_10, ctx);
+    void * hoisted__v_14 = priv___src_self_interpreter_til__native_callable_entry(name, hoisted__I64_11, ctx);
+    priv___src_self_interpreter_til__NativeCallablePrefix hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_15 = {0};
+    hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_15.call = hoisted__v_12;
+    hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_15.env = state;
+    hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_15.drop = hoisted__v_13;
+    hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_15.copy = hoisted__v_14;
+    adopt__priv___src_self_interpreter_til__NativeCallablePrefix(native, &hoisted__priv___src_self_interpreter_til__NativeCallablePrefix_15);
+    void *hoisted__v_16 = to_ptr(native);
+    return hoisted__v_16;
 }
 
 static void * priv___src_self_interpreter_til__native_callable_error_slot(FuncSig * signature, Str * name, void * arguments, Context * ctx) {
@@ -446269,30 +446368,30 @@ static void priv___src_self_interpreter_til__native_callable_invoke(priv___src_s
     swap__Option__I64(&saved_exit, &ctx->eval.exit_status);
     Vec__SourceDiagnostic saved_diagnostics = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1251_get());
     swap__Vec__SourceDiagnostic(&saved_diagnostics, &ctx->diagnostics);
-    Bool hoisted__Bool_102 = 0;
-    ctx->eval.has_return = hoisted__Bool_102;
-    U64 hoisted__U64_103 = 0ULL;
-    void * hoisted__v_104 = bits_word(hoisted__U64_103);
-    ctx->eval.return_value = hoisted__v_104;
-    U8 hoisted__U8_105 = 0;
-    ctx->eval.return_source_type_p = &hoisted__U8_105;
-    Bool hoisted__Bool_106 = 0;
-    ctx->eval.has_break = hoisted__Bool_106;
-    Bool hoisted__Bool_107 = 0;
-    ctx->eval.has_continue = hoisted__Bool_107;
-    Bool hoisted__Bool_108 = 0;
-    ctx->eval.eval_aborted = hoisted__Bool_108;
-    Bool hoisted__Bool_109 = 1;
-    ctx->eval.embedded = hoisted__Bool_109;
+    Bool hoisted__Bool_118 = 0;
+    ctx->eval.has_return = hoisted__Bool_118;
+    U64 hoisted__U64_119 = 0ULL;
+    void * hoisted__v_120 = bits_word(hoisted__U64_119);
+    ctx->eval.return_value = hoisted__v_120;
+    U8 hoisted__U8_121 = 0;
+    ctx->eval.return_source_type_p = &hoisted__U8_121;
+    Bool hoisted__Bool_122 = 0;
+    ctx->eval.has_break = hoisted__Bool_122;
+    Bool hoisted__Bool_123 = 0;
+    ctx->eval.has_continue = hoisted__Bool_123;
+    Bool hoisted__Bool_124 = 0;
+    ctx->eval.eval_aborted = hoisted__Bool_124;
+    Bool hoisted__Bool_125 = 1;
+    ctx->eval.embedded = hoisted__Bool_125;
     Expr *def = priv___src_self_interpreter_til__callable_raw_func_def(TIL_OWN_GET(U8, (state->callable)));
-    FunctionDef *fd = funcdef_of(def, &hoisted__Str_self_interpreter_native_callable_invoke_110);
-    void *hoisted__v_111 = to_ptr(def);
-    U64 hoisted__U64_112 = word_bits(hoisted__v_111);
-    U64 hoisted__U64_113 = ((U64)(hoisted__U64_112));
-    Str *_bang_ret_0 = Map__UPtr_Str_get(&ctx->eval.function_paths, &hoisted__U64_113, &_err_kind);
-    I64 hoisted__I64_114 = 4;
-    Bool hoisted__Bool_115 = ((Bool)(_err_kind == hoisted__I64_114));
-    if (hoisted__Bool_115) {
+    FunctionDef *fd = funcdef_of(def, &hoisted__Str_self_interpreter_native_callable_invoke_126);
+    void *hoisted__v_127 = to_ptr(def);
+    U64 hoisted__U64_128 = word_bits(hoisted__v_127);
+    U64 hoisted__U64_129 = ((U64)(hoisted__U64_128));
+    Str *_bang_ret_0 = Map__UPtr_Str_get(&ctx->eval.function_paths, &hoisted__U64_129, &_err_kind);
+    I64 hoisted__I64_130 = 4;
+    Bool hoisted__Bool_131 = ((Bool)(_err_kind == hoisted__I64_130));
+    if (hoisted__Bool_131) {
         I64 hoisted__I64_0 = 0;
         _err_kind = hoisted__I64_0;
         U32 hoisted__U32_1 = 1;
@@ -446305,7 +446404,7 @@ static void priv___src_self_interpreter_til__native_callable_invoke(priv___src_s
     { Str _old = ctx->path;
     ctx->path = Str_clone(_bang_ret_0);
     Str_delete(&_old, (Bool){0}); }
-    Bool hoisted__Bool_116 = 1;
+    Bool hoisted__Bool_132 = 1;
     { SourceDiagnostic _old = ctx->eval.failure_site;
     ctx->eval.failure_site = ({ SourceDiagnostic _sc1 = {0};     _sc1.phase = (DiagnosticPhase){.tag = DiagnosticPhase_TAG_Runtime};
     _sc1.severity = (DiagnosticSeverity){.tag = DiagnosticSeverity_TAG_Error};
@@ -446313,53 +446412,53 @@ static void priv___src_self_interpreter_til__native_callable_invoke(priv___src_s
     _sc1.line = def->line;
     _sc1.col = def->col;
     _sc1.message = _til_str_lits.h000000001505;
-    _sc1.located = hoisted__Bool_116;
+    _sc1.located = hoisted__Bool_132;
  _sc1; });
     SourceDiagnostic_delete(&_old, (Bool){0}); }
     Scope temps = scope_new(&ctx->eval.callback_global);
-    Bool hoisted__Bool_117 = 0;
-    Bool hoisted__Bool_118 = 0;
-    Bool hoisted__Bool_119 = 0;
-    U64 hoisted__U64_120 = 0ULL;
-    U64 hoisted__U64_121 = 0ULL;
-    Bool hoisted__Bool_122 = 0;
-    U64 hoisted__U64_123 = 0ULL;
-    U64 hoisted__U64_124 = 0ULL;
-    Bool hoisted__Bool_125 = 0;
-    Bool hoisted__Bool_126 = 0;
-    Bool hoisted__Bool_127 = 0;
-    Bool hoisted__Bool_128 = 0;
-    Bool hoisted__Bool_129 = 0;
-    Bool hoisted__Bool_130 = 0;
-    U32 hoisted__U32_131 = 0;
-    Bool hoisted__Bool_132 = 0;
-    U64 hoisted__U64_133 = 0ULL;
-    FCallData hoisted__FCallData_134 = {0};
-    hoisted__FCallData_134.constfold_value = hoisted__Bool_117;
-    hoisted__FCallData_134.does_throw = hoisted__Bool_118;
-    hoisted__FCallData_134.is_bang = hoisted__Bool_119;
-    hoisted__FCallData_134.own_args = hoisted__U64_120;
-    hoisted__FCallData_134.keep_outer_args = hoisted__U64_121;
-    hoisted__FCallData_134.swap_replace = hoisted__Bool_122;
-    hoisted__FCallData_134.til_type = (Type){.tag = Type_TAG_Unknown};
-    hoisted__FCallData_134.ref_args = hoisted__U64_123;
-    hoisted__FCallData_134.splat_args = hoisted__U64_124;
-    hoisted__FCallData_134.is_subscript = hoisted__Bool_125;
-    hoisted__FCallData_134.is_throw_default = hoisted__Bool_126;
-    hoisted__FCallData_134.iface_box_owns_payload = hoisted__Bool_127;
-    hoisted__FCallData_134.propagates_error = hoisted__Bool_128;
-    hoisted__FCallData_134.panic_on_error = hoisted__Bool_129;
-    hoisted__FCallData_134.is_bang_check = hoisted__Bool_130;
-    hoisted__FCallData_134.cast_path = hoisted__U32_131;
-    hoisted__FCallData_134.storage_size_read = hoisted__Bool_132;
-    hoisted__FCallData_134.ref_mut_args = hoisted__U64_133;
-    NodeType hoisted__NodeType_135 = NodeType_FCall(&hoisted__FCallData_134);
-    Expr call = Expr_new(&hoisted__NodeType_135, def->line, def->col);
-    Str hoisted__Str_self_interpreter_native_callable_invoke_136 = (Str){.c_str = TIL_OWN_LIT("TilVm.native_callable", 21ULL), .count = 21ULL, .cap = TIL_CAP_LIT};
-    U32 hoisted__U32_137 = SymbolPool_intern(&ctx->symbols, &hoisted__Str_self_interpreter_native_callable_invoke_136);
-    NodeType hoisted__NodeType_138 = ident_node(hoisted__U32_137);
-    Expr hoisted__Expr_139 = Expr_new(&hoisted__NodeType_138, def->line, def->col);
-    Expr_add_child(&call, &hoisted__Expr_139);
+    Bool hoisted__Bool_133 = 0;
+    Bool hoisted__Bool_134 = 0;
+    Bool hoisted__Bool_135 = 0;
+    U64 hoisted__U64_136 = 0ULL;
+    U64 hoisted__U64_137 = 0ULL;
+    Bool hoisted__Bool_138 = 0;
+    U64 hoisted__U64_139 = 0ULL;
+    U64 hoisted__U64_140 = 0ULL;
+    Bool hoisted__Bool_141 = 0;
+    Bool hoisted__Bool_142 = 0;
+    Bool hoisted__Bool_143 = 0;
+    Bool hoisted__Bool_144 = 0;
+    Bool hoisted__Bool_145 = 0;
+    Bool hoisted__Bool_146 = 0;
+    U32 hoisted__U32_147 = 0;
+    Bool hoisted__Bool_148 = 0;
+    U64 hoisted__U64_149 = 0ULL;
+    FCallData hoisted__FCallData_150 = {0};
+    hoisted__FCallData_150.constfold_value = hoisted__Bool_133;
+    hoisted__FCallData_150.does_throw = hoisted__Bool_134;
+    hoisted__FCallData_150.is_bang = hoisted__Bool_135;
+    hoisted__FCallData_150.own_args = hoisted__U64_136;
+    hoisted__FCallData_150.keep_outer_args = hoisted__U64_137;
+    hoisted__FCallData_150.swap_replace = hoisted__Bool_138;
+    hoisted__FCallData_150.til_type = (Type){.tag = Type_TAG_Unknown};
+    hoisted__FCallData_150.ref_args = hoisted__U64_139;
+    hoisted__FCallData_150.splat_args = hoisted__U64_140;
+    hoisted__FCallData_150.is_subscript = hoisted__Bool_141;
+    hoisted__FCallData_150.is_throw_default = hoisted__Bool_142;
+    hoisted__FCallData_150.iface_box_owns_payload = hoisted__Bool_143;
+    hoisted__FCallData_150.propagates_error = hoisted__Bool_144;
+    hoisted__FCallData_150.panic_on_error = hoisted__Bool_145;
+    hoisted__FCallData_150.is_bang_check = hoisted__Bool_146;
+    hoisted__FCallData_150.cast_path = hoisted__U32_147;
+    hoisted__FCallData_150.storage_size_read = hoisted__Bool_148;
+    hoisted__FCallData_150.ref_mut_args = hoisted__U64_149;
+    NodeType hoisted__NodeType_151 = NodeType_FCall(&hoisted__FCallData_150);
+    Expr call = Expr_new(&hoisted__NodeType_151, def->line, def->col);
+    Str hoisted__Str_self_interpreter_native_callable_invoke_152 = (Str){.c_str = TIL_OWN_LIT("TilVm.native_callable", 21ULL), .count = 21ULL, .cap = TIL_CAP_LIT};
+    U32 hoisted__U32_153 = SymbolPool_intern(&ctx->symbols, &hoisted__Str_self_interpreter_native_callable_invoke_152);
+    NodeType hoisted__NodeType_154 = ident_node(hoisted__U32_153);
+    Expr hoisted__Expr_155 = Expr_new(&hoisted__NodeType_154, def->line, def->col);
+    Expr_add_child(&call, &hoisted__Expr_155);
     USize source_index = 0;
     {
         Vec__Declaration *_fc_Vec__Declaration_5 = &fd->sig.params;
@@ -446478,10 +446577,10 @@ static void priv___src_self_interpreter_til__native_callable_invoke(priv___src_s
     Type result_type = Type_clone(&(Type){.tag = Type_TAG_None});
     void * destination = NULL;
     Expr_set_til_type(&call, result_type);
-    U32 hoisted__U32_140 = (state->signature.return_type.count);
-    U32 hoisted__U32_141 = 0;
-    Bool hoisted__Bool_142 = ((Bool)(hoisted__U32_140 > hoisted__U32_141));
-    if (hoisted__Bool_142) {
+    U32 hoisted__U32_156 = (state->signature.return_type.count);
+    U32 hoisted__U32_157 = 0;
+    Bool hoisted__Bool_158 = ((Bool)(hoisted__U32_156 > hoisted__U32_157));
+    if (hoisted__Bool_158) {
         { Type _new = type_from_name_init_name(&state->signature.return_type, &ctx->scope, &ctx->symbols); Type_delete(&result_type, (Bool){0}); result_type = _new; }
         Expr_set_til_type(&call, result_type);
         Bool hoisted__Bool_58 = ((Bool)((((OwnType *)(&state->signature.return_own_type))->tag) == OwnType_TAG_Ref));
@@ -446494,15 +446593,28 @@ static void priv___src_self_interpreter_til__native_callable_invoke(priv___src_s
     }
     priv___src_self_interpreter_til__RawResultInfo result_info = priv___src_self_interpreter_til__raw_result_info_new();
     void * value = priv___src_self_interpreter_til__eval_callable_call(&temps, &call, TIL_OWN_GET(U8, (state->callable)), ctx, &result_info, destination);
+    Bool _m_Bool_60 = 0;
+    {
+        Bool hoisted__Bool_63 = 1;
+        Bool hoisted__Bool_64 = ((Bool)(state->library_abi == hoisted__Bool_63));
+        if (hoisted__Bool_64) {
+            Bool hoisted__Bool_61 = is_aggregate(&result_type);
+            _m_Bool_60 = hoisted__Bool_61;
+        } else {
+            Bool hoisted__Bool_62 = 0;
+            _m_Bool_60 = hoisted__Bool_62;
+        }
+    }
+    Bool library_record = (_m_Bool_60);
     I64 returned_kind = 0;
-    U32 hoisted__U32_143 = (state->signature.throw_types.count);
-    U32 hoisted__U32_144 = 0;
-    Bool hoisted__Bool_145 = ((Bool)(hoisted__U32_143 > hoisted__U32_144));
-    if (hoisted__Bool_145) {
-        void *hoisted__v_61 = priv___src_self_interpreter_til__native_callable_error_slot(&state->signature, &_til_str_lits.hbef4ba922e12, arguments, ctx);
-        I64 *kind = to_ptr(hoisted__v_61);
-        I64 hoisted__I64_62 = (DEREF(kind));
-        returned_kind = hoisted__I64_62;
+    U32 hoisted__U32_159 = (state->signature.throw_types.count);
+    U32 hoisted__U32_160 = 0;
+    Bool hoisted__Bool_161 = ((Bool)(hoisted__U32_159 > hoisted__U32_160));
+    if (hoisted__Bool_161) {
+        void *hoisted__v_66 = priv___src_self_interpreter_til__native_callable_error_slot(&state->signature, &_til_str_lits.hbef4ba922e12, arguments, ctx);
+        I64 *kind = to_ptr(hoisted__v_66);
+        I64 hoisted__I64_67 = (DEREF(kind));
+        returned_kind = hoisted__I64_67;
     }
     if (ctx->eval.eval_aborted) {
         TilVmError failure = {0};
@@ -446511,99 +446623,122 @@ static void priv___src_self_interpreter_til__native_callable_invoke(priv___src_s
         failure.exit_status = Option__I64_clone(&ctx->eval.exit_status);
         Bool recoverable = 0;
         {
-            Vec__Str *_fc_Vec__Str_63 = &state->signature.throw_types;
-            USize _fi_USize_63 = 0;
+            Vec__Str *_fc_Vec__Str_68 = &state->signature.throw_types;
+            USize _fi_USize_68 = 0;
             while (1) {
-                U32 hoisted__U32_66 = (_fc_Vec__Str_63->count);
-                Bool _wcond_Bool_64 = ((Bool)(_fi_USize_63 < hoisted__U32_66));
-                if (!(_wcond_Bool_64)) {
+                U32 hoisted__U32_71 = (_fc_Vec__Str_68->count);
+                Bool _wcond_Bool_69 = ((Bool)(_fi_USize_68 < hoisted__U32_71));
+                if (!(_wcond_Bool_69)) {
                     break;
                 }
-                Str *error_type = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_63->data))) + (((U64)(((U64)(_fi_USize_63)) * ((U64)(12))))))));
-                U32 hoisted__U32_67 = 1;
-                U32 hoisted__U32_68 = ((U32)(_fi_USize_63 + hoisted__U32_67));
-                _fi_USize_63 = hoisted__U32_68;
-                Bool hoisted__Bool_70 = Str_eq(error_type, &_til_str_lits.hd213db696d7b);
-                if (hoisted__Bool_70) {
-                    Bool hoisted__Bool_65 = 1;
-                    recoverable = hoisted__Bool_65;
+                Str *error_type = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_68->data))) + (((U64)(((U64)(_fi_USize_68)) * ((U64)(12))))))));
+                U32 hoisted__U32_72 = 1;
+                U32 hoisted__U32_73 = ((U32)(_fi_USize_68 + hoisted__U32_72));
+                _fi_USize_68 = hoisted__U32_73;
+                Bool hoisted__Bool_75 = Str_eq(error_type, &_til_str_lits.hd213db696d7b);
+                if (hoisted__Bool_75) {
+                    Bool hoisted__Bool_70 = 1;
+                    recoverable = hoisted__Bool_70;
                 }
             }
         }
-        Bool hoisted__Bool_83 = ((Bool)(!(recoverable)));
-        if (hoisted__Bool_83) {
-            U32 hoisted__U32_72 = 1;
-            Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_72);
+        Bool hoisted__Bool_92 = ((Bool)(!(recoverable)));
+        if (hoisted__Bool_92) {
+            U32 hoisted__U32_77 = 1;
+            Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_77);
             I64 _va_Array_3_ek = 0;
-            U32 hoisted__U32_73 = 0;
-            Str hoisted__Str_self_interpreter_native_callable_invoke_74 = TilVmError_to_str(&failure);
-            Array__Str_set(&_va_Array_3, hoisted__U32_73, &hoisted__Str_self_interpreter_native_callable_invoke_74, &_va_Array_3_ek);
+            U32 hoisted__U32_78 = 0;
+            Str hoisted__Str_self_interpreter_native_callable_invoke_79 = TilVmError_to_str(&failure);
+            Array__Str_set(&_va_Array_3, hoisted__U32_78, &hoisted__Str_self_interpreter_native_callable_invoke_79, &_va_Array_3_ek);
             println(&_va_Array_3);
-            Bool hoisted__Bool_75 = Option__I64_is_some(&failure.exit_status);
-            if (hoisted__Bool_75) {
-                I64 hoisted__I64_71 = Option__I64_unwrap(&failure.exit_status);
-                exit(hoisted__I64_71);
+            Bool hoisted__Bool_80 = Option__I64_is_some(&failure.exit_status);
+            if (hoisted__Bool_80) {
+                I64 hoisted__I64_76 = Option__I64_unwrap(&failure.exit_status);
+                exit(hoisted__I64_76);
             }
-            I64 hoisted__I64_76 = 1;
-            exit(hoisted__I64_76);
+            I64 hoisted__I64_81 = 1;
+            exit(hoisted__I64_81);
         }
-        void *hoisted__v_85 = priv___src_self_interpreter_til__native_callable_error_slot(&state->signature, &_til_str_lits.h1fb7d8d24b82, arguments, ctx);
-        TilVmError *error = to_ptr(hoisted__v_85);
+        void *hoisted__v_94 = priv___src_self_interpreter_til__native_callable_error_slot(&state->signature, &_til_str_lits.h1fb7d8d24b82, arguments, ctx);
+        TilVmError *error = to_ptr(hoisted__v_94);
         swap__TilVmError(error, &failure);
         TilVmError_delete(&failure, 0);
-        void *hoisted__v_87 = priv___src_self_interpreter_til__native_callable_error_slot(&state->signature, &_til_str_lits.hbef4ba922e12, arguments, ctx);
-        I64 *kind = to_ptr(hoisted__v_87);
-        I64 hoisted__I64_89 = throw_type_tag(&_til_str_lits.hd213db696d7b);
-        *kind = hoisted__I64_89;
-        U32 hoisted__U32_90 = (state->signature.return_type.count);
-        U32 hoisted__U32_91 = 0;
-        Bool hoisted__Bool_92 = ((Bool)(hoisted__U32_90 > hoisted__U32_91));
-        if (hoisted__Bool_92) {
-            Bool hoisted__Bool_82 = ((Bool)((((OwnType *)(&state->signature.return_own_type))->tag) == OwnType_TAG_Ref));
-            if (hoisted__Bool_82) {
-                U64 hoisted__U64_77 = 0ULL;
-                void * hoisted__v_78 = bits_word(hoisted__U64_77);
-                write_ptr(native_result, hoisted__v_78);
-            } else {
-                Bool hoisted__Bool_79 = 0;
-                ctx->eval.eval_aborted = hoisted__Bool_79;
-                void * default_value = priv___src_self_interpreter_til__interp_callback_default(&state->signature.return_type, &temps, ctx);
-                U32 hoisted__U32_80 = priv___src_self_interpreter_til__interp_callback_native_size(&result_type, ctx);
-                memcpy(native_result, default_value, hoisted__U32_80);
-                EvalHeap_heap_free(default_value);
-                Bool hoisted__Bool_81 = 1;
-                ctx->eval.eval_aborted = hoisted__Bool_81;
-            }
-        }
-    } else {
+        void *hoisted__v_96 = priv___src_self_interpreter_til__native_callable_error_slot(&state->signature, &_til_str_lits.hbef4ba922e12, arguments, ctx);
+        I64 *kind = to_ptr(hoisted__v_96);
+        I64 hoisted__I64_98 = throw_type_tag(&_til_str_lits.hd213db696d7b);
+        *kind = hoisted__I64_98;
         U32 hoisted__U32_99 = (state->signature.return_type.count);
         U32 hoisted__U32_100 = 0;
         Bool hoisted__Bool_101 = ((Bool)(hoisted__U32_99 > hoisted__U32_100));
         if (hoisted__Bool_101) {
-            Bool hoisted__Bool_98 = ((Bool)((((OwnType *)(&state->signature.return_own_type))->tag) == OwnType_TAG_Ref));
-            if (hoisted__Bool_98) {
+            Bool hoisted__Bool_91 = ((Bool)((((OwnType *)(&state->signature.return_own_type))->tag) == OwnType_TAG_Ref));
+            if (hoisted__Bool_91) {
+                U64 hoisted__U64_82 = 0ULL;
+                void * hoisted__v_83 = bits_word(hoisted__U64_82);
+                write_ptr(native_result, hoisted__v_83);
+            } else {
+                Bool hoisted__Bool_89 = 0;
+                ctx->eval.eval_aborted = hoisted__Bool_89;
+                void * default_value = priv___src_self_interpreter_til__interp_callback_default(&state->signature.return_type, &temps, ctx);
+                if (library_record) {
+                    Bool hoisted__Bool_84 = 1;
+                    Bool hoisted__Bool_85 = 0;
+                    Bool hoisted__Bool_86 = 1;
+                    Bool hoisted__Bool_87 = 0;
+                    priv___src_self_interpreter_til__ffi_marshal_struct_into(&state->signature.return_type, default_value, hoisted__Bool_84, native_result, hoisted__Bool_85, ctx, hoisted__Bool_86, hoisted__Bool_87);
+                } else {
+                    U32 hoisted__U32_88 = priv___src_self_interpreter_til__interp_callback_native_size(&result_type, ctx);
+                    memcpy(native_result, default_value, hoisted__U32_88);
+                }
+                EvalHeap_heap_free(default_value);
+                Bool hoisted__Bool_90 = 1;
+                ctx->eval.eval_aborted = hoisted__Bool_90;
+            }
+        }
+    } else {
+        U32 hoisted__U32_115 = (state->signature.return_type.count);
+        U32 hoisted__U32_116 = 0;
+        Bool hoisted__Bool_117 = ((Bool)(hoisted__U32_115 > hoisted__U32_116));
+        if (hoisted__Bool_117) {
+            Bool hoisted__Bool_114 = ((Bool)((((OwnType *)(&state->signature.return_own_type))->tag) == OwnType_TAG_Ref));
+            if (hoisted__Bool_114) {
                 write_ptr(native_result, value);
             } else {
-                I64 hoisted__I64_96 = 0;
-                Bool hoisted__Bool_97 = ((Bool)(returned_kind != hoisted__I64_96));
-                if (hoisted__Bool_97) {
-                    U32 hoisted__U32_93 = priv___src_self_interpreter_til__interp_callback_native_size(&result_type, ctx);
-                    memcpy(native_result, destination, hoisted__U32_93);
+                I64 hoisted__I64_112 = 0;
+                Bool hoisted__Bool_113 = ((Bool)(returned_kind != hoisted__I64_112));
+                if (hoisted__Bool_113) {
+                    if (library_record) {
+                        Bool hoisted__Bool_102 = 0;
+                        I32 hoisted__I32_103 = 0;
+                        U32 hoisted__U32_104 = U64_to_usize(TIL_OWN_GET(ffi_type, (((FFITypePtrBox *)priv___src_self_interpreter_til__ffi_struct_layout(&state->signature.return_type, ctx, &hoisted__Bool_102))->ptr))->size);
+                        memset(native_result, hoisted__I32_103, hoisted__U32_104);
+                    } else {
+                        U32 hoisted__U32_105 = priv___src_self_interpreter_til__interp_callback_native_size(&result_type, ctx);
+                        memcpy(native_result, destination, hoisted__U32_105);
+                    }
                 } else {
-                    Bool hoisted__Bool_94 = 0;
-                    void * copied = priv___src_self_interpreter_til__interp_callback_error_copy(&state->signature.return_type, value, ctx, hoisted__Bool_94);
-                    U32 hoisted__U32_95 = priv___src_self_interpreter_til__interp_callback_native_size(&result_type, ctx);
-                    memcpy(native_result, copied, hoisted__U32_95);
-                    EvalHeap_heap_free(copied);
-                    priv___src_self_interpreter_til__heap_drop_by_type(result_type, destination, ctx);
+                    if (library_record) {
+                        Bool hoisted__Bool_106 = 1;
+                        Bool hoisted__Bool_107 = 0;
+                        Bool hoisted__Bool_108 = 1;
+                        Bool hoisted__Bool_109 = 0;
+                        priv___src_self_interpreter_til__ffi_marshal_struct_into(&state->signature.return_type, value, hoisted__Bool_106, native_result, hoisted__Bool_107, ctx, hoisted__Bool_108, hoisted__Bool_109);
+                    } else {
+                        Bool hoisted__Bool_110 = 0;
+                        void * copied = priv___src_self_interpreter_til__interp_callback_error_copy(&state->signature.return_type, value, ctx, hoisted__Bool_110);
+                        U32 hoisted__U32_111 = priv___src_self_interpreter_til__interp_callback_native_size(&result_type, ctx);
+                        memcpy(native_result, copied, hoisted__U32_111);
+                        EvalHeap_heap_free(copied);
+                        priv___src_self_interpreter_til__heap_drop_by_type(result_type, destination, ctx);
+                    }
                 }
             }
         }
     }
     Type_delete(&result_type, 0);
-    Bool hoisted__Bool_146 = ((Bool)((UPtr)(destination) == 0));
-    Bool hoisted__Bool_147 = ((Bool)(!(hoisted__Bool_146)));
-    if (hoisted__Bool_147) {
+    Bool hoisted__Bool_162 = ((Bool)((UPtr)(destination) == 0));
+    Bool hoisted__Bool_163 = ((Bool)(!(hoisted__Bool_162)));
+    if (hoisted__Bool_163) {
         EvalHeap_heap_free(destination);
     }
     scope_drop_owned_bindings(&temps);
@@ -446674,15 +446809,15 @@ static void * priv___src_self_interpreter_til__interp_callback_error_copy(Str * 
         allocation_size = hoisted__U32_8;
     }
     Type_delete(&t, 0);
-    Option__ref_Expr hoisted__Option__ref_Expr_93 = TypeScope_get_struct(&ctx->scope, name, &ctx->symbols);
-    Expr *def = Option__ref_Expr_unwrap(&hoisted__Option__ref_Expr_93);
-    Bool hoisted__Bool_94 = ((Bool)((((NodeType *)(&def->node_type))->tag) == NodeType_TAG_EnumDef));
-    if (hoisted__Bool_94) {
-        Bool hoisted__Bool_52 = 1;
-        FFITypePtrBox *layout = priv___src_self_interpreter_til__ffi_struct_layout(name, ctx, &hoisted__Bool_52);
+    Option__ref_Expr hoisted__Option__ref_Expr_96 = TypeScope_get_struct(&ctx->scope, name, &ctx->symbols);
+    Expr *def = Option__ref_Expr_unwrap(&hoisted__Option__ref_Expr_96);
+    Bool hoisted__Bool_97 = ((Bool)((((NodeType *)(&def->node_type))->tag) == NodeType_TAG_EnumDef));
+    if (hoisted__Bool_97) {
+        Bool hoisted__Bool_55 = 1;
+        FFITypePtrBox *layout = priv___src_self_interpreter_til__ffi_struct_layout(name, ctx, &hoisted__Bool_55);
         void * out = calloc(1ULL, allocation_size);
-        Bool hoisted__Bool_53 = enum_is_niche(def);
-        if (hoisted__Bool_53) {
+        Bool hoisted__Bool_56 = enum_is_niche(def);
+        if (hoisted__Bool_56) {
             U32 niche_w = host_niche_slot_size(def);
             void *box = own_slot_load(source, niche_w);
             Bool hoisted__Bool_14 = ((Bool)((UPtr)(box) == 0));
@@ -446714,9 +446849,9 @@ static void * priv___src_self_interpreter_til__interp_callback_error_copy(Str * 
         }
         I64 tag = enum_data_tag_key(source, def);
         I32 index = enum_variant_index_for_tag(def, tag);
-        I32 hoisted__I32_54 = 0;
-        Bool hoisted__Bool_55 = ((Bool)(index < hoisted__I32_54));
-        if (hoisted__Bool_55) {
+        I32 hoisted__I32_57 = 0;
+        Bool hoisted__Bool_58 = ((Bool)(index < hoisted__I32_57));
+        if (hoisted__Bool_58) {
             U32 hoisted__U32_20 = 2;
             Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_20);
             I64 _va_Array_1_ek = 0;
@@ -446728,13 +446863,13 @@ static void * priv___src_self_interpreter_til__interp_callback_error_copy(Str * 
             Array__Str_set(&_va_Array_1, hoisted__U32_23, &hoisted__Str_self_interpreter_interp_callback_error_copy_24, &_va_Array_1_ek);
             panic(&_va_Array_1, &hoisted__Str_self_interpreter_interp_callback_error_copy_25);
         }
-        U32 hoisted__U32_56 = enum_tag_size(def);
-        memcpy(out, source, hoisted__U32_56);
-        U32 hoisted__U32_58 = I32_to_usize(index);
-        VariantDef *variant = (((Bool)((U32)(hoisted__U32_58) < ((EnumDef *)enumdef_of(def, &hoisted__Str_self_interpreter_interp_callback_error_copy_57))->variants.count)) ? (VariantDef *)((VariantDef *)((void *)((U8 *)(TIL_OWN_GET(U8, (((EnumDef *)enumdef_of(def, &hoisted__Str_self_interpreter_interp_callback_error_copy_57))->variants.data))) + (((U64)(((U64)((U32)(hoisted__U32_58))) * ((U64)(56)))))))) : (_err_kind = 1, (VariantDef *)NULL));
-        I64 hoisted__I64_59 = 1;
-        Bool hoisted__Bool_60 = ((Bool)(_err_kind == hoisted__I64_59));
-        if (hoisted__Bool_60) {
+        U32 hoisted__U32_59 = enum_tag_size(def);
+        memcpy(out, source, hoisted__U32_59);
+        U32 hoisted__U32_61 = I32_to_usize(index);
+        VariantDef *variant = (((Bool)((U32)(hoisted__U32_61) < ((EnumDef *)enumdef_of(def, &hoisted__Str_self_interpreter_interp_callback_error_copy_60))->variants.count)) ? (VariantDef *)((VariantDef *)((void *)((U8 *)(TIL_OWN_GET(U8, (((EnumDef *)enumdef_of(def, &hoisted__Str_self_interpreter_interp_callback_error_copy_60))->variants.data))) + (((U64)(((U64)((U32)(hoisted__U32_61))) * ((U64)(56)))))))) : (_err_kind = 1, (VariantDef *)NULL));
+        I64 hoisted__I64_62 = 1;
+        Bool hoisted__Bool_63 = ((Bool)(_err_kind == hoisted__I64_62));
+        if (hoisted__Bool_63) {
             I64 hoisted__I64_26 = 0;
             _err_kind = hoisted__I64_26;
             U32 hoisted__U32_27 = 1;
@@ -446744,16 +446879,16 @@ static void * priv___src_self_interpreter_til__interp_callback_error_copy(Str * 
             Array__Str_set(&_va_Array_2, hoisted__U32_28, &_til_str_lits.h4d3ab87300de, &_va_Array_2_ek);
             panic(&_va_Array_2, &hoisted__Str_self_interpreter_interp_callback_error_copy_30);
         }
-        U32 hoisted__U32_61 = (variant->payload_type.count);
-        U32 hoisted__U32_62 = 0;
-        Bool hoisted__Bool_63 = ((Bool)(hoisted__U32_61 > hoisted__U32_62));
-        if (hoisted__Bool_63) {
-            U64 hoisted__U64_46 = 8ULL;
-            U64 *offset = ((void *)((U8 *)(TIL_OWN_GET(U64, (layout->offsets))) + (hoisted__U64_46)));
+        U32 hoisted__U32_64 = (variant->payload_type.count);
+        U32 hoisted__U32_65 = 0;
+        Bool hoisted__Bool_66 = ((Bool)(hoisted__U32_64 > hoisted__U32_65));
+        if (hoisted__Bool_66) {
+            U64 hoisted__U64_49 = 8ULL;
+            U64 *offset = ((void *)((U8 *)(TIL_OWN_GET(U64, (layout->offsets))) + (hoisted__U64_49)));
             if (variant->payload_funcsig) {
-                U32 hoisted__U32_37 = U64_to_usize(DEREF(offset));
-                void *hoisted__v_38 = ((void *)((U8 *)(source) + (hoisted__U32_37)));
-                void *source_callable = deref(hoisted__v_38);
+                U32 hoisted__U32_40 = U64_to_usize(DEREF(offset));
+                void *hoisted__v_41 = ((void *)((U8 *)(source) + (hoisted__U32_40)));
+                void *source_callable = deref(hoisted__v_41);
                 FuncSig signature = func_sig_of(&variant->payload_type);
                 void * converted = NULL;
                 if (to_guest) {
@@ -446762,101 +446897,106 @@ static void * priv___src_self_interpreter_til__interp_callback_error_copy(Str * 
                     void * hoisted__v_33 = priv___src_self_interpreter_til__native_callable_import(&variant->payload_type, source_callable, &signature, ctx, hoisted__Bool_31, hoisted__Bool_32);
                     converted = hoisted__v_33;
                 } else {
-                    Bool hoisted__Bool_34 = 0;
-                    Bool hoisted__Bool_35 = 0;
-                    void * hoisted__v_36 = priv___src_self_interpreter_til__native_callable_export(&variant->payload_type, source_callable, &signature, ctx, hoisted__Bool_34, hoisted__Bool_35);
-                    converted = hoisted__v_36;
+                    U32 hoisted__U32_34 = U64_to_usize(DEREF(offset));
+                    void *slot = ((void *)((U8 *)(source) + (hoisted__U32_34)));
+                    Expr *hoisted__Expr_35 = priv___src_self_interpreter_til__callable_raw_func_def(slot);
+                    void * copied = priv___src_self_interpreter_til__eval_callable_clone(source_callable, hoisted__Expr_35, ctx);
+                    Bool hoisted__Bool_36 = 0;
+                    Bool hoisted__Bool_37 = 1;
+                    Bool hoisted__Bool_38 = 0;
+                    void * hoisted__v_39 = priv___src_self_interpreter_til__native_callable_export(&variant->payload_type, copied, &signature, ctx, hoisted__Bool_36, hoisted__Bool_37, hoisted__Bool_38);
+                    converted = hoisted__v_39;
                 }
                 FuncSig_delete(&signature, 0);
-                U32 hoisted__U32_39 = U64_to_usize(DEREF(offset));
-                void *hoisted__v_40 = ((void *)((U8 *)(out) + (hoisted__U32_39)));
-                write_ptr(hoisted__v_40, converted);
+                U32 hoisted__U32_42 = U64_to_usize(DEREF(offset));
+                void *hoisted__v_43 = ((void *)((U8 *)(out) + (hoisted__U32_42)));
+                write_ptr(hoisted__v_43, converted);
                 return out;
             }
             if (variant->payload_ref) {
-                U32 hoisted__U32_41 = U64_to_usize(DEREF(offset));
-                U32 hoisted__U32_42 = U64_to_usize(DEREF(offset));
-                void *hoisted__v_43 = ((void *)((U8 *)(out) + (hoisted__U32_41)));
-                void *hoisted__v_44 = ((void *)((U8 *)(source) + (hoisted__U32_42)));
-                U32 hoisted__U32_45 = priv___src_self_interpreter_til__stored_ref_size();
-                memcpy(hoisted__v_43, hoisted__v_44, hoisted__U32_45);
+                U32 hoisted__U32_44 = U64_to_usize(DEREF(offset));
+                U32 hoisted__U32_45 = U64_to_usize(DEREF(offset));
+                void *hoisted__v_46 = ((void *)((U8 *)(out) + (hoisted__U32_44)));
+                void *hoisted__v_47 = ((void *)((U8 *)(source) + (hoisted__U32_45)));
+                U32 hoisted__U32_48 = priv___src_self_interpreter_til__stored_ref_size();
+                memcpy(hoisted__v_46, hoisted__v_47, hoisted__U32_48);
                 return out;
             }
-            U32 hoisted__U32_47 = U64_to_usize(DEREF(offset));
-            void *hoisted__v_48 = ((void *)((U8 *)(source) + (hoisted__U32_47)));
-            void * copied = priv___src_self_interpreter_til__interp_callback_error_copy(&variant->payload_type, hoisted__v_48, ctx, to_guest);
-            U32 hoisted__U32_49 = U64_to_usize(DEREF(offset));
-            void *hoisted__v_50 = ((void *)((U8 *)(out) + (hoisted__U32_49)));
-            U32 hoisted__U32_51 = dyn_size_of(&variant->payload_type);
-            memcpy(hoisted__v_50, copied, hoisted__U32_51);
+            U32 hoisted__U32_50 = U64_to_usize(DEREF(offset));
+            void *hoisted__v_51 = ((void *)((U8 *)(source) + (hoisted__U32_50)));
+            void * copied = priv___src_self_interpreter_til__interp_callback_error_copy(&variant->payload_type, hoisted__v_51, ctx, to_guest);
+            U32 hoisted__U32_52 = U64_to_usize(DEREF(offset));
+            void *hoisted__v_53 = ((void *)((U8 *)(out) + (hoisted__U32_52)));
+            U32 hoisted__U32_54 = dyn_size_of(&variant->payload_type);
+            memcpy(hoisted__v_53, copied, hoisted__U32_54);
             EvalHeap_heap_free(copied);
         }
         return out;
     }
-    StructDef *sd = structdef_of(def, &hoisted__Str_self_interpreter_interp_callback_error_copy_95);
-    Bool hoisted__Bool_96 = 1;
-    FFITypePtrBox *layout = priv___src_self_interpreter_til__ffi_struct_layout(name, ctx, &hoisted__Bool_96);
+    StructDef *sd = structdef_of(def, &hoisted__Str_self_interpreter_interp_callback_error_copy_98);
+    Bool hoisted__Bool_99 = 1;
+    FFITypePtrBox *layout = priv___src_self_interpreter_til__ffi_struct_layout(name, ctx, &hoisted__Bool_99);
     void * out = calloc(1ULL, allocation_size);
     {
-        Vec__Declaration *_fc_Vec__Declaration_64 = TIL_OWN_GET(Vec__Declaration, (sd->fields));
-        USize _fi_USize_64 = 0;
+        Vec__Declaration *_fc_Vec__Declaration_67 = TIL_OWN_GET(Vec__Declaration, (sd->fields));
+        USize _fi_USize_67 = 0;
         while (1) {
-            U32 hoisted__U32_79 = (_fc_Vec__Declaration_64->count);
-            Bool _wcond_Bool_65 = ((Bool)(_fi_USize_64 < hoisted__U32_79));
-            if (!(_wcond_Bool_65)) {
+            U32 hoisted__U32_82 = (_fc_Vec__Declaration_67->count);
+            Bool _wcond_Bool_68 = ((Bool)(_fi_USize_67 < hoisted__U32_82));
+            if (!(_wcond_Bool_68)) {
                 break;
             }
-            USize i = (_fi_USize_64);
-            Declaration *field = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_64->data))) + (((U64)(((U64)(_fi_USize_64)) * ((U64)(136))))))));
-            U32 hoisted__U32_80 = 1;
-            U32 hoisted__U32_81 = ((U32)(_fi_USize_64 + hoisted__U32_80));
-            _fi_USize_64 = hoisted__U32_81;
-            U32 hoisted__U32_82 = 8;
-            U32 hoisted__U32_83 = ((U32)(i * hoisted__U32_82));
-            U64 *offset = ((void *)((U8 *)(TIL_OWN_GET(U64, (layout->offsets))) + (hoisted__U32_83)));
-            Bool hoisted__Bool_84 = ((Bool)((((OwnType *)(&field->own_type))->tag) == OwnType_TAG_Ref));
-            if (hoisted__Bool_84) {
-                U32 hoisted__U32_66 = U64_to_usize(DEREF(offset));
-                U32 hoisted__U32_67 = U64_to_usize(DEREF(offset));
-                void *hoisted__v_68 = ((void *)((U8 *)(out) + (hoisted__U32_66)));
-                void *hoisted__v_69 = ((void *)((U8 *)(source) + (hoisted__U32_67)));
-                U32 hoisted__U32_70 = priv___src_self_interpreter_til__layout_slot_size(layout, i);
-                memcpy(hoisted__v_68, hoisted__v_69, hoisted__U32_70);
+            USize i = (_fi_USize_67);
+            Declaration *field = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_67->data))) + (((U64)(((U64)(_fi_USize_67)) * ((U64)(136))))))));
+            U32 hoisted__U32_83 = 1;
+            U32 hoisted__U32_84 = ((U32)(_fi_USize_67 + hoisted__U32_83));
+            _fi_USize_67 = hoisted__U32_84;
+            U32 hoisted__U32_85 = 8;
+            U32 hoisted__U32_86 = ((U32)(i * hoisted__U32_85));
+            U64 *offset = ((void *)((U8 *)(TIL_OWN_GET(U64, (layout->offsets))) + (hoisted__U32_86)));
+            Bool hoisted__Bool_87 = ((Bool)((((OwnType *)(&field->own_type))->tag) == OwnType_TAG_Ref));
+            if (hoisted__Bool_87) {
+                U32 hoisted__U32_69 = U64_to_usize(DEREF(offset));
+                U32 hoisted__U32_70 = U64_to_usize(DEREF(offset));
+                void *hoisted__v_71 = ((void *)((U8 *)(out) + (hoisted__U32_69)));
+                void *hoisted__v_72 = ((void *)((U8 *)(source) + (hoisted__U32_70)));
+                U32 hoisted__U32_73 = priv___src_self_interpreter_til__layout_slot_size(layout, i);
+                memcpy(hoisted__v_71, hoisted__v_72, hoisted__U32_73);
                 continue;
             }
-            Str hoisted__Str_self_interpreter_interp_callback_error_copy_85 = decl_type_name(field, &ctx->symbols);
-            Type field_type = type_from_name_init_name(&hoisted__Str_self_interpreter_interp_callback_error_copy_85, &ctx->scope, &ctx->symbols);
-            Str_delete(&hoisted__Str_self_interpreter_interp_callback_error_copy_85, 0);
-            Bool hoisted__Bool_86 = ((Bool)((((OwnType *)(&field->own_type))->tag) == OwnType_TAG_Own));
-            if (hoisted__Bool_86) {
+            Str hoisted__Str_self_interpreter_interp_callback_error_copy_88 = decl_type_name(field, &ctx->symbols);
+            Type field_type = type_from_name_init_name(&hoisted__Str_self_interpreter_interp_callback_error_copy_88, &ctx->scope, &ctx->symbols);
+            Str_delete(&hoisted__Str_self_interpreter_interp_callback_error_copy_88, 0);
+            Bool hoisted__Bool_89 = ((Bool)((((OwnType *)(&field->own_type))->tag) == OwnType_TAG_Own));
+            if (hoisted__Bool_89) {
                 U32 width = priv___src_self_interpreter_til__layout_slot_size(layout, i);
-                U32 hoisted__U32_71 = U64_to_usize(DEREF(offset));
-                void *hoisted__v_72 = ((void *)((U8 *)(source) + (hoisted__U32_71)));
-                void *pointed = own_slot_load(hoisted__v_72, width);
-                Str hoisted__Str_self_interpreter_interp_callback_error_copy_73 = decl_type_name(field, &ctx->symbols);
-                void * copied = priv___src_self_interpreter_til__interp_callback_error_copy(&hoisted__Str_self_interpreter_interp_callback_error_copy_73, pointed, ctx, to_guest);
-                Str_delete(&hoisted__Str_self_interpreter_interp_callback_error_copy_73, 0);
-                Str hoisted__Str_self_interpreter_interp_callback_error_copy_74 = resolved_type_name(&field_type, &ctx->symbols);
-                Bool hoisted__Bool_76 = Str_eq(&hoisted__Str_self_interpreter_interp_callback_error_copy_74, &_til_str_lits.h00000b88235e);
-                Str_delete(&hoisted__Str_self_interpreter_interp_callback_error_copy_74, 0);
-                if (hoisted__Bool_76) {
+                U32 hoisted__U32_74 = U64_to_usize(DEREF(offset));
+                void *hoisted__v_75 = ((void *)((U8 *)(source) + (hoisted__U32_74)));
+                void *pointed = own_slot_load(hoisted__v_75, width);
+                Str hoisted__Str_self_interpreter_interp_callback_error_copy_76 = decl_type_name(field, &ctx->symbols);
+                void * copied = priv___src_self_interpreter_til__interp_callback_error_copy(&hoisted__Str_self_interpreter_interp_callback_error_copy_76, pointed, ctx, to_guest);
+                Str_delete(&hoisted__Str_self_interpreter_interp_callback_error_copy_76, 0);
+                Str hoisted__Str_self_interpreter_interp_callback_error_copy_77 = resolved_type_name(&field_type, &ctx->symbols);
+                Bool hoisted__Bool_79 = Str_eq(&hoisted__Str_self_interpreter_interp_callback_error_copy_77, &_til_str_lits.h00000b88235e);
+                Str_delete(&hoisted__Str_self_interpreter_interp_callback_error_copy_77, 0);
+                if (hoisted__Bool_79) {
                     priv___src_self_interpreter_til__prepare_owned_str_wrapper(copied, ctx);
                 }
-                U32 hoisted__U32_77 = U64_to_usize(DEREF(offset));
-                void *hoisted__v_78 = ((void *)((U8 *)(out) + (hoisted__U32_77)));
-                own_slot_store(hoisted__v_78, copied, width);
+                U32 hoisted__U32_80 = U64_to_usize(DEREF(offset));
+                void *hoisted__v_81 = ((void *)((U8 *)(out) + (hoisted__U32_80)));
+                own_slot_store(hoisted__v_81, copied, width);
                 Type_delete(&field_type, 0);
                 continue;
             }
-            U32 hoisted__U32_87 = U64_to_usize(DEREF(offset));
-            Str hoisted__Str_self_interpreter_interp_callback_error_copy_88 = decl_type_name(field, &ctx->symbols);
-            void *hoisted__v_89 = ((void *)((U8 *)(source) + (hoisted__U32_87)));
-            void * copied = priv___src_self_interpreter_til__interp_callback_error_copy(&hoisted__Str_self_interpreter_interp_callback_error_copy_88, hoisted__v_89, ctx, to_guest);
-            Str_delete(&hoisted__Str_self_interpreter_interp_callback_error_copy_88, 0);
             U32 hoisted__U32_90 = U64_to_usize(DEREF(offset));
-            void *hoisted__v_91 = ((void *)((U8 *)(out) + (hoisted__U32_90)));
-            U32 hoisted__U32_92 = priv___src_self_interpreter_til__interp_callback_native_size(&field_type, ctx);
-            memcpy(hoisted__v_91, copied, hoisted__U32_92);
+            Str hoisted__Str_self_interpreter_interp_callback_error_copy_91 = decl_type_name(field, &ctx->symbols);
+            void *hoisted__v_92 = ((void *)((U8 *)(source) + (hoisted__U32_90)));
+            void * copied = priv___src_self_interpreter_til__interp_callback_error_copy(&hoisted__Str_self_interpreter_interp_callback_error_copy_91, hoisted__v_92, ctx, to_guest);
+            Str_delete(&hoisted__Str_self_interpreter_interp_callback_error_copy_91, 0);
+            U32 hoisted__U32_93 = U64_to_usize(DEREF(offset));
+            void *hoisted__v_94 = ((void *)((U8 *)(out) + (hoisted__U32_93)));
+            U32 hoisted__U32_95 = priv___src_self_interpreter_til__interp_callback_native_size(&field_type, ctx);
+            memcpy(hoisted__v_94, copied, hoisted__U32_95);
             EvalHeap_heap_free(copied);
             Type_delete(&field_type, 0);
         }
@@ -457975,9 +458115,9 @@ static void priv___src_self_interpreter_til__ffi_copy_struct_into(Str * type_nam
         }
     }
     ExprPtrBox *box = Map__Str_ExprPtrBox_get(&ctx->ffi.struct_defs, type_name, &_err_kind);
-    I64 hoisted__I64_236 = 4;
-    Bool hoisted__Bool_237 = ((Bool)(_err_kind == hoisted__I64_236));
-    if (hoisted__Bool_237) {
+    I64 hoisted__I64_237 = 4;
+    Bool hoisted__Bool_238 = ((Bool)(_err_kind == hoisted__I64_237));
+    if (hoisted__Bool_238) {
         I64 hoisted__I64_31 = 0;
         _err_kind = hoisted__I64_31;
         U32 hoisted__U32_32 = 1;
@@ -457991,8 +458131,8 @@ static void priv___src_self_interpreter_til__ffi_copy_struct_into(Str * type_nam
     switch ((def->node_type).tag) {
     case NodeType_TAG_EnumDef: {
         EnumDef *ed = ((void *)((U8 *)(&def->node_type) + offsetof(NodeType, data)));
-        Bool hoisted__Bool_98 = enum_is_niche(def);
-        if (hoisted__Bool_98) {
+        Bool hoisted__Bool_99 = enum_is_niche(def);
+        if (hoisted__Bool_99) {
             I32 hoisted__I32_45 = enum_niche_some_index(def);
             U32 hoisted__U32_46 = I32_to_usize(hoisted__I32_45);
             VariantDef *variant = (((Bool)((U32)(hoisted__U32_46) < ed->variants.count)) ? (VariantDef *)((VariantDef *)((void *)((U8 *)(TIL_OWN_GET(U8, (ed->variants.data))) + (((U64)(((U64)((U32)(hoisted__U32_46))) * ((U64)(56)))))))) : (_err_kind = 1, (VariantDef *)NULL));
@@ -458052,13 +458192,13 @@ static void priv___src_self_interpreter_til__ffi_copy_struct_into(Str * type_nam
                 priv___src_self_interpreter_til__ffi_release_conversion_storage(type_name, dst, dst_host, ctx);
             }
         }
-        U32 hoisted__U32_99 = enum_tag_size(def);
-        memcpy(dst, src, hoisted__U32_99);
-        I64 hoisted__I64_100 = enum_data_tag_key(src, def);
-        I32 index = enum_variant_index_for_tag(def, hoisted__I64_100);
-        I32 hoisted__I32_101 = 0;
-        Bool hoisted__Bool_102 = ((Bool)(index < hoisted__I32_101));
-        if (hoisted__Bool_102) {
+        U32 hoisted__U32_100 = enum_tag_size(def);
+        memcpy(dst, src, hoisted__U32_100);
+        I64 hoisted__I64_101 = enum_data_tag_key(src, def);
+        I32 index = enum_variant_index_for_tag(def, hoisted__I64_101);
+        I32 hoisted__I32_102 = 0;
+        Bool hoisted__Bool_103 = ((Bool)(index < hoisted__I32_102));
+        if (hoisted__Bool_103) {
             Bool hoisted__Bool_58 = priv___src_self_interpreter_til__ffi_enum_empty_storage(type_name, src, src_host, ctx);
             if (hoisted__Bool_58) {
                 FFITypePtrBox *layout = priv___src_self_interpreter_til__ffi_cached_layout(type_name, ctx, &dst_host);
@@ -458077,11 +458217,11 @@ static void priv___src_self_interpreter_til__ffi_copy_struct_into(Str * type_nam
             Array__Str_set(&_va_Array_2, hoisted__U32_62, &hoisted__Str_self_interpreter_ffi_copy_struct_into_63, &_va_Array_2_ek);
             panic(&_va_Array_2, &hoisted__Str_self_interpreter_ffi_copy_struct_into_64);
         }
-        U32 hoisted__U32_103 = I32_to_usize(index);
-        VariantDef *variant = (((Bool)((U32)(hoisted__U32_103) < ed->variants.count)) ? (VariantDef *)((VariantDef *)((void *)((U8 *)(TIL_OWN_GET(U8, (ed->variants.data))) + (((U64)(((U64)((U32)(hoisted__U32_103))) * ((U64)(56)))))))) : (_err_kind = 1, (VariantDef *)NULL));
-        I64 hoisted__I64_104 = 1;
-        Bool hoisted__Bool_105 = ((Bool)(_err_kind == hoisted__I64_104));
-        if (hoisted__Bool_105) {
+        U32 hoisted__U32_104 = I32_to_usize(index);
+        VariantDef *variant = (((Bool)((U32)(hoisted__U32_104) < ed->variants.count)) ? (VariantDef *)((VariantDef *)((void *)((U8 *)(TIL_OWN_GET(U8, (ed->variants.data))) + (((U64)(((U64)((U32)(hoisted__U32_104))) * ((U64)(56)))))))) : (_err_kind = 1, (VariantDef *)NULL));
+        I64 hoisted__I64_105 = 1;
+        Bool hoisted__Bool_106 = ((Bool)(_err_kind == hoisted__I64_105));
+        if (hoisted__Bool_106) {
             I64 hoisted__I64_65 = 0;
             _err_kind = hoisted__I64_65;
             U32 hoisted__U32_66 = 1;
@@ -458091,22 +458231,22 @@ static void priv___src_self_interpreter_til__ffi_copy_struct_into(Str * type_nam
             Array__Str_set(&_va_Array_3, hoisted__U32_67, &_til_str_lits.h4d3ab87300de, &_va_Array_3_ek);
             panic(&_va_Array_3, &hoisted__Str_self_interpreter_ffi_copy_struct_into_69);
         }
-        U32 hoisted__U32_106 = (variant->payload_type.count);
-        U32 hoisted__U32_107 = 0;
-        Bool hoisted__Bool_108 = ((Bool)(hoisted__U32_106 == hoisted__U32_107));
-        if (hoisted__Bool_108) {
+        U32 hoisted__U32_107 = (variant->payload_type.count);
+        U32 hoisted__U32_108 = 0;
+        Bool hoisted__Bool_109 = ((Bool)(hoisted__U32_107 == hoisted__U32_108));
+        if (hoisted__Bool_109) {
             return;
         }
         FFITypePtrBox *source_layout = priv___src_self_interpreter_til__ffi_cached_layout(type_name, ctx, &src_host);
         FFITypePtrBox *destination_layout = priv___src_self_interpreter_til__ffi_cached_layout(type_name, ctx, &dst_host);
-        U64 hoisted__U64_109 = 8ULL;
-        U64 *source_offset = ((void *)((U8 *)(TIL_OWN_GET(U64, (source_layout->offsets))) + (hoisted__U64_109)));
         U64 hoisted__U64_110 = 8ULL;
-        U64 *destination_offset = ((void *)((U8 *)(TIL_OWN_GET(U64, (destination_layout->offsets))) + (hoisted__U64_110)));
-        U64 hoisted__U64_111 = ((U64)(DEREF(source_offset)));
-        void *source_payload = ((void *)((U8 *)(src) + (hoisted__U64_111)));
-        U64 hoisted__U64_112 = ((U64)(DEREF(destination_offset)));
-        void *destination_payload = ((void *)((U8 *)(dst) + (hoisted__U64_112)));
+        U64 *source_offset = ((void *)((U8 *)(TIL_OWN_GET(U64, (source_layout->offsets))) + (hoisted__U64_110)));
+        U64 hoisted__U64_111 = 8ULL;
+        U64 *destination_offset = ((void *)((U8 *)(TIL_OWN_GET(U64, (destination_layout->offsets))) + (hoisted__U64_111)));
+        U64 hoisted__U64_112 = ((U64)(DEREF(source_offset)));
+        void *source_payload = ((void *)((U8 *)(src) + (hoisted__U64_112)));
+        U64 hoisted__U64_113 = ((U64)(DEREF(destination_offset)));
+        void *destination_payload = ((void *)((U8 *)(dst) + (hoisted__U64_113)));
         Bool _m_Bool_70 = 0;
         {
             Bool hoisted__Bool_73 = 1;
@@ -458130,8 +458270,9 @@ static void priv___src_self_interpreter_til__ffi_copy_struct_into(Str * type_nam
                 converted = hoisted__v_77;
             } else {
                 Bool hoisted__Bool_78 = ((Bool)(!(transfer_owned)));
-                void * hoisted__v_79 = priv___src_self_interpreter_til__native_callable_export(&variant->payload_type, stored, &signature, ctx, hoisted__Bool_78, transfer_owned);
-                converted = hoisted__v_79;
+                Bool hoisted__Bool_79 = 0;
+                void * hoisted__v_80 = priv___src_self_interpreter_til__native_callable_export(&variant->payload_type, stored, &signature, ctx, hoisted__Bool_78, transfer_owned, hoisted__Bool_79);
+                converted = hoisted__v_80;
             }
             FuncSig_delete(&signature, 0);
             if (reuse_payload) {
@@ -458140,52 +458281,52 @@ static void priv___src_self_interpreter_til__ffi_copy_struct_into(Str * type_nam
                     void * released = old;
                     priv___src_self_interpreter_til__callable_storage_free(released);
                 } else {
-                    void *hoisted__v_80 = to_ptr(old);
-                    { TilClosure *til_closure = hoisted__v_80; if (til_closure && til_closure->drop) { til_closure->drop(til_closure->env); free(til_closure); } }
+                    void *hoisted__v_81 = to_ptr(old);
+                    { TilClosure *til_closure = hoisted__v_81; if (til_closure && til_closure->drop) { til_closure->drop(til_closure->env); free(til_closure); } }
                 }
             }
             write_ptr(destination_payload, converted);
         } else {
-            Bool _m_Bool_81 = 0;
+            Bool _m_Bool_82 = 0;
             {
-                Bool hoisted__Bool_83 = 1;
-                Bool hoisted__Bool_84 = ((Bool)(variant->payload_ref == hoisted__Bool_83));
-                if (hoisted__Bool_84) {
-                    Bool hoisted__Bool_82 = 1;
-                    _m_Bool_81 = hoisted__Bool_82;
+                Bool hoisted__Bool_84 = 1;
+                Bool hoisted__Bool_85 = ((Bool)(variant->payload_ref == hoisted__Bool_84));
+                if (hoisted__Bool_85) {
+                    Bool hoisted__Bool_83 = 1;
+                    _m_Bool_82 = hoisted__Bool_83;
                 } else {
-                    _m_Bool_81 = variant->payload_funcsig;
+                    _m_Bool_82 = variant->payload_funcsig;
                 }
             }
-            if (_m_Bool_81) {
-                U32 hoisted__U32_85 = 8;
-                memcpy(destination_payload, source_payload, hoisted__U32_85);
+            if (_m_Bool_82) {
+                U32 hoisted__U32_86 = 8;
+                memcpy(destination_payload, source_payload, hoisted__U32_86);
             } else {
-                Bool _m_Bool_86 = 0;
+                Bool _m_Bool_87 = 0;
                 {
-                    Bool _sw_Bool_87 = Str_eq(&variant->payload_type, &_til_str_lits.h00310e307535);
-                    Bool hoisted__Bool_92 = 1;
-                    Bool hoisted__Bool_93 = ((Bool)(_sw_Bool_87 == hoisted__Bool_92));
-                    if (hoisted__Bool_93) {
-                        Bool hoisted__Bool_88 = 1;
-                        _m_Bool_86 = hoisted__Bool_88;
+                    Bool _sw_Bool_88 = Str_eq(&variant->payload_type, &_til_str_lits.h00310e307535);
+                    Bool hoisted__Bool_93 = 1;
+                    Bool hoisted__Bool_94 = ((Bool)(_sw_Bool_88 == hoisted__Bool_93));
+                    if (hoisted__Bool_94) {
+                        Bool hoisted__Bool_89 = 1;
+                        _m_Bool_87 = hoisted__Bool_89;
                     } else {
-                        Bool hoisted__Bool_90 = Str_eq(&variant->payload_type, &_til_str_lits.h00017c8d0f70);
-                        _m_Bool_86 = hoisted__Bool_90;
+                        Bool hoisted__Bool_91 = Str_eq(&variant->payload_type, &_til_str_lits.h00017c8d0f70);
+                        _m_Bool_87 = hoisted__Bool_91;
                     }
                 }
-                if (_m_Bool_86) {
+                if (_m_Bool_87) {
                     priv___src_self_interpreter_til__ffi_copy_width_field(type_name, &variant->payload_type, &_til_str_lits.h000000001505, source_payload, src_host, destination_payload, dst_host, ctx);
                 } else {
-                    Type hoisted__Type_96 = type_from_name_init_name(&variant->payload_type, &ctx->scope, &ctx->symbols);
-                    Bool hoisted__Bool_97 = is_aggregate(&hoisted__Type_96);
-                    Type_delete(&hoisted__Type_96, 0);
-                    if (hoisted__Bool_97) {
+                    Type hoisted__Type_97 = type_from_name_init_name(&variant->payload_type, &ctx->scope, &ctx->symbols);
+                    Bool hoisted__Bool_98 = is_aggregate(&hoisted__Type_97);
+                    Type_delete(&hoisted__Type_97, 0);
+                    if (hoisted__Bool_98) {
                         priv___src_self_interpreter_til__ffi_copy_struct_into(&variant->payload_type, source_payload, src_host, destination_payload, dst_host, ctx, transfer_owned, reuse_payload);
                     } else {
                         Type payload_type = type_from_name_init_name(&variant->payload_type, &ctx->scope, &ctx->symbols);
-                        U32 hoisted__U32_95 = priv___src_self_interpreter_til__raw_type_size(payload_type, ctx);
-                        memcpy(destination_payload, source_payload, hoisted__U32_95);
+                        U32 hoisted__U32_96 = priv___src_self_interpreter_til__raw_type_size(payload_type, ctx);
+                        memcpy(destination_payload, source_payload, hoisted__U32_96);
                         Type_delete(&payload_type, 0);
                     }
                 }
@@ -458195,145 +458336,145 @@ static void priv___src_self_interpreter_til__ffi_copy_struct_into(Str * type_nam
     }
     case NodeType_TAG_StructDef: {
         StructDef *sd = ((void *)((U8 *)(&def->node_type) + offsetof(NodeType, data)));
-        Bool _m_Bool_113 = 0;
+        Bool _m_Bool_114 = 0;
         {
             {
-                Bool hoisted__Bool_117 = 1;
-                Bool hoisted__Bool_118 = ((Bool)(reuse_owned == hoisted__Bool_117));
-                if (hoisted__Bool_118) {
-                    Bool hoisted__Bool_115 = Str_eq(type_name, &_til_str_lits.he66826661c5a);
-                    _m_Bool_113 = hoisted__Bool_115;
+                Bool hoisted__Bool_118 = 1;
+                Bool hoisted__Bool_119 = ((Bool)(reuse_owned == hoisted__Bool_118));
+                if (hoisted__Bool_119) {
+                    Bool hoisted__Bool_116 = Str_eq(type_name, &_til_str_lits.he66826661c5a);
+                    _m_Bool_114 = hoisted__Bool_116;
                 } else {
-                    Bool hoisted__Bool_116 = 0;
-                    _m_Bool_113 = hoisted__Bool_116;
+                    Bool hoisted__Bool_117 = 0;
+                    _m_Bool_114 = hoisted__Bool_117;
                 }
             }
-            Bool hoisted__Bool_121 = 1;
-            Bool hoisted__Bool_122 = ((Bool)(_m_Bool_113 == hoisted__Bool_121));
-            if (hoisted__Bool_122) {
-                Bool hoisted__Bool_119 = Bool_neq(src_host, dst_host);
-                _m_Bool_113 = hoisted__Bool_119;
+            Bool hoisted__Bool_122 = 1;
+            Bool hoisted__Bool_123 = ((Bool)(_m_Bool_114 == hoisted__Bool_122));
+            if (hoisted__Bool_123) {
+                Bool hoisted__Bool_120 = Bool_neq(src_host, dst_host);
+                _m_Bool_114 = hoisted__Bool_120;
             } else {
-                Bool hoisted__Bool_120 = 0;
-                _m_Bool_113 = hoisted__Bool_120;
+                Bool hoisted__Bool_121 = 0;
+                _m_Bool_114 = hoisted__Bool_121;
             }
         }
-        if (_m_Bool_113) {
+        if (_m_Bool_114) {
             priv___src_self_interpreter_til__ffi_release_vec_str_buffer(dst, dst_host, ctx);
         }
         FFITypePtrBox *src_layout = priv___src_self_interpreter_til__ffi_cached_layout(type_name, ctx, &src_host);
-        Bool hoisted__Bool_228 = ((Bool)(src_layout->layout_status != FFI_OK));
-        if (hoisted__Bool_228) {
-            U32 hoisted__U32_123 = 2;
-            Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_123);
+        Bool hoisted__Bool_229 = ((Bool)(src_layout->layout_status != FFI_OK));
+        if (hoisted__Bool_229) {
+            U32 hoisted__U32_124 = 2;
+            Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_124);
             I64 _va_Array_4_ek = 0;
-            U32 hoisted__U32_124 = 0;
-            Str hoisted__Str_self_interpreter_ffi_copy_struct_into_125 = (Str){.c_str = TIL_OWN_LIT("libffi cannot compute source layout for ", 40ULL), .count = 40ULL, .cap = TIL_CAP_LIT};
-            Array__Str_set(&_va_Array_4, hoisted__U32_124, &hoisted__Str_self_interpreter_ffi_copy_struct_into_125, &_va_Array_4_ek);
-            U32 hoisted__U32_126 = 1;
-            Str hoisted__Str_self_interpreter_ffi_copy_struct_into_127 = Str_clone(type_name);
-            Array__Str_set(&_va_Array_4, hoisted__U32_126, &hoisted__Str_self_interpreter_ffi_copy_struct_into_127, &_va_Array_4_ek);
-            panic(&_va_Array_4, &hoisted__Str_self_interpreter_ffi_copy_struct_into_128);
+            U32 hoisted__U32_125 = 0;
+            Str hoisted__Str_self_interpreter_ffi_copy_struct_into_126 = (Str){.c_str = TIL_OWN_LIT("libffi cannot compute source layout for ", 40ULL), .count = 40ULL, .cap = TIL_CAP_LIT};
+            Array__Str_set(&_va_Array_4, hoisted__U32_125, &hoisted__Str_self_interpreter_ffi_copy_struct_into_126, &_va_Array_4_ek);
+            U32 hoisted__U32_127 = 1;
+            Str hoisted__Str_self_interpreter_ffi_copy_struct_into_128 = Str_clone(type_name);
+            Array__Str_set(&_va_Array_4, hoisted__U32_127, &hoisted__Str_self_interpreter_ffi_copy_struct_into_128, &_va_Array_4_ek);
+            panic(&_va_Array_4, &hoisted__Str_self_interpreter_ffi_copy_struct_into_129);
         }
         U64 *src_offsets = TIL_OWN_GET(U64, (src_layout->offsets));
         FFITypePtrBox *dst_layout = priv___src_self_interpreter_til__ffi_cached_layout(type_name, ctx, &dst_host);
-        Bool hoisted__Bool_229 = ((Bool)(dst_layout->layout_status != FFI_OK));
-        if (hoisted__Bool_229) {
-            U32 hoisted__U32_129 = 2;
-            Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_129);
+        Bool hoisted__Bool_230 = ((Bool)(dst_layout->layout_status != FFI_OK));
+        if (hoisted__Bool_230) {
+            U32 hoisted__U32_130 = 2;
+            Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_130);
             I64 _va_Array_5_ek = 0;
-            U32 hoisted__U32_130 = 0;
-            Str hoisted__Str_self_interpreter_ffi_copy_struct_into_131 = (Str){.c_str = TIL_OWN_LIT("libffi cannot compute destination layout for ", 45ULL), .count = 45ULL, .cap = TIL_CAP_LIT};
-            Array__Str_set(&_va_Array_5, hoisted__U32_130, &hoisted__Str_self_interpreter_ffi_copy_struct_into_131, &_va_Array_5_ek);
-            U32 hoisted__U32_132 = 1;
-            Str hoisted__Str_self_interpreter_ffi_copy_struct_into_133 = Str_clone(type_name);
-            Array__Str_set(&_va_Array_5, hoisted__U32_132, &hoisted__Str_self_interpreter_ffi_copy_struct_into_133, &_va_Array_5_ek);
-            panic(&_va_Array_5, &hoisted__Str_self_interpreter_ffi_copy_struct_into_134);
+            U32 hoisted__U32_131 = 0;
+            Str hoisted__Str_self_interpreter_ffi_copy_struct_into_132 = (Str){.c_str = TIL_OWN_LIT("libffi cannot compute destination layout for ", 45ULL), .count = 45ULL, .cap = TIL_CAP_LIT};
+            Array__Str_set(&_va_Array_5, hoisted__U32_131, &hoisted__Str_self_interpreter_ffi_copy_struct_into_132, &_va_Array_5_ek);
+            U32 hoisted__U32_133 = 1;
+            Str hoisted__Str_self_interpreter_ffi_copy_struct_into_134 = Str_clone(type_name);
+            Array__Str_set(&_va_Array_5, hoisted__U32_133, &hoisted__Str_self_interpreter_ffi_copy_struct_into_134, &_va_Array_5_ek);
+            panic(&_va_Array_5, &hoisted__Str_self_interpreter_ffi_copy_struct_into_135);
         }
         U64 *dst_offsets = TIL_OWN_GET(U64, (dst_layout->offsets));
         {
-            Vec__Declaration *_fc_Vec__Declaration_135 = TIL_OWN_GET(Vec__Declaration, (sd->fields));
-            USize _fi_USize_135 = 0;
+            Vec__Declaration *_fc_Vec__Declaration_136 = TIL_OWN_GET(Vec__Declaration, (sd->fields));
+            USize _fi_USize_136 = 0;
             while (1) {
-                U32 hoisted__U32_178 = (_fc_Vec__Declaration_135->count);
-                Bool _wcond_Bool_136 = ((Bool)(_fi_USize_135 < hoisted__U32_178));
-                if (!(_wcond_Bool_136)) {
+                U32 hoisted__U32_179 = (_fc_Vec__Declaration_136->count);
+                Bool _wcond_Bool_137 = ((Bool)(_fi_USize_136 < hoisted__U32_179));
+                if (!(_wcond_Bool_137)) {
                     break;
                 }
-                USize i = (_fi_USize_135);
-                Declaration *fd = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_135->data))) + (((U64)(((U64)(_fi_USize_135)) * ((U64)(136))))))));
-                U32 hoisted__U32_179 = 1;
-                U32 hoisted__U32_180 = ((U32)(_fi_USize_135 + hoisted__U32_179));
-                _fi_USize_135 = hoisted__U32_180;
-                U32 hoisted__U32_181 = 8;
-                U32 hoisted__U32_182 = ((U32)(i * hoisted__U32_181));
-                U64 *src_offset = ((void *)((U8 *)(src_offsets) + (hoisted__U32_182)));
-                U32 hoisted__U32_183 = 8;
-                U32 hoisted__U32_184 = ((U32)(i * hoisted__U32_183));
-                U64 *dst_offset = ((void *)((U8 *)(dst_offsets) + (hoisted__U32_184)));
-                U32 hoisted__U32_185 = U64_to_usize(DEREF(src_offset));
-                void *src_field = ((void *)((U8 *)(src) + (hoisted__U32_185)));
-                U32 hoisted__U32_186 = U64_to_usize(DEREF(dst_offset));
-                void *dst_field = ((void *)((U8 *)(dst) + (hoisted__U32_186)));
-                Bool hoisted__Bool_187 = ((Bool)((((OwnType *)(&fd->own_type))->tag) == OwnType_TAG_Shallow));
-                Bool hoisted__Bool_188 = ((Bool)(!(hoisted__Bool_187)));
-                if (hoisted__Bool_188) {
-                    U32 hoisted__U32_156 = 8;
-                    U32 hoisted__U32_157 = ((U32)(i * hoisted__U32_156));
-                    void *hoisted__v_158 = ((void *)((U8 *)(TIL_OWN_GET(ffi_type, (src_layout->ptr))->elements) + (hoisted__U32_157)));
-                    ffi_type *pointer_type = deref(hoisted__v_158);
+                USize i = (_fi_USize_136);
+                Declaration *fd = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_136->data))) + (((U64)(((U64)(_fi_USize_136)) * ((U64)(136))))))));
+                U32 hoisted__U32_180 = 1;
+                U32 hoisted__U32_181 = ((U32)(_fi_USize_136 + hoisted__U32_180));
+                _fi_USize_136 = hoisted__U32_181;
+                U32 hoisted__U32_182 = 8;
+                U32 hoisted__U32_183 = ((U32)(i * hoisted__U32_182));
+                U64 *src_offset = ((void *)((U8 *)(src_offsets) + (hoisted__U32_183)));
+                U32 hoisted__U32_184 = 8;
+                U32 hoisted__U32_185 = ((U32)(i * hoisted__U32_184));
+                U64 *dst_offset = ((void *)((U8 *)(dst_offsets) + (hoisted__U32_185)));
+                U32 hoisted__U32_186 = U64_to_usize(DEREF(src_offset));
+                void *src_field = ((void *)((U8 *)(src) + (hoisted__U32_186)));
+                U32 hoisted__U32_187 = U64_to_usize(DEREF(dst_offset));
+                void *dst_field = ((void *)((U8 *)(dst) + (hoisted__U32_187)));
+                Bool hoisted__Bool_188 = ((Bool)((((OwnType *)(&fd->own_type))->tag) == OwnType_TAG_Shallow));
+                Bool hoisted__Bool_189 = ((Bool)(!(hoisted__Bool_188)));
+                if (hoisted__Bool_189) {
+                    U32 hoisted__U32_157 = 8;
+                    U32 hoisted__U32_158 = ((U32)(i * hoisted__U32_157));
+                    void *hoisted__v_159 = ((void *)((U8 *)(TIL_OWN_GET(ffi_type, (src_layout->ptr))->elements) + (hoisted__U32_158)));
+                    ffi_type *pointer_type = deref(hoisted__v_159);
                     U32 width = U64_to_usize(pointer_type->size);
-                    Bool _m_Bool_137 = 0;
+                    Bool _m_Bool_138 = 0;
                     {
                         {
-                            Bool _sw_Bool_138 = ((Bool)((((OwnType *)(&fd->own_type))->tag) == OwnType_TAG_Own));
-                            Bool hoisted__Bool_141 = 1;
-                            Bool hoisted__Bool_142 = ((Bool)(_sw_Bool_138 == hoisted__Bool_141));
-                            if (hoisted__Bool_142) {
-                                Bool hoisted__Bool_139 = Bool_neq(src_host, dst_host);
-                                _m_Bool_137 = hoisted__Bool_139;
+                            Bool _sw_Bool_139 = ((Bool)((((OwnType *)(&fd->own_type))->tag) == OwnType_TAG_Own));
+                            Bool hoisted__Bool_142 = 1;
+                            Bool hoisted__Bool_143 = ((Bool)(_sw_Bool_139 == hoisted__Bool_142));
+                            if (hoisted__Bool_143) {
+                                Bool hoisted__Bool_140 = Bool_neq(src_host, dst_host);
+                                _m_Bool_138 = hoisted__Bool_140;
                             } else {
-                                Bool hoisted__Bool_140 = 0;
-                                _m_Bool_137 = hoisted__Bool_140;
+                                Bool hoisted__Bool_141 = 0;
+                                _m_Bool_138 = hoisted__Bool_141;
                             }
                         }
-                        Bool hoisted__Bool_146 = 1;
-                        Bool hoisted__Bool_147 = ((Bool)(_m_Bool_137 == hoisted__Bool_146));
-                        if (hoisted__Bool_147) {
-                            Type hoisted__Type_143 = declaration_resolved_type(fd, &ctx->scope, &ctx->symbols);
-                            Bool hoisted__Bool_144 = is_aggregate(&hoisted__Type_143);
-                            Type_delete(&hoisted__Type_143, 0);
-                            _m_Bool_137 = hoisted__Bool_144;
+                        Bool hoisted__Bool_147 = 1;
+                        Bool hoisted__Bool_148 = ((Bool)(_m_Bool_138 == hoisted__Bool_147));
+                        if (hoisted__Bool_148) {
+                            Type hoisted__Type_144 = declaration_resolved_type(fd, &ctx->scope, &ctx->symbols);
+                            Bool hoisted__Bool_145 = is_aggregate(&hoisted__Type_144);
+                            Type_delete(&hoisted__Type_144, 0);
+                            _m_Bool_138 = hoisted__Bool_145;
                         } else {
-                            Bool hoisted__Bool_145 = 0;
-                            _m_Bool_137 = hoisted__Bool_145;
+                            Bool hoisted__Bool_146 = 0;
+                            _m_Bool_138 = hoisted__Bool_146;
                         }
                     }
-                    if (_m_Bool_137) {
-                        Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_154 = decl_type_name_ref(fd, &ctx->symbols);
-                        Str pointee = Str_clone(hoisted__Str_self_interpreter_ffi_copy_struct_into_154);
+                    if (_m_Bool_138) {
+                        Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_155 = decl_type_name_ref(fd, &ctx->symbols);
+                        Str pointee = Str_clone(hoisted__Str_self_interpreter_ffi_copy_struct_into_155);
                         void *source_box = own_slot_load(src_field, width);
-                        Bool hoisted__Bool_155 = ((Bool)((UPtr)(source_box) == 0));
-                        if (hoisted__Bool_155) {
+                        Bool hoisted__Bool_156 = ((Bool)((UPtr)(source_box) == 0));
+                        if (hoisted__Bool_156) {
                             if (reuse_owned) {
                                 priv___src_self_interpreter_til__ffi_release_conversion_storage(type_name, dst, dst_host, ctx);
                             }
-                            U64 hoisted__U64_148 = 0ULL;
-                            void * hoisted__v_149 = bits_word(hoisted__U64_148);
-                            own_slot_store(dst_field, hoisted__v_149, width);
+                            U64 hoisted__U64_149 = 0ULL;
+                            void * hoisted__v_150 = bits_word(hoisted__U64_149);
+                            own_slot_store(dst_field, hoisted__v_150, width);
                         } else {
                             void * destination_box = NULL;
                             if (reuse_owned) {
-                                void *hoisted__v_150 = own_slot_load(dst_field, width);
-                                destination_box = hoisted__v_150;
-                            }
-                            Bool hoisted__Bool_152 = ((Bool)((UPtr)(destination_box) == 0));
-                            Bool reused = ((Bool)(!(hoisted__Bool_152)));
-                            Bool hoisted__Bool_153 = ((Bool)(!(reused)));
-                            if (hoisted__Bool_153) {
-                                FFITypePtrBox *box_layout = priv___src_self_interpreter_til__ffi_cached_layout(&pointee, ctx, &dst_host);
-                                void * hoisted__v_151 = calloc(1ULL, U64_to_usize(TIL_OWN_GET(ffi_type, (box_layout->ptr))->size));
+                                void *hoisted__v_151 = own_slot_load(dst_field, width);
                                 destination_box = hoisted__v_151;
+                            }
+                            Bool hoisted__Bool_153 = ((Bool)((UPtr)(destination_box) == 0));
+                            Bool reused = ((Bool)(!(hoisted__Bool_153)));
+                            Bool hoisted__Bool_154 = ((Bool)(!(reused)));
+                            if (hoisted__Bool_154) {
+                                FFITypePtrBox *box_layout = priv___src_self_interpreter_til__ffi_cached_layout(&pointee, ctx, &dst_host);
+                                void * hoisted__v_152 = calloc(1ULL, U64_to_usize(TIL_OWN_GET(ffi_type, (box_layout->ptr))->size));
+                                destination_box = hoisted__v_152;
                             }
                             priv___src_self_interpreter_til__ffi_copy_struct_into(&pointee, source_box, src_host, destination_box, dst_host, ctx, transfer_owned, reused);
                             own_slot_store(dst_field, destination_box, width);
@@ -458343,128 +458484,128 @@ static void priv___src_self_interpreter_til__ffi_copy_struct_into(Str * type_nam
                         memcpy(dst_field, src_field, width);
                     }
                 } else {
-                    Bool _m_Bool_159 = 0;
+                    Bool _m_Bool_160 = 0;
                     {
-                        Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_165 = decl_type_name_ref(fd, &ctx->symbols);
-                        Bool _sw_Bool_160 = Str_eq(hoisted__Str_self_interpreter_ffi_copy_struct_into_165, &_til_str_lits.h00310e307535);
-                        Bool hoisted__Bool_167 = 1;
-                        Bool hoisted__Bool_168 = ((Bool)(_sw_Bool_160 == hoisted__Bool_167));
-                        if (hoisted__Bool_168) {
-                            Bool hoisted__Bool_161 = 1;
-                            _m_Bool_159 = hoisted__Bool_161;
+                        Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_166 = decl_type_name_ref(fd, &ctx->symbols);
+                        Bool _sw_Bool_161 = Str_eq(hoisted__Str_self_interpreter_ffi_copy_struct_into_166, &_til_str_lits.h00310e307535);
+                        Bool hoisted__Bool_168 = 1;
+                        Bool hoisted__Bool_169 = ((Bool)(_sw_Bool_161 == hoisted__Bool_168));
+                        if (hoisted__Bool_169) {
+                            Bool hoisted__Bool_162 = 1;
+                            _m_Bool_160 = hoisted__Bool_162;
                         } else {
-                            Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_162 = decl_type_name_ref(fd, &ctx->symbols);
-                            Bool hoisted__Bool_164 = Str_eq(hoisted__Str_self_interpreter_ffi_copy_struct_into_162, &_til_str_lits.h00017c8d0f70);
-                            _m_Bool_159 = hoisted__Bool_164;
+                            Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_163 = decl_type_name_ref(fd, &ctx->symbols);
+                            Bool hoisted__Bool_165 = Str_eq(hoisted__Str_self_interpreter_ffi_copy_struct_into_163, &_til_str_lits.h00017c8d0f70);
+                            _m_Bool_160 = hoisted__Bool_165;
                         }
                     }
-                    if (_m_Bool_159) {
-                        Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_169 = decl_type_name_ref(fd, &ctx->symbols);
-                        Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_170 = StructDef_field_name_at(sd, &i);
-                        priv___src_self_interpreter_til__ffi_copy_width_field(type_name, hoisted__Str_self_interpreter_ffi_copy_struct_into_169, hoisted__Str_self_interpreter_ffi_copy_struct_into_170, src_field, src_host, dst_field, dst_host, ctx);
+                    if (_m_Bool_160) {
+                        Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_170 = decl_type_name_ref(fd, &ctx->symbols);
+                        Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_171 = StructDef_field_name_at(sd, &i);
+                        priv___src_self_interpreter_til__ffi_copy_width_field(type_name, hoisted__Str_self_interpreter_ffi_copy_struct_into_170, hoisted__Str_self_interpreter_ffi_copy_struct_into_171, src_field, src_host, dst_field, dst_host, ctx);
                     } else {
-                        U32 hoisted__U32_173 = 8;
-                        U32 hoisted__U32_174 = ((U32)(i * hoisted__U32_173));
-                        void *hoisted__v_175 = ((void *)((U8 *)(TIL_OWN_GET(ffi_type, (src_layout->ptr))->elements) + (hoisted__U32_174)));
-                        ffi_type *field_type = deref(hoisted__v_175);
-                        U16 hoisted__U16_176 = 13;
-                        Bool hoisted__Bool_177 = ((Bool)(field_type->type == hoisted__U16_176));
-                        if (hoisted__Bool_177) {
-                            Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_171 = decl_type_name_ref(fd, &ctx->symbols);
-                            priv___src_self_interpreter_til__ffi_copy_struct_into(hoisted__Str_self_interpreter_ffi_copy_struct_into_171, src_field, src_host, dst_field, dst_host, ctx, transfer_owned, reuse_owned);
+                        U32 hoisted__U32_174 = 8;
+                        U32 hoisted__U32_175 = ((U32)(i * hoisted__U32_174));
+                        void *hoisted__v_176 = ((void *)((U8 *)(TIL_OWN_GET(ffi_type, (src_layout->ptr))->elements) + (hoisted__U32_175)));
+                        ffi_type *field_type = deref(hoisted__v_176);
+                        U16 hoisted__U16_177 = 13;
+                        Bool hoisted__Bool_178 = ((Bool)(field_type->type == hoisted__U16_177));
+                        if (hoisted__Bool_178) {
+                            Str *hoisted__Str_self_interpreter_ffi_copy_struct_into_172 = decl_type_name_ref(fd, &ctx->symbols);
+                            priv___src_self_interpreter_til__ffi_copy_struct_into(hoisted__Str_self_interpreter_ffi_copy_struct_into_172, src_field, src_host, dst_field, dst_host, ctx, transfer_owned, reuse_owned);
                         } else {
-                            U32 hoisted__U32_172 = U64_to_usize(field_type->size);
-                            memcpy(dst_field, src_field, hoisted__U32_172);
+                            U32 hoisted__U32_173 = U64_to_usize(field_type->size);
+                            memcpy(dst_field, src_field, hoisted__U32_173);
                         }
                     }
                 }
             }
         }
-        Bool _m_Bool_189 = 0;
+        Bool _m_Bool_190 = 0;
         {
-            Bool _sw_Bool_190 = Str_eq(type_name, &_til_str_lits.he66826661c5a);
-            Bool hoisted__Bool_194 = 1;
-            Bool hoisted__Bool_195 = ((Bool)(_sw_Bool_190 == hoisted__Bool_194));
-            if (hoisted__Bool_195) {
-                Bool hoisted__Bool_191 = Bool_neq(src_host, dst_host);
-                _m_Bool_189 = hoisted__Bool_191;
+            Bool _sw_Bool_191 = Str_eq(type_name, &_til_str_lits.he66826661c5a);
+            Bool hoisted__Bool_195 = 1;
+            Bool hoisted__Bool_196 = ((Bool)(_sw_Bool_191 == hoisted__Bool_195));
+            if (hoisted__Bool_196) {
+                Bool hoisted__Bool_192 = Bool_neq(src_host, dst_host);
+                _m_Bool_190 = hoisted__Bool_192;
             } else {
-                Bool hoisted__Bool_192 = 0;
-                _m_Bool_189 = hoisted__Bool_192;
+                Bool hoisted__Bool_193 = 0;
+                _m_Bool_190 = hoisted__Bool_193;
             }
         }
-        if (_m_Bool_189) {
-            void * hoisted__v_222 = priv___src_self_interpreter_til__ffi_vec_str_field_slot(src, &_til_str_lits.h00017c95915f, src_host, ctx);
-            U32 hoisted__U32_223 = priv___src_self_interpreter_til__ffi_vec_str_data_size(src_host, ctx);
-            void *data = own_slot_load(hoisted__v_222, hoisted__U32_223);
+        if (_m_Bool_190) {
+            void * hoisted__v_223 = priv___src_self_interpreter_til__ffi_vec_str_field_slot(src, &_til_str_lits.h00017c95915f, src_host, ctx);
+            U32 hoisted__U32_224 = priv___src_self_interpreter_til__ffi_vec_str_data_size(src_host, ctx);
+            void *data = own_slot_load(hoisted__v_223, hoisted__U32_224);
             U32 count = priv___src_self_interpreter_til__ffi_vec_str_usize_field(src, &_til_str_lits.h00310f3d586e, src_host, ctx);
             U32 cap = priv___src_self_interpreter_til__ffi_vec_str_usize_field(src, &_til_str_lits.h00000b8864f9, src_host, ctx);
-            Bool hoisted__Bool_226 = ((Bool)(count > cap));
-            if (hoisted__Bool_226) {
-                U32 hoisted__U32_196 = 1;
-                Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_196);
-                I64 _va_Array_6_ek = 0;
-                U32 hoisted__U32_197 = 0;
-                Str hoisted__Str_self_interpreter_ffi_copy_struct_into_198 = (Str){.c_str = TIL_OWN_LIT("FFI Vec(Str) count exceeds capacity", 35ULL), .count = 35ULL, .cap = TIL_CAP_LIT};
-                Array__Str_set(&_va_Array_6, hoisted__U32_197, &hoisted__Str_self_interpreter_ffi_copy_struct_into_198, &_va_Array_6_ek);
-                panic(&_va_Array_6, &hoisted__Str_self_interpreter_ffi_copy_struct_into_199);
-            }
-            Bool hoisted__Bool_227 = ((Bool)((UPtr)(data) == 0));
+            Bool hoisted__Bool_227 = ((Bool)(count > cap));
             if (hoisted__Bool_227) {
-                U32 hoisted__U32_204 = 0;
-                Bool hoisted__Bool_205 = ((Bool)(cap != hoisted__U32_204));
-                if (hoisted__Bool_205) {
-                    U32 hoisted__U32_200 = 1;
-                    Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_200);
+                U32 hoisted__U32_197 = 1;
+                Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_197);
+                I64 _va_Array_6_ek = 0;
+                U32 hoisted__U32_198 = 0;
+                Str hoisted__Str_self_interpreter_ffi_copy_struct_into_199 = (Str){.c_str = TIL_OWN_LIT("FFI Vec(Str) count exceeds capacity", 35ULL), .count = 35ULL, .cap = TIL_CAP_LIT};
+                Array__Str_set(&_va_Array_6, hoisted__U32_198, &hoisted__Str_self_interpreter_ffi_copy_struct_into_199, &_va_Array_6_ek);
+                panic(&_va_Array_6, &hoisted__Str_self_interpreter_ffi_copy_struct_into_200);
+            }
+            Bool hoisted__Bool_228 = ((Bool)((UPtr)(data) == 0));
+            if (hoisted__Bool_228) {
+                U32 hoisted__U32_205 = 0;
+                Bool hoisted__Bool_206 = ((Bool)(cap != hoisted__U32_205));
+                if (hoisted__Bool_206) {
+                    U32 hoisted__U32_201 = 1;
+                    Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_201);
                     I64 _va_Array_7_ek = 0;
-                    U32 hoisted__U32_201 = 0;
-                    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_202 = (Str){.c_str = TIL_OWN_LIT("FFI Vec(Str) has capacity without data", 38ULL), .count = 38ULL, .cap = TIL_CAP_LIT};
-                    Array__Str_set(&_va_Array_7, hoisted__U32_201, &hoisted__Str_self_interpreter_ffi_copy_struct_into_202, &_va_Array_7_ek);
-                    panic(&_va_Array_7, &hoisted__Str_self_interpreter_ffi_copy_struct_into_203);
+                    U32 hoisted__U32_202 = 0;
+                    Str hoisted__Str_self_interpreter_ffi_copy_struct_into_203 = (Str){.c_str = TIL_OWN_LIT("FFI Vec(Str) has capacity without data", 38ULL), .count = 38ULL, .cap = TIL_CAP_LIT};
+                    Array__Str_set(&_va_Array_7, hoisted__U32_202, &hoisted__Str_self_interpreter_ffi_copy_struct_into_203, &_va_Array_7_ek);
+                    panic(&_va_Array_7, &hoisted__Str_self_interpreter_ffi_copy_struct_into_204);
                 }
             } else {
                 FFITypePtrBox *src_str = priv___src_self_interpreter_til__ffi_cached_layout(&_til_str_lits.h00000b88235e, ctx, &src_host);
                 FFITypePtrBox *dst_str = priv___src_self_interpreter_til__ffi_cached_layout(&_til_str_lits.h00000b88235e, ctx, &dst_host);
                 void * converted = calloc(((U64)(cap)), ((U64)(TIL_OWN_GET(ffi_type, (dst_str->ptr))->size)));
                 {
-                    U32 *_re_U32_206 = &count;
-                    U32 _rc_U32_206 = 0;
+                    U32 *_re_U32_207 = &count;
+                    U32 _rc_U32_207 = 0;
                     while (1) {
-                        Bool _wcond_Bool_207 = ((Bool)(_rc_U32_206 < DEREF(_re_U32_206)));
-                        if (!(_wcond_Bool_207)) {
+                        Bool _wcond_Bool_208 = ((Bool)(_rc_U32_207 < DEREF(_re_U32_207)));
+                        if (!(_wcond_Bool_208)) {
                             break;
                         }
-                        U32 i = (_rc_U32_206);
-                        (++_rc_U32_206);
-                        U64 hoisted__U64_208 = ((U64)(i));
-                        U64 hoisted__U64_209 = ((U64)(TIL_OWN_GET(ffi_type, (src_str->ptr))->size));
-                        U64 hoisted__U64_210 = ((U64)(hoisted__U64_208 * hoisted__U64_209));
-                        void *src_elem = ((void *)((U8 *)(data) + (hoisted__U64_210)));
-                        U64 hoisted__U64_211 = ((U64)(i));
-                        U64 hoisted__U64_212 = ((U64)(TIL_OWN_GET(ffi_type, (dst_str->ptr))->size));
-                        U64 hoisted__U64_213 = ((U64)(hoisted__U64_211 * hoisted__U64_212));
-                        void *dst_elem = ((void *)((U8 *)(converted) + (hoisted__U64_213)));
-                        Bool hoisted__Bool_215 = 0;
-                        priv___src_self_interpreter_til__ffi_copy_struct_into(&_til_str_lits.h00000b88235e, src_elem, src_host, dst_elem, dst_host, ctx, transfer_owned, hoisted__Bool_215);
+                        U32 i = (_rc_U32_207);
+                        (++_rc_U32_207);
+                        U64 hoisted__U64_209 = ((U64)(i));
+                        U64 hoisted__U64_210 = ((U64)(TIL_OWN_GET(ffi_type, (src_str->ptr))->size));
+                        U64 hoisted__U64_211 = ((U64)(hoisted__U64_209 * hoisted__U64_210));
+                        void *src_elem = ((void *)((U8 *)(data) + (hoisted__U64_211)));
+                        U64 hoisted__U64_212 = ((U64)(i));
+                        U64 hoisted__U64_213 = ((U64)(TIL_OWN_GET(ffi_type, (dst_str->ptr))->size));
+                        U64 hoisted__U64_214 = ((U64)(hoisted__U64_212 * hoisted__U64_213));
+                        void *dst_elem = ((void *)((U8 *)(converted) + (hoisted__U64_214)));
+                        Bool hoisted__Bool_216 = 0;
+                        priv___src_self_interpreter_til__ffi_copy_struct_into(&_til_str_lits.h00000b88235e, src_elem, src_host, dst_elem, dst_host, ctx, transfer_owned, hoisted__Bool_216);
                     }
                 }
-                void * hoisted__v_219 = priv___src_self_interpreter_til__ffi_vec_str_field_slot(dst, &_til_str_lits.h00017c95915f, dst_host, ctx);
-                U32 hoisted__U32_220 = priv___src_self_interpreter_til__ffi_vec_str_data_size(dst_host, ctx);
-                own_slot_store(hoisted__v_219, converted, hoisted__U32_220);
+                void * hoisted__v_220 = priv___src_self_interpreter_til__ffi_vec_str_field_slot(dst, &_til_str_lits.h00017c95915f, dst_host, ctx);
+                U32 hoisted__U32_221 = priv___src_self_interpreter_til__ffi_vec_str_data_size(dst_host, ctx);
+                own_slot_store(hoisted__v_220, converted, hoisted__U32_221);
             }
         }
         break;
     }
     default: {
-        U32 hoisted__U32_230 = 2;
-        Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_230);
+        U32 hoisted__U32_231 = 2;
+        Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_231);
         I64 _va_Array_8_ek = 0;
-        U32 hoisted__U32_231 = 0;
-        Array__Str_set(&_va_Array_8, hoisted__U32_231, &_til_str_lits.hd26ec1e6d04e, &_va_Array_8_ek);
-        U32 hoisted__U32_233 = 1;
-        Str hoisted__Str_self_interpreter_ffi_copy_struct_into_234 = Str_clone(type_name);
-        Array__Str_set(&_va_Array_8, hoisted__U32_233, &hoisted__Str_self_interpreter_ffi_copy_struct_into_234, &_va_Array_8_ek);
-        panic(&_va_Array_8, &hoisted__Str_self_interpreter_ffi_copy_struct_into_235);
+        U32 hoisted__U32_232 = 0;
+        Array__Str_set(&_va_Array_8, hoisted__U32_232, &_til_str_lits.hd26ec1e6d04e, &_va_Array_8_ek);
+        U32 hoisted__U32_234 = 1;
+        Str hoisted__Str_self_interpreter_ffi_copy_struct_into_235 = Str_clone(type_name);
+        Array__Str_set(&_va_Array_8, hoisted__U32_234, &hoisted__Str_self_interpreter_ffi_copy_struct_into_235, &_va_Array_8_ek);
+        panic(&_va_Array_8, &hoisted__Str_self_interpreter_ffi_copy_struct_into_236);
     }
     }
 }
@@ -459676,21 +459817,21 @@ static Bool priv___src_self_interpreter_til__interp_ext_c_string_param(Scope * s
 
 static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope * scope, Expr * e, void * result, Context * ctx) {
     I64 _err_kind = 0;
-    Bool hoisted__Bool_722 = ((Bool)(!(ctx->ffi.loaded)));
-    if (hoisted__Bool_722) {
+    Bool hoisted__Bool_729 = ((Bool)(!(ctx->ffi.loaded)));
+    if (hoisted__Bool_729) {
         Bool hoisted__Bool_0 = 0;
         return hoisted__Bool_0;
     }
-    Bool hoisted__Bool_723 = Map__Str_FFIEntryBox_has(&ctx->ffi.entries, name);
-    Bool hoisted__Bool_724 = ((Bool)(!(hoisted__Bool_723)));
-    if (hoisted__Bool_724) {
+    Bool hoisted__Bool_730 = Map__Str_FFIEntryBox_has(&ctx->ffi.entries, name);
+    Bool hoisted__Bool_731 = ((Bool)(!(hoisted__Bool_730)));
+    if (hoisted__Bool_731) {
         Bool hoisted__Bool_1 = 0;
         return hoisted__Bool_1;
     }
     FFIEntryBox *_bang_ret_0 = Map__Str_FFIEntryBox_get(&ctx->ffi.entries, name, &_err_kind);
-    I64 hoisted__I64_725 = 4;
-    Bool hoisted__Bool_726 = ((Bool)(_err_kind == hoisted__I64_725));
-    if (hoisted__Bool_726) {
+    I64 hoisted__I64_732 = 4;
+    Bool hoisted__Bool_733 = ((Bool)(_err_kind == hoisted__I64_732));
+    if (hoisted__Bool_733) {
         I64 hoisted__I64_2 = 0;
         _err_kind = hoisted__I64_2;
         U32 hoisted__U32_3 = 1;
@@ -459828,49 +459969,49 @@ static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope 
             }
         }
     }
-    U32 hoisted__U32_727 = (e->children.count);
-    U32 hoisted__U32_728 = 1;
-    U32 nargs = ((U32)(hoisted__U32_727 - hoisted__U32_728));
+    U32 hoisted__U32_734 = (e->children.count);
+    U32 hoisted__U32_735 = 1;
+    U32 nargs = ((U32)(hoisted__U32_734 - hoisted__U32_735));
     U32 alloc_n = (nargs);
-    U32 hoisted__U32_729 = 0;
-    Bool hoisted__Bool_730 = ((Bool)(alloc_n == hoisted__U32_729));
-    if (hoisted__Bool_730) {
+    U32 hoisted__U32_736 = 0;
+    Bool hoisted__Bool_737 = ((Bool)(alloc_n == hoisted__U32_736));
+    if (hoisted__Bool_737) {
         U32 hoisted__U32_64 = 1;
         alloc_n = hoisted__U32_64;
     }
-    U32 hoisted__U32_731 = U64_size();
-    UPtr *args = malloc(((U32)(alloc_n * hoisted__U32_731)));
-    U32 hoisted__U32_732 = U64_size();
-    UPtr *arg_ptrs = malloc(((U32)(alloc_n * hoisted__U32_732)));
+    U32 hoisted__U32_738 = U64_size();
+    UPtr *args = malloc(((U32)(alloc_n * hoisted__U32_738)));
+    U32 hoisted__U32_739 = U64_size();
+    UPtr *arg_ptrs = malloc(((U32)(alloc_n * hoisted__U32_739)));
     U8 *boxed_flags = calloc(alloc_n, 1ULL);
-    U32 hoisted__U32_733 = U64_size();
-    U32 hoisted__U32_734 = ((U32)(alloc_n * hoisted__U32_733));
-    U32 hoisted__U32_735 = 2;
-    UPtr *arg_raws = malloc(((U32)(hoisted__U32_734 * hoisted__U32_735)));
+    U32 hoisted__U32_740 = U64_size();
+    U32 hoisted__U32_741 = ((U32)(alloc_n * hoisted__U32_740));
+    U32 hoisted__U32_742 = 2;
+    UPtr *arg_raws = malloc(((U32)(hoisted__U32_741 * hoisted__U32_742)));
     UPtr *marshaled_args = calloc(alloc_n, U64_size());
     UPtr *marshal_sources = calloc(alloc_n, U64_size());
     {
         Vec__priv___src_self_interpreter_til__NativeCallableArgument *_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_65 = &native_args;
         USize _fi_USize_65 = 0;
         while (1) {
-            U32 hoisted__U32_78 = (_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_65->count);
-            Bool _wcond_Bool_66 = ((Bool)(_fi_USize_65 < hoisted__U32_78));
+            U32 hoisted__U32_85 = (_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_65->count);
+            Bool _wcond_Bool_66 = ((Bool)(_fi_USize_65 < hoisted__U32_85));
             if (!(_wcond_Bool_66)) {
                 break;
             }
             priv___src_self_interpreter_til__NativeCallableArgument *arg = ((priv___src_self_interpreter_til__NativeCallableArgument *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_65->data))) + (((U64)(((U64)(_fi_USize_65)) * ((U64)(32))))))));
-            U32 hoisted__U32_79 = 1;
-            U32 hoisted__U32_80 = ((U32)(_fi_USize_65 + hoisted__U32_79));
-            _fi_USize_65 = hoisted__U32_80;
+            U32 hoisted__U32_86 = 1;
+            U32 hoisted__U32_87 = ((U32)(_fi_USize_65 + hoisted__U32_86));
+            _fi_USize_65 = hoisted__U32_87;
             if (arg->imported) {
                 priv___src_self_interpreter_til__NativeImportedCallable *box = to_ptr(arg->source);
                 (++box->active);
                 arg->native = box->native;
             } else {
                 Str *type_name = (((Bool)((U32)(arg->index) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(arg->index))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                I64 hoisted__I64_74 = 1;
-                Bool hoisted__Bool_75 = ((Bool)(_err_kind == hoisted__I64_74));
-                if (hoisted__Bool_75) {
+                I64 hoisted__I64_75 = 1;
+                Bool hoisted__Bool_76 = ((Bool)(_err_kind == hoisted__I64_75));
+                if (hoisted__Bool_76) {
                     I64 hoisted__I64_67 = 0;
                     _err_kind = hoisted__I64_67;
                     U32 hoisted__U32_68 = 1;
@@ -459881,6 +460022,16 @@ static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope 
                     panic(&_va_Array_3, &hoisted__Str_self_interpreter_ext_dispatch_ffi_71);
                 }
                 FuncSig signature = priv___src_self_interpreter_til__native_callable_signature(type_name, ctx);
+                U32 hoisted__U32_77 = 2;
+                Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_77);
+                I64 _va_Array_4_ek = 0;
+                U32 hoisted__U32_78 = 0;
+                Str hoisted__Str_self_interpreter_ext_dispatch_ffi_79 = (Str){.c_str = TIL_OWN_LIT("library.", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+                Array__Str_set(&_va_Array_4, hoisted__U32_78, &hoisted__Str_self_interpreter_ext_dispatch_ffi_79, &_va_Array_4_ek);
+                U32 hoisted__U32_80 = 1;
+                Str hoisted__Str_self_interpreter_ext_dispatch_ffi_81 = Str_clone(type_name);
+                Array__Str_set(&_va_Array_4, hoisted__U32_80, &hoisted__Str_self_interpreter_ext_dispatch_ffi_81, &_va_Array_4_ek);
+                Str key = format(&_va_Array_4);
                 {
                     I64 _re_I64_72 = 3;
                     I64 _rc_I64_72 = 0;
@@ -459891,309 +460042,312 @@ static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope 
                         }
                         I64 operation = (_rc_I64_72);
                         (_rc_I64_72 = (I64)((U64)(_rc_I64_72) + 1U));
-                        void * _ = priv___src_self_interpreter_til__native_callable_thunk(type_name, &signature, operation, ctx);
+                        Bool hoisted__Bool_74 = 1;
+                        void * _ = priv___src_self_interpreter_til__native_callable_thunk(&key, &signature, operation, ctx, hoisted__Bool_74);
                         (void)_;
                     }
                 }
-                Bool hoisted__Bool_76 = 1;
-                Bool hoisted__Bool_77 = 0;
-                void * adapter = priv___src_self_interpreter_til__native_callable_export(type_name, arg->source, &signature, ctx, hoisted__Bool_76, hoisted__Bool_77);
+                Bool hoisted__Bool_82 = 1;
+                Bool hoisted__Bool_83 = 0;
+                Bool hoisted__Bool_84 = 1;
+                void * adapter = priv___src_self_interpreter_til__native_callable_export(&key, arg->source, &signature, ctx, hoisted__Bool_82, hoisted__Bool_83, hoisted__Bool_84);
                 arg->native = adapter;
+                Str_delete(&key, 0);
                 FuncSig_delete(&signature, 0);
             }
         }
     }
     USize ni = 0;
     {
-        U32 *_re_U32_81 = &nargs;
-        U32 _rc_U32_81 = 0;
+        U32 *_re_U32_88 = &nargs;
+        U32 _rc_U32_88 = 0;
         while (1) {
-            Bool _wcond_Bool_82 = ((Bool)(_rc_U32_81 < DEREF(_re_U32_81)));
-            if (!(_wcond_Bool_82)) {
+            Bool _wcond_Bool_89 = ((Bool)(_rc_U32_88 < DEREF(_re_U32_88)));
+            if (!(_wcond_Bool_89)) {
                 break;
             }
-            U32 i = (_rc_U32_81);
-            (++_rc_U32_81);
-            Bool _m_Bool_88 = 0;
+            U32 i = (_rc_U32_88);
+            (++_rc_U32_88);
+            Bool _m_Bool_95 = 0;
             {
-                U32 hoisted__U32_99 = (native_args.count);
-                Bool _sw_Bool_89 = ((Bool)(ni < hoisted__U32_99));
-                Bool hoisted__Bool_100 = 1;
-                Bool hoisted__Bool_101 = ((Bool)(_sw_Bool_89 == hoisted__Bool_100));
-                if (hoisted__Bool_101) {
+                U32 hoisted__U32_106 = (native_args.count);
+                Bool _sw_Bool_96 = ((Bool)(ni < hoisted__U32_106));
+                Bool hoisted__Bool_107 = 1;
+                Bool hoisted__Bool_108 = ((Bool)(_sw_Bool_96 == hoisted__Bool_107));
+                if (hoisted__Bool_108) {
                     priv___src_self_interpreter_til__NativeCallableArgument *_bang_ret_2 = (((Bool)((U32)(ni) < native_args.count)) ? (priv___src_self_interpreter_til__NativeCallableArgument *)((priv___src_self_interpreter_til__NativeCallableArgument *)((void *)((U8 *)(TIL_OWN_GET(U8, (native_args.data))) + (((U64)(((U64)((U32)(ni))) * ((U64)(32)))))))) : (_err_kind = 1, (priv___src_self_interpreter_til__NativeCallableArgument *)NULL));
-                    I64 hoisted__I64_95 = 1;
-                    Bool hoisted__Bool_96 = ((Bool)(_err_kind == hoisted__I64_95));
-                    if (hoisted__Bool_96) {
-                        I64 hoisted__I64_90 = 0;
-                        _err_kind = hoisted__I64_90;
-                        U32 hoisted__U32_91 = 1;
-                        Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_91);
-                        I64 _va_Array_5_ek = 0;
-                        U32 hoisted__U32_92 = 0;
-                        Array__Str_set(&_va_Array_5, hoisted__U32_92, &_til_str_lits.h4d3ab87300de, &_va_Array_5_ek);
-                        panic(&_va_Array_5, &hoisted__Str_self_interpreter_ext_dispatch_ffi_94);
+                    I64 hoisted__I64_102 = 1;
+                    Bool hoisted__Bool_103 = ((Bool)(_err_kind == hoisted__I64_102));
+                    if (hoisted__Bool_103) {
+                        I64 hoisted__I64_97 = 0;
+                        _err_kind = hoisted__I64_97;
+                        U32 hoisted__U32_98 = 1;
+                        Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_98);
+                        I64 _va_Array_6_ek = 0;
+                        U32 hoisted__U32_99 = 0;
+                        Array__Str_set(&_va_Array_6, hoisted__U32_99, &_til_str_lits.h4d3ab87300de, &_va_Array_6_ek);
+                        panic(&_va_Array_6, &hoisted__Str_self_interpreter_ext_dispatch_ffi_101);
                     }
-                    Bool hoisted__Bool_97 = ((Bool)(_bang_ret_2->index == i));
-                    _m_Bool_88 = hoisted__Bool_97;
+                    Bool hoisted__Bool_104 = ((Bool)(_bang_ret_2->index == i));
+                    _m_Bool_95 = hoisted__Bool_104;
                 } else {
-                    Bool hoisted__Bool_98 = 0;
-                    _m_Bool_88 = hoisted__Bool_98;
+                    Bool hoisted__Bool_105 = 0;
+                    _m_Bool_95 = hoisted__Bool_105;
                 }
             }
-            if (_m_Bool_88) {
+            if (_m_Bool_95) {
                 priv___src_self_interpreter_til__NativeCallableArgument *arg = (((Bool)((U32)(ni) < native_args.count)) ? (priv___src_self_interpreter_til__NativeCallableArgument *)((priv___src_self_interpreter_til__NativeCallableArgument *)((void *)((U8 *)(TIL_OWN_GET(U8, (native_args.data))) + (((U64)(((U64)((U32)(ni))) * ((U64)(32)))))))) : (_err_kind = 1, (priv___src_self_interpreter_til__NativeCallableArgument *)NULL));
-                I64 hoisted__I64_107 = 1;
-                Bool hoisted__Bool_108 = ((Bool)(_err_kind == hoisted__I64_107));
-                if (hoisted__Bool_108) {
-                    I64 hoisted__I64_102 = 0;
-                    _err_kind = hoisted__I64_102;
-                    U32 hoisted__U32_103 = 1;
-                    Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_103);
-                    I64 _va_Array_6_ek = 0;
-                    U32 hoisted__U32_104 = 0;
-                    Array__Str_set(&_va_Array_6, hoisted__U32_104, &_til_str_lits.h4d3ab87300de, &_va_Array_6_ek);
-                    panic(&_va_Array_6, &hoisted__Str_self_interpreter_ext_dispatch_ffi_106);
+                I64 hoisted__I64_114 = 1;
+                Bool hoisted__Bool_115 = ((Bool)(_err_kind == hoisted__I64_114));
+                if (hoisted__Bool_115) {
+                    I64 hoisted__I64_109 = 0;
+                    _err_kind = hoisted__I64_109;
+                    U32 hoisted__U32_110 = 1;
+                    Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_110);
+                    I64 _va_Array_7_ek = 0;
+                    U32 hoisted__U32_111 = 0;
+                    Array__Str_set(&_va_Array_7, hoisted__U32_111, &_til_str_lits.h4d3ab87300de, &_va_Array_7_ek);
+                    panic(&_va_Array_7, &hoisted__Str_self_interpreter_ext_dispatch_ffi_113);
                 }
-                U32 hoisted__U32_109 = 8;
-                U32 hoisted__U32_110 = ((U32)(i * hoisted__U32_109));
-                void *hoisted__v_111 = ((void *)((U8 *)(args) + (hoisted__U32_110)));
-                write_ptr(hoisted__v_111, arg->native);
-                U32 hoisted__U32_112 = 8;
-                U32 hoisted__U32_113 = ((U32)(i * hoisted__U32_112));
-                U32 hoisted__U32_114 = 8;
-                U32 hoisted__U32_115 = ((U32)(i * hoisted__U32_114));
-                void *hoisted__v_116 = ((void *)((U8 *)(arg_ptrs) + (hoisted__U32_113)));
-                void *hoisted__v_117 = ((void *)((U8 *)(args) + (hoisted__U32_115)));
-                write_ptr(hoisted__v_116, hoisted__v_117);
-                U32 hoisted__U32_118 = 8;
-                U32 hoisted__U32_119 = ((U32)(i * hoisted__U32_118));
-                void *hoisted__v_120 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_119)));
-                write_ptr(hoisted__v_120, arg->native);
-                U32 hoisted__U32_121 = 16;
-                U32 off = ((U32)(i * hoisted__U32_121));
-                U64 hoisted__U64_122 = 0ULL;
-                void *hoisted__v_123 = ((void *)((U8 *)(arg_raws) + (off)));
-                void * hoisted__v_124 = bits_word(hoisted__U64_122);
+                U32 hoisted__U32_116 = 8;
+                U32 hoisted__U32_117 = ((U32)(i * hoisted__U32_116));
+                void *hoisted__v_118 = ((void *)((U8 *)(args) + (hoisted__U32_117)));
+                write_ptr(hoisted__v_118, arg->native);
+                U32 hoisted__U32_119 = 8;
+                U32 hoisted__U32_120 = ((U32)(i * hoisted__U32_119));
+                U32 hoisted__U32_121 = 8;
+                U32 hoisted__U32_122 = ((U32)(i * hoisted__U32_121));
+                void *hoisted__v_123 = ((void *)((U8 *)(arg_ptrs) + (hoisted__U32_120)));
+                void *hoisted__v_124 = ((void *)((U8 *)(args) + (hoisted__U32_122)));
                 write_ptr(hoisted__v_123, hoisted__v_124);
                 U32 hoisted__U32_125 = 8;
-                U32 hoisted__U32_126 = ((U32)(off + hoisted__U32_125));
-                void *hoisted__v_127 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_126)));
-                Bool hoisted__Bool_128 = 1;
-                write_bool(hoisted__v_127, hoisted__Bool_128);
-                U32 hoisted__U32_129 = 9;
-                U32 hoisted__U32_130 = ((U32)(off + hoisted__U32_129));
-                void *hoisted__v_131 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_130)));
-                Bool hoisted__Bool_132 = 0;
-                write_bool(hoisted__v_131, hoisted__Bool_132);
-                U32 hoisted__U32_133 = 10;
-                U32 hoisted__U32_134 = ((U32)(off + hoisted__U32_133));
-                void *hoisted__v_135 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_134)));
-                Bool hoisted__Bool_136 = 0;
-                write_bool(hoisted__v_135, hoisted__Bool_136);
+                U32 hoisted__U32_126 = ((U32)(i * hoisted__U32_125));
+                void *hoisted__v_127 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_126)));
+                write_ptr(hoisted__v_127, arg->native);
+                U32 hoisted__U32_128 = 16;
+                U32 off = ((U32)(i * hoisted__U32_128));
+                U64 hoisted__U64_129 = 0ULL;
+                void *hoisted__v_130 = ((void *)((U8 *)(arg_raws) + (off)));
+                void * hoisted__v_131 = bits_word(hoisted__U64_129);
+                write_ptr(hoisted__v_130, hoisted__v_131);
+                U32 hoisted__U32_132 = 8;
+                U32 hoisted__U32_133 = ((U32)(off + hoisted__U32_132));
+                void *hoisted__v_134 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_133)));
+                Bool hoisted__Bool_135 = 1;
+                write_bool(hoisted__v_134, hoisted__Bool_135);
+                U32 hoisted__U32_136 = 9;
+                U32 hoisted__U32_137 = ((U32)(off + hoisted__U32_136));
+                void *hoisted__v_138 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_137)));
+                Bool hoisted__Bool_139 = 0;
+                write_bool(hoisted__v_138, hoisted__Bool_139);
+                U32 hoisted__U32_140 = 10;
+                U32 hoisted__U32_141 = ((U32)(off + hoisted__U32_140));
+                void *hoisted__v_142 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_141)));
+                Bool hoisted__Bool_143 = 0;
+                write_bool(hoisted__v_142, hoisted__Bool_143);
                 (++ni);
                 continue;
             }
-            U32 hoisted__U32_395 = 1;
-            U32 hoisted__U32_396 = ((U32)(i + hoisted__U32_395));
-            Expr *arg_expr = (((Bool)((U32)(hoisted__U32_396) < e->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_396))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-            I64 hoisted__I64_397 = 1;
-            Bool hoisted__Bool_398 = ((Bool)(_err_kind == hoisted__I64_397));
-            if (hoisted__Bool_398) {
-                I64 hoisted__I64_137 = 0;
-                _err_kind = hoisted__I64_137;
-                U32 hoisted__U32_138 = 1;
-                Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_138);
-                I64 _va_Array_7_ek = 0;
-                U32 hoisted__U32_139 = 0;
-                Array__Str_set(&_va_Array_7, hoisted__U32_139, &_til_str_lits.h4d3ab87300de, &_va_Array_7_ek);
-                panic(&_va_Array_7, &hoisted__Str_self_interpreter_ext_dispatch_ffi_141);
+            U32 hoisted__U32_402 = 1;
+            U32 hoisted__U32_403 = ((U32)(i + hoisted__U32_402));
+            Expr *arg_expr = (((Bool)((U32)(hoisted__U32_403) < e->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_403))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+            I64 hoisted__I64_404 = 1;
+            Bool hoisted__Bool_405 = ((Bool)(_err_kind == hoisted__I64_404));
+            if (hoisted__Bool_405) {
+                I64 hoisted__I64_144 = 0;
+                _err_kind = hoisted__I64_144;
+                U32 hoisted__U32_145 = 1;
+                Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_145);
+                I64 _va_Array_8_ek = 0;
+                U32 hoisted__U32_146 = 0;
+                Array__Str_set(&_va_Array_8, hoisted__U32_146, &_til_str_lits.h4d3ab87300de, &_va_Array_8_ek);
+                panic(&_va_Array_8, &hoisted__Str_self_interpreter_ext_dispatch_ffi_148);
             }
             priv___src_self_interpreter_til__RawResultInfo arg_info = priv___src_self_interpreter_til__raw_result_info_new();
-            Bool _m_Bool_142 = 0;
+            Bool _m_Bool_149 = 0;
             {
-                Bool _sw_Bool_143 = priv___src_self_interpreter_til__interp_c_str_arg_shape(arg_expr, &ctx->symbols);
-                Bool hoisted__Bool_146 = 1;
-                Bool hoisted__Bool_147 = ((Bool)(_sw_Bool_143 == hoisted__Bool_146));
-                if (hoisted__Bool_147) {
-                    Bool hoisted__Bool_144 = priv___src_self_interpreter_til__interp_ext_c_string_param(scope, name, i, &ctx->symbols);
-                    _m_Bool_142 = hoisted__Bool_144;
+                Bool _sw_Bool_150 = priv___src_self_interpreter_til__interp_c_str_arg_shape(arg_expr, &ctx->symbols);
+                Bool hoisted__Bool_153 = 1;
+                Bool hoisted__Bool_154 = ((Bool)(_sw_Bool_150 == hoisted__Bool_153));
+                if (hoisted__Bool_154) {
+                    Bool hoisted__Bool_151 = priv___src_self_interpreter_til__interp_ext_c_string_param(scope, name, i, &ctx->symbols);
+                    _m_Bool_149 = hoisted__Bool_151;
                 } else {
-                    Bool hoisted__Bool_145 = 0;
-                    _m_Bool_142 = hoisted__Bool_145;
+                    Bool hoisted__Bool_152 = 0;
+                    _m_Bool_149 = hoisted__Bool_152;
                 }
             }
-            if (_m_Bool_142) {
-                Bool hoisted__Bool_148 = 1;
-                ctx->eval.interp_cstr_arg = hoisted__Bool_148;
+            if (_m_Bool_149) {
+                Bool hoisted__Bool_155 = 1;
+                ctx->eval.interp_cstr_arg = hoisted__Bool_155;
             }
             Bool storage_arg = 0;
-            Type *hoisted__Type_399 = Expr_til_type(arg_expr);
-            Bool hoisted__Bool_400 = priv___src_self_interpreter_til__heap_type_is_callable(DEREF(hoisted__Type_399));
-            if (hoisted__Bool_400) {
-                Bool _m_Bool_149 = 0;
+            Type *hoisted__Type_406 = Expr_til_type(arg_expr);
+            Bool hoisted__Bool_407 = priv___src_self_interpreter_til__heap_type_is_callable(DEREF(hoisted__Type_406));
+            if (hoisted__Bool_407) {
+                Bool _m_Bool_156 = 0;
                 {
                     {
                         {
-                            Bool _sw_Bool_150 = Str_eq(name, &_til_str_lits.h06531e84117d);
-                            Bool hoisted__Bool_155 = 1;
-                            Bool hoisted__Bool_156 = ((Bool)(_sw_Bool_150 == hoisted__Bool_155));
-                            if (hoisted__Bool_156) {
-                                Bool hoisted__Bool_151 = 1;
-                                _m_Bool_149 = hoisted__Bool_151;
+                            Bool _sw_Bool_157 = Str_eq(name, &_til_str_lits.h06531e84117d);
+                            Bool hoisted__Bool_162 = 1;
+                            Bool hoisted__Bool_163 = ((Bool)(_sw_Bool_157 == hoisted__Bool_162));
+                            if (hoisted__Bool_163) {
+                                Bool hoisted__Bool_158 = 1;
+                                _m_Bool_156 = hoisted__Bool_158;
                             } else {
-                                Bool hoisted__Bool_153 = Str_eq(name, &_til_str_lits.h06530d82b830);
-                                _m_Bool_149 = hoisted__Bool_153;
+                                Bool hoisted__Bool_160 = Str_eq(name, &_til_str_lits.h06530d82b830);
+                                _m_Bool_156 = hoisted__Bool_160;
                             }
                         }
-                        Bool hoisted__Bool_160 = 1;
-                        Bool hoisted__Bool_161 = ((Bool)(_m_Bool_149 == hoisted__Bool_160));
-                        if (hoisted__Bool_161) {
-                            U32 hoisted__U32_157 = 0;
-                            Bool hoisted__Bool_158 = ((Bool)(i == hoisted__U32_157));
-                            _m_Bool_149 = hoisted__Bool_158;
+                        Bool hoisted__Bool_167 = 1;
+                        Bool hoisted__Bool_168 = ((Bool)(_m_Bool_156 == hoisted__Bool_167));
+                        if (hoisted__Bool_168) {
+                            U32 hoisted__U32_164 = 0;
+                            Bool hoisted__Bool_165 = ((Bool)(i == hoisted__U32_164));
+                            _m_Bool_156 = hoisted__Bool_165;
                         } else {
-                            Bool hoisted__Bool_159 = 0;
-                            _m_Bool_149 = hoisted__Bool_159;
+                            Bool hoisted__Bool_166 = 0;
+                            _m_Bool_156 = hoisted__Bool_166;
                         }
                     }
-                    Bool hoisted__Bool_180 = 1;
-                    Bool hoisted__Bool_181 = ((Bool)(_m_Bool_149 == hoisted__Bool_180));
-                    if (hoisted__Bool_181) {
-                        Bool hoisted__Bool_162 = 1;
-                        _m_Bool_149 = hoisted__Bool_162;
+                    Bool hoisted__Bool_187 = 1;
+                    Bool hoisted__Bool_188 = ((Bool)(_m_Bool_156 == hoisted__Bool_187));
+                    if (hoisted__Bool_188) {
+                        Bool hoisted__Bool_169 = 1;
+                        _m_Bool_156 = hoisted__Bool_169;
                     } else {
                         {
                             {
                                 {
-                                    Bool _sw_Bool_163 = Str_eq(name, &_til_str_lits.h06530d827590);
-                                    Bool hoisted__Bool_168 = 1;
-                                    Bool hoisted__Bool_169 = ((Bool)(_sw_Bool_163 == hoisted__Bool_168));
-                                    if (hoisted__Bool_169) {
-                                        Bool hoisted__Bool_164 = 1;
-                                        _m_Bool_149 = hoisted__Bool_164;
+                                    Bool _sw_Bool_170 = Str_eq(name, &_til_str_lits.h06530d827590);
+                                    Bool hoisted__Bool_175 = 1;
+                                    Bool hoisted__Bool_176 = ((Bool)(_sw_Bool_170 == hoisted__Bool_175));
+                                    if (hoisted__Bool_176) {
+                                        Bool hoisted__Bool_171 = 1;
+                                        _m_Bool_156 = hoisted__Bool_171;
                                     } else {
-                                        Bool hoisted__Bool_166 = Str_eq(name, &_til_str_lits.hd0b4bdd69f1b);
-                                        _m_Bool_149 = hoisted__Bool_166;
+                                        Bool hoisted__Bool_173 = Str_eq(name, &_til_str_lits.hd0b4bdd69f1b);
+                                        _m_Bool_156 = hoisted__Bool_173;
                                     }
                                 }
-                                Bool hoisted__Bool_173 = 1;
-                                Bool hoisted__Bool_174 = ((Bool)(_m_Bool_149 == hoisted__Bool_173));
-                                if (hoisted__Bool_174) {
-                                    Bool hoisted__Bool_170 = 1;
-                                    _m_Bool_149 = hoisted__Bool_170;
+                                Bool hoisted__Bool_180 = 1;
+                                Bool hoisted__Bool_181 = ((Bool)(_m_Bool_156 == hoisted__Bool_180));
+                                if (hoisted__Bool_181) {
+                                    Bool hoisted__Bool_177 = 1;
+                                    _m_Bool_156 = hoisted__Bool_177;
                                 } else {
-                                    Bool hoisted__Bool_172 = Str_eq(name, &_til_str_lits.h06530d827524);
-                                    _m_Bool_149 = hoisted__Bool_172;
+                                    Bool hoisted__Bool_179 = Str_eq(name, &_til_str_lits.h06530d827524);
+                                    _m_Bool_156 = hoisted__Bool_179;
                                 }
                             }
-                            Bool hoisted__Bool_178 = 1;
-                            Bool hoisted__Bool_179 = ((Bool)(_m_Bool_149 == hoisted__Bool_178));
-                            if (hoisted__Bool_179) {
-                                U32 hoisted__U32_175 = 2;
-                                Bool hoisted__Bool_176 = ((Bool)(i < hoisted__U32_175));
-                                _m_Bool_149 = hoisted__Bool_176;
+                            Bool hoisted__Bool_185 = 1;
+                            Bool hoisted__Bool_186 = ((Bool)(_m_Bool_156 == hoisted__Bool_185));
+                            if (hoisted__Bool_186) {
+                                U32 hoisted__U32_182 = 2;
+                                Bool hoisted__Bool_183 = ((Bool)(i < hoisted__U32_182));
+                                _m_Bool_156 = hoisted__Bool_183;
                             } else {
-                                Bool hoisted__Bool_177 = 0;
-                                _m_Bool_149 = hoisted__Bool_177;
+                                Bool hoisted__Bool_184 = 0;
+                                _m_Bool_156 = hoisted__Bool_184;
                             }
                         }
                     }
                 }
-                Bool hoisted__Bool_182 = (_m_Bool_149);
-                storage_arg = hoisted__Bool_182;
+                Bool hoisted__Bool_189 = (_m_Bool_156);
+                storage_arg = hoisted__Bool_189;
             }
             void * arg_raw = NULL;
             if (storage_arg) {
                 Bool owned = 0;
-                void * hoisted__v_183 = priv___src_self_interpreter_til__eval_callable_callee_raw(scope, arg_expr, &owned, ctx);
-                arg_raw = hoisted__v_183;
-                Type *hoisted__Type_184 = Expr_til_type(arg_expr);
-                void * hoisted__v_185 = interp_intern_type(DEREF(hoisted__Type_184), ctx);
-                void *hoisted__v_186 = to_ptr(hoisted__v_185);
-                arg_info.source_type_p = hoisted__v_186;
-                Bool hoisted__Bool_187 = ((Bool)(!(owned)));
-                arg_info.is_ref = hoisted__Bool_187;
-            } else {
-                U64 hoisted__U64_188 = 0ULL;
-                void * hoisted__v_189 = bits_word(hoisted__U64_188);
-                void * hoisted__v_190 = priv___src_self_interpreter_til__eval_expr_raw_info(scope, arg_expr, ctx, &arg_info, hoisted__v_189);
+                void * hoisted__v_190 = priv___src_self_interpreter_til__eval_callable_callee_raw(scope, arg_expr, &owned, ctx);
                 arg_raw = hoisted__v_190;
+                Type *hoisted__Type_191 = Expr_til_type(arg_expr);
+                void * hoisted__v_192 = interp_intern_type(DEREF(hoisted__Type_191), ctx);
+                void *hoisted__v_193 = to_ptr(hoisted__v_192);
+                arg_info.source_type_p = hoisted__v_193;
+                Bool hoisted__Bool_194 = ((Bool)(!(owned)));
+                arg_info.is_ref = hoisted__Bool_194;
+            } else {
+                U64 hoisted__U64_195 = 0ULL;
+                void * hoisted__v_196 = bits_word(hoisted__U64_195);
+                void * hoisted__v_197 = priv___src_self_interpreter_til__eval_expr_raw_info(scope, arg_expr, ctx, &arg_info, hoisted__v_196);
+                arg_raw = hoisted__v_197;
             }
-            Bool hoisted__Bool_401 = 0;
-            ctx->eval.interp_cstr_arg = hoisted__Bool_401;
-            Type *hoisted__Type_402 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
-            Bool arg_is_callable = priv___src_self_interpreter_til__heap_type_is_callable(DEREF(hoisted__Type_402));
+            Bool hoisted__Bool_408 = 0;
+            ctx->eval.interp_cstr_arg = hoisted__Bool_408;
+            Type *hoisted__Type_409 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
+            Bool arg_is_callable = priv___src_self_interpreter_til__heap_type_is_callable(DEREF(hoisted__Type_409));
             void * arg_pointer = arg_raw;
-            Bool hoisted__Bool_403 = ((Bool)(!(storage_arg)));
-            if (hoisted__Bool_403) {
-                void * hoisted__v_191 = priv___src_self_interpreter_til__raw_arg_pointer(arg_raw, &arg_info, ctx);
-                arg_pointer = hoisted__v_191;
+            Bool hoisted__Bool_410 = ((Bool)(!(storage_arg)));
+            if (hoisted__Bool_410) {
+                void * hoisted__v_198 = priv___src_self_interpreter_til__raw_arg_pointer(arg_raw, &arg_info, ctx);
+                arg_pointer = hoisted__v_198;
             }
-            U32 hoisted__U32_404 = 16;
-            U32 arg_raw_off = ((U32)(i * hoisted__U32_404));
-            void *hoisted__v_405 = ((void *)((U8 *)(arg_raws) + (arg_raw_off)));
-            write_ptr(hoisted__v_405, arg_raw);
-            U32 hoisted__U32_406 = 8;
-            U32 hoisted__U32_407 = ((U32)(arg_raw_off + hoisted__U32_406));
-            void *hoisted__v_408 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_407)));
-            write_bool(hoisted__v_408, arg_info.is_ref);
-            U32 hoisted__U32_409 = 9;
-            U32 hoisted__U32_410 = ((U32)(arg_raw_off + hoisted__U32_409));
-            void *hoisted__v_411 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_410)));
-            Bool hoisted__Bool_412 = ptr_eq(arg_pointer, arg_raw);
-            write_bool(hoisted__v_411, hoisted__Bool_412);
+            U32 hoisted__U32_411 = 16;
+            U32 arg_raw_off = ((U32)(i * hoisted__U32_411));
+            void *hoisted__v_412 = ((void *)((U8 *)(arg_raws) + (arg_raw_off)));
+            write_ptr(hoisted__v_412, arg_raw);
             U32 hoisted__U32_413 = 8;
-            U32 hoisted__U32_414 = ((U32)(i * hoisted__U32_413));
-            void *hoisted__v_415 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_414)));
-            write_ptr(hoisted__v_415, arg_pointer);
-            Bool hoisted__Bool_416 = priv___src_self_interpreter_til__ffi_place_is_foreign(arg_pointer, ctx);
-            Bool source_host = ((Bool)(!(hoisted__Bool_416)));
+            U32 hoisted__U32_414 = ((U32)(arg_raw_off + hoisted__U32_413));
+            void *hoisted__v_415 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_414)));
+            write_bool(hoisted__v_415, arg_info.is_ref);
+            U32 hoisted__U32_416 = 9;
+            U32 hoisted__U32_417 = ((U32)(arg_raw_off + hoisted__U32_416));
+            void *hoisted__v_418 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_417)));
+            Bool hoisted__Bool_419 = ptr_eq(arg_pointer, arg_raw);
+            write_bool(hoisted__v_418, hoisted__Bool_419);
+            U32 hoisted__U32_420 = 8;
+            U32 hoisted__U32_421 = ((U32)(i * hoisted__U32_420));
+            void *hoisted__v_422 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_421)));
+            write_ptr(hoisted__v_422, arg_pointer);
+            Bool hoisted__Bool_423 = priv___src_self_interpreter_til__ffi_place_is_foreign(arg_pointer, ctx);
+            Bool source_host = ((Bool)(!(hoisted__Bool_423)));
             Bool moves_owned = 0;
-            Bool hoisted__Bool_417 = ((Bool)(i < fe->nparam));
-            if (hoisted__Bool_417) {
+            Bool hoisted__Bool_424 = ((Bool)(i < fe->nparam));
+            if (hoisted__Bool_424) {
                 Bool *param_owns = ((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_owns))) + (i)));
-                Bool _m_Bool_192 = 0;
+                Bool _m_Bool_199 = 0;
                 {
                     {
-                        Bool hoisted__Bool_197 = 1;
-                        Bool hoisted__Bool_198 = ((Bool)(DEREF(param_owns) == hoisted__Bool_197));
-                        if (hoisted__Bool_198) {
-                            U32 hoisted__U32_193 = 1;
-                            U32 hoisted__U32_194 = ((U32)(i + hoisted__U32_193));
-                            Bool hoisted__Bool_195 = get_own_arg(e, hoisted__U32_194);
-                            _m_Bool_192 = hoisted__Bool_195;
+                        Bool hoisted__Bool_204 = 1;
+                        Bool hoisted__Bool_205 = ((Bool)(DEREF(param_owns) == hoisted__Bool_204));
+                        if (hoisted__Bool_205) {
+                            U32 hoisted__U32_200 = 1;
+                            U32 hoisted__U32_201 = ((U32)(i + hoisted__U32_200));
+                            Bool hoisted__Bool_202 = get_own_arg(e, hoisted__U32_201);
+                            _m_Bool_199 = hoisted__Bool_202;
                         } else {
-                            Bool hoisted__Bool_196 = 0;
-                            _m_Bool_192 = hoisted__Bool_196;
+                            Bool hoisted__Bool_203 = 0;
+                            _m_Bool_199 = hoisted__Bool_203;
                         }
                     }
-                    Bool hoisted__Bool_204 = 1;
-                    Bool hoisted__Bool_205 = ((Bool)(_m_Bool_192 == hoisted__Bool_204));
-                    if (hoisted__Bool_205) {
-                        U32 hoisted__U32_199 = 1;
-                        U32 hoisted__U32_200 = ((U32)(i + hoisted__U32_199));
-                        Bool hoisted__Bool_201 = get_keep_outer_arg(e, hoisted__U32_200);
-                        Bool hoisted__Bool_202 = ((Bool)(!(hoisted__Bool_201)));
-                        _m_Bool_192 = hoisted__Bool_202;
+                    Bool hoisted__Bool_211 = 1;
+                    Bool hoisted__Bool_212 = ((Bool)(_m_Bool_199 == hoisted__Bool_211));
+                    if (hoisted__Bool_212) {
+                        U32 hoisted__U32_206 = 1;
+                        U32 hoisted__U32_207 = ((U32)(i + hoisted__U32_206));
+                        Bool hoisted__Bool_208 = get_keep_outer_arg(e, hoisted__U32_207);
+                        Bool hoisted__Bool_209 = ((Bool)(!(hoisted__Bool_208)));
+                        _m_Bool_199 = hoisted__Bool_209;
                     } else {
-                        Bool hoisted__Bool_203 = 0;
-                        _m_Bool_192 = hoisted__Bool_203;
+                        Bool hoisted__Bool_210 = 0;
+                        _m_Bool_199 = hoisted__Bool_210;
                     }
                 }
-                Bool hoisted__Bool_206 = (_m_Bool_192);
-                moves_owned = hoisted__Bool_206;
+                Bool hoisted__Bool_213 = (_m_Bool_199);
+                moves_owned = hoisted__Bool_213;
             }
             if (moves_owned) {
                 switch ((arg_expr->node_type).tag) {
                 case NodeType_TAG_Ident: {
                     IdentData *id = ((void *)((U8 *)(&arg_expr->node_type) + offsetof(NodeType, data)));
-                    Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_208 = IdentData_ident_name(id, &ctx->symbols.names);
-                    Option__ref_mut_HeapBinding hoisted__Option__ref_mut_HeapBinding_209 = scope_lookup_heap_binding(scope, hoisted__Str_self_interpreter_ext_dispatch_ffi_208);
-                    HeapBinding *hb = Option__ref_mut_HeapBinding_unwrap(&hoisted__Option__ref_mut_HeapBinding_209);
+                    Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_215 = IdentData_ident_name(id, &ctx->symbols.names);
+                    Option__ref_mut_HeapBinding hoisted__Option__ref_mut_HeapBinding_216 = scope_lookup_heap_binding(scope, hoisted__Str_self_interpreter_ext_dispatch_ffi_215);
+                    HeapBinding *hb = Option__ref_mut_HeapBinding_unwrap(&hoisted__Option__ref_mut_HeapBinding_216);
                     if (hb->is_borrowed) {
-                        Bool hoisted__Bool_207 = 0;
-                        moves_owned = hoisted__Bool_207;
+                        Bool hoisted__Bool_214 = 0;
+                        moves_owned = hoisted__Bool_214;
                     }
                     break;
                 }
@@ -460202,266 +460356,266 @@ static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope 
                 }
                 }
             }
-            U32 hoisted__U32_418 = 10;
-            U32 hoisted__U32_419 = ((U32)(arg_raw_off + hoisted__U32_418));
-            void *hoisted__v_420 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_419)));
-            write_bool(hoisted__v_420, moves_owned);
+            U32 hoisted__U32_425 = 10;
+            U32 hoisted__U32_426 = ((U32)(arg_raw_off + hoisted__U32_425));
+            void *hoisted__v_427 = ((void *)((U8 *)(arg_raws) + (hoisted__U32_426)));
+            write_bool(hoisted__v_427, moves_owned);
             Set__Str callable_types = Set__Str_new();
             Bool has_callable = 0;
-            U32 hoisted__U32_421 = (fe->param_types.count);
-            Bool hoisted__Bool_422 = ((Bool)(i < hoisted__U32_421));
-            if (hoisted__Bool_422) {
+            U32 hoisted__U32_428 = (fe->param_types.count);
+            Bool hoisted__Bool_429 = ((Bool)(i < hoisted__U32_428));
+            if (hoisted__Bool_429) {
                 Str *_bang_ret_3 = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                I64 hoisted__I64_215 = 1;
-                Bool hoisted__Bool_216 = ((Bool)(_err_kind == hoisted__I64_215));
-                if (hoisted__Bool_216) {
-                    I64 hoisted__I64_210 = 0;
-                    _err_kind = hoisted__I64_210;
-                    U32 hoisted__U32_211 = 1;
-                    Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_211);
-                    I64 _va_Array_8_ek = 0;
-                    U32 hoisted__U32_212 = 0;
-                    Array__Str_set(&_va_Array_8, hoisted__U32_212, &_til_str_lits.h4d3ab87300de, &_va_Array_8_ek);
-                    panic(&_va_Array_8, &hoisted__Str_self_interpreter_ext_dispatch_ffi_214);
+                I64 hoisted__I64_222 = 1;
+                Bool hoisted__Bool_223 = ((Bool)(_err_kind == hoisted__I64_222));
+                if (hoisted__Bool_223) {
+                    I64 hoisted__I64_217 = 0;
+                    _err_kind = hoisted__I64_217;
+                    U32 hoisted__U32_218 = 1;
+                    Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_218);
+                    I64 _va_Array_9_ek = 0;
+                    U32 hoisted__U32_219 = 0;
+                    Array__Str_set(&_va_Array_9, hoisted__U32_219, &_til_str_lits.h4d3ab87300de, &_va_Array_9_ek);
+                    panic(&_va_Array_9, &hoisted__Str_self_interpreter_ext_dispatch_ffi_221);
                 }
-                Bool hoisted__Bool_217 = priv___src_self_interpreter_til__ffi_enum_has_callable(_bang_ret_3, ctx, &callable_types);
-                has_callable = hoisted__Bool_217;
+                Bool hoisted__Bool_224 = priv___src_self_interpreter_til__ffi_enum_has_callable(_bang_ret_3, ctx, &callable_types);
+                has_callable = hoisted__Bool_224;
             }
             Set__Str_delete(&callable_types, 0);
-            Bool _m_Bool_218 = 0;
+            Bool _m_Bool_225 = 0;
             {
                 {
-                    Bool _sw_Bool_219 = Bool_neq(source_host, fe->host_layout);
-                    Bool hoisted__Bool_230 = 1;
-                    Bool hoisted__Bool_231 = ((Bool)(_sw_Bool_219 == hoisted__Bool_230));
-                    if (hoisted__Bool_231) {
+                    Bool _sw_Bool_226 = Bool_neq(source_host, fe->host_layout);
+                    Bool hoisted__Bool_237 = 1;
+                    Bool hoisted__Bool_238 = ((Bool)(_sw_Bool_226 == hoisted__Bool_237));
+                    if (hoisted__Bool_238) {
                         {
                             {
-                                Bool _sw_Bool_220 = size_intrinsics_use_sizeof(ctx);
-                                Bool hoisted__Bool_223 = 1;
-                                Bool hoisted__Bool_224 = ((Bool)(_sw_Bool_220 == hoisted__Bool_223));
-                                if (hoisted__Bool_224) {
-                                    Bool hoisted__Bool_221 = 1;
-                                    _m_Bool_218 = hoisted__Bool_221;
+                                Bool _sw_Bool_227 = size_intrinsics_use_sizeof(ctx);
+                                Bool hoisted__Bool_230 = 1;
+                                Bool hoisted__Bool_231 = ((Bool)(_sw_Bool_227 == hoisted__Bool_230));
+                                if (hoisted__Bool_231) {
+                                    Bool hoisted__Bool_228 = 1;
+                                    _m_Bool_225 = hoisted__Bool_228;
                                 } else {
-                                    Bool hoisted__Bool_222 = (moves_owned);
-                                    _m_Bool_218 = hoisted__Bool_222;
+                                    Bool hoisted__Bool_229 = (moves_owned);
+                                    _m_Bool_225 = hoisted__Bool_229;
                                 }
                             }
-                            Bool hoisted__Bool_227 = 1;
-                            Bool hoisted__Bool_228 = ((Bool)(_m_Bool_218 == hoisted__Bool_227));
-                            if (hoisted__Bool_228) {
-                                Bool hoisted__Bool_225 = 1;
-                                _m_Bool_218 = hoisted__Bool_225;
+                            Bool hoisted__Bool_234 = 1;
+                            Bool hoisted__Bool_235 = ((Bool)(_m_Bool_225 == hoisted__Bool_234));
+                            if (hoisted__Bool_235) {
+                                Bool hoisted__Bool_232 = 1;
+                                _m_Bool_225 = hoisted__Bool_232;
                             } else {
-                                Bool hoisted__Bool_226 = (has_callable);
-                                _m_Bool_218 = hoisted__Bool_226;
+                                Bool hoisted__Bool_233 = (has_callable);
+                                _m_Bool_225 = hoisted__Bool_233;
                             }
                         }
                     } else {
-                        Bool hoisted__Bool_229 = 0;
-                        _m_Bool_218 = hoisted__Bool_229;
+                        Bool hoisted__Bool_236 = 0;
+                        _m_Bool_225 = hoisted__Bool_236;
                     }
                 }
-                Bool hoisted__Bool_235 = 1;
-                Bool hoisted__Bool_236 = ((Bool)(_m_Bool_218 == hoisted__Bool_235));
-                if (hoisted__Bool_236) {
-                    U32 hoisted__U32_232 = (fe->param_types.count);
-                    Bool hoisted__Bool_233 = ((Bool)(i < hoisted__U32_232));
-                    _m_Bool_218 = hoisted__Bool_233;
+                Bool hoisted__Bool_242 = 1;
+                Bool hoisted__Bool_243 = ((Bool)(_m_Bool_225 == hoisted__Bool_242));
+                if (hoisted__Bool_243) {
+                    U32 hoisted__U32_239 = (fe->param_types.count);
+                    Bool hoisted__Bool_240 = ((Bool)(i < hoisted__U32_239));
+                    _m_Bool_225 = hoisted__Bool_240;
                 } else {
-                    Bool hoisted__Bool_234 = 0;
-                    _m_Bool_218 = hoisted__Bool_234;
+                    Bool hoisted__Bool_241 = 0;
+                    _m_Bool_225 = hoisted__Bool_241;
                 }
             }
-            if (_m_Bool_218) {
+            if (_m_Bool_225) {
                 Str *param_type = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                I64 hoisted__I64_274 = 1;
-                Bool hoisted__Bool_275 = ((Bool)(_err_kind == hoisted__I64_274));
-                if (hoisted__Bool_275) {
-                    I64 hoisted__I64_237 = 0;
-                    _err_kind = hoisted__I64_237;
-                    U32 hoisted__U32_238 = 1;
-                    Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_238);
-                    I64 _va_Array_9_ek = 0;
-                    U32 hoisted__U32_239 = 0;
-                    Array__Str_set(&_va_Array_9, hoisted__U32_239, &_til_str_lits.h4d3ab87300de, &_va_Array_9_ek);
-                    panic(&_va_Array_9, &hoisted__Str_self_interpreter_ext_dispatch_ffi_241);
+                I64 hoisted__I64_281 = 1;
+                Bool hoisted__Bool_282 = ((Bool)(_err_kind == hoisted__I64_281));
+                if (hoisted__Bool_282) {
+                    I64 hoisted__I64_244 = 0;
+                    _err_kind = hoisted__I64_244;
+                    U32 hoisted__U32_245 = 1;
+                    Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_245);
+                    I64 _va_Array_10_ek = 0;
+                    U32 hoisted__U32_246 = 0;
+                    Array__Str_set(&_va_Array_10, hoisted__U32_246, &_til_str_lits.h4d3ab87300de, &_va_Array_10_ek);
+                    panic(&_va_Array_10, &hoisted__Str_self_interpreter_ext_dispatch_ffi_248);
                 }
-                Bool hoisted__Bool_276 = 0;
-                ffi_type *param_ffi_type = priv___src_self_interpreter_til__shallow_ffi_type(param_type, ctx, &hoisted__Bool_276);
-                U16 hoisted__U16_277 = 13;
-                Bool hoisted__Bool_278 = ((Bool)(param_ffi_type->type == hoisted__U16_277));
-                if (hoisted__Bool_278) {
+                Bool hoisted__Bool_283 = 0;
+                ffi_type *param_ffi_type = priv___src_self_interpreter_til__shallow_ffi_type(param_type, ctx, &hoisted__Bool_283);
+                U16 hoisted__U16_284 = 13;
+                Bool hoisted__Bool_285 = ((Bool)(param_ffi_type->type == hoisted__U16_284));
+                if (hoisted__Bool_285) {
                     Bool *param_own = ((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_owns))) + (i)));
                     void * marshaled = NULL;
                     {
-                        U32 *_re_U32_242 = &i;
-                        U32 _rc_U32_242 = 0;
+                        U32 *_re_U32_249 = &i;
+                        U32 _rc_U32_249 = 0;
                         while (1) {
-                            Bool _wcond_Bool_243 = ((Bool)(_rc_U32_242 < DEREF(_re_U32_242)));
-                            if (!(_wcond_Bool_243)) {
+                            Bool _wcond_Bool_250 = ((Bool)(_rc_U32_249 < DEREF(_re_U32_249)));
+                            if (!(_wcond_Bool_250)) {
                                 break;
                             }
-                            U32 prior = (_rc_U32_242);
-                            (++_rc_U32_242);
-                            U32 hoisted__U32_266 = 8;
-                            U32 hoisted__U32_267 = ((U32)(prior * hoisted__U32_266));
-                            void *hoisted__v_268 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_267)));
-                            void *source = deref(hoisted__v_268);
-                            Bool _m_Bool_249 = 0;
+                            U32 prior = (_rc_U32_249);
+                            (++_rc_U32_249);
+                            U32 hoisted__U32_273 = 8;
+                            U32 hoisted__U32_274 = ((U32)(prior * hoisted__U32_273));
+                            void *hoisted__v_275 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_274)));
+                            void *source = deref(hoisted__v_275);
+                            Bool _m_Bool_256 = 0;
                             {
-                                Bool _sw_Bool_250 = ptr_eq(source, arg_pointer);
-                                Bool hoisted__Bool_260 = 1;
-                                Bool hoisted__Bool_261 = ((Bool)(_sw_Bool_250 == hoisted__Bool_260));
-                                if (hoisted__Bool_261) {
+                                Bool _sw_Bool_257 = ptr_eq(source, arg_pointer);
+                                Bool hoisted__Bool_267 = 1;
+                                Bool hoisted__Bool_268 = ((Bool)(_sw_Bool_257 == hoisted__Bool_267));
+                                if (hoisted__Bool_268) {
                                     Str *_bang_ret_4 = (((Bool)((U32)(prior) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(prior))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                                    I64 hoisted__I64_256 = 1;
-                                    Bool hoisted__Bool_257 = ((Bool)(_err_kind == hoisted__I64_256));
-                                    if (hoisted__Bool_257) {
-                                        I64 hoisted__I64_251 = 0;
-                                        _err_kind = hoisted__I64_251;
-                                        U32 hoisted__U32_252 = 1;
-                                        Array__Str _va_Array_11 = Array__Str_new(hoisted__U32_252);
-                                        I64 _va_Array_11_ek = 0;
-                                        U32 hoisted__U32_253 = 0;
-                                        Array__Str_set(&_va_Array_11, hoisted__U32_253, &_til_str_lits.h4d3ab87300de, &_va_Array_11_ek);
-                                        panic(&_va_Array_11, &hoisted__Str_self_interpreter_ext_dispatch_ffi_255);
+                                    I64 hoisted__I64_263 = 1;
+                                    Bool hoisted__Bool_264 = ((Bool)(_err_kind == hoisted__I64_263));
+                                    if (hoisted__Bool_264) {
+                                        I64 hoisted__I64_258 = 0;
+                                        _err_kind = hoisted__I64_258;
+                                        U32 hoisted__U32_259 = 1;
+                                        Array__Str _va_Array_12 = Array__Str_new(hoisted__U32_259);
+                                        I64 _va_Array_12_ek = 0;
+                                        U32 hoisted__U32_260 = 0;
+                                        Array__Str_set(&_va_Array_12, hoisted__U32_260, &_til_str_lits.h4d3ab87300de, &_va_Array_12_ek);
+                                        panic(&_va_Array_12, &hoisted__Str_self_interpreter_ext_dispatch_ffi_262);
                                     }
-                                    Bool hoisted__Bool_258 = Str_eq(_bang_ret_4, param_type);
-                                    _m_Bool_249 = hoisted__Bool_258;
+                                    Bool hoisted__Bool_265 = Str_eq(_bang_ret_4, param_type);
+                                    _m_Bool_256 = hoisted__Bool_265;
                                 } else {
-                                    Bool hoisted__Bool_259 = 0;
-                                    _m_Bool_249 = hoisted__Bool_259;
+                                    Bool hoisted__Bool_266 = 0;
+                                    _m_Bool_256 = hoisted__Bool_266;
                                 }
                             }
-                            if (_m_Bool_249) {
-                                U32 hoisted__U32_262 = 8;
-                                U32 hoisted__U32_263 = ((U32)(prior * hoisted__U32_262));
-                                void *hoisted__v_264 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_263)));
-                                void *hoisted__v_265 = deref(hoisted__v_264);
-                                marshaled = hoisted__v_265;
+                            if (_m_Bool_256) {
+                                U32 hoisted__U32_269 = 8;
+                                U32 hoisted__U32_270 = ((U32)(prior * hoisted__U32_269));
+                                void *hoisted__v_271 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_270)));
+                                void *hoisted__v_272 = deref(hoisted__v_271);
+                                marshaled = hoisted__v_272;
                                 break;
                             }
                         }
                     }
-                    Bool hoisted__Bool_270 = ((Bool)((UPtr)(marshaled) == 0));
-                    if (hoisted__Bool_270) {
-                        void * hoisted__v_269 = priv___src_self_interpreter_til__ffi_marshal_struct(param_type, arg_pointer, source_host, fe->host_layout, ctx, moves_owned);
-                        marshaled = hoisted__v_269;
+                    Bool hoisted__Bool_277 = ((Bool)((UPtr)(marshaled) == 0));
+                    if (hoisted__Bool_277) {
+                        void * hoisted__v_276 = priv___src_self_interpreter_til__ffi_marshal_struct(param_type, arg_pointer, source_host, fe->host_layout, ctx, moves_owned);
+                        marshaled = hoisted__v_276;
                     }
-                    U32 hoisted__U32_271 = 8;
-                    U32 hoisted__U32_272 = ((U32)(i * hoisted__U32_271));
-                    void *hoisted__v_273 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_272)));
-                    write_ptr(hoisted__v_273, marshaled);
+                    U32 hoisted__U32_278 = 8;
+                    U32 hoisted__U32_279 = ((U32)(i * hoisted__U32_278));
+                    void *hoisted__v_280 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_279)));
+                    write_ptr(hoisted__v_280, marshaled);
                     if (DEREF(param_own)) {
                         priv___src_self_interpreter_til__ffi_clear_struct_ownership(param_type, arg_pointer, ctx);
                     }
                     arg_pointer = marshaled;
                 }
             }
-            Bool _m_Bool_279 = 0;
+            Bool _m_Bool_286 = 0;
             {
-                Bool hoisted__Bool_283 = ((Bool)((UPtr)(TIL_OWN_GET(U8, (fe->param_shallows))) == 0));
-                Bool _sw_Bool_280 = ((Bool)(!(hoisted__Bool_283)));
-                Bool hoisted__Bool_284 = 1;
-                Bool hoisted__Bool_285 = ((Bool)(_sw_Bool_280 == hoisted__Bool_284));
-                if (hoisted__Bool_285) {
-                    Bool hoisted__Bool_281 = ((Bool)(i < fe->nparam));
-                    _m_Bool_279 = hoisted__Bool_281;
+                Bool hoisted__Bool_290 = ((Bool)((UPtr)(TIL_OWN_GET(U8, (fe->param_shallows))) == 0));
+                Bool _sw_Bool_287 = ((Bool)(!(hoisted__Bool_290)));
+                Bool hoisted__Bool_291 = 1;
+                Bool hoisted__Bool_292 = ((Bool)(_sw_Bool_287 == hoisted__Bool_291));
+                if (hoisted__Bool_292) {
+                    Bool hoisted__Bool_288 = ((Bool)(i < fe->nparam));
+                    _m_Bool_286 = hoisted__Bool_288;
                 } else {
-                    Bool hoisted__Bool_282 = 0;
-                    _m_Bool_279 = hoisted__Bool_282;
+                    Bool hoisted__Bool_289 = 0;
+                    _m_Bool_286 = hoisted__Bool_289;
                 }
             }
-            Bool is_shallow = (_m_Bool_279);
+            Bool is_shallow = (_m_Bool_286);
             if (is_shallow) {
                 Bool *ps = ((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_shallows))) + (i)));
-                Bool hoisted__Bool_286 = (DEREF(ps));
-                is_shallow = hoisted__Bool_286;
+                Bool hoisted__Bool_293 = (DEREF(ps));
+                is_shallow = hoisted__Bool_293;
             }
             if (is_shallow) {
-                U32 hoisted__U32_306 = 8;
-                U32 hoisted__U32_307 = ((U32)(i * hoisted__U32_306));
-                void *at = ((void *)((U8 *)(TIL_OWN_GET(U8, (fe->arg_types))) + (hoisted__U32_307)));
+                U32 hoisted__U32_313 = 8;
+                U32 hoisted__U32_314 = ((U32)(i * hoisted__U32_313));
+                void *at = ((void *)((U8 *)(TIL_OWN_GET(U8, (fe->arg_types))) + (hoisted__U32_314)));
                 void *atype = deref(at);
                 ffi_type *ffi_arg_type = to_ptr(atype);
-                U16 hoisted__U16_308 = 13;
-                Bool hoisted__Bool_309 = ((Bool)(ffi_arg_type->type == hoisted__U16_308));
-                if (hoisted__Bool_309) {
-                    U32 hoisted__U32_287 = 8;
-                    U32 hoisted__U32_288 = ((U32)(i * hoisted__U32_287));
-                    void *hoisted__v_289 = ((void *)((U8 *)(arg_ptrs) + (hoisted__U32_288)));
-                    write_ptr(hoisted__v_289, arg_pointer);
+                U16 hoisted__U16_315 = 13;
+                Bool hoisted__Bool_316 = ((Bool)(ffi_arg_type->type == hoisted__U16_315));
+                if (hoisted__Bool_316) {
+                    U32 hoisted__U32_294 = 8;
+                    U32 hoisted__U32_295 = ((U32)(i * hoisted__U32_294));
+                    void *hoisted__v_296 = ((void *)((U8 *)(arg_ptrs) + (hoisted__U32_295)));
+                    write_ptr(hoisted__v_296, arg_pointer);
                 } else {
-                    U32 hoisted__U32_299 = 8;
-                    U32 hoisted__U32_300 = ((U32)(i * hoisted__U32_299));
-                    void *dst = ((void *)((U8 *)(args) + (hoisted__U32_300)));
-                    Bool hoisted__Bool_301 = priv___src_self_interpreter_til__ffi_write_shallow_arg(arg_pointer, &arg_info, atype, dst, ctx);
-                    Bool hoisted__Bool_302 = ((Bool)(!(hoisted__Bool_301)));
-                    if (hoisted__Bool_302) {
-                        Bool _m_Bool_290 = 0;
+                    U32 hoisted__U32_306 = 8;
+                    U32 hoisted__U32_307 = ((U32)(i * hoisted__U32_306));
+                    void *dst = ((void *)((U8 *)(args) + (hoisted__U32_307)));
+                    Bool hoisted__Bool_308 = priv___src_self_interpreter_til__ffi_write_shallow_arg(arg_pointer, &arg_info, atype, dst, ctx);
+                    Bool hoisted__Bool_309 = ((Bool)(!(hoisted__Bool_308)));
+                    if (hoisted__Bool_309) {
+                        Bool _m_Bool_297 = 0;
                         {
-                            Bool hoisted__Bool_293 = 1;
-                            Bool hoisted__Bool_294 = ((Bool)(arg_is_callable == hoisted__Bool_293));
-                            if (hoisted__Bool_294) {
-                                Bool hoisted__Bool_291 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
-                                _m_Bool_290 = hoisted__Bool_291;
+                            Bool hoisted__Bool_300 = 1;
+                            Bool hoisted__Bool_301 = ((Bool)(arg_is_callable == hoisted__Bool_300));
+                            if (hoisted__Bool_301) {
+                                Bool hoisted__Bool_298 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
+                                _m_Bool_297 = hoisted__Bool_298;
                             } else {
-                                Bool hoisted__Bool_292 = 0;
-                                _m_Bool_290 = hoisted__Bool_292;
+                                Bool hoisted__Bool_299 = 0;
+                                _m_Bool_297 = hoisted__Bool_299;
                             }
                         }
-                        if (_m_Bool_290) {
-                            U32 hoisted__U32_295 = 1;
-                            Array__Str _va_Array_12 = Array__Str_new(hoisted__U32_295);
-                            I64 _va_Array_12_ek = 0;
-                            U32 hoisted__U32_296 = 0;
-                            Array__Str_set(&_va_Array_12, hoisted__U32_296, &_til_str_lits.h0c35e88a0b48, &_va_Array_12_ek);
-                            panic(&_va_Array_12, &hoisted__Str_self_interpreter_ext_dispatch_ffi_298);
+                        if (_m_Bool_297) {
+                            U32 hoisted__U32_302 = 1;
+                            Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_302);
+                            I64 _va_Array_13_ek = 0;
+                            U32 hoisted__U32_303 = 0;
+                            Array__Str_set(&_va_Array_13, hoisted__U32_303, &_til_str_lits.h0c35e88a0b48, &_va_Array_13_ek);
+                            panic(&_va_Array_13, &hoisted__Str_self_interpreter_ext_dispatch_ffi_305);
                         }
                         write_ptr(dst, arg_pointer);
                     }
-                    U32 hoisted__U32_303 = 8;
-                    U32 hoisted__U32_304 = ((U32)(i * hoisted__U32_303));
-                    void *hoisted__v_305 = ((void *)((U8 *)(arg_ptrs) + (hoisted__U32_304)));
-                    write_ptr(hoisted__v_305, dst);
+                    U32 hoisted__U32_310 = 8;
+                    U32 hoisted__U32_311 = ((U32)(i * hoisted__U32_310));
+                    void *hoisted__v_312 = ((void *)((U8 *)(arg_ptrs) + (hoisted__U32_311)));
+                    write_ptr(hoisted__v_312, dst);
                 }
             } else {
                 void * dp = NULL;
                 Bool pass_pointer = arg_info.is_ref;
-                Bool hoisted__Bool_386 = ((Bool)(i < fe->nparam));
-                if (hoisted__Bool_386) {
+                Bool hoisted__Bool_393 = ((Bool)(i < fe->nparam));
+                if (hoisted__Bool_393) {
                     Bool *param_dynamic = ((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_dynamics))) + (i)));
                     if (DEREF(param_dynamic)) {
-                        Bool hoisted__Bool_310 = 1;
-                        pass_pointer = hoisted__Bool_310;
+                        Bool hoisted__Bool_317 = 1;
+                        pass_pointer = hoisted__Bool_317;
                     }
                 }
                 switch ((arg_expr->node_type).tag) {
                 case NodeType_TAG_Ident: {
                     IdentData *arg_id = ((void *)((U8 *)(&arg_expr->node_type) + offsetof(NodeType, data)));
-                    Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_319 = IdentData_ident_name(arg_id, &ctx->symbols.names);
-                    Option__ref_mut_HeapBinding arg_hb_o = scope_lookup_heap_binding(scope, hoisted__Str_self_interpreter_ext_dispatch_ffi_319);
-                    Bool hoisted__Bool_320 = Option__ref_mut_HeapBinding_is_none(arg_hb_o);
-                    if (hoisted__Bool_320) {
-                        U32 hoisted__U32_311 = 2;
-                        Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_311);
-                        I64 _va_Array_13_ek = 0;
-                        U32 hoisted__U32_312 = 0;
-                        Str hoisted__Str_self_interpreter_ext_dispatch_ffi_313 = (Str){.c_str = TIL_OWN_LIT("FFI argument binding not found: ", 32ULL), .count = 32ULL, .cap = TIL_CAP_LIT};
-                        Array__Str_set(&_va_Array_13, hoisted__U32_312, &hoisted__Str_self_interpreter_ext_dispatch_ffi_313, &_va_Array_13_ek);
-                        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_314 = IdentData_ident_name(arg_id, &ctx->symbols.names);
-                        U32 hoisted__U32_315 = 1;
-                        Str hoisted__Str_self_interpreter_ext_dispatch_ffi_316 = Str_clone(hoisted__Str_self_interpreter_ext_dispatch_ffi_314);
-                        Array__Str_set(&_va_Array_13, hoisted__U32_315, &hoisted__Str_self_interpreter_ext_dispatch_ffi_316, &_va_Array_13_ek);
-                        panic(&_va_Array_13, &hoisted__Str_self_interpreter_ext_dispatch_ffi_317);
+                    Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_326 = IdentData_ident_name(arg_id, &ctx->symbols.names);
+                    Option__ref_mut_HeapBinding arg_hb_o = scope_lookup_heap_binding(scope, hoisted__Str_self_interpreter_ext_dispatch_ffi_326);
+                    Bool hoisted__Bool_327 = Option__ref_mut_HeapBinding_is_none(arg_hb_o);
+                    if (hoisted__Bool_327) {
+                        U32 hoisted__U32_318 = 2;
+                        Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_318);
+                        I64 _va_Array_14_ek = 0;
+                        U32 hoisted__U32_319 = 0;
+                        Str hoisted__Str_self_interpreter_ext_dispatch_ffi_320 = (Str){.c_str = TIL_OWN_LIT("FFI argument binding not found: ", 32ULL), .count = 32ULL, .cap = TIL_CAP_LIT};
+                        Array__Str_set(&_va_Array_14, hoisted__U32_319, &hoisted__Str_self_interpreter_ext_dispatch_ffi_320, &_va_Array_14_ek);
+                        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_321 = IdentData_ident_name(arg_id, &ctx->symbols.names);
+                        U32 hoisted__U32_322 = 1;
+                        Str hoisted__Str_self_interpreter_ext_dispatch_ffi_323 = Str_clone(hoisted__Str_self_interpreter_ext_dispatch_ffi_321);
+                        Array__Str_set(&_va_Array_14, hoisted__U32_322, &hoisted__Str_self_interpreter_ext_dispatch_ffi_323, &_va_Array_14_ek);
+                        panic(&_va_Array_14, &hoisted__Str_self_interpreter_ext_dispatch_ffi_324);
                     }
                     HeapBinding *arg_hb = Option__ref_mut_HeapBinding_unwrap(&arg_hb_o);
-                    Bool hoisted__Bool_321 = ((Bool)((((OwnType *)(&arg_hb->own_type))->tag) == OwnType_TAG_Own));
-                    if (hoisted__Bool_321) {
-                        Bool hoisted__Bool_318 = 1;
-                        pass_pointer = hoisted__Bool_318;
+                    Bool hoisted__Bool_328 = ((Bool)((((OwnType *)(&arg_hb->own_type))->tag) == OwnType_TAG_Own));
+                    if (hoisted__Bool_328) {
+                        Bool hoisted__Bool_325 = 1;
+                        pass_pointer = hoisted__Bool_325;
                     }
                     break;
                 }
@@ -460470,176 +460624,176 @@ static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope 
                 }
                 }
                 if (pass_pointer) {
-                    Bool _m_Bool_322 = 0;
+                    Bool _m_Bool_329 = 0;
                     {
-                        Bool hoisted__Bool_325 = 1;
-                        Bool hoisted__Bool_326 = ((Bool)(arg_is_callable == hoisted__Bool_325));
-                        if (hoisted__Bool_326) {
-                            Bool hoisted__Bool_323 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
-                            _m_Bool_322 = hoisted__Bool_323;
+                        Bool hoisted__Bool_332 = 1;
+                        Bool hoisted__Bool_333 = ((Bool)(arg_is_callable == hoisted__Bool_332));
+                        if (hoisted__Bool_333) {
+                            Bool hoisted__Bool_330 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
+                            _m_Bool_329 = hoisted__Bool_330;
                         } else {
-                            Bool hoisted__Bool_324 = 0;
-                            _m_Bool_322 = hoisted__Bool_324;
+                            Bool hoisted__Bool_331 = 0;
+                            _m_Bool_329 = hoisted__Bool_331;
                         }
                     }
-                    if (_m_Bool_322) {
-                        U32 hoisted__U32_327 = 1;
-                        Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_327);
-                        I64 _va_Array_14_ek = 0;
-                        U32 hoisted__U32_328 = 0;
-                        Array__Str_set(&_va_Array_14, hoisted__U32_328, &_til_str_lits.h0c35e88a0b48, &_va_Array_14_ek);
-                        panic(&_va_Array_14, &hoisted__Str_self_interpreter_ext_dispatch_ffi_330);
+                    if (_m_Bool_329) {
+                        U32 hoisted__U32_334 = 1;
+                        Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_334);
+                        I64 _va_Array_15_ek = 0;
+                        U32 hoisted__U32_335 = 0;
+                        Array__Str_set(&_va_Array_15, hoisted__U32_335, &_til_str_lits.h0c35e88a0b48, &_va_Array_15_ek);
+                        panic(&_va_Array_15, &hoisted__Str_self_interpreter_ext_dispatch_ffi_337);
                     }
-                    U32 hoisted__U32_331 = 8;
-                    U32 hoisted__U32_332 = ((U32)(i * hoisted__U32_331));
-                    void *hoisted__v_333 = ((void *)((U8 *)(args) + (hoisted__U32_332)));
-                    write_ptr(hoisted__v_333, arg_pointer);
+                    U32 hoisted__U32_338 = 8;
+                    U32 hoisted__U32_339 = ((U32)(i * hoisted__U32_338));
+                    void *hoisted__v_340 = ((void *)((U8 *)(args) + (hoisted__U32_339)));
+                    write_ptr(hoisted__v_340, arg_pointer);
                 } else {
                     {
-                        Type *hoisted__Type_380 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
-                        Bool hoisted__Bool_381 = ((Bool)((((Type *)(hoisted__Type_380))->tag) == Type_TAG_Primitive));
-                        if (hoisted__Bool_381) {
-                            Type *hoisted__Type_334 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
-                            U32 size = priv___src_self_interpreter_til__raw_type_size(DEREF(hoisted__Type_334), ctx);
-                            void * hoisted__v_335 = malloc(size);
-                            dp = hoisted__v_335;
+                        Type *hoisted__Type_387 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
+                        Bool hoisted__Bool_388 = ((Bool)((((Type *)(hoisted__Type_387))->tag) == Type_TAG_Primitive));
+                        if (hoisted__Bool_388) {
+                            Type *hoisted__Type_341 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
+                            U32 size = priv___src_self_interpreter_til__raw_type_size(DEREF(hoisted__Type_341), ctx);
+                            void * hoisted__v_342 = malloc(size);
+                            dp = hoisted__v_342;
                             memcpy(dp, arg_pointer, size);
                         } else {
-                            Type *hoisted__Type_378 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
-                            Bool hoisted__Bool_379 = ((Bool)((((Type *)(hoisted__Type_378))->tag) == Type_TAG_CustomSym));
-                            if (hoisted__Bool_379) {
-                                Type *hoisted__Type_349 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
-                                U32 *ffi_csym = ((void *)((U8 *)(hoisted__Type_349) + offsetof(Type, data)));
+                            Type *hoisted__Type_385 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
+                            Bool hoisted__Bool_386 = ((Bool)((((Type *)(hoisted__Type_385))->tag) == Type_TAG_CustomSym));
+                            if (hoisted__Bool_386) {
+                                Type *hoisted__Type_356 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
+                                U32 *ffi_csym = ((void *)((U8 *)(hoisted__Type_356) + offsetof(Type, data)));
                                 Type alias_type_sym = type_from_sym_init(DEREF(ffi_csym), &ctx->scope, &ctx->symbols);
                                 switch ((alias_type_sym).tag) {
                                 case Type_TAG_Primitive: {
                                     U32 size = priv___src_self_interpreter_til__raw_type_size(alias_type_sym, ctx);
-                                    void * hoisted__v_336 = malloc(size);
-                                    dp = hoisted__v_336;
+                                    void * hoisted__v_343 = malloc(size);
+                                    dp = hoisted__v_343;
                                     memcpy(dp, arg_pointer, size);
                                     break;
                                 }
                                 default: {
-                                    Bool _m_Bool_337 = 0;
+                                    Bool _m_Bool_344 = 0;
                                     {
-                                        Bool hoisted__Bool_340 = 1;
-                                        Bool hoisted__Bool_341 = ((Bool)(arg_is_callable == hoisted__Bool_340));
-                                        if (hoisted__Bool_341) {
-                                            Bool hoisted__Bool_338 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
-                                            _m_Bool_337 = hoisted__Bool_338;
+                                        Bool hoisted__Bool_347 = 1;
+                                        Bool hoisted__Bool_348 = ((Bool)(arg_is_callable == hoisted__Bool_347));
+                                        if (hoisted__Bool_348) {
+                                            Bool hoisted__Bool_345 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
+                                            _m_Bool_344 = hoisted__Bool_345;
                                         } else {
-                                            Bool hoisted__Bool_339 = 0;
-                                            _m_Bool_337 = hoisted__Bool_339;
+                                            Bool hoisted__Bool_346 = 0;
+                                            _m_Bool_344 = hoisted__Bool_346;
                                         }
                                     }
-                                    if (_m_Bool_337) {
-                                        U32 hoisted__U32_342 = 1;
-                                        Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_342);
-                                        I64 _va_Array_15_ek = 0;
-                                        U32 hoisted__U32_343 = 0;
-                                        Array__Str_set(&_va_Array_15, hoisted__U32_343, &_til_str_lits.h0c35e88a0b48, &_va_Array_15_ek);
-                                        panic(&_va_Array_15, &hoisted__Str_self_interpreter_ext_dispatch_ffi_345);
+                                    if (_m_Bool_344) {
+                                        U32 hoisted__U32_349 = 1;
+                                        Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_349);
+                                        I64 _va_Array_16_ek = 0;
+                                        U32 hoisted__U32_350 = 0;
+                                        Array__Str_set(&_va_Array_16, hoisted__U32_350, &_til_str_lits.h0c35e88a0b48, &_va_Array_16_ek);
+                                        panic(&_va_Array_16, &hoisted__Str_self_interpreter_ext_dispatch_ffi_352);
                                     }
-                                    U32 hoisted__U32_346 = 8;
-                                    U32 hoisted__U32_347 = ((U32)(i * hoisted__U32_346));
-                                    void *hoisted__v_348 = ((void *)((U8 *)(args) + (hoisted__U32_347)));
-                                    write_ptr(hoisted__v_348, arg_pointer);
+                                    U32 hoisted__U32_353 = 8;
+                                    U32 hoisted__U32_354 = ((U32)(i * hoisted__U32_353));
+                                    void *hoisted__v_355 = ((void *)((U8 *)(args) + (hoisted__U32_354)));
+                                    write_ptr(hoisted__v_355, arg_pointer);
                                     break;
                                 }
                                 }
                                 Type_delete(&alias_type_sym, 0);
                             } else {
-                                Type *hoisted__Type_376 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
-                                Bool hoisted__Bool_377 = ((Bool)((((Type *)(hoisted__Type_376))->tag) == Type_TAG_Custom));
-                                if (hoisted__Bool_377) {
-                                    Type *hoisted__Type_363 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
-                                    Str *name = ((void *)((U8 *)(hoisted__Type_363) + offsetof(Type, data)));
+                                Type *hoisted__Type_383 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
+                                Bool hoisted__Bool_384 = ((Bool)((((Type *)(hoisted__Type_383))->tag) == Type_TAG_Custom));
+                                if (hoisted__Bool_384) {
+                                    Type *hoisted__Type_370 = priv___src_self_interpreter_til__raw_result_source_type(&arg_info);
+                                    Str *name = ((void *)((U8 *)(hoisted__Type_370) + offsetof(Type, data)));
                                     Type alias_type = type_from_name_init_name(name, &ctx->scope, &ctx->symbols);
                                     switch ((alias_type).tag) {
                                     case Type_TAG_Primitive: {
                                         U32 size = priv___src_self_interpreter_til__raw_type_size(alias_type, ctx);
-                                        void * hoisted__v_350 = malloc(size);
-                                        dp = hoisted__v_350;
+                                        void * hoisted__v_357 = malloc(size);
+                                        dp = hoisted__v_357;
                                         memcpy(dp, arg_pointer, size);
                                         break;
                                     }
                                     default: {
-                                        Bool _m_Bool_351 = 0;
+                                        Bool _m_Bool_358 = 0;
                                         {
-                                            Bool hoisted__Bool_354 = 1;
-                                            Bool hoisted__Bool_355 = ((Bool)(arg_is_callable == hoisted__Bool_354));
-                                            if (hoisted__Bool_355) {
-                                                Bool hoisted__Bool_352 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
-                                                _m_Bool_351 = hoisted__Bool_352;
+                                            Bool hoisted__Bool_361 = 1;
+                                            Bool hoisted__Bool_362 = ((Bool)(arg_is_callable == hoisted__Bool_361));
+                                            if (hoisted__Bool_362) {
+                                                Bool hoisted__Bool_359 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
+                                                _m_Bool_358 = hoisted__Bool_359;
                                             } else {
-                                                Bool hoisted__Bool_353 = 0;
-                                                _m_Bool_351 = hoisted__Bool_353;
+                                                Bool hoisted__Bool_360 = 0;
+                                                _m_Bool_358 = hoisted__Bool_360;
                                             }
                                         }
-                                        if (_m_Bool_351) {
-                                            U32 hoisted__U32_356 = 1;
-                                            Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_356);
-                                            I64 _va_Array_16_ek = 0;
-                                            U32 hoisted__U32_357 = 0;
-                                            Array__Str_set(&_va_Array_16, hoisted__U32_357, &_til_str_lits.h0c35e88a0b48, &_va_Array_16_ek);
-                                            panic(&_va_Array_16, &hoisted__Str_self_interpreter_ext_dispatch_ffi_359);
+                                        if (_m_Bool_358) {
+                                            U32 hoisted__U32_363 = 1;
+                                            Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_363);
+                                            I64 _va_Array_17_ek = 0;
+                                            U32 hoisted__U32_364 = 0;
+                                            Array__Str_set(&_va_Array_17, hoisted__U32_364, &_til_str_lits.h0c35e88a0b48, &_va_Array_17_ek);
+                                            panic(&_va_Array_17, &hoisted__Str_self_interpreter_ext_dispatch_ffi_366);
                                         }
-                                        U32 hoisted__U32_360 = 8;
-                                        U32 hoisted__U32_361 = ((U32)(i * hoisted__U32_360));
-                                        void *hoisted__v_362 = ((void *)((U8 *)(args) + (hoisted__U32_361)));
-                                        write_ptr(hoisted__v_362, arg_pointer);
+                                        U32 hoisted__U32_367 = 8;
+                                        U32 hoisted__U32_368 = ((U32)(i * hoisted__U32_367));
+                                        void *hoisted__v_369 = ((void *)((U8 *)(args) + (hoisted__U32_368)));
+                                        write_ptr(hoisted__v_369, arg_pointer);
                                         break;
                                     }
                                     }
                                     Type_delete(&alias_type, 0);
                                 } else {
-                                    Bool _m_Bool_364 = 0;
+                                    Bool _m_Bool_371 = 0;
                                     {
-                                        Bool hoisted__Bool_367 = 1;
-                                        Bool hoisted__Bool_368 = ((Bool)(arg_is_callable == hoisted__Bool_367));
-                                        if (hoisted__Bool_368) {
-                                            Bool hoisted__Bool_365 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
-                                            _m_Bool_364 = hoisted__Bool_365;
+                                        Bool hoisted__Bool_374 = 1;
+                                        Bool hoisted__Bool_375 = ((Bool)(arg_is_callable == hoisted__Bool_374));
+                                        if (hoisted__Bool_375) {
+                                            Bool hoisted__Bool_372 = priv___src_self_interpreter_til__callable_box_is(arg_pointer);
+                                            _m_Bool_371 = hoisted__Bool_372;
                                         } else {
-                                            Bool hoisted__Bool_366 = 0;
-                                            _m_Bool_364 = hoisted__Bool_366;
+                                            Bool hoisted__Bool_373 = 0;
+                                            _m_Bool_371 = hoisted__Bool_373;
                                         }
                                     }
-                                    if (_m_Bool_364) {
-                                        U32 hoisted__U32_369 = 1;
-                                        Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_369);
-                                        I64 _va_Array_17_ek = 0;
-                                        U32 hoisted__U32_370 = 0;
-                                        Array__Str_set(&_va_Array_17, hoisted__U32_370, &_til_str_lits.h0c35e88a0b48, &_va_Array_17_ek);
-                                        panic(&_va_Array_17, &hoisted__Str_self_interpreter_ext_dispatch_ffi_372);
+                                    if (_m_Bool_371) {
+                                        U32 hoisted__U32_376 = 1;
+                                        Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_376);
+                                        I64 _va_Array_18_ek = 0;
+                                        U32 hoisted__U32_377 = 0;
+                                        Array__Str_set(&_va_Array_18, hoisted__U32_377, &_til_str_lits.h0c35e88a0b48, &_va_Array_18_ek);
+                                        panic(&_va_Array_18, &hoisted__Str_self_interpreter_ext_dispatch_ffi_379);
                                     }
-                                    U32 hoisted__U32_373 = 8;
-                                    U32 hoisted__U32_374 = ((U32)(i * hoisted__U32_373));
-                                    void *hoisted__v_375 = ((void *)((U8 *)(args) + (hoisted__U32_374)));
-                                    write_ptr(hoisted__v_375, arg_pointer);
+                                    U32 hoisted__U32_380 = 8;
+                                    U32 hoisted__U32_381 = ((U32)(i * hoisted__U32_380));
+                                    void *hoisted__v_382 = ((void *)((U8 *)(args) + (hoisted__U32_381)));
+                                    write_ptr(hoisted__v_382, arg_pointer);
                                 }
                             }
                         }
                     }
                 }
-                Bool hoisted__Bool_387 = ((Bool)((UPtr)(dp) == 0));
-                Bool hoisted__Bool_388 = ((Bool)(!(hoisted__Bool_387)));
-                if (hoisted__Bool_388) {
-                    U32 hoisted__U32_382 = 8;
-                    U32 hoisted__U32_383 = ((U32)(i * hoisted__U32_382));
-                    void *hoisted__v_384 = ((void *)((U8 *)(args) + (hoisted__U32_383)));
-                    write_ptr(hoisted__v_384, dp);
+                Bool hoisted__Bool_394 = ((Bool)((UPtr)(dp) == 0));
+                Bool hoisted__Bool_395 = ((Bool)(!(hoisted__Bool_394)));
+                if (hoisted__Bool_395) {
+                    U32 hoisted__U32_389 = 8;
+                    U32 hoisted__U32_390 = ((U32)(i * hoisted__U32_389));
+                    void *hoisted__v_391 = ((void *)((U8 *)(args) + (hoisted__U32_390)));
+                    write_ptr(hoisted__v_391, dp);
                     Bool *bf = ((void *)((U8 *)(boxed_flags) + (i)));
-                    Bool hoisted__Bool_385 = 1;
-                    *bf = hoisted__Bool_385;
+                    Bool hoisted__Bool_392 = 1;
+                    *bf = hoisted__Bool_392;
                 }
-                U32 hoisted__U32_389 = 8;
-                U32 hoisted__U32_390 = ((U32)(i * hoisted__U32_389));
-                U32 hoisted__U32_391 = 8;
-                U32 hoisted__U32_392 = ((U32)(i * hoisted__U32_391));
-                void *hoisted__v_393 = ((void *)((U8 *)(arg_ptrs) + (hoisted__U32_390)));
-                void *hoisted__v_394 = ((void *)((U8 *)(args) + (hoisted__U32_392)));
-                write_ptr(hoisted__v_393, hoisted__v_394);
+                U32 hoisted__U32_396 = 8;
+                U32 hoisted__U32_397 = ((U32)(i * hoisted__U32_396));
+                U32 hoisted__U32_398 = 8;
+                U32 hoisted__U32_399 = ((U32)(i * hoisted__U32_398));
+                void *hoisted__v_400 = ((void *)((U8 *)(arg_ptrs) + (hoisted__U32_397)));
+                void *hoisted__v_401 = ((void *)((U8 *)(args) + (hoisted__U32_399)));
+                write_ptr(hoisted__v_400, hoisted__v_401);
             }
         }
     }
@@ -460647,248 +460801,248 @@ static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope 
     void * raw = calloc(1ULL, 16ULL);
     void * shallow_struct_raw = NULL;
     void * return_buffer = raw;
-    Bool hoisted__Bool_736 = Option__ref_Expr_is_some(ret_sdef_o);
-    if (hoisted__Bool_736) {
+    Bool hoisted__Bool_743 = Option__ref_Expr_is_some(ret_sdef_o);
+    if (hoisted__Bool_743) {
         return_buffer = result;
         Set__Str callable_types = Set__Str_new();
-        Bool _m_Bool_423 = 0;
+        Bool _m_Bool_430 = 0;
         {
-            Bool _sw_Bool_424 = ((Bool)(!(fe->host_layout)));
-            Bool hoisted__Bool_432 = 1;
-            Bool hoisted__Bool_433 = ((Bool)(_sw_Bool_424 == hoisted__Bool_432));
-            if (hoisted__Bool_433) {
+            Bool _sw_Bool_431 = ((Bool)(!(fe->host_layout)));
+            Bool hoisted__Bool_439 = 1;
+            Bool hoisted__Bool_440 = ((Bool)(_sw_Bool_431 == hoisted__Bool_439));
+            if (hoisted__Bool_440) {
                 {
-                    Bool _sw_Bool_425 = size_intrinsics_use_sizeof(ctx);
-                    Bool hoisted__Bool_429 = 1;
-                    Bool hoisted__Bool_430 = ((Bool)(_sw_Bool_425 == hoisted__Bool_429));
-                    if (hoisted__Bool_430) {
-                        Bool hoisted__Bool_426 = 1;
-                        _m_Bool_423 = hoisted__Bool_426;
+                    Bool _sw_Bool_432 = size_intrinsics_use_sizeof(ctx);
+                    Bool hoisted__Bool_436 = 1;
+                    Bool hoisted__Bool_437 = ((Bool)(_sw_Bool_432 == hoisted__Bool_436));
+                    if (hoisted__Bool_437) {
+                        Bool hoisted__Bool_433 = 1;
+                        _m_Bool_430 = hoisted__Bool_433;
                     } else {
-                        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_427 = Option__ref_Str_unwrap(&fe->return_type);
-                        Bool hoisted__Bool_428 = priv___src_self_interpreter_til__ffi_enum_has_callable(hoisted__Str_self_interpreter_ext_dispatch_ffi_427, ctx, &callable_types);
-                        _m_Bool_423 = hoisted__Bool_428;
+                        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_434 = Option__ref_Str_unwrap(&fe->return_type);
+                        Bool hoisted__Bool_435 = priv___src_self_interpreter_til__ffi_enum_has_callable(hoisted__Str_self_interpreter_ext_dispatch_ffi_434, ctx, &callable_types);
+                        _m_Bool_430 = hoisted__Bool_435;
                     }
                 }
             } else {
-                Bool hoisted__Bool_431 = 0;
-                _m_Bool_423 = hoisted__Bool_431;
+                Bool hoisted__Bool_438 = 0;
+                _m_Bool_430 = hoisted__Bool_438;
             }
         }
         Set__Str_delete(&callable_types, 0);
-        if (_m_Bool_423) {
-            Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_434 = Option__ref_Str_unwrap(&fe->return_type);
-            Bool hoisted__Bool_435 = 0;
-            FFITypePtrBox *return_layout = priv___src_self_interpreter_til__ffi_struct_layout(hoisted__Str_self_interpreter_ext_dispatch_ffi_434, ctx, &hoisted__Bool_435);
-            void * hoisted__v_436 = calloc(1ULL, U64_to_usize(TIL_OWN_GET(ffi_type, (return_layout->ptr))->size));
-            shallow_struct_raw = hoisted__v_436;
+        if (_m_Bool_430) {
+            Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_441 = Option__ref_Str_unwrap(&fe->return_type);
+            Bool hoisted__Bool_442 = 0;
+            FFITypePtrBox *return_layout = priv___src_self_interpreter_til__ffi_struct_layout(hoisted__Str_self_interpreter_ext_dispatch_ffi_441, ctx, &hoisted__Bool_442);
+            void * hoisted__v_443 = calloc(1ULL, U64_to_usize(TIL_OWN_GET(ffi_type, (return_layout->ptr))->size));
+            shallow_struct_raw = hoisted__v_443;
             return_buffer = shallow_struct_raw;
         }
     }
     ffi_call(TIL_OWN_GET(ffi_cif, (fe->cif)), fe->fn, return_buffer, arg_ptrs);
     Bool call_failed = 0;
-    I64 hoisted__I64_737 = 0;
-    Bool hoisted__Bool_738 = ((Bool)(fe->throw_kind_index >= hoisted__I64_737));
-    if (hoisted__Bool_738) {
-        U32 hoisted__U32_437 = I64_to_usize(fe->throw_kind_index);
-        U32 hoisted__U32_438 = 8;
-        U32 hoisted__U32_439 = ((U32)(hoisted__U32_437 * hoisted__U32_438));
-        void *hoisted__v_440 = ((void *)((U8 *)(args) + (hoisted__U32_439)));
-        I64 *error_kind = deref(hoisted__v_440);
-        I64 hoisted__I64_441 = 0;
-        Bool hoisted__Bool_442 = ((Bool)(DEREF(error_kind) != hoisted__I64_441));
-        call_failed = hoisted__Bool_442;
+    I64 hoisted__I64_744 = 0;
+    Bool hoisted__Bool_745 = ((Bool)(fe->throw_kind_index >= hoisted__I64_744));
+    if (hoisted__Bool_745) {
+        U32 hoisted__U32_444 = I64_to_usize(fe->throw_kind_index);
+        U32 hoisted__U32_445 = 8;
+        U32 hoisted__U32_446 = ((U32)(hoisted__U32_444 * hoisted__U32_445));
+        void *hoisted__v_447 = ((void *)((U8 *)(args) + (hoisted__U32_446)));
+        I64 *error_kind = deref(hoisted__v_447);
+        I64 hoisted__I64_448 = 0;
+        Bool hoisted__Bool_449 = ((Bool)(DEREF(error_kind) != hoisted__I64_448));
+        call_failed = hoisted__Bool_449;
     }
-    Bool _m_Bool_443 = 0;
+    Bool _m_Bool_450 = 0;
     {
-        Bool _sw_Bool_444 = ((Bool)(!(call_failed)));
-        Bool hoisted__Bool_448 = 1;
-        Bool hoisted__Bool_449 = ((Bool)(_sw_Bool_444 == hoisted__Bool_448));
-        if (hoisted__Bool_449) {
-            Bool hoisted__Bool_445 = ((Bool)((UPtr)(shallow_struct_raw) == 0));
-            Bool hoisted__Bool_446 = ((Bool)(!(hoisted__Bool_445)));
-            _m_Bool_443 = hoisted__Bool_446;
+        Bool _sw_Bool_451 = ((Bool)(!(call_failed)));
+        Bool hoisted__Bool_455 = 1;
+        Bool hoisted__Bool_456 = ((Bool)(_sw_Bool_451 == hoisted__Bool_455));
+        if (hoisted__Bool_456) {
+            Bool hoisted__Bool_452 = ((Bool)((UPtr)(shallow_struct_raw) == 0));
+            Bool hoisted__Bool_453 = ((Bool)(!(hoisted__Bool_452)));
+            _m_Bool_450 = hoisted__Bool_453;
         } else {
-            Bool hoisted__Bool_447 = 0;
-            _m_Bool_443 = hoisted__Bool_447;
+            Bool hoisted__Bool_454 = 0;
+            _m_Bool_450 = hoisted__Bool_454;
         }
     }
-    if (_m_Bool_443) {
-        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_450 = Option__ref_Str_unwrap(&fe->return_type);
-        Bool hoisted__Bool_451 = 0;
-        Bool hoisted__Bool_452 = 1;
-        Bool hoisted__Bool_453 = 0;
-        Bool hoisted__Bool_454 = 0;
-        priv___src_self_interpreter_til__ffi_marshal_struct_into(hoisted__Str_self_interpreter_ext_dispatch_ffi_450, shallow_struct_raw, hoisted__Bool_451, result, hoisted__Bool_452, ctx, hoisted__Bool_453, hoisted__Bool_454);
-        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_455 = Option__ref_Str_unwrap(&fe->return_type);
-        Bool hoisted__Bool_456 = 0;
-        priv___src_self_interpreter_til__ffi_release_conversion_storage(hoisted__Str_self_interpreter_ext_dispatch_ffi_455, shallow_struct_raw, hoisted__Bool_456, ctx);
+    if (_m_Bool_450) {
+        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_457 = Option__ref_Str_unwrap(&fe->return_type);
+        Bool hoisted__Bool_458 = 0;
+        Bool hoisted__Bool_459 = 1;
+        Bool hoisted__Bool_460 = 0;
+        Bool hoisted__Bool_461 = 0;
+        priv___src_self_interpreter_til__ffi_marshal_struct_into(hoisted__Str_self_interpreter_ext_dispatch_ffi_457, shallow_struct_raw, hoisted__Bool_458, result, hoisted__Bool_459, ctx, hoisted__Bool_460, hoisted__Bool_461);
+        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_462 = Option__ref_Str_unwrap(&fe->return_type);
+        Bool hoisted__Bool_463 = 0;
+        priv___src_self_interpreter_til__ffi_release_conversion_storage(hoisted__Str_self_interpreter_ext_dispatch_ffi_462, shallow_struct_raw, hoisted__Bool_463, ctx);
     }
-    Bool _m_Bool_457 = 0;
+    Bool _m_Bool_464 = 0;
     {
-        Bool hoisted__Bool_460 = 1;
-        Bool hoisted__Bool_461 = ((Bool)(call_failed == hoisted__Bool_460));
-        if (hoisted__Bool_461) {
-            Bool hoisted__Bool_458 = 1;
-            _m_Bool_457 = hoisted__Bool_458;
+        Bool hoisted__Bool_467 = 1;
+        Bool hoisted__Bool_468 = ((Bool)(call_failed == hoisted__Bool_467));
+        if (hoisted__Bool_468) {
+            Bool hoisted__Bool_465 = 1;
+            _m_Bool_464 = hoisted__Bool_465;
         } else {
-            Bool hoisted__Bool_459 = Option__ref_Str_is_none(fe->return_type);
-            _m_Bool_457 = hoisted__Bool_459;
+            Bool hoisted__Bool_466 = Option__ref_Str_is_none(fe->return_type);
+            _m_Bool_464 = hoisted__Bool_466;
         }
     }
-    if (!(_m_Bool_457)) {
-        Bool hoisted__Bool_531 = Option__ref_Expr_is_some(ret_sdef_o);
-        if (!(hoisted__Bool_531)) {
-            Bool _m_Bool_462 = 0;
+    if (!(_m_Bool_464)) {
+        Bool hoisted__Bool_538 = Option__ref_Expr_is_some(ret_sdef_o);
+        if (!(hoisted__Bool_538)) {
+            Bool _m_Bool_469 = 0;
             {
-                Bool hoisted__Bool_466 = 1;
-                Bool hoisted__Bool_467 = ((Bool)(fe->return_is_shallow == hoisted__Bool_466));
-                if (hoisted__Bool_467) {
-                    Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_463 = Option__ref_Str_unwrap(&fe->return_type);
-                    Bool hoisted__Bool_464 = priv___src_self_interpreter_til__type_name_is_callable_storage(hoisted__Str_self_interpreter_ext_dispatch_ffi_463, ctx);
-                    _m_Bool_462 = hoisted__Bool_464;
+                Bool hoisted__Bool_473 = 1;
+                Bool hoisted__Bool_474 = ((Bool)(fe->return_is_shallow == hoisted__Bool_473));
+                if (hoisted__Bool_474) {
+                    Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_470 = Option__ref_Str_unwrap(&fe->return_type);
+                    Bool hoisted__Bool_471 = priv___src_self_interpreter_til__type_name_is_callable_storage(hoisted__Str_self_interpreter_ext_dispatch_ffi_470, ctx);
+                    _m_Bool_469 = hoisted__Bool_471;
                 } else {
-                    Bool hoisted__Bool_465 = 0;
-                    _m_Bool_462 = hoisted__Bool_465;
+                    Bool hoisted__Bool_472 = 0;
+                    _m_Bool_469 = hoisted__Bool_472;
                 }
             }
-            if (_m_Bool_462) {
+            if (_m_Bool_469) {
                 Str *name = Option__ref_Str_unwrap(&fe->return_type);
-                void *hoisted__v_468 = deref(raw);
-                FuncSig hoisted__FuncSig_469 = priv___src_self_interpreter_til__native_callable_signature(name, ctx);
-                Bool hoisted__Bool_470 = 0;
-                Bool hoisted__Bool_471 = 1;
-                void * hoisted__v_472 = priv___src_self_interpreter_til__native_callable_import(name, hoisted__v_468, &hoisted__FuncSig_469, ctx, hoisted__Bool_470, hoisted__Bool_471);
-                FuncSig_delete(&hoisted__FuncSig_469, 0);
-                write_ptr(result, hoisted__v_472);
+                void *hoisted__v_475 = deref(raw);
+                FuncSig hoisted__FuncSig_476 = priv___src_self_interpreter_til__native_callable_signature(name, ctx);
+                Bool hoisted__Bool_477 = 0;
+                Bool hoisted__Bool_478 = 1;
+                void * hoisted__v_479 = priv___src_self_interpreter_til__native_callable_import(name, hoisted__v_475, &hoisted__FuncSig_476, ctx, hoisted__Bool_477, hoisted__Bool_478);
+                FuncSig_delete(&hoisted__FuncSig_476, 0);
+                write_ptr(result, hoisted__v_479);
             } else {
                 if (fe->return_is_shallow) {
-                    Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_480 = Option__ref_Str_unwrap(&fe->return_type);
-                    void *hoisted__v_481 = to_ptr(raw);
-                    Bool hoisted__Bool_482 = priv___src_self_interpreter_til__ffi_decode_scalar(hoisted__Str_self_interpreter_ext_dispatch_ffi_480, hoisted__v_481, result, ctx, fe->host_layout);
-                    Bool hoisted__Bool_483 = ((Bool)(!(hoisted__Bool_482)));
-                    if (hoisted__Bool_483) {
-                        U32 hoisted__U32_473 = 2;
-                        Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_473);
-                        I64 _va_Array_18_ek = 0;
-                        U32 hoisted__U32_474 = 0;
-                        Str hoisted__Str_self_interpreter_ext_dispatch_ffi_475 = (Str){.c_str = TIL_OWN_LIT("unsupported shallow FFI return type: ", 37ULL), .count = 37ULL, .cap = TIL_CAP_LIT};
-                        Array__Str_set(&_va_Array_18, hoisted__U32_474, &hoisted__Str_self_interpreter_ext_dispatch_ffi_475, &_va_Array_18_ek);
-                        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_476 = Option__ref_Str_unwrap(&fe->return_type);
-                        U32 hoisted__U32_477 = 1;
-                        Str hoisted__Str_self_interpreter_ext_dispatch_ffi_478 = Str_clone(hoisted__Str_self_interpreter_ext_dispatch_ffi_476);
-                        Array__Str_set(&_va_Array_18, hoisted__U32_477, &hoisted__Str_self_interpreter_ext_dispatch_ffi_478, &_va_Array_18_ek);
-                        panic(&_va_Array_18, &hoisted__Str_self_interpreter_ext_dispatch_ffi_479);
+                    Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_487 = Option__ref_Str_unwrap(&fe->return_type);
+                    void *hoisted__v_488 = to_ptr(raw);
+                    Bool hoisted__Bool_489 = priv___src_self_interpreter_til__ffi_decode_scalar(hoisted__Str_self_interpreter_ext_dispatch_ffi_487, hoisted__v_488, result, ctx, fe->host_layout);
+                    Bool hoisted__Bool_490 = ((Bool)(!(hoisted__Bool_489)));
+                    if (hoisted__Bool_490) {
+                        U32 hoisted__U32_480 = 2;
+                        Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_480);
+                        I64 _va_Array_19_ek = 0;
+                        U32 hoisted__U32_481 = 0;
+                        Str hoisted__Str_self_interpreter_ext_dispatch_ffi_482 = (Str){.c_str = TIL_OWN_LIT("unsupported shallow FFI return type: ", 37ULL), .count = 37ULL, .cap = TIL_CAP_LIT};
+                        Array__Str_set(&_va_Array_19, hoisted__U32_481, &hoisted__Str_self_interpreter_ext_dispatch_ffi_482, &_va_Array_19_ek);
+                        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_483 = Option__ref_Str_unwrap(&fe->return_type);
+                        U32 hoisted__U32_484 = 1;
+                        Str hoisted__Str_self_interpreter_ext_dispatch_ffi_485 = Str_clone(hoisted__Str_self_interpreter_ext_dispatch_ffi_483);
+                        Array__Str_set(&_va_Array_19, hoisted__U32_484, &hoisted__Str_self_interpreter_ext_dispatch_ffi_485, &_va_Array_19_ek);
+                        panic(&_va_Array_19, &hoisted__Str_self_interpreter_ext_dispatch_ffi_486);
                     }
                 } else {
                     Str *rtype = Option__ref_Str_unwrap(&fe->return_type);
                     void *raw_ptr = deref(raw);
                     if (!(fe->return_is_ref)) {
-                        Bool _m_Bool_484 = 0;
+                        Bool _m_Bool_491 = 0;
                         {
                             {
-                                Bool _sw_Bool_485 = Str_eq(rtype, &_til_str_lits.h00000b88235e);
-                                Bool hoisted__Bool_489 = 1;
-                                Bool hoisted__Bool_490 = ((Bool)(_sw_Bool_485 == hoisted__Bool_489));
-                                if (hoisted__Bool_490) {
-                                    Bool hoisted__Bool_486 = ((Bool)(!(fe->host_layout)));
-                                    _m_Bool_484 = hoisted__Bool_486;
+                                Bool _sw_Bool_492 = Str_eq(rtype, &_til_str_lits.h00000b88235e);
+                                Bool hoisted__Bool_496 = 1;
+                                Bool hoisted__Bool_497 = ((Bool)(_sw_Bool_492 == hoisted__Bool_496));
+                                if (hoisted__Bool_497) {
+                                    Bool hoisted__Bool_493 = ((Bool)(!(fe->host_layout)));
+                                    _m_Bool_491 = hoisted__Bool_493;
                                 } else {
-                                    Bool hoisted__Bool_487 = 0;
-                                    _m_Bool_484 = hoisted__Bool_487;
+                                    Bool hoisted__Bool_494 = 0;
+                                    _m_Bool_491 = hoisted__Bool_494;
                                 }
                             }
-                            Bool hoisted__Bool_493 = 1;
-                            Bool hoisted__Bool_494 = ((Bool)(_m_Bool_484 == hoisted__Bool_493));
-                            if (hoisted__Bool_494) {
-                                Bool hoisted__Bool_491 = size_intrinsics_use_sizeof(ctx);
-                                _m_Bool_484 = hoisted__Bool_491;
+                            Bool hoisted__Bool_500 = 1;
+                            Bool hoisted__Bool_501 = ((Bool)(_m_Bool_491 == hoisted__Bool_500));
+                            if (hoisted__Bool_501) {
+                                Bool hoisted__Bool_498 = size_intrinsics_use_sizeof(ctx);
+                                _m_Bool_491 = hoisted__Bool_498;
                             } else {
-                                Bool hoisted__Bool_492 = 0;
-                                _m_Bool_484 = hoisted__Bool_492;
+                                Bool hoisted__Bool_499 = 0;
+                                _m_Bool_491 = hoisted__Bool_499;
                             }
                         }
-                        if (_m_Bool_484) {
-                            Bool hoisted__Bool_495 = 0;
-                            Bool hoisted__Bool_496 = 1;
-                            Bool hoisted__Bool_497 = 0;
-                            Bool hoisted__Bool_498 = 0;
-                            priv___src_self_interpreter_til__ffi_marshal_struct_into(rtype, raw_ptr, hoisted__Bool_495, result, hoisted__Bool_496, ctx, hoisted__Bool_497, hoisted__Bool_498);
+                        if (_m_Bool_491) {
+                            Bool hoisted__Bool_502 = 0;
+                            Bool hoisted__Bool_503 = 1;
+                            Bool hoisted__Bool_504 = 0;
+                            Bool hoisted__Bool_505 = 0;
+                            priv___src_self_interpreter_til__ffi_marshal_struct_into(rtype, raw_ptr, hoisted__Bool_502, result, hoisted__Bool_503, ctx, hoisted__Bool_504, hoisted__Bool_505);
                             void * owned_raw_ptr = raw_ptr;
                             free(owned_raw_ptr);
                         } else {
-                            Bool hoisted__Bool_530 = Str_eq(rtype, &_til_str_lits.h00000b88235e);
-                            if (hoisted__Bool_530) {
+                            Bool hoisted__Bool_537 = Str_eq(rtype, &_til_str_lits.h00000b88235e);
+                            if (hoisted__Bool_537) {
                                 priv___src_self_interpreter_til__ExtStr *sp = raw_ptr;
                                 FieldLayout c_str_fl = priv___src_self_interpreter_til__place_field_layout(&ctx->eval.cached_str_name, &_til_str_lits.h00310f348aa0, result, ctx);
                                 own_slot_store(result, TIL_OWN_GET(U8, (sp->data)), c_str_fl.size);
                                 FieldLayout_delete(&c_str_fl, 0);
                                 USize adopted_cap = sp->count;
-                                Bool hoisted__Bool_500 = ((Bool)(sp->cap >= CAP_VIEW));
-                                if (hoisted__Bool_500) {
+                                Bool hoisted__Bool_507 = ((Bool)(sp->cap >= CAP_VIEW));
+                                if (hoisted__Bool_507) {
                                     adopted_cap = sp->cap;
                                 }
                                 priv___src_self_interpreter_til__str_write_count_cap(result, sp->count, adopted_cap, ctx);
                                 void * owned_str_wrapper = raw_ptr;
                                 EvalHeap_heap_free(owned_str_wrapper);
                             } else {
-                                Bool hoisted__Bool_528 = Str_eq(rtype, &_til_str_lits.hd0a898758a8a);
-                                if (hoisted__Bool_528) {
+                                Bool hoisted__Bool_535 = Str_eq(rtype, &_til_str_lits.hd0a898758a8a);
+                                if (hoisted__Bool_535) {
                                     write_ptr(result, raw_ptr);
                                 } else {
-                                    Bool hoisted__Bool_526 = priv___src_self_interpreter_til__ffi_decode_scalar(rtype, raw_ptr, result, ctx, fe->host_layout);
-                                    if (hoisted__Bool_526) {
-                                        Bool hoisted__Bool_501 = ((Bool)((UPtr)(raw_ptr) == 0));
-                                        Bool hoisted__Bool_502 = ((Bool)(!(hoisted__Bool_501)));
-                                        if (hoisted__Bool_502) {
+                                    Bool hoisted__Bool_533 = priv___src_self_interpreter_til__ffi_decode_scalar(rtype, raw_ptr, result, ctx, fe->host_layout);
+                                    if (hoisted__Bool_533) {
+                                        Bool hoisted__Bool_508 = ((Bool)((UPtr)(raw_ptr) == 0));
+                                        Bool hoisted__Bool_509 = ((Bool)(!(hoisted__Bool_508)));
+                                        if (hoisted__Bool_509) {
                                             void * owned_ret = raw_ptr;
                                             free(owned_ret);
                                         }
                                     } else {
-                                        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_524 = Option__ref_Str_unwrap(&fe->return_type);
-                                        Bool hoisted__Bool_525 = Map__Str_ExprPtrBox_has(&ctx->ffi.struct_defs, hoisted__Str_self_interpreter_ext_dispatch_ffi_524);
-                                        if (hoisted__Bool_525) {
-                                            Bool _m_Bool_503 = 0;
+                                        Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_531 = Option__ref_Str_unwrap(&fe->return_type);
+                                        Bool hoisted__Bool_532 = Map__Str_ExprPtrBox_has(&ctx->ffi.struct_defs, hoisted__Str_self_interpreter_ext_dispatch_ffi_531);
+                                        if (hoisted__Bool_532) {
+                                            Bool _m_Bool_510 = 0;
                                             {
-                                                Bool _sw_Bool_504 = ((Bool)(!(fe->host_layout)));
-                                                Bool hoisted__Bool_507 = 1;
-                                                Bool hoisted__Bool_508 = ((Bool)(_sw_Bool_504 == hoisted__Bool_507));
-                                                if (hoisted__Bool_508) {
-                                                    Bool hoisted__Bool_505 = size_intrinsics_use_sizeof(ctx);
-                                                    _m_Bool_503 = hoisted__Bool_505;
+                                                Bool _sw_Bool_511 = ((Bool)(!(fe->host_layout)));
+                                                Bool hoisted__Bool_514 = 1;
+                                                Bool hoisted__Bool_515 = ((Bool)(_sw_Bool_511 == hoisted__Bool_514));
+                                                if (hoisted__Bool_515) {
+                                                    Bool hoisted__Bool_512 = size_intrinsics_use_sizeof(ctx);
+                                                    _m_Bool_510 = hoisted__Bool_512;
                                                 } else {
-                                                    Bool hoisted__Bool_506 = 0;
-                                                    _m_Bool_503 = hoisted__Bool_506;
+                                                    Bool hoisted__Bool_513 = 0;
+                                                    _m_Bool_510 = hoisted__Bool_513;
                                                 }
                                             }
-                                            if (_m_Bool_503) {
-                                                Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_509 = Option__ref_Str_unwrap(&fe->return_type);
-                                                Bool hoisted__Bool_510 = 0;
-                                                Bool hoisted__Bool_511 = 1;
-                                                Bool hoisted__Bool_512 = 0;
-                                                Bool hoisted__Bool_513 = 0;
-                                                priv___src_self_interpreter_til__ffi_marshal_struct_into(hoisted__Str_self_interpreter_ext_dispatch_ffi_509, raw_ptr, hoisted__Bool_510, result, hoisted__Bool_511, ctx, hoisted__Bool_512, hoisted__Bool_513);
-                                                Bool hoisted__Bool_514 = 0;
-                                                priv___src_self_interpreter_til__ffi_release_conversion_storage(rtype, raw_ptr, hoisted__Bool_514, ctx);
+                                            if (_m_Bool_510) {
+                                                Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_516 = Option__ref_Str_unwrap(&fe->return_type);
+                                                Bool hoisted__Bool_517 = 0;
+                                                Bool hoisted__Bool_518 = 1;
+                                                Bool hoisted__Bool_519 = 0;
+                                                Bool hoisted__Bool_520 = 0;
+                                                priv___src_self_interpreter_til__ffi_marshal_struct_into(hoisted__Str_self_interpreter_ext_dispatch_ffi_516, raw_ptr, hoisted__Bool_517, result, hoisted__Bool_518, ctx, hoisted__Bool_519, hoisted__Bool_520);
+                                                Bool hoisted__Bool_521 = 0;
+                                                priv___src_self_interpreter_til__ffi_release_conversion_storage(rtype, raw_ptr, hoisted__Bool_521, ctx);
                                             } else {
-                                                Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_515 = Option__ref_Str_unwrap(&fe->return_type);
-                                                U32 hoisted__U32_516 = ctx_total_size(hoisted__Str_self_interpreter_ext_dispatch_ffi_515, ctx);
-                                                memcpy(result, raw_ptr, hoisted__U32_516);
+                                                Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_522 = Option__ref_Str_unwrap(&fe->return_type);
+                                                U32 hoisted__U32_523 = ctx_total_size(hoisted__Str_self_interpreter_ext_dispatch_ffi_522, ctx);
+                                                memcpy(result, raw_ptr, hoisted__U32_523);
                                             }
                                             void * owned_struct_wrapper = raw_ptr;
                                             EvalHeap_heap_free(owned_struct_wrapper);
                                         } else {
-                                            U32 hoisted__U32_517 = 2;
-                                            Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_517);
-                                            I64 _va_Array_19_ek = 0;
-                                            U32 hoisted__U32_518 = 0;
-                                            Str hoisted__Str_self_interpreter_ext_dispatch_ffi_519 = (Str){.c_str = TIL_OWN_LIT("unsupported FFI return type: ", 29ULL), .count = 29ULL, .cap = TIL_CAP_LIT};
-                                            Array__Str_set(&_va_Array_19, hoisted__U32_518, &hoisted__Str_self_interpreter_ext_dispatch_ffi_519, &_va_Array_19_ek);
-                                            Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_520 = Option__ref_Str_unwrap(&fe->return_type);
-                                            U32 hoisted__U32_521 = 1;
-                                            Str hoisted__Str_self_interpreter_ext_dispatch_ffi_522 = Str_clone(hoisted__Str_self_interpreter_ext_dispatch_ffi_520);
-                                            Array__Str_set(&_va_Array_19, hoisted__U32_521, &hoisted__Str_self_interpreter_ext_dispatch_ffi_522, &_va_Array_19_ek);
-                                            panic(&_va_Array_19, &hoisted__Str_self_interpreter_ext_dispatch_ffi_523);
+                                            U32 hoisted__U32_524 = 2;
+                                            Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_524);
+                                            I64 _va_Array_20_ek = 0;
+                                            U32 hoisted__U32_525 = 0;
+                                            Str hoisted__Str_self_interpreter_ext_dispatch_ffi_526 = (Str){.c_str = TIL_OWN_LIT("unsupported FFI return type: ", 29ULL), .count = 29ULL, .cap = TIL_CAP_LIT};
+                                            Array__Str_set(&_va_Array_20, hoisted__U32_525, &hoisted__Str_self_interpreter_ext_dispatch_ffi_526, &_va_Array_20_ek);
+                                            Str *hoisted__Str_self_interpreter_ext_dispatch_ffi_527 = Option__ref_Str_unwrap(&fe->return_type);
+                                            U32 hoisted__U32_528 = 1;
+                                            Str hoisted__Str_self_interpreter_ext_dispatch_ffi_529 = Str_clone(hoisted__Str_self_interpreter_ext_dispatch_ffi_527);
+                                            Array__Str_set(&_va_Array_20, hoisted__U32_528, &hoisted__Str_self_interpreter_ext_dispatch_ffi_529, &_va_Array_20_ek);
+                                            panic(&_va_Array_20, &hoisted__Str_self_interpreter_ext_dispatch_ffi_530);
                                         }
                                     }
                                 }
@@ -460900,293 +461054,293 @@ static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope 
         }
     }
     {
-        U32 *_re_U32_532 = &nargs;
-        U32 _rc_U32_532 = 0;
+        U32 *_re_U32_539 = &nargs;
+        U32 _rc_U32_539 = 0;
         while (1) {
-            Bool _wcond_Bool_533 = ((Bool)(_rc_U32_532 < DEREF(_re_U32_532)));
-            if (!(_wcond_Bool_533)) {
+            Bool _wcond_Bool_540 = ((Bool)(_rc_U32_539 < DEREF(_re_U32_539)));
+            if (!(_wcond_Bool_540)) {
                 break;
             }
-            U32 i = (_rc_U32_532);
-            (++_rc_U32_532);
+            U32 i = (_rc_U32_539);
+            (++_rc_U32_539);
             void * marshaled = NULL;
-            U32 hoisted__U32_554 = 8;
-            U32 hoisted__U32_555 = ((U32)(i * hoisted__U32_554));
-            void *hoisted__v_556 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_555)));
-            void *hoisted__v_557 = deref(hoisted__v_556);
-            marshaled = hoisted__v_557;
-            Bool hoisted__Bool_558 = ((Bool)((UPtr)(marshaled) == 0));
-            if (hoisted__Bool_558) {
+            U32 hoisted__U32_561 = 8;
+            U32 hoisted__U32_562 = ((U32)(i * hoisted__U32_561));
+            void *hoisted__v_563 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_562)));
+            void *hoisted__v_564 = deref(hoisted__v_563);
+            marshaled = hoisted__v_564;
+            Bool hoisted__Bool_565 = ((Bool)((UPtr)(marshaled) == 0));
+            if (hoisted__Bool_565) {
                 continue;
             }
             Bool *param_own = ((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_owns))) + (i)));
             Bool *param_mutable = ((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_mutables))) + (i)));
-            Bool _m_Bool_534 = 0;
+            Bool _m_Bool_541 = 0;
             {
-                Bool hoisted__Bool_537 = 1;
-                Bool hoisted__Bool_538 = ((Bool)(DEREF(param_mutable) == hoisted__Bool_537));
-                if (hoisted__Bool_538) {
-                    Bool hoisted__Bool_535 = ((Bool)(!(DEREF(param_own))));
-                    _m_Bool_534 = hoisted__Bool_535;
+                Bool hoisted__Bool_544 = 1;
+                Bool hoisted__Bool_545 = ((Bool)(DEREF(param_mutable) == hoisted__Bool_544));
+                if (hoisted__Bool_545) {
+                    Bool hoisted__Bool_542 = ((Bool)(!(DEREF(param_own))));
+                    _m_Bool_541 = hoisted__Bool_542;
                 } else {
-                    Bool hoisted__Bool_536 = 0;
-                    _m_Bool_534 = hoisted__Bool_536;
+                    Bool hoisted__Bool_543 = 0;
+                    _m_Bool_541 = hoisted__Bool_543;
                 }
             }
-            if (_m_Bool_534) {
+            if (_m_Bool_541) {
                 void * source = NULL;
-                U32 hoisted__U32_544 = 8;
-                U32 hoisted__U32_545 = ((U32)(i * hoisted__U32_544));
-                void *hoisted__v_546 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_545)));
-                void *hoisted__v_547 = deref(hoisted__v_546);
-                source = hoisted__v_547;
+                U32 hoisted__U32_551 = 8;
+                U32 hoisted__U32_552 = ((U32)(i * hoisted__U32_551));
+                void *hoisted__v_553 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_552)));
+                void *hoisted__v_554 = deref(hoisted__v_553);
+                source = hoisted__v_554;
                 Str *_bang_ret_5 = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                I64 hoisted__I64_548 = 1;
-                Bool hoisted__Bool_549 = ((Bool)(_err_kind == hoisted__I64_548));
-                if (hoisted__Bool_549) {
-                    I64 hoisted__I64_539 = 0;
-                    _err_kind = hoisted__I64_539;
-                    U32 hoisted__U32_540 = 1;
-                    Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_540);
-                    I64 _va_Array_20_ek = 0;
-                    U32 hoisted__U32_541 = 0;
-                    Array__Str_set(&_va_Array_20, hoisted__U32_541, &_til_str_lits.h4d3ab87300de, &_va_Array_20_ek);
-                    panic(&_va_Array_20, &hoisted__Str_self_interpreter_ext_dispatch_ffi_543);
+                I64 hoisted__I64_555 = 1;
+                Bool hoisted__Bool_556 = ((Bool)(_err_kind == hoisted__I64_555));
+                if (hoisted__Bool_556) {
+                    I64 hoisted__I64_546 = 0;
+                    _err_kind = hoisted__I64_546;
+                    U32 hoisted__U32_547 = 1;
+                    Array__Str _va_Array_21 = Array__Str_new(hoisted__U32_547);
+                    I64 _va_Array_21_ek = 0;
+                    U32 hoisted__U32_548 = 0;
+                    Array__Str_set(&_va_Array_21, hoisted__U32_548, &_til_str_lits.h4d3ab87300de, &_va_Array_21_ek);
+                    panic(&_va_Array_21, &hoisted__Str_self_interpreter_ext_dispatch_ffi_550);
                 }
-                Bool hoisted__Bool_550 = priv___src_self_interpreter_til__ffi_place_is_foreign(source, ctx);
-                Bool hoisted__Bool_551 = ((Bool)(!(hoisted__Bool_550)));
-                Bool hoisted__Bool_552 = 0;
-                Bool hoisted__Bool_553 = 1;
-                priv___src_self_interpreter_til__ffi_marshal_struct_into(_bang_ret_5, marshaled, fe->host_layout, source, hoisted__Bool_551, ctx, hoisted__Bool_552, hoisted__Bool_553);
+                Bool hoisted__Bool_557 = priv___src_self_interpreter_til__ffi_place_is_foreign(source, ctx);
+                Bool hoisted__Bool_558 = ((Bool)(!(hoisted__Bool_557)));
+                Bool hoisted__Bool_559 = 0;
+                Bool hoisted__Bool_560 = 1;
+                priv___src_self_interpreter_til__ffi_marshal_struct_into(_bang_ret_5, marshaled, fe->host_layout, source, hoisted__Bool_558, ctx, hoisted__Bool_559, hoisted__Bool_560);
             }
         }
     }
-    Bool _m_Bool_559 = 0;
+    Bool _m_Bool_566 = 0;
     {
-        Bool hoisted__Bool_562 = 1;
-        Bool hoisted__Bool_563 = ((Bool)(fe->return_is_ref == hoisted__Bool_562));
-        if (hoisted__Bool_563) {
-            Bool hoisted__Bool_560 = ((Bool)(!(call_failed)));
-            _m_Bool_559 = hoisted__Bool_560;
+        Bool hoisted__Bool_569 = 1;
+        Bool hoisted__Bool_570 = ((Bool)(fe->return_is_ref == hoisted__Bool_569));
+        if (hoisted__Bool_570) {
+            Bool hoisted__Bool_567 = ((Bool)(!(call_failed)));
+            _m_Bool_566 = hoisted__Bool_567;
         } else {
-            Bool hoisted__Bool_561 = 0;
-            _m_Bool_559 = hoisted__Bool_561;
+            Bool hoisted__Bool_568 = 0;
+            _m_Bool_566 = hoisted__Bool_568;
         }
     }
-    if (_m_Bool_559) {
+    if (_m_Bool_566) {
         Str *rtype = Option__ref_Str_unwrap(&fe->return_type);
         void *raw_ptr = deref(raw);
         void * borrowed = raw_ptr;
         Bool borrowed_host = fe->host_layout;
         {
-            U32 *_re_U32_564 = &nargs;
-            U32 _rc_U32_564 = 0;
+            U32 *_re_U32_571 = &nargs;
+            U32 _rc_U32_571 = 0;
             while (1) {
-                Bool _wcond_Bool_565 = ((Bool)(_rc_U32_564 < DEREF(_re_U32_564)));
-                if (!(_wcond_Bool_565)) {
+                Bool _wcond_Bool_572 = ((Bool)(_rc_U32_571 < DEREF(_re_U32_571)));
+                if (!(_wcond_Bool_572)) {
                     break;
                 }
-                U32 i = (_rc_U32_564);
-                (++_rc_U32_564);
-                U32 hoisted__U32_614 = 8;
-                U32 hoisted__U32_615 = ((U32)(i * hoisted__U32_614));
-                void *hoisted__v_616 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_615)));
-                void *converted = deref(hoisted__v_616);
-                Bool hoisted__Bool_617 = ((Bool)((UPtr)(converted) == 0));
-                if (hoisted__Bool_617) {
+                U32 i = (_rc_U32_571);
+                (++_rc_U32_571);
+                U32 hoisted__U32_621 = 8;
+                U32 hoisted__U32_622 = ((U32)(i * hoisted__U32_621));
+                void *hoisted__v_623 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_622)));
+                void *converted = deref(hoisted__v_623);
+                Bool hoisted__Bool_624 = ((Bool)((UPtr)(converted) == 0));
+                if (hoisted__Bool_624) {
                     Str *_bang_ret_6 = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                    I64 hoisted__I64_588 = 1;
-                    Bool hoisted__Bool_589 = ((Bool)(_err_kind == hoisted__I64_588));
-                    if (hoisted__Bool_589) {
-                        I64 hoisted__I64_566 = 0;
-                        _err_kind = hoisted__I64_566;
-                        U32 hoisted__U32_567 = 1;
-                        Array__Str _va_Array_21 = Array__Str_new(hoisted__U32_567);
-                        I64 _va_Array_21_ek = 0;
-                        U32 hoisted__U32_568 = 0;
-                        Array__Str_set(&_va_Array_21, hoisted__U32_568, &_til_str_lits.h4d3ab87300de, &_va_Array_21_ek);
-                        panic(&_va_Array_21, &hoisted__Str_self_interpreter_ext_dispatch_ffi_570);
+                    I64 hoisted__I64_595 = 1;
+                    Bool hoisted__Bool_596 = ((Bool)(_err_kind == hoisted__I64_595));
+                    if (hoisted__Bool_596) {
+                        I64 hoisted__I64_573 = 0;
+                        _err_kind = hoisted__I64_573;
+                        U32 hoisted__U32_574 = 1;
+                        Array__Str _va_Array_22 = Array__Str_new(hoisted__U32_574);
+                        I64 _va_Array_22_ek = 0;
+                        U32 hoisted__U32_575 = 0;
+                        Array__Str_set(&_va_Array_22, hoisted__U32_575, &_til_str_lits.h4d3ab87300de, &_va_Array_22_ek);
+                        panic(&_va_Array_22, &hoisted__Str_self_interpreter_ext_dispatch_ffi_577);
                     }
                     ffi_type *param_type = priv___src_self_interpreter_til__shallow_ffi_type(_bang_ret_6, ctx, &fe->host_layout);
-                    U16 hoisted__U16_590 = 13;
-                    Bool hoisted__Bool_591 = ((Bool)(param_type->type != hoisted__U16_590));
-                    if (hoisted__Bool_591) {
+                    U16 hoisted__U16_597 = 13;
+                    Bool hoisted__Bool_598 = ((Bool)(param_type->type != hoisted__U16_597));
+                    if (hoisted__Bool_598) {
                         continue;
                     }
-                    U32 hoisted__U32_592 = 8;
-                    U32 hoisted__U32_593 = ((U32)(i * hoisted__U32_592));
-                    void *hoisted__v_594 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_593)));
-                    void *source = deref(hoisted__v_594);
-                    Bool hoisted__Bool_595 = priv___src_self_interpreter_til__ffi_place_is_foreign(source, ctx);
-                    Bool source_host = ((Bool)(!(hoisted__Bool_595)));
+                    U32 hoisted__U32_599 = 8;
+                    U32 hoisted__U32_600 = ((U32)(i * hoisted__U32_599));
+                    void *hoisted__v_601 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_600)));
+                    void *source = deref(hoisted__v_601);
+                    Bool hoisted__Bool_602 = priv___src_self_interpreter_til__ffi_place_is_foreign(source, ctx);
+                    Bool source_host = ((Bool)(!(hoisted__Bool_602)));
                     Str *_bang_ret_7 = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                    I64 hoisted__I64_596 = 1;
-                    Bool hoisted__Bool_597 = ((Bool)(_err_kind == hoisted__I64_596));
-                    if (hoisted__Bool_597) {
-                        I64 hoisted__I64_571 = 0;
-                        _err_kind = hoisted__I64_571;
-                        U32 hoisted__U32_572 = 1;
-                        Array__Str _va_Array_22 = Array__Str_new(hoisted__U32_572);
-                        I64 _va_Array_22_ek = 0;
-                        U32 hoisted__U32_573 = 0;
-                        Array__Str_set(&_va_Array_22, hoisted__U32_573, &_til_str_lits.h4d3ab87300de, &_va_Array_22_ek);
-                        panic(&_va_Array_22, &hoisted__Str_self_interpreter_ext_dispatch_ffi_575);
+                    I64 hoisted__I64_603 = 1;
+                    Bool hoisted__Bool_604 = ((Bool)(_err_kind == hoisted__I64_603));
+                    if (hoisted__Bool_604) {
+                        I64 hoisted__I64_578 = 0;
+                        _err_kind = hoisted__I64_578;
+                        U32 hoisted__U32_579 = 1;
+                        Array__Str _va_Array_23 = Array__Str_new(hoisted__U32_579);
+                        I64 _va_Array_23_ek = 0;
+                        U32 hoisted__U32_580 = 0;
+                        Array__Str_set(&_va_Array_23, hoisted__U32_580, &_til_str_lits.h4d3ab87300de, &_va_Array_23_ek);
+                        panic(&_va_Array_23, &hoisted__Str_self_interpreter_ext_dispatch_ffi_582);
                     }
                     priv___src_self_interpreter_til__build_struct_ffi_type(_bang_ret_7, ctx, &source_host);
                     Str *_bang_ret_8 = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                    I64 hoisted__I64_598 = 1;
-                    Bool hoisted__Bool_599 = ((Bool)(_err_kind == hoisted__I64_598));
-                    if (hoisted__Bool_599) {
-                        I64 hoisted__I64_576 = 0;
-                        _err_kind = hoisted__I64_576;
-                        U32 hoisted__U32_577 = 1;
-                        Array__Str _va_Array_23 = Array__Str_new(hoisted__U32_577);
-                        I64 _va_Array_23_ek = 0;
-                        U32 hoisted__U32_578 = 0;
-                        Array__Str_set(&_va_Array_23, hoisted__U32_578, &_til_str_lits.h4d3ab87300de, &_va_Array_23_ek);
-                        panic(&_va_Array_23, &hoisted__Str_self_interpreter_ext_dispatch_ffi_580);
+                    I64 hoisted__I64_605 = 1;
+                    Bool hoisted__Bool_606 = ((Bool)(_err_kind == hoisted__I64_605));
+                    if (hoisted__Bool_606) {
+                        I64 hoisted__I64_583 = 0;
+                        _err_kind = hoisted__I64_583;
+                        U32 hoisted__U32_584 = 1;
+                        Array__Str _va_Array_24 = Array__Str_new(hoisted__U32_584);
+                        I64 _va_Array_24_ek = 0;
+                        U32 hoisted__U32_585 = 0;
+                        Array__Str_set(&_va_Array_24, hoisted__U32_585, &_til_str_lits.h4d3ab87300de, &_va_Array_24_ek);
+                        panic(&_va_Array_24, &hoisted__Str_self_interpreter_ext_dispatch_ffi_587);
                     }
-                    Bool hoisted__Bool_601 = Str_eq(_bang_ret_8, &_til_str_lits.he66826661c5a);
-                    if (hoisted__Bool_601) {
+                    Bool hoisted__Bool_608 = Str_eq(_bang_ret_8, &_til_str_lits.he66826661c5a);
+                    if (hoisted__Bool_608) {
                         priv___src_self_interpreter_til__build_struct_ffi_type(&_til_str_lits.h00000b88235e, ctx, &source_host);
                     }
                     Str *_bang_ret_9 = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                    I64 hoisted__I64_602 = 1;
-                    Bool hoisted__Bool_603 = ((Bool)(_err_kind == hoisted__I64_602));
-                    if (hoisted__Bool_603) {
-                        I64 hoisted__I64_582 = 0;
-                        _err_kind = hoisted__I64_582;
-                        U32 hoisted__U32_583 = 1;
-                        Array__Str _va_Array_24 = Array__Str_new(hoisted__U32_583);
-                        I64 _va_Array_24_ek = 0;
-                        U32 hoisted__U32_584 = 0;
-                        Array__Str_set(&_va_Array_24, hoisted__U32_584, &_til_str_lits.h4d3ab87300de, &_va_Array_24_ek);
-                        panic(&_va_Array_24, &hoisted__Str_self_interpreter_ext_dispatch_ffi_586);
+                    I64 hoisted__I64_609 = 1;
+                    Bool hoisted__Bool_610 = ((Bool)(_err_kind == hoisted__I64_609));
+                    if (hoisted__Bool_610) {
+                        I64 hoisted__I64_589 = 0;
+                        _err_kind = hoisted__I64_589;
+                        U32 hoisted__U32_590 = 1;
+                        Array__Str _va_Array_25 = Array__Str_new(hoisted__U32_590);
+                        I64 _va_Array_25_ek = 0;
+                        U32 hoisted__U32_591 = 0;
+                        Array__Str_set(&_va_Array_25, hoisted__U32_591, &_til_str_lits.h4d3ab87300de, &_va_Array_25_ek);
+                        panic(&_va_Array_25, &hoisted__Str_self_interpreter_ext_dispatch_ffi_593);
                     }
                     Bool in_argument = priv___src_self_interpreter_til__ffi_contains_reference(_bang_ret_9, source, raw_ptr, source_host, ctx);
                     if (in_argument) {
-                        Bool hoisted__Bool_587 = (source_host);
-                        borrowed_host = hoisted__Bool_587;
+                        Bool hoisted__Bool_594 = (source_host);
+                        borrowed_host = hoisted__Bool_594;
                         break;
                     }
                     continue;
                 }
                 Str *_bang_ret_10 = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                I64 hoisted__I64_618 = 1;
-                Bool hoisted__Bool_619 = ((Bool)(_err_kind == hoisted__I64_618));
-                if (hoisted__Bool_619) {
-                    I64 hoisted__I64_604 = 0;
-                    _err_kind = hoisted__I64_604;
-                    U32 hoisted__U32_605 = 1;
-                    Array__Str _va_Array_25 = Array__Str_new(hoisted__U32_605);
-                    I64 _va_Array_25_ek = 0;
-                    U32 hoisted__U32_606 = 0;
-                    Array__Str_set(&_va_Array_25, hoisted__U32_606, &_til_str_lits.h4d3ab87300de, &_va_Array_25_ek);
-                    panic(&_va_Array_25, &hoisted__Str_self_interpreter_ext_dispatch_ffi_608);
+                I64 hoisted__I64_625 = 1;
+                Bool hoisted__Bool_626 = ((Bool)(_err_kind == hoisted__I64_625));
+                if (hoisted__Bool_626) {
+                    I64 hoisted__I64_611 = 0;
+                    _err_kind = hoisted__I64_611;
+                    U32 hoisted__U32_612 = 1;
+                    Array__Str _va_Array_26 = Array__Str_new(hoisted__U32_612);
+                    I64 _va_Array_26_ek = 0;
+                    U32 hoisted__U32_613 = 0;
+                    Array__Str_set(&_va_Array_26, hoisted__U32_613, &_til_str_lits.h4d3ab87300de, &_va_Array_26_ek);
+                    panic(&_va_Array_26, &hoisted__Str_self_interpreter_ext_dispatch_ffi_615);
                 }
                 Bool in_argument = priv___src_self_interpreter_til__ffi_contains_reference(_bang_ret_10, converted, raw_ptr, fe->host_layout, ctx);
-                Bool hoisted__Bool_620 = ((Bool)(!(in_argument)));
-                if (hoisted__Bool_620) {
+                Bool hoisted__Bool_627 = ((Bool)(!(in_argument)));
+                if (hoisted__Bool_627) {
                     continue;
                 }
-                U32 hoisted__U32_621 = 8;
-                U32 hoisted__U32_622 = ((U32)(i * hoisted__U32_621));
-                void *hoisted__v_623 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_622)));
-                void *source = deref(hoisted__v_623);
-                Bool hoisted__Bool_624 = priv___src_self_interpreter_til__ffi_place_is_foreign(source, ctx);
-                Bool hoisted__Bool_625 = ((Bool)(!(hoisted__Bool_624)));
-                borrowed_host = hoisted__Bool_625;
+                U32 hoisted__U32_628 = 8;
+                U32 hoisted__U32_629 = ((U32)(i * hoisted__U32_628));
+                void *hoisted__v_630 = ((void *)((U8 *)(marshal_sources) + (hoisted__U32_629)));
+                void *source = deref(hoisted__v_630);
+                Bool hoisted__Bool_631 = priv___src_self_interpreter_til__ffi_place_is_foreign(source, ctx);
+                Bool hoisted__Bool_632 = ((Bool)(!(hoisted__Bool_631)));
+                borrowed_host = hoisted__Bool_632;
                 Str *_bang_ret_11 = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                I64 hoisted__I64_626 = 1;
-                Bool hoisted__Bool_627 = ((Bool)(_err_kind == hoisted__I64_626));
-                if (hoisted__Bool_627) {
-                    I64 hoisted__I64_609 = 0;
-                    _err_kind = hoisted__I64_609;
-                    U32 hoisted__U32_610 = 1;
-                    Array__Str _va_Array_26 = Array__Str_new(hoisted__U32_610);
-                    I64 _va_Array_26_ek = 0;
-                    U32 hoisted__U32_611 = 0;
-                    Array__Str_set(&_va_Array_26, hoisted__U32_611, &_til_str_lits.h4d3ab87300de, &_va_Array_26_ek);
-                    panic(&_va_Array_26, &hoisted__Str_self_interpreter_ext_dispatch_ffi_613);
+                I64 hoisted__I64_633 = 1;
+                Bool hoisted__Bool_634 = ((Bool)(_err_kind == hoisted__I64_633));
+                if (hoisted__Bool_634) {
+                    I64 hoisted__I64_616 = 0;
+                    _err_kind = hoisted__I64_616;
+                    U32 hoisted__U32_617 = 1;
+                    Array__Str _va_Array_27 = Array__Str_new(hoisted__U32_617);
+                    I64 _va_Array_27_ek = 0;
+                    U32 hoisted__U32_618 = 0;
+                    Array__Str_set(&_va_Array_27, hoisted__U32_618, &_til_str_lits.h4d3ab87300de, &_va_Array_27_ek);
+                    panic(&_va_Array_27, &hoisted__Str_self_interpreter_ext_dispatch_ffi_620);
                 }
-                void * hoisted__v_628 = priv___src_self_interpreter_til__ffi_rebase_reference(_bang_ret_11, converted, source, raw_ptr, fe->host_layout, borrowed_host, ctx);
-                borrowed = hoisted__v_628;
+                void * hoisted__v_635 = priv___src_self_interpreter_til__ffi_rebase_reference(_bang_ret_11, converted, source, raw_ptr, fe->host_layout, borrowed_host, ctx);
+                borrowed = hoisted__v_635;
                 break;
             }
         }
-        Bool hoisted__Bool_629 = ((Bool)(!(borrowed_host)));
-        if (hoisted__Bool_629) {
+        Bool hoisted__Bool_636 = ((Bool)(!(borrowed_host)));
+        if (hoisted__Bool_636) {
             priv___src_self_interpreter_til__ffi_borrow_place(rtype, borrowed, ctx);
         }
         write_ptr(result, borrowed);
     }
     {
-        U32 *_re_U32_630 = &nargs;
-        U32 _rc_U32_630 = 0;
+        U32 *_re_U32_637 = &nargs;
+        U32 _rc_U32_637 = 0;
         while (1) {
-            Bool _wcond_Bool_631 = ((Bool)(_rc_U32_630 < DEREF(_re_U32_630)));
-            if (!(_wcond_Bool_631)) {
+            Bool _wcond_Bool_638 = ((Bool)(_rc_U32_637 < DEREF(_re_U32_637)));
+            if (!(_wcond_Bool_638)) {
                 break;
             }
-            U32 i = (_rc_U32_630);
-            (++_rc_U32_630);
+            U32 i = (_rc_U32_637);
+            (++_rc_U32_637);
             void * marshaled = NULL;
-            U32 hoisted__U32_652 = 8;
-            U32 hoisted__U32_653 = ((U32)(i * hoisted__U32_652));
-            void *hoisted__v_654 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_653)));
-            void *hoisted__v_655 = deref(hoisted__v_654);
-            marshaled = hoisted__v_655;
-            Bool hoisted__Bool_656 = ((Bool)((UPtr)(marshaled) == 0));
-            if (hoisted__Bool_656) {
+            U32 hoisted__U32_659 = 8;
+            U32 hoisted__U32_660 = ((U32)(i * hoisted__U32_659));
+            void *hoisted__v_661 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_660)));
+            void *hoisted__v_662 = deref(hoisted__v_661);
+            marshaled = hoisted__v_662;
+            Bool hoisted__Bool_663 = ((Bool)((UPtr)(marshaled) == 0));
+            if (hoisted__Bool_663) {
                 continue;
             }
             Bool shared = 0;
             {
-                U32 *_re_U32_632 = &i;
-                U32 _rc_U32_632 = 0;
+                U32 *_re_U32_639 = &i;
+                U32 _rc_U32_639 = 0;
                 while (1) {
-                    Bool _wcond_Bool_633 = ((Bool)(_rc_U32_632 < DEREF(_re_U32_632)));
-                    if (!(_wcond_Bool_633)) {
+                    Bool _wcond_Bool_640 = ((Bool)(_rc_U32_639 < DEREF(_re_U32_639)));
+                    if (!(_wcond_Bool_640)) {
                         break;
                     }
-                    U32 prior = (_rc_U32_632);
-                    (++_rc_U32_632);
-                    U32 hoisted__U32_635 = 8;
-                    U32 hoisted__U32_636 = ((U32)(prior * hoisted__U32_635));
-                    void *hoisted__v_637 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_636)));
-                    void *earlier = deref(hoisted__v_637);
-                    Bool hoisted__Bool_638 = ptr_eq(earlier, marshaled);
-                    if (hoisted__Bool_638) {
-                        Bool hoisted__Bool_634 = 1;
-                        shared = hoisted__Bool_634;
+                    U32 prior = (_rc_U32_639);
+                    (++_rc_U32_639);
+                    U32 hoisted__U32_642 = 8;
+                    U32 hoisted__U32_643 = ((U32)(prior * hoisted__U32_642));
+                    void *hoisted__v_644 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_643)));
+                    void *earlier = deref(hoisted__v_644);
+                    Bool hoisted__Bool_645 = ptr_eq(earlier, marshaled);
+                    if (hoisted__Bool_645) {
+                        Bool hoisted__Bool_641 = 1;
+                        shared = hoisted__Bool_641;
                         break;
                     }
                 }
             }
-            Bool hoisted__Bool_657 = ((Bool)(!(shared)));
-            if (hoisted__Bool_657) {
+            Bool hoisted__Bool_664 = ((Bool)(!(shared)));
+            if (hoisted__Bool_664) {
                 Bool *param_own = ((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_owns))) + (i)));
-                U32 hoisted__U32_647 = 16;
-                U32 hoisted__U32_648 = ((U32)(i * hoisted__U32_647));
-                U32 hoisted__U32_649 = 10;
-                U32 hoisted__U32_650 = ((U32)(hoisted__U32_648 + hoisted__U32_649));
-                Bool *moves_owned = ((void *)((U8 *)(arg_raws) + (hoisted__U32_650)));
-                Bool hoisted__Bool_651 = ((Bool)(!(DEREF(moves_owned))));
-                if (hoisted__Bool_651) {
-                    Bool hoisted__Bool_646 = ((Bool)(!(DEREF(param_own))));
-                    if (hoisted__Bool_646) {
+                U32 hoisted__U32_654 = 16;
+                U32 hoisted__U32_655 = ((U32)(i * hoisted__U32_654));
+                U32 hoisted__U32_656 = 10;
+                U32 hoisted__U32_657 = ((U32)(hoisted__U32_655 + hoisted__U32_656));
+                Bool *moves_owned = ((void *)((U8 *)(arg_raws) + (hoisted__U32_657)));
+                Bool hoisted__Bool_658 = ((Bool)(!(DEREF(moves_owned))));
+                if (hoisted__Bool_658) {
+                    Bool hoisted__Bool_653 = ((Bool)(!(DEREF(param_own))));
+                    if (hoisted__Bool_653) {
                         Str *_bang_ret_12 = (((Bool)((U32)(i) < fe->param_types.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (fe->param_types.data))) + (((U64)(((U64)((U32)(i))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-                        I64 hoisted__I64_644 = 1;
-                        Bool hoisted__Bool_645 = ((Bool)(_err_kind == hoisted__I64_644));
-                        if (hoisted__Bool_645) {
-                            I64 hoisted__I64_639 = 0;
-                            _err_kind = hoisted__I64_639;
-                            U32 hoisted__U32_640 = 1;
-                            Array__Str _va_Array_27 = Array__Str_new(hoisted__U32_640);
-                            I64 _va_Array_27_ek = 0;
-                            U32 hoisted__U32_641 = 0;
-                            Array__Str_set(&_va_Array_27, hoisted__U32_641, &_til_str_lits.h4d3ab87300de, &_va_Array_27_ek);
-                            panic(&_va_Array_27, &hoisted__Str_self_interpreter_ext_dispatch_ffi_643);
+                        I64 hoisted__I64_651 = 1;
+                        Bool hoisted__Bool_652 = ((Bool)(_err_kind == hoisted__I64_651));
+                        if (hoisted__Bool_652) {
+                            I64 hoisted__I64_646 = 0;
+                            _err_kind = hoisted__I64_646;
+                            U32 hoisted__U32_647 = 1;
+                            Array__Str _va_Array_28 = Array__Str_new(hoisted__U32_647);
+                            I64 _va_Array_28_ek = 0;
+                            U32 hoisted__U32_648 = 0;
+                            Array__Str_set(&_va_Array_28, hoisted__U32_648, &_til_str_lits.h4d3ab87300de, &_va_Array_28_ek);
+                            panic(&_va_Array_28, &hoisted__Str_self_interpreter_ext_dispatch_ffi_650);
                         }
                         priv___src_self_interpreter_til__ffi_release_conversion_storage(_bang_ret_12, marshaled, fe->host_layout, ctx);
                     }
@@ -461196,168 +461350,168 @@ static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope 
         }
     }
     {
-        U32 *_re_U32_658 = &nargs;
-        U32 _rc_U32_658 = 0;
+        U32 *_re_U32_665 = &nargs;
+        U32 _rc_U32_665 = 0;
         while (1) {
-            Bool _wcond_Bool_659 = ((Bool)(_rc_U32_658 < DEREF(_re_U32_658)));
-            if (!(_wcond_Bool_659)) {
+            Bool _wcond_Bool_666 = ((Bool)(_rc_U32_665 < DEREF(_re_U32_665)));
+            if (!(_wcond_Bool_666)) {
                 break;
             }
-            U32 i = (_rc_U32_658);
-            (++_rc_U32_658);
+            U32 i = (_rc_U32_665);
+            (++_rc_U32_665);
             Bool *bf = ((void *)((U8 *)(boxed_flags) + (i)));
             if (DEREF(bf)) {
                 void * box_ptr = NULL;
-                U32 hoisted__U32_660 = 8;
-                U32 hoisted__U32_661 = ((U32)(i * hoisted__U32_660));
-                void *hoisted__v_662 = ((void *)((U8 *)(args) + (hoisted__U32_661)));
-                void *hoisted__v_663 = deref(hoisted__v_662);
-                box_ptr = hoisted__v_663;
+                U32 hoisted__U32_667 = 8;
+                U32 hoisted__U32_668 = ((U32)(i * hoisted__U32_667));
+                void *hoisted__v_669 = ((void *)((U8 *)(args) + (hoisted__U32_668)));
+                void *hoisted__v_670 = deref(hoisted__v_669);
+                box_ptr = hoisted__v_670;
                 free(box_ptr);
             }
         }
     }
     {
-        U32 *_re_U32_664 = &nargs;
-        U32 _rc_U32_664 = 0;
+        U32 *_re_U32_671 = &nargs;
+        U32 _rc_U32_671 = 0;
         while (1) {
-            Bool _wcond_Bool_665 = ((Bool)(_rc_U32_664 < DEREF(_re_U32_664)));
-            if (!(_wcond_Bool_665)) {
+            Bool _wcond_Bool_672 = ((Bool)(_rc_U32_671 < DEREF(_re_U32_671)));
+            if (!(_wcond_Bool_672)) {
                 break;
             }
-            U32 i = (_rc_U32_664);
-            (++_rc_U32_664);
-            U32 hoisted__U32_704 = 1;
-            U32 hoisted__U32_705 = ((U32)(i + hoisted__U32_704));
-            Expr *arg_expr = (((Bool)((U32)(hoisted__U32_705) < e->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_705))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-            I64 hoisted__I64_706 = 1;
-            Bool hoisted__Bool_707 = ((Bool)(_err_kind == hoisted__I64_706));
-            if (hoisted__Bool_707) {
-                I64 hoisted__I64_666 = 0;
-                _err_kind = hoisted__I64_666;
-                U32 hoisted__U32_667 = 1;
-                Array__Str _va_Array_28 = Array__Str_new(hoisted__U32_667);
-                I64 _va_Array_28_ek = 0;
-                U32 hoisted__U32_668 = 0;
-                Array__Str_set(&_va_Array_28, hoisted__U32_668, &_til_str_lits.h4d3ab87300de, &_va_Array_28_ek);
-                panic(&_va_Array_28, &hoisted__Str_self_interpreter_ext_dispatch_ffi_670);
+            U32 i = (_rc_U32_671);
+            (++_rc_U32_671);
+            U32 hoisted__U32_711 = 1;
+            U32 hoisted__U32_712 = ((U32)(i + hoisted__U32_711));
+            Expr *arg_expr = (((Bool)((U32)(hoisted__U32_712) < e->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_712))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+            I64 hoisted__I64_713 = 1;
+            Bool hoisted__Bool_714 = ((Bool)(_err_kind == hoisted__I64_713));
+            if (hoisted__Bool_714) {
+                I64 hoisted__I64_673 = 0;
+                _err_kind = hoisted__I64_673;
+                U32 hoisted__U32_674 = 1;
+                Array__Str _va_Array_29 = Array__Str_new(hoisted__U32_674);
+                I64 _va_Array_29_ek = 0;
+                U32 hoisted__U32_675 = 0;
+                Array__Str_set(&_va_Array_29, hoisted__U32_675, &_til_str_lits.h4d3ab87300de, &_va_Array_29_ek);
+                panic(&_va_Array_29, &hoisted__Str_self_interpreter_ext_dispatch_ffi_677);
             }
-            U32 hoisted__U32_708 = 16;
-            U32 arg_raw_off = ((U32)(i * hoisted__U32_708));
-            void *hoisted__v_709 = ((void *)((U8 *)(arg_raws) + (arg_raw_off)));
-            void *arg_raw = deref(hoisted__v_709);
+            U32 hoisted__U32_715 = 16;
+            U32 arg_raw_off = ((U32)(i * hoisted__U32_715));
+            void *hoisted__v_716 = ((void *)((U8 *)(arg_raws) + (arg_raw_off)));
+            void *arg_raw = deref(hoisted__v_716);
             void * owned_arg_raw = arg_raw;
-            U32 hoisted__U32_710 = 8;
-            U32 hoisted__U32_711 = ((U32)(arg_raw_off + hoisted__U32_710));
-            Bool *arg_is_ref = ((void *)((U8 *)(arg_raws) + (hoisted__U32_711)));
-            U32 hoisted__U32_712 = 9;
-            U32 hoisted__U32_713 = ((U32)(arg_raw_off + hoisted__U32_712));
-            Bool *raw_was_passed = ((void *)((U8 *)(arg_raws) + (hoisted__U32_713)));
+            U32 hoisted__U32_717 = 8;
+            U32 hoisted__U32_718 = ((U32)(arg_raw_off + hoisted__U32_717));
+            Bool *arg_is_ref = ((void *)((U8 *)(arg_raws) + (hoisted__U32_718)));
+            U32 hoisted__U32_719 = 9;
+            U32 hoisted__U32_720 = ((U32)(arg_raw_off + hoisted__U32_719));
+            Bool *raw_was_passed = ((void *)((U8 *)(arg_raws) + (hoisted__U32_720)));
             Bool release_moved_wrapper = 0;
-            U32 hoisted__U32_714 = (fe->param_types.count);
-            Bool hoisted__Bool_715 = ((Bool)(i < hoisted__U32_714));
-            if (hoisted__Bool_715) {
-                U32 hoisted__U32_681 = 8;
-                U32 hoisted__U32_682 = ((U32)(i * hoisted__U32_681));
-                void *hoisted__v_683 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_682)));
-                void *marshaled = deref(hoisted__v_683);
-                U32 hoisted__U32_684 = 10;
-                U32 hoisted__U32_685 = ((U32)(arg_raw_off + hoisted__U32_684));
-                Bool *moves_owned = ((void *)((U8 *)(arg_raws) + (hoisted__U32_685)));
-                Bool _m_Bool_671 = 0;
+            U32 hoisted__U32_721 = (fe->param_types.count);
+            Bool hoisted__Bool_722 = ((Bool)(i < hoisted__U32_721));
+            if (hoisted__Bool_722) {
+                U32 hoisted__U32_688 = 8;
+                U32 hoisted__U32_689 = ((U32)(i * hoisted__U32_688));
+                void *hoisted__v_690 = ((void *)((U8 *)(marshaled_args) + (hoisted__U32_689)));
+                void *marshaled = deref(hoisted__v_690);
+                U32 hoisted__U32_691 = 10;
+                U32 hoisted__U32_692 = ((U32)(arg_raw_off + hoisted__U32_691));
+                Bool *moves_owned = ((void *)((U8 *)(arg_raws) + (hoisted__U32_692)));
+                Bool _m_Bool_678 = 0;
                 {
                     {
-                        Bool hoisted__Bool_675 = 1;
-                        Bool hoisted__Bool_676 = ((Bool)(DEREF(moves_owned) == hoisted__Bool_675));
-                        if (hoisted__Bool_676) {
-                            Bool hoisted__Bool_672 = ((Bool)((UPtr)(marshaled) == 0));
-                            Bool hoisted__Bool_673 = ((Bool)(!(hoisted__Bool_672)));
-                            _m_Bool_671 = hoisted__Bool_673;
+                        Bool hoisted__Bool_682 = 1;
+                        Bool hoisted__Bool_683 = ((Bool)(DEREF(moves_owned) == hoisted__Bool_682));
+                        if (hoisted__Bool_683) {
+                            Bool hoisted__Bool_679 = ((Bool)((UPtr)(marshaled) == 0));
+                            Bool hoisted__Bool_680 = ((Bool)(!(hoisted__Bool_679)));
+                            _m_Bool_678 = hoisted__Bool_680;
                         } else {
-                            Bool hoisted__Bool_674 = 0;
-                            _m_Bool_671 = hoisted__Bool_674;
+                            Bool hoisted__Bool_681 = 0;
+                            _m_Bool_678 = hoisted__Bool_681;
                         }
                     }
-                    Bool hoisted__Bool_679 = 1;
-                    Bool hoisted__Bool_680 = ((Bool)(_m_Bool_671 == hoisted__Bool_679));
-                    if (hoisted__Bool_680) {
-                        Bool hoisted__Bool_677 = (DEREF(arg_is_ref));
-                        _m_Bool_671 = hoisted__Bool_677;
+                    Bool hoisted__Bool_686 = 1;
+                    Bool hoisted__Bool_687 = ((Bool)(_m_Bool_678 == hoisted__Bool_686));
+                    if (hoisted__Bool_687) {
+                        Bool hoisted__Bool_684 = (DEREF(arg_is_ref));
+                        _m_Bool_678 = hoisted__Bool_684;
                     } else {
-                        Bool hoisted__Bool_678 = 0;
-                        _m_Bool_671 = hoisted__Bool_678;
+                        Bool hoisted__Bool_685 = 0;
+                        _m_Bool_678 = hoisted__Bool_685;
                     }
                 }
-                Bool hoisted__Bool_686 = (_m_Bool_671);
-                release_moved_wrapper = hoisted__Bool_686;
+                Bool hoisted__Bool_693 = (_m_Bool_678);
+                release_moved_wrapper = hoisted__Bool_693;
             }
             if (release_moved_wrapper) {
                 EvalHeap_heap_free(owned_arg_raw);
             } else {
-                Bool _m_Bool_687 = 0;
+                Bool _m_Bool_694 = 0;
                 {
                     {
                         {
-                            Bool _sw_Bool_688 = Str_eq(name, &_til_str_lits.h06530d827590);
-                            Bool hoisted__Bool_693 = 1;
-                            Bool hoisted__Bool_694 = ((Bool)(_sw_Bool_688 == hoisted__Bool_693));
-                            if (hoisted__Bool_694) {
-                                U32 hoisted__U32_689 = 1;
-                                Bool hoisted__Bool_690 = ((Bool)(i == hoisted__U32_689));
-                                _m_Bool_687 = hoisted__Bool_690;
+                            Bool _sw_Bool_695 = Str_eq(name, &_til_str_lits.h06530d827590);
+                            Bool hoisted__Bool_700 = 1;
+                            Bool hoisted__Bool_701 = ((Bool)(_sw_Bool_695 == hoisted__Bool_700));
+                            if (hoisted__Bool_701) {
+                                U32 hoisted__U32_696 = 1;
+                                Bool hoisted__Bool_697 = ((Bool)(i == hoisted__U32_696));
+                                _m_Bool_694 = hoisted__Bool_697;
                             } else {
-                                Bool hoisted__Bool_691 = 0;
-                                _m_Bool_687 = hoisted__Bool_691;
+                                Bool hoisted__Bool_698 = 0;
+                                _m_Bool_694 = hoisted__Bool_698;
                             }
                         }
-                        Bool hoisted__Bool_697 = 1;
-                        Bool hoisted__Bool_698 = ((Bool)(_m_Bool_687 == hoisted__Bool_697));
-                        if (hoisted__Bool_698) {
-                            Bool hoisted__Bool_695 = ((Bool)(!(DEREF(arg_is_ref))));
-                            _m_Bool_687 = hoisted__Bool_695;
+                        Bool hoisted__Bool_704 = 1;
+                        Bool hoisted__Bool_705 = ((Bool)(_m_Bool_694 == hoisted__Bool_704));
+                        if (hoisted__Bool_705) {
+                            Bool hoisted__Bool_702 = ((Bool)(!(DEREF(arg_is_ref))));
+                            _m_Bool_694 = hoisted__Bool_702;
                         } else {
-                            Bool hoisted__Bool_696 = 0;
-                            _m_Bool_687 = hoisted__Bool_696;
+                            Bool hoisted__Bool_703 = 0;
+                            _m_Bool_694 = hoisted__Bool_703;
                         }
                     }
-                    Bool hoisted__Bool_701 = 1;
-                    Bool hoisted__Bool_702 = ((Bool)(_m_Bool_687 == hoisted__Bool_701));
-                    if (hoisted__Bool_702) {
-                        Bool hoisted__Bool_699 = (DEREF(raw_was_passed));
-                        _m_Bool_687 = hoisted__Bool_699;
+                    Bool hoisted__Bool_708 = 1;
+                    Bool hoisted__Bool_709 = ((Bool)(_m_Bool_694 == hoisted__Bool_708));
+                    if (hoisted__Bool_709) {
+                        Bool hoisted__Bool_706 = (DEREF(raw_was_passed));
+                        _m_Bool_694 = hoisted__Bool_706;
                     } else {
-                        Bool hoisted__Bool_700 = 0;
-                        _m_Bool_687 = hoisted__Bool_700;
+                        Bool hoisted__Bool_707 = 0;
+                        _m_Bool_694 = hoisted__Bool_707;
                     }
                 }
-                if (_m_Bool_687) {
+                if (_m_Bool_694) {
                     priv___src_self_interpreter_til__raw_block_free(owned_arg_raw);
                 } else {
-                    Type *hoisted__Type_703 = Expr_til_type(arg_expr);
-                    raw_result_drop(DEREF(hoisted__Type_703), owned_arg_raw, DEREF(arg_is_ref), ctx);
+                    Type *hoisted__Type_710 = Expr_til_type(arg_expr);
+                    raw_result_drop(DEREF(hoisted__Type_710), owned_arg_raw, DEREF(arg_is_ref), ctx);
                 }
             }
         }
     }
     {
-        Vec__priv___src_self_interpreter_til__NativeCallableArgument *_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_716 = &native_args;
-        USize _fi_USize_716 = 0;
+        Vec__priv___src_self_interpreter_til__NativeCallableArgument *_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_723 = &native_args;
+        USize _fi_USize_723 = 0;
         while (1) {
-            U32 hoisted__U32_719 = (_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_716->count);
-            Bool _wcond_Bool_717 = ((Bool)(_fi_USize_716 < hoisted__U32_719));
-            if (!(_wcond_Bool_717)) {
+            U32 hoisted__U32_726 = (_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_723->count);
+            Bool _wcond_Bool_724 = ((Bool)(_fi_USize_723 < hoisted__U32_726));
+            if (!(_wcond_Bool_724)) {
                 break;
             }
-            priv___src_self_interpreter_til__NativeCallableArgument *arg = ((priv___src_self_interpreter_til__NativeCallableArgument *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_716->data))) + (((U64)(((U64)(_fi_USize_716)) * ((U64)(32))))))));
-            U32 hoisted__U32_720 = 1;
-            U32 hoisted__U32_721 = ((U32)(_fi_USize_716 + hoisted__U32_720));
-            _fi_USize_716 = hoisted__U32_721;
+            priv___src_self_interpreter_til__NativeCallableArgument *arg = ((priv___src_self_interpreter_til__NativeCallableArgument *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__priv___src_self_interpreter_til__NativeCallableArgument_723->data))) + (((U64)(((U64)(_fi_USize_723)) * ((U64)(32))))))));
+            U32 hoisted__U32_727 = 1;
+            U32 hoisted__U32_728 = ((U32)(_fi_USize_723 + hoisted__U32_727));
+            _fi_USize_723 = hoisted__U32_728;
             if (arg->imported) {
                 priv___src_self_interpreter_til__NativeImportedCallable *box = to_ptr(arg->source);
                 priv___src_self_interpreter_til__native_callable_end_use(box);
             } else {
-                void *hoisted__v_718 = to_ptr(arg->native);
-                { TilClosure *til_closure = hoisted__v_718; if (til_closure && til_closure->drop) { til_closure->drop(til_closure->env); free(til_closure); } }
+                void *hoisted__v_725 = to_ptr(arg->native);
+                { TilClosure *til_closure = hoisted__v_725; if (til_closure && til_closure->drop) { til_closure->drop(til_closure->env); free(til_closure); } }
             }
         }
     }
@@ -461370,8 +461524,8 @@ static Bool priv___src_self_interpreter_til__ext_dispatch_ffi(Str * name, Scope 
     free(arg_ptrs);
     free(raw);
     free(shallow_struct_raw);
-    Bool hoisted__Bool_739 = 1;
-    return hoisted__Bool_739;
+    Bool hoisted__Bool_746 = 1;
+    return hoisted__Bool_746;
 }
 
 static Str priv___src_self_interpreter_til__scalar_op_cat(Str * t) {
@@ -463833,12 +463987,12 @@ static Bool priv___src_self_interpreter_til__ffi_prepare_callable_payloads(Str *
         Bool hoisted__Bool_7 = 1;
         return hoisted__Bool_7;
     }
-    Str hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_58 = Str_clone(type_name);
-    Set__Str_add(visited, &hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_58);
+    Str hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_59 = Str_clone(type_name);
+    Set__Str_add(visited, &hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_59);
     ExprPtrBox *_bang_ret_0 = Map__Str_ExprPtrBox_get(&ctx->ffi.struct_defs, type_name, &_err_kind);
-    I64 hoisted__I64_59 = 4;
-    Bool hoisted__Bool_60 = ((Bool)(_err_kind == hoisted__I64_59));
-    if (hoisted__Bool_60) {
+    I64 hoisted__I64_60 = 4;
+    Bool hoisted__Bool_61 = ((Bool)(_err_kind == hoisted__I64_60));
+    if (hoisted__Bool_61) {
         I64 hoisted__I64_8 = 0;
         _err_kind = hoisted__I64_8;
         U32 hoisted__U32_9 = 1;
@@ -463856,32 +464010,32 @@ static Bool priv___src_self_interpreter_til__ffi_prepare_callable_payloads(Str *
             Vec__VariantDef *_fc_Vec__VariantDef_13 = &ed->variants;
             USize _fi_USize_13 = 0;
             while (1) {
-                U32 hoisted__U32_42 = (_fc_Vec__VariantDef_13->count);
-                Bool _wcond_Bool_14 = ((Bool)(_fi_USize_13 < hoisted__U32_42));
+                U32 hoisted__U32_43 = (_fc_Vec__VariantDef_13->count);
+                Bool _wcond_Bool_14 = ((Bool)(_fi_USize_13 < hoisted__U32_43));
                 if (!(_wcond_Bool_14)) {
                     break;
                 }
                 VariantDef *variant = ((VariantDef *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__VariantDef_13->data))) + (((U64)(((U64)(_fi_USize_13)) * ((U64)(56))))))));
-                U32 hoisted__U32_43 = 1;
-                U32 hoisted__U32_44 = ((U32)(_fi_USize_13 + hoisted__U32_43));
-                _fi_USize_13 = hoisted__U32_44;
+                U32 hoisted__U32_44 = 1;
+                U32 hoisted__U32_45 = ((U32)(_fi_USize_13 + hoisted__U32_44));
+                _fi_USize_13 = hoisted__U32_45;
                 if (variant->payload_funcsig) {
                     if (variant->payload_ref) {
                         Bool hoisted__Bool_15 = 0;
                         return hoisted__Bool_15;
                     }
                     Option__ref_Expr declaration = TypeScope_lookup_func_name(&ctx->scope, &variant->payload_type, &ctx->symbols);
-                    Bool hoisted__Bool_29 = Option__ref_Expr_is_none(declaration);
-                    if (hoisted__Bool_29) {
+                    Bool hoisted__Bool_30 = Option__ref_Expr_is_none(declaration);
+                    if (hoisted__Bool_30) {
                         Bool hoisted__Bool_16 = 0;
                         return hoisted__Bool_16;
                     }
-                    Expr *hoisted__Expr_30 = Option__ref_Expr_unwrap(&declaration);
-                    FunctionDef *hoisted__FunctionDef_32 = funcdef_of(hoisted__Expr_30, &hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_31);
-                    Option__FuncSig hoisted__Option__FuncSig_33 = priv___src_self_interpreter_til__interp_lookup_signature(hoisted__FunctionDef_32, ctx);
-                    Bool hoisted__Bool_34 = Option__FuncSig_is_none(hoisted__Option__FuncSig_33);
-                    Option__FuncSig_delete(&hoisted__Option__FuncSig_33, 0);
-                    if (hoisted__Bool_34) {
+                    Expr *hoisted__Expr_31 = Option__ref_Expr_unwrap(&declaration);
+                    FunctionDef *hoisted__FunctionDef_33 = funcdef_of(hoisted__Expr_31, &hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_32);
+                    Option__FuncSig hoisted__Option__FuncSig_34 = priv___src_self_interpreter_til__interp_lookup_signature(hoisted__FunctionDef_33, ctx);
+                    Bool hoisted__Bool_35 = Option__FuncSig_is_none(hoisted__Option__FuncSig_34);
+                    Option__FuncSig_delete(&hoisted__Option__FuncSig_34, 0);
+                    if (hoisted__Bool_35) {
                         Bool hoisted__Bool_17 = 0;
                         return hoisted__Bool_17;
                     }
@@ -463907,8 +464061,8 @@ static Bool priv___src_self_interpreter_til__ffi_prepare_callable_payloads(Str *
                             }
                         }
                     }
-                    Bool hoisted__Bool_35 = ((Bool)(!(has_vm_error)));
-                    if (hoisted__Bool_35) {
+                    Bool hoisted__Bool_36 = ((Bool)(!(has_vm_error)));
+                    if (hoisted__Bool_36) {
                         Bool hoisted__Bool_26 = 0;
                         FuncSig_delete(&signature, 0);
                         return hoisted__Bool_26;
@@ -463923,21 +464077,22 @@ static Bool priv___src_self_interpreter_til__ffi_prepare_callable_payloads(Str *
                             }
                             I64 operation = (_rc_I64_27);
                             (_rc_I64_27 = (I64)((U64)(_rc_I64_27) + 1U));
-                            void * _ = priv___src_self_interpreter_til__native_callable_thunk(&variant->payload_type, &signature, operation, ctx);
+                            Bool hoisted__Bool_29 = 0;
+                            void * _ = priv___src_self_interpreter_til__native_callable_thunk(&variant->payload_type, &signature, operation, ctx, hoisted__Bool_29);
                             (void)_;
                         }
                     }
                     FuncSig_delete(&signature, 0);
                 } else {
-                    U32 hoisted__U32_39 = (variant->payload_type.count);
-                    U32 hoisted__U32_40 = 0;
-                    Bool hoisted__Bool_41 = ((Bool)(hoisted__U32_39 > hoisted__U32_40));
-                    if (hoisted__Bool_41) {
-                        Bool hoisted__Bool_37 = priv___src_self_interpreter_til__ffi_prepare_callable_payloads(&variant->payload_type, visited, ctx);
-                        Bool hoisted__Bool_38 = ((Bool)(!(hoisted__Bool_37)));
-                        if (hoisted__Bool_38) {
-                            Bool hoisted__Bool_36 = 0;
-                            return hoisted__Bool_36;
+                    U32 hoisted__U32_40 = (variant->payload_type.count);
+                    U32 hoisted__U32_41 = 0;
+                    Bool hoisted__Bool_42 = ((Bool)(hoisted__U32_40 > hoisted__U32_41));
+                    if (hoisted__Bool_42) {
+                        Bool hoisted__Bool_38 = priv___src_self_interpreter_til__ffi_prepare_callable_payloads(&variant->payload_type, visited, ctx);
+                        Bool hoisted__Bool_39 = ((Bool)(!(hoisted__Bool_38)));
+                        if (hoisted__Bool_39) {
+                            Bool hoisted__Bool_37 = 0;
+                            return hoisted__Bool_37;
                         }
                     }
                 }
@@ -463948,40 +464103,40 @@ static Bool priv___src_self_interpreter_til__ffi_prepare_callable_payloads(Str *
     case NodeType_TAG_StructDef: {
         StructDef *sd = ((void *)((U8 *)(&definition->node_type) + offsetof(NodeType, data)));
         {
-            Vec__Declaration *_fc_Vec__Declaration_45 = TIL_OWN_GET(Vec__Declaration, (sd->fields));
-            USize _fi_USize_45 = 0;
+            Vec__Declaration *_fc_Vec__Declaration_46 = TIL_OWN_GET(Vec__Declaration, (sd->fields));
+            USize _fi_USize_46 = 0;
             while (1) {
-                U32 hoisted__U32_48 = (_fc_Vec__Declaration_45->count);
-                Bool _wcond_Bool_46 = ((Bool)(_fi_USize_45 < hoisted__U32_48));
-                if (!(_wcond_Bool_46)) {
+                U32 hoisted__U32_49 = (_fc_Vec__Declaration_46->count);
+                Bool _wcond_Bool_47 = ((Bool)(_fi_USize_46 < hoisted__U32_49));
+                if (!(_wcond_Bool_47)) {
                     break;
                 }
-                Declaration *field = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_45->data))) + (((U64)(((U64)(_fi_USize_45)) * ((U64)(136))))))));
-                U32 hoisted__U32_49 = 1;
-                U32 hoisted__U32_50 = ((U32)(_fi_USize_45 + hoisted__U32_49));
-                _fi_USize_45 = hoisted__U32_50;
-                Str *hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_51 = decl_type_name_ref(field, &ctx->symbols);
-                Bool hoisted__Bool_52 = priv___src_self_interpreter_til__ffi_prepare_callable_payloads(hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_51, visited, ctx);
-                Bool hoisted__Bool_53 = ((Bool)(!(hoisted__Bool_52)));
-                if (hoisted__Bool_53) {
-                    Bool hoisted__Bool_47 = 0;
-                    return hoisted__Bool_47;
+                Declaration *field = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_46->data))) + (((U64)(((U64)(_fi_USize_46)) * ((U64)(136))))))));
+                U32 hoisted__U32_50 = 1;
+                U32 hoisted__U32_51 = ((U32)(_fi_USize_46 + hoisted__U32_50));
+                _fi_USize_46 = hoisted__U32_51;
+                Str *hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_52 = decl_type_name_ref(field, &ctx->symbols);
+                Bool hoisted__Bool_53 = priv___src_self_interpreter_til__ffi_prepare_callable_payloads(hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_52, visited, ctx);
+                Bool hoisted__Bool_54 = ((Bool)(!(hoisted__Bool_53)));
+                if (hoisted__Bool_54) {
+                    Bool hoisted__Bool_48 = 0;
+                    return hoisted__Bool_48;
                 }
             }
         }
         break;
     }
     default: {
-        U32 hoisted__U32_54 = 1;
-        Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_54);
+        U32 hoisted__U32_55 = 1;
+        Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_55);
         I64 _va_Array_1_ek = 0;
-        U32 hoisted__U32_55 = 0;
-        Array__Str_set(&_va_Array_1, hoisted__U32_55, &_til_str_lits.h136f39dc0ac9, &_va_Array_1_ek);
-        UNREACHABLE(&_va_Array_1, &hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_57);
+        U32 hoisted__U32_56 = 0;
+        Array__Str_set(&_va_Array_1, hoisted__U32_56, &_til_str_lits.h136f39dc0ac9, &_va_Array_1_ek);
+        UNREACHABLE(&_va_Array_1, &hoisted__Str_self_interpreter_ffi_prepare_callable_payloads_58);
     }
     }
-    Bool hoisted__Bool_61 = 1;
-    return hoisted__Bool_61;
+    Bool hoisted__Bool_62 = 1;
+    return hoisted__Bool_62;
 }
 
 static void priv___src_self_interpreter_til__ffi_register(Str * name, void * fn, Expr * fdef, Bool host_layout, Context * ctx) {
@@ -498339,8 +498494,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-ea17ade65", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("ea17ade655eb16ecb8ec598b14a08754da5d88d2", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-daed7c9e8", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("daed7c9e895114868919e4ca844a52c2d28ac3bc", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Array__Str _va_main_args = {0};
