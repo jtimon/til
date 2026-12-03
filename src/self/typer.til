@@ -767,7 +767,14 @@ priv check_ref_assign_owned_rhs := proc(stmt: Expr, target_name: Str, is_field: 
 priv reference_binding_in_frame := func(scope: TypeScope, name: Str, symbols: SymbolPool) returns Option(ref TypeBinding) {
     binding := scope.local_binding_name(name, symbols)
     if binding.is_some() { return binding }
-    if scope.is_func_root { return Option(ref TypeBinding).None }
+    if scope.is_func_root {
+        // A visible global ref has its own rebindable pointer slot too. An
+        // enclosing function's local is still a capture, even if a global
+        // happens to share its name.
+        outer := scope.get_binding_name(name, symbols)
+        if outer.is_some().and(root_is_global(scope, borrow_root_of_binding(outer.unwrap()), symbols)) { return outer }
+        return Option(ref TypeBinding).None
+    }
     switch scope.parent {
     case .Some(parent): return reference_binding_in_frame(parent, name, symbols)
     case .None: return Option(ref TypeBinding).None

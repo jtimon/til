@@ -208,8 +208,8 @@ file_boundary_checks := func() returns Str {
         "TilStrDelete(&raw_read,FALSE);\n")
 }
 
-failure_case := proc(uid: Str, bits: Str, name: Str, source: Str, expected: Str,
-    setup: Str, needs_file: Bool = true) {
+runtime_case := proc(uid: Str, bits: Str, name: Str, source: Str, expected: Str,
+    setup: Str, needs_file: Bool = true, outcome: Str = "panic") {
     path := format(WORK, "/", name, ".til")
     mut imports := ""
     if needs_file { imports = "import(\"std/file\")\n" }
@@ -219,7 +219,12 @@ failure_case := proc(uid: Str, bits: Str, name: Str, source: Str, expected: Str,
     program := File.readfile(format(WORK, "/TILTEST.HC"))!
     File.writefile(format(WORK, "/TILTEST.HC"), program.replace("\nTilMain;\n",
         format("\n", setup, "\nTilMain;\n")))!
-    run_guest(uid, format(name, "_", bits), expected, "panic")
+    run_guest(uid, format(name, "_", bits), expected, outcome)
+}
+
+file_error_case := proc(uid: Str, bits: Str, name: Str, source: Str, operation: Str, path: Str, setup: Str = "") {
+    program := format(source, "\ncatch (err: FileError) { println(err.operation, \": \", err.path) }\n")
+    runtime_case(uid, bits, name, program, format(operation, ": ", path, "\n"), setup, outcome = "pass")
 }
 
 gui_keyboard_checks := proc(identity: Str, bits: Str) {
@@ -749,33 +754,25 @@ main := proc() {
             "-c", format(WORK, "/TILTEST.HC"), format(WORK, "/input.til")).run_checked()
         run_input_guest(identity, format("line_input_", bits), input_expected,
             "type_text {native line}\nafter 500\ntype_text {}\n", true)
-        failure_case(identity, bits, "missing", "content := File.readfile(\"MISSING.HC\")\nprintln(content)\n",
-            "cfile_open: could not open 'MISSING.HC'\n", "")
-        failure_case(identity, bits, "parent_read", "content := File.readfile(\"CHILD/PARENT.HC\")\nprintln(content)\n",
-            "cfile_open: could not open 'CHILD/PARENT.HC'\n",
+        file_error_case(identity, bits, "missing", "File.readfile(\"MISSING.HC\")?", "open", "MISSING.HC")
+        file_error_case(identity, bits, "parent_read", "File.readfile(\"CHILD/PARENT.HC\")?", "open", "CHILD/PARENT.HC",
             "DirMk(\"CHILD\"); TilStr parent_path,parent_content; TilStrInitLit(&parent_path,\"PARENT.HC\",9); TilStrInitLit(&parent_content,\"parent\",6); TilFileWrite(&parent_path,&parent_content);")
-        failure_case(identity, bits, "alternate_read", "content := File.readfile(\"ALT.HC\")\nprintln(content)\n",
-            "cfile_open: could not open 'ALT.HC'\n",
+        file_error_case(identity, bits, "alternate_read", "File.readfile(\"ALT.HC\")?", "open", "ALT.HC",
             "TilStr alt_path,alt_content; TilStrInitLit(&alt_path,\"ALT.HC.Z\",8); TilStrInitLit(&alt_content,\"raw\",3); TilFileWrite(&alt_path,&alt_content);")
-        failure_case(identity, bits, "missing_parent", "File.writefile(\"BADDIR/NEW.HC\",\"bad\")\n",
-            "File.writefile: could not write 'BADDIR/NEW.HC'\n", "")
-        failure_case(identity, bits, "directory_write", "File.writefile(\"C:/Home\",\"bad\")\n",
-            "File.writefile: could not write 'C:/Home'\n", "")
-        failure_case(identity, bits, "invalid_name", "File.writefile(\"BAD?.HC\",\"bad\")\n",
-            "File.writefile: could not write 'BAD?.HC'\n", "")
-        failure_case(identity, bits, "capacity_overflow", "mut cap : USize = 0\ncap.dec()\ntext := Str.with_capacity(cap)\nprintln(text)\n",
+        file_error_case(identity, bits, "missing_parent", "File.writefile(\"BADDIR/NEW.HC\",\"bad\")?", "open", "BADDIR/NEW.HC")
+        file_error_case(identity, bits, "directory_write", "File.writefile(\"C:/Home\",\"bad\")?", "open", "C:/Home")
+        file_error_case(identity, bits, "invalid_name", "File.writefile(\"BAD?.HC\",\"bad\")?", "open", "BAD?.HC")
+        runtime_case(identity, bits, "capacity_overflow", "mut cap : USize = 0\ncap.dec()\ntext := Str.with_capacity(cap)\nprintln(text)\n",
             "Str.with_capacity: capacity overflow\n", "", false)
-        failure_case(identity, bits, "missing_update", "file := File.update(\"MISSING.HC\")\nprintln(file.tell().to_str())\n",
-            "cfile_open_update: could not open 'MISSING.HC'\n", "")
-        failure_case(identity, bits, "bad_seek", "File.writefile(\"IO.HC\",\"io\")\nfile := File.new(\"IO.HC\",false)\nfile.seek(-1)\n",
-            "cfile_seek: invalid position\n", "")
-        failure_case(identity, bits, "write_offset_overflow", "File.writefile(\"IO.HC\",\"io\")\nfile := File.update(\"IO.HC\")\nfile.seek(9223372036854775807).write(\"X\")\n",
+        file_error_case(identity, bits, "missing_update", "File.update(\"MISSING.HC\")?", "open", "MISSING.HC")
+        file_error_case(identity, bits, "bad_seek", "File.writefile(\"IO.HC\",\"io\")!\nfile := File.new(\"IO.HC\",false)!\nfile.seek(-1)?", "seek", "IO.HC")
+        runtime_case(identity, bits, "write_offset_overflow", "File.writefile(\"IO.HC\",\"io\")!\nfile := File.update(\"IO.HC\")!\nfile.seek(9223372036854775807)!.write(\"X\")!\n",
             "cfile_write_str: size overflow\n", "")
-        failure_case(identity, bits, "missing_directory", "dir := Dir.open(\"MISSING\")\nprintln(dir.next())\n",
+        runtime_case(identity, bits, "missing_directory", "dir := Dir.open(\"MISSING\")\nprintln(dir.next())\n",
             "cdir_open: could not open 'MISSING'\n", "")
-        failure_case(identity, bits, "remove_directory", "File.remove(\"C:/Home\")\n",
+        runtime_case(identity, bits, "remove_directory", "File.remove(\"C:/Home\")\n",
             "cfile_remove: cannot remove a directory\n", "")
-        failure_case(identity, bits, "dyn_missing_method", format(
+        runtime_case(identity, bits, "dyn_missing_method", format(
             "LookupTarget := struct { value := 1 namespace: read := func(self: LookupTarget) returns I64 { return self.value } }\n",
             "LookupGetter := func(LookupTarget) returns I64\n",
             "lookup := func(method: Str) returns LookupGetter { return dyn_fn(\"LookupTarget\", method) }\n",

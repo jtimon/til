@@ -4,6 +4,23 @@ import("../src/std/file")
 // mkdir_p, for the directory tests at the bottom.
 import("../src/std/sys")
 
+// The parent keeps its reservation throughout the child process's entire
+// reserve/write/remove cycle. No sleeps or timing assumptions are needed.
+test_overlapping_process_temp_paths := test() {
+    parent := File.temp_path()!
+    File.writefile(parent, "parent")!
+    child := Cmd.new("bin/til", "interpret", "test/temp_path_child.til", parent)
+    child.capture()
+    status := child.run()
+    expect(status == 0, child.out(), child.err())
+    output := child.out()
+    removed := output.trim()
+    assert(removed.starts_with("tmp/") && removed != parent)
+    assert(File.exists(removed).not())
+    assert_eq(Str, File.readfile(parent)!, "parent")
+    File.remove(parent)
+}
+
 test_catch_missing_file := test() {
     reserved := File.temp_path()!
     missing := format(reserved, "-missing")

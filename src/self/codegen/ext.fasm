@@ -2163,7 +2163,9 @@ rt_cfile_temp_path:
     mov ecx, 25
     rep movsb
     mov ecx, 24
-    store_size [rax+8], rcx
+    mov rdx, rax
+    store_size [rdx+8], rcx
+    mov rax, rdx
     leave
     ret
 .close_error:

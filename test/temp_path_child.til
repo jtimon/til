@@ -1,0 +1,13 @@
+mode cli
+import("std/file")
+
+main := proc(parent: Str) {
+    child := File.temp_path()!
+    assert(child != parent)
+    assert_eq(Str, File.readfile(child)!, "")
+    File.writefile(child, "child")!
+    assert_eq(Str, File.readfile(parent)!, "parent")
+    assert_eq(Str, File.readfile(child)!, "child")
+    File.remove(child)
+    println(child)
+}

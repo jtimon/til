@@ -5855,6 +5855,15 @@ priv holyc_emit_function := func(name: Str, func_expr: Expr, ctx: Context,
             error = format(name, ": ext_symbol is not supported by the HolyC backend yet (issue #506)")
             return
         }
+        // Ext.HC is included before the generated prototypes. In HolyC an
+        // extern *after* a definition shadows it with an unresolved forward
+        // reference; the guest then raises UndefinedExtern on the first call.
+        switch name {
+        case "cfile_open_checked", "cfile_read_all_checked", "cfile_read_n_checked",
+             "cfile_write_checked", "cfile_close_checked", "cfile_error_message",
+             "cfile_temp_path", "cfile_tell_checked", "cfile_seek_checked": return
+        case:
+        }
         prototypes = format(prototypes, "extern ", signature, ";\n")
         return
     }
