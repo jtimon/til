@@ -57,8 +57,22 @@ Recent progress:
   of every melodic interval across string changes.
 - The regular micro guitar retains 24 conventional frets and inserts 15
   quarter-tone frets (odd steps through 29): 39 physical frets, not an exact
-  copy of the reported 36-fret Khn guitar. Nathex uses 32 half-step frets
-  across two octaves, i.e. a 16-TET grid.
+  copy of the reported 36-fret Khn guitar. Selecting 12-TET gives this same
+  partial layout in Bach and Delian. In Microtones view, Delian 8- and
+  16-TET use all 32 frets across two octaves; Delian 32-TET uses all 64.
+- On the playable board, Microtones preserves each named stop from Tones.
+  Inserts divide the interval between neighboring stopped pitches equally
+  in cents. For two subdivisions the inserted pitch is sqrt(f1*f2), not
+  the arithmetic midpoint in Hz or mm. When the named stops have unequal
+  intervals this produces string-specific fretlets; the inserts need not
+  belong to the equal-tempered grid used to select the named stops.
+  Fret spacing opens on this same layout for target tunings. Turn off
+  Target fretlets there to inspect an ordinary uniform grid instead.
+- Physical check on the 647.7 mm instrument: standard high E, Root C,
+  first "you" of Happy Birthday. Open = 329.63 Hz. Named fret 2
+  (fourth stop with inserts) is 70.66 mm / 369.99 Hz in 12-TET and
+  53.76 mm / 359.46 Hz in 24-TET. Distances are ideal nut-to-crown
+  positions; confirm with a tuner under normal fretting pressure.
 - Fret spacing input (#507): the user's adjustable microtonal Stratocaster
   has a [[https://www.microtonalguitar.org/product-page/complete-adjustable-microtonal-electric-guitar-okoume-stratocaster][manufacturer-listed scale length of 25.5 inches]], or exactly
   647.7 mm. In ~examples/guitar.til~, prefill the editable /Scale length
@@ -207,6 +221,19 @@ Sources: [[https://musictheory.pugetsound.edu/mt21c/Triads.html][Hutchinson, Tri
 
 **** Names and formulas
 
+- Bach and Delian are notation choices. Frequency is determined by the
+  tonic, interval target and selected TET grid. At a shared tuning (12 or
+  24), switching notation preserves the target, Hz, and physical fret
+  position. The piano key legends and staff spelling can still change.
+- Bach offers 12/24-TET; Delian offers those same tunings plus 8/16/32-TET.
+  In all three instruments, Delian 24-TET uses the same 12-position target
+  cycle as Bach 24-TET. Its Delian labels do not select an eight-position
+  sound bank. Example: C4 as tonic, target 7/4, step 19 of 24, 452.89 Hz
+  in either notation. A TET value specifies the grid, not a unique target.
+- Guitar microfret coverage follows the tuning: conventional 12/24-TET
+  layouts have partial upper inserts in either notation. The 8/16/32-TET
+  layouts keep their microfrets across both octaves.
+
 - N-TET means N-tone equal temperament; here it divides 2:1 into N equal
   frequency-ratio steps. N-EDO (equal divisions of the octave) is explicit.
   ~f(k) = f0 * 2^(k/N)~; one step is ~1200/N~ cents.
@@ -274,6 +301,20 @@ Sources: [[https://musictheory.pugetsound.edu/mt21c/Triads.html][Hutchinson, Tri
 
 **** More resolution does not mean winning every harmonic comparison
 
+The pixel analogy: keep the same point in the picture and refine the grid
+that represents it. In /Harmonics and just scale/ we can hear a reference;
+in /Tuning comparison/ the yellow point is the exact harmonic and the blue
+point is the pitch the selected grid can play. Going from 12 to 24 or from
+8 to 16 to 32 adds possible blue positions. For a fixed yellow point the
+nearest blue position can get closer or stay put. Changing the yellow point
+too is a different experiment.
+
+Playback check: select the same tonic, degree, cycle count, and reference
+ratio. Switching the TET should replay the phrase with the same targets.
+For each target, the Hz shown and played by modes, piano, and guitar should
+agree with the comparison tab for the same anchor, ratio, and TET. For Sol
+at 3/2, use the Ionian fifth review case below to check that correspondence.
+
 Nearest-grid absolute errors, in cents (smaller is closer). These are explicit
 pure-ratio targets, not assertions that interval names have only one tuning.
 
@@ -325,7 +366,7 @@ intervals, not proof that all such choices form mutually pure chords.
 *** Harmonic series listening view and longer-term tuning comparison
 
 The Tuning comparison tab plays exact partials (n*f0) or their nearest
-C4-anchored 12-, 8-, or 16-TET pitches. Click either frequency in a row or
+C4-anchored 8-, 12-, 16-, 24-, or 32-TET pitches. Click either frequency in a row or
 listen to its column in sequence. Keep one beat per harmonic even when the
 approximation repeats a pitch (13 and 14 in the C2/8-TET comparison).
 Positive cents mean the grid is sharp.
@@ -351,6 +392,36 @@ For comparison, its C major (Ionian) control plays one five-limit just
 intonation: 1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8, 2. It repeats at double
 frequency for the second octave (15 notes including the shared boundary).
 This is one diatonic tuning, not Bach's uniquely intended original scale.
+
+Review case: the two listening tabs are the reference for whether a mode's
+played pitches get closer to the intended harmonics. Compare the *same target*
+from the same tonic, not just the same number of TET divisions. For Do4:
+- The just Ionian staff gives Sol the ratio 3/2. In Tuning comparison with
+  f0=C2 and the window starting at C4, this is partial 6 relative to partial
+  4. In 32-TET its nearest pitch is step 19 (712.5 cents).
+- Current Greek Ionian + Delian preserves the written offsets 0,2,4,5,7,9,11,12.
+  The modes player looks up offset 7 in the compile-time Delian table. This gives
+  15/8, not 3/2, then rounds to step 29 (1087.5 cents). The rounding agrees
+  with the chart algorithm but the input ratio differs. Tests for tuning
+  math or guitar fret coverage do not establish that the degree mapping
+  matches the reference. The chart currently auditions rows; clicking one
+  does not assign that partial to a degree in the modes player.
+
+To reproduce the discrepancy, run the following from the worktree root as
+~bin/til tmp/check_ionian_targets.til~. Use the same til library that the
+examples import, so the numbers follow the implementation under review.
+
+#+begin_src til
+mode script
+import("../examples/lib/music")
+ratio: F32 = 1.5
+step := nearest_step(ratio, 32)
+println(format("C4, harmonic 6 relative to partial 4: step ", step.to_str(), " = ", (SERIES_C4 * grid_ratio(step, 32)).to_str(), " Hz"))
+println(format("Greek Ionian degree 5, Delian key 7: step ", target_grid_key(7, 0, 32).to_str(), " = ", target_grid_hz(7, 0, 32).to_str(), " Hz"))
+#+end_src
+
+The probe returned 394.836 Hz and 490.33 Hz respectively. This checks the
+frequencies sent to the synthesizer, not a recording of speaker output.
 
 The separate 12-TET circle starts on C. Click any pitch class, or play
 an ascending fifth (+7 semitones) clockwise or fourth (+5) anticlockwise.

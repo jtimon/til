@@ -15,8 +15,8 @@ PRACTICAL_MAX_FREQ : I64 = 4435
 SEVEN_NATURAL_COUNT : USize = 7
 SEVEN_ONCE_SCALE_NOTES : USize = 8
 SEVEN_FULL_SCALE_NOTES : USize = 15
-FIVE_FULL_SCALE_NOTES : USize = 16
-NATHEX_FULL_SCALE_NOTES : USize = 11
+GLOBAL_SPANS := array(Str, "1 cycle", "2 cycles", "3 cycles")
+GREEK_SPANS := array(Str, "1 cycle", "2 cycles")
 MAX_SCALE_NOTES : USize = 16
 SEVEN_CYCLE : I32 = 12
 
@@ -34,7 +34,7 @@ LANG_BTN_W : I32 = BTN_W * 2 / 5
 NOTE_LABEL_BTN_W : I32 = BTN_W
 NOTE_LABEL_ROW_X : I32 = MARGIN + LANG_BTN_W * 3 + GAP
 SPAN_ROW_X : I32 = NOTE_LABEL_ROW_X + NOTE_LABEL_BTN_W * 2 + GAP
-SPAN_BTN_W : I32 = BTN_W * 3 / 2
+SPAN_BTN_W : I32 = (WINDOW_WIDTH - MARGIN - SPAN_ROW_X) / 3
 
 // Row Y positions. Both systems use the same language row so the pentagram
 // and piano stay fixed when switching systems.
@@ -166,14 +166,13 @@ acc_text := func(acc: I64) returns Str {
     return ""
 }
 
-active_note_count := func(use_five: Bool, use_nathex: Bool, full_span: Bool) returns USize {
-    if full_span {
-        if use_five.and(use_nathex) { return NATHEX_FULL_SCALE_NOTES }
-        if use_five { return FIVE_FULL_SCALE_NOTES }
-        return SEVEN_FULL_SCALE_NOTES
-    }
-    if use_five { return FIVE_SCALE_NOTES }
-    return SEVEN_ONCE_SCALE_NOTES
+span_options := func(five: Bool) returns ref Array(Str) {
+    if five { return GLOBAL_SPANS }
+    return GREEK_SPANS
+}
+
+active_note_count := func(five: Bool, cycles: USize) returns USize {
+    return active_root_count(five) * cycles + 1
 }
 
 active_root_count := func(use_five: Bool) returns USize {
@@ -231,12 +230,16 @@ mixed_sample := func(freqs: Array(F32), phase: F32) returns F32 {
     return sample * amplitude / freqs.len().to_f32()
 }
 
-play_keys := proc(use_nathex: Bool, keys: Array(I32), voice_count: USize) {
+mode_key_hz := func(use_nathex: Bool, key: I32, root: I32, fine: I32) returns F32 {
+    return written_key_hz(key, root, fine, use_nathex)
+}
+
+play_keys := proc(use_nathex: Bool, keys: Array(I32), voice_count: USize, root: I32 = 0, fine: I32 = 0) {
     stop_viewer_sound()
     mut freqs := Array(F32).new(voice_count)
     for v : USize in 0..voice_count {
         active_keys[v] = keys[v].clone()
-        freqs[v] = viewer_freq(use_nathex, keys[v]).to_f32()
+        freqs[v] = mode_key_hz(use_nathex, keys[v], root, fine)
     }
     play_freqs(freqs)
 }
@@ -328,13 +331,13 @@ staff_tone := func(five: Bool, nathex: Bool, root: USize, v: USize, kind: I32, c
 }
 
 play_degree := proc(chord_mode: Bool, five_system: Bool, use_nathex: Bool,
-                    sc_chrom: Array(I32), degree: USize, kind: I32 = -1) {
+                    sc_chrom: Array(I32), degree: USize, kind: I32 = -1, fine: I32 = 0) {
     voices := voice_count_for(chord_mode, kind)
     mut keys := Array(I32).new(voices)
     for v : USize in 0..voices {
         keys[v] = voice_key(five_system, use_nathex, sc_chrom, degree, v, kind)
     }
-    play_keys(use_nathex, keys, voices)
+    play_keys(use_nathex, keys, voices, sc_chrom[0], fine)
 }
 
 note_x := func(dni: USize, note_count: USize) returns I32 {
@@ -357,7 +360,7 @@ start_scale := func(mut playing: Bool, mut play_idx: USize, mut play_timer: I64)
 draw_note := proc(use_five: Bool, use_nathex: Bool, use_letters: Bool, dni: USize, note_count: USize,
                   sc_diat: Array(I32), sc_span: Array(I32), sc_acc: Array(I32),
                   sc_triad: Array(U32), playing: Bool, play_idx: USize,
-                   clicked_note: I32, voice: USize, fnt: Font, sc_chrom: Array(I32), kind: I32, delian: Bool) {
+                   clicked_note: I32, voice: USize, fnt: Font, sc_chrom: Array(I32), kind: I32, delian: Bool, fine: I32) {
     dnx := note_x(dni, note_count)
     tone := staff_tone(use_five, use_nathex, dni, voice, kind, sc_chrom, sc_diat, sc_span, sc_acc, use_five != delian)
     nd := tone.name
@@ -423,13 +426,14 @@ draw_note := proc(use_five: Bool, use_nathex: Bool, use_letters: Bool, dni: USiz
             }
         }
     }
+    if fine > 0 { label = format(label, target_adjustment(sc_chrom[dni], sc_chrom[0], fine)) }
     DrawTextEx(fnt, label.c_str, Vector2(x = (dnx - NOTE_R).to_f32(), y = LABEL_Y.to_f32()), FONT_SM.to_f32(), 1, HINT_GRAY)
 }
 
 recompute_seven_scale := func(sel_diatonic: USize, sel_accidental: I32, sel_mode: USize,
                               note_count: USize,
                               mut sc_chrom: Array(I32), mut sc_diat: Array(I32), mut sc_span: Array(I32),
-                              mut sc_acc: Array(I32), mut sc_freq: Array(I64), mut sc_triad: Array(U32), nathex: Bool = false) {
+                              mut sc_acc: Array(I32), mut sc_freq: Array(I64), mut sc_triad: Array(U32), nathex: Bool = false, fine: I32 = 0) {
     root_chromatic := (NATURALS[sel_diatonic] + sel_accidental + SEVEN_CYCLE) % SEVEN_CYCLE
     mut chrom_total := root_chromatic
     mut diat_pos := sel_diatonic.to_i32()
@@ -447,8 +451,8 @@ recompute_seven_scale := func(sel_diatonic: USize, sel_accidental: I32, sel_mode
         if acc.lt(-6) { acc = acc + SEVEN_CYCLE }
         sc_acc[k] = acc
 
-        ref freq : I64 = music_modes_key_freq(nathex, chrom_total.to_usize())
-        sc_freq[k] = freq.clone()
+        if fine > 0 { sc_freq[k] = (target_grid_hz(chrom_total, root_chromatic, fine) + 0.5).to_i64() }
+        else { sc_freq[k] = music_modes_key_freq(nathex, chrom_total.to_usize()).clone() }
 
         if (k + 1).lt(note_count) {
             step_idx := k % SEVEN_NATURAL_COUNT
@@ -469,20 +473,20 @@ recompute_seven_scale := func(sel_diatonic: USize, sel_accidental: I32, sel_mode
 
 audition_key := proc(key_idx: I32, chord_mode: Bool, five_system: Bool, use_nathex: Bool,
                      note_count: USize, sc_chrom: Array(I32),
-                     mut clicked_note: I32, mut clicked_timer: I32, kind: I32 = -1) {
+                     mut clicked_note: I32, mut clicked_timer: I32, kind: I32 = -1, fine: I32 = 0) {
     clicked_note = -1
     clicked_timer = 300
     for ci : USize in 0..note_count {
         if voice_key(five_system, use_nathex, sc_chrom, ci, 0, -1).eq(key_idx) {
             clicked_note = ci.to_i32()
-            play_degree(chord_mode, five_system, use_nathex, sc_chrom, ci, kind)
+            play_degree(chord_mode, five_system, use_nathex, sc_chrom, ci, kind, fine)
             return
         }
     }
     // Keys outside the displayed scale are explicitly single-note auditions.
     if viewer_freq(use_nathex, key_idx).lte(PRACTICAL_MAX_FREQ) {
         keys := array(I32, key_idx)
-        play_keys(use_nathex, keys, 1)
+        play_keys(use_nathex, keys, 1, sc_chrom[0], fine)
     } else {
         stop_viewer_sound()
     }
@@ -577,14 +581,16 @@ draw_piano := proc(five_system: Bool, last_key: I32, fnt: Font) {
 chord_description := func(five_system: Bool, use_nathex: Bool, use_letters: Bool,
                           lang: USize, degree: USize, sc_chrom: Array(I32),
                           sc_diat: Array(I32), sc_span: Array(I32), sc_acc: Array(I32),
-                           sc_triad: Array(U32), kind: I32 = -1, cross_spelling: Bool = false) returns Str {
+                           sc_triad: Array(U32), kind: I32 = -1, cross_spelling: Bool = false, fine: I32 = 0) returns Str {
     count := active_root_count(five_system)
     mut text := ""
     mut offsets := ""
     root := voice_key(five_system, use_nathex, sc_chrom, degree, 0, kind)
     for v : USize in 0..voice_count_for(true, kind) {
         tone := staff_tone(five_system, use_nathex, degree, v, kind, sc_chrom, sc_diat, sc_span, sc_acc, cross_spelling)
-        delta := voice_key(five_system, use_nathex, sc_chrom, degree, v, kind) - root
+        key := voice_key(five_system, use_nathex, sc_chrom, degree, v, kind)
+        mut delta := key - root
+        if fine > 0 { delta = target_grid_key(key, sc_chrom[0], fine) - target_grid_key(root, sc_chrom[0], fine) }
         if v.gt(0) { offsets = format(offsets, ",") }
         offsets = format(offsets, delta.to_str())
         mut label := ""
@@ -594,6 +600,7 @@ chord_description := func(five_system: Bool, use_nathex: Bool, use_letters: Bool
             label = format(seven_note_name(use_letters, tone.name.to_usize()), acc_text(tone.accidental.cast(I64)), (tone.register + 4).to_str())
         }
         if v.gt(0) { text = format(text, " + ") }
+        if fine > 0 { label = format(label, target_adjustment(key, sc_chrom[0], fine)) }
         text = format(text, label)
     }
     mut quality := DEGREE_LABELS[lang].clone()
@@ -609,11 +616,10 @@ chord_description := func(five_system: Bool, use_nathex: Bool, use_letters: Bool
     }
     mut tuning := "12-TET"
     if use_nathex { tuning = "8-TET" }
+    if fine > 0 { tuning = format(fine.to_str(), "-TET") }
     return format(text, " | ", quality, " | ", STEP_LABELS[lang], " ", offsets, " (", tuning, ")")
 }
 
-log2f := ext_func(shallow value: F32) returns shallow F32 {}
-exp2f := ext_func(shallow value: F32) returns shallow F32 {}
 
 // Eight 12-TET steps span 2/D; eight Nathex steps span 2. Their endpoint
 // ratio is the Delian constant D, the real solution to D^3 = 2.
@@ -624,7 +630,6 @@ delian_ratio := macro() returns F32 {
     return d
 }
 DELIAN := delian_ratio()
-SERIES_C4 : F32 = 261.625565
 SERIES_TUNINGS := array(I32, 8, 12, 16, 24, 32)
 SERIES_TITLES := array(Str, "Comparar afinacoes", "Comparar afinaciones", "Tuning comparison")
 JUST_TITLES := array(Str, "Harmonicos e escala justa", "Armonicos y escala justa", "Harmonics and just scale")
@@ -805,10 +810,6 @@ series_ratio := func(span: USize) returns F32 {
 // The window starts at C4. first=4 means the fourth partial of C2;
 // first=1 means the fundamental C4 itself. The grid stays anchored to C4.
 partial_ratio := func(h: I32, first: I32) returns F32 { return h.to_f32() / first.to_f32() }
-nearest_step := func(ratio: F32, n: I32) returns I32 {
-    return (log2f(ratio) * n.to_f32() + 0.5).to_i64().to_i32()
-}
-grid_ratio := func(step: I32, n: I32) returns F32 { return exp2f(step.to_f32() / n.to_f32()) }
 
 series_note_name := func(step: I32, n: I32) returns Str {
     if n.eq(12).or(n.eq(24)) {
@@ -1109,13 +1110,15 @@ main := proc() {
     mut use_letters := false
     mut chord_mode := false
     mut kind : I32 = -1
-    mut full_span := false
+    mut span_choices := array(USize, 0, 0)
     mut need_recompute := true
     mut playing := false
     mut play_idx : USize = 0
     mut play_timer : I64 = 0
     mut clicked_note : I32 = -1
     mut described_note : I32 = -1
+    // A negative key means the last audition was the whole scale.
+    mut auditioned_key : I32 = -1
     mut clicked_timer : I32 = 0
 
     TICK_GRAY := GRAY_60
@@ -1131,6 +1134,7 @@ main := proc() {
         tabs := array(Str, "7 Greek modes", "5 Global modes", SERIES_TITLES[sel_lang], JUST_TITLES[sel_lang], CIRCLE_TITLE[sel_lang])
         if panel.row(fnt, tabs, active_tab, MARGIN, SYSTEM_ROW_Y, SYSTEM_BTN_W, FONT_SM, TEAL, GRAY_50, GRAY_220) {
             circle.next_key = -1
+            auditioned_key = -1
             need_recompute = true; playing = false; play_idx = 0; play_timer = 0
             clicked_note = -1; described_note = -1
             series.running = false
@@ -1149,28 +1153,36 @@ main := proc() {
         ref mut tuning: USize = tunings[active_tab]
         map_x := MARGIN + BTN_W * 4 + GAP
         if panel.row(fnt, MAPPING_NAMES, mapping, map_x, PLAYBACK_ROW_Y, LANG_BTN_W) {
-            if mapping == 0 { tuning = 0 }
+            tuning = tuning_for_notation(mapping, tuning)
+            auditioned_key = -1
             need_recompute = true; playing = false; stop_viewer_sound(); clicked_note = -1; described_note = -1
         }
         delian := mapping == 1
         ref grids : Array(Str) = tuning_options(mapping)
-        if panel.row(fnt, grids, tuning, map_x + LANG_BTN_W * 2 + GAP, PLAYBACK_ROW_Y, LANG_BTN_W) {
+        tuning_changed := panel.row(fnt, grids, tuning, map_x + LANG_BTN_W * 2 + GAP, PLAYBACK_ROW_Y, LANG_BTN_W)
+        if tuning_changed {
             need_recompute = true; playing = false; stop_viewer_sound(); clicked_note = -1; described_note = -1
         }
-        use_nathex := tuning == 1
-        mut note_count := active_note_count(five_system, use_nathex, full_span)
+        use_nathex := eight_step_tuning(tuning)
+        fine := target_divisions(mapping, tuning)
+        ref mut span: USize = span_choices[active_tab]
+        mut note_count := active_note_count(five_system, span + 1)
 
         if need_recompute {
             need_recompute = false
             if five_system {
-                five_recompute_scale(five_sel_diatonic, five_sel_accidental, mode_choices[1], note_count, use_nathex, sc_chrom, sc_diat, sc_span, sc_acc, sc_freq)
+                five_recompute_scale(five_sel_diatonic, five_sel_accidental, mode_choices[1], note_count, use_nathex, sc_chrom, sc_diat, sc_span, sc_acc, sc_freq, fine)
             } else {
                 recompute_seven_scale(seven_sel_diatonic, seven_sel_accidental, mode_choices[0], note_count,
-                                       sc_chrom, sc_diat, sc_span, sc_acc, sc_freq, sc_triad, use_nathex)
+                                       sc_chrom, sc_diat, sc_span, sc_acc, sc_freq, sc_triad, use_nathex, fine)
             }
         }
 
         root_count := active_root_count(five_system)
+        if tuning_changed {
+            if auditioned_key < 0 { start_scale(playing, play_idx, play_timer) }
+            else { audition_key(auditioned_key, chord_mode, five_system, use_nathex, note_count, sc_chrom, clicked_note, clicked_timer, kind, fine) }
+        }
         mut system_index: USize = 0
         if five_system { system_index = 1 }
         ref mut selected_mode: USize = mode_choices[system_index]
@@ -1190,7 +1202,8 @@ main := proc() {
                     kind = quality.to_i32(); playing = false
                     if described_note < 0 { described_note = 0 }
                     clicked_note = described_note; clicked_timer = 300
-                    play_degree(true, five_system, use_nathex, sc_chrom, clicked_note.to_usize(), kind)
+                    auditioned_key = sc_chrom[clicked_note.to_usize()].clone()
+                    play_degree(true, five_system, use_nathex, sc_chrom, clicked_note.to_usize(), kind, fine)
                 }
             }
             mut roots := Array(Str).new(root_count * 3)
@@ -1221,22 +1234,22 @@ main := proc() {
                 if five_system { five_sel_diatonic = root % root_count; five_sel_accidental = accidental }
                 else { seven_sel_diatonic = root % root_count; seven_sel_accidental = accidental }
                 need_recompute = true; start_scale(playing, play_idx, play_timer)
+                auditioned_key = -1
             }
             if panel.row(fnt, mode_options(five_system, sel_lang), selected_mode, MARGIN, MODE_ROW_Y, BTN_W, FONT, TEAL, GRAY_50, GRAY_220) {
                 need_recompute = true; start_scale(playing, play_idx, play_timer)
+                auditioned_key = -1
             }
             panel.row(fnt, LANG_NAMES, sel_lang, MARGIN, RADIO_ROW_Y, LANG_BTN_W, FONT, TEAL, GRAY_40, GRAY_220)
             if !delian {
                 mut notation: USize = 0; if use_letters { notation = 1 }
                 if panel.row(fnt, BACH_SPELLINGS, notation, NOTE_LABEL_ROW_X, RADIO_ROW_Y, NOTE_LABEL_BTN_W, FONT, TEAL, GRAY_40, GRAY_220) { use_letters = notation == 1 }
             }
-            mut span: USize = 0; if full_span { span = 1 }
-            mut span_label := "2 full octaves"
-            if use_nathex.and(!five_system) { span_label = "2 Greek cycles (3 octaves)" }
-            if panel.row(fnt, array(Str, "Once", span_label), span, SPAN_ROW_X, RADIO_ROW_Y, SPAN_BTN_W, FONT, TEAL, GRAY_40, GRAY_220) {
-                full_span = span == 1; need_recompute = true; playing = false; play_idx = 0; play_timer = 0
-                note_count = active_note_count(five_system, use_nathex, full_span)
+            if panel.row(fnt, span_options(five_system), span, SPAN_ROW_X, RADIO_ROW_Y, SPAN_BTN_W, FONT, TEAL, GRAY_40, GRAY_220) {
+                need_recompute = true; playing = false; play_idx = 0; play_timer = 0
+                note_count = active_note_count(five_system, span + 1)
                 clicked_note = -1; described_note = -1; stop_viewer_sound()
+                auditioned_key = -1
             }
         }
         if IsMouseButtonPressed(0) {
@@ -1252,7 +1265,8 @@ main := proc() {
                     hit := NOTE_R * 2
                     if (mx - cnx).abs().lt(hit).and((my - cny).abs().lt(hit)) {
                         playing = false
-                        play_degree(chord_mode, five_system, use_nathex, sc_chrom, ci, kind)
+                        auditioned_key = sc_chrom[ci].clone()
+                        play_degree(chord_mode, five_system, use_nathex, sc_chrom, ci, kind, fine)
                         clicked_note = ci.to_i32()
                         clicked_timer = 300
                         break
@@ -1261,11 +1275,12 @@ main := proc() {
             }
 
             // Drawing and hit testing share the same expanded chord keyboard.
-            last_key := piano_last_key(five_system, full_span, chord_mode, sc_chrom, note_count, kind, use_nathex)
+            last_key := piano_last_key(five_system, span > 0, chord_mode, sc_chrom, note_count, kind, use_nathex)
             piano_key := piano_hit_key(delian, last_key, mx, my)
             if piano_key.gte(0) {
                 playing = false
-                audition_key(piano_key, chord_mode, five_system, use_nathex, note_count, sc_chrom, clicked_note, clicked_timer, kind)
+                auditioned_key = piano_key
+                audition_key(piano_key, chord_mode, five_system, use_nathex, note_count, sc_chrom, clicked_note, clicked_timer, kind, fine)
                 if clicked_note.lt(0) { described_note = -1 }
             }
         }
@@ -1274,7 +1289,8 @@ main := proc() {
         for ki : USize in 0..PIANO_C4_KEY_COUNT {
             if IsKeyPressed(PIANO_KEYCODES[PIANO_C4_KEY_OFFSET + ki]) {
                 playing = false
-                audition_key(ki.to_i32(), chord_mode, five_system, use_nathex, note_count, sc_chrom, clicked_note, clicked_timer, kind)
+                auditioned_key = ki.to_i32()
+                audition_key(ki.to_i32(), chord_mode, five_system, use_nathex, note_count, sc_chrom, clicked_note, clicked_timer, kind, fine)
                 if clicked_note.lt(0) { described_note = -1 }
             }
         }
@@ -1286,12 +1302,12 @@ main := proc() {
             described_note = -1
             clicked_timer = 0
             if five_system {
-                five_recompute_scale(five_sel_diatonic, five_sel_accidental, selected_mode, note_count, use_nathex, sc_chrom, sc_diat, sc_span, sc_acc, sc_freq)
+                five_recompute_scale(five_sel_diatonic, five_sel_accidental, selected_mode, note_count, use_nathex, sc_chrom, sc_diat, sc_span, sc_acc, sc_freq, fine)
             } else {
                 recompute_seven_scale(seven_sel_diatonic, seven_sel_accidental, selected_mode, note_count,
-                                       sc_chrom, sc_diat, sc_span, sc_acc, sc_freq, sc_triad, use_nathex)
+                                       sc_chrom, sc_diat, sc_span, sc_acc, sc_freq, sc_triad, use_nathex, fine)
             }
-            note_count = active_note_count(five_system, use_nathex, full_span)
+            note_count = active_note_count(five_system, span + 1)
         }
 
         if clicked_timer.gt(0) {
@@ -1307,7 +1323,7 @@ main := proc() {
             if play_timer.gte(300) {
                 play_timer = 0
                 if play_idx.lt(note_count) {
-                    play_degree(chord_mode, five_system, use_nathex, sc_chrom, play_idx, kind)
+                    play_degree(chord_mode, five_system, use_nathex, sc_chrom, play_idx, kind, fine)
                     clicked_note = play_idx.to_i32()
                     clicked_timer = 300
                     play_idx = play_idx + 1
@@ -1321,7 +1337,7 @@ main := proc() {
         if clicked_note.gte(0) { described_note = clicked_note }
         if chord_mode.and(described_note.gte(0)) {
             description := chord_description(five_system, use_nathex, use_letters, sel_lang,
-                described_note.to_usize(), sc_chrom, sc_diat, sc_span, sc_acc, sc_triad, kind, five_system != delian)
+                described_note.to_usize(), sc_chrom, sc_diat, sc_span, sc_acc, sc_triad, kind, five_system != delian, fine)
             DrawTextEx(fnt, description.c_str, Vector2(x = MARGIN.to_f32(), y = (LABEL_Y + FONT_SM).to_f32()), FONT_SM.to_f32(), 1, BUTTON_LABEL)
         }
         // -- Pentagram --
@@ -1347,17 +1363,25 @@ main := proc() {
             voices := voice_count_for(chord_mode, kind)
             for voice : USize in 0..voices {
                 draw_note(five_system, use_nathex, use_letters, dni, note_count, sc_diat, sc_span, sc_acc, sc_triad,
-                          playing, play_idx, clicked_note, voice, fnt, sc_chrom, kind, delian)
+                          playing, play_idx, clicked_note, voice, fnt, sc_chrom, kind, delian, fine)
             }
         }
 
-        last_key := piano_last_key(five_system, full_span, chord_mode, sc_chrom, note_count, kind, use_nathex)
+        last_key := piano_last_key(five_system, span > 0, chord_mode, sc_chrom, note_count, kind, use_nathex)
         draw_piano(delian, last_key, fnt)
 
         mut hint := "7 Greek modes: click note + mode to play scale; piano keys E-M play C4-B5"
         if five_system { hint = "5 Global modes: select root and mode to hear the scale" }
         if use_nathex.and(five_system) { hint = "Delian 8-TET (Nathex): eight steps per doubling, ca4=Do4" }
         if use_nathex.and(!five_system) { hint = "Greek degrees: same Delian keys, 150 cents per step" }
+        if fine > 0 {
+            hint = format(MAPPING_NAMES[mapping], " ", fine.to_str(), "-TET: nearest harmonic target relative to the selected root")
+        }
+        mut shown_key := auditioned_key
+        if described_note >= 0 { shown_key = sc_chrom[described_note.to_usize()].clone() }
+        if shown_key >= 0 && !chord_mode {
+            hint = format(hint, " | ", mode_key_hz(use_nathex, shown_key, sc_chrom[0], fine).to_str(), " Hz")
+        }
         if chord_mode { hint = CHORD_HINTS[sel_lang].clone() }
         if chord_mode {
             for lang : USize in 0..3 {
@@ -1489,8 +1513,10 @@ test_music_chord_ranges := test() {
         for root : USize in 0..count {
             for accidental : I32 in array(I32, -1, 0, 1) {
                 for mode_idx : USize in 0..count {
-                    for full : Bool in array(Bool, false, true) {
-                        notes := active_note_count(five, nathex, full)
+                    ref options: Array(Str) = span_options(five)
+                    for choice, _: Str in options {
+                        full := choice > 0
+                        notes := active_note_count(five, choice + 1)
                         if five {
                             five_recompute_scale(root, accidental, mode_idx, notes, nathex, chrom, diat, span, acc, freq)
                         } else {
@@ -1506,7 +1532,12 @@ test_music_chord_ranges := test() {
                             c := scale_degree_key(five, chrom, d + 4)
                             assert(a.lt(b).and(b.lt(c)))
                             assert(c.lte(last))
-                            assert(viewer_freq(nathex, c).lte(PRACTICAL_MAX_FREQ))
+                            assert(viewer_freq(nathex, a).lte(PRACTICAL_MAX_FREQ))
+                            // Global's third hextave can put upper chord voices
+                            // one sounding octave above the old two-octave span.
+                            mut bound := PRACTICAL_MAX_FREQ
+                            if nathex && full { bound = bound * 2 }
+                            assert(viewer_freq(nathex, c).lte(bound))
                             // All upper voices fit above the staff controls.
                             idx := (d + 4) % count
                             register := span[idx] + ((d + 4) / count).to_i32()

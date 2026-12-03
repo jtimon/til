@@ -21,9 +21,123 @@ DISPLAY_MODE_HEXTAVES : I32 = 2
 DISPLAY_MODE_NATHEX : I32 = 3
 
 MAPPING_NAMES := array(Str, "Bach", "Delian")
-BACH_TUNINGS := array(Str, "12-TET")
-DELIAN_TUNINGS := array(Str, "12-TET", "8-TET")
+BACH_TUNINGS := array(Str, "12-TET", "24-TET")
+// Shared tunings have the same indices in either notation. Delian can
+// additionally spell pitches based on the eight-step octave.
+DELIAN_TUNINGS := array(Str, "12-TET", "24-TET", "8-TET", "16-TET", "32-TET")
 BACH_SPELLINGS := array(Str, "Solfege", "Letters")
+
+log2f := ext_func(shallow value: F32) returns shallow F32 {}
+exp2f := ext_func(shallow value: F32) returns shallow F32 {}
+SERIES_C4 : F32 = 261.625565
+nearest_step := func(ratio: F32, n: I32) returns I32 {
+    return (log2f(ratio) * n.to_f32() + 0.5).to_i64().to_i32()
+}
+grid_ratio := func(step: I32, n: I32) returns F32 { return exp2f(step.to_f32() / n.to_f32()) }
+grid_hz := func(step: I32, divisions: I32) returns F32 { return SERIES_C4 * grid_ratio(step, divisions) }
+
+// For fixed string tension and linear density, f * vibrating length is constant.
+fret_fraction := func(open_hz: F32, stopped_hz: F32) returns F32 {
+    fraction : F32 = 1 - open_hz / stopped_hz
+    return fraction
+}
+
+// One experimental harmonic target per chromatic interval from the chosen
+// tonic, in semitone order. Shared by all modes (including accidentals).
+// The tonic itself stays at its ordinary 12-TET pitch, anchored to C4.
+quantized_targets := macro(divisions: I32) returns Array(I32) {
+    mut nums := array(I32, 1, 16, 9, 6, 5, 4, 11, 3, 13, 5, 7, 15)
+    mut dens := array(I32, 1, 15, 8, 5, 4, 3,  8, 2,  8, 3, 4,  8)
+    if divisions == 16 || divisions == 32 {
+        // Eight Delian interval classes at 0,150,...,1050 cents.
+        nums = array(I32, 1, 12, 6, 9, 7, 3, 7, 15)
+        dens = array(I32, 1, 11, 5, 7, 5, 2, 4,  8)
+    }
+    mut steps := Array(I32).new(nums.len())
+    for i, num: I32 in nums {
+        steps[i] = nearest_step(num.to_f32() / dens[i].to_f32(), divisions)
+    }
+    return steps
+}
+BACH12_STEPS := quantized_targets(12)
+BACH24_STEPS := quantized_targets(24)
+DELIAN16_STEPS := quantized_targets(16)
+DELIAN32_STEPS := quantized_targets(32)
+
+eight_step_tuning := func(tuning: USize) returns Bool { return tuning >= 2 }
+
+tuning_for_notation := func(mapping: USize, previous: USize) returns USize {
+    if mapping == 0 && eight_step_tuning(previous) { return 0 }
+    return previous
+}
+
+target_divisions := func(mapping: USize, tuning: USize) returns I32 {
+    assert(tuning < tuning_options(mapping).len())
+    if tuning == 1 { return 24 }
+    if tuning == 3 { return 16 }
+    if tuning == 4 { return 32 }
+    return 0
+}
+
+target_cycle := func(divisions: I32) returns I32 {
+    if divisions == 16 || divisions == 32 { return 8 }
+    assert(divisions == 12 || divisions == 24)
+    return 12
+}
+
+target_grid_key := func(key: I32, root: I32, divisions: I32) returns I32 {
+    cycle := target_cycle(divisions)
+    interval := key - root
+    pc := ((interval % cycle) + cycle) % cycle
+    i := pc.to_usize()
+    mut step := BACH12_STEPS[i].clone()
+    if divisions == 24 { step = BACH24_STEPS[i].clone() }
+    if divisions == 16 { step = DELIAN16_STEPS[i].clone() }
+    if divisions == 32 { step = DELIAN32_STEPS[i].clone() }
+    return root * (divisions / cycle) + (interval - pc) / cycle * divisions + step
+}
+
+target_grid_hz := func(key: I32, root: I32, divisions: I32) returns F32 {
+    return grid_hz(target_grid_key(key, root, divisions), divisions)
+}
+
+written_key_hz := func(key: I32, root: I32, fine: I32, eight_step: Bool) returns F32 {
+    if fine > 0 { return target_grid_hz(key, root, fine) }
+    if eight_step { return grid_hz(key, 8) }
+    return grid_hz(key, 12)
+}
+
+
+target_adjustment := func(key: I32, root: I32, divisions: I32) returns Str {
+    shift := target_grid_key(key, root, divisions) - key * (divisions / target_cycle(divisions))
+    if shift != 0 {
+        mut sign := "+"; if shift < 0 { sign = "-" }
+        twice_cents := shift.abs() * 2400 / divisions
+        mut suffix := "c"; if twice_cents % 2 == 1 { suffix = ".5c" }
+        return format(sign, (twice_cents / 2).to_str(), suffix)
+    }
+    return ""
+}
+
+test_bach_mixolydian := test() {
+    // Sol stays put; the seventh lands half a semitone below ordinary Bb.
+    for root: I32 in 0..12 {
+        assert_eq(I32, target_grid_key(root + 7, root, 24), root * 2 + 14)
+        assert_eq(I32, target_grid_key(root + 10, root, 12), root + 10)
+        assert_eq(I32, target_grid_key(root + 10, root, 24), root * 2 + 19)
+        assert_eq(I32, target_grid_key(root - 2, root, 24), root * 2 - 5)
+    }
+    assert_eq(I64, (target_grid_hz(10, 0, 24) * 100 + 0.5).to_i64(), 45289)
+}
+
+test_delian_harmonic_targets := test() {
+    for root: I32 in 0..8 {
+        assert_eq(I32, target_grid_key(root + 5, root, 16), root * 2 + 9)
+        assert_eq(I32, target_grid_key(root + 5, root, 32), root * 4 + 19)
+        assert_eq(I32, target_grid_key(root - 1, root, 32), root * 4 - 3)
+        assert_eq(I32, target_grid_key(root + 8, root, 16), root * 2 + 16)
+    }
+}
 
 tuning_options := func(mapping: USize) returns ref Array(Str) {
     if mapping == 0 { return BACH_TUNINGS }
@@ -33,11 +147,24 @@ tuning_options := func(mapping: USize) returns ref Array(Str) {
 instrument_display_mode := func(mapping: USize, tuning: USize, spelling: USize) returns I32 {
     assert(tuning < tuning_options(mapping).len())
     if mapping == 1 {
-        if tuning == 1 { return DISPLAY_MODE_NATHEX }
+        if eight_step_tuning(tuning) { return DISPLAY_MODE_NATHEX }
         return DISPLAY_MODE_HEXTAVES
     }
     if spelling == 1 { return DISPLAY_MODE_LETTERS }
     return DISPLAY_MODE_SOLFEGE
+}
+
+test_shared_24tet_notations := test() {
+    for notation, _: Str in MAPPING_NAMES {
+        tuning := tuning_for_notation(notation, 1)
+        assert_eq(Str, tuning_options(notation)[tuning], "24-TET")
+        assert(eight_step_tuning(tuning).not())
+        fine := target_divisions(notation, tuning)
+        assert_eq(I32, fine, 24)
+        assert_eq(I64, (target_grid_hz(10, 0, fine) * 100 + 0.5).to_i64(), 45289)
+    }
+    assert_eq(I32, instrument_display_mode(1, 1, 0), DISPLAY_MODE_HEXTAVES)
+    assert_eq(I32, instrument_display_mode(1, 2, 0), DISPLAY_MODE_NATHEX)
 }
 
 calculate_sqrt := macro(x: F32) returns F32 {
@@ -257,7 +384,7 @@ five_staff_pos := func(name_idx: I32, hextave: I32) returns I32 {
 five_recompute_scale := func(sel_diatonic: USize, sel_accidental: I32, sel_mode: USize,
                              note_count: USize, use_nathex: Bool,
                              mut sc_chrom: Array(I32), mut sc_diat: Array(I32), mut sc_hextave: Array(I32),
-                             mut sc_acc: Array(I32), mut sc_freq: Array(I64)) {
+                              mut sc_acc: Array(I32), mut sc_freq: Array(I64), divisions: I32 = 0) {
     ref nat_c : I32 = FIVE_NATURALS[sel_diatonic]
     root_chromatic := (nat_c + sel_accidental + FIVE_CYCLE.to_i32()) % FIVE_CYCLE.to_i32()
     mut chrom_total := root_chromatic
@@ -278,8 +405,8 @@ five_recompute_scale := func(sel_diatonic: USize, sel_accidental: I32, sel_mode:
         if acc.lt(-4) { acc = acc + FIVE_CYCLE.to_i32() }
         sc_acc[k] = acc
 
-        ref freq : I64 = music_modes_key_freq(use_nathex, chrom_total.to_usize())
-        sc_freq[k] = freq.clone()
+        if divisions > 0 { sc_freq[k] = (target_grid_hz(chrom_total, root_chromatic, divisions) + 0.5).to_i64() }
+        else { sc_freq[k] = music_modes_key_freq(use_nathex, chrom_total.to_usize()).clone() }
 
         if (k + 1).lt(note_count) {
             step_idx := k % FIVE_NATURAL_COUNT

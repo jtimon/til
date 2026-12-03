@@ -104,6 +104,21 @@ test_puzzle_release_before_check := test() {
     for k : USize in 0..3 { assert_eq(I32, saved[k], tail[k]) }
 }
 
+piano_pitch_factor := func(index: USize, tonic: I32, bach24: Bool) returns F32 {
+    key := index.to_i32() - PIANO_C4_KEY_OFFSET.to_i32()
+    mut fine: I32 = 0
+    if bach24 { fine = 24 }
+    hz := written_key_hz(key, tonic, fine, false)
+    return hz / piano_key_freq(false, index).to_f32()
+}
+
+test_piano_harmonic_seventh := test() {
+    key := PIANO_C4_KEY_OFFSET + 10
+    base := piano_key_freq(false, key).to_f32()
+    assert_eq(I64, (base * piano_pitch_factor(key, 0, true) * 100 + 0.5).to_i64(), 45289)
+    assert_eq(I64, (base * piano_pitch_factor(key, 0, false) * 100 + 0.5).to_i64(), 46616)
+}
+
 test_puzzle_minor := test() {
     mut held := Array(I32).new(NUM_KEYS)
     held[5] = 1; held[9] = 1; held[14] = 1; held[26] = 1
@@ -169,7 +184,9 @@ test_puzzle_clue_voicing := test() {
 }
 
 priv choice_row := func(names: Array(Str), x: I32) returns RadioGroup {
-    mut row := RadioGroup(value="0", x=x, y=TOGGLE_Y, option_width=130, height=TOGGLE_H, active=TEAL, inactive=GRAY_50, text=GRAY_220)
+    mut width : I32 = 130
+    if names.len() > 2 { width = 105 }
+    mut row := RadioGroup(value="0", x=x, y=TOGGLE_Y, option_width=width, height=TOGGLE_H, active=TEAL, inactive=GRAY_50, text=GRAY_220)
     for i, name: Str in names { row.add(own RadioButton(label=name.clone(), value=i.to_str())) }
     return row
 }
@@ -199,6 +216,7 @@ main := proc() {
     }
     mut ev_count : I64 = 0
     mut ev_head : I64 = 0
+    mut tonic : I32 = 0
     mut maps := choice_row(MAPPING_NAMES, TOGGLE_X)
     mut grids := choice_row(BACH_TUNINGS, TOGGLE_X + 270)
     mut spellings := choice_row(BACH_SPELLINGS, TOGGLE_X + 540)
@@ -264,17 +282,28 @@ main := proc() {
         Button(label="Cheat", x=TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 3, y=PUZZLE_Y, width=TOGGLE_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220),
         Button(label="Check (Enter)", x=TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 4, y=PUZZLE_Y, width=TOGGLE_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220))
     while !WindowShouldClose() {
+        old_tonic := tonic.clone()
+        old_tuning := grids.value.to_i64().to_usize()
+        old_mapping := maps.value.to_i64().to_usize()
         mut check_now := false
         mut listen_now := false
         mut cheat_now := false
         dt := (GetFrameTime() * 1000).to_i64()
         timer = timer + dt
 
-        if maps.update() { grids = choice_row(tuning_options(maps.value.to_i64().to_usize()), TOGGLE_X + 270) }
-        if grids.update() && grids.value == "1" { puzzle = false }
+        if maps.update() {
+            notation := maps.value.to_i64().to_usize()
+            grids = choice_row(tuning_options(notation), TOGGLE_X + 270)
+            grids.value = tuning_for_notation(notation, old_tuning).to_str()
+            if eight_step_tuning(old_tuning) { tonic = 0 }
+        }
+        if grids.update() && eight_step_tuning(grids.value.to_i64().to_usize()) { puzzle = false }
         if maps.value == "0" { spellings.update() }
         else { spellings.focused = false }
 
+        root_x := PUZZLE_X + SONG_BTN_W + TOGGLE_GAP
+        selected_fine := target_divisions(maps.value.to_i64().to_usize(), grids.value.to_i64().to_usize())
+        if IsMouseButtonPressed(0) && selected_fine > 0 && GetMouseX() >= root_x && GetMouseX() < root_x + TOGGLE_W && GetMouseY() >= TOGGLE_Y && GetMouseY() < TOGGLE_Y + TOGGLE_H { tonic = (tonic + 1) % target_cycle(selected_fine) }
         mut visible: USize = 3
         if puzzle { visible = actions.len() }
         if IsKeyPressed(KEY_TAB) {
@@ -292,7 +321,7 @@ main := proc() {
                 if i == 1 { janko = !janko; reveal = false }
                 if i == 2 {
                     puzzle = !puzzle; puzzle_root = -1; feedback = ""; reveal = false; song_playing = false
-                    if puzzle && grids.value == "1" {
+                    if puzzle && eight_step_tuning(grids.value.to_i64().to_usize()) {
                         maps.value = "0"; spellings.value = "0"
                         grids = choice_row(BACH_TUNINGS, TOGGLE_X + 270)
                     }
@@ -310,7 +339,10 @@ main := proc() {
         mapping := maps.value.to_i64().to_usize()
         tuning := grids.value.to_i64().to_usize()
         display_mode := instrument_display_mode(mapping, tuning, spellings.value.to_i64().to_usize())
-        nathex_display := tuning == 1
+        nathex_display := eight_step_tuning(tuning)
+        if nathex_display { tonic = tonic % 8 }
+        fine := target_divisions(mapping, tuning)
+        bach24 := fine == 24
         hextave_display := mapping == 1
         mut white_key_count := STANDARD_WHITE_KEYS
         if hextave_display { white_key_count = HEXTAVE_WHITE_KEYS }
@@ -421,6 +453,7 @@ main := proc() {
                         answer_keys[index] = true
                         ref hz : I64 = piano_key_freq(false, index)
                         clue[v] = make_tone(hz, 700, 0.1)
+                        SetSoundPitch(clue[v], piano_pitch_factor(index, tonic, bach24))
                     }
                     clue_loaded = true
                     for v : USize in 0..3 { PlaySound(clue[v]) }
@@ -433,15 +466,22 @@ main := proc() {
         for i in 0..NUM_KEYS {
             ref kd : I32 = key_down[i]
             ref pd : I32 = prev_down[i]
-            // Newly pressed
-            if kd == 1 && pd == 0 {
+            // Retune held notes without adding a second piano-roll event.
+            retuned := tonic != old_tonic || tuning != old_tuning || mapping != old_mapping
+            if kd == 1 && (pd == 0 || retuned) {
+                if pd == 1 { StopSound(sounds[i]); StopSound(nathex_sounds[i]) }
                 if nathex_display {
                     ref s : Sound = nathex_sounds[i]
+                    pitch := written_key_hz(i.to_i32() - 12, tonic, fine, true) / piano_key_freq(true, i).to_f32()
+                    SetSoundPitch(s, pitch)
                     PlaySound(s)
                 } else {
                     ref s : Sound = sounds[i]
+                    SetSoundPitch(s, piano_pitch_factor(i, tonic, bach24))
                     PlaySound(s)
                 }
+            }
+            if kd == 1 && pd == 0 {
                 // Add note event
                 ev_note[ev_head.to_usize()] = i.to_i32()
                 t_val := timer
@@ -548,7 +588,8 @@ main := proc() {
         // Note labels on left side of roll
         for i in 0..NUM_KEYS {
             ny := ROLL_H - (i.to_i32() + 1) * note_h
-            note_label := piano_note_label(display_mode, i.to_i32())
+            mut note_label := piano_note_label(display_mode, i.to_i32())
+            if fine > 0 { note_label = format(note_label, target_adjustment(i.to_i32() - 12, tonic, fine)) }
             DrawTextEx(fnt, note_label.c_str, Vector2(x = 4, y = ny.to_f32()), (note_h - 2).to_f32(), 1, LABEL_COLOR)
         }
 
@@ -646,6 +687,15 @@ main := proc() {
             if i == 4 { button.label = format(PUZZLE_QUALITIES[quality_idx].name, " >") }
             button.draw(fnt, FONT.cast(I32))
         }
+        if fine > 0 {
+            x := PUZZLE_X + SONG_BTN_W + TOGGLE_GAP
+            DrawRectangle(x, TOGGLE_Y, TOGGLE_W, TOGGLE_H, BTN_ACTIVE)
+            mut name := LETTER_NOTE_NAMES[tonic.to_usize()].clone()
+            if nathex_display { name = FIVE_NAMES[tonic.to_usize()].clone() }
+            else if mapping == 1 { name = piano_note_label(display_mode, tonic + PIANO_C4_KEY_OFFSET.to_i32()) }
+            label := format("Root: ", name, " >")
+            DrawTextEx(fnt, label.c_str, Vector2(x=(x + 14).to_f32(), y=(TOGGLE_Y + 7).to_f32()), FONT, 1, BUTTON_LABEL)
+        }
         if puzzle {
             ref quality : PuzzleQuality = PUZZLE_QUALITIES[quality_idx]
             mut middle_c := "E"
@@ -670,6 +720,7 @@ main := proc() {
             hint = "Delian 8-TET: eight steps per octave; C4 key=ca4"
         }
         if janko { hint = "Janko: Q/Z share a pitch; 1/A are one step higher. Move right for two steps." }
+        if fine > 0 { hint = format(MAPPING_NAMES[mapping], " ", fine.to_str(), "-TET: written keys play the nearest harmonic targets relative to Root") }
         if song_playing {
             hint = "Playing Happy Birthday"
         }
