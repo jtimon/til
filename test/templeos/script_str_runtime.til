@@ -123,6 +123,18 @@ if File.exists("src/self/codegen/ext.HC") {
     fs_moved = "tmp/TILFS/MOVED.HC"
 }
 File.remove_tree(fs_dir)
+if mkdir_p("tmp") != 0 { panic("could not create fixture directory") }
+{
+    first := File.temp_path()!
+    second := File.temp_path()!
+    assert(first != second && File.exists(first) && File.exists(second))
+    File.writefile(first, "first")!
+    File.writefile(second, "second")!
+    assert(File.readfile(first)! == "first" && File.readfile(second)! == "second")
+    File.remove(first)
+    File.remove(second)
+    assert(File.exists(first).or(File.exists(second)).not())
+}
 if mkdir_p(fs_dir) != 0 { panic("could not create filesystem test directory") }
 File.remove(fs_data)
 File.remove(fs_moved)
@@ -131,26 +143,26 @@ if true {
     if File.exists(fs_data) { println("opened file exists") }
     if File.readfile(fs_data)!.is_empty() { println("open truncates immediately") }
     writer.write("abcdefgh")!.write("ijk")!
-    println(writer.tell().to_str())
+    println(writer.tell()!.to_str())
     own writer.delete(false)
 }
 if true {
     reader := File.new(fs_data, false)!
     println(reader.read(4)!)
-    reader.seek_cur(2)
+    reader.seek_cur(2)!
     println(reader.read(3)!)
-    reader.seek_end(-2)
+    reader.seek_end(-2)!
     println(reader.read(8)!)
-    reader.seek(100)
+    reader.seek(100)!
     if reader.read(3)!.is_empty() { println("past eof") }
     println(reader.read_all()!)
-    println(reader.tell().to_str())
+    println(reader.tell()!.to_str())
     own reader.delete(false)
 }
 if true {
     updater := File.update(fs_data)!
-    updater.seek(3).write("XYZ")!
-    updater.seek_end(2).write("!")!
+    updater.seek(3)!.write("XYZ")!
+    updater.seek_end(2)!.write("!")!
     own updater.delete(false)
 }
 updated := File.readfile(fs_data)!
@@ -159,8 +171,8 @@ if updated.substr(11, 3).eq("\x00\x00!") { println("zero-filled gap") }
 own updated.delete()
 if true {
     appender := File.append(fs_data)!
-    appender.seek(0).write("tail")!
-    println(appender.tell().to_str())
+    appender.seek(0)!.write("tail")!
+    println(appender.tell()!.to_str())
     own appender.delete(false)
 }
 File.appendfile(fs_data, "+")!
@@ -214,12 +226,12 @@ for _ in 0..1030 { sector_content.push_str("x") }
 File.writefile(write_path, sector_content)!
 if true {
     sector_update := File.update(write_path)!
-    sector_update.seek(510).write("ABCD")!
+    sector_update.seek(510)!.write("ABCD")!
     own sector_update.delete(false)
 }
 if true {
     sector_reader := File.new(write_path, false)!
-    sector_reader.seek(508)
+    sector_reader.seek(508)!
     println(sector_reader.read(8)!)
     println(sector_reader.read(5000)!.len().to_i64().to_str())
     println(sector_reader.read_all()!.len().to_i64().to_str())
@@ -227,7 +239,7 @@ if true {
 }
 if true {
     sparse_update := File.update(write_path)!
-    sparse_update.seek(1800).write("Z")!
+    sparse_update.seek(1800)!.write("Z")!
     own sparse_update.delete(false)
 }
 sparse_bytes := File.readfile(write_path)!

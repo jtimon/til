@@ -386,6 +386,11 @@ main := proc(compiler_arg: Str) {
         "callable slots passed\n", interpret_source = false)
     // Use the existing hello-world source unchanged, rather than a FASM copy.
     check(compiler, work, "hello", File.readfile("examples/hello_script.til")!, "Hello World!\n")
+    assert_eq(I32, mkdir_p(format(work, "/tmp")), 0)
+    check(compiler, work, "temp_paths", format("mode script\nimport(\"std/file\")\n",
+        "a := File.temp_path()!\nb := File.temp_path()!\nassert(a != b && File.exists(a) && File.exists(b))\n",
+        "File.writefile(a,\"one\")!\nFile.writefile(b,\"two\")!\nassert(File.readfile(a)! == \"one\" && File.readfile(b)! == \"two\")\n",
+        "File.remove(a)\nFile.remove(b)\nassert(File.exists(a).or(File.exists(b)).not())\n"), "")
     check(compiler, work, "output", "mode cli\nmain := proc() { print_single(\"a\\x00Z\\x80Z\"); eprint_single(\"err%\\n\"); println(\"x\",\"y\") }\n", "a\x00Z\x80Zxy\n", "err%\n")
     check(compiler, work, "panic", "mode cli\nmain := proc() { panic(\"bad\",\" news\", loc = \"probe:7:3\") }\n", "probe:7:3: panic: bad news\n", "", 1)
     check(compiler, work, "assertion", "mode cli\nmain := proc() { mut n : I64 = 0; n = n + 1; assert(n == 2, loc = \"probe:2:1\") }\n", "probe:2:1: panic: assert failed\n", "", 1)

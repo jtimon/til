@@ -2840,6 +2840,17 @@ Bool cfile_exists(const Str *path) {
 
 // Current cursor position as a byte offset from the start of the file.
 I64 cfile_tell(const void *handle) {
+    I32 error;
+    I64 pos = cfile_tell_checked(handle, &error);
+    if (error) {
+        fprintf(stderr, "cfile_tell: %s\n", strerror(error));
+        exit(1);
+    }
+    return pos;
+}
+
+I64 cfile_tell_checked(const void *handle, I32 *error) {
+    *error = 0;
     if (!handle) {
         fprintf(stderr, "cfile_tell: file not open\n");
         exit(1);
@@ -2860,28 +2871,33 @@ I64 cfile_tell(const void *handle) {
     // first, so that what was written has reached it.
     int flags = fcntl(fileno((FILE *)handle), F_GETFL);
     if (flags == -1) {
-        fprintf(stderr, "cfile_tell: %s\n", strerror(errno));
-        exit(1);
+        *error = errno;
+        return -1;
     }
     if (flags & O_APPEND) {
         if (fflush((FILE *)handle) != 0) {
-            fprintf(stderr, "cfile_tell: %s\n", strerror(errno));
-            exit(1);
+            *error = errno;
+            return -1;
         }
         I64 end = (I64)lseek(fileno((FILE *)handle), 0, SEEK_CUR);
-        if (end < 0) {
-            fprintf(stderr, "cfile_tell: %s\n", strerror(errno));
-            exit(1);
-        }
+        if (end < 0) *error = errno;
         return end;
     }
 #endif
     I64 pos = (I64)TIL_FTELL((FILE *)handle);
-    if (pos < 0) {
-        fprintf(stderr, "cfile_tell: %s\n", strerror(errno));
-        exit(1);
-    }
+    if (pos < 0) *error = errno;
     return pos;
+}
+
+I32 cfile_seek_checked(const void *handle, I64 offset, I32 origin) {
+    int whence;
+    switch (origin) {
+    case 0: whence = SEEK_SET; break;
+    case 1: whence = SEEK_CUR; break;
+    case 2: whence = SEEK_END; break;
+    default: return EINVAL;
+    }
+    return TIL_FSEEK((FILE *)handle, offset, whence) == 0 ? 0 : errno;
 }
 
 // Move the cursor to an absolute byte offset from the start of the file.

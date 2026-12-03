@@ -3727,7 +3727,7 @@ main := proc(args: ..Str) returns I64 {
 
     plot_start := clock_ms()
     test_csv := format("sample,requests,heap_bytes,ignored,later,archive", NL,
-        "alpha,10500,5000000000,70", NL,
+        "\"alpha,\ncity\",10500,5000000000,70", NL,
         "beta,23456,38000000000,90,1000000000", NL,
         "gamma,1000,2000000000,0,,42", NL)
     File.writefile("tmp/_test_plot.csv", test_csv)!
@@ -3749,8 +3749,8 @@ main := proc(args: ..Str) returns I64 {
         plot_ok = 0
         fail = 1
     }
-    if count_matches(plot_svg, "alpha") == 0 {
-        println("FAIL: plot.til missing X-axis label alpha")
+    if count_matches(plot_svg, "alpha,\ncity") == 0 {
+        println("FAIL: plot.til did not preserve the quoted multiline X-axis label")
         plot_ok = 0
         fail = 1
     }

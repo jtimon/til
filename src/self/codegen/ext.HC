@@ -766,7 +766,42 @@ public U8 *TilFileOpen(TilStr *path,I64 mode)
 public U0 cfile_error_message(TilStr *out,I32 error)
 {
   if (error==1) TilStrInitLit(out,"could not open file",19);
+  else if (error==3) TilStrInitLit(out,"invalid file position",21);
   else TilStrInitLit(out,"file I/O failed",15);
+}
+
+// FOpen("w") truncates. Hold the drive lock across lookup and creation
+// so another task cannot take the name between those two operations.
+public U0 cfile_temp_path(TilStr *out,I32 *error)
+{
+  CDrv *dv=Fs->cur_dv;
+  Bool unlock=DrvLock(dv);
+  U32 id=RandU32;
+  U8 *name;
+  CFile *file;
+  *error=1;
+  TilStrInitLit(out,"",0);
+  try {
+    do {
+      name=MStrPrint("tmp/%08X.TMP",id++);
+      if (!FileFind(name)) break;
+      Free(name);
+    } while (TRUE);
+    file=TilNativeFileOpen(name,1);
+    if (file) {
+      FClose(file);
+      out->count=StrLen(name);
+      out->c_str=TilMAlloc(out->count+1);
+      TilMemCpy(out->c_str,name,out->count+1);
+      out->cap=out->count;
+      *error=0;
+    }
+    Free(name);
+  } catch {
+    if (unlock) DrvUnlock(dv);
+    throw;
+  }
+  if (unlock) DrvUnlock(dv);
 }
 
 public U0 TilFileClose(U8 *raw)
@@ -787,7 +822,13 @@ public I64 TilFileTell(U8 *raw)
   return TilCheckPtr(raw)(TilFileHandle *)->cursor;
 }
 
-public U0 TilFileSeek(U8 *raw,I64 offset,I64 origin)
+public I64 cfile_tell_checked(U8 *raw,I32 *error)
+{
+  *error=0;
+  return TilFileTell(raw);
+}
+
+public I32 cfile_seek_checked(U8 *raw,I64 offset,I32 origin)
 {
   TilFileHandle *handle=TilCheckPtr(raw)(TilFileHandle *);
   I64 base=0;
@@ -795,8 +836,14 @@ public U0 TilFileSeek(U8 *raw,I64 offset,I64 origin)
   else if (origin==2) base=FSize(handle->file);
   if ((offset>=0 && base>I64_MAX-offset) ||
       (offset<0 && (offset==I64_MIN || base < -offset)))
-    TilPanicZ("cfile_seek: invalid position\n");
+    return 3;
   handle->cursor=base+offset;
+  return 0;
+}
+
+public U0 TilFileSeek(U8 *raw,I64 offset,I64 origin)
+{
+  if (cfile_seek_checked(raw,offset,origin)) TilPanicZ("cfile_seek: invalid position\n");
 }
 
 public U0 cfile_read_n_checked(TilStr *out,U8 *raw,I64 count,I32 *error)

@@ -389,6 +389,8 @@ Str *cfile_read_all(const void *handle);
 // Compiler/VM loader: ordinary I/O errors are returned, never process exits.
 I64 compiler_read_source(const Str *path, Str *out, Str *err);
 I64 cfile_tell(const void *handle);
+I64 cfile_tell_checked(const void *handle, I32 *error);
+I32 cfile_seek_checked(const void *handle, I64 offset, I32 origin);
 void cfile_seek(const void *handle, I64 pos);
 void cfile_seek_cur(const void *handle, I64 delta);
 void cfile_seek_end(const void *handle, I64 delta);

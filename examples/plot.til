@@ -11,6 +11,7 @@ mode cli
 // --units-after-values puts each unit after its tick instead of above the axis.
 
 import("../src/std/file")
+import("../src/std/csv")
 
 NL := "\n"
 Q := "\""
@@ -62,20 +63,10 @@ series_color := func(index: USize) returns Str {
     }
 }
 
-parse_headers := func(content: Str) returns Vec(Str) {
-    lines := content.split(NL)
-    if lines.len().eq(0).or(lines[0].is_empty()) {
-        panic(__LOC__, "plot: CSV has no header")
-    }
-    return lines[0].split(",")
-}
-
-parse_csv := func(content: Str) returns Vec(Row) {
+plot_rows := func(records: Vec(Vec(Str))) returns Vec(Row) {
     mut rows := Vec(Row).new()
-    lines := content.split(NL)
-    for i, line : Str in lines {
-        if i.eq(0).or(line.is_empty()) { continue }
-        cols := line.split(",")
+    for i, cols : Vec(Str) in records {
+        if i.eq(0).or(cols.len().eq(0)) { continue }
         mut values := Vec(Option(I64)).new()
         for c, value : Str in cols {
             if c.eq(0) { continue }
@@ -405,10 +396,12 @@ plot_csv := proc(csv_path: Str, svg_path: Str, specs: Vec(Str),
                  axis_precision: I64 = 1, units_after_values: Bool = false,
                  last_n: I64 = 0,
                  show_x_labels: Bool = true, show_y_labels: Bool = true) {
-    content := File.readfile(csv_path)!
-    headers := parse_headers(content)
+    records : Vec(Vec(Str)) = Csv.read(csv_path)!
+    if records.len().eq(0) { panic(__LOC__, "plot: CSV has no header") }
+    ref headers : Vec(Str) = records.get(0)!
+    if headers.len().eq(0) { panic(__LOC__, "plot: CSV has no header") }
     series := resolve_series(specs, headers)
-    all_rows := parse_csv(content)
+    all_rows := plot_rows(records)
 
     mut rows := Vec(Row).new()
     if last_n.gt(0) {

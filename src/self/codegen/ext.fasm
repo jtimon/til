@@ -2060,6 +2060,28 @@ rt_cfile_tell:
     xor esi, esi
     mov edx, 1
     jmp rt_seek
+rt_cfile_tell_checked:
+    mov r8, rsi
+    xor esi, esi
+    mov edx, 1
+    call rt_seek_result
+    mov dword [r8], 0
+    test rax, rax
+    jns .done
+    neg eax
+    mov [r8], eax
+    mov rax, -1
+.done:
+    ret
+rt_cfile_seek_checked:
+    call rt_seek_result
+    test rax, rax
+    js .error
+    xor eax, eax
+    ret
+.error:
+    neg eax
+    ret
 rt_cfile_seek:
     xor edx, edx
     jmp rt_seek
@@ -2069,13 +2091,95 @@ rt_cfile_seek_cur:
 rt_cfile_seek_end:
     mov edx, 2
 rt_seek:
+    call rt_seek_result
+    test rax, rax
+    js rt_file_fail
+    ret
+rt_seek_result:
     test rdi, rdi
     jz rt_file_fail
     dec rdi
     mov eax, 8
     syscall
+    ret
+; Make the reservation with O_CREAT|O_EXCL; the random suffix is only a
+; candidate, never the proof of uniqueness. Return an owned counted path.
+rt_cfile_temp_path:
+    frame 80
+    mov [rbp-8], rax
+    mov [rbp-16], rdi
+    mov dword [rdi], 0
+.retry:
+    lea rdi, [rbp-32]
+    mov esi, 8
+.random:
+    mov eax, 318 ; getrandom
+    xor edx, edx
+    syscall
+    cmp rax, -4
+    je .random
     test rax, rax
-    js rt_file_fail
+    js .error
+    add rdi, rax
+    sub rsi, rax
+    jnz .random
+    mov rax, 'tmp/til-'
+    mov [rbp-64], rax
+    mov rax, [rbp-32]
+    lea rdi, [rbp-56]
+    mov ecx, 16
+.hex:
+    mov edx, eax
+    and edx, 15
+    cmp dl, 10
+    jb .digit
+    add dl, 'a'-'0'-10
+.digit:
+    add dl, '0'
+    mov [rdi], dl
+    inc rdi
+    shr rax, 4
+    loop .hex
+    mov byte [rdi], 0
+    lea rdi, [rbp-64]
+    mov esi, 0c1h ; O_WRONLY | O_CREAT | O_EXCL
+    mov edx, 180h ; 0600
+    mov eax, 2
+    syscall
+    cmp rax, -17 ; EEXIST
+    je .retry
+    test rax, rax
+    js .error
+    mov rdi, rax
+    mov eax, 3
+    syscall
+    test rax, rax
+    js .close_error
+    mov rax, [rbp-8]
+    mov edi, 24
+    call rt_str_allocate_owned
+    mov rdi, [rax]
+    lea rsi, [rbp-64]
+    mov ecx, 25
+    rep movsb
+    mov ecx, 24
+    store_size [rax+8], rcx
+    leave
+    ret
+.close_error:
+    mov [rbp-24], rax
+    lea rdi, [rbp-64]
+    mov eax, 87 ; unlink
+    syscall
+    mov rax, [rbp-24]
+.error:
+    neg eax
+    mov rdi, [rbp-16]
+    mov [rdi], eax
+    mov rax, [rbp-8]
+    xor edi, edi
+    call rt_str_allocate_owned
+    leave
     ret
 rt_cfile_exists:
     frame 160

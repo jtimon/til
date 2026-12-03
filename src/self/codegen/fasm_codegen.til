@@ -2121,6 +2121,7 @@ priv fasm_runtime_name := func(name: Str) returns Str {
         "malloc", "calloc", "realloc", "free", "memcpy", "memmove", "memset", "memcmp", "c_str_len", "ptr_eq", "str_parse_f32", "str_parse_f64",
         "cfile_open", "cfile_open_update", "cfile_open_append", "cfile_close", "cfile_write_str", "cfile_read_n", "cfile_read_all",
         "cfile_open_checked", "cfile_close_checked", "cfile_write_checked", "cfile_read_n_checked", "cfile_read_all_checked", "cfile_error_message",
+        "cfile_seek_checked", "cfile_tell_checked", "cfile_temp_path",
         "cfile_exists", "cfile_remove", "cfile_tell", "cfile_seek", "cfile_seek_cur", "cfile_seek_end": return format("rt_", name)
     case "til_closure_delete", "til_closure_slot_delete", "til_closure_slot_clone", "til_closure_slot_take", "til_closure_slot_pop": return format("rt_", name)
     case: return ""
