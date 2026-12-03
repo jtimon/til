@@ -57,7 +57,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
         "dynamic := proc(values: ..Dynamic) { noop_proc(); calls = calls + values.len().to_i64() }\n",
         "keywords := proc(options: ...) { noop_proc(); calls = calls + options.len().to_i64() }\n",
         "SharedCycle := enum { Empty, Cell: ref I64, Next: SharedCycleLink }\nSharedCycleLink := enum { None, Some: SharedCycleNode }\nSharedCycleNode := struct { value := SharedCycle.Empty }\n",
-        "cycle := proc(value: SharedCycle) { noop_proc(); assert(value.is(SharedCycle.Empty)) }\n"))
+        "cycle := proc(value: SharedCycle) { noop_proc(); assert(value.is(SharedCycle.Empty)) }\n"))!
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
     mut retain := vm.lookup("retain_cell", SharedRetain)!
@@ -231,7 +231,7 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
         "tail_record := func(values: ..SharedRecord) returns I64 { return values.len().to_i64() }\n",
         "SharedRecordNested := struct { record: SharedRecord }\nnested_record := proc(mut value: SharedRecordNested) { noop_proc(); value.record.count = 7 }\n",
         "dynamic := proc(values: ..Dynamic) { noop_proc(); calls = calls + values.len().to_i64() }\n",
-        "keywords := proc(options: ...) { noop_proc(); calls = calls + options.len().to_i64() }\n"))
+        "keywords := proc(options: ...) { noop_proc(); calls = calls + options.len().to_i64() }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
@@ -364,7 +364,7 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
         schema.replace("ref mut first: I64", "ref mut first: U64"),
         schema.replace("ref mut first: I64", "first: I64 = 0")) {
         File.writefile("guest.til", format("mode lib\n", fields,
-            "retain_record := proc(value: SharedRecord) { noop_proc(); assert(value.count == 0) }\n"))
+            "retain_record := proc(value: SharedRecord) { noop_proc(); assert(value.count == 0) }\n"))!
         mut bad_schema := TilVm.new(root)
         bad_schema.load_file("guest.til")!
         expect_lookup_failure(bad_schema, "retain_record", "argument schema", signature = SharedRecordRetain)
@@ -400,7 +400,7 @@ ordinary_borrow_callback_tests := proc(root: Str) {
         "ref text: Str = value.text; ref data: BorrowedData = value.data; ref view: BorrowedTextView = options.get(\"view\");\n",
         "switch view { case .Some(other): assert(ptr_eq(other, text)); case: panic(\"borrow lost\") }; return format(text, \"/\", data.message) }\n",
         "aliased_borrowed := proc(mut number: I64, view: SharedScalar) returns I64 { noop_proc(); number = number + 1; switch view { case .Some(n): assert(n == number); return n.clone(); case: return -1 } }\n",
-        "view_borrowed_data := func(value: BorrowedData) returns BorrowedDataView { return BorrowedDataView.Some(value) }\n"))
+        "view_borrowed_data := func(value: BorrowedData) returns BorrowedDataView { return BorrowedDataView.Some(value) }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
@@ -494,7 +494,7 @@ ordinary_borrow_callback_tests := proc(root: Str) {
 // directory with an empty PATH. All guest files are created AFTER host
 // compilation; neither the Til nor C compiler is needed at runtime.
 expect_failure := proc(mut vm: TilVm, source: Str, phase: Str, detail: Str, line: U32) {
-    File.writefile("guest.til", source)
+    File.writefile("guest.til", source)!
     mut failed := false
     vm.load_file("guest.til")?
     catch (err: TilVmError) {
@@ -571,7 +571,7 @@ reference_permission_schema_tests := proc(root: Str) {
         "read_payload := func() returns PayloadPermissions490 { return PayloadPermissions490.Empty }\n")
     // Prefix spelling is not a semantic schema difference.
     equivalent_record := record_schema.replace("const ref fixed_read: I64", "ref const fixed_read: I64")
-    File.writefile("guest.til", format("mode lib\n", equivalent_record, enum_schema, functions))
+    File.writefile("guest.til", format("mode lib\n", equivalent_record, enum_schema, functions))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")!
     mut record_round := vm.lookup("record_round", ReferenceRoundtrip490)!
@@ -605,7 +605,7 @@ reference_permission_schema_tests := proc(root: Str) {
         record_schema.replace("ref mut write: I64", "ref write: I64"),
         record_schema.replace("const ref fixed_read: I64", "const ref mut fixed_read: I64"),
         record_schema.replace("const ref mut fixed_write: I64", "const ref fixed_write: I64")) {
-        File.writefile("guest.til", format("mode lib\n", invalid, enum_schema, functions))
+        File.writefile("guest.til", format("mode lib\n", invalid, enum_schema, functions))!
         mut mismatch := TilVm.new(root)
         mismatch.load_file("guest.til")!
         expect_lookup_failure(mismatch, "record_round", "argument schema", signature = ReferenceRoundtrip490)
@@ -616,7 +616,7 @@ reference_permission_schema_tests := proc(root: Str) {
         enum_schema.replace("\nWrite: ref mut I64", "\nWrite: ref I64"),
         enum_schema.replace("const FixedRead: ref I64", "const FixedRead: ref mut I64"),
         enum_schema.replace("const FixedWrite: ref mut I64", "const FixedWrite: ref I64")) {
-        File.writefile("guest.til", format("mode lib\n", record_schema, invalid, functions))
+        File.writefile("guest.til", format("mode lib\n", record_schema, invalid, functions))!
         mut mismatch := TilVm.new(root)
         mismatch.load_file("guest.til")!
         expect_lookup_failure(mismatch, "payload_round", "argument schema", signature = PayloadRoundtrip490)
@@ -689,7 +689,7 @@ checked_lookup := proc(root: Str) {
         "quit_call := proc(mut value: Str) { noop_proc(); value = format(value, \"!\"); exit(0) }\n",
         "priv helper := func(a: I64, b: I64) returns I64 { return a + b }\nhelper_alias := helper\n",
         "alias := binary\nnumber := 7\nGuestSig := func(I64) returns I64\n",
-        "GuestRecord := struct { value := 0 }\nrecord := func(value: GuestRecord) returns I64 { return value.value }\n"))
+        "GuestRecord := struct { value := 0 }\nrecord := func(value: GuestRecord) returns I64 { return value.value }\n"))!
     mut lp := load_program("lookup_guest.til", realpath_str(root), realpath_str("."),
         Vec(Str).new(), "", true)
     assert(lp.load_errors == 0)
@@ -814,8 +814,8 @@ checked_lookup := proc(root: Str) {
     mut text_values := Tuple.new()
     // Runtime-owned input, not a folded immutable literal whose backing
     // bytes the interpreter may legitimately share.
-    File.writefile("call_input.txt", "host value")
-    text_values.push(Str, own File.readfile("call_input.txt"))
+    File.writefile("call_input.txt", "host value")!
+    text_values.push(Str, own File.readfile("call_input.txt")!)
     retained_result := call_checked(session, program, "owned", HostOwned, text_values)
     ref original_text : Str = text_values.get(0)
     ref owned_result : Str = retained_result.get(0)
@@ -873,7 +873,7 @@ checked_lookup := proc(root: Str) {
     assert(failed_owned.is_none() && program.ctx.eval.exit_status.unwrap() == 1)
     ref after_owned_failure : Str = text_values.get(0)
     assert(after_owned_failure == "host value!?")
-    File.writefile("other_call_guest.til", "mode lib\nmut calls := 100\ntick := proc() returns I64 { noop_proc(); calls = calls + 1; return calls }\n")
+    File.writefile("other_call_guest.til", "mode lib\nmut calls := 100\ntick := proc() returns I64 { noop_proc(); calls = calls + 1; return calls }\n")!
     mut other_lp := load_program("other_call_guest.til", realpath_str(root), realpath_str("."),
         Vec(Str).new(), "", true)
     assert(other_lp.load_errors == 0 && init_and_type_program_errors(other_lp, false) == 0)
@@ -960,7 +960,7 @@ callback_explicit_teardown := proc(root: Str) {
 }
 
 callback_tests := proc(root: Str) {
-    File.writefile("callback_import.til", "mode lib\nimported_arg := func(value: I64) { assert(value >= 0) }\n")
+    File.writefile("callback_import.til", "mode lib\nimported_arg := func(value: I64) { assert(value >= 0) }\n")!
     File.writefile("callback_guest.til", format(
         "mode lib\nimport(\"./callback_import\")\nmut count := 0\n",
         "on_key := proc() { noop_proc(); count++; assert(count <= 2) }\n",
@@ -976,7 +976,7 @@ callback_tests := proc(root: Str) {
         "make_callback := func() returns Callback {\n",
         "    text := format(\"captured\", \" string\")\n",
         "    return proc() [own mut text] { noop_proc(); text = format(text, \"!\"); assert(text.len() <= 17) }\n",
-        "}\nclosure := make_callback()\n"))
+        "}\nclosure := make_callback()\n"))!
     mut vm := TilVm.new(root)
     expect_lookup_failure(vm, "on_key", "load a module")
     vm.load_file("callback_guest.til")!
@@ -1136,7 +1136,7 @@ typed_callback_tests := proc(root: Str) {
     assert(updated_int == 19 && no_result.len() == 0)
 
     mut text := Tuple.new()
-    text.push(Str, own File.readfile("call_input.txt"))
+    text.push(Str, own File.readfile("call_input.txt")!)
     mut owned := vm.lookup("owned", HostOwned)!
     owned_result := owned.call(text)!
     ref host_text : Str = text.get(0)
@@ -1233,7 +1233,7 @@ throwing_callback_tests := proc(root: Str) {
         "if action == 2 { panic(\"guest panic\") }; if action == 3 { exit(0) };\n",
         "if action == 4 { throw TransformError(code = 8, message = \"guest literal\") };\n",
         "if action == 5 { throw TransformError(code = 9, message = message.substr(6, 12)) };\n",
-        "return text.clone() }\n"))
+        "return text.clone() }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")!
     mut callback := vm.lookup("transform", ThrowTransform)!
@@ -1317,7 +1317,7 @@ throwing_schema_tests := proc(root: Str) {
         "code: I32 = 0; ref message: Str = \"\"") {
         File.writefile("guest.til", format("mode lib\nTransformError := struct { ", fields, " }\n",
             "transform := proc(mut text: Str, action: I64) returns Str throws TransformError {\n",
-            "noop_proc(); text = \"executed\"; if action == 1 { throw TransformError() }; return text.clone() }\n"))
+            "noop_proc(); text = \"executed\"; if action == 1 { throw TransformError() }; return text.clone() }\n"))!
         mut vm := TilVm.new(root)
         vm.load_file("guest.til")!
         expect_lookup_failure(vm, "transform", "shared callback error schema", signature = ThrowTransform)
@@ -1327,7 +1327,7 @@ throwing_schema_tests := proc(root: Str) {
 PrimitiveThrowing := proc(I64) returns I64 throws I64, Bool
 primitive_throwing_callback_tests := proc(root: Str) {
     File.writefile("guest.til", format("mode lib\n",
-        "run := proc(action: I64) returns I64 throws I64, Bool { noop_proc(); if action == 1 { throw 42 }; if action == 2 { throw true }; return 7 }\n"))
+        "run := proc(action: I64) returns I64 throws I64, Bool { noop_proc(); if action == 1 { throw 42 }; if action == 2 { throw true }; return 7 }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")!
     mut callback := vm.lookup("run", PrimitiveThrowing)!
@@ -1363,7 +1363,7 @@ multiple_error_callback_tests := proc(root: Str) {
         "if action == 1 { throw TransformError(code = 11, message = \"first error\") };\n",
         "if action == 2 { throw TransformFailed(code = 22, message = message.substr(6, 7)) };\n",
         "if action == 3 { throw HostThrow() }; if action == 4 { panic(\"multi panic\") };\n",
-        "if action == 5 { exit(0) }; return text.clone() }\n"))
+        "if action == 5 { exit(0) }; return text.clone() }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")!
     mut callback := vm.lookup("transform", MultiTransform)!
@@ -1422,7 +1422,7 @@ multiple_error_callback_tests := proc(root: Str) {
         "TransformFailed := struct { code: I64 = 0; message := \"\" }\nHostThrow := struct {}\n",
         "transform := proc(mut text: Str, action: I64) returns Str throws TransformError, TransformFailed, HostThrow {\n",
         "noop_proc(); text = \"executed\"; if action == 1 { throw TransformError() };\n",
-        "if action == 2 { throw TransformFailed() }; if action == 3 { throw HostThrow() }; return text.clone() }\n"))
+        "if action == 2 { throw TransformFailed() }; if action == 3 { throw HostThrow() }; return text.clone() }\n"))!
     mut bad_schema := TilVm.new(root)
     bad_schema.load_file("guest.til")!
     expect_lookup_failure(bad_schema, "transform", "shared callback error schema", signature = MultiTransform)
@@ -1447,7 +1447,7 @@ record_callback_tests := proc(root: Str) {
         "noop_proc(); calls = calls + 1; value.number = value.number + 1; value.enabled = true; value.text = format(value.text, \"!\");\n",
         "if action == 1 { throw TransformError(code = 7, message = \"record failure\") };\n",
         "if action == 2 { panic(\"record panic\") }; if action == 3 { exit(0) }; return value.clone() }\n",
-        "consume := proc(own mut value: CallbackRecord) returns CallbackRecord { noop_proc(); value.number = 99; value.text = format(value.text, \" owned\"); return value.clone() }\n"))
+        "consume := proc(own mut value: CallbackRecord) returns CallbackRecord { noop_proc(); value.number = 99; value.text = format(value.text, \" owned\"); return value.clone() }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")!
     mut transform := vm.lookup("transform", RecordTransform)!
@@ -1518,7 +1518,7 @@ record_callback_tests := proc(root: Str) {
         File.writefile("guest.til", format(
             "mode lib\nNested := struct { text := \"\" }\nCallbackRecord := struct { ", fields, " }\n",
             "consume := proc(own mut value: CallbackRecord) returns CallbackRecord { noop_proc(); value.number = 99; return value.clone() }\n",
-            "reader := func() returns CallbackRecord { return CallbackRecord() }\n"))
+            "reader := func() returns CallbackRecord { return CallbackRecord() }\n"))!
         mut invalid := TilVm.new(root)
         invalid.load_file("guest.til")!
         expect_lookup_failure(invalid, "consume", "argument schema", signature = RecordOwned)
@@ -1559,7 +1559,7 @@ owned_field_callback_tests := proc(root: Str) {
         "if action == 1 { throw value }; if action == 2 { panic(\"owned field panic\") }; if action == 3 { exit(0) }; return value }\n",
         "tail := func(values: ..OwnedFieldRecord) returns OwnedFieldRecord { return values[0].clone() }\n",
         "scalar_error := proc() throws I64 { noop_proc(); throw 42 }\n",
-        "keyword := proc(options: ...) returns OwnedFieldRecord { noop_proc(); ref value: OwnedFieldRecord = options.get(\"value\"); return value.clone() }\n"))
+        "keyword := proc(options: ...) returns OwnedFieldRecord { noop_proc(); ref value: OwnedFieldRecord = options.get(\"value\"); return value.clone() }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
@@ -1659,7 +1659,7 @@ owned_field_callback_tests := proc(root: Str) {
         schema.replace("own number: I64", "own number: U64"),
         schema.replace("own number: I64", "number: I64")) {
         File.writefile("guest.til", format("mode lib\n", invalid,
-            "reader := func() returns OwnedFieldRecord { return OwnedFieldRecord() }\n"))
+            "reader := func() returns OwnedFieldRecord { return OwnedFieldRecord() }\n"))!
         mut mismatch := TilVm.new(root)
         mismatch.load_file("guest.til")!
         expect_lookup_failure(mismatch, "reader", "result schema", signature = OwnedFieldRead)
@@ -1713,7 +1713,7 @@ callable_enum_callback_tests := proc(root: Str) {
         "mut shared_count := 0\nmake_shared := func() returns NativeActionEnum { action: NativeAction = proc(amount: I64) returns I64 throws TransformError { noop_proc(); if amount < 0 { throw TransformError() }; shared_count = shared_count + amount; return shared_count }; return NativeActionEnum.Run(action) }\n",
         "make := func(seed: I64) returns NativeActionEnum { count := seed; action: NativeAction = proc(amount: I64) returns I64 throws TransformError [own mut count] { noop_proc(); count = count + amount; if amount == -1 { panic(\"native guest panic\") }; if amount == -2 { exit(9) }; if amount == -3 { throw TransformError(code = 17, message = \"native guest error\") }; return count }; return NativeActionEnum.Run(action) }\n",
         "invoke := proc(own value: NativeActionEnum, amount: I64) returns I64 throws TransformError { noop_proc(); switch value { case .Run(action): return action(amount)?; case: return 0 } }\n",
-        "borrow_invoke := proc(value: NativeActionEnum, amount: I64) returns I64 throws TransformError { noop_proc(); switch value { case .Run(action): return action(amount)?; case: return 0 } }\n"))
+        "borrow_invoke := proc(value: NativeActionEnum, amount: I64) returns I64 throws TransformError { noop_proc(); switch value { case .Run(action): return action(amount)?; case: return 0 } }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
@@ -1917,7 +1917,7 @@ callable_enum_callback_tests := proc(root: Str) {
         "TransformError := struct { code: I32 = 0; message := \"\" }\n",
         "NativeAction := proc(I64) returns I64 throws TransformError\n",
         "NativeActionEnum := enum { None, Run: ref NativeAction }\n",
-        "make := func() returns NativeActionEnum { return NativeActionEnum.None }\n"))
+        "make := func() returns NativeActionEnum { return NativeActionEnum.None }\n"))!
     mut mismatch := TilVm.new(root)
     mismatch.load_file("guest.til")!
     expect_lookup_failure(mismatch, "make", "result schema", signature = NativeSharedActionFactory)
@@ -1926,7 +1926,7 @@ callable_enum_callback_tests := proc(root: Str) {
     File.writefile("guest.til", format("mode lib\n",
         "NativeBorrowAction := proc(mut Str) returns ref Str\n",
         "NativeBorrowChoice := enum { None, Run: NativeBorrowAction }\n",
-        "make := func() returns NativeBorrowChoice { return NativeBorrowChoice.None }\n"))
+        "make := func() returns NativeBorrowChoice { return NativeBorrowChoice.None }\n"))!
     mut borrow_mismatch := TilVm.new(root)
     borrow_mismatch.load_file("guest.til")!
     expect_lookup_failure(borrow_mismatch, "make", "result schema", signature = NativeBorrowFactory)
@@ -1963,7 +1963,7 @@ enum_callback_tests := proc(root: Str) {
         "transform := proc(mut value: CallbackEnum, action: I64) returns CallbackEnum throws CallbackEnum {\n",
         "noop_proc(); value = CallbackEnum.Text(\"updated\");\n",
         "if action == 1 { throw CallbackEnum.Text(message.substr(6, 7)) };\n",
-        "if action == 2 { panic(\"enum panic\") }; if action == 3 { exit(0) }; return value.clone() }\n"))
+        "if action == 2 { panic(\"enum panic\") }; if action == 3 { exit(0) }; return value.clone() }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")!
     mut roundtrip := vm.lookup("roundtrip", EnumRoundtrip)!
@@ -2046,7 +2046,7 @@ enum_callback_tests := proc(root: Str) {
         "enum(U8) { Empty = 6, Number: I64 = 7, Text: Str = 9, Record: CallbackRecord = 11 }",
         "enum(U8) { Empty = 5, Number: I64 = 7, Text: ref Str = 9, Record: CallbackRecord = 11 }") {
         File.writefile("guest.til", format("mode lib\nCallbackRecord := struct { number: I32 = 0; enabled := false; text := \"\" }\n",
-            "CallbackEnum := ", declaration, "\nroundtrip := func(value: CallbackEnum) returns CallbackEnum { return value.clone() }\n"))
+            "CallbackEnum := ", declaration, "\nroundtrip := func(value: CallbackEnum) returns CallbackEnum { return value.clone() }\n"))!
         mut invalid := TilVm.new(root)
         invalid.load_file("guest.til")!
         expect_lookup_failure(invalid, "roundtrip", "argument schema", signature = EnumRoundtrip)
@@ -2094,7 +2094,7 @@ nested_callback_tests := proc(root: Str) {
         "value.choice = NestedChoice.Inner(NestedInner(text = message.substr(6, 7), marker = 33, state = CallbackState.Busy));\n",
         "value.maybe = NestedUnion.Value(NestedChoice.State(CallbackState.Busy));\n",
         "if action == 1 { throw NestedFailure.Request(value.clone()) };\n",
-        "if action == 2 { panic(\"nested panic\") }; if action == 3 { exit(0) }; return value.clone() }\n"))
+        "if action == 2 { panic(\"nested panic\") }; if action == 3 { exit(0) }; return value.clone() }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")!
     mut transform := vm.lookup("transform", NestedTransform)!
@@ -2159,7 +2159,7 @@ nested_callback_tests := proc(root: Str) {
         File.writefile("guest.til", format("mode lib\n", bad_schema,
             "consume := proc(own mut value: NestedOuter) returns NestedOuter { noop_proc(); value.left.marker = 99; return value.clone() }\n",
             "reader := func() returns NestedOuter { return NestedOuter() }\n",
-            "failure := func() throws NestedFailure { throw NestedFailure.Empty }\n"))
+            "failure := func() throws NestedFailure { throw NestedFailure.Empty }\n"))!
         mut invalid := TilVm.new(root)
         invalid.load_file("guest.til")?
         catch (error: TilVmError) { panic(error.to_str()) }
@@ -2189,7 +2189,7 @@ variadic_callback_tests := proc(root: Str) {
         "if action == \"error\" { throw TransformError(code = 17, message = out.clone()) }; if action == \"panic\" { panic(\"variadic panic\") }; if action == \"exit\" { exit(0) }; return format(out, suffix) }\n",
         "records := func(values: ..VariadicOuter) returns VariadicOuter { if values.len() == 0 { return VariadicOuter() }; return values[0].clone() }\n",
         "states := func(values: ..CallbackState) returns I64 { mut total: I64 = 0; for value: CallbackState in values { if value == CallbackState.Busy { total = total + 1 } }; return total }\n",
-        "dynamic := proc(values: ..Dynamic) returns Str { noop_proc(); calls = calls + 1; if values.len() == 0 { return \"empty\" }; ref n: I64 = values.get(0); ref text: Str = values.get(1); ref record: VariadicOuter = values.get(2); ref state: CallbackState = values.get(3); assert(state == CallbackState.Busy); return format(n.to_str(), text, record.inner.text) }\n"))
+        "dynamic := proc(values: ..Dynamic) returns Str { noop_proc(); calls = calls + 1; if values.len() == 0 { return \"empty\" }; ref n: I64 = values.get(0); ref text: Str = values.get(1); ref record: VariadicOuter = values.get(2); ref state: CallbackState = values.get(3); assert(state == CallbackState.Busy); return format(n.to_str(), text, record.inner.text) }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
@@ -2324,7 +2324,7 @@ kwargs_callback_tests := proc(root: Str) {
         "keyword_mixed := proc(mut prefix: Str, parts: ..Str, mut suffix: Str = \"!\", options: ...) returns Str throws TransformError {\n",
         "noop_proc(); calls = calls + 1; prefix = format(prefix, \"+\"); suffix = format(suffix, \"?\"); mut out := prefix.clone(); for part: Str in parts { out = format(out, part) };\n",
         "if options.has(\"prefix\") { ref named: Str = options.get(\"prefix\"); assert(named == \"map only\") };\n",
-        "if options.has(\"mode\") { ref mode: Str = options.get(\"mode\"); if mode == \"error\" { throw TransformError(code = 19, message = out.clone()) }; if mode == \"panic\" { panic(\"kwargs panic\") }; if mode == \"exit\" { exit(0) } }; return format(out, suffix) }\n"))
+        "if options.has(\"mode\") { ref mode: Str = options.get(\"mode\"); if mode == \"error\" { throw TransformError(code = 19, message = out.clone()) }; if mode == \"panic\" { panic(\"kwargs panic\") }; if mode == \"exit\" { exit(0) } }; return format(out, suffix) }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
@@ -2492,7 +2492,7 @@ lifecycle_tests := proc(root: Str) returns I64 {
     expect_failure(vm, "mode lib\nNativeState := struct { namespace: value := ext_global(I64, \"unknown_namespace_global\") }\n", "load", "external global symbol not found", 2)
     expect_failure(vm, "mode lib\nlink_c(\"missing.c\")\n", "load", "cannot compile link_c", 1)
 
-    File.writefile("guest.til", "mode lib\nmut dividend:I64=I64.MIN;dividend=dividend+0;assert(dividend.div(0)==0 && dividend.mod(0)==0);assert(dividend.div(-1)==I64.MIN && dividend.mod(-1)==0);assert(dividend.shl(-1)==0 && dividend.shr(64)==-1);message := format(\"guest \", \"loaded\")\nprintln(message)\n")
+    File.writefile("guest.til", "mode lib\nmut dividend:I64=I64.MIN;dividend=dividend+0;assert(dividend.div(0)==0 && dividend.mod(0)==0);assert(dividend.div(-1)==I64.MIN && dividend.mod(-1)==0);assert(dividend.shl(-1)==0 && dividend.shr(64)==-1);message := format(\"guest \", \"loaded\")\nprintln(message)\n")!
     vm.load_file("guest.til")!
     // A second live VM can load and die without invalidating the first.
     implicit_teardown(root)

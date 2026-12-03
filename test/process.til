@@ -110,8 +110,8 @@ test_cmd_redirects_to_files := test() {
     c.stdout_to(out_path)
     c.stderr_to(err_path)
     assert_eq(I64, c.run(), 0)
-    assert_eq(Str, File.readfile(out_path), "file-out\n")
-    assert_eq(Str, File.readfile(err_path), "file-err\n")
+    assert_eq(Str, File.readfile(out_path)!, "file-out\n")
+    assert_eq(Str, File.readfile(err_path)!, "file-err\n")
 }
 
 // Only the child moves: this process's working directory is untouched,

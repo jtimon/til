@@ -2,7 +2,7 @@ import("loader")
 import("parser")
 
 main := proc(args: ..Str) {
-    source := File.readfile("src/core/modes.til")
+    source := File.readfile("src/core/modes.til")!
     tokens := tokenize(source, "modes.til")
     mut mode_str := ""
     ast := parse(tokens, "modes.til", mode_str)

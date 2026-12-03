@@ -22,13 +22,13 @@ main := proc(args: ..Str) {
     File.writefile(format(WORK, "/ffi_cage_shadow_lib.til"), format(
         "mode lib\n",
         "ShadowProbe := struct { count: USize = 3; own tail : Str = \"\" }\n",
-        "shadow_make := func() returns ShadowProbe { return ShadowProbe(count = 4, tail = format(\"tail \", \"seven\")) }\n"))
+        "shadow_make := func() returns ShadowProbe { return ShadowProbe(count = 4, tail = format(\"tail \", \"seven\")) }\n"))!
     File.writefile(format(WORK, "/consumer.til"), format(
         "import(\"../../gen/til/ffi_cage_shadow_lib\")\n",
         "made := shadow_make()\n",
         "assert(made.count == 4)\n",
         "assert(made.tail == \"tail seven\")\n",
-        "println(\"cage shadow ok\")\n"))
+        "println(\"cage shadow ok\")\n"))!
     build := Cmd.new(compiler, "build")
     for i in 1..args.len() {
         if args[i] != "--asan" { build.arg(args[i]) }

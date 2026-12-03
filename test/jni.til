@@ -23,8 +23,8 @@ require_contains := func(text: Str, expected: Str) returns Bool {
 }
 
 check_text := proc() {
-    java := File.readfile(JAVA)
-    c := File.readfile(BRIDGE)
+    java := File.readfile(JAVA)!
+    c := File.readfile(BRIDGE)!
     require_contains(java, "package til.jni_lib;")
     require_contains(java, "public final class JniLib {")
     require_contains(java, "static { tilLoadNatives(); }")
@@ -108,7 +108,7 @@ check_text := proc() {
 // Everything the class lists as not bound is also a note when the library is
 // built.
 check_notes := proc(err: Str) {
-    for line : Str in File.readfile(JAVA).split("\n") {
+    for line : Str in File.readfile(JAVA)!.split("\n") {
         if line.contains(" not bound: ").not() { continue }
         reason := line.substr(line.find(" not bound: ").to_usize(), line.len() - line.find(" not bound: ").to_usize())
         if err.contains(reason).not() { panic("no build note for: ", line, "\nstderr:\n", err) }
@@ -142,7 +142,7 @@ main := proc(args: ..Str) {
     println("jni text ok")
     if run_jvm.not() { return }
 
-    expected := File.readfile(EXPECTED_PATH)
+    expected := File.readfile(EXPECTED_PATH)!
     java_home := jni_java_home()
     class_path := jni_class_path(JAR, "tmp/jni_classes")
     jni_javac(java_home, "tmp/jni_classes", JAR, "test/JniLibTest.java")

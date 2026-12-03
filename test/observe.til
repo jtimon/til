@@ -30,7 +30,7 @@ observe := proc(compiler: Str, phase: Str, width: Str, source: Str, expected_sta
     if status != expected_status {
         panic(command.render(), ": exited with ", status.to_str(), ", expected ", expected_status.to_str())
     }
-    return File.readfile(output)
+    return File.readfile(output)!
 }
 
 // The records of one unit: from its `unit` line to the next one.
@@ -57,7 +57,7 @@ records_with := func(records: Str, parts: ..Str) returns USize {
 // Write a small program and observe it at one phase.
 observe_text := proc(compiler: Str, phase: Str, name: Str, text: Str) returns Str {
     path := format(WORK, "/", name, ".til")
-    File.writefile(path, text)
+    File.writefile(path, text)!
     return unit_records(observe(compiler, phase, "32", path, 0), path)
 }
 

@@ -159,7 +159,7 @@ write_drive := proc(tag: Str, chunks: Vec(Str), waits: Vec(Str), start_wait: Str
             continue
         }
         path := format(DIR, "/", tag, "_", i.to_str())
-        File.writefile(path, c)
+        File.writefile(path, c)!
         if w.len() == 0 {
             // The session ends on this chunk (Ctrl-D, Ctrl-C, `exit`):
             // there is no prompt left to wait for, so just hold the pipe
@@ -171,7 +171,7 @@ write_drive := proc(tag: Str, chunks: Vec(Str), waits: Vec(Str), start_wait: Str
         }
     }
     drive := format(DIR, "/", tag, "_drive.sh")
-    File.writefile(drive, script_src)
+    File.writefile(drive, script_src)!
     return drive
 }
 
@@ -203,7 +203,7 @@ stty_wrapper := func(tag: Str) returns Str {
 }
 
 read_if_present := proc(path: Str) returns Str {
-    if File.exists(path) { return File.readfile(path) }
+    if File.exists(path) { return File.readfile(path)! }
     return ""
 }
 
@@ -232,12 +232,12 @@ main := proc() {
     _mk := system_cmd(format("mkdir -p ", DIR, "/state ", DIR, "/home"))
     // A regular FILE where session 6's history directory would go, so
     // creating it cannot succeed.
-    File.writefile(format(DIR, "/blocked"), "not a directory\n")
+    File.writefile(format(DIR, "/blocked"), "not a directory\n")!
     // Job control needs a real interactive shell (session 4). The rcfile
     // pins a prompt the driver can wait on and turns off bracketed paste,
     // which would otherwise trail an escape sequence after every prompt.
     File.writefile(format(DIR, "/bashrc"),
-        format("PS1='", BASH_TAIL, "'\nbind 'set enable-bracketed-paste off' 2>/dev/null\n"))
+        format("PS1='", BASH_TAIL, "'\nbind 'set enable-bracketed-paste off' 2>/dev/null\n"))!
 
     cr := byte_str(13)
     ctrl_c := byte_str(3)
@@ -273,7 +273,7 @@ main := proc() {
 
     rc1 := run_session("p1", p1, prompt_waits(p1.len()), PROMPT_TAIL,
                        env_for("xterm", "state"), stty_wrapper("p1"), format(DIR, "/out1"))
-    out1 := File.readfile(format(DIR, "/out1"))
+    out1 := File.readfile(format(DIR, "/out1"))!
 
     // A second process, same isolated state directory: Up must recall
     // what the first one persisted.
@@ -282,7 +282,7 @@ main := proc() {
     p2.push(own ctrl_d.clone())
     rc2 := run_session("p2", p2, prompt_waits(p2.len()), PROMPT_TAIL,
                        env_for("xterm", "state"), stty_wrapper("p2"), format(DIR, "/out2"))
-    out2 := File.readfile(format(DIR, "/out2"))
+    out2 := File.readfile(format(DIR, "/out2"))!
 
     // SIGINT: the REPL dies the way it always has, and leaves the
     // terminal exactly as it found it.
@@ -291,7 +291,7 @@ main := proc() {
     p3.push(own ctrl_c.clone())
     _rc3 := run_session("p3", p3, prompt_waits(p3.len()), PROMPT_TAIL,
                        env_for("xterm", "state"), stty_wrapper("p3"), format(DIR, "/out3"))
-    out3 := File.readfile(format(DIR, "/out3"))
+    out3 := File.readfile(format(DIR, "/out3"))!
 
     // Suspend and resume, through a REAL interactive shell -- job control
     // is the only way to get Ctrl-Z and `fg` to mean what they mean.
@@ -316,7 +316,7 @@ main := proc() {
     _rc4 := run_session("p4", p4, w4, BASH_TAIL, env_for("xterm", "state4"),
                         format("exec bash --noprofile --rcfile ", DIR, "/bashrc -i"),
                         format(DIR, "/out4"))
-    out4 := File.readfile(format(DIR, "/out4"))
+    out4 := File.readfile(format(DIR, "/out4"))!
 
     // TERM=dumb on a real terminal: the editor stays out of the way, so
     // the session is the plain in_read_line path -- no escapes, no
@@ -326,7 +326,7 @@ main := proc() {
     p5.push(own ctrl_d.clone())
     _rc5 := run_session("p5", p5, prompt_waits(p5.len()), PROMPT_TAIL,
                         env_for("dumb", "state5"), "bin/til repl", format(DIR, "/out5"))
-    out5 := File.readfile(format(DIR, "/out5"))
+    out5 := File.readfile(format(DIR, "/out5"))!
 
     // A history location that cannot be created (a regular file sits
     // where the directory would go). The REPL must say so, naming the
@@ -337,7 +337,7 @@ main := proc() {
     p6.push(own ctrl_d.clone())
     _rc6 := run_session("p6", p6, prompt_waits(p6.len()), PROMPT_TAIL,
                         env_for("xterm", "blocked"), "bin/til repl", format(DIR, "/out6"))
-    out6 := File.readfile(format(DIR, "/out6"))
+    out6 := File.readfile(format(DIR, "/out6"))!
 
     // Resumed from a stop that never ran our SIGTSTP handler: SIGSTOP is
     // uncatchable, so the shell hands the terminal back in ITS state and
@@ -364,11 +364,11 @@ main := proc() {
     _rc7 := run_session("p7", p7, w7, BASH_TAIL, env_for("xterm", "state7"),
                         format("exec bash --noprofile --rcfile ", DIR, "/bashrc -i"),
                         format(DIR, "/out7"))
-    out7 := File.readfile(format(DIR, "/out7"))
+    out7 := File.readfile(format(DIR, "/out7"))!
 
     hist_path := format(DIR, "/state/til/repl_history")
     mut hist := ""
-    if File.exists(hist_path) { hist = File.readfile(hist_path) }
+    if File.exists(hist_path) { hist = File.readfile(hist_path)! }
     hist_lines := hist.split("\n")
     // split leaves a trailing empty piece after the final newline.
     // Five accepted lines from session 1 (session 2 re-submits the line

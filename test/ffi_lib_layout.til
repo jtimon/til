@@ -55,7 +55,7 @@ expect_refused := proc(args: Array(Str), flip: Str) {
         panic("compiled consumer failed without the layout note: ", compiled.out(), compiled.err())
     }
     // A C consumer compiled for the other layout is refused by the header.
-    File.writefile(format(WORK, "/c_consumer.c"), "#include \"ffi_lib_layout_probe.h\"\nint main(void) { return 0; }\n")
+    File.writefile(format(WORK, "/c_consumer.c"), "#include \"ffi_lib_layout_probe.h\"\nint main(void) { return 0; }\n")!
     mut wrong_define := "-DTIL_USIZE32"
     if flip == "--usize=32" { wrong_define = "-DTIL_USIZE64" }
     c_consumer := Cmd.new("cc", "-fsyntax-only", "-fsigned-char", wrong_define, "-Igen/til", "-Isrc/self/codegen", format(WORK, "/c_consumer.c"))
@@ -89,12 +89,12 @@ main := proc(args: ..Str) {
     File.writefile(format(WORK, "/ffi_lib_layout_probe.til"), format(
         "mode lib\n",
         "LayoutProbe := struct { count: USize = 3; own tail : Str = \"\" }\n",
-        "layout_make := func() returns LayoutProbe { return LayoutProbe(count = 4, tail = format(\"tail \", \"seven\")) }\n"))
+        "layout_make := func() returns LayoutProbe { return LayoutProbe(count = 4, tail = format(\"tail \", \"seven\")) }\n"))!
     File.writefile(format(WORK, "/consumer.til"), format(
         "import(\"../../gen/til/ffi_lib_layout_probe\")\n",
         "made := layout_make()\n",
         "assert(made.count == 4)\n",
-        "println(\"layout probe loaded\")\n"))
+        "println(\"layout probe loaded\")\n"))!
     // The interpreter runs at its own layout here (no --usize): the suite's.
     mut flip := "--usize=64"
     if has_flag(args, "--usize=64") { flip = "--usize=32" }
@@ -111,18 +111,18 @@ main := proc(args: ..Str) {
     // A library loaded by name is <name>.dll on Windows (CI run 3166:
     // "liblayoutold.dll: The specified module could not be found").
     if host_os() == "windows" { extension = ".dll" }
-    File.writefile(format(WORK, "/old.c"), "long til_layoutold__value(void) { return 7; }\nlong plain_value(void) { return 9; }\n")
+    File.writefile(format(WORK, "/old.c"), "long til_layoutold__value(void) { return 7; }\nlong plain_value(void) { return 9; }\n")!
     for name : Str in vec(Str, "layoutold", "layoutplain") {
         Cmd.new("cc", shared_flag, "-fPIC", "-o", format("gen/lib/lib", name, extension), format(WORK, "/old.c")).run_checked()
     }
     File.writefile(format(WORK, "/old_consumer.til"), format(
         "mode script\nlink(\"layoutold\")\n",
         "til_layoutold__value := ext_proc() returns shallow I64 {}\n",
-        "println(til_layoutold__value().to_str())\n"))
+        "println(til_layoutold__value().to_str())\n"))!
     File.writefile(format(WORK, "/plain_consumer.til"), format(
         "mode script\nlink(\"layoutplain\")\n",
         "plain_value := ext_proc() returns shallow I64 {}\n",
-        "println(plain_value().to_str())\n"))
+        "println(plain_value().to_str())\n"))!
     old := Cmd.new(args[0], "interpret", format(WORK, "/old_consumer.til"))
     library_search_in(old, "gen/lib")
     old.capture()

@@ -2120,6 +2120,7 @@ priv fasm_runtime_name := func(name: Str) returns Str {
     case "exit", "print_single", "eprint_single", "print_flush", "print", "println", "panic", "format", "assert", "expect",
         "malloc", "calloc", "realloc", "free", "memcpy", "memmove", "memset", "memcmp", "c_str_len", "ptr_eq", "str_parse_f32", "str_parse_f64",
         "cfile_open", "cfile_open_update", "cfile_open_append", "cfile_close", "cfile_write_str", "cfile_read_n", "cfile_read_all",
+        "cfile_open_checked", "cfile_close_checked", "cfile_write_checked", "cfile_read_n_checked", "cfile_read_all_checked", "cfile_error_message",
         "cfile_exists", "cfile_remove", "cfile_tell", "cfile_seek", "cfile_seek_cur", "cfile_seek_end": return format("rt_", name)
     case "til_closure_delete", "til_closure_slot_delete", "til_closure_slot_clone", "til_closure_slot_take", "til_closure_slot_pop": return format("rt_", name)
     case: return ""
@@ -2999,7 +3000,7 @@ fasm_codegen_callable := proc(mut lp : LoadedProgram, root : Str, path : Str) re
     if lp.ctx.errors > 0 { return 1 }
     // Non-scalar data/runtime references remain assembler errors, not a
     // silent inclusion of process startup, rt_exit or a syscall runtime.
-    File.writefile(path, text)
+    File.writefile(path, text)!
     return 0
 }
 
@@ -3065,6 +3066,6 @@ fasm_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_names: S
     }
     if lp.ctx.errors > 0 { return 1 }
     text = format(text, "segment readable\n", program.callable_data, "segment readable writeable\n", program.global_data)
-    File.writefile(path, text)
+    File.writefile(path, text)!
     return 0
 }

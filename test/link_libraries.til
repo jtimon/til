@@ -48,7 +48,7 @@ main := proc(compiler: Str) {
         "#ifdef _WIN32\n#define API __declspec(dllexport)\n#else\n#define API\n#endif\n",
         "static int64_t counter = 40;\n",
         "API void link_probe_add(int64_t value) { counter += value; }\n",
-        "API int64_t link_probe_read(void) { return counter; }\n"))
+        "API int64_t link_probe_read(void) { return counter; }\n"))!
     build := Cmd.new(cc, "-Wall", "-Wextra", "-Werror", shared_flag)
     if host_os() != "windows" { build.arg("-fPIC") }
     build.args("-o", library, native_source)
@@ -74,7 +74,7 @@ main := proc(compiler: Str) {
             "mode script\nlink(\"", source_string(linked_path), "\")\n",
             "link_probe_add := ext_proc(shallow value: I64) {}\n",
             "link_probe_read := ext_proc() returns shallow I64 {}\n",
-            "link_probe_add(2)\nprintln(link_probe_read().to_str())\n"))
+            "link_probe_add(2)\nprintln(link_probe_read().to_str())\n"))!
         check_link(absolute_compiler, source, ".", "42\n")
         // Relative link paths belong to the source file, not the process cwd.
         check_link(absolute_compiler, realpath_str(source), format(dir, "/elsewhere"), "42\n")
@@ -87,7 +87,7 @@ main := proc(compiler: Str) {
     File.writefile(named_source, format(
         "mode script\nlink(\"link_probe_absent\")\n",
         "link_probe_vanished := ext_proc() returns shallow I64 {}\n",
-        "println(link_probe_vanished().to_str())\n"))
+        "println(link_probe_vanished().to_str())\n"))!
     named := Cmd.new(absolute_compiler, "interpret", named_source)
     named.capture()
     assert_eq(I64, named.run(), 1)
@@ -100,7 +100,7 @@ main := proc(compiler: Str) {
     // even before that archive exists (Android raylib builds on demand).
     future_source := format(dir, "/project/future_archive.til")
     File.writefile(future_source,
-        "mode script\nlink(\"vendor/raylib/build-android-x64/link_path_probe_missing.a\")\nprintln(\"future\")\n")
+        "mode script\nlink(\"vendor/raylib/build-android-x64/link_path_probe_missing.a\")\nprintln(\"future\")\n")!
     future := Cmd.new(absolute_compiler, "build", "--cc=echo", future_source)
     future.capture()
     assert_eq(I64, future.run(), 0)
@@ -110,9 +110,9 @@ main := proc(compiler: Str) {
     for kind : Str in vec(Str, "missing", "invalid") {
         bad_library := format(kind, extension)
         if kind == "missing" { File.remove(format(dir, "/", bad_library)) }
-        if kind == "invalid" { File.writefile(format(dir, "/", bad_library), "not a native library\n") }
+        if kind == "invalid" { File.writefile(format(dir, "/", bad_library), "not a native library\n")! }
         source := format(dir, "/project/", kind, ".til")
-        File.writefile(source, format("mode script\nlink(\"../", bad_library, "\")\nprintln(\"SHOULD_NOT_RUN\")\n"))
+        File.writefile(source, format("mode script\nlink(\"../", bad_library, "\")\nprintln(\"SHOULD_NOT_RUN\")\n"))!
         check_failure(absolute_compiler, source, bad_library)
     }
     println("link_libraries PASS")

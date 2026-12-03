@@ -728,7 +728,7 @@ CFile *TilNativeFileOpen(U8 *name,I64 mode)
   return file;
 }
 
-public U8 *TilFileOpen(TilStr *path,I64 mode)
+public U8 *cfile_open_checked(TilStr *path,I32 mode,I32 *error)
 {
   U8 *name=TilMAlloc(path->count+1);
   CFile *file;
@@ -736,15 +736,12 @@ public U8 *TilFileOpen(TilStr *path,I64 mode)
   TilMemCpy(name,path->c_str,path->count);
   name[path->count]=0;
   file=TilNativeFileOpen(name,mode);
-  if (!file) {
-    if (mode==2) TilRawWrite("cfile_open_update: could not open '",35);
-    else if (mode==3) TilRawWrite("cfile_open_append: could not open '",35);
-    else TilRawWrite("cfile_open: could not open '",28);
-    TilRawWrite(name,path->count);
-    TilFree(name);
-    TilPanicZ("'\n");
-  }
   TilFree(name);
+  *error=0;
+  if (!file) {
+    *error=1;
+    return NULL;
+  }
   handle=TilCAlloc(1,sizeof(TilFileHandle));
   handle->file=file;
   handle->mode=mode;
@@ -752,11 +749,37 @@ public U8 *TilFileOpen(TilStr *path,I64 mode)
   return handle;
 }
 
+public U8 *TilFileOpen(TilStr *path,I64 mode)
+{
+  I32 error;
+  U8 *handle=cfile_open_checked(path,mode,&error);
+  if (error) {
+    if (mode==2) TilRawWrite("cfile_open_update: could not open '",35);
+    else if (mode==3) TilRawWrite("cfile_open_append: could not open '",35);
+    else TilRawWrite("cfile_open: could not open '",28);
+    TilRawWrite(path->c_str,path->count);
+    TilPanicZ("'\n");
+  }
+  return handle;
+}
+
+public U0 cfile_error_message(TilStr *out,I32 error)
+{
+  if (error==1) TilStrInitLit(out,"could not open file",19);
+  else TilStrInitLit(out,"file I/O failed",15);
+}
+
 public U0 TilFileClose(U8 *raw)
 {
   TilFileHandle *handle=TilCheckPtr(raw)(TilFileHandle *);
   FClose(handle->file);
   TilFree(handle);
+}
+
+public I32 cfile_close_checked(U8 *raw)
+{
+  TilFileClose(raw);
+  return 0;
 }
 
 public I64 TilFileTell(U8 *raw)
@@ -776,11 +799,12 @@ public U0 TilFileSeek(U8 *raw,I64 offset,I64 origin)
   handle->cursor=base+offset;
 }
 
-public U0 TilFileReadN(TilStr *out,U8 *raw,I64 count)
+public U0 cfile_read_n_checked(TilStr *out,U8 *raw,I64 count,I32 *error)
 {
   TilFileHandle *handle=TilCheckPtr(raw)(TilFileHandle *);
   I64 size=FSize(handle->file),got,left,block,offset,take;
   U8 *sector;
+  *error=0;
   if (handle->mode==1 || handle->mode==3)
     TilPanicZ("cfile_read_n: file opened for writing\n");
   if (count<0) count=0;
@@ -799,8 +823,11 @@ public U0 TilFileReadN(TilStr *out,U8 *raw,I64 count)
       offset=handle->cursor%BLK_SIZE;
       take=BLK_SIZE-offset;
       if (take>left) take=left;
-      if (!FBlkRead(handle->file,sector,block,1))
-        TilPanicZ("cfile_read_n: read failed\n");
+      if (!FBlkRead(handle->file,sector,block,1)) {
+        *error=2;
+        got=0;
+        break;
+      }
       TilMemCpy(out->c_str+got,sector+offset,take);
       handle->cursor+=take;
       got+=take;
@@ -812,6 +839,20 @@ public U0 TilFileReadN(TilStr *out,U8 *raw,I64 count)
   out->count=got;
 }
 
+public U0 TilFileReadN(TilStr *out,U8 *raw,I64 count)
+{
+  I32 error;
+  cfile_read_n_checked(out,raw,count,&error);
+  if (error) TilPanicZ("cfile_read_n: read failed\n");
+}
+
+public U0 cfile_read_all_checked(TilStr *out,U8 *raw,I32 *error)
+{
+  TilFileHandle *handle=TilCheckPtr(raw)(TilFileHandle *);
+  handle->cursor=0;
+  cfile_read_n_checked(out,raw,FSize(handle->file),error);
+}
+
 public U0 TilFileReadAll(TilStr *out,U8 *raw)
 {
   TilFileHandle *handle=TilCheckPtr(raw)(TilFileHandle *);
@@ -819,12 +860,12 @@ public U0 TilFileReadAll(TilStr *out,U8 *raw)
   TilFileReadN(out,raw,FSize(handle->file));
 }
 
-U0 TilFileGrow(CFile *file,I64 needed)
+Bool TilFileGrow(CFile *file,I64 needed)
 {
   I64 old_blocks,new_blocks,new_clus,i;
   U8 *sector;
   if (file->dv->fs_type!=FSt_REDSEA || needed<=file->max_blk+1)
-    return;
+    return TRUE;
   old_blocks=file->max_blk+1;
   new_blocks=needed;
   new_clus=ClusAlloc(file->dv,0,new_blocks,TRUE);
@@ -832,8 +873,11 @@ U0 TilFileGrow(CFile *file,I64 needed)
   i=0;
   while (i<old_blocks) {
     if (!BlkRead(file->dv,sector,file->de.clus+i,1) ||
-        !BlkWrite(file->dv,sector,new_clus+i,1))
-      TilPanicZ("cfile_write_str: grow failed\n");
+        !BlkWrite(file->dv,sector,new_clus+i,1)) {
+      TilFree(sector);
+      RedSeaFreeClus(file->dv,new_clus,new_blocks);
+      return FALSE;
+    }
     i++;
   }
   TilFree(sector);
@@ -841,13 +885,14 @@ U0 TilFileGrow(CFile *file,I64 needed)
   file->de.clus=new_clus;
   file->max_blk=new_blocks-1;
   file->flags|=FF_NEEDS_WRITE;
+  return TRUE;
 }
 
-U0 TilFileWriteBytes(TilFileHandle *handle,U8 *data,I64 count,Bool zero_fill)
+Bool TilFileWriteBytes(TilFileHandle *handle,U8 *data,I64 count,Bool zero_fill)
 {
   I64 block,offset,take,old_size,live;
   U8 *sector=TilCAlloc(1,BLK_SIZE);
-  TilFileGrow(handle->file,(handle->cursor+count+BLK_SIZE-1)/BLK_SIZE);
+  if (!TilFileGrow(handle->file,(handle->cursor+count+BLK_SIZE-1)/BLK_SIZE)) { TilFree(sector); return FALSE; }
   while (count>0) {
     old_size=FSize(handle->file);
     block=handle->cursor/BLK_SIZE;
@@ -856,15 +901,13 @@ U0 TilFileWriteBytes(TilFileHandle *handle,U8 *data,I64 count,Bool zero_fill)
     if (take>count) take=count;
     TilMemSet(sector,0,BLK_SIZE);
     if (block*BLK_SIZE<old_size) {
-      if (!FBlkRead(handle->file,sector,block,1))
-        TilPanicZ("cfile_write_str: read failed\n");
+      if (!FBlkRead(handle->file,sector,block,1)) { TilFree(sector); return FALSE; }
       live=old_size-block*BLK_SIZE;
       if (live<BLK_SIZE) TilMemSet(sector+live,0,BLK_SIZE-live);
     }
     if (zero_fill) TilMemSet(sector+offset,0,take);
     else TilMemCpy(sector+offset,data,take);
-    if (!FBlkWrite(handle->file,sector,block,1))
-      TilPanicZ("cfile_write_str: write failed\n");
+    if (!FBlkWrite(handle->file,sector,block,1)) { TilFree(sector); return FALSE; }
     handle->cursor+=take;
     count-=take;
     if (!zero_fill) data+=take;
@@ -873,15 +916,16 @@ U0 TilFileWriteBytes(TilFileHandle *handle,U8 *data,I64 count,Bool zero_fill)
     handle->file->flags|=FF_NEEDS_WRITE;
   }
   TilFree(sector);
+  return TRUE;
 }
 
-public U0 TilFileWriteStr(U8 *raw,TilStr *content)
+public I32 cfile_write_checked(U8 *raw,TilStr *content)
 {
   TilFileHandle *handle=TilCheckPtr(raw)(TilFileHandle *);
   I64 size,cursor;
   if (!handle->mode)
     TilPanicZ("cfile_write_str: file not opened for writing\n");
-  if (!content->count) return;
+  if (!content->count) return 0;
   if (handle->mode==3) handle->cursor=FSize(handle->file);
   if (handle->cursor>I64_MAX-BLK_SIZE ||
       content->count>I64_MAX-BLK_SIZE-handle->cursor)
@@ -890,9 +934,15 @@ public U0 TilFileWriteStr(U8 *raw,TilStr *content)
   if (handle->cursor>size) {
     cursor=handle->cursor;
     handle->cursor=size;
-    TilFileWriteBytes(handle,NULL,cursor-size,TRUE);
+    if (!TilFileWriteBytes(handle,NULL,cursor-size,TRUE)) return 2;
   }
-  TilFileWriteBytes(handle,content->c_str,content->count,FALSE);
+  if (!TilFileWriteBytes(handle,content->c_str,content->count,FALSE)) return 2;
+  return 0;
+}
+
+public U0 TilFileWriteStr(U8 *raw,TilStr *content)
+{
+  if (cfile_write_checked(raw,content)) TilPanicZ("cfile_write_str: write failed\n");
 }
 
 public U0 TilFileRead(TilStr *out,TilStr *path)

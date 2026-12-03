@@ -45,7 +45,7 @@ check := proc(source: Str, type_name: Str, writer: Str, excluded: ..Str) {
     println("  ", type_name, ": ", count.to_str(), " fields")
 }
 
-source := File.readfile(SOURCE)
+source := File.readfile(SOURCE)!
 check(source, "Declaration", "put_declaration")
 check(source, "FuncSig", "put_funcsig")
 // sig is written by put_funcsig, which put_function calls. namespace_decl is

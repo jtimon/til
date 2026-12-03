@@ -26,7 +26,7 @@ main := proc(args: ..Str) {
 
     // Load file or start with one empty line
     if filename.len() > 0 {
-        content := File.readfile(filename)
+        content := File.readfile(filename)!
         if content.len() > 0 {
             parts := content.split("\n")
             for p : Str in parts {
@@ -71,7 +71,7 @@ main := proc(args: ..Str) {
             }
             if filename.len() > 0 {
                 content := join(lines, "\n")
-                File.writefile(filename, content)
+                File.writefile(filename, content)!
                 dirty = false
                 status_msg = "Saved!"
                 status_timer = 2000
@@ -84,7 +84,7 @@ main := proc(args: ..Str) {
             if path.len() > 0 {
                 filename = path
                 mut new_lines := Vec(Str).new()
-                content := File.readfile(filename)
+                content := File.readfile(filename)!
                 if content.len() > 0 {
                     parts := content.split("\n")
                     for p : Str in parts {

@@ -27,7 +27,7 @@ list_dir := proc(dir: Str) returns Vec(Str) {
     // -t. -k1,1n` keys on the leading integer and is locale-independent.
     cmd := format("ls ", dir, " | LC_ALL=C sort -t. -k1,1n > ", tmpf, " 2>/dev/null")
     run(cmd)
-    content := File.readfile(tmpf)
+    content := File.readfile(tmpf)!
     if content.is_empty() { return files }
     names := content.split(NL)
     for fname : Str in names {
@@ -148,7 +148,7 @@ parse_issue_body := func(fname: Str, content: Str) returns Str {
 
 parse_issue := func(fname: Str) returns Str {
     path := format("issues/open/", fname)
-    raw_content := File.readfile(path)
+    raw_content := File.readfile(path)!
     return parse_issue_body(fname, raw_content)
 }
 
@@ -270,6 +270,6 @@ main := proc() {
     s = format(s, emit_category(entries, "reconsider", "Reconsider"))
     s = format(s, emit_category(entries, "unknown", "Unknown"))
 
-    File.writefile("issues/summary.org", s)
+    File.writefile("issues/summary.org", s)!
     println("Generated: issues/summary.org")
 }

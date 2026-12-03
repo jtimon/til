@@ -2298,7 +2298,7 @@ generate_bindings := proc(in_path: Str, out_path: Str) {
     // The old file's buffer must outlive `prev`: its entries are views into
     // these bytes, alive until the reapply below is done with them.
     mut old := ""
-    if File.exists(out_path) { old = File.readfile(out_path) }
+    if File.exists(out_path) { old = File.readfile(out_path)! }
     mut prev := load_audited_decls(old)
     mut out := Str.with_capacity(262144)
     out.push_str("mode lib\n\n")
@@ -2306,5 +2306,5 @@ generate_bindings := proc(in_path: Str, out_path: Str) {
     walk_header(bs, out, lines)
     collapsed := collapse_blank_runs(out)
     audited := reapply_audited_decls(collapsed, prev, out_path)
-    File.writefile(out_path, audited)
+    File.writefile(out_path, audited)!
 }

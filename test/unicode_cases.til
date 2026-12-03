@@ -28,7 +28,7 @@ unicode_case_line_end := func(text: Str, start: USize) returns USize {
 
 check_unicode_cases := proc() {
     mut cases : USize = 0
-    data := File.readfile("test/unicode_grapheme_cases.txt")
+    data := File.readfile("test/unicode_grapheme_cases.txt")!
     // Keep line views and parse each body once, without searching for token
     // ends and then reading the same hexadecimal digits a second time.
     mut offset : USize = 0

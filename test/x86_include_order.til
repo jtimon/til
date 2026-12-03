@@ -30,26 +30,26 @@ main := proc(args: ..Str) {
     // The program's own fpu_control.h, a name /usr/include/x86_64-linux-gnu
     // also has; link() adds shadow/include as a -I.
     File.writefile(format(WORK, "/shadow/include/fpu_control.h"),
-        "#define TIL_436_OWN_HEADER 1\n")
+        "#define TIL_436_OWN_HEADER 1\n")!
     File.writefile(format(WORK, "/probe.c"), format(
         "#include <fpu_control.h>\n",
         "#ifndef TIL_436_OWN_HEADER\n",
         "#error the x86_64 system fpu_control.h shadowed the program header\n",
         "#endif\n",
-        "int probe436(void) { return 436; }\n"))
+        "int probe436(void) { return 436; }\n"))!
     File.writefile(format(WORK, "/probe.til"), format(
         "mode script\n",
         "link(\"shadow/lib/libshadow436.a\")\n",
         "link_c(\"probe.c\")\n",
         "probe436 := ext_proc() returns shallow I32 {}\n",
-        "println(probe436().to_str())\n"))
+        "println(probe436().to_str())\n"))!
     // A linux-x64 host with the multiarch directory and a 32-bit libc
     // (gcc-multilib; CI's linux-x86 job installs it, the linux-x64 one
     // does not) really compiles the probe below, so the program's header
     // has to win over the system one. Probed first: the archive's one
     // member must match that link's width.
     host := detect_current_target()
-    File.writefile(format(WORK, "/m32.c"), "int main(void) { return 0; }\n")
+    File.writefile(format(WORK, "/m32.c"), "int main(void) { return 0; }\n")!
     m32 := Cmd.new("gcc", "-m32", "m32.c", "-o", "m32")
     m32.cwd(WORK)
     m32.capture()
@@ -61,7 +61,7 @@ main := proc(args: ..Str) {
     // writes an empty one. One object nothing references, 32-bit when the
     // real linux-x86 link below will see it, the host's width otherwise
     // (never linked then).
-    File.writefile(format(WORK, "/member436.c"), "int shadow436_unused(void) { return 0; }\n")
+    File.writefile(format(WORK, "/member436.c"), "int shadow436_unused(void) { return 0; }\n")!
     member := Cmd.new("cc")
     if builds_32 { member.arg("-m32") }
     member.args("-c", "member436.c", "-o", "shadow/lib/member436.o")

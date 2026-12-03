@@ -94,11 +94,11 @@ check_execution := proc(compiler: Str, worker: Str, root: Str, j: USize, build_f
         assert(File.is_file(format(root, "/blocked")).not())
     } else {
         assert(fail == 0 && jobs[0].ok == 1 && jobs[1].ok == 1 && jobs[2].ok == 1)
-        assert_eq(Str, File.readfile(format(root, "/build_count")), "build\n")
+        assert_eq(Str, File.readfile(format(root, "/build_count"))!, "build\n")
         assert(File.is_file(format(root, "/child")))
         assert(File.is_file(format(root, "/sibling")))
         if j == 1 {
-            assert_eq(Str, File.readfile(format(root, "/events")), "build\nchild\nsibling\nindependent\n")
+            assert_eq(Str, File.readfile(format(root, "/events"))!, "build\nchild\nsibling\nindependent\n")
         }
     }
 }
@@ -114,14 +114,14 @@ test_prerequisites := test() {
     File.writefile(worker, format(
         "mode cli\nimport(\"std/file\")\n",
         "main := proc(root: Str, action: Str) returns I64 {\n",
-        "if root.ends_with(\"/ok_1\") { File.appendfile(format(root, \"/events\"), format(action, \"\\n\")) }\n",
-        "if action == \"build\" { File.appendfile(format(root, \"/build_count\"), \"build\\n\"); File.writefile(format(root, \"/built\"), \"done\"); return 0 }\n",
-        "if action == \"fail\" { File.writefile(format(root, \"/failed\"), \"done\"); return 1 }\n",
-        "if action == \"child\" { assert(File.is_file(format(root, \"/built\"))); File.writefile(format(root, \"/child\"), \"done\"); return 0 }\n",
-        "if action == \"sibling\" { assert(File.is_file(format(root, \"/built\"))); File.writefile(format(root, \"/sibling\"), \"done\"); return 0 }\n",
-        "if action == \"independent\" { File.writefile(format(root, \"/independent\"), \"done\"); return 0 }\n",
-        "if action == \"blocked\" { File.writefile(format(root, \"/blocked\"), \"must not run\"); return 0 }\n",
-        "panic(\"unknown worker action\")\n}\n"))
+        "if root.ends_with(\"/ok_1\") { File.appendfile(format(root, \"/events\"), format(action, \"\\n\"))! }\n",
+        "if action == \"build\" { File.appendfile(format(root, \"/build_count\"), \"build\\n\")!; File.writefile(format(root, \"/built\"), \"done\")!; return 0 }\n",
+        "if action == \"fail\" { File.writefile(format(root, \"/failed\"), \"done\")!; return 1 }\n",
+        "if action == \"child\" { assert(File.is_file(format(root, \"/built\"))); File.writefile(format(root, \"/child\"), \"done\")!; return 0 }\n",
+        "if action == \"sibling\" { assert(File.is_file(format(root, \"/built\"))); File.writefile(format(root, \"/sibling\"), \"done\")!; return 0 }\n",
+        "if action == \"independent\" { File.writefile(format(root, \"/independent\"), \"done\")!; return 0 }\n",
+        "if action == \"blocked\" { File.writefile(format(root, \"/blocked\"), \"must not run\")!; return 0 }\n",
+        "panic(\"unknown worker action\")\n}\n"))!
     check_readiness()
     // Self and forward prerequisites are rejected before any test is spawned.
     for parent : USize in array(USize, 0, 1) {
@@ -130,7 +130,7 @@ test_prerequisites := test() {
             "mode test\nsuite := import(\"../../src/test_scheduler\")\nJob := suite.Test\n",
             "invalid_graph := test() { mut jobs := Vec(Job).new(); ",
             "jobs.push(own Job(label = \"invalid\", prerequisite = Option(USize).Some(", parent.to_str(), "))); ",
-            "suite.check_test_prerequisites(jobs) }\n"))
+            "suite.check_test_prerequisites(jobs) }\n"))!
         cmd := Cmd.new(compiler, "interpret", invalid)
         cmd.capture()
         assert(cmd.run() != 0)

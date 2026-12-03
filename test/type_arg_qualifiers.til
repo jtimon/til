@@ -29,7 +29,7 @@ reject := proc(cmd: Cmd, expects_arity: Bool = true) {
 
 reject_generic := proc(compiler: Str, root: Str, source: Str, expected: Str) {
     path := format(root, "/invalid_generic.til")
-    File.writefile(path, source)
+    File.writefile(path, source)!
     for action : Str in array(Str, "interpret", "translate") {
         cmd := Cmd.new(compiler, action, path)
         cmd.capture()
@@ -44,26 +44,26 @@ prepare_templates := proc(root: Str) {
     // Exercise the real macro source under an unrelated name and file path.
     // The injected method only exposes the qualifier query for assertions;
     // it makes no claim that Vec's borrowed-element operations are complete.
-    source := File.readfile("src/core/vec.til")
+    source := File.readfile("src/core/vec.til")!
     renamed := source.replace("Vec", "MyAltVec").replace("vec", "my_alt_vec")
         .replace("import(\"", "import(\"core/")
         .replace("namespace:", "namespace:\n    query_ref := func() returns Bool { return type_arg_is_ref(T) }\n")
-    File.writefile(format(root, "/MyAltVec.til"), renamed)
-    array_source := File.readfile("src/core/array.til")
+    File.writefile(format(root, "/MyAltVec.til"), renamed)!
+    array_source := File.readfile("src/core/array.til")!
         .replace("Array", "MyAltArray").replace("array", "my_alt_array")
         .replace("Vec", "MyAltVec")
         .replace("import(\"", "import(\"core/")
         .replace("import(\"core/vec\")", "import(\"MyAltVec\")")
-    File.writefile(format(root, "/MyAltArray.til"), array_source)
-    map_source := File.readfile("src/core/map.til")
+    File.writefile(format(root, "/MyAltArray.til"), array_source)!
+    map_source := File.readfile("src/core/map.til")!
         .replace("Map", "MyAltMap").replace("map_", "my_alt_map_")
         .replace("Vec", "MyAltVec").replace("import(\"", "import(\"core/")
         .replace("mode lib", "mode lib\nimport(\"MyAltVec\")")
-    File.writefile(format(root, "/MyAltMap.til"), map_source)
-    set_source := File.readfile("src/core/set.til")
+    File.writefile(format(root, "/MyAltMap.til"), map_source)!
+    set_source := File.readfile("src/core/set.til")!
         .replace("Set", "MyAltSet").replace("set_ref_store", "my_alt_set_ref_store")
         .replace("import(\"", "import(\"core/")
-    File.writefile(format(root, "/MyAltSet.til"), set_source)
+    File.writefile(format(root, "/MyAltSet.til"), set_source)!
 }
 
 query_checks := proc(compiler: Str, root: Str, asan: Bool) {
@@ -189,7 +189,7 @@ query_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "    mut disposable := MyAltVec(ref Str).new()\ndisposable.push(text)\nsurviving_copy := disposable.clone()\nown disposable.delete()\nassert_eq(Str, surviving_copy[0], \"changed text\")\n",
         "    factory_refs := borrow_one(text)\ntext = format(\"after clone\")\nassert_eq(Str, factory_refs[0], \"after clone\")\nassert_eq(Str, surviving_copy[0], \"after clone\")\n",
         "    handle: Contract = Record(n = 51)\nhandle_refs: MyAltVec(ref Contract) = handle.borrowed_values()\nmut handle_copies: MyAltVec(own Contract) = handle.owned_values()\nhandle_copies.push(own Choice.One)\nassert_eq(I64, handle_refs[0].value(), 51)\nassert_eq(I64, handle_copies[1].value(), 1)\n",
-        "    println(\"qualifiers OK\")\n}\n"))
+        "    println(\"qualifiers OK\")\n}\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/probe.til")), "qualifiers OK\n")
     check_run(compiler, root, "probe", "qualifiers OK\n", asan)
 }
@@ -247,13 +247,13 @@ container_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "holder := RefKey(label = b)\nmut mixed := MyAltMap(RefKey, ref RefKey).new()\nmixed.set(RefKey(label = a), holder)\nassert_eq(Str, mixed[RefKey(label = a)].label, b)\n",
         "mut owned_array := MyAltArray(own Str).new(1)\nowned_array.set(0, own format(\"owned\"))!\nassert_eq(Str, owned_array[0], \"owned\")\n",
         "mut owned_set := MyAltSet(own Str).new()\nowned_set.add(own format(\"owned\"))\nassert(owned_set.has(\"owned\"))\n",
-        "println(\"container families OK\")\n}\n"))
+        "println(\"container families OK\")\n}\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/families.til")), "container families OK\n")
     check_run(compiler, root, "families", "container families OK\n", asan)
-    native_families := File.readfile(format(root, "/families.til"))
+    native_families := File.readfile(format(root, "/families.til"))!
         .replace(family_imports, "")
         .replace("MyAltArray", "Array").replace("MyAltMap", "Map").replace("MyAltSet", "Set")
-    File.writefile(format(root, "/native_families.til"), native_families)
+    File.writefile(format(root, "/native_families.til"), native_families)!
     check(Cmd.new(compiler, "interpret", format(root, "/native_families.til")), "container families OK\n")
     check_run(compiler, root, "native_families", "container families OK\n", asan)
 }
@@ -278,7 +278,7 @@ family_borrow_checks := proc(compiler: Str, root: Str) {
         "import(\"MyAltArray\")\nmain := proc() { label := format(\"live\"); mut a := MyAltArray(ref RefKey).new(1); a.set(0, RefKey(label = label))! }",
         "import(\"MyAltMap\")\nmain := proc() { label := format(\"live\"); mut m := MyAltMap(ref RefKey, I64).new(); m.set(RefKey(label = label), own 7) }",
         "import(\"MyAltMap\")\nmain := proc() { label := format(\"live\"); mut m := MyAltMap(Str, ref Ordered).new(); m.set(\"key\", RefKey(label = label)) }") {
-        File.writefile(format(root, "/invalid_family.til"), format("mode cli\n", family_types, body, "\n"))
+        File.writefile(format(root, "/invalid_family.til"), format("mode cli\n", family_types, body, "\n"))!
         for action : Str in array(Str, "interpret", "translate") {
             cmd := Cmd.new(compiler, action, format(root, "/invalid_family.til"))
             cmd.capture()
@@ -288,7 +288,7 @@ family_borrow_checks := proc(compiler: Str, root: Str) {
             expect(output.contains("cannot store a borrow").or(output.contains("cannot return a borrow")), body, ": ", output)
         }
     }
-    File.writefile(format(root, "/unset_array.til"), "mode cli\nimport(\"MyAltArray\")\nmain := proc() { a := MyAltArray(ref Str).new(1); println(a[0]) }\n")
+    File.writefile(format(root, "/unset_array.til"), "mode cli\nimport(\"MyAltArray\")\nmain := proc() { a := MyAltArray(ref Str).new(1); println(a[0]) }\n")!
     for action : Str in array(Str, "interpret", "run") {
         cmd := Cmd.new(compiler, action, format(root, "/unset_array.til"))
         cmd.capture()
@@ -302,7 +302,7 @@ family_borrow_checks := proc(compiler: Str, root: Str) {
 query_error_checks := proc(compiler: Str, root: Str) {
     File.writefile(format(root, "/invalid.til"), format(
         "mode cli\nbad := func(value: Type) returns Bool { return type_arg_is_ref(value) }\n",
-        "main := proc() { println(type_arg_is_ref(1)); println(type_arg_is_ref()) }\n"))
+        "main := proc() { println(type_arg_is_ref(1)); println(type_arg_is_ref()) }\n"))!
     reject(Cmd.new(compiler, "interpret", format(root, "/invalid.til")))
     reject(Cmd.new(compiler, "build", "-o", format(root, "/invalid"),
         "-c", format(root, "/invalid.c"), format(root, "/invalid.til")))
@@ -310,7 +310,7 @@ query_error_checks := proc(compiler: Str, root: Str) {
         "mode cli\nBad := macro(N: I64) returns StructDef {\n",
         "    if type_arg_is_ref(N) { return struct { value := true } }\n",
         "    else { return struct { value := false } }\n}\n",
-        "BadValue := Bad(3)\nmain := proc() { println(\"invalid generator\") }\n"))
+        "BadValue := Bad(3)\nmain := proc() { println(\"invalid generator\") }\n"))!
     reject(Cmd.new(compiler, "interpret", format(root, "/invalid_generator.til")), false)
     reject(Cmd.new(compiler, "build", "-o", format(root, "/invalid_generator"),
         "-c", format(root, "/invalid_generator.c"), format(root, "/invalid_generator.til")), false)
@@ -319,7 +319,7 @@ query_error_checks := proc(compiler: Str, root: Str) {
         "main := proc() { println(type_arg_is_interface(1)) }",
         "main := proc() { println(type_arg_is_interface()) }",
         "main := proc() { println(type_arg_is_interface(I64, Str)) }") {
-        File.writefile(format(root, "/invalid_interface_query.til"), format("mode cli\n", body, "\n"))
+        File.writefile(format(root, "/invalid_interface_query.til"), format("mode cli\n", body, "\n"))!
         for action : Str in array(Str, "interpret", "translate") {
             cmd := Cmd.new(compiler, action, format(root, "/invalid_interface_query.til"))
             cmd.capture()
@@ -351,7 +351,7 @@ vector_borrow_checks := proc(compiler: Str, root: Str) {
         "Opt := Option(ref Str)\nbad := func(text: Str) returns MyAltVec(ref Opt) { item := Opt.Some(text); mut v := MyAltVec(ref Opt).new(); v.push(item); return v }\nmain := proc() {}") {
         File.writefile(format(root, "/invalid_borrow.til"), format("mode cli\nimport(\"MyAltVec\")\n", contract,
             "Record := struct implements Contract { n := 3\nnamespace:\nvalue := func(self: Record) returns I64 { return self.n } }\n",
-            "borrow_one := func(value: Str) returns MyAltVec(ref Str) { mut result := MyAltVec(ref Str).new(); result.push(value); return result }\n", body, "\n"))
+            "borrow_one := func(value: Str) returns MyAltVec(ref Str) { mut result := MyAltVec(ref Str).new(); result.push(value); return result }\n", body, "\n"))!
         for action : Str in array(Str, "interpret", "translate") {
             cmd := Cmd.new(compiler, action, format(root, "/invalid_borrow.til"))
             cmd.capture()
@@ -383,7 +383,7 @@ interface_argument_checks := proc(compiler: Str, root: Str) {
         "Good := Option(own Contract)\naccept := proc() { mut bad := Option(Contract).None }") {
         File.writefile(format(root, "/interface_argument.til"), format(
             "mode cli\nimport(\"MyAltVec\")\n", contract, declaration,
-            "\nmain := proc() {}\n"))
+            "\nmain := proc() {}\n"))!
         for action : Str in array(Str, "interpret", "translate") {
             cmd := Cmd.new(compiler, action, format(root, "/interface_argument.til"))
             cmd.capture()
@@ -398,7 +398,7 @@ interface_argument_checks := proc(compiler: Str, root: Str) {
         "accept := proc(values: MyAltVec(shallow Contract)) {}") {
         File.writefile(format(root, "/interface_argument.til"), format(
             "mode cli\nimport(\"MyAltVec\")\n", contract, declaration,
-            "\nmain := proc() {}\n"))
+            "\nmain := proc() {}\n"))!
         cmd := Cmd.new(compiler, "interpret", format(root, "/interface_argument.til"))
         cmd.capture()
         status := cmd.run()
@@ -411,7 +411,7 @@ interface_argument_checks := proc(compiler: Str, root: Str) {
             "mode cli\nimport(\"MyAltVec\")\n",
             "Contract := interface { values := func(self: Contract) returns MyAltVec(", qualifier, " Contract) }\n",
             "Item := struct implements Contract { n := 1\nnamespace:\nvalues := func(_self: Item) returns MyAltVec(", qualifier, " Item) { return MyAltVec(", qualifier, " Item).new() } }\n",
-            "main := proc() {}\n"))
+            "main := proc() {}\n"))!
         for action : Str in array(Str, "interpret", "translate") {
             cmd := Cmd.new(compiler, action, format(root, "/invalid_default.til"))
             cmd.capture()
@@ -428,7 +428,7 @@ interface_argument_checks := proc(compiler: Str, root: Str) {
             "defaulted := func(self: Contract) returns MyAltVec(ref Contract) { mut result := MyAltVec(ref Contract).new(); result.push(self); return result } }\n",
             "Item := struct implements Contract { n := 1\nnamespace:\nrequired := func(self: Item) returns MyAltVec(ref Contract) { mut result := MyAltVec(ref Contract).new(); result.push(self); return result } }\n",
             "bad := func() returns MyAltVec(ref Contract) { owner: Contract = Item(); return owner.", method, "() }\n",
-            "main := proc() {}\n"))
+            "main := proc() {}\n"))!
         for action : Str in array(Str, "interpret", "translate") {
             cmd := Cmd.new(compiler, action, format(root, "/invalid_default.til"))
             cmd.capture()
@@ -440,7 +440,7 @@ interface_argument_checks := proc(compiler: Str, root: Str) {
     }
     File.writefile(format(root, "/invalid_default.til"), format(
         "mode cli\nContract := interface { borrowed := func(self: Contract) returns Option(ref Contract) { return Option(ref Contract).Some(self) } }\n",
-        "Item := struct implements Contract { n := 1 }\nmain := proc() {}\n"))
+        "Item := struct implements Contract { n := 1 }\nmain := proc() {}\n"))!
     for action : Str in array(Str, "interpret", "translate") {
         cmd := Cmd.new(compiler, action, format(root, "/invalid_default.til"))
         cmd.capture()
@@ -458,11 +458,11 @@ generic_call_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "render := func<T: Type implements Render>(value: T) returns Str { return value.draw() }\n",
         "runtime_type_label := func(value: Type) returns Str { return dyn_type_to_str(value) }\n",
         "render_kind := func<T: Type implements Render>(value: T, kind: Type) returns Str { return format(value.draw(), \"/\", dyn_type_to_str(kind)) }\n",
-        "runtime_receiver := func<T: Type implements Render>(kind: Type, value: T) returns Str { return format(dyn_type_to_str(kind), \"/\", value.draw()) }\n"))
+        "runtime_receiver := func<T: Type implements Render>(kind: Type, value: T) returns Str { return format(dyn_type_to_str(kind), \"/\", value.draw()) }\n"))!
     for side : Str in array(Str, "left", "right") {
         File.writefile(format(root, "/ufcs_", side, ".til"), format(
             "mode lib\nimport(\"ufcs_api\")\n", side,
-            " := func() returns Str { value := RenderValue(text = \"", side, "\"); return value.render() }\n"))
+            " := func() returns Str { value := RenderValue(text = \"", side, "\"); return value.render() }\n"))!
     }
     File.writefile(format(root, "/ufcs_imports.til"), format(
         "mode cli\nimport(\"ufcs_left\")\nimport(\"ufcs_right\")\nimport(\"ufcs_api\")\n",
@@ -470,7 +470,7 @@ generic_call_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "assert_eq(Str, kind.runtime_type_label(), \"I64\"); assert_eq(Str, value.render_kind(kind), \"main/I64\");\n",
         "assert_eq(Str, render_kind(RenderValue, value, kind), \"main/I64\"); assert_eq(Str, render_kind(RenderValue)(value, kind), \"main/I64\");\n",
         "assert_eq(Str, kind.runtime_receiver(value), \"I64/main\");\n",
-        "println(left(), \":\", right(), \":\", value.render(), \":\", render(RenderValue)(value)) }\n"))
+        "println(left(), \":\", right(), \":\", value.render(), \":\", render(RenderValue)(value)) }\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/ufcs_imports.til")), "left:right:main:main\n")
     check_run(compiler, root, "ufcs_imports", "left:right:main:main\n", asan)
     bound_prelude := format("mode cli\n",
@@ -542,7 +542,7 @@ reference_permission_checks := proc(compiler: Str, root: Str, asan: Bool) {
                 "assert_eq(I64, result.n, 37)\nassert_eq(I64, copy.permission_read.n, 37)\n",
                 "assert_eq(I64, explicit_copy.permission_value.n, 37)\n",
                 "switch copied_choice { case .PermissionPayload(value): assert_eq(I64, value.n, 37)\ncase: panic(\"missing borrow\") }\n",
-                "assert(type_arg_is_ref(", qualifier, "Payload))\nprintln(\"permissions passed\")\n}\n"))
+                "assert(type_arg_is_ref(", qualifier, "Payload))\nprintln(\"permissions passed\")\n}\n"))!
             check(Cmd.new(compiler, "interpret", path), "permissions passed\n")
             check_run(compiler, root, name, "permissions passed\n", asan)
             ast := Cmd.new(compiler, "ast", "--phase=typed", path)
@@ -598,7 +598,7 @@ return_signature_checks := proc(compiler: Str, root: Str, asan: Bool) {
 
     lookup_path := format(root, "/return_lookup_mismatch.til")
     File.writefile(lookup_path, format(prelude, lookup,
-        "main := proc() { mut value := ReturnRecord491(); bad: Write491 = dyn_fn(\"ReturnOps491\", \"read\"); ref result: ReturnRecord491 = bad(value); println(result.n.to_str()) }\n"))
+        "main := proc() { mut value := ReturnRecord491(); bad: Write491 = dyn_fn(\"ReturnOps491\", \"read\"); ref result: ReturnRecord491 = bad(value); println(result.n.to_str()) }\n"))!
     for action : Str in array(Str, "interpret", "run") {
         cmd := Cmd.new(compiler, action)
         if action == "run" {
@@ -626,7 +626,7 @@ return_signature_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "ref fifth: ReturnRecord491 = borrow491(value)\nassert_eq(I64, fifth.n, 14)\n",
         "dynamic: Write491 = dyn_fn(\"ReturnOps491\", \"write\")\n",
         "ref sixth: ReturnRecord491 = dynamic(value)\nassert_eq(I64, sixth.n, 15)\n",
-        "println(\"return signatures passed\")\n}\n"))
+        "println(\"return signatures passed\")\n}\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/return_signatures.til")), "return signatures passed\n")
     check_run(compiler, root, "return_signatures", "return signatures passed\n", asan)
     ast := Cmd.new(compiler, "ast", "--phase=typed", format(root, "/return_signatures.til"))
@@ -737,7 +737,7 @@ mutable_ast_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "leaf.alias_struct_def(\"local_only\", \"shadowed\", symbols)\nassert(leaf.local_struct_def_sym(symbols.lookup(\"local_only\").unwrap()).is_none())\n",
         "leaf.alias_struct_def(\"local_only\", \"parent_only\", symbols)\nconst ref mut alias_def: Expr = leaf.get_struct_mut(\"local_only\", symbols).unwrap()\nalias_def.line = 71\nassert(structure.line == 71 && ptr_eq(alias_def, outer.get_struct(\"parent_only\", symbols).unwrap()))\n",
         "lent := lend_slot(item)\nlent.fold.n = 39\nassert(item.n == 39)\n",
-        "println(\"mutable AST views passed\")\n}\n"))
+        "println(\"mutable AST views passed\")\n}\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/mutable_ast_views.til")), "mutable AST views passed\n")
     check_run(compiler, root, "mutable_ast_views", "mutable AST views passed\n", asan)
 }
@@ -794,7 +794,7 @@ mutable_view_rejections := proc(compiler: Str, root: Str) {
         "buffer491 := func(ref[a] src: Vec(Item)) returns ref[a] Item { return ptr_add(src.data, 0) }\nBufferBorrow491 := struct { ref mut data: U8 }\n",
         "FrozenBox491 := struct { const cell := Item() }\nRefBox491 := struct { const ref mut cell: Item }\n",
         "origin_global := Item()\nidentity491 := func(ref[a] src: Item) returns ref[a] Item { return src }\n",
-        "main := proc() { assert(TilVm.size() > 0) }\n"))
+        "main := proc() { assert(TilVm.size() > 0) }\n"))!
     denied := "cannot return a writable reference"
     redundant := "redundant 'mut' on parameter 'value'"
     expected := array(Str, "cannot return a writable borrowed payload", "'value' is an immutable binding",
@@ -837,7 +837,7 @@ wrong_mutable_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "case \"FuncDef\": funcdef_of_mut(node, loc = \"mutable-view-site\")\n",
         "case \"StructDef\": structdef_of_mut(node, loc = \"mutable-view-site\")\n",
         "case \"EnumDef\": enumdef_of_mut(node, loc = \"mutable-view-site\")\n",
-        "case: panic(\"unknown test arm\")\n}\n}\n"))
+        "case: panic(\"unknown test arm\")\n}\n}\n"))!
     build := Cmd.new(compiler, "build", "-o", binary, "-c", format(binary, ".c"), wrong)
     if asan { build.arg("--asan") }
     build.run_checked()
@@ -874,7 +874,7 @@ capture_forwarding_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "nested := Nested(capture = capture.clone())\nref mut inner: Counts = nested_counts(nested)\ninner.drops++\n",
         "linked := Linked(capture = capture)\nref mut indirect: Counts = linked_counts(linked)\nindirect.drops++\n",
         "assert(cell == 123 && read.drops == 0 && counts.drops == 9 && other.drops == 1)\n",
-        "println(\"capture forwarding passed\")\n}\n"))
+        "println(\"capture forwarding passed\")\n}\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/capture_forwarding.til")), "capture forwarding passed\n")
     check_run(compiler, root, "capture_forwarding", "capture forwarding passed\n", asan)
     reject_generic(compiler, root, format(prelude,
@@ -967,12 +967,12 @@ writable_accessor_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "assert_eq(I64, bounds, 5)\n",
         "mut missing := false\nvalues.get(\"missing\")? catch (err: KeyNotFound) { missing = true }\nassert(missing)\n",
         "println(\"writable accessors passed\")\n}\n")
-    File.writefile(format(root, "/writable_accessors.til"), source)
+    File.writefile(format(root, "/writable_accessors.til"), source)!
     check(Cmd.new(compiler, "interpret", format(root, "/writable_accessors.til")), "writable accessors passed\n")
     check_run(compiler, root, "writable_accessors", "writable accessors passed\n", asan)
     alternate := source.replace("Vec", "MyAltVec").replace("Array", "MyAltArray").replace("Map", "MyAltMap")
         .replace("mode cli", "mode cli\nimport(\"MyAltArray\")\nimport(\"MyAltMap\")")
-    File.writefile(format(root, "/alternate_writable_accessors.til"), alternate)
+    File.writefile(format(root, "/alternate_writable_accessors.til"), alternate)!
     check(Cmd.new(compiler, "interpret", format(root, "/alternate_writable_accessors.til")), "writable accessors passed\n")
     check_run(compiler, root, "alternate_writable_accessors", "writable accessors passed\n", asan)
     for definition: Str in array(Str,
@@ -998,7 +998,7 @@ writable_accessor_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "bad := func(mut items: Vec(ref mut Item), value: Item) { items.push(value) }\nmain := proc() {}\n"),
         "cannot supply a writable reference for 'val'")
     File.writefile(format(root, "/unset_writable_array.til"), format(prelude,
-        "main := proc() { items := Array(ref mut Item).new(1); ref value: Item = items[0]; println(value.n) }\n"))
+        "main := proc() { items := Array(ref mut Item).new(1); ref value: Item = items[0]; println(value.n) }\n"))!
     for action: Str in array(Str, "interpret", "run") {
         cmd := Cmd.new(compiler, action, format(root, "/unset_writable_array.til"))
         cmd.capture()
@@ -1015,7 +1015,7 @@ template_ownership_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "make_write := macro(T: Type) returns FuncDef { return func(mut items: Array(T)) returns ref mut T { index: USize = items.len().sub(1); if index < items.len() { return ptr_add(items.data, index.to_uptr().mul(T.size().to_uptr())) }; panic(\"empty\") } }\n",
         "make_value := macro(T: Type) returns FuncDef { return func() returns I64 { local := T(); return local.n } }\n",
         "Namespace := macro(T: Type) returns StructDef { return struct { namespace:\nfirst := func(items: Array(T)) returns ref T { index: USize = items.len().sub(1); return items.unsafe_get(index) } } }\n",
-        "EnumNamespace := macro(T: Type) returns EnumDef { return enum { None\nnamespace:\nfirst := func(items: Array(T)) returns ref T { index: USize = items.len().sub(1); return items.unsafe_get(index) } } }\n"))
+        "EnumNamespace := macro(T: Type) returns EnumDef { return enum { None\nnamespace:\nfirst := func(items: Array(T)) returns ref T { index: USize = items.len().sub(1); return items.unsafe_get(index) } } }\n"))!
     File.writefile(format(root, "/template_ownership.til"), format("mode cli\nimport(\"template_ownership_helpers\")\n",
         "Item := struct { n: I64 = 7; label := format(\"owned\") }\n",
         "read := make_read(Item)\nwrite := make_write(Item)\nowned_reader := make_value(Item)\n",
@@ -1025,7 +1025,7 @@ template_ownership_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "ref mut selected: Item = write(items)\nselected.n = 9\nassert_eq(I64, items[0].n, 9)\n",
         "ref struct_result: Item = ItemNamespace.first(items)\nassert_eq(I64, struct_result.n, 9)\n",
         "ref enum_result: Item = ItemEnumNamespace.first(items)\nassert_eq(I64, enum_result.n, 9)\n",
-        "assert_eq(I64, owned_reader(), 7)\nprintln(\"template ownership passed\")\n}\n"))
+        "assert_eq(I64, owned_reader(), 7)\nprintln(\"template ownership passed\")\n}\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/template_ownership.til")), "template ownership passed\n")
     check_run(compiler, root, "template_ownership", "template ownership passed\n", asan)
     reject_generic(compiler, root, format("mode cli\nItem := struct { label := format(\"owned\") }\n",
@@ -1041,8 +1041,8 @@ private_permission_query_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "PermissionForward := macro(T: Type) returns StructDef { return struct { probe := PermissionProbe(T)() } }\n",
         "PermissionQuery := macro(T: Type) returns FuncDef { return func() returns Bool { return type_arg_is_ref_mut(T) } }\n",
         "PermissionReadQuery := macro(T: Type) returns FuncDef { return func() returns Bool { return type_arg_is_ref(T) } }\n")
-    File.writefile(format(root, "/permission_helpers.til"), helpers)
-    File.writefile(format(root, "/permission_helpers_copy.til"), helpers.replace("Permission", "OtherPermission"))
+    File.writefile(format(root, "/permission_helpers.til"), helpers)!
+    File.writefile(format(root, "/permission_helpers_copy.til"), helpers.replace("Permission", "OtherPermission"))!
     File.writefile(format(root, "/private_permission.til"), format("mode cli\nimport(\"permission_helpers\")\nimport(\"permission_helpers_copy\")\n",
         "Alias := I64\n",
         "writable_query := PermissionQuery(ref mut Alias)\n",
@@ -1059,12 +1059,12 @@ private_permission_query_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "forward_readonly := PermissionForward(ref Alias)()\nassert(forward_readonly.probe.writable.not())\n",
         "other_writable := OtherPermissionProbe(ref mut Alias)()\nassert(other_writable.writable)\n",
         "other_readonly := OtherPermissionProbe(ref Alias)()\nassert(other_readonly.writable.not())\n",
-        "println(\"private permissions passed\")\n}\n"))
+        "println(\"private permissions passed\")\n}\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/private_permission.til")), "private permissions passed\n")
     check_run(compiler, root, "private_permission", "private permissions passed\n", asan)
     File.writefile(format(root, "/private_permission_shadow.til"), format("mode cli\n",
         "priv type_arg_is_ref_mut := func(type: Type) returns Bool { return type.is(Type.Unknown).not() }\n",
-        "main := proc() { assert(type_arg_is_ref_mut(I64)); println(\"ordinary private function passed\") }\n"))
+        "main := proc() { assert(type_arg_is_ref_mut(I64)); println(\"ordinary private function passed\") }\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/private_permission_shadow.til")), "ordinary private function passed\n")
     check_run(compiler, root, "private_permission_shadow", "ordinary private function passed\n", asan)
     reject_generic(compiler, root, format("mode cli\nimport(\"permission_helpers\")\n",
@@ -1155,7 +1155,7 @@ writable_return_source_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "ref captured: Item491 = capture491(item)\nassert_eq(I64, captured.n, 2)\n",
         "ref mut global: Item491 = global_ref491()\nglobal.n = 4\n",
         "ref fixed_global: Item491 = global_alias_ref491()\nassert_eq(I64, fixed_global.n, 4)\n",
-        "println(\"writable returns passed\")\n}\n"))
+        "println(\"writable returns passed\")\n}\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/writable_returns.til")), "writable returns passed\n")
     check_run(compiler, root, "writable_returns", "writable returns passed\n", asan)
 }

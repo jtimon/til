@@ -23,12 +23,12 @@ main := proc(args: ..Str) {
     File.writefile(format(WORK, "/ffi_width_tail.til"), format(
         "mode lib\n",
         "ProbeTail := struct { count: USize = 3; own tail : Str = \"\" }\n",
-        "tail_make := func() returns ProbeTail { return ProbeTail(count = 4, tail = format(\"tail \", \"seven\")) }\n"))
+        "tail_make := func() returns ProbeTail { return ProbeTail(count = 4, tail = format(\"tail \", \"seven\")) }\n"))!
     File.writefile(format(WORK, "/consumer.til"), format(
         "import(\"../../gen/til/ffi_width_tail\")\n",
         "made := tail_make()\n",
         "assert(made.count == 4)\n",
-        "println(\"pointer field width ok\")\n"))
+        "println(\"pointer field width ok\")\n"))!
     build := Cmd.new(compiler, "build")
     for i in 1..args.len() { build.arg(args[i]) }
     build.arg(format(WORK, "/ffi_width_tail.til"))

@@ -379,6 +379,7 @@ I32 cfile_close_checked(const void *handle);
 Str *cfile_read_all_checked(const void *handle, I32 *error);
 Str *cfile_read_n_checked(const void *handle, I64 count, I32 *error);
 Str *cfile_error_message(I32 error);
+Str *cfile_temp_path(I32 *error);
 void *cfile_open_update(const Str *path);
 void *cfile_open_append(const Str *path);
 Bool cfile_exists(const Str *path);

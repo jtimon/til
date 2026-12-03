@@ -177,7 +177,7 @@ priv assemble := proc(source : Str, object : Str) returns Str throws JitError {
     command.capture()
     status := command.run()
     jit_require(status == 0, format("FASM assembly failed: ", command.out(), command.err()))?
-    return File.readfile(object)
+    return File.readfile(object)!
 }
 
 priv JitEmission := struct { prepare_ms : I64 = 0; emit_ms : I64 = 0 }
@@ -209,7 +209,7 @@ priv emit_module := proc(source : Str, root : Str, width : I32, assembly : Str) 
 priv reject_source := proc(source : Str, root : Str) {
     path := "tmp/fasm_jit/unsupported.til"
     assembly := "tmp/fasm_jit/unsupported.fasm"
-    File.writefile(path, source)
+    File.writefile(path, source)!
     File.remove(assembly)
     mut program := prepare_source(path, 32)
     expect(fasm_codegen_callable(program, root, assembly) != 0, "unsupported callable source was emitted")
@@ -235,10 +235,10 @@ priv native_output := proc(first : JitModule, second : JitModule) returns Str {
 
 priv reference_output := proc(compiler : Str, width : Str, wrapper : Str) returns Str {
     timed_wrapper := "tmp/fasm_jit/timed-reference.til"
-    timed := File.readfile(wrapper).replace("mode cli\n", "mode cli\nimport(\"../../src/std/sys\")\n")
+    timed := File.readfile(wrapper)!.replace("mode cli\n", "mode cli\nimport(\"../../src/std/sys\")\n")
         .replace("mut checksum : I64", "warm_start := clock_ms(); mut checksum : I64")
         .replace("println(checksum)", "eprint_single(format(\"warm 100000 calls: \", (clock_ms() - warm_start).to_str(), \" ms\\n\")); println(checksum)")
-    File.writefile(timed_wrapper, timed)
+    File.writefile(timed_wrapper, timed)!
     start := clock_ms()
     interpreted := Cmd.new("timeout", "120s", compiler, "interpret", format("--usize=", width), timed_wrapper)
     interpreted.capture()
@@ -271,7 +271,7 @@ priv reference_output := proc(compiler : Str, width : Str, wrapper : Str) return
 }
 
 priv mapping_permissions := proc(address : UPtr) returns Str {
-    maps := File.readfile("/proc/self/maps")
+    maps := File.readfile("/proc/self/maps")!
     for line : Str in maps.split("\n") {
         if line.is_empty() { continue } // final line separator
         dash := line.find("-").to_usize()
@@ -380,14 +380,14 @@ priv rejection_checks := proc(image : Str, assembly : Str, object : Str) {
     patch_word(renamed, strings + name, 88, 1)
     reject_object(renamed, "til_jit_entry missing")
 
-    File.writefile(assembly, "format ELF64\nsection '.text' executable\npublic til_jit_entry\nextrn missing_runtime\ntil_jit_entry:\n call missing_runtime\n ret\n")
+    File.writefile(assembly, "format ELF64\nsection '.text' executable\npublic til_jit_entry\nextrn missing_runtime\ntil_jit_entry:\n call missing_runtime\n ret\n")!
     relocated := assemble(assembly, object)!
     reject_object(relocated, "unsupported ELF relocation")
-    File.writefile(assembly, "format ELF64\nsection '.text' executable\npublic til_jit_entry\ntil_jit_entry:\n xor eax,eax\n ret\nsection '.data' writeable\n dq 1\n")
+    File.writefile(assembly, "format ELF64\nsection '.text' executable\npublic til_jit_entry\ntil_jit_entry:\n xor eax,eax\n ret\nsection '.data' writeable\n dq 1\n")!
     with_data := assemble(assembly, object)!
     reject_object(with_data, "unsupported ELF allocatable section")
 
-    File.writefile(assembly, "invalid_fasm_instruction\n")
+    File.writefile(assembly, "invalid_fasm_instruction\n")!
     mut caught := false
     assemble(assembly, object)?
     catch (err : JitError) { caught = err.message.contains("FASM assembly failed") && err.message.contains("invalid_fasm_instruction") }
@@ -396,7 +396,7 @@ priv rejection_checks := proc(image : Str, assembly : Str, object : Str) {
 
 priv lifetime_checks := proc(image : Str) {
     for _ in 0..16 { expect(load_and_call(image) == 16, "warm-up native call") }
-    before := File.readfile("/proc/self/statm")
+    before := File.readfile("/proc/self/statm")!
     pages := before.split(" ")[0].to_u64()
     start := clock_ms()
     for _ in 0..256 {
@@ -406,7 +406,7 @@ priv lifetime_checks := proc(image : Str) {
         catch (err : JitError) { caught = err.message == "failure after native mapping" }
         expect(caught, "throwing owner did not propagate its error")
     }
-    after := File.readfile("/proc/self/statm")
+    after := File.readfile("/proc/self/statm")!
     expect(after.split(" ")[0].to_u64() == pages, "native code mappings leaked", before, after)
     println("  256 load/call/release + throw/cleanup cycles: ", clock_ms() - start, " ms; virtual pages unchanged")
 
@@ -421,13 +421,13 @@ priv lifetime_checks := proc(image : Str) {
 }
 
 priv abi_checks := proc(assembly : Str, object : Str) {
-    File.writefile(assembly, "format ELF64\nsection '.text' executable\npublic til_jit_entry\ntil_jit_entry:\n mov rax,rsp\n and eax,15\n ret\n")
+    File.writefile(assembly, "format ELF64\nsection '.text' executable\npublic til_jit_entry\ntil_jit_entry:\n mov rax,rsp\n and eax,15\n ret\n")!
     aligned := load_module(assemble(assembly, object)!)!
     expect(aligned.call(0, 0) == 8, "SysV entry stack is not aligned")
     // Corrupt each preserved register in a child, so a broken ABI cannot
     // corrupt the test runner. The bridge must identify the actual failure.
     for reg : Str in array(Str, "rbp", "rbx", "r12", "r13", "r14", "r15") {
-        File.writefile(assembly, format("format ELF64\nsection '.text' executable\npublic til_jit_entry\ntil_jit_entry:\n xor ", reg, ",", reg, "\n xor eax,eax\n ret\n"))
+        File.writefile(assembly, format("format ELF64\nsection '.text' executable\npublic til_jit_entry\ntil_jit_entry:\n xor ", reg, ",", reg, "\n xor eax,eax\n ret\n"))!
         assemble(assembly, object)!
         child := Cmd.new("timeout", "10s", get_exe_path(), object)
         child.capture()
@@ -440,7 +440,7 @@ main := proc(compiler_arg : Str) {
     expect(detect_current_target().is(Target.LinuxX64), "FASM JIT integration requires Linux x64")
     if compiler_arg.ends_with(".o") {
         // Internal child case for the ABI probes above; no compiler CLI flag.
-        module := load_module(File.readfile(compiler_arg))!
+        module := load_module(File.readfile(compiler_arg)!)!
         module.call(0, 0)
         panic("bad native ABI returned without a diagnostic")
     }
@@ -454,14 +454,14 @@ main := proc(compiler_arg : Str) {
     File.writefile(source, format("mode pure\n",
         "priv helper := func(a : I64, b : I64) returns I64 { return a * 17 + b }\n",
         "calculate := func(a : I64, b : I64) returns I64 { if a < b { return helper(a, b) - b * 3 }; return helper(b, a) + a }\n",
-        "mutating := func(mut a : I64, b : I64) returns I64 { a = a + 5; return calculate(a, b) }\n"))
+        "mutating := func(mut a : I64, b : I64) returns I64 { a = a + 5; return calculate(a, b) }\n"))!
     wrapper := "tmp/fasm_jit/reference.til"
     File.writefile(wrapper, format("mode cli\nimport(\"./source\")\n",
         "runtime := proc(value : I64) returns I64 { noop_proc(); return value }\n",
         "main := proc() { for a : I64 in array(I64, I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX) {\n",
         "for b : I64 in array(I64, I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX) {\n",
         "mut input := runtime(a); println(calculate(input, runtime(b))); println(mutating(input, runtime(b))) } };\n",
-        "mut checksum : I64 = 0; mut i : I64 = 0; while i < 100000 { checksum = checksum + calculate(i, 50000 - i); i++ }; println(checksum) }\n"))
+        "mut checksum : I64 = 0; mut i : I64 = 0; while i < 100000 { checksum = checksum + calculate(i, 50000 - i); i++ }; println(checksum) }\n"))!
     for width : Str in array(Str, "32", "64") {
         println("JIT target USize", width, " (host USize", USize.size() * 8, ")")
         cold_start := clock_ms()
@@ -481,7 +481,7 @@ main := proc(compiler_arg : Str) {
         emit_module(source, "mutating", width.to_i32(), other_assembly)
         other := assemble(other_assembly, other_object)!
         second := load_module(other)!
-        expect(File.readfile(other_assembly).contains("lea rdi, [rbp-8]"), "borrowed parameter adapter was not exercised")
+        expect(File.readfile(other_assembly)!.contains("lea rdi, [rbp-8]"), "borrowed parameter adapter was not exercised")
         actual := native_output(module, second)
         expected := reference_output(compiler, width, wrapper)
         expect(actual == expected, "full-width JIT/reference result mismatch", actual, expected)
@@ -489,14 +489,14 @@ main := proc(compiler_arg : Str) {
         lifetime_checks(image)
         rejection_checks(image, "tmp/fasm_jit/reject.fasm", "tmp/fasm_jit/reject.o")
         // Probe every generated function entry, including nested direct calls.
-        original := File.readfile(assembly)
+        original := File.readfile(assembly)!
         checked := original.replace(":\n    push rbp", ":\n    mov rax,rsp\n    and eax,15\n    cmp eax,8\n    je .stack_ok\n    ud2\n.stack_ok:\n    push rbp")
-        File.writefile("tmp/fasm_jit/aligned.fasm", checked)
+        File.writefile("tmp/fasm_jit/aligned.fasm", checked)!
         checked_module := load_module(assemble("tmp/fasm_jit/aligned.fasm", "tmp/fasm_jit/aligned.o")!)!
         expect(checked_module.call(2, 9) == 16, "generated call stack alignment")
     }
     // A library function called main is not a process entrypoint.
-    File.writefile("tmp/fasm_jit/main-root.til", "mode pure\nmain := func(a : I64, b : I64) returns I64 { return a * 17 - b * 2 }\n")
+    File.writefile("tmp/fasm_jit/main-root.til", "mode pure\nmain := func(a : I64, b : I64) returns I64 { return a * 17 - b * 2 }\n")!
     emit_module("tmp/fasm_jit/main-root.til", "main", 32, "tmp/fasm_jit/main-root.fasm")
     main_module := load_module(assemble("tmp/fasm_jit/main-root.fasm", "tmp/fasm_jit/main-root.o")!)!
     expect(main_module.call(2, 9) == 16, "library main was treated as process startup")

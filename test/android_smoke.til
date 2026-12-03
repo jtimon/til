@@ -134,7 +134,7 @@ package_jni := proc(sdk: Str, stage: Str, width: Str, abi: Str) returns Str {
         "<uses-sdk android:minSdkVersion=\"28\" android:targetSdkVersion=\"37\"/>\n",
         "<application android:debuggable=\"true\" android:extractNativeLibs=\"false\">\n",
         "<activity android:name=\".AndroidJniActivity\" android:exported=\"true\"/>\n",
-        "</application></manifest>\n"))
+        "</application></manifest>\n"))!
     Cmd.new(format(tools, "aapt2"), "link", "--manifest", manifest, "-I", platform, "-o", unsigned).run_checked()
     Cmd.new(jar, "--update", "--no-manifest", "--no-compress", "--file", unsigned,
         "-C", stage, "classes.dex", "-C", stage, "lib").run_checked()
@@ -170,13 +170,13 @@ check_jni := proc(device: Device, sdk: Str, stage: Str, width: Str, pages: Str, 
     // The corpus includes many 100,000-iteration stress loops. Give ART its
     // own budget; the short Checkers lifecycle budget is not a benchmark.
     log := wait_log(device, device.pid(JNI_APP), "JNI complete, page size: ", 1, 120, 1000)
-    File.writefile(format(stage, "/jni.log"), log)
+    File.writefile(format(stage, "/jni.log"), log)!
     if log.contains(format("JNI complete, page size: ", pages, "\n")).not() {
         panic("ART JNI ran on the wrong page size; expected ", pages, "\n", log)
     }
     actual := device.adb("exec-out", "run-as", JNI_APP, "cat", "files/actual.txt")
-    File.writefile(format(stage, "/jni.actual"), actual)
-    smoke_equal("ART JNI corpus stdout", actual, File.readfile("test/JniLibTest.expected"))
+    File.writefile(format(stage, "/jni.actual"), actual)!
+    smoke_equal("ART JNI corpus stdout", actual, File.readfile("test/JniLibTest.expected")!)
     device.adb("uninstall", JNI_APP)
     println("PASS ART JNI USize", width, ", ", pages, "-byte pages")
 }
@@ -217,7 +217,7 @@ check_android_battery := proc(device: Device, stage: Str, width: Str, abi: Str) 
     result := device.adb("shell", "am", "start", "-n", format(BATTERY_APP, "/android.app.NativeActivity"))
     if result.contains("Error:") { panic(result) }
     log := wait_log(device, wait_battery_pid(device), "android_app_destroy!", 1)
-    File.writefile(format(android_apk_stage(source_c, target, width), "/battery.log"), log)
+    File.writefile(format(android_apk_stage(source_c, target, width), "/battery.log"), log)!
     level := guest_battery_level(device)
     if log.contains(format("BatteryManager capacity: ", level, "\n")).not() {
         panic("til -> Android BatteryManager disagrees with guest battery level ", level, "\n", log)
@@ -390,7 +390,7 @@ check_checkers := proc(device: Device, stage: Str, width: Str, apk: Str) {
     for cycle in 1..5 {
         device.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         log := wait_log(device, pid, "android_app_destroy!", cycle)
-        File.writefile(format(stage, "/checkers.log"), log)
+        File.writefile(format(stage, "/checkers.log"), log)!
         for marker : Str in array(Str, "Window closed successfully", "Android GUI cleanup context restored") {
             if log.split(marker).len().cast(U64).cast(I64) != cycle + 1 {
                 panic("expected one ", marker, " per Checkers Back exit")
@@ -444,5 +444,5 @@ main := proc(args: ..Str) {
         check_checkers(device, stage, width, apk)
         records = format(records, record, "\n")
     }
-    File.writefile(format("tmp/android_smoke/android-api-", api, ".txt"), records)
+    File.writefile(format("tmp/android_smoke/android-api-", api, ".txt"), records)!
 }

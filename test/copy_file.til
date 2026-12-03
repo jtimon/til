@@ -15,24 +15,24 @@ test_copy_file_creates_and_replaces := test() {
     src := format(DIR, "/src.txt")
     dst := format(DIR, "/dst.txt")
 
-    File.writefile(src, "first")
+    File.writefile(src, "first")!
     assert_eq(I32, copy_file(src, dst), 0)
-    assert_eq(Str, File.readfile(dst), "first")
+    assert_eq(Str, File.readfile(dst)!, "first")
 
     // Over an existing destination, shorter than what was there.
-    File.writefile(dst, "something much longer than the source")
-    File.writefile(src, "new")
+    File.writefile(dst, "something much longer than the source")!
+    File.writefile(src, "new")!
     assert_eq(I32, copy_file(src, dst), 0)
-    assert_eq(Str, File.readfile(dst), "new")
-    assert_eq(Str, File.readfile(src), "new")
+    assert_eq(Str, File.readfile(dst)!, "new")
+    assert_eq(Str, File.readfile(src)!, "new")
 }
 
 test_copy_file_creates_parent_directories := test() {
     src := format(DIR, "/nested_src.txt")
     dst := format(DIR, "/a/b/c/dst.txt")
-    File.writefile(src, "deep")
+    File.writefile(src, "deep")!
     assert_eq(I32, copy_file(src, dst), 0)
-    assert_eq(Str, File.readfile(dst), "deep")
+    assert_eq(Str, File.readfile(dst)!, "deep")
 }
 
 // The temporary is renamed away, not left beside the destination.
@@ -41,7 +41,7 @@ test_copy_file_leaves_no_temporary := test() {
     File.remove_tree(dir)
     mkdir_p(dir)
     src := format(DIR, "/clean_src.txt")
-    File.writefile(src, "x")
+    File.writefile(src, "x")!
     assert_eq(I32, copy_file(src, format(dir, "/one.txt")), 0)
     assert_eq(I32, copy_file(src, format(dir, "/one.txt")), 0)
     names := Dir.list(dir)

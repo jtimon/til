@@ -8,13 +8,13 @@ main := proc(compiler_arg: Str) {
     compiler := realpath_str(compiler_arg)
     work := "tmp/fasm_options"
     mkdir_p(work)
-    File.writefile(format(work, "/main.til"), "mode cli\nmain := proc() {}\n")
+    File.writefile(format(work, "/main.til"), "mode cli\nmain := proc() {}\n")!
     if detect_current_target().is(Target.LinuxX64) {
         good := Cmd.new(compiler, "translate", "--backend=fasm", "main.til")
         good.cwd(work).capture()
         good_status := good.run()
         expect(good_status == 0, good.out(), good.err())
-        assembly := File.readfile(format(work, "/gen/fasm/main.fasm"))
+        assembly := File.readfile(format(work, "/gen/fasm/main.fasm"))!
         expect(assembly.contains("format ELF64 executable 3"), assembly)
         for command_name : Str in array(Str, "translate", "build", "run", "test") {
             arguments := Cmd.new(compiler, command_name, "--backend=fasm", "main.til", "unexpected")
@@ -22,26 +22,26 @@ main := proc(compiler_arg: Str) {
             expect(arguments.run() != 0, "FASM entry arguments accepted: ", command_name)
             expect(arguments.out() == "error: FASM entry point takes no arguments\n", arguments.out(), arguments.err())
         }
-        File.writefile(format(work, "/runtime.til"), "mode script\nprintln(\"hello\",\"%\\x00Z\")\npanic(\"bad\",loc=\"probe:1:1\")\n")
+        File.writefile(format(work, "/runtime.til"), "mode script\nprintln(\"hello\",\"%\\x00Z\")\npanic(\"bad\",loc=\"probe:1:1\")\n")!
         runtime := Cmd.new(compiler, "translate", "--backend=fasm", "runtime.til")
         runtime.cwd(work).capture()
         runtime_status := runtime.run()
         expect(runtime_status == 0, runtime.out(), runtime.err())
-        runtime_source := File.readfile(format(work, "/gen/fasm/runtime.fasm"))
+        runtime_source := File.readfile(format(work, "/gen/fasm/runtime.fasm"))!
         expect(runtime_source.contains("/src/self/codegen/ext.fasm'") && runtime_source.contains("call rt_println") && runtime_source.contains("call rt_panic"), runtime_source)
-        File.writefile(format(work, "/native_callable.til"), "mode cli\nPrinter := proc(text: Str)\nmain := proc() { output: Printer = print_single; output(\"native callable\\n\") }\n")
+        File.writefile(format(work, "/native_callable.til"), "mode cli\nPrinter := proc(text: Str)\nmain := proc() { output: Printer = print_single; output(\"native callable\\n\") }\n")!
         native_callable := Cmd.new(compiler, "translate", "--backend=fasm", "native_callable.til")
         native_callable.cwd(work).capture()
         native_status := native_callable.run()
         expect(native_status == 0, native_callable.out(), native_callable.err())
-        callable_source := File.readfile(format(work, "/gen/fasm/native_callable.fasm"))
+        callable_source := File.readfile(format(work, "/gen/fasm/native_callable.fasm"))!
         expect(callable_source.contains("call qword [") && callable_source.contains("call rt_print_single"), callable_source)
-        File.writefile(format(work, "/bad.til"), "mode cli\nVector:=Simd(F32,2)\nbad:=proc(x:Vector) returns Vector { noop_proc(); return x }\nmain:=proc() { result:=bad(Vector.zero()); assert(result[0]==0) }\n")
+        File.writefile(format(work, "/bad.til"), "mode cli\nVector:=Simd(F32,2)\nbad:=proc(x:Vector) returns Vector { noop_proc(); return x }\nmain:=proc() { result:=bad(Vector.zero()); assert(result[0]==0) }\n")!
         bad := Cmd.new(compiler, "translate", "--backend=fasm", "bad.til")
         bad.cwd(work).capture()
         expect(bad.run() != 0, "unsupported SIMD accepted")
         expect(bad.out().contains("FASM backend:") && bad.out().contains("bad.til:"), bad.out(), bad.err())
-        File.writefile(format(work,"/bad_native_test.til"),"mode test\nVector:=Simd(F32,2)\nvector_test:=test() { mut value:=Vector.splat(1.0); value=Vector.splat(2.0); assert(value[0]==2.0) }\n")
+        File.writefile(format(work,"/bad_native_test.til"),"mode test\nVector:=Simd(F32,2)\nvector_test:=test() { mut value:=Vector.splat(1.0); value=Vector.splat(2.0); assert(value[0]==2.0) }\n")!
         native_failure:=Cmd.new(compiler,"test","--backend=fasm","bad_native_test.til")
         native_failure.cwd(work).capture()
         expect(native_failure.run()!=0,"compiled test silently used C")
@@ -53,65 +53,65 @@ main := proc(compiler_arg: Str) {
             expect(rejected.run() != 0, flag)
             expect(rejected.out().contains("FASM backend does not support"), rejected.out(), rejected.err())
         }
-        File.writefile(format(work, "/divide.til"), "mode cli\ndivide := func(a: I64,b: I64) returns I64 { return a / b }\nmain := proc() { mut x : I64 = 10; x = x + 1; exit(divide(x,2)) }\n")
+        File.writefile(format(work, "/divide.til"), "mode cli\ndivide := func(a: I64,b: I64) returns I64 { return a / b }\nmain := proc() { mut x : I64 = 10; x = x + 1; exit(divide(x,2)) }\n")!
         divide := Cmd.new(compiler, "translate", "--backend=fasm", "divide.til")
         divide.cwd(work).capture()
         divide_status := divide.run()
         expect(divide_status == 0, divide.out(), divide.err())
-        divide_source := File.readfile(format(work, "/gen/fasm/divide.fasm"))
+        divide_source := File.readfile(format(work, "/gen/fasm/divide.fasm"))!
         expect(divide_source.contains("idiv rcx"), divide_source)
-        File.writefile(format(work, "/control.til"), File.readfile("test/scalar_control.til"))
+        File.writefile(format(work, "/control.til"), File.readfile("test/scalar_control.til")!)!
         control := Cmd.new(compiler, "translate", "--backend=fasm", "control.til")
         control.cwd(work).capture()
         control_status := control.run()
         expect(control_status == 0, control.out(), control.err())
-        control_source := File.readfile(format(work, "/gen/fasm/control.fasm"))
+        control_source := File.readfile(format(work, "/gen/fasm/control.fasm"))!
         expect(control_source.contains(".loop") && control_source.contains("sar rax, cl"), control_source)
-        File.writefile(format(work, "/aggregates.til"), File.readfile("test/aggregate_control.til"))
-        File.writefile(format(work, "/globals_lib.til"), "mode lib\nmut count : I64 = 1\nadvance := func() returns I64 { count++; return count }\n")
-        File.writefile(format(work, "/globals.til"), "mode cli\nimport(\"./globals_lib\")\nmut value := advance()\nmain := proc() { value = advance(); println(value.to_str()) }\n")
+        File.writefile(format(work, "/aggregates.til"), File.readfile("test/aggregate_control.til")!)!
+        File.writefile(format(work, "/globals_lib.til"), "mode lib\nmut count : I64 = 1\nadvance := func() returns I64 { count++; return count }\n")!
+        File.writefile(format(work, "/globals.til"), "mode cli\nimport(\"./globals_lib\")\nmut value := advance()\nmain := proc() { value = advance(); println(value.to_str()) }\n")!
         File.writefile(format(work,"/interfaces.til"),format(
             "mode cli\nView:=interface { value:=func(self:View) returns I64 }\n",
             "Number:=struct implements View { n:I64=0\nnamespace:\nvalue:=func(self:Number) returns I64 { return self.n }\n}\n",
             "USize_probe:=func(value:I64) returns I64 { return value+1 }\n",
-            "main:=proc() { mut n:I64=1; n++; view:View=Number(n=n); copy:=view.clone(); assert(copy.value()==2); assert(view.value()==2); assert(USize_probe(n)==3) }\n"))
+            "main:=proc() { mut n:I64=1; n++; view:View=Number(n=n); copy:=view.clone(); assert(copy.value()==2); assert(view.value()==2); assert(USize_probe(n)==3) }\n"))!
         File.writefile(format(work,"/native_tests.til"),format(
             "mode test\nfirst:=test() { assert(true) }\n",
-            "OnlyTests:=struct {\nnamespace:\nmember:=test() { assert(true) }\n}\n"))
-        File.writefile(format(work,"/floating.til"),File.readfile("test/float_literals.til"))
-        File.writefile(format(work,"/simd.til"),format("mode cli\nimport(\"",realpath_str("test/simd.til").strip_suffix(".til").clone(),"\")\nmain:=proc() { simd_baseline_checks(2); simd_baseline_integer_checks() }\n"))
-        File.writefile(format(work,"/wide_simd.til"),format("mode cli\nimport(\"",realpath_str("test/simd.til").strip_suffix(".til").clone(),"\")\nmain:=proc() { simd_wide_checks() }\n"))
-        File.writefile(format(work, "/narrow_simd.til"), format("mode cli\nimport(\"", realpath_str("test/simd.til").strip_suffix(".til").clone(), "\")\nmain := proc() { simd_narrow_checks() }\n"))
+            "OnlyTests:=struct {\nnamespace:\nmember:=test() { assert(true) }\n}\n"))!
+        File.writefile(format(work,"/floating.til"),File.readfile("test/float_literals.til")!)!
+        File.writefile(format(work,"/simd.til"),format("mode cli\nimport(\"",realpath_str("test/simd.til").strip_suffix(".til").clone(),"\")\nmain:=proc() { simd_baseline_checks(2); simd_baseline_integer_checks() }\n"))!
+        File.writefile(format(work,"/wide_simd.til"),format("mode cli\nimport(\"",realpath_str("test/simd.til").strip_suffix(".til").clone(),"\")\nmain:=proc() { simd_wide_checks() }\n"))!
+        File.writefile(format(work, "/narrow_simd.til"), format("mode cli\nimport(\"", realpath_str("test/simd.til").strip_suffix(".til").clone(), "\")\nmain := proc() { simd_narrow_checks() }\n"))!
         for width : Str in array(Str, "32", "64") {
             aggregates := Cmd.new(compiler, "translate", "--backend=fasm", format("--usize=", width), "aggregates.til")
             aggregates.cwd(work).capture()
             aggregate_status := aggregates.run()
             expect(aggregate_status == 0, aggregates.out(), aggregates.err())
-            aggregate_source := File.readfile(format(work, "/gen/fasm/aggregates.fasm"))
+            aggregate_source := File.readfile(format(work, "/gen/fasm/aggregates.fasm"))!
             expect(aggregate_source.contains("call rt_cfile_open") && aggregate_source.contains("call rt_memcpy"), aggregate_source)
             globals := Cmd.new(compiler, "translate", "--backend=fasm", format("--usize=", width), "globals.til")
             globals.cwd(work).capture()
             globals_status := globals.run()
             expect(globals_status == 0, globals.out(), globals.err())
-            global_source := File.readfile(format(work, "/gen/fasm/globals.fasm"))
+            global_source := File.readfile(format(work, "/gen/fasm/globals.fasm"))!
             expect(global_source.contains("segment readable writeable") && global_source.contains("qword [global"), global_source)
             interfaces := Cmd.new(compiler,"translate","--backend=fasm",format("--usize=",width),"interfaces.til")
             interfaces.cwd(work).capture()
             interface_status := interfaces.run()
             expect(interface_status==0,interfaces.out(),interfaces.err())
-            interface_source := File.readfile(format(work,"/gen/fasm/interfaces.fasm"))
+            interface_source := File.readfile(format(work,"/gen/fasm/interfaces.fasm"))!
             expect(interface_source.contains("call rt_str_eq"),"interface dispatch was not emitted",interface_source)
             tests:=Cmd.new(compiler,"translate","--backend=fasm",format("--usize=",width),"native_tests.til")
             tests.cwd(work).capture()
             test_status:=tests.run()
             expect(test_status==0,tests.out(),tests.err())
-            test_source:=File.readfile(format(work,"/gen/fasm/native_tests.fasm"))
+            test_source:=File.readfile(format(work,"/gen/fasm/native_tests.fasm"))!
             expect(test_source.contains("test_main:") && test_source.contains("call rt_eprint_single"),test_source)
             floats:=Cmd.new(compiler,"translate","--backend=fasm",format("--usize=",width),"floating.til")
             floats.cwd(work).capture()
             float_status:=floats.run()
             expect(float_status==0,floats.out(),floats.err())
-            float_source:=File.readfile(format(work,"/gen/fasm/floating.fasm"))
+            float_source:=File.readfile(format(work,"/gen/fasm/floating.fasm"))!
             expect(float_source.contains("divss xmm0, xmm1") && float_source.contains("divsd xmm0, xmm1"),float_source)
             expect(float_source.contains("call rt_str_parse_f32") && float_source.contains("call rt_str_parse_f64"),float_source)
             expect(float_source.contains("call rt_f32_fma") && float_source.contains("call rt_f64_fma"),float_source)
@@ -119,7 +119,7 @@ main := proc(compiler_arg: Str) {
             simd.cwd(work).capture()
             simd_status:=simd.run()
             expect(simd_status==0,simd.out(),simd.err())
-            simd_source:=File.readfile(format(work,"/gen/fasm/simd.fasm"))
+            simd_source:=File.readfile(format(work,"/gen/fasm/simd.fasm"))!
             for instruction : Str in array(Str,"addps xmm0","subps xmm0","mulps xmm0","divps xmm0","addpd xmm0","subpd xmm0","mulpd xmm0","divpd xmm0","cmpps xmm0","cmppd xmm0","pandn xmm2","movups","paddd xmm0","psubd xmm0","pmuludq xmm0","punpckldq xmm0","pcmpgtd xmm0","pcmpeqd xmm0","pslld xmm2, 31") {
                 expect(simd_source.contains(instruction),instruction,simd_source)
             }
@@ -128,7 +128,7 @@ main := proc(compiler_arg: Str) {
             wide.cwd(work).capture()
             wide_status:=wide.run()
             expect(wide_status==0,wide.out(),wide.err())
-            wide_source:=File.readfile(format(work,"/gen/fasm/wide_simd.fasm"))
+            wide_source:=File.readfile(format(work,"/gen/fasm/wide_simd.fasm"))!
             expect(wide_source.contains("addps xmm0") && wide_source.contains("addpd xmm0") && wide_source.contains("pmuludq xmm0"),wide_source)
             expect(wide_source.contains("ymm").or(wide_source.contains("zmm")).not(),"non-baseline SIMD register in wide lowering",wide_source)
             expect(wide_source.contains("pmulld").not(),"SSE4.1 in wide lowering",wide_source)
@@ -136,23 +136,23 @@ main := proc(compiler_arg: Str) {
             narrow.cwd(work).capture()
             narrow_status := narrow.run()
             expect(narrow_status == 0, narrow.out(), narrow.err())
-            narrow_source := File.readfile(format(work, "/gen/fasm/narrow_simd.fasm"))
+            narrow_source := File.readfile(format(work, "/gen/fasm/narrow_simd.fasm"))!
             for instruction : Str in array(Str, "paddb xmm0", "psubb xmm0", "paddw xmm0", "psubw xmm0", "pmullw xmm0", "punpcklbw xmm0", "punpckhbw xmm2", "packuswb xmm0", "pcmpgtb", "pcmpgtw", "pcmpeqb", "pcmpeqw", "pmovmskb eax") {
                 expect(narrow_source.contains(instruction), instruction, narrow_source)
             }
             expect(narrow_source.contains("pmulld").or(narrow_source.contains("ymm")).or(narrow_source.contains("zmm")).not(), "non-baseline narrow SIMD", narrow_source)
         }
-        File.writefile(format(work, "/bad_field.til"), "mode cli\nVector := Simd(I64,2)\nBad := struct { value : Vector = Vector.zero()\nnamespace:\ncmp := func(_a : Bad,_b : Bad) returns I64 { return 0 }\n}\nmain := proc() { mut b := Bad(); b.value = Vector.splat(1); assert(b.value[0]==1) }\n")
+        File.writefile(format(work, "/bad_field.til"), "mode cli\nVector := Simd(I64,2)\nBad := struct { value : Vector = Vector.zero()\nnamespace:\ncmp := func(_a : Bad,_b : Bad) returns I64 { return 0 }\n}\nmain := proc() { mut b := Bad(); b.value = Vector.splat(1); assert(b.value[0]==1) }\n")!
         bad_field := Cmd.new(compiler, "translate", "--backend=fasm", "bad_field.til")
         bad_field.cwd(work).capture()
         expect(bad_field.run() != 0, "unsupported SIMD field accepted")
         expect(bad_field.out().contains("FASM backend:") && bad_field.out().contains("bad_field.til:"), bad_field.out(), bad_field.err())
-        File.writefile(format(work, "/bad_global.til"), "mode cli\nVector := Simd(U64,2)\nmut value := Vector.zero()\nmain := proc() { value = Vector.splat(1); assert(value[0]==1) }\n")
+        File.writefile(format(work, "/bad_global.til"), "mode cli\nVector := Simd(U64,2)\nmut value := Vector.zero()\nmain := proc() { value = Vector.splat(1); assert(value[0]==1) }\n")!
         bad_global := Cmd.new(compiler, "translate", "--backend=fasm", "bad_global.til")
         bad_global.cwd(work).capture()
         expect(bad_global.run() != 0, "unsupported SIMD global accepted")
         expect(bad_global.out().contains("unsupported global type or initializer") && bad_global.out().contains("bad_global.til:"), bad_global.out(), bad_global.err())
-        File.writefile(format(work, "/library.til"), "mode pure\nvalue := func() returns I64 { return 1 }\n")
+        File.writefile(format(work, "/library.til"), "mode pure\nvalue := func() returns I64 { return 1 }\n")!
         library := Cmd.new(compiler, "translate", "--backend=fasm", "library.til")
         library.cwd(work).capture()
         expect(library.run() != 0, "unsupported library accepted")

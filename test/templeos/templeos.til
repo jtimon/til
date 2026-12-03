@@ -84,7 +84,7 @@ run_guest := proc(uid: Str, name: Str, expected: Str, outcome: Str, input_comman
     setup.stdout_to(format(WORK, "/setup.log"))
     setup.stderr_to_stdout()
     if setup.run() != 0 { panic("guest disk setup failed; see ", WORK, "/setup.log") }
-    File.writefile(format(WORK, "/run.exp"), guest_driver(input_commands))
+    File.writefile(format(WORK, "/run.exp"), guest_driver(input_commands))!
     command := container(uid, "expect", "run.exp")
     command.stdout_to(format(WORK, "/run.log"))
     command.stderr_to_stdout()
@@ -105,9 +105,9 @@ run_guest := proc(uid: Str, name: Str, expected: Str, outcome: Str, input_comman
     if status != expected_status {
         panic(name, ": QEMU status ", status.to_str(), "; see ", WORK, "/run.log and debug.log")
     }
-    actual := File.readfile(format(WORK, "/debug.log"))
+    actual := File.readfile(format(WORK, "/debug.log"))!
     framed := format("TILTEST:BEGIN\n", expected, end)
-    File.writefile(format(WORK, "/", name, ".log"), actual)
+    File.writefile(format(WORK, "/", name, ".log"), actual)!
     if actual != framed {
         panic(name, ": guest output mismatch; expected '", framed, "', got '", actual, "'")
     }
@@ -116,7 +116,7 @@ run_guest := proc(uid: Str, name: Str, expected: Str, outcome: Str, input_comman
 
 priv run_input_guest := proc(uid: Str, name: Str, expected: Str, input_commands: Str, line_input: Bool = false) {
     path := format(WORK, "/Ext.HC")
-    runtime := File.readfile(path)
+    runtime := File.readfile(path)!
     // The GUI must have drawn its first frame and polled input. In the
     // console case signal as the reader enters GetStr. Stage only the test
     // copy of the runtime with this hook, just like the allocation ledger.
@@ -127,9 +127,9 @@ priv run_input_guest := proc(uid: Str, name: Str, expected: Str, input_commands:
         marked = "  GuestInputReady;\n  U8 *input=GetStr;"
     }
     if runtime.contains(hook).not() { panic("missing input readiness hook: ", name) }
-    File.writefile(path, runtime.replace(hook, marked))
+    File.writefile(path, runtime.replace(hook, marked))!
     run_guest(uid, name, format("TILTEST:INPUT\n", expected), "pass", input_commands)
-    File.writefile(path, runtime)
+    File.writefile(path, runtime)!
 }
 
 priv GuestCase := struct {
@@ -143,7 +143,7 @@ priv stage_guest_case := proc(mut cases: Vec(GuestCase), name: Str, expected: St
     // Uppercase 8.3 names avoid FAT's lowercase short-name flags, which the
     // guest's filename lookup does not interpret as mtools does.
     file := format("CASE", cases.len().to_str(), ".HC")
-    File.writefile(format(WORK, "/", file), File.readfile(format(WORK, "/TILTEST.HC")))
+    File.writefile(format(WORK, "/", file), File.readfile(format(WORK, "/TILTEST.HC"))!)!
     cases.push(own GuestCase(name = name.clone(), file = file.clone(),
         expected = expected.clone(), outcome = outcome.clone()))
 }
@@ -166,7 +166,7 @@ priv run_guest_batch := proc(uid: Str, name: Str, cases: Vec(GuestCase)) {
             "TILCASE:", item.name, ":", end, "\n")
         files.push(own item.file.clone())
     }
-    File.writefile(format(WORK, "/TILTEST.HC"), program)
+    File.writefile(format(WORK, "/TILTEST.HC"), program)!
     // The normal setup creates the disk. Copy the queued modules in the same
     // setup command, before QEMU opens it; never modify a mounted guest image.
     run_guest(uid, name, expected, "pass", "", files)
@@ -213,12 +213,12 @@ failure_case := proc(uid: Str, bits: Str, name: Str, source: Str, expected: Str,
     path := format(WORK, "/", name, ".til")
     mut imports := ""
     if needs_file { imports = "import(\"std/file\")\n" }
-    File.writefile(path, format("mode script\n", imports, source))
+    File.writefile(path, format("mode script\n", imports, source))!
     Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
         "-c", format(WORK, "/TILTEST.HC"), path).run_checked()
-    program := File.readfile(format(WORK, "/TILTEST.HC"))
+    program := File.readfile(format(WORK, "/TILTEST.HC"))!
     File.writefile(format(WORK, "/TILTEST.HC"), program.replace("\nTilMain;\n",
-        format("\n", setup, "\nTilMain;\n")))
+        format("\n", setup, "\nTilMain;\n")))!
     run_guest(uid, format(name, "_", bits), expected, "panic")
 }
 
@@ -254,11 +254,11 @@ gui_keyboard_checks := proc(identity: Str, bits: Str) {
         "if (!TilGuiWindowShouldClose || TilGuiGetCharPressed) TilPanicZ(\"exit key\\n\");\n",
         "TilGuiCloseWindow; TilGuiInitWindow(640,480,\"reopened\");\n",
         "if (TilGuiWindowShouldClose || TilGuiGetKeyPressed || TilGuiGetCharPressed || TilGuiIsKeyDown(67)) TilPanicZ(\"reopen state\\n\");\n",
-        "TilGuiCloseWindow; MemCpy(kbd.down_bitmap2,old_physical,sizeof(old_physical)); }\nKeyboardBoundaryChecks;\n"))
+        "TilGuiCloseWindow; MemCpy(kbd.down_bitmap2,old_physical,sizeof(old_physical)); }\nKeyboardBoundaryChecks;\n"))!
     run_guest(identity, format("gui_keyboard_boundaries_", bits), "", "pass")
     Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
         "-c", format(WORK, "/TILTEST.HC"), "examples/gui_keyboard.til").run_checked()
-    File.appendfile(format(WORK, "/TILTEST.HC"), "\nTilMain;\n")
+    File.appendfile(format(WORK, "/TILTEST.HC"), "\nTilMain;\n")!
     input := format("foreach key {a shift-b backspace shift-4 shift-spc shift-1 ctrl-a c right right left ret} {\n",
         "send \"sendkey $key 80\\r\"\nexpect \"(qemu)\"\nafter 500\n}\n")
     run_input_guest(identity, format("gui_keyboard_", bits), "GUI keyboard: a$ !c cursor=1\n", input)
@@ -298,7 +298,7 @@ gui_keyboard_focus_checks := proc(identity: Str, bits: Str) {
         "if (TilGuiIsKeyDown(68) || !TilGuiIsKeyReleased(68) || TilGuiGetKeyPressed || TilGuiGetCharPressed || TilGuiIsKeyPressedRepeat(68)) TilPanicZ(\"between-frame focus release lost\\n\");\n",
         "TilGuiPollInput; if (TilGuiIsKeyReleased(68)) TilPanicZ(\"between-frame release persisted\\n\");\n",
         "TilGuiCloseWindow; Kill(peer); TilRawWrite(\"GUI keyboard focus passed\\n\",26); }\n",
-        "KeyboardFocusChecks;\n"))
+        "KeyboardFocusChecks;\n"))!
     input := format("send \"sendkey shift-a 800\\r\"\nexpect \"(qemu)\"\nafter 1200\n",
         "send \"sendkey b 300\\r\"\nexpect \"(qemu)\"\nafter 700\n",
         "send \"sendkey c 150\\r\"\nexpect \"(qemu)\"\nafter 500\n",
@@ -309,11 +309,11 @@ gui_keyboard_focus_checks := proc(identity: Str, bits: Str) {
 gui_scissor_checks := proc(identity: Str, bits: Str) {
     Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
         "-c", format(WORK, "/TILTEST.HC"), "examples/gui_scissor.til").run_checked()
-    program := File.readfile(format(WORK, "/TILTEST.HC"))
+    program := File.readfile(format(WORK, "/TILTEST.HC"))!
     // The native AutoComplete task is always on top and overlaps the panes.
     // Check the application's unobscured composited pixels, then restore it.
     File.appendfile(format(WORK, "/TILTEST.HC"),
-        "\nBool scissor_old_ac=AutoComplete(OFF); TilMain; AutoComplete(scissor_old_ac);\n")
+        "\nBool scissor_old_ac=AutoComplete(OFF); TilMain; AutoComplete(scissor_old_ac);\n")!
     run_guest(identity, format("gui_scissor_", bits), "GUI scissor passed\n", "pass")
 
     File.writefile(format(WORK, "/TILTEST.HC"), format(program,
@@ -330,11 +330,11 @@ gui_scissor_checks := proc(identity: Str, bits: Str) {
         "TilGuiInitWindow(640,480,\"scissor reopened\"); TilGuiBeginDrawing;\n",
         "TilGuiClearBackground(&blue); TilGuiDrawRectangle(4,4,2,2,&white); TilGuiEndDrawing;\n",
         "if (GrPeek(TilGuiFront,200,200)!=BLUE || GrPeek(TilGuiFront,4,4)!=WHITE) TilPanicZ(\"scissor leaked across reopen\\n\");\n",
-        "TilGuiCloseWindow; TilRawWrite(\"GUI scissor lifecycle passed\\n\",29); }\nScissorLifecycleChecks;\n"))
+        "TilGuiCloseWindow; TilRawWrite(\"GUI scissor lifecycle passed\\n\",29); }\nScissorLifecycleChecks;\n"))!
     run_guest(identity, format("gui_scissor_lifecycle_", bits), "GUI scissor lifecycle passed\n", "pass")
 
     File.writefile(format(WORK, "/TILTEST.HC"), format(program,
-        "\nTilGuiBeginScissorMode(0,0,-1,16);\n"))
+        "\nTilGuiBeginScissorMode(0,0,-1,16);\n"))!
     run_guest(identity, format("gui_scissor_negative_", bits), "GUI scissor requires nonnegative extents\n", "panic")
 }
 
@@ -354,10 +354,10 @@ gui_mouse_input := func() returns Str {
 gui_mouse_checks := proc(identity: Str, bits: Str) {
     Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
         "-c", format(WORK, "/TILTEST.HC"), "examples/gui_mouse.til").run_checked()
-    program := File.readfile(format(WORK, "/TILTEST.HC"))
+    program := File.readfile(format(WORK, "/TILTEST.HC"))!
     // Loading the module once and calling TilMain twice exercises manual VM reuse.
     File.appendfile(format(WORK, "/TILTEST.HC"),
-        "\nBool mouse_old_ac=AutoComplete(OFF); MsSet(0,0); TilMain; MsSet(0,0); TilMain; AutoComplete(mouse_old_ac);\n")
+        "\nBool mouse_old_ac=AutoComplete(OFF); MsSet(0,0); TilMain; MsSet(0,0); TilMain; AutoComplete(mouse_old_ac);\n")!
     expected := "GUI mouse: pane=1 selection=2..5 resets=1 dragging=false\n"
     run_input_guest(identity, format("gui_mouse_", bits), format(expected, expected), gui_mouse_input())
 
@@ -390,18 +390,18 @@ gui_mouse_checks := proc(identity: Str, bits: Str) {
         "if (TilGuiIsMouseButtonDown(-1) || TilGuiIsMouseButtonUp(8)) TilPanicZ(\"invalid mouse button\\n\");\n",
         "TilGuiCloseWindow; if (Fs->win_inhibit!=old_inhibit) TilPanicZ(\"mouse window policy not restored\\n\");\n",
         "TilGuiInitWindow(640,480,\"mouse reopened\"); if (TilGuiIsMouseButtonDown(0) || TilGuiIsMouseButtonReleased(0)) TilPanicZ(\"mouse reopen state\\n\");\n",
-        "TilGuiCloseWindow; Kill(peer); TilRawWrite(\"GUI mouse boundaries passed\\n\",28); }\nMouseBoundaryChecks;\n"))
+        "TilGuiCloseWindow; Kill(peer); TilRawWrite(\"GUI mouse boundaries passed\\n\",28); }\nMouseBoundaryChecks;\n"))!
     run_guest(identity, format("gui_mouse_boundaries_", bits), "GUI mouse boundaries passed\n", "pass")
-    File.writefile(format(WORK, "/TILTEST.HC"), format(program, "\nTilGuiIsMouseButtonDown(3);\n"))
+    File.writefile(format(WORK, "/TILTEST.HC"), format(program, "\nTilGuiIsMouseButtonDown(3);\n"))!
     run_guest(identity, format("gui_mouse_unsupported_", bits), "GUI mouse POC supports left/right/middle buttons\n", "panic")
 }
 
 gui_wheel_checks := proc(identity: Str, bits: Str) {
     Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
         "-c", format(WORK, "/TILTEST.HC"), "examples/gui_mouse.til").run_checked()
-    program := File.readfile(format(WORK, "/TILTEST.HC"))
+    program := File.readfile(format(WORK, "/TILTEST.HC"))!
     File.appendfile(format(WORK, "/TILTEST.HC"),
-        "\nBool wheel_old_ac=AutoComplete(OFF); MsSet(0,0,0); TilMain; AutoComplete(wheel_old_ac);\n")
+        "\nBool wheel_old_ac=AutoComplete(OFF); MsSet(0,0,0); TilMain; AutoComplete(wheel_old_ac);\n")!
     input := format("foreach command {\"mouse_move 160 160\" \"mouse_move 0 0 -1\" \"mouse_move 0 0 -1\" \"mouse_move 0 0 -1\" \"mouse_move 0 0 1\" \"mouse_move 640 0\" \"mouse_move 0 0 -1\"} {\n",
         "send \"$command\\r\"\nexpect \"(qemu)\"\nafter 500\n}\n",
         "send \"sendkey ret 80\\r\"\nexpect \"(qemu)\"\n")
@@ -435,16 +435,16 @@ gui_wheel_checks := proc(identity: Str, bits: Str) {
         "(*TilGuiWheelControl->wheel_chg)(TilGuiWheelControl,-9); TilGuiCloseWindow;\n",
         "if (Fs->next_ctrl!=old_head || Fs->win_inhibit!=old_inhibit) TilPanicZ(\"wheel control lifetime\\n\");\n",
         "TilGuiInitWindow(640,480,\"wheel reopened\"); if (TilF32Load(TilGuiGetMouseWheelMove)!=0.0) TilPanicZ(\"wheel reopen delta\\n\");\n",
-        "TilGuiCloseWindow; Kill(peer); TilRawWrite(\"GUI wheel boundaries passed\\n\",28); }\nWheelBoundaryChecks;\n"))
+        "TilGuiCloseWindow; Kill(peer); TilRawWrite(\"GUI wheel boundaries passed\\n\",28); }\nWheelBoundaryChecks;\n"))!
     run_guest(identity, format("gui_wheel_boundaries_", bits), "GUI wheel boundaries passed\n", "pass")
 }
 
 gui_middle_checks := proc(identity: Str, bits: Str) {
     Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
         "-c", format(WORK, "/TILTEST.HC"), "examples/gui_mouse.til").run_checked()
-    program := File.readfile(format(WORK, "/TILTEST.HC"))
+    program := File.readfile(format(WORK, "/TILTEST.HC"))!
     File.appendfile(format(WORK, "/TILTEST.HC"),
-        "\nBool middle_old_ac=AutoComplete(OFF); MsSet(0,0,0); TilMain; MsSet(0,0,0); TilMain; AutoComplete(middle_old_ac);\n")
+        "\nBool middle_old_ac=AutoComplete(OFF); MsSet(0,0,0); TilMain; MsSet(0,0,0); TilMain; AutoComplete(middle_old_ac);\n")!
     input := format("for {set run 0} {$run<2} {incr run} {\n",
         "foreach command {\"mouse_move 160 160\" \"mouse_move 0 0 -1\" \"mouse_move 0 0 -1\" \"mouse_move 640 0\" \"mouse_move 0 0 -1\"} {\n",
         "send \"$command\\r\"\nexpect \"(qemu)\"\nafter 500\n}\n",
@@ -489,12 +489,12 @@ gui_middle_checks := proc(identity: Str, bits: Str) {
         "TilGuiCloseWindow; if (Fs->next_ctrl!=old_head || Fs->win_inhibit!=old_inhibit) TilPanicZ(\"middle sampler lifetime\\n\");\n",
         "ms_hard.bttns[2]=TRUE; TilGuiInitWindow(640,480,\"middle reopened\"); TilGuiPollInput;\n",
         "if (TilGuiIsMouseButtonDown(2) || TilGuiIsMouseButtonPressed(2) || TilGuiIsMouseButtonReleased(2)) TilPanicZ(\"middle reopen state\\n\");\n",
-        "TilGuiCloseWindow; ms_hard.bttns[2]=old_middle; Kill(peer); TilRawWrite(\"GUI middle boundaries passed\\n\",29); }\nMiddleBoundaryChecks;\n"))
+        "TilGuiCloseWindow; ms_hard.bttns[2]=old_middle; Kill(peer); TilRawWrite(\"GUI middle boundaries passed\\n\",29); }\nMiddleBoundaryChecks;\n"))!
     run_guest(identity, format("gui_middle_boundaries_", bits), "GUI middle boundaries passed\n", "pass")
 }
 
 gui_checkers_checks := proc(identity: Str, bits: Str) {
-    File.writefile("tmp/checkers_acceptance.til", checkers_acceptance_source(File.readfile("examples/checkers.til")))
+    File.writefile("tmp/checkers_acceptance.til", checkers_acceptance_source(File.readfile("examples/checkers.til")!))!
     Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
         "-c", format(WORK, "/TILTEST.HC"), "tmp/checkers_acceptance.til").run_checked()
     // The shared fixture drives each platform's actual input path. Here the
@@ -502,12 +502,12 @@ gui_checkers_checks := proc(identity: Str, bits: Str) {
     File.appendfile(format(WORK, "/TILTEST.HC"), format(
         "\nU0 gui_mouse_move(I32 x,I32 y) { MsSet(TilGuiViewX+x*TilGuiViewWidth/TilGuiWidth,TilGuiViewY+y*TilGuiViewHeight/TilGuiHeight); }\n",
         "U0 gui_mouse_button(I32 button,I32 action) { if (button!=0) TilPanicZ(\"checkers test button\\n\"); MsSet(ms.pos.x,ms.pos.y,0,action!=0,FALSE); if (action) Msg(MSG_MS_L_DOWN,ms.pos.x,ms.pos.y); else Msg(MSG_MS_L_UP,ms.pos.x,ms.pos.y); }\n",
-        "Bool checkers_old_ac=AutoComplete(OFF); MsSet(0,0); TilMain; AutoComplete(checkers_old_ac);\n"))
+        "Bool checkers_old_ac=AutoComplete(OFF); MsSet(0,0); TilMain; AutoComplete(checkers_old_ac);\n"))!
     run_guest(identity, format("gui_checkers_", bits), "Checkers interaction passed\n", "pass")
     Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
         "-c", format(WORK, "/TILTEST.HC"), "test/templeos/gui_shapes.til").run_checked()
     File.appendfile(format(WORK, "/TILTEST.HC"),
-        "\nBool shapes_old_ac=AutoComplete(OFF); MsSet(0,0); TilMain; AutoComplete(shapes_old_ac);\n")
+        "\nBool shapes_old_ac=AutoComplete(OFF); MsSet(0,0); TilMain; AutoComplete(shapes_old_ac);\n")!
     run_guest(identity, format("gui_shapes_", bits), "GUI shapes passed\n", "pass")
 }
 
@@ -523,7 +523,7 @@ numeric_cast_checks := proc(bits: Str, mut cases: Vec(GuestCase)) {
     // transcript against separate interpreter/C processes.
     File.appendfile(format(WORK,"/TILTEST.HC"),format(
         "\nU0 NumericCastFailures() { I64 index; Bool failed; for (index=0;index<31;index++) { failed=FALSE; try { TilMain(index); } catch { if (Fs->except_ch!='TILPANIC') { Fs->catch_except=TRUE; throw('CASTERR'); } Fs->catch_except=TRUE; failed=TRUE; } if (!failed) TilPanicZ(\"numeric cast unexpectedly returned\\n\"); } }\n",
-        "NumericCastFailures;\n"))
+        "NumericCastFailures;\n"))!
     stage_guest_case(cases,format("numeric_cast_failures_",bits),expected)
 }
 
@@ -541,14 +541,14 @@ test_mode_checks := proc(identity: Str, bits: Str) {
         "mode lib\nmut visits := 0\n",
         "test_imported := test() { visits++; assert_eq(1, visits) }\n",
         "ImportedTests := struct { namespace:\n",
-        "test_order := test() { visits++; assert_eq(2, visits) }\n}\n"))
+        "test_order := test() { visits++; assert_eq(2, visits) }\n}\n"))!
     expected := "  pass: test_imported\n  pass: ImportedTests.test_order\n  pass: test_root\n3/3 tests passed\n"
     for mode : Str in array(Str, "test", "lib", "cli", "script") {
         path := format(WORK, "/test_mode_", mode, ".til")
         mut entry := ""
         if mode == "cli" { entry = "main := proc() { panic(\"test invoked main\") }\n" }
         File.writefile(path, format("mode ", mode, "\nimport(\"test_mode_dep\")\n",
-            entry, "test_root := test() { assert_eq(2, visits) }\n"))
+            entry, "test_root := test() { assert_eq(2, visits) }\n"))!
         mut command := "translate"
         if mode != "test" { command = "test" }
         translate := Cmd.new("bin/til", command, "--target=templeos", format("--usize=", bits),
@@ -571,7 +571,7 @@ test_mode_checks := proc(identity: Str, bits: Str) {
     File.writefile(failure, format("mode test\n",
         "test_before := test() {}\n",
         "test_failure := test() { panic(\"test mode stopped\") }\n",
-        "test_after := test() { panic(\"ran after failure\") }\n"))
+        "test_after := test() { panic(\"ran after failure\") }\n"))!
     reference := Cmd.new("bin/til", "interpret", format("--usize=", bits), failure)
     reference.stderr_to_stdout().capture_out()
     if reference.run() != 1 { panic("test failure reference unexpectedly passed") }
@@ -582,7 +582,7 @@ test_mode_checks := proc(identity: Str, bits: Str) {
         reference.out().replace(": panic: test mode stopped\n", ": test mode stopped\n"), "panic")
     // Run a success after the expected panic to check task/compiler isolation.
     path := format(WORK, "/test_mode_empty.til")
-    File.writefile(path, "mode test\n")
+    File.writefile(path, "mode test\n")!
     Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
         "-c", format(WORK, "/TILTEST.HC"), path).run_checked()
     stage_guest_case(cases, format("test_mode_empty_", bits), "no tests found\n")
@@ -590,7 +590,7 @@ test_mode_checks := proc(identity: Str, bits: Str) {
 }
 
 owned_collection_checks := proc(identity: Str, bits: Str) {
-    runtime := File.readfile("src/self/codegen/ext.HC")
+    runtime := File.readfile("src/self/codegen/ext.HC")!
     // Count Til's allocations, including realloc's raw allocate/free pair.
     // Kernel allocations inside the native allocator are outside this ledger.
     ledger := format(
@@ -600,7 +600,7 @@ owned_collection_checks := proc(identity: Str, bits: Str) {
         "U0 TilTestFree(U8 *p) { if (p) TilTestLiveAllocs--; Free(p); }\n",
         runtime.replace("=MAlloc(", "=TilTestMAlloc(")
             .replace("=CAlloc(", "=TilTestCAlloc(").replace(" Free(", " TilTestFree("))
-    File.writefile(format(WORK, "/Ext.HC"), ledger)
+    File.writefile(format(WORK, "/Ext.HC"), ledger)!
     sources := array(Str, "test/templeos/holyc_owned_primitives.til", "test/maps.til", "test/sets.til", "test/hashmaps.til",
         "test/hashsets.til", "test/test_in_namespace.til", "test/option.til")
     names := array(Str, "owned_primitives", "maps", "sets", "hashmaps", "hashsets", "namespace_tests", "options")
@@ -609,14 +609,14 @@ owned_collection_checks := proc(identity: Str, bits: Str) {
         expected := test_reference_output(source, bits)
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), source).run_checked()
-        program := File.readfile(format(WORK, "/TILTEST.HC"))
-        File.writefile(format(WORK, "/TILTEST.HC"), program.replace("\nTilMain;\n", "\n"))
+        program := File.readfile(format(WORK, "/TILTEST.HC"))!
+        File.writefile(format(WORK, "/TILTEST.HC"), program.replace("\nTilMain;\n", "\n"))!
         File.appendfile(format(WORK, "/TILTEST.HC"),
-            "\nTilMain; if (TilTestLiveAllocs) TilPanicZ(\"owned allocation ledger not empty\\n\");\n")
+            "\nTilMain; if (TilTestLiveAllocs) TilPanicZ(\"owned allocation ledger not empty\\n\");\n")!
         stage_guest_case(cases, format(names[i], "_", bits), expected)
     }
     run_guest_batch(identity, format("owned_collections_", bits), cases)
-    File.writefile(format(WORK, "/Ext.HC"), runtime)
+    File.writefile(format(WORK, "/Ext.HC"), runtime)!
 }
 
 common_language_checks := proc(identity: Str, bits: Str) {
@@ -641,8 +641,8 @@ main := proc() {
         "-o", "TempleOS.ISO", ISO_URL).run_checked()
     digest := captured(container(identity, "sha256sum", "TempleOS.ISO"))
     if digest.starts_with(ISO_SHA).not() { panic("TempleOS ISO checksum mismatch: ", digest) }
-    File.writefile(format(WORK, "/Once.HC"), File.readfile("test/templeos/templeos.HC"))
-    File.writefile(format(WORK, "/Ext.HC"), File.readfile("src/self/codegen/ext.HC"))
+    File.writefile(format(WORK, "/Once.HC"), File.readfile("test/templeos/templeos.HC")!)!
+    File.writefile(format(WORK, "/Ext.HC"), File.readfile("src/self/codegen/ext.HC")!)!
 
     sources := array(Str, "examples/hello_script.til", "examples/fizzbuzz.til",
         "examples/templeos_calls.til", "examples/templeos_scalars.til",
@@ -660,13 +660,13 @@ main := proc() {
             host := Cmd.new("timeout", "120", "bin/til", "interpret", format("--usize=", bits), source)
             mut expected := captured(host)
             if goldens[i].len() > 0 {
-                golden := File.readfile(goldens[i])
+                golden := File.readfile(goldens[i])!
                 if expected != golden { panic(source, ": interpreter output differs from golden") }
                 expected = golden.clone()
             }
             Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
                 "-c", format(WORK, "/TILTEST.HC"), source).run_checked()
-            File.appendfile(format(WORK, "/TILTEST.HC"), width_checks(bits))
+            File.appendfile(format(WORK, "/TILTEST.HC"), width_checks(bits))!
             name := format("corpus_", i.to_str(), "_", bits)
             if source == "test/templeos/script_str_runtime.til" {
                 run_guest(identity, name, expected, "pass")
@@ -678,25 +678,25 @@ main := proc() {
         stage_guest_case(cases, format("terminal_model_support_", bits), "Terminal model support passed\n")
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), "test/globals_cli.til").run_checked()
-        File.appendfile(format(WORK, "/TILTEST.HC"), "\nTilMain;\n")
+        File.appendfile(format(WORK, "/TILTEST.HC"), "\nTilMain;\n")!
         cli_globals := captured(Cmd.new("bin/til", "interpret", format("--usize=", bits), "test/globals_cli.til"))
         stage_guest_case(cases, format("cli_globals_", bits), cli_globals)
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), "examples/cli_typed.til").run_checked()
         File.appendfile(format(WORK, "/TILTEST.HC"),
-            "\nTilStr guest_name; TilStrInitLit(&guest_name,\"TempleOS\",8); TilMain(&guest_name,42);\n")
+            "\nTilStr guest_name; TilStrInitLit(&guest_name,\"TempleOS\",8); TilMain(&guest_name,42);\n")!
         stage_guest_case(cases, format("cli_typed_", bits), "TempleOS 42\n")
         cli_arguments := format("\nTilStrArray guest_args; TilStrArrayNew(&guest_args,2);\n",
             "TilStr guest_first,guest_second; TilStrInitLit(&guest_first,\"alpha\",5); TilStrInitLit(&guest_second,\"beta\",4);\n",
             "TilStrArraySet(&guest_args,0,&guest_first); TilStrArraySet(&guest_args,1,&guest_second);\n")
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), "examples/cli_args.til").run_checked()
-        File.appendfile(format(WORK, "/TILTEST.HC"), format(cli_arguments, "TilMain(&guest_args);\n"))
+        File.appendfile(format(WORK, "/TILTEST.HC"), format(cli_arguments, "TilMain(&guest_args);\n"))!
         stage_guest_case(cases, format("cli_variadic_", bits), "alpha\nbeta\n")
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), "test/main_return7.til").run_checked()
         File.appendfile(format(WORK, "/TILTEST.HC"), format(cli_arguments,
-            "if (TilMain(&guest_args)!=7) TilPanicZ(\"CLI return value mismatch\\n\");\n"))
+            "if (TilMain(&guest_args)!=7) TilPanicZ(\"CLI return value mismatch\\n\");\n"))!
         stage_guest_case(cases, format("cli_return_", bits), "args=2\n")
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), "test/templeos/holyc_i32_divmod.til").run_checked()
@@ -709,11 +709,11 @@ main := proc() {
         test_mode_checks(identity, bits)
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), "examples/gui_rectangle.til").run_checked()
-        File.appendfile(format(WORK, "/TILTEST.HC"), "\nTilMain;\n")
+        File.appendfile(format(WORK, "/TILTEST.HC"), "\nTilMain;\n")!
         run_guest(identity, format("gui_rectangle_", bits), "GUI rectangle passed\n", "pass")
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), "examples/gui_terminal_grid.til").run_checked()
-        File.appendfile(format(WORK, "/TILTEST.HC"), "\nTilMain;\n")
+        File.appendfile(format(WORK, "/TILTEST.HC"), "\nTilMain;\n")!
         run_guest(identity, format("gui_terminal_grid_", bits), "GUI terminal grid passed\n", "pass")
         gui_scissor_checks(identity, bits)
         gui_keyboard_checks(identity, bits)
@@ -724,24 +724,24 @@ main := proc() {
         gui_checkers_checks(identity, bits)
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), "test/templeos/script_str_runtime.til").run_checked()
-        redsea_program := File.readfile(format(WORK, "/TILTEST.HC"))
+        redsea_program := File.readfile(format(WORK, "/TILTEST.HC"))!
         redsea_setup := format(
             "TilStr ext_path,ext_bytes; TilStrInitLit(&ext_path,\"Ext.HC\",6); TilFileRead(&ext_bytes,&ext_path);\n",
             "Fmt('C',TRUE,FALSE,FSt_REDSEA); Cd(\"C:/\"); DirMk(\"Home\"); Cd(\"C:/Home\");\n",
             "if (Fs->cur_dv->fs_type!=FSt_REDSEA) TilPanicZ(\"RedSea format failed\\n\");\n",
             "TilFileWrite(&ext_path,&ext_bytes); TilStrDelete(&ext_bytes,FALSE);\nTilMain;\n")
-        File.writefile(format(WORK, "/TILTEST.HC"), redsea_program.replace("\nTilMain;\n", format("\n", redsea_setup)))
-        run_guest(identity, format("redsea_filesystem_", bits), File.readfile("test/templeos/script_str_runtime.expected"), "pass")
-        File.writefile(format(WORK, "/boundary.til"), "mode script\nprintln(\"boundary checks\")\n")
+        File.writefile(format(WORK, "/TILTEST.HC"), redsea_program.replace("\nTilMain;\n", format("\n", redsea_setup)))!
+        run_guest(identity, format("redsea_filesystem_", bits), File.readfile("test/templeos/script_str_runtime.expected")!, "pass")
+        File.writefile(format(WORK, "/boundary.til"), "mode script\nprintln(\"boundary checks\")\n")!
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), format(WORK, "/boundary.til")).run_checked()
-        File.appendfile(format(WORK, "/TILTEST.HC"), format(width_checks(bits), file_boundary_checks()))
+        File.appendfile(format(WORK, "/TILTEST.HC"), format(width_checks(bits), file_boundary_checks()))!
         run_guest(identity, format("boundaries_", bits), "boundary checks\n", "pass")
         File.writefile(format(WORK, "/input.til"), format("mode script\nimport(\"std/sys\")\n",
             "mut line := Str.with_capacity(3)\nline.push_str(\"old\")\n",
             "if in_read_line(line).not() { panic(\"missing first line\") }\nprintln(line)\n",
             "if in_read_line(line).not() { panic(\"missing blank line\") }\n",
-            "if line.len() == 0 { println(\"blank input\") }\n"))
+            "if line.len() == 0 { println(\"blank input\") }\n"))!
         input_expected := captured(Cmd.new("sh", "-ec", format(
             "printf 'native line\\n\\n' | bin/til interpret --usize=", bits, " ", WORK, "/input.til")))
         if input_expected != "native line\nblank input\n" { panic("host line input mismatch") }
@@ -782,10 +782,10 @@ main := proc() {
             "mut method := \"absent\"\ncallback := lookup(method)\n",
             "println(callback(LookupTarget()).to_str())\n"),
             "dyn_fn: no method LookupTarget.absent\n", "", false)
-        File.writefile(format(WORK, "/TILTEST.HC"), "This_Is_Not_A_TempleOS_Symbol;\n")
+        File.writefile(format(WORK, "/TILTEST.HC"), "This_Is_Not_A_TempleOS_Symbol;\n")!
         run_guest(identity, format("compiler_error_", bits), "", "error")
     }
-    File.writefile(format(WORK, "/TILTEST.HC"), "while (TRUE) {}\n")
+    File.writefile(format(WORK, "/TILTEST.HC"), "while (TRUE) {}\n")!
     run_guest(identity, "timeout", "", "timeout")
     println("TempleOS guest corpus passed")
 }

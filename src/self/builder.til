@@ -63,7 +63,7 @@ priv core_gc_link_args := func(target: Target) returns Str {
 // loudly if Windows refuses.
 priv place_staged := proc(staged: Str, final: Str) {
     if File.is_file(final) {
-        if File.readfile(final) == File.readfile(staged) {
+        if File.readfile(final)! == File.readfile(staged)! {
             File.remove(staged)
             return
         }
@@ -1273,8 +1273,8 @@ priv compile_mlir := proc(lp: LoadedProgram, paths: BuildPaths) returns I32 {
         println("error: MLIR compilation failed (requires matching LLVM 18 tools)")
         return 1
     }
-    llvm_ir := File.readfile(llvm_path)
-    File.writefile(llvm_path,mlir_llvm_call_attributes(llvm_ir))
+    llvm_ir := File.readfile(llvm_path)!
+    File.writefile(llvm_path,mlir_llvm_call_attributes(llvm_ir))!
     compile := Cmd.new("bash","-o","pipefail","-c",format("clang-18 -x ir ",shell_path(llvm_path),
         " -O",lp.opt_level.to_str()," ",lp.cpu.c_flags," -ffp-contract=off",flags," -o ",shell_path(destination)))
     compile.env("TMPDIR",temporary_directory)
@@ -1451,7 +1451,7 @@ priv android_platform_jar := proc(sdk: Str) returns Str {
         properties := format(dir, "/", name, "/source.properties")
         // An incomplete SDK package is not an installed candidate.
         if File.is_file(properties).not() { continue }
-        contents := File.readfile(properties)
+        contents := File.readfile(properties)!
         api := android_property(contents, "AndroidVersion.ApiLevel")
         if api.neq("37").and(api.starts_with("37.").not()) { continue }
         if android_property(contents, "AndroidVersion.CodeName").len() > 0 { continue }
@@ -1533,7 +1533,7 @@ priv compile_android_apk := proc(lp: LoadedProgram, paths: BuildPaths, target: T
         "<activity android:name=\"android.app.NativeActivity\" android:exported=\"true\" android:screenOrientation=\"portrait\" android:configChanges=\"orientation|keyboardHidden|screenSize\">\n",
         "<meta-data android:name=\"android.app.lib_name\" android:value=\"", segment, "\"/>\n",
         "<intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>\n",
-        "</activity></application></manifest>\n"))
+        "</activity></application></manifest>\n"))!
     mut compiler := cc_override.clone()
     if compiler.len() == 0 { compiler = toolchain_command(target, Lang.C) }
     mut width := " -DTIL_USIZE32"
@@ -1870,7 +1870,7 @@ priv collect_c_includes := proc(path: Str, include_dirs: Vec(Str), mut seen: Set
     mut dir := "."
     slash := path.rfind("/")
     if slash >= 0 { dir = path.substr(0, slash.to_usize()) }
-    for raw_line : Str in File.readfile(path).split("\n") {
+    for raw_line : Str in File.readfile(path)!.split("\n") {
         line := raw_line.trim()
         if line.starts_with("#").not() { continue }
         directive := line.strip_prefix("#").trim()
@@ -1919,7 +1919,7 @@ priv executable_inputs := proc(lp: LoadedProgram, paths: BuildPaths) returns Vec
     if paths.backend == "fasm" {
         // The assembler, and the runtime the source includes by path.
         inputs.push(own format(lp.ctx.import_support_dir, "/vendor/fasm/fasm"))
-        for line : Str in File.readfile(paths.c_path).split("\n") {
+        for line : Str in File.readfile(paths.c_path)!.split("\n") {
             if line.starts_with("include '").not() { continue }
             inputs.push(own line.strip_prefix("include '").strip_suffix("'").clone())
         }
@@ -2191,7 +2191,7 @@ translation_is_current := proc(lp: LoadedProgram, command: Str, custom_bin: Str,
         if output_outranks_inputs(file, inputs).not() { return false }
         if file_mtime(file) > closed { return false }
     }
-    return File.readfile(paths.c_path).ends_with(translation_stamp_line(lp.translation_stamp, backend))
+    return File.readfile(paths.c_path)!.ends_with(translation_stamp_line(lp.translation_stamp, backend))
 }
 
 priv executable_is_current := proc(lp: LoadedProgram, paths: BuildPaths) returns Bool {
@@ -2202,14 +2202,14 @@ priv executable_is_current := proc(lp: LoadedProgram, paths: BuildPaths) returns
     marker := executable_stamp_marker(lp.executable_stamp)
     if paths.do_lib.not() {
         if output_outranks_inputs(paths.bin_path, inputs).not() { return false }
-        return File.readfile(paths.bin_path).contains(marker)
+        return File.readfile(paths.bin_path)!.contains(marker)
     }
     // Both of the library's own archives carry its stamp. The shared runtime
     // and core are named after everything that shapes their ABI and are
     // shared by every library of that ABI: they only have to be current.
     for own_output : Str in array(Str, compiled_output_path(paths, lp.target), format("gen/lib/lib", paths.name, ".a")) {
         if output_outranks_inputs(own_output, inputs).not() { return false }
-        if File.readfile(own_output).contains(marker).not() { return false }
+        if File.readfile(own_output)!.contains(marker).not() { return false }
     }
     if lp.uses_shared_runtime() {
         mut shared := Vec(Str).new()
@@ -2241,13 +2241,13 @@ priv library_stamp_block := func() returns Str {
 priv stamp_translation := proc(lp: LoadedProgram, paths: BuildPaths) {
     // REM No stamp: this program's outputs are never reused.
     if lp.translation_stamp.len() == 0 { return }
-    if paths.do_lib { File.appendfile(paths.c_path, library_stamp_block()) }
+    if paths.do_lib { File.appendfile(paths.c_path, library_stamp_block())! }
     // The assembled binary carries the marker as read-only data of its own.
     if paths.backend == "fasm" {
         File.appendfile(paths.c_path, format("segment readable\ntil_build_stamp: db '",
-            executable_stamp_marker(lp.executable_stamp), "'\n"))
+            executable_stamp_marker(lp.executable_stamp), "'\n"))!
     }
-    File.appendfile(paths.c_path, translation_stamp_line(lp.translation_stamp, paths.backend))
+    File.appendfile(paths.c_path, translation_stamp_line(lp.translation_stamp, paths.backend))!
 }
 
 // What mlir_codegen decided while translating: the source declares a
@@ -2266,7 +2266,7 @@ reuse_translation := proc(mut lp: LoadedProgram, command: Str, custom_bin: Str, 
     register_target_int_aliases(lp)
     // MLIR links the C core only when its source declares a core function,
     // which the translation decided; the reused source says.
-    if backend == "mlir" { lp.mlir_needs_core = mlir_source_needs_core(lp, File.readfile(paths.c_path)) }
+    if backend == "mlir" { lp.mlir_needs_core = mlir_source_needs_core(lp, File.readfile(paths.c_path)!) }
     if executable_is_current(lp, paths).not() {
         make_build_dirs(paths)
         result := compile_ast(lp, paths, target, cc_override, asan, prof)
@@ -3524,7 +3524,7 @@ priv emit_doc_search := proc(catalog: DocCatalog) {
     out := "doc/gen/search.js"
     ensure_parent_dir(out)
     page := format_doc_search_js(catalog)
-    File.writefile(out, page)
+    File.writefile(out, page)!
     println(format("Generated: ", out))
 }
 
@@ -3533,14 +3533,14 @@ priv emit_doc_index := proc(catalog: DocCatalog, version: Str) {
     ensure_parent_dir(out)
     page := format_doc_index_org(catalog, version)
     require_doc_output(page, format("#+SUBTITLE: til ", version), "doc org index")
-    File.writefile(out, page)
+    File.writefile(out, page)!
     println(format("Generated: ", out))
 
     html_out := "doc/gen/index.html"
     html_page := format_doc_index_html(catalog, version)
     require_doc_output(html_page, "class=\"doc-sidebar\"", "doc HTML index")
     require_doc_output(html_page, format("Version ", version), "doc HTML index")
-    File.writefile(html_out, html_page)
+    File.writefile(html_out, html_page)!
     println(format("Generated: ", html_out))
 }
 
@@ -3588,12 +3588,12 @@ priv emit_unit_doc := proc(u: ProgramUnit, catalog: DocCatalog, version: Str) {
     out := til_doc_out_path(u.path, catalog.support_dir)
     ensure_parent_dir(out)
     page := format_unit_doc_org(u.path, catalog, version)
-    File.writefile(out, page)
+    File.writefile(out, page)!
     println(format("Generated: ", out))
 
     html_out := til_doc_html_out_path(u.path, catalog.support_dir)
     html_page := format_unit_doc_html(u.path, catalog, version)
-    File.writefile(html_out, html_page)
+    File.writefile(html_out, html_page)!
     println(format("Generated: ", html_out))
 }
 

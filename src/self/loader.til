@@ -20,7 +20,7 @@ compiler_read_source := ext_proc(path: Str, mut out: Str, mut err: Str) returns 
 
 priv load_source_text := proc(path: Str, mut source: Str, mut ctx: Context) returns Bool {
     if ctx.collect_diagnostics.not() {
-        source = File.readfile(path)
+        source = File.readfile(path)!
         return true
     }
     mut err := ""
@@ -1121,7 +1121,7 @@ priv load_mode_file := proc(mut lp: LoadedProgram, path: Str, cwd: Str,
     for loaded : Str in lp.mode_files {
         if loaded == disp { return }
     }
-    source := File.readfile(abs_path)
+    source := File.readfile(abs_path)!
     tokens := tokenize(source, disp)
     mut mode_str := ""
     mut parse_errors_ast : I32 = 0
@@ -1316,7 +1316,7 @@ load_program := proc(path: Str, bin_dir: Str, cwd: Str, extra_modes: Vec(Str), i
     }
 
     // Load core.til
-    core_source := File.readfile(core_path)
+    core_source := File.readfile(core_path)!
     core_tokens := tokenize(core_source, core_disp)
     mut core_mode_str := ""
     mut parse_errors_core_ast : I32 = 0

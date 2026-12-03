@@ -930,7 +930,7 @@ run_suite := proc(b: Build, c: Cmd) {
     status := c.run()
     if status == 0 { return }
     if b.host.needs_xvfb() {
-        if File.exists(XVFB_LOG) { println("--- ", XVFB_LOG, ":\n", File.readfile(XVFB_LOG), "--- end ", XVFB_LOG) }
+        if File.exists(XVFB_LOG) { println("--- ", XVFB_LOG, ":\n", File.readfile(XVFB_LOG)!, "--- end ", XVFB_LOG) }
         else { println("--- ", XVFB_LOG, ": not written") }
     }
     mut why := format("exited with ", status.to_str())
@@ -1168,7 +1168,7 @@ run_update_c_libs := proc(mut b: Build) {
     copy("vendor/bindings/raylib.til", "tmp/rcamera.til")
     run(TIL, "bindings", "-o", "vendor/bindings/raylib.til", "vendor/raylib/src/raylib.h")
     run(TIL, "bindings", "-o", "tmp/rcamera.til", "vendor/raylib/src/rcamera.h")
-    File.appendfile("vendor/bindings/raylib.til", without_mode_line(File.readfile("tmp/rcamera.til")))
+    File.appendfile("vendor/bindings/raylib.til", without_mode_line(File.readfile("tmp/rcamera.til")!))!
 }
 
 /// A generated binding with its ~mode lib~ header line removed, so it
@@ -1447,7 +1447,7 @@ build_gui_raylib := proc(mut b: Build, target: Str) {
 
     mkdir_p(format(RAYLIB_DIR, "/build-", target))
     copy(format(stage, "/libraylib.a"), output)
-    if pinned_linux { File.writefile(format(RAYLIB_DIR, "/build-", target, "/", LINUX_PINNED_STAMP), "") }
+    if pinned_linux { File.writefile(format(RAYLIB_DIR, "/build-", target, "/", LINUX_PINNED_STAMP), "")! }
 }
 
 android_source_inputs := proc(mut inputs: Vec(Str), dir: Str) {
@@ -1478,7 +1478,7 @@ build_android_raylib := proc(mut b: Build, name: Str) {
         lines := version.out().split("\n")
         ref producer : Str = lines[0]
         if producer.len() == 0 { panic("Android raylib compiler reported an empty version") }
-        if File.readfile(output).contains(producer) { return }
+        if File.readfile(output)!.contains(producer) { return }
     }
     require_cross_cc(compiler, "", name)
     stage := format("tmp/raylib-", name)
@@ -1577,7 +1577,7 @@ build_gui_tinyfd := proc(mut b: Build, target: Str) {
     mkdir_p(format(TINYFD_DIR, "/build-", target))
     File.remove(output)
     run(ar, "rcs", output, obj)
-    if pinned_linux { File.writefile(format(TINYFD_DIR, "/build-", target, "/", LINUX_PINNED_STAMP), "") }
+    if pinned_linux { File.writefile(format(TINYFD_DIR, "/build-", target, "/", LINUX_PINNED_STAMP), "")! }
 }
 
 /// Both of one target's gui archives.
@@ -1764,9 +1764,9 @@ build_libffi_out_of_tree := proc(mut b: Build, name: Str) {
     // packaging runs `make` for raylib, and the Mac's list then had
     // Apple's libffi and a til linked with it).
     if name == b.host.target_name() {
-        File.writefile(format(t.dir(), "/.built"), "")
+        File.writefile(format(t.dir(), "/.built"), "")!
     }
-    if linux_pinned(name) { File.writefile(format(t.dir(), "/", LINUX_PINNED_STAMP), "") }
+    if linux_pinned(name) { File.writefile(format(t.dir(), "/", LINUX_PINNED_STAMP), "")! }
 }
 
 /// nng, one archive per --target (issue #422): vendor/nng/build-<target>/
@@ -1936,7 +1936,7 @@ build_nng_target := proc(mut b: Build, target: Str) {
     if cflags.is_empty().not() { argv.push(own format("-DCMAKE_C_FLAGS=", cflags)) }
     run_argv(argv)
     run("cmake", "--build", dir, "--parallel")
-    if pinned_linux { File.writefile(format(dir, "/", LINUX_PINNED_STAMP), "") }
+    if pinned_linux { File.writefile(format(dir, "/", LINUX_PINNED_STAMP), "")! }
 }
 
 /// One libsecp256k1 archive per --target (issues #235, #422):
@@ -2122,7 +2122,7 @@ build_secp256k1_target := proc(mut b: Build, target: Str) {
     }
     run_argv(argv)
     run("cmake", "--build", t.dir(), "--parallel")
-    if pinned_linux { File.writefile(format(t.dir(), "/", LINUX_PINNED_STAMP), "") }
+    if pinned_linux { File.writefile(format(t.dir(), "/", LINUX_PINNED_STAMP), "")! }
 }
 
 /// The windows-HOST twin of the windows-x64 archive: what til.exe's
@@ -2209,7 +2209,7 @@ contains_name := func(names: Vec(Str), name: Str) returns Bool {
 
 /// The ~mode~ an example declares, "" when it declares none.
 example_mode := proc(path: Str) returns Str {
-    for line : Str in File.readfile(path).split("\n") {
+    for line : Str in File.readfile(path)!.split("\n") {
         if line.starts_with("mode ") {
             return line.strip_prefix("mode ").trim().clone()
         }
@@ -2463,7 +2463,7 @@ build_mac_framework_stubs := proc(mut b: Build) {
     mkdir_p("vendor/macos/frameworks")
     run(TIL, "run", "examples/gen_framework_stubs.til", "--linux-map",
         "vendor/macos/frameworks", raylib_lib("macos-arm64"), raylib_lib("macos-x64"))
-    File.writefile(MAC_STUBS_STAMP, "")
+    File.writefile(MAC_STUBS_STAMP, "")!
 }
 
 /// build_mac mirrors build_win, and is host-split.
@@ -2521,7 +2521,7 @@ build_emsdk := proc(mut b: Build) {
     if File.exists(EMSDK_STAMP).and(File.exists(b.emcc)) { return }
     run(format(EMSDK_DIR, "/emsdk"), "install", EMSDK_VERSION)
     run(format(EMSDK_DIR, "/emsdk"), "activate", EMSDK_VERSION)
-    File.writefile(EMSDK_STAMP, "")
+    File.writefile(EMSDK_STAMP, "")!
 }
 
 // --- llvm-mingw ---
@@ -2668,7 +2668,7 @@ build_llvm_mingw := proc(mut b: Build) {
         unpack.run_checked()
         File.remove(linux_download)
     }
-    File.writefile(stamp, "")
+    File.writefile(stamp, "")!
 }
 
 // --- LLVM ---
@@ -2757,7 +2757,7 @@ build_llvm := proc(mut b: Build) {
     }
     unpack.run_checked()
     File.remove(download)
-    File.writefile(stamp, "")
+    File.writefile(stamp, "")!
 }
 
 // --- The Linux targets' C library ---
@@ -2859,7 +2859,7 @@ build_linux_sysroot := proc(mut b: Build, target: Str) {
     unpack.arg(format("*/lib/gcc/", t.tuple, "/*"))
     unpack.run_checked()
     File.remove(download)
-    File.writefile(stamp, "")
+    File.writefile(stamp, "")!
 }
 
 /// All six.
@@ -3416,6 +3416,6 @@ main := proc(args: ..Str) {
         mut commit := ""
         if run_cmd(commit, "git", "rev-parse", "--short", "HEAD") != 0 { panic("cannot label test timings") }
         File.appendfile(timings.TEST_TIMINGS_PATH,
-            timings.timing_interval_csv(commit.trim(), "build", "bin/make", clock_ms() - build_start, "ok"))
+            timings.timing_interval_csv(commit.trim(), "build", "bin/make", clock_ms() - build_start, "ok"))!
     }
 }

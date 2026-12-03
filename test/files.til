@@ -4,37 +4,63 @@ import("../src/std/file")
 // mkdir_p, for the directory tests at the bottom.
 import("../src/std/sys")
 
+test_catch_missing_file := test() {
+    reserved := File.temp_path()!
+    missing := format(reserved, "-missing")
+    File.readfile(missing)?
+    catch (err: FileError) {
+        assert_eq(Str, err.operation, "open")
+        assert_eq(Str, err.path, missing)
+        assert(err.code != 0 && err.message.len() > 0)
+        File.remove(reserved)
+        return
+    }
+    panic("readfile succeeded for a missing file")
+}
+
+test_catch_buffered_close := test() {
+    if File.exists("/dev/full").not() { return }
+    File.writefile("/dev/full", "x")?
+    catch (err: FileError) {
+        assert_eq(Str, err.operation, "close")
+        assert_eq(Str, err.path, "/dev/full")
+        assert(err.code != 0 && err.message.len() > 0)
+        return
+    }
+    panic("buffered write to /dev/full succeeded")
+}
+
 test_file_write_and_read := test() {
     path := "tmp/_test_file_io.txt"
-    f := File.new(path, true)
-    f.write("hello ")
-    f.write("world")
+    f := File.new(path, true)!
+    f.write("hello ")!
+    f.write("world")!
 
-    f2 := File.new(path, false)
-    content := f2.read_all()
+    f2 := File.new(path, false)!
+    content := f2.read_all()!
 
     assert_eq(Str, content, "hello world")
 }
 
 test_file_read_all := test() {
     path := "tmp/_test_file_read.txt"
-    File.writefile(path, "abc123")
+    File.writefile(path, "abc123")!
 
-    f := File.new(path, false)
-    content := f.read_all()
+    f := File.new(path, false)!
+    content := f.read_all()!
 
     assert_eq(Str, content, "abc123")
 }
 
 test_file_multiple_writes := test() {
     path := "tmp/_test_file_multi.txt"
-    f := File.new(path, true)
+    f := File.new(path, true)!
     for i in 0..5 {
-        f.write(i.to_str())
-        f.write(" ")
+        f.write(i.to_str())!
+        f.write(" ")!
     }
 
-    content := File.readfile(path)
+    content := File.readfile(path)!
     assert_eq(Str, content, "0 1 2 3 4 ")
 }
 
@@ -45,17 +71,17 @@ test_file_multiple_writes := test() {
 // garbage length here, and a heap-buffer-overflow read under ASAN.
 test_file_readfile_is_nul_terminated := test() {
     path := "tmp/_test_file_readfile_nul.txt"
-    File.writefile(path, "abcdef")
+    File.writefile(path, "abcdef")!
 
-    content := File.readfile(path)
+    content := File.readfile(path)!
     assert_eq(USize, content.len(), 6)
     assert_eq(Str, Str.from_c_str(content.c_str), "abcdef")
 
     // The empty file is the edge case: a zero-length read still needs the
     // terminator byte, and the buffer is malloc'd for it.
     empty_path := "tmp/_test_file_readfile_nul_empty.txt"
-    File.writefile(empty_path, "")
-    empty := File.readfile(empty_path)
+    File.writefile(empty_path, "")!
+    empty := File.readfile(empty_path)!
     assert_eq(USize, empty.len(), 0)
     assert_eq(Str, Str.from_c_str(empty.c_str), "")
 }
@@ -68,13 +94,13 @@ test_file_readfile_larger_than_one_chunk := test() {
     path := "tmp/_test_file_readfile_big.txt"
     line := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde\n"
     mut expected := Str.with_capacity(line.len().mul(4096))
-    f := File.new(path, true)
+    f := File.new(path, true)!
     for _ in 0..4096 {
-        f.write(line)
+        f.write(line)!
         expected.push_str(line)
     }
 
-    content := File.readfile(path)
+    content := File.readfile(path)!
     assert_eq(USize, content.len(), 262144)
     assert_eq(Str, content, expected)
     assert_eq(USize, Str.from_c_str(content.c_str).len(), 262144)
@@ -82,41 +108,42 @@ test_file_readfile_larger_than_one_chunk := test() {
 
 test_file_fwrite := test() {
     path := "tmp/_test_file_fwrite.txt"
-    f := File.new(path, true)
-    f.fwrite("x=", 3, ", y=", 4, "\n")
+    mut f := File.new(path, true)!
+    f.fwrite("x=", 3, ", y=", 4, "\n")!
     parts := array(Str, "a", "b")
-    f.fwrite(..parts)
+    f.fwrite(..parts)!
     tail_parts := array(Str, "a", "b")
-    f.fwrite(..parts).fwrite(..tail_parts)
+    f.fwrite(..parts)!.fwrite(..tail_parts)!
+    f.close()!
 
-    content := File.readfile(path)
+    content := File.readfile(path)!
     assert_eq(Str, content, "x=3, y=4\nababab")
 }
 
 test_file_seek_tell_read := test() {
     path := "tmp/_test_file_cursor.txt"
-    File.writefile(path, "hello world")
+    File.writefile(path, "hello world")!
 
-    f := File.new(path, false)
+    f := File.new(path, false)!
     assert_eq(I64, f.tell(), 0)
 
     // Partial read from the start advances the cursor.
-    first := f.read(5)
+    first := f.read(5)!
     assert_eq(Str, first, "hello")
     assert_eq(I64, f.tell(), 5)
 
     // Seek to an absolute offset, then read a region.
     f.seek(6)
     assert_eq(I64, f.tell(), 6)
-    rest := f.read(5)
+    rest := f.read(5)!
     assert_eq(Str, rest, "world")
 }
 
 test_file_seek_cur_and_end := test() {
     path := "tmp/_test_file_relseek.txt"
-    File.writefile(path, "hello world")
+    File.writefile(path, "hello world")!
 
-    f := File.new(path, false)
+    f := File.new(path, false)!
 
     // seek_end(0) parks the cursor at EOF, so tell() gives the file size.
     f.seek_end(0)
@@ -124,46 +151,46 @@ test_file_seek_cur_and_end := test() {
 
     // Relative seek from the start: read "wor", then step back 3 and reread.
     f.seek(6)
-    mid := f.read(3)
+    mid := f.read(3)!
     assert_eq(Str, mid, "wor")
     f.seek_cur(-3)
-    again := f.read(3)
+    again := f.read(3)!
     assert_eq(Str, again, "wor")
 
     // Negative offset from the end reads the final bytes.
     f.seek_end(-5)
-    tail := f.read(5)
+    tail := f.read(5)!
     assert_eq(Str, tail, "world")
 }
 
 test_file_read_past_eof := test() {
     path := "tmp/_test_file_eof.txt"
-    File.writefile(path, "abc")
+    File.writefile(path, "abc")!
 
-    f := File.new(path, false)
+    f := File.new(path, false)!
     // Asking for more bytes than remain returns only what is there.
-    got := f.read(100)
+    got := f.read(100)!
     assert_eq(Str, got, "abc")
     assert_eq(I64, f.tell(), 3)
 }
 
 test_file_update_in_place := test() {
     path := "tmp/_test_file_update.txt"
-    File.writefile(path, "hello world")
+    File.writefile(path, "hello world")!
 
     // Patch a region without rewriting the whole file.
-    f := File.update(path)
+    f := File.update(path)!
     f.seek(6)
-    f.write("there")
+    f.write("there")!
 
-    content := File.readfile(path)
+    content := File.readfile(path)!
     assert_eq(Str, content, "hello there")
 }
 
 test_file_remove := test() {
     path := "tmp/_test_file_remove.txt"
-    File.writefile(path, "gone soon")
-    assert_eq(Str, File.readfile(path), "gone soon")
+    File.writefile(path, "gone soon")!
+    assert_eq(Str, File.readfile(path)!, "gone soon")
 
     File.remove(path)
     // Assert the entry is actually gone. Re-reading after a rewrite is
@@ -171,8 +198,8 @@ test_file_remove := test() {
     // is how a silently no-op cfile_remove went unnoticed.
     assert(File.exists(path).not())
 
-    File.writefile(path, "fresh")
-    assert_eq(Str, File.readfile(path), "fresh")
+    File.writefile(path, "fresh")!
+    assert_eq(Str, File.readfile(path)!, "fresh")
 
     File.remove(path)
     // Removing a path that is already gone is not an error.
@@ -196,12 +223,12 @@ test_file_c_boundary_takes_views := test() {
     File.remove(path)
     assert(File.exists(path).not())
 
-    File.writefile(path, "view-written")
+    File.writefile(path, "view-written")!
     assert(File.exists(path))
-    assert_eq(Str, File.readfile(path), "view-written")
+    assert_eq(Str, File.readfile(path)!, "view-written")
 
-    File.appendfile(path, "-more")
-    assert_eq(Str, File.readfile(path), "view-written-more")
+    File.appendfile(path, "-more")!
+    assert_eq(Str, File.readfile(path)!, "view-written-more")
 
     File.remove(path)
     assert(File.exists(path).not())
@@ -214,7 +241,7 @@ test_file_exists := test() {
     File.remove(path)
     assert(File.exists(path).not())
 
-    File.writefile(path, "here")
+    File.writefile(path, "here")!
     assert(File.exists(path))
 
     File.remove(path)
@@ -229,32 +256,32 @@ test_file_append := test() {
     File.remove(path)
 
     // Appending to a missing path creates it.
-    File.appendfile(path, "one")
-    assert_eq(Str, File.readfile(path), "one")
+    File.appendfile(path, "one")!
+    assert_eq(Str, File.readfile(path)!, "one")
 
     // Every later append keeps what is already there, where writefile
     // would truncate.
-    File.appendfile(path, " two")
-    File.appendfile(path, " three")
-    assert_eq(Str, File.readfile(path), "one two three")
+    File.appendfile(path, " two")!
+    File.appendfile(path, " three")!
+    assert_eq(Str, File.readfile(path)!, "one two three")
 
-    File.writefile(path, "reset")
-    assert_eq(Str, File.readfile(path), "reset")
+    File.writefile(path, "reset")!
+    assert_eq(Str, File.readfile(path)!, "reset")
 
     // The handle form appends the same way.
-    f := File.append(path)
-    f.write(" tail")
-    assert_eq(Str, File.readfile(path), "reset tail")
+    f := File.append(path)!
+    f.write(" tail")!
+    assert_eq(Str, File.readfile(path)!, "reset tail")
 
     // A seek does not move where an append handle writes, and tell after
     // the write says where the file ends: not the seek's position plus the
     // bytes written, which a Mac's C library answered for a program linked
     // with Apple's SDK (CI run 3186). A handle of its own: the read above
     // sees " tail" because f is closed at its last use.
-    again := File.append(path)
-    again.seek(0).write("!")
+    again := File.append(path)!
+    again.seek(0).write("!")!
     assert_eq(I64, again.tell(), 11)
-    assert_eq(Str, File.readfile(path), "reset tail!")
+    assert_eq(Str, File.readfile(path)!, "reset tail!")
 }
 
 // --- Directories and whole-tree operations (issue #345) ---
@@ -267,7 +294,7 @@ test_file_path_types := test() {
     File.remove_tree(dir)
     mkdir_p(dir)
     path := format(dir, "/plain.txt")
-    File.writefile(path, "x")
+    File.writefile(path, "x")!
 
     assert(File.is_dir(dir))
     assert(File.is_file(dir).not())
@@ -331,8 +358,8 @@ test_dir_list := test() {
     dir := "tmp/_test_dir_list"
     File.remove_tree(dir)
     mkdir_p(format(dir, "/sub"))
-    File.writefile(format(dir, "/a.txt"), "a")
-    File.writefile(format(dir, "/b.txt"), "b")
+    File.writefile(format(dir, "/a.txt"), "a")!
+    File.writefile(format(dir, "/b.txt"), "b")!
 
     names := Dir.list(dir)
     assert_eq(USize, names.len(), 3)
@@ -367,9 +394,9 @@ test_file_remove_tree := test() {
     dir := "tmp/_test_remove_tree"
     File.remove_tree(dir)
     mkdir_p(format(dir, "/one/two"))
-    File.writefile(format(dir, "/top.txt"), "top")
-    File.writefile(format(dir, "/one/mid.txt"), "mid")
-    File.writefile(format(dir, "/one/two/deep.txt"), "deep")
+    File.writefile(format(dir, "/top.txt"), "top")!
+    File.writefile(format(dir, "/one/mid.txt"), "mid")!
+    File.writefile(format(dir, "/one/two/deep.txt"), "deep")!
     assert(File.is_dir(dir))
 
     File.remove_tree(dir)
@@ -380,7 +407,7 @@ test_file_remove_tree := test() {
 
     // A single file is a tree of one.
     lone := "tmp/_test_remove_tree_file.txt"
-    File.writefile(lone, "x")
+    File.writefile(lone, "x")!
     File.remove_tree(lone)
     assert(File.exists(lone).not())
 }
@@ -393,12 +420,12 @@ test_file_rename := test() {
     File.remove(old_path)
     File.remove(new_path)
 
-    File.writefile(new_path, "replacement")
-    File.writefile(old_path, "original")
+    File.writefile(new_path, "replacement")!
+    File.writefile(old_path, "original")!
     File.rename(new_path, old_path)
 
     assert(File.exists(new_path).not())
-    assert_eq(Str, File.readfile(old_path), "replacement")
+    assert_eq(Str, File.readfile(old_path)!, "replacement")
 
     File.remove(old_path)
 }

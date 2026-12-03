@@ -162,7 +162,7 @@ repl_capture_eval_current := proc(mut session: InterpSession, mut lp: LoadedProg
         interp_session_finish_context(lp)
     }
     stdio_capture_end()
-    return File.readfile(out_path)
+    return File.readfile(out_path)!
 }
 
 repl_capture_eval_tail := proc(mut session: InterpSession, mut lp: LoadedProgram, out_path: Str, start_idx: USize, count: USize, mut aborted: Bool) returns Str {
@@ -182,7 +182,7 @@ repl_capture_eval_tail := proc(mut session: InterpSession, mut lp: LoadedProgram
         interp_session_finish_context(lp)
     }
     stdio_capture_end()
-    return File.readfile(out_path)
+    return File.readfile(out_path)!
 }
 
 repl_source_line_count := func(s: Str) returns U32 {
@@ -381,7 +381,7 @@ repl_refresh_user_doc_cache := proc(mode_str: Str, accum: Str, tmp_path: Str, bi
     // std/doc since it left core (same injection as run_repl_session).
     combined = combined.format("_ := import(\"", bin_dir, "/src/std/doc\")\n")
     combined = combined.format(accum)
-    File.writefile(tmp_path, combined)
+    File.writefile(tmp_path, combined)!
 
     mut doc_lp := load_program(tmp_path, bin_dir, cwd, extra_modes, cwd)
     // accum holds only turns that already loaded, so a failure here means an
@@ -446,7 +446,7 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
     _mk := mkdir_p("tmp")
     tmp_path := format("tmp/repl_", process_id().to_str(), ".til")
     out_path := format("tmp/repl_", process_id().to_str(), ".out")
-    File.writefile(tmp_path, format("mode ", mode_str, "\n", doc_import_line))
+    File.writefile(tmp_path, format("mode ", mode_str, "\n", doc_import_line))!
     mut cached_lp := load_program(tmp_path, bin_dir, cwd, extra_modes, cwd)
     // The base program is `mode X` plus the injected std/doc import, so a
     // failure here is a broken install, not anything the user typed.
@@ -578,7 +578,7 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
             combined = combined.format(block_eff)
             mut run_lp := LoadedProgram()
             if use_full_load {
-                File.writefile(tmp_path, combined)
+                File.writefile(tmp_path, combined)!
                 run_lp = load_program(tmp_path, bin_dir, cwd, extra_modes, cwd)
             } else {
                 ref committed_lp : LoadedProgram = to_ptr(committed_raw)
@@ -650,7 +650,7 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
             combined2 = combined2.format(block_eff)
             mut typed_lp := LoadedProgram()
             if use_full_load {
-                File.writefile(tmp_path, combined2)
+                File.writefile(tmp_path, combined2)!
                 typed_lp = load_program(tmp_path, bin_dir, cwd, extra_modes, cwd)
             } else {
                 ref committed_lp2 : LoadedProgram = to_ptr(committed_raw)

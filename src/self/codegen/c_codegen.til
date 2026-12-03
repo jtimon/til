@@ -8,6 +8,24 @@ import("../../std/file")
 import("../../std/hash")
 
 
+// Code emission has one failure policy for every fragment: stop with the
+// file diagnostic rather than continuing to generate a truncated program.
+priv COutput := struct {
+    file: File
+namespace:
+    new := proc(path: Str) returns COutput {
+        return COutput(file = File.new(path, true)!)
+    }
+    write := proc(self: COutput, text: Str) returns ref COutput {
+        self.file.write(text)?
+        catch (err: FileError) { panic(err.to_str()) }
+        return self
+    }
+    fwrite := proc(self: COutput, parts: ..Str) returns ref COutput {
+        return self.write(format(..parts))
+    }
+}
+
 priv closure_call_name := func(name: Str) returns Str {
     return format(func_to_c(name), "__til_closure_call")
 }
@@ -330,7 +348,7 @@ priv subst_ident_expr := proc(mut e: Expr, name: Str, val: Expr, symbols: Symbol
 // (oldest first, so a later init's reference to an earlier temp is expanded
 // by the time its own turn comes), reconstructing the pristine pre-hoist
 // expression; with no temps this is the original single-return splice.
-priv emit_inline_accessor := proc(f: File, e: Expr, fdef: Expr, depth: I32, mut ctx: Context) {
+priv emit_inline_accessor := proc(f: COutput, e: Expr, fdef: Expr, depth: I32, mut ctx: Context) {
     ref fd : FunctionDef = funcdef_of(fdef)
     mut bodyc := fdef.children[0].clone()
     n := bodyc.children.len()
@@ -418,10 +436,10 @@ priv cptr_field_pointee := func(sname: Str, fname: Str, ctx: Context) returns St
 // --usize=32 when `pointee` is non-empty, the bare lvalue otherwise. The
 // argument is parenthesized because it may hold top-level commas (a
 // compound literal), which would split a macro argument.
-priv emit_cptr_get_open := proc(f: File, pointee: Str) {
+priv emit_cptr_get_open := proc(f: COutput, pointee: Str) {
     if pointee.len() > 0 { f.write("TIL_OWN_GET(").write(pointee).write(", (") }
 }
-priv emit_cptr_close := proc(f: File, pointee: Str) {
+priv emit_cptr_close := proc(f: COutput, pointee: Str) {
     if pointee.len() > 0 { f.write("))") }
 }
 
@@ -441,10 +459,10 @@ priv niche_cptr_pointee := func(def: Expr, ctx: Context) returns Str {
 // A niche value's `.data` set to `value` in an initializer: TIL_OWN_ENC
 // when the slot is compressed, the pointer itself otherwise. NULL is {0}
 // compressed, a constant initializer either way.
-priv emit_niche_init_open := proc(f: File, pointee: Str) {
+priv emit_niche_init_open := proc(f: COutput, pointee: Str) {
     if pointee.len() > 0 { f.write("TIL_OWN_ENC(") }
 }
-priv emit_niche_init_close := proc(f: File, pointee: Str) {
+priv emit_niche_init_close := proc(f: COutput, pointee: Str) {
     if pointee.len() > 0 { f.write(")") }
 }
 priv niche_null_init := func(pointee: Str) returns Str {
@@ -824,7 +842,7 @@ priv c_str_arg_needs_nul_check := func(e: Expr, symbols: SymbolPool) returns Boo
 // string: a panic that names where the view was handed to C is the whole
 // point of checking at the boundary -- before this it said only what went
 // wrong, and a reader had to find the call by hand.
-priv emit_checked_c_str := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
+priv emit_checked_c_str := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     ref obj : Expr = e.children[0]
     mut obj_is_get_payload := false
     if obj.node_type.is(NodeType.FCall).and(obj.children.len().gt(0)) {
@@ -1062,18 +1080,18 @@ priv builder_variadic_vec_ctype := func(mut ctx: Context, elem_type: Str) return
     return type_name_to_c(builder_variadic_vec_type_name(ctx, elem_type), ctx)
 }
 
-priv emit_usize := proc(f: File, shallow v: USize) returns ref File {
+priv emit_usize := proc(f: COutput, shallow v: USize) returns ref COutput {
     f.write(v.to_str())
     return f
 }
 
 // Returns ref File so `f.emit_i32(v).write(...)` chains via UFCS.
-priv emit_i32 := proc(f: File, shallow v: I32) returns ref File {
+priv emit_i32 := proc(f: COutput, shallow v: I32) returns ref COutput {
     f.write(v.to_str())
     return f
 }
 
-priv emit_indent := proc(f: File, shallow depth: I32) returns ref File {
+priv emit_indent := proc(f: COutput, shallow depth: I32) returns ref COutput {
     for _ : I32 in 0..depth {
         f.write("    ")
     }
@@ -1111,7 +1129,7 @@ priv param_ctype := func(fd: FunctionDef, i: USize, mut ctx: Context) returns St
     return type_name_to_c(decl_type_name_ref(p, ctx.symbols), ctx)
 }
 
-priv emit_param_list := proc(f: File, fdef: Expr, with_names: Bool, for_ext_decl: Bool, mut ctx: Context) {
+priv emit_param_list := proc(f: COutput, fdef: Expr, with_names: Bool, for_ext_decl: Bool, mut ctx: Context) {
     ref fd : FunctionDef = funcdef_of(fdef)
     if fd.sig.params.len() == 0 {
         f.write("void")
@@ -1178,7 +1196,7 @@ priv emit_param_list := proc(f: File, fdef: Expr, with_names: Bool, for_ext_decl
 
 
 
-priv emit_field := proc(f: File, var: Str, field: Str, mut ctx: Context) {
+priv emit_field := proc(f: COutput, var: Str, field: Str, mut ctx: Context) {
     // `var` arrives as the til name: the lookup below needs that spelling.
     f.write(c_ident(var))
     // Value params join stack locals / value globals on the dot-access path.
@@ -1323,7 +1341,7 @@ priv fcall_has_inline_capturing_func_arg := func(e: Expr) returns Bool {
     return false
 }
 
-priv emit_til_closure_cleanup := proc(f: File, name: Str) {
+priv emit_til_closure_cleanup := proc(f: COutput, name: Str) {
     f.fwrite("if (", name, " && ", name, "->drop) { ", name, "->drop(", name, "->env); free(", name, "); }")
 }
 
@@ -1345,7 +1363,7 @@ priv own_value_arg_has_outer_ptr := func(e: Expr, ctx: Context) returns Bool {
 // Move an owned aggregate through a C value parameter. Pointer-backed sources
 // are evaluated once, copied out, and lose only their outer wrapper; nested
 // ownership moves into the callee. keep_outer is the destructor(false) case.
-priv emit_own_value_arg := proc(f: File, e: Expr, depth: I32, keep_outer: Bool, mut ctx: Context) {
+priv emit_own_value_arg := proc(f: COutput, e: Expr, depth: I32, keep_outer: Bool, mut ctx: Context) {
     if own_value_arg_has_outer_ptr(e, ctx).not() {
         emit_deref(f, e, depth, ctx)
         return
@@ -1371,7 +1389,7 @@ priv emit_own_value_arg := proc(f: File, e: Expr, depth: I32, keep_outer: Bool, 
 // outer slot. The AST hoister names constructor rvalues before codegen; other
 // heap-backed sources release their old wrapper, while stack-backed sources
 // pass directly.
-priv emit_stack_outer_arg := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
+priv emit_stack_outer_arg := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     e_sname_o := expr_type_name_ref(e, ctx.symbols)
     mut ctype := c_type_name(e.til_type(), "", ctx)
     if e_sname_o.is_some() { ctype = c_type_name(e.til_type(), e_sname_o.unwrap(), ctx) }
@@ -1389,7 +1407,7 @@ priv emit_stack_outer_arg := proc(f: File, e: Expr, depth: I32, mut ctx: Context
 // emit_deref leaves a field access as written -- the `ref p : U8` fields
 // read into Dynamic locals rely on that -- so `show(t.tail)` passed the
 // pointer where the callee takes the struct.
-priv emit_value_arg := proc(f: File, arg: Expr, depth: I32, mut ctx: Context) {
+priv emit_value_arg := proc(f: COutput, arg: Expr, depth: I32, mut ctx: Context) {
     if arg.node_type.is(NodeType.FieldAccess).and(builder_fa_is_ptr(arg, ctx)) {
         f.write("DEREF(").emit_expr(arg, depth, ctx).write(")")
         return
@@ -1397,7 +1415,7 @@ priv emit_value_arg := proc(f: File, arg: Expr, depth: I32, mut ctx: Context) {
     emit_deref(f, arg, depth, ctx)
 }
 
-priv emit_user_fcall_args := proc(f: File, e: Expr, callee_name: Str, depth: I32, mut ctx: Context, wrap_inline_closures: Bool) {
+priv emit_user_fcall_args := proc(f: COutput, e: Expr, callee_name: Str, depth: I32, mut ctx: Context, wrap_inline_closures: Bool) {
     for i in 1..e.children.len() {
         if i > 1 { f.write(", ") }
         ref arg : Expr = e.children[i]
@@ -1470,7 +1488,7 @@ priv emit_user_fcall_args := proc(f: File, e: Expr, callee_name: Str, depth: I32
     }
 }
 
-priv emit_user_fcall_with_inline_closure_cleanup := proc(f: File, e: Expr, source_name: Str, cname: Str, depth: I32, mut ctx: Context) {
+priv emit_user_fcall_with_inline_closure_cleanup := proc(f: COutput, e: Expr, source_name: Str, cname: Str, depth: I32, mut ctx: Context) {
     f.write("({ ")
     for i in 1..e.children.len() {
         ref arg : Expr = e.children[i]
@@ -1949,7 +1967,7 @@ priv builder_is_pooled_str_lit_decl := func(e: Expr, mut ctx: Context) returns B
 // #313: a Str literal's `.c_str = ...` designated initializer. Under
 // --usize=32 the field is a cage offset, so the bytes are copied into the cage
 // once per use site (TIL_OWN_LIT, a function-scope expression).
-priv emit_lit_c_str_init := proc(f: File, s: Str, ctx: Context) {
+priv emit_lit_c_str_init := proc(f: COutput, s: Str, ctx: Context) {
     if ctx.target_cptr32 {
         f.write(".c_str = TIL_OWN_LIT(\"").write(str_lit_escape(s)).write("\", ")
         emit_usize(f, s.len())
@@ -1964,7 +1982,7 @@ priv emit_lit_c_str_init := proc(f: File, s: Str, ctx: Context) {
 // wrappers and copied bytes still live in the cage. One loop avoids emitting
 // thousands of separately ASAN-instrumented assignment statements in hosts
 // that embed the compiler. offsetof preserves the named pool's exact layout.
-priv builder_emit_cptr_lit_init := proc(f: File, pool: Str, init: Str, members: Vec(Str), contents: Vec(Str)) {
+priv builder_emit_cptr_lit_init := proc(f: COutput, pool: Str, init: Str, members: Vec(Str), contents: Vec(Str)) {
     f.write("static void ").write(init).write("(void) __attribute__((constructor));\n")
     f.write("static void ").write(init).write("(void) {\n")
     f.write("    static const struct { size_t offset; const char *text; USize count; } entries[] = {\n")
@@ -1981,7 +1999,7 @@ priv builder_emit_cptr_lit_init := proc(f: File, pool: Str, init: Str, members: 
     f.write("    }\n}\n")
 }
 
-priv builder_emit_str_lit_elem := proc(f: File, s: Str) {
+priv builder_emit_str_lit_elem := proc(f: COutput, s: Str) {
     f.write("(Str){.c_str = (void *)\"")
     f.write(str_lit_escape(s))
     f.write("\", .count = ")
@@ -2309,7 +2327,7 @@ priv builder_finalize_str_lit_pool := func(mut ctx: Context) {
 // family -- it is emitted only when the AST holds a shape that writes a Str
 // through a pointer (builder_collect_lit_guard_use). The pool itself is
 // independent: it exists whenever some literal was pooled, guard or no.
-priv builder_emit_str_lit_pool := proc(f: File, ctx: Context) {
+priv builder_emit_str_lit_pool := proc(f: COutput, ctx: Context) {
     n := ctx.builder_str_lit_values.len()
     if n == 0 {
         // No pool at all -- nothing can point into it. Even a program that
@@ -2359,7 +2377,7 @@ priv builder_emit_str_lit_pool := proc(f: File, ctx: Context) {
 // wholesale, instead of scattering one-line hunks through every function
 // below the edit. Map iteration is key-sorted, so the region is grouped
 // by owner and deterministic.
-priv builder_emit_loc_region := proc(f: File, ctx: Context) {
+priv builder_emit_loc_region := proc(f: COutput, ctx: Context) {
     // ident_contents is a HashMap; the region wants NAME-sorted order so
     // its lines stay grouped by owner and never reorder. Sort the loc
     // subset once, through core's ordered Map.
@@ -2435,7 +2453,7 @@ priv collect_dyn_has_methods := proc(e: Expr, mut methods: Vec(Str), symbols: Sy
 }
 
 // Emit layer
-priv emit_stmt_decl := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
+priv emit_stmt_decl := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     if e.children.len() == 0 { return }
     switch e.node_type {
     case .Decl(dd):
@@ -2684,7 +2702,7 @@ priv emit_return_ctype := func(rv: Expr, mut ctx: Context) returns Str {
     return c_type_name(rv.til_type(), "", ctx)
 }
 
-priv emit_stmt_return := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
+priv emit_stmt_return := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     if e.children.len() == 0 {
         if ctx.builder_func.in_main_func { f.write("return 0;\n") }
         else { f.write("return;\n") }
@@ -2844,7 +2862,7 @@ priv builder_arm_leaves := func(body: Expr, ctx: Context) returns Bool {
     }
 }
 
-priv emit_stmt_switch := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
+priv emit_stmt_switch := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     ref scrut : Expr = e.children[0]
     enum_definition := c_switch_enum_definition(scrut, ctx)
     is_enum := enum_definition.is_some()
@@ -2972,7 +2990,7 @@ priv emit_stmt_switch := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
     f.write("}\n")
 }
 
-priv emit_stmt := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
+priv emit_stmt := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     if is_noop_delete_stmt(e, ctx) { return }
     // #326: a pooled Str-literal Decl emits no statement, so it gets no
     // indent either. emit_stmt_decl still runs: its stack-local bookkeeping
@@ -3542,7 +3560,7 @@ priv funcptr_call_ret_ctype := func(e: Expr, sig: Expr, symbols: SymbolPool) ret
     }
 }
 
-priv emit_fcall_funcptr_cast := proc(f: File, e: Expr, sig: Expr, mut ctx: Context) {
+priv emit_fcall_funcptr_cast := proc(f: COutput, e: Expr, sig: Expr, mut ctx: Context) {
     ref sfd : FunctionDef = funcdef_of(sig)
     ret_c := funcptr_call_ret_ctype(e, sig, ctx.symbols)
     f.write("((")
@@ -3559,7 +3577,7 @@ priv emit_fcall_funcptr_cast := proc(f: File, e: Expr, sig: Expr, mut ctx: Conte
     }
 }
 
-priv emit_fcall_closure_call := proc(f: File, e: Expr, callee: Expr, sig: Expr, depth: I32, mut ctx: Context) {
+priv emit_fcall_closure_call := proc(f: COutput, e: Expr, callee: Expr, sig: Expr, depth: I32, mut ctx: Context) {
     // #262 first-class: when a call THROUGH a funcptr value passes capturing
     // thunk args, hoist each into til_closure_arg_<i>, run the call, then
     // drop+free them -- exactly like the direct-call path
@@ -3647,13 +3665,13 @@ priv emit_fcall_closure_call := proc(f: File, e: Expr, callee: Expr, sig: Expr, 
     f.write("})")
 }
 
-priv emit_body_closure_call := proc(f: File, callee: Expr, depth: I32, mut ctx: Context) {
+priv emit_body_closure_call := proc(f: COutput, callee: Expr, depth: I32, mut ctx: Context) {
     f.write("({ TilClosure *til_closure = (TilClosure *)(")
     emit_expr(f, callee, depth, ctx)
     f.write("); ((void (*)(void *))til_closure->call)(til_closure->env); })")
 }
 
-priv emit_fcall_funcptr_args := proc(f: File, e: Expr, sig: Expr, depth: I32, mut ctx: Context, wrap_inline_closures: Bool) {
+priv emit_fcall_funcptr_args := proc(f: COutput, e: Expr, sig: Expr, depth: I32, mut ctx: Context, wrap_inline_closures: Bool) {
     ref sfd : FunctionDef = funcdef_of(sig)
     for i in 1..e.children.len() {
         if i > 1 { f.write(", ") }
@@ -3733,7 +3751,7 @@ priv scalar_capture_borrows_storage := func(name: Str, ctx: Context) returns Boo
     return false
 }
 
-priv emit_capturing_closure_value := proc(f: File, e: Expr, _depth: I32, _ctx: Context) returns ref File {
+priv emit_capturing_closure_value := proc(f: COutput, e: Expr, _depth: I32, _ctx: Context) returns ref COutput {
     switch e.node_type {
     case .FuncDef(fd):
         env_type := format(fd.closure_name, "_env")
@@ -3800,7 +3818,7 @@ priv builder_uses_artifact_str_lit_pool := func(s: Str, ctx: Context) returns Bo
     return ctx.builder_emitting_shared_core.not().and(ctx.builder_str_lit_symbols.has(s))
 }
 
-priv emit_str_lit_expr := proc(f: File, s: Str, mut ctx: Context) {
+priv emit_str_lit_expr := proc(f: COutput, s: Str, mut ctx: Context) {
     if builder_uses_artifact_str_lit_pool(s, ctx) {
         ref sym : Str = ctx.builder_str_lit_symbols[s]
         f.write("&").write(sym)
@@ -3859,7 +3877,7 @@ priv assign_str_lit_needs_own_box := func(aname: Str, ctype: Str, rhs: Expr, mut
 // (Str_delete never frees it) while leaving the wrapper freeable, so the local
 // owns writable storage the callee can write back into. Same shape as the
 // CAP_LIT -> CAP_VIEW demotion emit_return_box performs.
-priv emit_str_lit_own_box := proc(f: File, s: Str, ctx: Context) {
+priv emit_str_lit_own_box := proc(f: COutput, s: Str, ctx: Context) {
     f.write("({ Str *_lb = malloc(TIL_BOX(Str)); *_lb = (Str){")
     emit_lit_c_str_init(f, s, ctx)
     f.write(", .count = ")
@@ -3867,7 +3885,7 @@ priv emit_str_lit_own_box := proc(f: File, s: Str, ctx: Context) {
     f.write("ULL, .cap = TIL_CAP_VIEW}; _lb; })")
 }
 
-priv emit_str_lit_temp_expr := proc(f: File, s: Str, ctx: Context) {
+priv emit_str_lit_temp_expr := proc(f: COutput, s: Str, ctx: Context) {
     // #326: the pool element is the same CAP_LIT value, and every own-payload
     // consumer gates its free on `cap != TIL_CAP_LIT` -- the pool address is
     // exactly as safe as the stack compound literal it replaces.
@@ -4100,7 +4118,7 @@ priv global_decl_has_c_static_initializer := func(stmt: Expr, mut ctx: Context) 
     return expr_has_c_static_initializer(stmt.children[0], ctx)
 }
 
-priv emit_c_static_initializer := proc(f: File, e: Expr, mut ctx: Context) {
+priv emit_c_static_initializer := proc(f: COutput, e: Expr, mut ctx: Context) {
     switch e.node_type {
     case .Literal(Literal.Num(num)):
         f.write(typed_num_lit_to_c(num.literal_num_text(), e.til_type()))
@@ -4199,7 +4217,7 @@ priv emit_c_static_initializer := proc(f: File, e: Expr, mut ctx: Context) {
     }
 }
 
-priv emit_precomputed_sequence_templates_expr := proc(f: File, e: Expr, owner: Str,
+priv emit_precomputed_sequence_templates_expr := proc(f: COutput, e: Expr, owner: Str,
         in_sequence_initializer: Bool, mut emitted: Set(USize), mut ctx: Context) {
     if e.node_type.is(NodeType.Decl).and(e.children.len() > 0) {
         ref rhs : Expr = e.children[0]
@@ -4261,7 +4279,7 @@ priv emit_precomputed_sequence_templates_expr := proc(f: File, e: Expr, owner: S
 // built on first use: `<sym>_data_cptr()` returns the element buffer (nested
 // templates are built by their parents' element initializers through the same
 // call) and `<sym>_get()` the top-level value that use sites clone.
-priv emit_cptr_sequence_template := proc(f: File, e: Expr, data: PrecomputedSequenceData,
+priv emit_cptr_sequence_template := proc(f: COutput, e: Expr, data: PrecomputedSequenceData,
         in_sequence_initializer: Bool, mut ctx: Context) {
     symbol := precomputed_sequence_symbol(data)
     if data.capacity > 0 {
@@ -4292,7 +4310,7 @@ priv emit_cptr_sequence_template := proc(f: File, e: Expr, data: PrecomputedSequ
     f.write(";\n        built = 1;\n    }\n    return &t;\n}\n")
 }
 
-priv emit_precomputed_sequence_templates := proc(f: File, mut lp: LoadedProgram) {
+priv emit_precomputed_sequence_templates := proc(f: COutput, mut lp: LoadedProgram) {
     mut emitted := Set(USize).new()
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
@@ -4319,7 +4337,7 @@ priv builder_simd_chunk_lanes := func(simd: StructDef, ctx: Context) returns USi
     return lanes
 }
 
-priv emit_numeric_cast_check := proc(f: File, value: Str, target: Str, e: Expr, ctx: Context) {
+priv emit_numeric_cast_check := proc(f: COutput, value: Str, target: Str, e: Expr, ctx: Context) {
     width := numeric_cast_integer_bits(target)
     mut exponent := width
     mut lower := "0.0L"
@@ -4331,7 +4349,7 @@ priv emit_numeric_cast_check := proc(f: File, value: Str, target: Str, e: Expr, 
         .write(str_lit_escape(numeric_cast_location(e, ctx))).write("\"); exit(1); } } ")
 }
 
-priv emit_simd_core := proc(f: File, e: Expr, sname: Str, op: Str, flat: Str, depth: I32, mut ctx: Context) returns Bool {
+priv emit_simd_core := proc(f: COutput, e: Expr, sname: Str, op: Str, flat: Str, depth: I32, mut ctx: Context) returns Bool {
     definition := ctx.scope.get_struct(sname, ctx.symbols)
     if definition.is_none() { return false }
     if definition.unwrap().node_type.is(NodeType.StructDef).not() { return false }
@@ -4569,7 +4587,7 @@ priv emit_simd_core := proc(f: File, e: Expr, sname: Str, op: Str, flat: Str, de
     return true
 }
 
-priv emit_expr := proc(f: File, e: Expr, shallow depth: I32, mut ctx: Context) returns ref File {
+priv emit_expr := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: Context) returns ref COutput {
     if builder_needs_reflect("dyn_fn", ctx).and(dyn_fn_uses_typed_abi(e.til_type(), ctx.scope, ctx.symbols)) {
         // Ref expressions denote callable slots, not callable values. Preserve
         // their address here; adaptation belongs after the slot is loaded.
@@ -4588,7 +4606,7 @@ priv emit_expr := proc(f: File, e: Expr, shallow depth: I32, mut ctx: Context) r
     return emit_expr_value(f, e, depth, ctx)
 }
 
-priv emit_expr_value := proc(f: File, e: Expr, shallow depth: I32, mut ctx: Context) returns ref File {
+priv emit_expr_value := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: Context) returns ref COutput {
     switch e.node_type {
     case .Literal(Literal.Str(s)):
         emit_str_lit_expr(f, s, ctx)
@@ -5546,7 +5564,7 @@ priv emit_expr_value := proc(f: File, e: Expr, shallow depth: I32, mut ctx: Cont
     return f
 }
 
-priv emit_body := proc(f: File, body: Expr, depth: I32, mut ctx: Context) {
+priv emit_body := proc(f: COutput, body: Expr, depth: I32, mut ctx: Context) {
     // #327: register the decls in THIS block that shadow a parameter, so
     // the name-keyed ident queries resolve to the local while the block is
     // open, then drop them so the parameter is visible again afterwards.
@@ -5585,13 +5603,13 @@ priv builder_borrowed_callable_expr := func(e: Expr, symbols: SymbolPool) return
 
 // #313: `var->fname = ` for an own field, or `TIL_OWN_SET(var->fname, ` when
 // it is a cage offset (`pointee` non-empty); emit_cptr_close ends it.
-priv emit_own_field_store_open := proc(f: File, var: Str, fname: Str, pointee: Str, mut ctx: Context) {
+priv emit_own_field_store_open := proc(f: COutput, var: Str, fname: Str, pointee: Str, mut ctx: Context) {
     if pointee.len() > 0 { f.write("TIL_OWN_SET((") }
     emit_field(f, var, fname, ctx)
     if pointee.len() > 0 { f.write("), (") } else { f.write(" = ") }
 }
 
-priv emit_ctor_fields := proc(f: File, var: Str, ctor: Expr, depth: I32, mut ctx: Context) {
+priv emit_ctor_fields := proc(f: COutput, var: Str, ctor: Expr, depth: I32, mut ctx: Context) {
     mut ecf_def_o := Option(ref Expr).None
     ctor_sname_o := expr_type_name_ref(ctor, ctx.symbols)
     if ctor_sname_o.is_some() {
@@ -5706,7 +5724,7 @@ priv emit_ctor_fields := proc(f: File, var: Str, ctor: Expr, depth: I32, mut ctx
     }
 }
 
-priv emit_ns_inits_for_stmt := proc(f: File, depth: I32, stmt: Expr, mut lp: LoadedProgram) {
+priv emit_ns_inits_for_stmt := proc(f: COutput, depth: I32, stmt: Expr, mut lp: LoadedProgram) {
     if is_struct_or_enum(stmt).not() { return }
     ref owner : Declaration = decl_of(stmt)
     ref def : Expr = stmt.children[0]
@@ -5726,7 +5744,7 @@ priv emit_ns_inits_for_stmt := proc(f: File, depth: I32, stmt: Expr, mut lp: Loa
     }
 }
 
-priv emit_ns_inits := proc(f: File, depth: I32, mut lp: LoadedProgram) {
+priv emit_ns_inits := proc(f: COutput, depth: I32, mut lp: LoadedProgram) {
     if lp.skip_core.not() {
         for u : ProgramUnit in lp.core_units {
             ref iu : ImportUnit = lp.ctx.imported[u.path]
@@ -5739,7 +5757,7 @@ priv emit_ns_inits := proc(f: File, depth: I32, mut lp: LoadedProgram) {
     }
 }
 
-priv emit_body_scoped := proc(f: File, body: Expr, depth: I32, mut ctx: Context) {
+priv emit_body_scoped := proc(f: COutput, body: Expr, depth: I32, mut ctx: Context) {
     saved_sl := ctx.builder_func.stack_locals.clone()
     saved_hl := ctx.builder_func.heap_locals.clone()
     saved_lsl := ctx.builder_func.stack_lit_str_locals.clone()
@@ -5759,7 +5777,7 @@ priv emit_body_scoped := proc(f: File, body: Expr, depth: I32, mut ctx: Context)
 // ordinary til code. The wrapper is released exactly once at this boundary;
 // a CAP_LIT Str may point at static wrapper storage, so its tag decides
 // whether that outer wrapper is freeable and the copied value becomes VIEW.
-priv emit_fcall_owned_value := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
+priv emit_fcall_owned_value := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     mut ctype := fcall_return_ctype(e, ctx)
     if ctype.len() == 0 {
         e_sname_o := expr_type_name_ref(e, ctx.symbols)
@@ -5778,7 +5796,7 @@ priv emit_fcall_owned_value := proc(f: File, e: Expr, depth: I32, mut ctx: Conte
     f.write("_hv; })")
 }
 
-priv emit_deref := proc(f: File, e: Expr, shallow depth: I32, mut ctx: Context) returns ref File {
+priv emit_deref := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: Context) returns ref COutput {
     switch e.node_type {
     case .Ident(ident):
         if ctx.closure_emit_captures.has(ident.ident_sym()) {
@@ -5857,7 +5875,7 @@ priv emit_deref := proc(f: File, e: Expr, shallow depth: I32, mut ctx: Context) 
 
 // The address of callable storage, distinct from the descriptor value passed
 // to an ordinary borrowed/owned callable parameter.
-priv emit_callable_slot := proc(f: File, e: Expr, depth: I32, mut ctx: Context) {
+priv emit_callable_slot := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     switch e.node_type {
     case .Ident(id):
         if ctx.closure_emit_captures.has(id.ident_sym()) {
@@ -5876,7 +5894,7 @@ priv emit_callable_slot := proc(f: File, e: Expr, depth: I32, mut ctx: Context) 
     }
 }
 
-priv emit_as_ptr := proc(f: File, e: Expr, shallow depth: I32, shallow is_own: Bool, mut ctx: Context) returns ref File {
+priv emit_as_ptr := proc(f: COutput, e: Expr, shallow depth: I32, shallow is_own: Bool, mut ctx: Context) returns ref COutput {
     if e.til_type().is_funcptr().or(e.til_type().is(Type.Body)) {
         switch e.node_type {
         case .Ident(ident):
@@ -6165,7 +6183,7 @@ priv cli_box_expr := func(ttype: Str, arg: Str, by_value: Bool, cptr32: Bool) re
 // Emit the indented C declaration that binds CLI argument `var` of til type
 // `ttype`, parsed from the argv c-string expression `arg`. Used by both the
 // fixed-arg and variadic-arg paths in main()'s generated entry wrapper.
-priv emit_cli_parse_value := proc(f: File, ind: Str, ttype: Str, var: Str, arg: Str, by_value: Bool, stack_outer: Bool, cptr32: Bool) {
+priv emit_cli_parse_value := proc(f: COutput, ind: Str, ttype: Str, var: Str, arg: Str, by_value: Bool, stack_outer: Bool, cptr32: Bool) {
     expr := cli_box_expr(ttype, arg, by_value.or(stack_outer), cptr32)
     if expr == "" {
         f.write(ind).write("// unsupported CLI arg type: ").write(ttype).write("\n")
@@ -6195,7 +6213,7 @@ priv emit_cli_parse_value := proc(f: File, ind: Str, ttype: Str, var: Str, arg: 
 // through -- and the typer's check_all_paths_return has already rejected the
 // latter for user functions. The divergence predicate stmt_always_diverges is
 // shared with that typer check (context.til), so terminator and error agree.
-priv emit_diverge_terminator := proc(f: File, ret: Str, body: Expr, scope: TypeScope, symbols: SymbolPool) {
+priv emit_diverge_terminator := proc(f: COutput, ret: Str, body: Expr, scope: TypeScope, symbols: SymbolPool) {
     if ret.eq("void") { return }
     if stmt_always_diverges(body, scope, symbols).not() { return }
     // #326: the mis-fire the terminator answers needs a CFG GCC cannot
@@ -6210,7 +6228,7 @@ priv emit_diverge_terminator := proc(f: File, ret: Str, body: Expr, scope: TypeS
     f.write("    __builtin_unreachable();\n")
 }
 
-priv emit_func_def := proc(f: File, name: Str, func_def: Expr, mode: Mode, is_static: Bool, mut lp: LoadedProgram) {
+priv emit_func_def := proc(f: COutput, name: Str, func_def: Expr, mode: Mode, is_static: Bool, mut lp: LoadedProgram) {
     // Issue #262: a recursive variadic lazy def (vand/vor) is fully consumed
     // by the loader's recursion-unroll -- every call site is expanded -- and
     // its ListPattern arms have no C lowering. Emit nothing.
@@ -6371,7 +6389,7 @@ priv emit_func_def := proc(f: File, name: Str, func_def: Expr, mode: Mode, is_st
 // The same parameter contract applies to ordinary and lifted closure bodies.
 // Only explicitly unused names get casts: a transform that erases a normal
 // parameter's last read must still expose its stale signature to the C compiler.
-priv emit_deliberately_unused_params := proc(f: File, params: Vec(Declaration), body: Expr, ctx: Context) {
+priv emit_deliberately_unused_params := proc(f: COutput, params: Vec(Declaration), body: Expr, ctx: Context) {
     mut refs := Set(Str).new()
     collect_ident_refs(body, refs, ctx.symbols)
     for parameter : Declaration in params {
@@ -6381,7 +6399,7 @@ priv emit_deliberately_unused_params := proc(f: File, params: Vec(Declaration), 
     }
 }
 
-priv emit_closure_env_clone := proc(f: File, closure_name: Str, env_type: Str,
+priv emit_closure_env_clone := proc(f: COutput, closure_name: Str, env_type: Str,
         captures: Vec(Declaration), mut lp: LoadedProgram) {
     f.write("static void *").write(closure_name).write("_clone(void *til_env_raw) {\n")
     f.write("    ").write(env_type).write(" *til_env = (").write(env_type).write(" *)til_env_raw;\n")
@@ -6415,7 +6433,7 @@ priv emit_closure_env_clone := proc(f: File, closure_name: Str, env_type: Str,
     f.write("}\n")
 }
 
-priv emit_capturing_closure_func := proc(f: File, closure_expr: Expr, mut emitted: Set(Str), mut lp: LoadedProgram) {
+priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emitted: Set(Str), mut lp: LoadedProgram) {
     switch closure_expr.node_type {
     case .FuncDef(fd):
         if fd.captures.len().eq(0).or(fd.closure_name.len().eq(0)) { return }
@@ -6565,7 +6583,7 @@ priv emit_capturing_closure_func := proc(f: File, closure_expr: Expr, mut emitte
 // __attribute__((unused)) kept that dead code compiling. Namespace
 // declarations are NOT defaults -- they are the methods themselves -- so
 // they stay.
-priv emit_capturing_closures_in_expr := proc(f: File, e: Expr, mut emitted: Set(Str), mut lp: LoadedProgram) {
+priv emit_capturing_closures_in_expr := proc(f: COutput, e: Expr, mut emitted: Set(Str), mut lp: LoadedProgram) {
     emit_capturing_closure_func(f, e, emitted, lp)
     switch e.node_type {
     case .FuncDef(fd):
@@ -6585,7 +6603,7 @@ priv emit_capturing_closures_in_expr := proc(f: File, e: Expr, mut emitted: Set(
     for c : Expr in e.children { emit_capturing_closures_in_expr(f, c, emitted, lp) }
 }
 
-priv emit_capturing_closures_lp := proc(f: File, mut lp: LoadedProgram) {
+priv emit_capturing_closures_lp := proc(f: COutput, mut lp: LoadedProgram) {
     mut emitted := Set(Str).new()
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
@@ -6593,7 +6611,7 @@ priv emit_capturing_closures_lp := proc(f: File, mut lp: LoadedProgram) {
     }
 }
 
-priv emit_struct_typedef := proc(f: File, name: Str, struct_def: Expr, mut emitted_tags: Set(Str), symbols: SymbolPool) {
+priv emit_struct_typedef := proc(f: COutput, name: Str, struct_def: Expr, mut emitted_tags: Set(Str), symbols: SymbolPool) {
     if is_ext_h_type(name) { return }
     ref sdd : StructDef = structdef_of(struct_def)
     if sdd.c_tag.len().gt(0).and(sdd.c_tag.eq("@anon").not()) {
@@ -6647,7 +6665,7 @@ priv emit_struct_typedef := proc(f: File, name: Str, struct_def: Expr, mut emitt
 // A canonical core type is spelled identically in every compatible public
 // library header. Guard its body with the versioned core namespace so two
 // independently generated headers can define that one layout together.
-priv begin_shared_core_type_definition := func(f: File, name: Str, ctx: Context) returns Bool {
+priv begin_shared_core_type_definition := func(f: COutput, name: Str, ctx: Context) returns Bool {
     if ctx.builder_core_c_prefix.len() == 0 { return false }
     if ctx.builder_core_c_names.has(name).not() { return false }
     guard := format(ctx.builder_core_c_prefix, name, "_DEFINED")
@@ -6655,7 +6673,7 @@ priv begin_shared_core_type_definition := func(f: File, name: Str, ctx: Context)
     return true
 }
 
-priv end_shared_core_type_definition := proc(f: File, guarded: Bool) {
+priv end_shared_core_type_definition := proc(f: COutput, guarded: Bool) {
     if guarded { f.write("#endif\n") }
 }
 
@@ -6714,7 +6732,7 @@ priv builder_ns_method_lowered_inline := func(fdef: Expr) returns Bool {
 // library's exported ABI.
 
 
-priv begin_shared_core_definition := func(f: File, name: Str, ctx: Context) returns Bool {
+priv begin_shared_core_definition := func(f: COutput, name: Str, ctx: Context) returns Bool {
     if ctx.builder_core_c_prefix.len() == 0 { return false }
     if ctx.builder_core_c_names.has(name) {
         f.write("#if !defined(TIL_SHARED_CORE) || defined(TIL_CORE_ONLY)\n")
@@ -6726,7 +6744,7 @@ priv begin_shared_core_definition := func(f: File, name: Str, ctx: Context) retu
     return true
 }
 
-priv end_shared_core_definition := proc(f: File, partitioned: Bool) {
+priv end_shared_core_definition := proc(f: COutput, partitioned: Bool) {
     if partitioned { f.write("#endif\n") }
 }
 
@@ -6735,7 +6753,7 @@ priv end_shared_core_definition := proc(f: File, partitioned: Bool) {
 // clang rejects a redeclaration that adds dllexport ("should not add
 // 'dllexport' attribute", an error under -Werror), where gcc takes it.
 // #472: the windows targets are to build with clang as well.
-priv emit_shared_core_prototype_export := func(f: File, c_name: Str, ctx: Context) {
+priv emit_shared_core_prototype_export := func(f: COutput, c_name: Str, ctx: Context) {
     if ctx.builder_core_c_prefix.len() == 0 { return }
     if ctx.builder_core_c_names.has(c_name).not() { return }
     f.write("#ifdef TIL_CORE_ONLY\nTIL_CORE_EXPORT\n#endif\n")
@@ -6744,7 +6762,7 @@ priv emit_shared_core_prototype_export := func(f: File, c_name: Str, ctx: Contex
 // A shared object needs a declaration for core-owned data after its local
 // definition is removed. Functions already get that declaration from the
 // forward-declaration pass; globals have no separate pass in the generated C.
-priv begin_shared_core_global_definition := func(f: File, name: Str, ctype: Str,
+priv begin_shared_core_global_definition := func(f: COutput, name: Str, ctype: Str,
         pointer_storage: Bool, ctx: Context) returns Bool {
     if ctx.builder_core_c_prefix.len() == 0 { return false }
     if ctx.builder_core_c_names.has(name) {
@@ -6770,7 +6788,7 @@ priv interface_method_dispatchable := func(name: Str, fd: FunctionDef, symbols: 
     return fd.sig.return_type.eq(name).and(fd.sig.return_own_type.is(OwnType.Ref)).not()
 }
 
-priv emit_interface_receiver := proc(f: File, iface_name: Str, concrete: Str, param: Declaration, index: USize) {
+priv emit_interface_receiver := proc(f: COutput, iface_name: Str, concrete: Str, param: Declaration, index: USize) {
     source := format("_t_iface_box_", index.to_str())
     payload := format("_t_iface_receiver_", index.to_str())
     if index > 0 {
@@ -6790,7 +6808,7 @@ priv emit_interface_receiver := proc(f: File, iface_name: Str, concrete: Str, pa
     }
 }
 
-priv emit_interface_dispatch := proc(f: File, name: Str, method: Str, fdef: Expr, mut lp: LoadedProgram) {
+priv emit_interface_dispatch := proc(f: COutput, name: Str, method: Str, fdef: Expr, mut lp: LoadedProgram) {
     ref fd : FunctionDef = funcdef_of(fdef)
     receiver := "_t_iface_box_0"
     full_name := name.concat3("_", method)
@@ -6942,7 +6960,7 @@ priv emit_interface_dispatch := proc(f: File, name: Str, method: Str, fdef: Expr
     f.write("    fprintf(stderr, \"interface dispatch: no implementation of ").write(name).write(".").write(method).write("\\n\");\n    exit(1);\n}\n\n")
 }
 
-priv emit_ns_method := proc(f: File, name: Str, dd_name: Str, fdef: Expr, mode: Mode, mut lp: LoadedProgram) {
+priv emit_ns_method := proc(f: COutput, name: Str, dd_name: Str, fdef: Expr, mode: Mode, mut lp: LoadedProgram) {
     mut is_auto_size := false
     ref fd : FunctionDef = funcdef_of(fdef)
     if fd.sig.func_type.is_plain().and(fdef.children.len().gt(0)).and(interface_method_dispatchable(name, fd, lp.ctx.symbols))
@@ -6998,7 +7016,7 @@ priv emit_ns_method := proc(f: File, name: Str, dd_name: Str, fdef: Expr, mode: 
     end_shared_core_definition(f, partitioned)
 }
 
-priv emit_struct_funcs := proc(f: File, name: Str, struct_def: Expr, mode: Mode, mut lp: LoadedProgram) {
+priv emit_struct_funcs := proc(f: COutput, name: Str, struct_def: Expr, mode: Mode, mut lp: LoadedProgram) {
     // User-defined from ns_decls
     ref smi_ns : Vec(Declaration) = def_ns_decls(struct_def)
     mut smi : USize = 0
@@ -7012,7 +7030,7 @@ priv emit_struct_funcs := proc(f: File, name: Str, struct_def: Expr, mode: Mode,
     }
 }
 
-priv emit_enum_def := proc(f: File, name: Str, enum_def: Expr, mode: Mode, mut lp: LoadedProgram) {
+priv emit_enum_def := proc(f: COutput, name: Str, enum_def: Expr, mode: Mode, mut lp: LoadedProgram) {
     ref edd : EnumDef = enumdef_of(enum_def)
     hp := enum_has_payloads(enum_def)
     if hp.not() {
@@ -7120,7 +7138,7 @@ priv is_n_const_vname := func(operand: Expr, ctx: Context) returns Str {
 // pointer non-null". For a niche enum a bare variant name has no value to
 // materialise -- it IS the constant answer, 1 for the payload variant and
 // 0 for the payload-less one.
-priv emit_is_n_operand := proc(f: File, e: Expr, idx: USize, enum_c: Str, is_niche: Bool, depth: I32, mut ctx: Context) {
+priv emit_is_n_operand := proc(f: COutput, e: Expr, idx: USize, enum_c: Str, is_niche: Bool, depth: I32, mut ctx: Context) {
     ref operand : Expr = e.children[idx]
     vname := is_n_const_vname(operand, ctx)
     if is_niche {
@@ -7169,7 +7187,7 @@ priv emit_is_n_operand := proc(f: File, e: Expr, idx: USize, enum_c: Str, is_nic
 // clang rejects outright under -Werror (-Wtautological-compare: "self-
 // comparison always evaluates to true"). Fold it here instead: the operands
 // carry no side effects to preserve -- a variant name materialises nothing.
-priv emit_is_n_compare := proc(f: File, e: Expr, ret_c: Str, enum_c: Str, is_niche: Bool, depth: I32, mut ctx: Context) {
+priv emit_is_n_compare := proc(f: COutput, e: Expr, ret_c: Str, enum_c: Str, is_niche: Bool, depth: I32, mut ctx: Context) {
     f.write("((").write(ret_c).write(")(")
     lhs_v := is_n_const_vname(e.children[1], ctx)
     rhs_v := is_n_const_vname(e.children[2], ctx)
@@ -7218,7 +7236,7 @@ priv emit_is_n_compare := proc(f: File, e: Expr, ret_c: Str, enum_c: Str, is_nic
 // keeps the definition.
 
 
-priv emit_enum_struct_body := proc(f: File, ename: Str, enum_def: Expr, mut ctx: Context) {
+priv emit_enum_struct_body := proc(f: COutput, ename: Str, enum_def: Expr, mut ctx: Context) {
     f.write("struct ").write(ename).write(" {\n")
     // #320 niche: one pointer, no tag and no union. The payload-less
     // variant is the null bit pattern, so the whole enum is ABI-identical
@@ -7278,7 +7296,7 @@ priv emit_enum_struct_body := proc(f: File, ename: Str, enum_def: Expr, mut ctx:
 }
 
 // Topologically emit struct/enum typedefs across all per-file units in ctx.
-priv topo_emit_struct_enum_defs_lp := proc(f: File, mut emitted: Set(Str), mut lp: LoadedProgram) {
+priv topo_emit_struct_enum_defs_lp := proc(f: COutput, mut emitted: Set(Str), mut lp: LoadedProgram) {
     // C struct tags already emitted with a full body; repeats become
     // typedef aliases (see emit_struct_typedef).
     mut emitted_tags := Set(Str).new()
@@ -7418,7 +7436,7 @@ priv topo_emit_struct_enum_defs_lp := proc(f: File, mut emitted: Set(Str), mut l
 // field-less struct (`char _;`), while a Dynamic VALUE is a machine word
 // (#394) -- sizeof(Dynamic) is not its layout. Nothing reads til's number
 // for a value there either way that the stand-in could contradict.
-priv emit_layout_asserts := proc(f: File, lp: LoadedProgram) {
+priv emit_layout_asserts := proc(f: COutput, lp: LoadedProgram) {
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
         for stmt : Expr in iu.ast.children {
@@ -7583,7 +7601,7 @@ linked_til_libs := func(lp: LoadedProgram) returns Vec(Str) {
     return libs
 }
 
-priv emit_linked_lib_layout_checks := proc(f: File, lp: LoadedProgram) {
+priv emit_linked_lib_layout_checks := proc(f: COutput, lp: LoadedProgram) {
     layout := abi_layout_id(lp.ctx.target_usize_pname)
     for lib : Str in linked_til_libs(lp) {
         symbol := c_lib_abi_layout_link_symbol(lib, layout)
@@ -7791,7 +7809,7 @@ priv lib_c_resolved_name := func(name: Str, ctx: Context) returns Str {
     return name.clone()
 }
 
-priv emit_lib_c_name_map := proc(f: File, ctx: Context) {
+priv emit_lib_c_name_map := proc(f: COutput, ctx: Context) {
     if ctx.builder_lib_c_prefix.len() == 0 { return }
     for name : Str in ctx.builder_lib_c_names {
         f.write("#define ").write(name).write(" ").write(lib_c_mapped_name(name, ctx)).write("\n")
@@ -7799,7 +7817,7 @@ priv emit_lib_c_name_map := proc(f: File, ctx: Context) {
     f.write("\n")
 }
 
-priv emit_lib_c_name_unmap := proc(f: File, ctx: Context) {
+priv emit_lib_c_name_unmap := proc(f: COutput, ctx: Context) {
     if ctx.builder_lib_c_prefix.len() == 0 { return }
     f.write("\n")
     for name : Str in ctx.builder_lib_c_names {
@@ -7812,19 +7830,19 @@ priv prepare_lib_c_namespace := proc(mut lp: LoadedProgram, fwd_path: Str, lib_n
     mut seen := Set(Str).new()
     c_lib_collect_ast_names(lp, names, seen)
 
-    fwd_content := File.readfile(fwd_path)
+    fwd_content := File.readfile(fwd_path)!
     c_lib_collect_header_names(fwd_content, names, seen)
     ext_h_path := format(lp.ext_c_path.strip_suffix(".c"), ".h")
     mut runtime_names := Vec(Str).new()
     mut runtime_seen := Set(Str).new()
-    c_lib_collect_header_names(File.readfile(ext_h_path), runtime_names, runtime_seen)
-    c_lib_collect_c_source_names(File.readfile(lp.ext_c_path), runtime_names, runtime_seen)
+    c_lib_collect_header_names(File.readfile(ext_h_path)!, runtime_names, runtime_seen)
+    c_lib_collect_c_source_names(File.readfile(lp.ext_c_path)!, runtime_names, runtime_seen)
     for runtime_name : Str in runtime_names {
         c_lib_add_name(runtime_name, names, seen)
     }
     for link_c_path : Str in lp.link_c_paths.split(" ") {
         if link_c_path.len() > 0 {
-            c_lib_collect_c_source_names(File.readfile(link_c_path), names, seen)
+            c_lib_collect_c_source_names(File.readfile(link_c_path)!, names, seen)
         }
     }
     if lp.ctx.builder_closure_rt_used { c_lib_add_name("TilClosure", names, seen) }
@@ -7877,7 +7895,7 @@ priv prepare_lib_c_namespace := proc(mut lp: LoadedProgram, fwd_path: Str, lib_n
         lp.ctx.builder_core_c_names = core_names
     }
 
-    f := File.new(fwd_path, true)
+    f := COutput.new(fwd_path)
     f.write("#pragma once\n")
     emit_lib_c_name_map(f, lp.ctx)
     if fwd_content.starts_with("#pragma once\n") {
@@ -7911,7 +7929,7 @@ priv builder_func_is_tu_local := func(name: Str, ctx: Context) returns Bool {
     return name.eq("Str_clone").not()
 }
 
-priv emit_func_forward_decl := proc(f: File, name: Str, fdef: Expr, top_level: Bool, mut ctx: Context) {
+priv emit_func_forward_decl := proc(f: COutput, name: Str, fdef: Expr, top_level: Bool, mut ctx: Context) {
     // Issue #262: recursive variadic lazy defs are compile-time-only (see
     // emit_func_def); no prototype either.
     if lazy_recursive_variadic_def(fdef, ctx.symbols) { return }
@@ -7960,7 +7978,7 @@ priv emit_func_forward_decl := proc(f: File, name: Str, fdef: Expr, top_level: B
     f.write(");\n")
 }
 
-priv emit_closure_forward_decl := proc(f: File, name: Str, fdef: Expr, mut ctx: Context) {
+priv emit_closure_forward_decl := proc(f: COutput, name: Str, fdef: Expr, mut ctx: Context) {
     ref fd : FunctionDef = funcdef_of(fdef)
     ret := func_return_ctype(fd, ctx)
     call_name := closure_call_name(name)
@@ -7977,7 +7995,7 @@ priv emit_closure_forward_decl := proc(f: File, name: Str, fdef: Expr, mut ctx: 
     if partitioned { f.write("#endif\n") }
 }
 
-priv emit_closure_wrapper_def := proc(f: File, name: Str, fdef: Expr, mut ctx: Context) {
+priv emit_closure_wrapper_def := proc(f: COutput, name: Str, fdef: Expr, mut ctx: Context) {
     ref fd : FunctionDef = funcdef_of(fdef)
     ret := func_return_ctype(fd, ctx)
     call_name := closure_call_name(name)
@@ -8003,7 +8021,7 @@ priv emit_closure_wrapper_def := proc(f: File, name: Str, fdef: Expr, mut ctx: C
     f.write("static TilClosure ").write(value_name).write(" = { (void *)").write(call_name).write(", NULL, NULL, NULL };\n")
 }
 
-priv emit_funcsig_typedef := proc(f: File, name: Str, fdef: Expr, _ctx: Context) {
+priv emit_funcsig_typedef := proc(f: COutput, name: Str, fdef: Expr, _ctx: Context) {
     switch fdef.node_type {
     case .FuncDef:
         f.write("typedef TilClosure *").write(name).write(";\n")
@@ -8012,7 +8030,7 @@ priv emit_funcsig_typedef := proc(f: File, name: Str, fdef: Expr, _ctx: Context)
     }
 }
 
-priv emit_closure_runtime_types := proc(f: File) {
+priv emit_closure_runtime_types := proc(f: COutput) {
     f.write("typedef struct TilClosure TilClosure;\n")
     f.write("struct TilClosure {\n")
     f.write("    void *call;\n")
@@ -8022,7 +8040,7 @@ priv emit_closure_runtime_types := proc(f: File) {
     f.write("};\n\n")
 }
 
-emit_funcsig_typedefs_prog := proc(f: File, prog: Expr, mut ctx: Context) {
+emit_funcsig_typedefs_prog := proc(f: COutput, prog: Expr, mut ctx: Context) {
     for stmt : Expr in prog.children {
         if stmt.node_type.is(NodeType.Decl).not() { continue }
         if stmt.children.len() == 0 { continue }
@@ -8044,7 +8062,7 @@ emit_funcsig_typedefs_prog := proc(f: File, prog: Expr, mut ctx: Context) {
     }
 }
 
-priv emit_funcsig_typedefs_lp := proc(f: File, mut lp: LoadedProgram) {
+priv emit_funcsig_typedefs_lp := proc(f: COutput, mut lp: LoadedProgram) {
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
         for stmt : Expr in iu.ast.children {
@@ -8064,7 +8082,7 @@ priv emit_funcsig_typedefs_lp := proc(f: File, mut lp: LoadedProgram) {
     f.write("\n")
 }
 
-priv emit_header_forward_decls_lp := proc(f: File, lp: LoadedProgram) {
+priv emit_header_forward_decls_lp := proc(f: COutput, lp: LoadedProgram) {
     if lp.skip_core.not() {
         for u : ProgramUnit in lp.core_units {
             ref iu : ImportUnit = lp.ctx.imported[u.path]
@@ -8201,7 +8219,7 @@ priv enum_ctor_ret_c := func(ename: Str) returns Str {
     return format(ename, " ")
 }
 
-priv emit_enum_eq_ext_decl := proc(f: File, enum_name: Str, enum_def: Expr, st: Str) {
+priv emit_enum_eq_ext_decl := proc(f: COutput, enum_name: Str, enum_def: Expr, st: Str) {
     if builder_ns_has_func(enum_def, "eq").not() { return }
     mut eq_ret := "Bool *"
     if builder_ns_func_returns_c_value(enum_def, "eq") { eq_ret = "Bool" }
@@ -8210,7 +8228,7 @@ priv emit_enum_eq_ext_decl := proc(f: File, enum_name: Str, enum_def: Expr, st: 
     f.fwrite(st, eq_ret, " ", enum_name, "_eq(", eq_param, ", ", eq_param, ");\n")
 }
 
-priv emit_header_defs_and_funcs_lp := proc(f: File, mut lp: LoadedProgram) {
+priv emit_header_defs_and_funcs_lp := proc(f: COutput, mut lp: LoadedProgram) {
     mut emitted_h := Set(Str).new()
     seed_primitive_names(emitted_h)
     topo_emit_struct_enum_defs_lp(f, emitted_h, lp)
@@ -8327,7 +8345,7 @@ priv emit_header_defs_and_funcs_lp := proc(f: File, mut lp: LoadedProgram) {
     f.write("\n")
 }
 
-priv emit_header_global_decls_lp := proc(f: File, mut lp: LoadedProgram) {
+priv emit_header_global_decls_lp := proc(f: COutput, mut lp: LoadedProgram) {
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
         for stmt : Expr in iu.ast.children {
@@ -8377,7 +8395,7 @@ priv emit_header_global_decls_lp := proc(f: File, mut lp: LoadedProgram) {
 // (linux-x86/arm32/riscv32, windows cross).
 // #313: the own-pointer storage needs no pin of its own: ext.h derives the
 // cage from the USize width (one layout flag, doc/self.org).
-priv emit_usize_width_pin := proc(f: File, ctx: Context) {
+priv emit_usize_width_pin := proc(f: COutput, ctx: Context) {
     f.write("#if !defined(TIL_USIZE32) && !defined(TIL_USIZE64)\n")
     if ctx.target_usize_pname == "U32" { f.write("#define TIL_USIZE32 1\n") }
     else { f.write("#define TIL_USIZE64 1\n") }
@@ -8388,7 +8406,7 @@ build_forward_header_lp := proc(fwd_path: Str, mut lp: LoadedProgram) returns I3
     lp.ctx.builder_static_ok = false
     lp.ctx.builder_forward_declared = Set(Str).new()
     build_register_funcsig_names_lp(lp)
-    f := File.new(fwd_path, true)
+    f := COutput.new(fwd_path)
     f.write("#pragma once\n")
     emit_usize_width_pin(f, lp.ctx)
     f.write("#include \"ext.h\"\n\n")
@@ -8405,7 +8423,7 @@ priv build_header_lp := proc(h_path: Str, mut lp: LoadedProgram) returns I32 {
     lp.ctx.builder_public_header = true
     lp.ctx.builder_forward_declared = Set(Str).new()
     build_register_funcsig_names_lp(lp)
-    f := File.new(h_path, true)
+    f := COutput.new(h_path)
     f.write("#pragma once\n")
     // #313: this header describes values laid out for ONE layout. Its pin
     // below yields to the including compile's -D (as the forward header's
@@ -8481,7 +8499,7 @@ priv binding_param_is_throw_abi := func(param: Declaration, fd: FunctionDef) ret
     return false
 }
 
-priv emit_binding_expr := proc(f: File, e: Expr, ctx: Context, owner: Str = "") {
+priv emit_binding_expr := proc(f: COutput, e: Expr, ctx: Context, owner: Str = "") {
     switch e.node_type {
     case .Literal(Literal.Str(s)): f.write("\"").write(str_lit_escape(s)).write("\"")
     case .Literal(Literal.Num(n)): f.write(n.literal_num_text())
@@ -8549,7 +8567,7 @@ priv emit_binding_expr := proc(f: File, e: Expr, ctx: Context, owner: Str = "") 
     }
 }
 
-priv emit_binding_param := proc(f: File, param: Declaration, fd: FunctionDef, index: USize, wrapper: Bool, ctx: Context, owner: Str = "") {
+priv emit_binding_param := proc(f: COutput, param: Declaration, fd: FunctionDef, index: USize, wrapper: Bool, ctx: Context, owner: Str = "") {
     if index.to_i32() == fd.sig.return_origin_param { f.write("ref[a] ") }
     if param.own_type.is(OwnType.Own) { f.write("own ") }
     if param.own_type.is(OwnType.Shallow) {
@@ -8573,7 +8591,7 @@ priv emit_binding_param := proc(f: File, param: Declaration, fd: FunctionDef, in
     }
 }
 
-priv emit_binding_params := proc(f: File, fd: FunctionDef, wrapper: Bool, ctx: Context, owner: Str = "") {
+priv emit_binding_params := proc(f: COutput, fd: FunctionDef, wrapper: Bool, ctx: Context, owner: Str = "") {
     mut emitted : USize = 0
     for p, param : Declaration in fd.sig.params {
         if binding_param_is_throw_abi(param, fd) { continue }
@@ -8583,7 +8601,7 @@ priv emit_binding_params := proc(f: File, fd: FunctionDef, wrapper: Bool, ctx: C
     }
 }
 
-priv emit_binding_throws := proc(f: File, fd: FunctionDef, ctx: Context) {
+priv emit_binding_throws := proc(f: COutput, fd: FunctionDef, ctx: Context) {
     if fd.sig.throw_types.len() == 0 { return }
     f.write(" throws ")
     for i, throw_type : Str in fd.sig.throw_types {
@@ -8592,7 +8610,7 @@ priv emit_binding_throws := proc(f: File, fd: FunctionDef, ctx: Context) {
     }
 }
 
-priv emit_binding_return_ref := proc(f: File, sig: FuncSig) {
+priv emit_binding_return_ref := proc(f: COutput, sig: FuncSig) {
     if sig.return_own_type.is(OwnType.Ref) {
         if sig.return_origin_param >= 0 { f.write("ref[a] ") }
         else if sig.return_ref_mut { f.write("ref mut ") }
@@ -8600,7 +8618,7 @@ priv emit_binding_return_ref := proc(f: File, sig: FuncSig) {
     }
 }
 
-priv emit_binding_func_decl := proc(f: File, indent: Str, name: Str, fd: FunctionDef, ctx: Context) {
+priv emit_binding_func_decl := proc(f: COutput, indent: Str, name: Str, fd: FunctionDef, ctx: Context) {
     mut kw := "ext_func"
     if fd.sig.func_type.is(FuncType.Proc).or(fd.sig.func_type.is(FuncType.Test)) { kw = "ext_proc" }
     f.write(indent).write(name).write(" := ").write(kw).write("(")
@@ -8616,7 +8634,7 @@ priv emit_binding_func_decl := proc(f: File, indent: Str, name: Str, fd: Functio
     f.write(" {}\n")
 }
 
-priv emit_binding_wrapper := proc(f: File, indent: Str, name: Str, actual: Str,
+priv emit_binding_wrapper := proc(f: COutput, indent: Str, name: Str, actual: Str,
         fd: FunctionDef, before_call: Str, ctx: Context, owner: Str = "") {
     mut kw := "func"
     if fd.sig.func_type.is(FuncType.Proc).or(fd.sig.func_type.is(FuncType.Test)) { kw = "proc" }
@@ -8667,7 +8685,7 @@ priv binding_struct_has_private_fields := func(def: Expr) returns Bool {
     return false
 }
 
-priv emit_binding_layout_helper := proc(f: File, owner: Str, def: Expr, lib_name: Str) {
+priv emit_binding_layout_helper := proc(f: COutput, owner: Str, def: Expr, lib_name: Str) {
     if binding_struct_has_private_fields(def).not() { return }
     f.write("    priv ").write(binding_layout_helper_name(owner, lib_name))
         .write(" := func(self: ").write(owner).write(") {\n")
@@ -8682,7 +8700,7 @@ priv emit_binding_layout_helper := proc(f: File, owner: Str, def: Expr, lib_name
     f.write("    }\n")
 }
 
-priv emit_binding_funcsig := proc(f: File, name: Str, fd: FunctionDef, ctx: Context) {
+priv emit_binding_funcsig := proc(f: COutput, name: Str, fd: FunctionDef, ctx: Context) {
     mut kw := "func"
     if fd.sig.func_type.is(FuncType.Proc) { kw = "proc" }
     f.write(name).write(" := ").write(kw).write("(")
@@ -8708,7 +8726,7 @@ priv binding_global_symbol := func(d: Declaration, lib_name: Str, source_name: S
     return c_lib_symbol(lib_name, c_ident(source_name))
 }
 
-priv emit_binding_global := proc(f: File, indent: Str, api_name: Str,
+priv emit_binding_global := proc(f: COutput, indent: Str, api_name: Str,
         source_name: Str, d: Declaration, value_type: Type, ctx: Context, lib_name: Str) {
     if binding_global_representable(d, value_type).not() { return }
     f.write(indent)
@@ -8728,7 +8746,7 @@ priv emit_binding_global := proc(f: File, indent: Str, api_name: Str,
     f.write(binding_global_symbol(d, lib_name, source_name)).write("\")\n")
 }
 
-priv emit_binding_ns_actuals := proc(f: File, owner: Str, def: Expr, ctx: Context, lib_name: Str) {
+priv emit_binding_ns_actuals := proc(f: COutput, owner: Str, def: Expr, ctx: Context, lib_name: Str) {
     ref ns : Vec(Declaration) = def_ns_decls(def)
     mut i : USize = 0
     for nsd : Declaration in ns {
@@ -8763,7 +8781,7 @@ priv binding_is_variant := func(def: Expr, name: Str) returns Bool {
     return false
 }
 
-priv emit_binding_ns_methods := proc(f: File, owner: Str, def: Expr, ctx: Context, lib_name: Str) {
+priv emit_binding_ns_methods := proc(f: COutput, owner: Str, def: Expr, ctx: Context, lib_name: Str) {
     mut has_ns := false
     ref ebi_ns : Vec(Declaration) = def_ns_decls(def)
     mut ebi : USize = 0
@@ -8855,7 +8873,7 @@ priv build_til_binding := proc(lp: LoadedProgram, til_path: Str, lib_name: Str) 
     for dependency : Str in dependencies {
         if realpath_str(dependency) == output_identity { panic("binding output would overwrite dependency: ", dependency) }
     }
-    f := File.new(til_path, true)
+    f := COutput.new(til_path)
     f.write("// Auto-generated FFI binding for ").write(lib_name).write("\n")
     f.write("link(\"").write(lib_name).write("\")\n\n")
     for unit : ProgramUnit in lp.units {
@@ -9052,11 +9070,11 @@ priv func_return_to_ctypes := func(fd: FunctionDef, ctx: Context) returns Str {
     return type_name_to_ctypes_pointer(fd.sig.return_type, ctx)
 }
 
-priv emit_python_lib_symbol := proc(f: File, lib_name: Str, name: Str) {
+priv emit_python_lib_symbol := proc(f: COutput, lib_name: Str, name: Str) {
     f.write("_lib.").write(c_lib_symbol(lib_name, name))
 }
 
-priv emit_python_global := proc(f: File, api_name: Str, source_name: Str,
+priv emit_python_global := proc(f: COutput, api_name: Str, source_name: Str,
         d: Declaration, value_type: Type, ctx: Context, lib_name: Str) {
     if binding_global_representable(d, value_type).not() { return }
     f.write(api_name).write(" = ")
@@ -9186,7 +9204,7 @@ priv jni_mangle := func(name: Str) returns Str {
 // comment in the class at `indent`, and a note on stderr naming the class
 // and `what`, so the gap shows when the library is built, not only in the
 // generated source.
-priv jni_not_bound := proc(jf: File, types: JniTypes, indent: Str, label: Str, what: Str, reason: Str) {
+priv jni_not_bound := proc(jf: COutput, types: JniTypes, indent: Str, label: Str, what: Str, reason: Str) {
     jf.write(indent).write("// ").write(label).write(" not bound: ").write(reason).write("\n")
     eprint_single(format("note: JNI binding ", types.class_path.replace("/", "."), ": ", what, " not bound: ", reason, "\n"))
 }
@@ -9450,19 +9468,19 @@ priv jni_c_return_out := func(type_name: Str, v: Str, types: JniTypes, ctx: Cont
 }
 
 // The JNI entry point's opening line.
-priv emit_jni_c_head := proc(cf: File, c_ret: Str, class_path: Str, native_name: Str, params: Str) {
+priv emit_jni_c_head := proc(cf: COutput, c_ret: Str, class_path: Str, native_name: Str, params: Str) {
     cf.write("JNIEXPORT ").write(c_ret).write(" JNICALL Java_").write(jni_mangle(class_path))
         .write("_").write(jni_mangle(native_name)).write("(JNIEnv *env, jclass cls").write(params)
         .write(") {\n    (void)env;\n    (void)cls;\n")
 }
 
-priv emit_jni_alloc_box := proc(cf: File, var: Str, c_type: Str) {
+priv emit_jni_alloc_box := proc(cf: COutput, var: Str, c_type: Str) {
     cf.write("    ").write(c_type).write(" *").write(var).write(" = (").write(c_type).write(" *)malloc(TIL_JNI_BOX(")
         .write(c_type).write("));\n")
     cf.write("    if (").write(var).write(" == NULL) { fprintf(stderr, \"til jni: out of memory\\n\"); abort(); }\n")
 }
 
-priv emit_jni_delete_proto := proc(cf: File, type_name: Str, ctx: Context) {
+priv emit_jni_delete_proto := proc(cf: COutput, type_name: Str, ctx: Context) {
     cf.write("void ").write(lib_c_resolved_name(format(type_name, "_delete"), ctx)).write("(")
         .write(lib_c_resolved_name(type_name, ctx)).write(" *self, Bool call_free);\n")
 }
@@ -9514,7 +9532,7 @@ priv jni_indent := func(text: Str, by: Str) returns Str {
 // til callee is instead a closure of that type: the method is the call()
 // of its <F>.Til class, written to jf already indented for it, and the
 // native's declaration, which belongs to the outer class, is returned.
-priv emit_jni_function := proc(jf: File, cf: File, fd: FunctionDef, api_name: Str, c_symbol: Str,
+priv emit_jni_function := proc(jf: COutput, cf: COutput, fd: FunctionDef, api_name: Str, c_symbol: Str,
         types: JniTypes, ctx: Context, closure_of: Str = "") returns Str {
     cm := closure_of.len() > 0
     reason := jni_unbound_reason(fd, types, ctx)
@@ -10082,7 +10100,7 @@ priv JniMember := struct {
     guard := ""
 }
 
-priv emit_jni_member := proc(jf: File, cf: File, m: JniMember, types: JniTypes, ctx: Context) returns Str {
+priv emit_jni_member := proc(jf: COutput, cf: COutput, m: JniMember, types: JniTypes, ctx: Context) returns Str {
     kind := jni_kind(m.type_name, types, ctx)
     jname := jni_member_java_name(m.name)
     jt := jni_java_type(m.type_name, types, ctx)
@@ -10122,7 +10140,7 @@ priv emit_jni_member := proc(jf: File, cf: File, m: JniMember, types: JniTypes, 
 
 // One public struct or enum as a nested Java handle class: an AutoCloseable
 // owner (or borrowed view) of the value in a heap box.
-priv emit_jni_handle_class := proc(jf: File, cf: File, name: Str, def: Expr, types: JniTypes, ctx: Context) {
+priv emit_jni_handle_class := proc(jf: COutput, cf: COutput, name: Str, def: Expr, types: JniTypes, ctx: Context) {
     jcls := jni_java_ident(name)
     c_type := lib_c_resolved_name(name, ctx)
     hp := format("h_", name, "_")
@@ -10393,7 +10411,7 @@ priv jni_callback_reason := proc(sfd: FunctionDef, types: JniTypes, ctx: Context
 // TilClosure calls and the Java adapter it calls back through. The adapter
 // does the Java-side conversions (String, handle wrapping, mut holders), so
 // C only passes primitives, arrays and jlong.
-priv emit_jni_callback := proc(jf: File, cf: File, name: Str, sfd: FunctionDef, types: JniTypes, ctx: Context) {
+priv emit_jni_callback := proc(jf: COutput, cf: COutput, name: Str, sfd: FunctionDef, types: JniTypes, ctx: Context) {
     jname := jni_java_ident(name)
     adapter := format("cb_", name)
     can_throw := sfd.sig.throw_types.len() > 0
@@ -10874,7 +10892,7 @@ priv emit_jni_callback := proc(jf: File, cf: File, name: Str, sfd: FunctionDef, 
 // A public global or namespace datum: getter (and setter when `mut`) for a
 // scalar or Str, a borrowed handle for a struct or enum. A `ref` global is
 // a C pointer object, read through on every access.
-priv emit_jni_global := proc(jf: File, cf: File, api_name: Str, symbol: Str, d: Declaration,
+priv emit_jni_global := proc(jf: COutput, cf: COutput, api_name: Str, symbol: Str, d: Declaration,
         types: JniTypes, ctx: Context) {
     tn := jni_decl_type(d, ctx)
     kind := jni_kind(tn, types, ctx)
@@ -10922,14 +10940,14 @@ priv emit_jni_global := proc(jf: File, cf: File, api_name: Str, symbol: Str, d: 
     jf.write("\n")
 }
 
-priv emit_jni_alloc_alias := proc(cf: File, name: Str, ctx: Context) {
+priv emit_jni_alloc_alias := proc(cf: COutput, name: Str, ctx: Context) {
     resolved := lib_c_resolved_name(name, ctx)
     if resolved != name { cf.write("#define ").write(name).write(" ").write(resolved).write("\n") }
 }
 
 // Binds `alias := f` for a public top-level function f; false when `rhs`
 // does not name one.
-priv emit_jni_alias := proc(jf: File, cf: File, lp: LoadedProgram, alias: Str, rhs: Expr, lib_name: Str,
+priv emit_jni_alias := proc(jf: COutput, cf: COutput, lp: LoadedProgram, alias: Str, rhs: Expr, lib_name: Str,
         types: JniTypes) returns Bool {
     mut target := ""
     switch rhs.node_type {
@@ -10973,7 +10991,7 @@ priv jni_is_funcsig := func(name: Str, ctx: Context) returns Bool {
 // one jar comes from builds with one compiler revision and one set of
 // options. Android loads the app-packaged jniLibs through System.loadLibrary;
 // extracting executable libraries to writable app storage is not supported.
-priv emit_jni_native_loader := proc(jf: File, lp: LoadedProgram, lib_name: Str, pkg: Str, cls: Str) {
+priv emit_jni_native_loader := proc(jf: COutput, lp: LoadedProgram, lib_name: Str, pkg: Str, cls: Str) {
     jf.write("    static { tilLoadNatives(); }\n\n")
     jf.write("    private static String tilTarget() {\n")
     jf.write("        String os = System.getProperty(\"os.name\", \"\");\n")
@@ -11051,8 +11069,8 @@ priv build_jni_binding := proc(lp: LoadedProgram, jni_c_path: Str, java_path: St
     mut types := JniTypes(class_path = format("til/", pkg, "/", cls))
     types.has_strvec = lib_c_resolved_name("Vec__Str", lp.ctx).neq("Vec__Str")
         .and(lib_c_resolved_name("Vec__Str_delete", lp.ctx).neq("Vec__Str_delete"))
-    jf := File.new(java_path, true)
-    cf := File.new(jni_c_path, true)
+    jf := COutput.new(java_path)
+    cf := COutput.new(jni_c_path)
 
     // Public structs and enums become handle classes, public FuncSigs
     // callback interfaces; these names are what signatures may mention.
@@ -11335,7 +11353,7 @@ priv build_jni_binding := proc(lp: LoadedProgram, jni_c_path: Str, java_path: St
 // A scalar Vec copies to and from the primitive array of the same width; a
 // Vec of a struct or enum clones the elements of the borrowed boxes Java
 // passes in, and moves its own elements into fresh boxes on the way out.
-priv emit_jni_vec_helpers := proc(cf: File, name: Str, is_handle: Bool, types: JniTypes, ctx: Context) {
+priv emit_jni_vec_helpers := proc(cf: COutput, name: Str, is_handle: Bool, types: JniTypes, ctx: Context) {
     vt := lib_c_resolved_name(name, ctx)
     elem := jni_vec_elem(name)
     mut et := elem.clone()
@@ -11449,7 +11467,7 @@ priv emit_jni_vec_helpers := proc(cf: File, name: Str, is_handle: Bool, types: J
 
 // Vec(Str) conversions: a til Vec(Str) is {data, count, cap} with `count`
 // Str values inline in a buffer from the runtime's allocator.
-priv emit_jni_strvec_prelude := proc(cf: File, ctx: Context) {
+priv emit_jni_strvec_prelude := proc(cf: COutput, ctx: Context) {
     cf.write("typedef ").write(lib_c_resolved_name("Vec__Str", ctx)).write(" TilJniVecStr;\n")
     cf.write("void ").write(lib_c_resolved_name("Vec__Str_delete", ctx)).write("(TilJniVecStr *self, Bool call_free);\n")
     cf.write("#define TIL_JNI_VECSTR_DELETE ").write(lib_c_resolved_name("Vec__Str_delete", ctx)).write("\n\n")
@@ -11503,7 +11521,7 @@ priv emit_jni_strvec_prelude := proc(cf: File, ctx: Context) {
 
 // The bridge's fixed helpers, after the library header; class_path is the
 // Java class's binary name.
-priv emit_jni_bridge_prelude := proc(cf: File, class_path: Str) {
+priv emit_jni_bridge_prelude := proc(cf: COutput, class_path: Str) {
     cf.write("// Heap boxes match the library's own: never smaller than a pointer.\n")
     cf.write("#define TIL_JNI_BOX(T) (sizeof(T) < sizeof(void *) ? sizeof(void *) : sizeof(T))\n")
     cf.write("\n")
@@ -11578,7 +11596,7 @@ priv emit_jni_bridge_prelude := proc(cf: File, class_path: Str) {
 
 // The callback machinery: only a library whose header has the closure
 // runtime (TilClosure) can take one.
-priv emit_jni_callback_prelude := proc(cf: File, class_path: Str) {
+priv emit_jni_callback_prelude := proc(cf: COutput, class_path: Str) {
     cf.write("// A Java object implementing a callback interface, as a TilClosure's env:\n")
     cf.write("// global references keep it and the class (whose static adapter the\n")
     cf.write("// trampoline calls) alive until til drops the closure.\n")
@@ -11707,7 +11725,7 @@ priv emit_jni_callback_prelude := proc(cf: File, class_path: Str) {
 // holds by value (see the loop in build_python_binding). `visiting` turns
 // an inline cycle -- impossible in a valid program, whose value types are
 // finite -- into a loud failure instead of a recursion.
-priv emit_python_type_fields := proc(f: File, name: Str, index: Map(Str, USize), units: Vec(USize), stmts: Vec(USize),
+priv emit_python_type_fields := proc(f: COutput, name: Str, index: Map(Str, USize), units: Vec(USize), stmts: Vec(USize),
         mut emitted: Set(Str), mut visiting: Set(Str), lp: LoadedProgram) {
     if emitted.has(name) { return }
     if visiting.has(name) { panic(__LOC__, "python binding: inline cycle through ", name) }
@@ -11794,7 +11812,7 @@ priv emit_python_type_fields := proc(f: File, name: Str, index: Map(Str, USize),
 }
 
 priv build_python_binding := proc(lp: LoadedProgram, py_path: Str, lib_name: Str) returns I32 {
-    f := File.new(py_path, true)
+    f := COutput.new(py_path)
     shared_ext := shared_lib_extension(lp.target)
     f.write("# Auto-generated Python binding for ").write(lib_name).write("\n")
     f.write("import ctypes\n")
@@ -12069,7 +12087,7 @@ priv register_funcsig_prog := func(prog: Expr, mut ctx: Context) {
     }
 }
 
-priv emit_global_inits_prog := proc(f: File, prog: Expr, mut ctx: Context) {
+priv emit_global_inits_prog := proc(f: COutput, prog: Expr, mut ctx: Context) {
     for gs : Expr in prog.children {
         if gs.node_type.is(NodeType.Decl) {
             if decl_of(gs).external_symbol.len() > 0 { continue }
@@ -12089,7 +12107,7 @@ priv emit_global_inits_prog := proc(f: File, prog: Expr, mut ctx: Context) {
     }
 }
 
-priv emit_global_inits := proc(f: File, mut lp: LoadedProgram) {
+priv emit_global_inits := proc(f: COutput, mut lp: LoadedProgram) {
     if lp.ctx.script_globals.len() == 0 { return }
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
@@ -12121,7 +12139,7 @@ priv builder_collect_units_liveness := proc(mut lp: LoadedProgram) {
 // name-keyed scratch still describes whichever function was emitted last.
 // Start each generated entry wrapper as a fresh function before emitting any
 // namespace or global initializer that can reuse one of those local names.
-priv emit_runtime_inits := proc(f: File, mut lp: LoadedProgram) {
+priv emit_runtime_inits := proc(f: COutput, mut lp: LoadedProgram) {
     saved_fdef := lp.ctx.builder_func.current_fdef
     lp.ctx.builder_func.current_fdef = Option(ref Expr).None
     builder_reset_func_scratch(lp.ctx)
@@ -12250,7 +12268,7 @@ priv build_register_closure_values_lp := proc(mut lp: LoadedProgram) {
 
 // A funcsig alias binding (`Name := SomeSig`) emitted as a C typedef. The
 // core-unit and program-unit loops both reach it with the same arguments.
-priv emit_funcsig_alias_typedef := proc(f: File, stmt: Expr, rhs: Expr, dd: Declaration, mut lp: LoadedProgram) {
+priv emit_funcsig_alias_typedef := proc(f: COutput, stmt: Expr, rhs: Expr, dd: Declaration, mut lp: LoadedProgram) {
     switch rhs.node_type {
     case .Ident(rhs_name):
         if stmt.til_type().is(Type.None).and(is_funcsig_type(rhs_name.ident_name(lp.ctx.symbols.names), lp.ctx)) {
@@ -12267,7 +12285,7 @@ priv emit_funcsig_alias_typedef := proc(f: File, stmt: Expr, rhs: Expr, dd: Decl
 // The guards `return` where the loops used to `continue`: this switch is the
 // tail of both loop bodies, so skipping the rest of the iteration and
 // returning from here are the same thing.
-priv emit_top_level_func_forward := proc(f: File, rhs: Expr, dd: Declaration, mode: Mode, mut lp: LoadedProgram) {
+priv emit_top_level_func_forward := proc(f: COutput, rhs: Expr, dd: Declaration, mode: Mode, mut lp: LoadedProgram) {
     switch rhs.node_type {
     case .FuncDef(fd):
         if fd.captures.len() > 0 { return }
@@ -12300,7 +12318,7 @@ priv builder_program_declares := func(name: Str, lp: LoadedProgram) returns Bool
     return false
 }
 
-priv emit_monolithic_header_lp := proc(f: File, mut lp: LoadedProgram) {
+priv emit_monolithic_header_lp := proc(f: COutput, mut lp: LoadedProgram) {
     emit_usize_width_pin(f, lp.ctx)
     f.write("#include \"ext.h\"\n\n")
     if lp.ctx.builder_closure_rt_used { emit_closure_runtime_types(f) }
@@ -12319,7 +12337,7 @@ priv emit_monolithic_header_lp := proc(f: File, mut lp: LoadedProgram) {
     // prototypes have a single emitter now.
 }
 
-priv emit_all_forward_declarations := proc(f: File, mode: Mode, mut lp: LoadedProgram) {
+priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: LoadedProgram) {
     // Forward-declare struct/enum namespace methods and top-level functions
     if lp.skip_core.not() {
         for u : ProgramUnit in lp.core_units {
@@ -12709,7 +12727,7 @@ priv collect_typed_dyn_fn_sigs := func(e: Expr, mut names: Set(Str), mut has_cas
 
 // The destination signature owns this wrapper's ABI. The original _dyn
 // entry remains the erased collection ABI and the runtime lookup identity.
-priv emit_typed_dyn_fn_wrapper := proc(f: File, name: Str, wrapper: Str, got: FunctionDef, want: FunctionDef, mut ctx: Context) {
+priv emit_typed_dyn_fn_wrapper := proc(f: COutput, name: Str, wrapper: Str, got: FunctionDef, want: FunctionDef, mut ctx: Context) {
     f.write("static ").write(func_return_ctype(want, ctx)).write(" ").write(wrapper).write("(void *env")
     for i in 0..want.sig.params.len() {
         f.write(", ").write(param_ctype(want, i, ctx)).write(" a").write(i.to_str())
@@ -12795,7 +12813,7 @@ priv collect_capturing_call_names := func(e: Expr, mut calls: Set(Str)) {
     for c : Expr in e.children { collect_capturing_call_names(c, calls) }
 }
 
-priv emit_typed_dyn_fn_lookups := proc(f: File, mut lp: LoadedProgram) {
+priv emit_typed_dyn_fn_lookups := proc(f: COutput, mut lp: LoadedProgram) {
     mut calls := Set(Str).new()
     for sig_name : Str in lp.ctx.builder_typed_dyn_fn_sigs {
         ref want : FunctionDef = funcdef_of(lp.ctx.scope.lookup_func_name(sig_name, lp.ctx.symbols).unwrap())
@@ -12856,7 +12874,7 @@ priv emit_typed_dyn_fn_lookups := proc(f: File, mut lp: LoadedProgram) {
     }
 }
 
-priv emit_dyn_fn_wrapper := proc(f: File, type_name: Str, method_name: Str, fd: FunctionDef, mut ctx: Context) {
+priv emit_dyn_fn_wrapper := proc(f: COutput, type_name: Str, method_name: Str, fd: FunctionDef, mut ctx: Context) {
     np := fd.sig.params.len()
     ret_value_c := func_returns_c_value(fd)
     has_return := fd.sig.return_type.len() > 0
@@ -12945,7 +12963,7 @@ priv func_type_is_core := func(ft: FuncType) returns Bool {
     return ft.is_core()
 }
 
-priv emit_dyn_fn_closure_value := proc(f: File, type_name: Str, method_name: Str, suffix: Str) {
+priv emit_dyn_fn_closure_value := proc(f: COutput, type_name: Str, method_name: Str, suffix: Str) {
     value_name := type_name.format("_", method_name, suffix, "__til_closure")
     call_name := type_name.format("_", method_name, suffix)
     // #326: emitted only alongside the dyn_fn dispatch table, whose
@@ -12953,7 +12971,7 @@ priv emit_dyn_fn_closure_value := proc(f: File, type_name: Str, method_name: Str
     f.write("static TilClosure ").write(value_name).write(" = { (void *)").write(call_name).write(", NULL, NULL, NULL };\n")
 }
 
-priv emit_dyn_fn_wrappers := proc(f: File, mut lp: LoadedProgram) {
+priv emit_dyn_fn_wrappers := proc(f: COutput, mut lp: LoadedProgram) {
     // Emit wrapper functions that normalize calling convention
     if lp.skip_core.not() {
         for u : ProgramUnit in lp.core_units {
@@ -13076,7 +13094,7 @@ priv emit_dyn_fn_wrappers := proc(f: File, mut lp: LoadedProgram) {
     emit_typed_dyn_fn_lookups(f, lp)
 }
 
-priv emit_dyn_name_return_branch := proc(f: File, type_name: Str, ret_expr: Str) {
+priv emit_dyn_name_return_branch := proc(f: COutput, type_name: Str, ret_expr: Str) {
     tlen := type_name.len()
     f.write("    if (type_name->count == "); emit_usize(f, tlen); f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(type_name).write("\", "); emit_usize(f, tlen); f.write("ULL) == 0) return ").write(ret_expr).write(";\n")
 }
@@ -13085,14 +13103,14 @@ priv emit_dyn_name_return_branch := proc(f: File, type_name: Str, ret_expr: Str)
 // makes the width right for the TARGET (#309): USize/UPtr expand through
 // ext.h's typedefs, so a --usize=64 build reports 8 for USize without this
 // emitter knowing any width.
-priv emit_dyn_size_of_arm := proc(f: File, tname: Str) {
+priv emit_dyn_size_of_arm := proc(f: COutput, tname: Str) {
     tlen := tname.len()
     f.write("    if (type_name->count == "); emit_usize(f, tlen)
     f.write("ULL && memcmp(TIL_OWN_GET(I8, type_name->c_str), \"").write(tname).write("\", "); emit_usize(f, tlen)
     f.write("ULL) == 0) return sizeof(").write(tname).write(");\n")
 }
 
-priv emit_dyn_size_of_body := proc(f: File, lp: LoadedProgram) {
+priv emit_dyn_size_of_body := proc(f: COutput, lp: LoadedProgram) {
     // Returns USize, not a hardwired U32: the til binding is
     // `returns shallow USize`, so a --usize=64 build would otherwise
     // disagree with its own declaration.
@@ -13132,7 +13150,7 @@ priv emit_dyn_size_of_body := proc(f: File, lp: LoadedProgram) {
     f.write("}\n\n")
 }
 
-priv emit_dyn_funcsig_storage_branches_prog := proc(f: File, prog: Expr, mut ctx: Context) {
+priv emit_dyn_funcsig_storage_branches_prog := proc(f: COutput, prog: Expr, mut ctx: Context) {
     for stmt : Expr in prog.children {
         if stmt.node_type.is(NodeType.Decl).not() { continue }
         if stmt.children.len() == 0 { continue }
@@ -13160,7 +13178,7 @@ priv emit_dyn_funcsig_storage_branches_prog := proc(f: File, prog: Expr, mut ctx
     }
 }
 
-priv emit_dyn_storage_kind_body := proc(f: File, mut lp: LoadedProgram) {
+priv emit_dyn_storage_kind_body := proc(f: COutput, mut lp: LoadedProgram) {
     f.write(builder_static_prefix(lp.ctx)).write("USize dyn_storage_kind(Str *type_name) {\n")
     emit_dyn_name_return_branch(f, "Dynamic", "0")
     for prim_name : Str in PRIM_NAMES { emit_dyn_name_return_branch(f, prim_name, "0") }
@@ -13196,11 +13214,11 @@ priv emit_dyn_storage_kind_body := proc(f: File, mut lp: LoadedProgram) {
 // the interpreter already made, now worded the same on both sides.
 priv REFLECT_FOUND_DECL : Str = "    Bool _found = 0;\n"
 
-priv emit_reflect_found_mark := proc(f: File) {
+priv emit_reflect_found_mark := proc(f: COutput) {
     f.write("        _found = 1;\n")
 }
 
-priv emit_reflect_index_tails := proc(f: File, who: Str) {
+priv emit_reflect_index_tails := proc(f: COutput, who: Str) {
     f.write("    if (_found) {\n")
     f.write("        fprintf(stderr, \"").write(who).write(": type '%.*s' index %lld out of range\\n\", (int)type_name->count, (char*)TIL_OWN_GET(I8, type_name->c_str), (long long)*index);\n")
     f.write("        exit(1);\n")
@@ -13213,7 +13231,7 @@ priv emit_reflect_index_tails := proc(f: File, who: Str) {
 // matches interp_reflect_type_not_found's, because the surprise it explains
 // is the same one: the type was swept, and nothing in the program text says
 // so.
-priv emit_reflect_not_found_tail := proc(f: File, who: Str) {
+priv emit_reflect_not_found_tail := proc(f: COutput, who: Str) {
     f.write("    fprintf(stderr, \"").write(who).write(": type '%.*s' not found\\n\", (int)type_name->count, (char*)TIL_OWN_GET(I8, type_name->c_str));\n")
     f.write("    fprintf(stderr, \"  note: unknown type, or dropped as unused -- reflection keeps a type when its name is a literal here, or the type is used elsewhere\\n\");\n")
     f.write("    exit(1);\n}\n\n")
@@ -13222,7 +13240,7 @@ priv emit_reflect_not_found_tail := proc(f: File, who: Str) {
 // Issue #56/#58: emit one struct's branch for a struct_field_* function.
 // kind 0 = count (return field count), 1 = name, 2 = is_mut, 3 = type,
 // 4 = ownership, 5 = referent permission (private struct_def_of queries).
-priv emit_struct_field_branch_for_stmt := proc(f: File, stmt: Expr, kind: I32, type_id: USize, shared_lookup: Bool, mut ctx: Context) {
+priv emit_struct_field_branch_for_stmt := proc(f: COutput, stmt: Expr, kind: I32, type_id: USize, shared_lookup: Bool, mut ctx: Context) {
     if stmt.node_type.is(NodeType.Decl).not() { return }
     if stmt.children.len() == 0 { return }
     if stmt.children[0].node_type.is(NodeType.StructDef).not() { return }
@@ -13271,7 +13289,7 @@ priv emit_struct_field_branch_for_stmt := proc(f: File, stmt: Expr, kind: I32, t
 // code instead of repeating its comparisons and ASAN instrumentation in each
 // dispatcher. IDs follow the same unit/declaration walk as the query bodies;
 // -1 is a real lookup miss, diagnosed by their existing not-found tails.
-priv emit_struct_reflect_lookup := proc(f: File, lp: LoadedProgram) {
+priv emit_struct_reflect_lookup := proc(f: COutput, lp: LoadedProgram) {
     f.write("static I64 _til_struct_reflect_id(Str *type_name) {\n")
     mut type_id : USize = 0
     for upath : Str in lp.unit_paths() {
@@ -13286,7 +13304,7 @@ priv emit_struct_reflect_lookup := proc(f: File, lp: LoadedProgram) {
     f.write("    return -1;\n}\n\n")
 }
 
-priv emit_struct_field_branches := proc(f: File, kind: I32, shared_lookup: Bool, mut lp: LoadedProgram) {
+priv emit_struct_field_branches := proc(f: COutput, kind: I32, shared_lookup: Bool, mut lp: LoadedProgram) {
     if shared_lookup { f.write("    switch (_til_struct_reflect_id(type_name)) {\n") }
     mut type_id : USize = 0
     for upath : Str in lp.unit_paths() {
@@ -13306,7 +13324,7 @@ priv emit_struct_field_branches := proc(f: File, kind: I32, shared_lookup: Bool,
 // queries share the type-name lookup; one query keeps its direct chain.
 // Each member is gated on ITS OWN name (see the prototype block): the
 // family key says the metadata is needed, not that every query body is.
-priv emit_struct_introspection_bodies := proc(f: File, mut lp: LoadedProgram) {
+priv emit_struct_introspection_bodies := proc(f: COutput, mut lp: LoadedProgram) {
     mut queries : USize = 0
     for name : Str in array(Str, "struct_field_count", "struct_field_name", "struct_field_type", "struct_field_is_mut", "struct_field_own_type", "struct_field_referent_mut") {
         if builder_needs_reflect(name, lp.ctx) { queries = queries.add(1) }
@@ -13353,7 +13371,7 @@ priv emit_struct_introspection_bodies := proc(f: File, mut lp: LoadedProgram) {
 // kind 0 = count, 1 = name, 2 = has_payload, 3 = payload_type,
 // 4 = tag_value, 5 = payload_is_const, 6 = payload_is_ref (#307),
 // 7 = tag_type, 8 = payload_is_funcsig, 9 = payload_ref_mut (private queries).
-priv emit_enum_variant_branch_for_stmt := proc(f: File, stmt: Expr, kind: I32, mut ctx: Context) {
+priv emit_enum_variant_branch_for_stmt := proc(f: COutput, stmt: Expr, kind: I32, mut ctx: Context) {
     if stmt.node_type.is(NodeType.Decl).not() { return }
     if stmt.children.len() == 0 { return }
     if stmt.children[0].node_type.is(NodeType.EnumDef).not() { return }
@@ -13402,7 +13420,7 @@ priv emit_enum_variant_branch_for_stmt := proc(f: File, stmt: Expr, kind: I32, m
     }
 }
 
-priv emit_enum_variant_branches := proc(f: File, kind: I32, mut lp: LoadedProgram) {
+priv emit_enum_variant_branches := proc(f: COutput, kind: I32, mut lp: LoadedProgram) {
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
         for stmt : Expr in iu.ast.children {
@@ -13413,7 +13431,7 @@ priv emit_enum_variant_branches := proc(f: File, kind: I32, mut lp: LoadedProgra
 
 // Issue #57/#58: emit the C bodies for the enum_variant_* introspection
 // primitives. Each is a strcmp chain over every loaded enum type.
-priv emit_enum_introspection_bodies := proc(f: File, mut lp: LoadedProgram) {
+priv emit_enum_introspection_bodies := proc(f: COutput, mut lp: LoadedProgram) {
     if builder_needs_reflect("enum_decl_tag_type", lp.ctx) {
         f.write(builder_static_prefix(lp.ctx)).write("Str *").write(priv_c_name(lp.ctx.scope.get_binding_name("enum_def_of", lp.ctx.symbols).unwrap().path, "enum_decl_tag_type"))
             .write("(Str *type_name) {\n")
@@ -13484,7 +13502,7 @@ priv funcsig_reflect_param_count := func(fd: FunctionDef) returns USize {
     return count
 }
 
-priv emit_funcsig_branch_for_stmt := proc(f: File, stmt: Expr, kind: I32, mut ctx: Context) {
+priv emit_funcsig_branch_for_stmt := proc(f: COutput, stmt: Expr, kind: I32, mut ctx: Context) {
     if stmt.node_type.is(NodeType.Decl).not() { return }
     if stmt.children.len() == 0 { return }
     if stmt.children[0].node_type.is(NodeType.FuncDef).not() { return }
@@ -13565,7 +13583,7 @@ priv emit_funcsig_branch_for_stmt := proc(f: File, stmt: Expr, kind: I32, mut ct
     }
 }
 
-priv emit_funcsig_branches := proc(f: File, kind: I32, mut lp: LoadedProgram) {
+priv emit_funcsig_branches := proc(f: COutput, kind: I32, mut lp: LoadedProgram) {
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
         for stmt : Expr in iu.ast.children {
@@ -13576,7 +13594,7 @@ priv emit_funcsig_branches := proc(f: File, kind: I32, mut lp: LoadedProgram) {
 
 // Issue #58: emit the C bodies for the func_sig_* introspection
 // primitives. Each is a strcmp chain over every loaded FuncSig type.
-priv emit_funcsig_introspection_bodies := proc(f: File, mut lp: LoadedProgram) {
+priv emit_funcsig_introspection_bodies := proc(f: COutput, mut lp: LoadedProgram) {
     if builder_needs_reflect("func_sig_func_type", lp.ctx) {
         f.write(builder_static_prefix(lp.ctx)).write("I64 func_sig_func_type(Str *type_name) {\n")
         emit_funcsig_branches(f, 6, lp)
@@ -13707,7 +13725,7 @@ priv find_loaded_enum_variants := func(ename: Str, mut variant_names: Vec(Str), 
 // replaces the previous hardcoded list of emit_tag_case calls so
 // migrating a primitive in/out of Type doesn't require editing
 // this function in lockstep.
-priv emit_dyn_type_to_str_body := proc(f: File, mut lp: LoadedProgram) {
+priv emit_dyn_type_to_str_body := proc(f: COutput, mut lp: LoadedProgram) {
     f.write(builder_static_prefix(lp.ctx)).write("Str *dyn_type_to_str(Type *type) {\n")
     mut variant_names := Vec(Str).new()
     mut variant_types := Vec(Str).new()
@@ -13794,7 +13812,7 @@ priv emit_dyn_type_to_str_body := proc(f: File, mut lp: LoadedProgram) {
     f.write("}\n\n")
 }
 
-priv emit_dyn_call_bodies := proc(f: File, mut lp: LoadedProgram) {
+priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram) {
     mut dyn_methods := Vec(DynCallInfo).new()
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
@@ -13973,7 +13991,7 @@ priv emit_dyn_call_bodies := proc(f: File, mut lp: LoadedProgram) {
     }
 }
 
-priv emit_dyn_has_bodies := proc(f: File, lp: LoadedProgram) {
+priv emit_dyn_has_bodies := proc(f: COutput, lp: LoadedProgram) {
 
     // Find dyn_has_method to check return_is_shallow
     mut dyn_has_shallow := false
@@ -14040,7 +14058,7 @@ priv emit_dyn_has_bodies := proc(f: File, lp: LoadedProgram) {
     }
 }
 
-priv emit_collection_helpers := proc(f: File, mut lp: LoadedProgram) {
+priv emit_collection_helpers := proc(f: COutput, mut lp: LoadedProgram) {
     mut coll_infos := Vec(CollectionInfo).new()
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
@@ -14216,7 +14234,7 @@ priv builder_global_folded_away := func(stmt: Expr, mentioned: Set(Sym), mut ctx
     return mentioned.has(ctx.symbols.intern(dd.name)).not()
 }
 
-priv emit_global_declaration := proc(f: File, stmt: Expr, mentioned: Set(Sym), mut ctx: Context) {
+priv emit_global_declaration := proc(f: COutput, stmt: Expr, mentioned: Set(Sym), mut ctx: Context) {
     if builder_global_folded_away(stmt, mentioned, ctx) { return }
     ref dd : Declaration = decl_of(stmt)
     ctype := extern_decl_ctype(stmt.til_type(), stmt.children[0].til_type(), decl_type_name_ref(dd, ctx.symbols), ctx)
@@ -14254,7 +14272,7 @@ priv emit_global_declaration := proc(f: File, stmt: Expr, mentioned: Set(Sym), m
     end_shared_core_definition(f, partitioned)
 }
 
-priv emit_global_declarations := proc(f: File, mut lp: LoadedProgram) {
+priv emit_global_declarations := proc(f: COutput, mut lp: LoadedProgram) {
     lp.ctx.script_globals = Set(Sym).new()
     lp.ctx.ref_globals = Set(Sym).new()
     lp.ctx.builder_external_globals = Map(Str, Str).new()
@@ -14289,7 +14307,7 @@ priv emit_global_declarations := proc(f: File, mut lp: LoadedProgram) {
 
 // Namespace DATA has one flattened file-scope symbol. Serializable values
 // initialize here; every other value retains emit_ns_inits' runtime path.
-priv emit_ns_const_defs_for_stmt := proc(f: File, stmt: Expr, mut ctx: Context) {
+priv emit_ns_const_defs_for_stmt := proc(f: COutput, stmt: Expr, mut ctx: Context) {
     if is_struct_or_enum(stmt).not() { return }
     switch stmt.node_type {
     case .Decl(sdecl):
@@ -14318,7 +14336,7 @@ priv emit_ns_const_defs_for_stmt := proc(f: File, stmt: Expr, mut ctx: Context) 
     }
 }
 
-priv emit_ns_const_global_defs := proc(f: File, mut lp: LoadedProgram) {
+priv emit_ns_const_global_defs := proc(f: COutput, mut lp: LoadedProgram) {
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
         for stmt : Expr in iu.ast.children {
@@ -14327,7 +14345,7 @@ priv emit_ns_const_global_defs := proc(f: File, mut lp: LoadedProgram) {
     }
 }
 
-priv emit_test_main := proc(f: File, mut lp: LoadedProgram) {
+priv emit_test_main := proc(f: COutput, mut lp: LoadedProgram) {
     f.write("int main(void) {\n")
     f.write("    til_stdio_binary();\n")
     emit_runtime_inits(f, lp)
@@ -14398,7 +14416,7 @@ priv builder_script_main_leaves := func(mut lp: LoadedProgram) returns Bool {
     return bsl_last.unwrap().node_type.is(NodeType.Return)
 }
 
-priv emit_script_main := proc(f: File, mut lp: LoadedProgram) {
+priv emit_script_main := proc(f: COutput, mut lp: LoadedProgram) {
     f.write("int main(void) {\n")
     f.write("    til_stdio_binary();\n")
     // main's body is a FUNCTION body like any other, so it starts from
@@ -14459,7 +14477,7 @@ priv emit_script_main := proc(f: File, mut lp: LoadedProgram) {
 // and program units in two loops that differ only in which unit list they
 // iterate, so both arms call this. `return` replaces the loops' `continue`:
 // the switch is the tail of both loop bodies.
-priv emit_top_level_definitions := proc(f: File, rhs: Expr, dd: Declaration, mode: Mode, mut lp: LoadedProgram) {
+priv emit_top_level_definitions := proc(f: COutput, rhs: Expr, dd: Declaration, mode: Mode, mut lp: LoadedProgram) {
     switch rhs.node_type {
     case .StructDef:
         emit_struct_funcs(f, dd.name, rhs, mode, lp)
@@ -14491,7 +14509,7 @@ priv emit_top_level_definitions := proc(f: File, rhs: Expr, dd: Declaration, mod
     }
 }
 
-priv emit_function_bodies := proc(f: File, mode: Mode, mut lp: LoadedProgram) {
+priv emit_function_bodies := proc(f: COutput, mode: Mode, mut lp: LoadedProgram) {
     partitioned := lp.ctx.builder_core_c_prefix.len() > 0
     if partitioned { f.write("#ifndef TIL_CORE_ONLY\n") }
     emit_capturing_closures_lp(f, lp)
@@ -14515,17 +14533,17 @@ priv emit_function_bodies := proc(f: File, mode: Mode, mut lp: LoadedProgram) {
 // stub beside the __imp_ pointer. Til cannot know which functions some
 // header marks, so the warning is silenced around its ext prototypes
 // only, and only when the C is compiled for Windows.
-priv emit_ext_proto_guard_open := proc(f: File) {
+priv emit_ext_proto_guard_open := proc(f: COutput) {
     f.write("#if defined(_WIN32) && defined(__clang__)\n#pragma clang diagnostic push\n#pragma clang diagnostic ignored \"-Winconsistent-dllimport\"\n")
     f.write("#elif defined(_WIN32) && defined(__GNUC__)\n#pragma GCC diagnostic push\n#pragma GCC diagnostic ignored \"-Wattributes\"\n#endif\n")
 }
 
-priv emit_ext_proto_guard_close := proc(f: File) {
+priv emit_ext_proto_guard_close := proc(f: COutput) {
     f.write("#if defined(_WIN32) && defined(__clang__)\n#pragma clang diagnostic pop\n")
     f.write("#elif defined(_WIN32) && defined(__GNUC__)\n#pragma GCC diagnostic pop\n#endif\n")
 }
 
-priv emit_ext_func_declarations := proc(f: File, program: Expr, mut ctx: Context) {
+priv emit_ext_func_declarations := proc(f: COutput, program: Expr, mut ctx: Context) {
     mut guarded := false
     for stmt : Expr in program.children {
         if is_func_decl(stmt).not() { continue }
@@ -14594,7 +14612,7 @@ priv emit_ext_func_declarations := proc(f: File, program: Expr, mut ctx: Context
     f.write("\n")
 }
 
-priv emit_lib_init := proc(f: File, mut lp: LoadedProgram) {
+priv emit_lib_init := proc(f: COutput, mut lp: LoadedProgram) {
     f.write("__attribute__((constructor))\nstatic void _til_lib_init(void) {\n")
     emit_runtime_inits(f, lp)
     f.write("}\n\n")
@@ -14902,7 +14920,7 @@ priv build := proc(mode: Mode, run_tests: Bool, c_output_path: Str, mut lp: Load
     is_lib := mode.is_library
     lp.ctx.builder_static_ok = is_lib.or(mode.decls_only).not().and(lp.link_c_paths.len().eq(0))
     lp.ctx.builder_forward_declared = Set(Str).new()
-    f := File.new(c_output_path, true)
+    f := COutput.new(c_output_path)
 
     f.write("#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <stdarg.h>\n#include <limits.h>\n#include <stddef.h>\n\n")
     if lp.ctx.builder_core_c_prefix.len() > 0 {
@@ -15220,7 +15238,7 @@ priv c_dead_macro_prefix := func(src: Str, name: Str, mut dead: Vec(Str)) return
 
 priv c_drop_dead_defines := proc(c_path: Str, ext_h_path: Str, lib_prefix: Str,
         runtime_prefix: Str, core_prefix: Str) {
-    src := File.readfile(c_path)
+    src := File.readfile(c_path)!
     mut dead_macros := Vec(Str).new()
     mut any := c_dead_macro_prefix(src, "TIL_BOX", dead_macros)
     if c_dead_macro_prefix(src, "DEREF", dead_macros) { any = true }
@@ -15230,7 +15248,7 @@ priv c_drop_dead_defines := proc(c_path: Str, ext_h_path: Str, lib_prefix: Str,
     mut counts := Map(Str, USize).new()
     if lib_prefix.len() > 0 {
         c_count_identifiers(src, counts)
-        c_count_injected_identifiers(File.readfile(ext_h_path), counts)
+        c_count_injected_identifiers(File.readfile(ext_h_path)!, counts)
     }
     n := src.len()
     mut out := Str.with_capacity(n)
@@ -15263,7 +15281,7 @@ priv c_drop_dead_defines := proc(c_path: Str, ext_h_path: Str, lib_prefix: Str,
         i = i + 1
     }
     if dropped.not() { return }
-    File.writefile(c_path, out)
+    File.writefile(c_path, out)!
 }
 
 // The temporary MLIR bridge compiles only TIL_CORE_ONLY and ext.c from these
@@ -15584,7 +15602,7 @@ priv builder_is_inline_simd_memory := func(owner: Str, member: Str, ctx: Context
 // the C optimizer can combine the adjacent copies into native vector moves.
 // Keep each argument's evaluation and store's value snapshot in source order.
 // The ordinary bodies remain available to exports and reflective dispatch.
-priv emit_inline_simd_memory := proc(f: File, e: Expr, owner: Str, member: Str, flat: Str, depth: I32, mut ctx: Context) {
+priv emit_inline_simd_memory := proc(f: COutput, e: Expr, owner: Str, member: Str, flat: Str, depth: I32, mut ctx: Context) {
     ref definition : Expr = ctx.scope.get_struct(owner, ctx.symbols).unwrap()
     ref sd : StructDef = structdef_of(definition)
     ref fd : FunctionDef = funcdef_of(find_callee_fdef(flat, ctx).unwrap())
@@ -15716,7 +15734,7 @@ priv builder_stmt_is_inline_checked_get := func(e: Expr, ctx: Context) returns B
     return builder_is_inline_checked_get(flat, ctx)
 }
 
-priv emit_inline_checked_get := proc(f: File, e: Expr, fdef: Expr, depth: I32, mut ctx: Context) {
+priv emit_inline_checked_get := proc(f: COutput, e: Expr, fdef: Expr, depth: I32, mut ctx: Context) {
     ref fd : FunctionDef = funcdef_of(fdef)
     mut bodyc := fdef.children[0].clone()
     inline_subst(bodyc, fd, e, ctx)

@@ -4,8 +4,9 @@ import("std/csv")
 import("std/file")
 
 expect_read_error := proc(path: Str, input: Str, reason: Str) {
-    File.writefile(path, input)
+    File.writefile(path, input)!
     Csv.read(path)?
+    catch (err: FileError) { panic(err.to_str()) }
     catch (err: Str) {
         assert_eq(Str, err, format(path, ": ", reason))
         return
@@ -13,42 +14,59 @@ expect_read_error := proc(path: Str, input: Str, reason: Str) {
     panic("Csv.read accepted malformed input: ", input)
 }
 
-path := "tmp/test-std-csv.csv"
+path := File.temp_path()!
+other := File.temp_path()!
+assert(path != other)
+File.remove(other)
 mut rows := Vec(Vec(Str)).new()
 rows.push(own vec(Str, "name", "city", "note"))
 rows.push(own vec(Str, "Ana", "Lima, Peru", "a\"b\r\nc"))
 rows.push(own Vec(Str).new())
 rows.push(own vec(Str, ""))
-Csv.write(path, rows)
-assert_eq(Str, File.readfile(path), "name,city,note\r\nAna,\"Lima, Peru\",\"a\"\"b\r\nc\"\r\n\r\n\"\"\r\n")
+Csv.write(path, rows)!
+assert_eq(Str, File.readfile(path)!, "name,city,note\r\nAna,\"Lima, Peru\",\"a\"\"b\r\nc\"\r\n\r\n\"\"\r\n")
 actual : Vec(Vec(Str)) = Csv.read(path)!
+memory : Vec(Vec(Str)) = Csv.parse(File.readfile(path)!)!
+file_cursor := File.new(path, false)!
+mut cursor := CsvReader(chunk_size = 1)
+mut streamed := Vec(Str).new()
 assert_eq(USize, actual.len(), rows.len())
+assert_eq(USize, memory.len(), rows.len())
 for i, row : Vec(Str) in rows {
     ref got : Vec(Str) = actual.get(i)!
+    ref from_text : Vec(Str) = memory.get(i)!
+    assert(cursor.next(file_cursor, streamed)!)
+    assert_eq(USize, streamed.len(), row.len())
+    assert_eq(USize, from_text.len(), row.len())
     assert_eq(USize, got.len(), row.len())
-    for j, field : Str in row { assert_eq(Str, got.get(j)!, field) }
+    for j, field : Str in row {
+        assert_eq(Str, got.get(j)!, field)
+        assert_eq(Str, streamed.get(j)!, field)
+        assert_eq(Str, from_text.get(j)!, field)
+    }
 }
-File.writefile(path, "a\nb\rc,")
+assert(cursor.next(file_cursor, streamed)!.not())
+File.writefile(path, "a\nb\rc,")!
 mixed : Vec(Vec(Str)) = Csv.read(path)!
 assert_eq(USize, mixed.len(), 3)
 ref last : Vec(Str) = mixed.get(2)!
 assert_eq(USize, last.len(), 2)
 assert_eq(Str, last.get(1)!, "")
-File.writefile(path, "")
+File.writefile(path, "")!
 empty : Vec(Vec(Str)) = Csv.read(path)!
 assert_eq(USize, empty.len(), 0)
 expect_read_error(path, "\"abc", "unterminated quoted field")
 expect_read_error(path, "\"abc\"x", "expected comma or newline after quoted field")
 header := vec(Str, "name", "city")
 person := vec(Str, "Ana", "Lima, Peru")
-Csv.write(path, vec(Vec(Str), header, person))
+Csv.write(path, vec(Vec(Str), header, person))!
 {
-    file := File.append(path)
+    file := File.append(path)!
     row := vec(Str, "left,right", "say \"hi\"")
     record := Csv.encode_row(row)
     assert_eq(Str, record, "\"left,right\",\"say \"\"hi\"\"\"\r\n")
-    file.write(record)
-    file.write(Csv.encode_row(vec(Str, "last")))
+    file.write(record)!
+    file.write(Csv.encode_row(vec(Str, "last")))!
 }
-assert_eq(Str, File.readfile(path), "name,city\r\nAna,\"Lima, Peru\"\r\n\"left,right\",\"say \"\"hi\"\"\"\r\nlast\r\n")
+assert_eq(Str, File.readfile(path)!, "name,city\r\nAna,\"Lima, Peru\"\r\n\"left,right\",\"say \"\"hi\"\"\"\r\nlast\r\n")
 File.remove(path)

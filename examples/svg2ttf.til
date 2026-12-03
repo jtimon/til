@@ -18,7 +18,7 @@ import("../src/std/file")
 LOGO_CODEPOINT := 84
 
 main := proc(src: Str, dest: Str) {
-    svg := File.readfile(src)
+    svg := File.readfile(src)!
 
     check_color_count(svg)
     check_viewbox(svg)

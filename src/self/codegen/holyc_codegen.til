@@ -331,7 +331,7 @@ priv holyc_expr_is_pointer := func(e: Expr, ctx: Context,
         name := holyc_direct_call_name(e, ctx)
         return name.eq("malloc").or(name.eq("calloc")).or(name.eq("realloc"))
             .or(name.eq("ptr_add")).or(name.eq("deref")).or(name.eq("to_ptr"))
-            .or(name.eq("cfile_open")).or(name.eq("cfile_open_update"))
+            .or(name.eq("cfile_open")).or(name.eq("cfile_open_checked")).or(name.eq("cfile_open_update"))
             .or(name.eq("cfile_open_append")).or(name.eq("cdir_open"))
             .or(name.eq("til_closure_slot_clone")).or(name.eq("til_closure_slot_pop"))
             .or(name.eq("dyn_fn"))
@@ -805,11 +805,6 @@ priv holyc_str_init := func(dest: Str, e: Expr, ctx: Context,
         }
         method := holyc_field_call_name(e, ctx)
         owner := holyc_storage_type_name(codegen_field_owner_name(e.children[0], ctx.symbols), state)
-        if owner.eq("File").and(method.eq("readfile")) {
-            if e.children.len() != 2 { error = "invalid File.readfile call"; return "" }
-            path := holyc_str_ref(e.children[1], ctx, state, locals, error)
-            return format("TilFileRead(&", dest, ", ", path, ")")
-        }
         if state.vec_names.has(owner).and(state.collection_elements[owner].eq("Str"))
             .and(method.eq("pop")) {
             if e.children.len() != 2 { error = "invalid Vec(Str).pop call"; return "" }
@@ -2743,7 +2738,7 @@ priv holyc_scan_method_calls := func(e: Expr, ctx: Context,
                     if state.niche_ref_types.has(owner)
                         .and(method.eq("is_some").or(method.eq("is_none")).or(method.eq("unwrap"))) { handled = true }
                     if owner.eq("File").and(method.eq("exists").or(method.eq("is_file"))
-                        .or(method.eq("is_dir")).or(method.eq("readfile")).or(method.eq("writefile"))) {
+                        .or(method.eq("is_dir"))) {
                         handled = true
                     }
                     if state.enum_types.has(owner).or(state.niche_ref_types.has(owner))
@@ -3452,12 +3447,6 @@ priv holyc_expr := func(e: Expr, ctx: Context, mut state: HolyCEmitState,
                 }
                 error = format("unsupported call 'Str.", method, "'")
                 return ""
-            }
-            if owner.eq("File").and(method.eq("writefile")) {
-                if e.children.len() != 3 { error = "invalid File.writefile call"; return "" }
-                path := holyc_str_ref(e.children[1], ctx, state, locals, error)
-                content := holyc_str_ref(e.children[2], ctx, state, locals, error)
-                return format("TilFileWrite(", path, ", ", content, ")")
             }
             if owner.eq("File").and(method.eq("exists")) {
                 if e.children.len() != 2 { error = "invalid File.exists call"; return "" }
@@ -6348,45 +6337,45 @@ holyc_codegen_translate := proc(mut lp: LoadedProgram, output_path: Str) returns
         value_prototypes, adapters, reflection, state.dyn_definitions, dyn_lookup,
         state.method_definitions, definitions, state.extra_function_definitions, state.closure_definitions, imported_body, body, tests)
 
-    f := File.new(output_path, true)
-    f.write(holyc_runtime_prelude(rest, state))
+    f := File.new(output_path, true)!
+    f.write(holyc_runtime_prelude(rest, state))!
     // Translation records host C dependencies; it does not pretend that
     // those libraries or source files can be linked by the HolyC compiler.
     if lp.link_c_paths.len() > 0 {
-        f.write("// Unresolved host C sources: ").write(lp.link_c_paths.replace("\n", "\\n")).write("\n")
+        f.write("// Unresolved host C sources: ")!.write(lp.link_c_paths.replace("\n", "\\n"))!.write("\n")!
     }
     if lp.link_args_for_target().len() > 0 {
-        f.write("// Unresolved host C link flags: ").write(args_text(lp.link_args_for_target(), "").replace("\n", "\\n")).write("\n")
+        f.write("// Unresolved host C link flags: ")!.write(args_text(lp.link_args_for_target(), "").replace("\n", "\\n"))!.write("\n")!
     }
     if lp.include_dirs_for_target().len() > 0 {
-        f.write("// Host C include flags: ").write(args_text(lp.include_dirs_for_target(), "-I").replace("\n", "\\n")).write("\n")
+        f.write("// Host C include flags: ")!.write(args_text(lp.include_dirs_for_target(), "-I").replace("\n", "\\n"))!.write("\n")!
     }
     if state.reflection_uses.has("type_storage_kind").or(state.reflection_uses.has("type_name_storage_kind")) {
-        f.write("TIL_USIZE ELEM_POD=0, ELEM_BOXED=1, ELEM_FN=2;\n\n")
+        f.write("TIL_USIZE ELEM_POD=0, ELEM_BOXED=1, ELEM_FN=2;\n\n")!
     }
-    f.write(structs)
-    f.write(holyc_global_declarations(lp, state, state.global_locals))
-    f.write(state.closure_classes)
-    f.write(helpers)
-    f.write(prototypes)
-    f.write(state.extra_function_prototypes)
-    f.write(state.closure_prototypes)
-    f.write(value_prototypes)
-    f.write(state.namespace_prototypes)
-    f.write(adapters)
-    f.write(reflection)
-    f.write(state.dyn_definitions)
-    f.write(dyn_lookup)
-    f.write(state.method_definitions)
-    f.write(definitions)
-    f.write(state.extra_function_definitions)
-    f.write(state.closure_definitions)
-    f.write(value_initializers)
-    f.write(state.namespace_initializers)
-    f.write(state.dyn_initializers)
+    f.write(structs)!
+    f.write(holyc_global_declarations(lp, state, state.global_locals))!
+    f.write(state.closure_classes)!
+    f.write(helpers)!
+    f.write(prototypes)!
+    f.write(state.extra_function_prototypes)!
+    f.write(state.closure_prototypes)!
+    f.write(value_prototypes)!
+    f.write(state.namespace_prototypes)!
+    f.write(adapters)!
+    f.write(reflection)!
+    f.write(state.dyn_definitions)!
+    f.write(dyn_lookup)!
+    f.write(state.method_definitions)!
+    f.write(definitions)!
+    f.write(state.extra_function_definitions)!
+    f.write(state.closure_definitions)!
+    f.write(value_initializers)!
+    f.write(state.namespace_initializers)!
+    f.write(state.dyn_initializers)!
     if lp.run_tests {
-        f.write(body)
-        f.write("I64 TilMain()\n{\n").write(tests).write("    return 0;\n}\n\nTilMain;\n")
+        f.write(body)!
+        f.write("I64 TilMain()\n{\n")!.write(tests)!.write("    return 0;\n}\n\nTilMain;\n")!
     } else if lp.mode_str.eq("cli").or(lp.mode_str.eq("gui")) {
         ref main_expr : Expr = lp.ctx.scope.lookup_func_name("main", lp.ctx.symbols).unwrap()
         ref main_def : FunctionDef = funcdef_of(main_expr)
@@ -6395,20 +6384,20 @@ holyc_codegen_translate := proc(mut lp: LoadedProgram, output_path: Str) returns
             println("error: HolyC codegen: ", validation_error)
             return 1
         }
-        f.write(body)
-        f.write(signature).write("\n{\n    ")
-        if main_def.sig.return_type.len() > 0 { f.write("return ") }
-        f.write("main(")
+        f.write(body)!
+        f.write(signature)!.write("\n{\n    ")!
+        if main_def.sig.return_type.len() > 0 { f.write("return ")! }
+        f.write("main(")!
         for i, param : Declaration in main_def.sig.params {
-            if i > 0 { f.write(", ") }
-            f.write(param.name)
+            if i > 0 { f.write(", ")! }
+            f.write(param.name)!
         }
-        f.write(");\n}\n")
+        f.write(");\n}\n")!
     } else {
-        f.write(imported_body)
-        f.write("I64 TilMain()\n{\n")
-        f.write(body)
-        f.write("    return 0;\n}\n\nTilMain;\n")
+        f.write(imported_body)!
+        f.write("I64 TilMain()\n{\n")!
+        f.write(body)!
+        f.write("    return 0;\n}\n\nTilMain;\n")!
     }
     return 0
 }

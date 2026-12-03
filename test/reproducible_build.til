@@ -65,7 +65,7 @@ observation := proc(root: Str, compiler: Str, target_flag: Str, width: Str, sour
 same_file := proc(what: Str, first: Str, second: Str) {
     if File.is_file(first).not() { panic("not built: ", first) }
     if File.is_file(second).not() { panic("not built: ", second) }
-    if File.readfile(first) != File.readfile(second) {
+    if File.readfile(first)! != File.readfile(second)! {
         panic(what, ": ", first, " and ", second, " differ")
     }
 }
@@ -76,8 +76,8 @@ check_layout := proc(compiler: Str, target_flag: Str, width: Str) {
     library := "mode lib\nreproducible_sum := func(a: I64, b: I64) returns I64 { return a + b }\n"
     for root : Str in array(Str, ".", SECOND) {
         mkdir_p(format(root, "/", WORK, "/case"))
-        File.writefile(format(root, "/", WORK, "/case/program.til"), program)
-        File.writefile(format(root, "/", WORK, "/case/reproducible_lib.til"), library)
+        File.writefile(format(root, "/", WORK, "/case/program.til"), program)!
+        File.writefile(format(root, "/", WORK, "/case/reproducible_lib.til"), library)!
     }
     program_source := format(WORK, "/case/program.til")
     library_source := format(WORK, "/case/reproducible_lib.til")
@@ -151,7 +151,7 @@ check_apk := proc(compiler: Str, target: Str, width: Str, sdk: Str) {
     generated := format(WORK, "/case/apk_program.c")
     aligned := format(android_apk_stage(generated, target, width), "/aligned.apk")
     program := "mode gui\nmain := proc() {\nInitWindow(320, 240, \"reproducible APK\".c_str)\nwhile WindowShouldClose().not() {\nBeginDrawing()\nEndDrawing()\n}\nCloseWindow()\n}\n"
-    for root : Str in array(Str, ".", SECOND) { File.writefile(format(root, "/", source), program) }
+    for root : Str in array(Str, ".", SECOND) { File.writefile(format(root, "/", source), program)! }
     compile_apk(".", compiler, target, width, source, binary, generated, sdk)
     compile_apk(SECOND, compiler, target, width, source, binary, generated, sdk)
     same_file("APK checkout roots, signed", binary, format(SECOND, "/", binary))
@@ -166,7 +166,7 @@ check_apk := proc(compiler: Str, target: Str, width: Str, sdk: Str) {
     // while the exact pre-signing payload must remain byte-identical.
     compile_apk(SECOND, compiler, target, width, source, binary, generated, sdk, realpath_str(SECOND))
     same_file("APK signing boundary", format(WORK, "/first/aligned.apk"), format(SECOND, "/", aligned))
-    if File.readfile(format(WORK, "/first/program.apk")) == File.readfile(format(SECOND, "/", binary)) {
+    if File.readfile(format(WORK, "/first/program.apk"))! == File.readfile(format(SECOND, "/", binary))! {
         panic("APK signed with an independent debug key unexpectedly matched")
     }
     println("APK root/time checks passed: ", target, " U", width)

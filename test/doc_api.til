@@ -78,20 +78,20 @@ main := proc(compiler_path: Str) {
     // Child processes run two directories below the caller, under WORK.
     if File.is_absolute(compiler).not() { compiler = format("../../", compiler) }
     mkdir_p(WORK)
-    File.writefile(format(WORK, "/api.til"), fixture())
+    File.writefile(format(WORK, "/api.til"), fixture())!
     doc := Cmd.new(compiler, "doc", "api.til")
     doc.cwd(WORK).capture()
     doc_status := doc.run()
     expect(doc_status == 0, "doc failed: ", doc.out(), doc.err())
-    page := File.readfile(format(WORK, "/doc/gen/api.org"))
+    page := File.readfile(format(WORK, "/doc/gen/api.org"))!
     check_visible(page)
     for hidden : Str in vec(Str, "secret_field", "secret_method", "secret_enum", "masked_field", "masked_method") {
         expect(page.contains(hidden).not(), "private member in page: ", hidden, "\n", page)
     }
-    index := File.readfile(format(WORK, "/doc/gen/index.org"))
+    index := File.readfile(format(WORK, "/doc/gen/index.org"))!
     check_visible(index)
-    html := File.readfile(format(WORK, "/doc/gen/api.html"))
-    search := File.readfile(format(WORK, "/doc/gen/search.js"))
+    html := File.readfile(format(WORK, "/doc/gen/api.html"))!
+    search := File.readfile(format(WORK, "/doc/gen/search.js"))!
     for hidden : Str in vec(Str, "secret_field", "secret_method", "secret_enum", "masked_field", "masked_method", "_err_kind") {
         expect(html.contains(hidden).or(search.contains(hidden)).not(), "private/lowered member in HTML/search: ", hidden)
     }
@@ -99,7 +99,7 @@ main := proc(compiler_path: Str) {
     File.writefile(format(WORK, "/input.til"), format(
         "import(\"./api\")\nhelp(\"example\")\nhelp(\"variadic\")\nhelp(\"keywords\")\nhelp(\"owned\")\nhelp(\"borrowed\")\nhelp(\"nested\")\n",
         "help(\"map_default\")\nhelp(\"set_default\")\nhelp(\"match_default\")\nhelp(\"postfix_default\")\nhelp(\"callback_default\")\nhelp(\"immediate_default\")\nhelp(\"body_default\")\nhelp(\"throwing_default\")\nhelp(\"long_text\")\n",
-        "help(\"ApiRecord\")\nhelp(\"ApiRecord.read\")\nhelp(\"ApiRecord.secret_field\")\nhelp(\"ApiRecord.secret_method\")\nhelp(\"ApiRecord.masked_field\")\nhelp(\"ApiRecord.masked_method\")\nhelp(\"ApiChoice\")\nhelp(\"ApiChoice.secret_enum\")\n"))
+        "help(\"ApiRecord\")\nhelp(\"ApiRecord.read\")\nhelp(\"ApiRecord.secret_field\")\nhelp(\"ApiRecord.secret_method\")\nhelp(\"ApiRecord.masked_field\")\nhelp(\"ApiRecord.masked_method\")\nhelp(\"ApiChoice\")\nhelp(\"ApiChoice.secret_enum\")\n"))!
     repl := Cmd.new("sh", "-c", "\"$1\" < input.til", "doc-api", compiler)
     repl.cwd(WORK).capture()
     repl.env("HOME", "home")

@@ -63,7 +63,7 @@ main := proc(args: ..Str) {
         return
     }
     for fp : Str in args {
-        src := File.readfile(fp)
+        src := File.readfile(fp)!
         tokens := tokenize(src, fp)
         mut mode_out := ""
         mut anon_type_counter : I64 = 0

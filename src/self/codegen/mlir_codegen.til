@@ -2973,7 +2973,7 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
         if symbol.starts_with(lp.ctx.builder_core_c_prefix) { lp.mlir_needs_core = true }
     }
     if lp.ctx.errors > 0 { return 1 }
-    File.writefile(path, format(text, "}\n"))
+    File.writefile(path, format(text, "}\n"))!
     return 0
 }
 

@@ -30,6 +30,13 @@ cfile_seek := ext_proc(handle: Dynamic, shallow pos: I64) {}
 cfile_seek_cur := ext_proc(handle: Dynamic, shallow delta: I64) {}
 cfile_seek_end := ext_proc(handle: Dynamic, shallow delta: I64) {}
 cfile_read_n := ext_proc(handle: Dynamic, shallow count: I64) returns Str {}
+cfile_open_checked := ext_proc(path: Str, shallow mode: I32, mut error: I32) returns ref Dynamic {}
+cfile_read_all_checked := ext_proc(handle: Dynamic, mut error: I32) returns Str {}
+cfile_read_n_checked := ext_proc(handle: Dynamic, shallow count: I64, mut error: I32) returns Str {}
+cfile_close_checked := ext_proc(handle: Dynamic) returns shallow I32 {}
+cfile_write_checked := ext_proc(handle: Dynamic, text: Str) returns shallow I32 {}
+cfile_error_message := ext_proc(shallow error: I32) returns Str {}
+cfile_temp_path := ext_proc(mut error: I32) returns Str {}
 // Removing a directory entry: a file-system write like any other. Named
 // for the cfile_* family rather than for the unlink(2) syscall it calls
 // (rm removes a file the same way; "unlink" is just what the syscall has
@@ -50,36 +57,64 @@ cpath_is_file := ext_proc(path: Str) returns shallow Bool {}
 cremove_tree := ext_proc(path: Str) returns shallow I32 {}
 crename_path := ext_proc(src: Str, dst: Str) returns shallow I32 {}
 
+/// A failed file operation, with the original OS error code and message.
+FileError := struct {
+    operation := ""
+    path := ""
+    code : I32 = 0
+    message := ""
+namespace:
+    new := proc(operation: Str, path: Str, code: I32) returns FileError {
+        return FileError(operation = operation.clone(), path = path.clone(), code = code, message = cfile_error_message(code))
+    }
+    to_str := func(self: FileError) returns Str {
+        return format(self.operation, " '", self.path, "': ", self.message, " (", self.code, ")")
+    }
+}
+
 /// File handle for reading or writing on disk.
 File := struct {
-    // No default: a File without a live handle is not a state (#321);
-    // cfile_open exit(1)s on failure, so every constructor site has one.
     ref handle : U8
+    path := ""
+    // A throwing constructor's empty return value owns no handle either.
+    is_open := false
     is_write := false
     // Opened for in-place update ("r+b"): both reads and writes are
     // allowed and the cursor can be moved with `seek`.
     is_update := false
 
 namespace:
-    /// Read the entire file at ~path~ into a Str. Exits with an error if
-    /// the file cannot be opened.
-    readfile := proc(path: Str) returns Str {
-        f := File.new(path, false)
-        return f.read_all()
+    /// Reserve a unique empty file in the existing ~tmp/~ directory.
+    /// The caller owns the path and removes the fixture with ~File.remove~.
+    temp_path := proc() returns Str throws FileError {
+        mut code : I32 = 0
+        path := cfile_temp_path(code)
+        if code != 0 { throw FileError.new("create temporary file", "tmp/", code) }
+        return path
+    }
+
+    /// Read the entire file at ~path~ into a Str.
+    readfile := proc(path: Str) returns Str throws FileError {
+        mut f := File.new(path, false)?
+        text := f.read_all()?
+        f.close()?
+        return text
     }
 
     /// Write ~content~ to the file at ~path~, replacing any previous
-    /// contents. Exits with an error if the file cannot be opened.
-    writefile := proc(path: Str, content: Str) {
-        f := File.new(path, true)
-        f.write(content)
+    /// contents. Includes failures flushing buffered data at close.
+    writefile := proc(path: Str, content: Str) throws FileError {
+        mut f := File.new(path, true)?
+        f.write(content)?
+        f.close()?
     }
 
     /// Append ~content~ to the file at ~path~, keeping what is already
     /// there. The file is created when it does not exist.
-    appendfile := proc(path: Str, content: Str) {
-        f := File.append(path)
-        f.write(content)
+    appendfile := proc(path: Str, content: Str) throws FileError {
+        mut f := File.append(path)?
+        f.write(content)?
+        f.close()?
     }
 
     /// Delete the file at ~path~, like ~rm~. Removing a file the process
@@ -157,18 +192,25 @@ namespace:
     }
 
     /// Open a file at ~path~ for reading or writing.
-    new := proc(path: Str, is_write: Bool) returns File {
-        ref h : Dynamic = cfile_open(path, is_write)
-        return File(handle = h, is_write = is_write)
+    new := proc(path: Str, is_write: Bool) returns File throws FileError {
+        if is_write { return File.open_mode(path, 1)? }
+        return File.open_mode(path, 0)?
     }
+
+    priv open_mode := proc(path: Str, mode: I32) returns File throws FileError {
+        mut code : I32 = 0
+        ref h : Dynamic = cfile_open_checked(path, mode, code)
+        if code != 0 { throw FileError.new("open", path, code) }
+        return File(handle = h, path = path.clone(), is_open = true, is_write = mode.eq(1).or(mode.eq(3)), is_update = mode.eq(2))
+    }
+
 
     /// Open a file at ~path~ for in-place update: reads and writes are
     /// both allowed and the cursor can be moved with ~seek~, so small
     /// regions can be patched without rewriting the whole file. The file
     /// must already exist.
-    update := proc(path: Str) returns File {
-        ref h : Dynamic = cfile_open_update(path)
-        return File(handle = h, is_update = true)
+    update := proc(path: Str) returns File throws FileError {
+        return File.open_mode(path, 2)?
     }
 
     /// Open a file at ~path~ for appending: writes always land at the end
@@ -176,50 +218,61 @@ namespace:
     /// truncates. The file is created when it does not exist. Reads are
     /// rejected, and ~seek~ does not move where a write lands -- "ab"
     /// appends regardless of the cursor.
-    append := proc(path: Str) returns File {
-        ref h : Dynamic = cfile_open_append(path)
-        return File(handle = h, is_write = true)
+    append := proc(path: Str) returns File throws FileError {
+        return File.open_mode(path, 3)?
     }
 
     /// Write a string to the file and return ~self~ so writes chain via
     /// UFCS: ~f.write("a").write("b").write("c")~. Panics unless opened
     /// for writing or update.
-    write := proc(self: File, s: Str) returns ref File {
+    write := proc(self: File, s: Str) returns ref File throws FileError {
+        if self.is_open.not() { panic("File.write: file closed") }
         if self.is_write.or(self.is_update).not() {
             panic("File.write: file not opened for writing")
         }
-        cfile_write_str(self.handle, s)
+        code := cfile_write_checked(self.handle, s)
+        if code != 0 { throw FileError.new("write", self.path, code) }
         return self
     }
 
     /// Read the entire file contents into a Str. Panics if opened
     /// write-only.
-    read_all := proc(self: File) returns Str {
+    read_all := proc(self: File) returns Str throws FileError {
+        if self.is_open.not() { panic("File.read_all: file closed") }
         if self.is_write {
             panic("File.read_all: file opened for writing")
         }
-        return cfile_read_all(self.handle)
+        mut code : I32 = 0
+        result := cfile_read_all_checked(self.handle, code)
+        if code != 0 { throw FileError.new("read", self.path, code) }
+        return result
     }
 
     /// Read up to ~count~ bytes starting at the current cursor position
     /// and advance the cursor. The result is shorter than ~count~ near
     /// end-of-file. Panics if opened write-only.
-    read := proc(self: File, count: I64) returns Str {
+    read := proc(self: File, count: I64) returns Str throws FileError {
+        if self.is_open.not() { panic("File.read: file closed") }
         if self.is_write {
             panic("File.read: file opened for writing")
         }
-        return cfile_read_n(self.handle, count)
+        mut code : I32 = 0
+        result := cfile_read_n_checked(self.handle, count, code)
+        if code != 0 { throw FileError.new("read", self.path, code) }
+        return result
     }
 
     /// Return the current cursor position as a byte offset from the start
     /// of the file.
     tell := proc(self: File) returns I64 {
+        if self.is_open.not() { panic("File.tell: file closed") }
         return cfile_tell(self.handle)
     }
 
     /// Move the cursor to an absolute byte offset from the start of the
     /// file. Returns ~self~ so calls chain via UFCS.
     seek := proc(self: File, pos: I64) returns ref File {
+        if self.is_open.not() { panic("File.seek: file closed") }
         cfile_seek(self.handle, pos)
         return self
     }
@@ -227,6 +280,7 @@ namespace:
     /// Move the cursor by ~delta~ bytes relative to its current position
     /// (~delta~ may be negative). Returns ~self~ so calls chain via UFCS.
     seek_cur := proc(self: File, delta: I64) returns ref File {
+        if self.is_open.not() { panic("File.seek_cur: file closed") }
         cfile_seek_cur(self.handle, delta)
         return self
     }
@@ -235,15 +289,18 @@ namespace:
     /// (~delta~ is typically <= 0). ~f.seek_end(0)~ followed by ~f.tell()~
     /// yields the file size. Returns ~self~ so calls chain via UFCS.
     seek_end := proc(self: File, delta: I64) returns ref File {
+        if self.is_open.not() { panic("File.seek_end: file closed") }
         cfile_seek_end(self.handle, delta)
         return self
     }
 
-    /// Close the underlying file handle. Private: invoked only from
-    /// ~delete~, which the garbager inserts after a File local's last
-    /// use, so nothing reads the handle afterwards.
-    priv close := func(self: File) {
-        cfile_close(self.handle)
+    /// Close the handle, reporting buffered write failures to the caller.
+    /// The handle is closed even when flushing fails.
+    close := proc(mut self: File) throws FileError {
+        if self.is_open.not() { panic("File.close: file closed") }
+        self.is_open = false
+        code := cfile_close_checked(self.handle)
+        if code != 0 { throw FileError.new("close", self.path, code) }
     }
 
     /// Release the File: close the handle, then free the struct shell
@@ -251,12 +308,13 @@ namespace:
     /// stack/value local). The garbager inserts this call right after the
     /// File's last use.
     delete := func(own self: File, call_free: Bool = true) {
-        File.close(self)
+        if self.is_open { cfile_close(self.handle) }
+        Str.delete(own self.path, false)
         if call_free { free(own self) }
     }
 
-    fwrite := proc(self: File, parts: ..Str) returns ref File {
-        return self.write(format(..parts))
+    fwrite := proc(self: File, parts: ..Str) returns ref File throws FileError {
+        return self.write(format(..parts))?
     }
 }
 

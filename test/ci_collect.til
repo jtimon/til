@@ -28,7 +28,7 @@ list := proc(directory: Str, producer: Str, lines: ..Str) {
     mkdir_p(format(directory, "/hashes-", producer))
     mut text := ""
     for line : Str in lines { text = format(text, line, "\n") }
-    File.writefile(format(directory, "/hashes-", producer, "/", producer, ".txt"), text)
+    File.writefile(format(directory, "/hashes-", producer, "/", producer, ".txt"), text)!
 }
 
 // Run the collector; check its status and that its output holds every

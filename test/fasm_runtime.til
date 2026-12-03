@@ -7,7 +7,7 @@ realpath_str := ext_proc(path: Str) returns Str {}
 // C and FASM; assembly/compiler output is separate from program output.
 check := proc(compiler: Str, work: Str, name: Str, source: Str,
     output: Str, errors: Str = "", result: I64 = 0, interpret_source: Bool = true, cage_allocation_failure: Bool = false) {
-    File.writefile(format(work, "/", name, ".til"), source)
+    File.writefile(format(work, "/", name, ".til"), source)!
     for width : Str in array(Str, "32", "64") {
         if interpret_source {
             interpreted := Cmd.new(compiler, "interpret", format("--usize=", width), format(name, ".til"))
@@ -40,7 +40,7 @@ check := proc(compiler: Str, work: Str, name: Str, source: Str,
 }
 
 failure := proc(compiler: Str, work: Str, name: Str, source: Str) {
-    File.writefile(format(work, "/", name, ".til"), source)
+    File.writefile(format(work, "/", name, ".til"), source)!
     for width : Str in array(Str, "32", "64") {
         for backend : Str in array(Str, "c", "fasm") {
             artifact := format("bin/", name, "-", backend, "-", width)
@@ -62,7 +62,7 @@ check_allocations := proc(compiler: Str, work: Str, name: Str, source: Str, allo
     root := compiler.substr(0, compiler.rfind("/bin/").to_usize())
     runtime_path := format(root,"/src/self/codegen/ext.fasm")
     counted_path := format(realpath_str(work),"/counted-runtime.fasm")
-    runtime := File.readfile(runtime_path)
+    runtime := File.readfile(runtime_path)!
         .replace("rt_malloc:\n", "rt_malloc:\n    inc qword [fasm_test_allocations]\n")
         .replace("rt_free:\n", "rt_free:\n    inc qword [fasm_test_frees]\n")
         .replace("rt_exit:\n", format(
@@ -71,19 +71,19 @@ check_allocations := proc(compiler: Str, work: Str, name: Str, source: Str, allo
             "    lea rdi,[rax+80]\n    jmp .count_done\n.check_frees:\n",
             "    mov rax,[fasm_test_frees]\n    cmp rax,[fasm_test_expected_frees]\n    je .count_done\n",
             "    lea rdi,[rax+160]\n.count_done:\n"))
-    File.writefile(counted_path,runtime)
+    File.writefile(counted_path,runtime)!
     for width : Str in array(Str,"32","64") {
         translate := Cmd.new(compiler,"translate","--backend=fasm",format("--usize=",width),format(name,".til"))
         translate.cwd(work).capture()
         status := translate.run()
         expect(status == 0,name,translate.out(),translate.err())
         path := format(work,"/gen/fasm/",name,".fasm")
-        assembly := File.readfile(path).replace(runtime_path.replace("'","''"),counted_path.replace("'","''"))
+        assembly := File.readfile(path)!.replace(runtime_path.replace("'","''"),counted_path.replace("'","''"))
         instrumented := format(work,"/",name,"-counted-",width,".fasm")
         artifact := format(work,"/",name,"-counted-",width)
         File.writefile(instrumented,format(assembly,
             "\nsegment readable writeable\nfasm_test_allocations dq 0\nfasm_test_frees dq 0\n",
-            "fasm_test_expected_allocations dq ",allocations.to_str(),"\nfasm_test_expected_frees dq ",frees.to_str(),"\n"))
+            "fasm_test_expected_allocations dq ",allocations.to_str(),"\nfasm_test_expected_frees dq ",frees.to_str(),"\n"))!
         assemble := Cmd.new(format(root,"/vendor/fasm/fasm"),instrumented,artifact)
         assemble.capture()
         assembled := assemble.run()
@@ -310,9 +310,9 @@ check_globals := proc(compiler: Str, work: Str) {
         "borrow_cell := func() returns ref Cell { return cell }\n",
         "write_narrow := func(mut value: U8) { value++ }\n",
         "Stats := struct {\nnamespace:\nmut total : I64 = 5\nmut label := \"\"\n}\n",
-        "namespace_bump := func() { Stats.total++; Stats.label = format(Stats.label,\"n\") }\n"))
-    File.writefile(format(work, "/globals_left.til"), "mode lib\nimport(\"./globals_base\")\nleft_init := proc() returns I64 { println(\"left\"); bump(); return read_count() }\nleft_value := left_init()\n")
-    File.writefile(format(work, "/globals_right.til"), "mode lib\nimport(\"./globals_base\")\nright_init := proc() returns I64 { println(\"right\"); bump(); return read_count() }\nright_value := right_init()\n")
+        "namespace_bump := func() { Stats.total++; Stats.label = format(Stats.label,\"n\") }\n"))!
+    File.writefile(format(work, "/globals_left.til"), "mode lib\nimport(\"./globals_base\")\nleft_init := proc() returns I64 { println(\"left\"); bump(); return read_count() }\nleft_value := left_init()\n")!
+    File.writefile(format(work, "/globals_right.til"), "mode lib\nimport(\"./globals_base\")\nright_init := proc() returns I64 { println(\"right\"); bump(); return read_count() }\nright_value := right_init()\n")!
     declarations := format(
         "import(\"./globals_left\")\nimport(\"./globals_right\")\n",
         "mut root_count : I64 = 0\nroot_init := proc() returns I64 { println(\"root\"); root_count++; return read_count() }\n",
@@ -385,7 +385,7 @@ main := proc(compiler_arg: Str) {
         "til_closure_slot_delete(second_raw); free(own second); println(\"callable slots passed\") }\n"),
         "callable slots passed\n", interpret_source = false)
     // Use the existing hello-world source unchanged, rather than a FASM copy.
-    check(compiler, work, "hello", File.readfile("examples/hello_script.til"), "Hello World!\n")
+    check(compiler, work, "hello", File.readfile("examples/hello_script.til")!, "Hello World!\n")
     check(compiler, work, "output", "mode cli\nmain := proc() { print_single(\"a\\x00Z\\x80Z\"); eprint_single(\"err%\\n\"); println(\"x\",\"y\") }\n", "a\x00Z\x80Zxy\n", "err%\n")
     check(compiler, work, "panic", "mode cli\nmain := proc() { panic(\"bad\",\" news\", loc = \"probe:7:3\") }\n", "probe:7:3: panic: bad news\n", "", 1)
     check(compiler, work, "assertion", "mode cli\nmain := proc() { mut n : I64 = 0; n = n + 1; assert(n == 2, loc = \"probe:2:1\") }\n", "probe:2:1: panic: assert failed\n", "", 1)
@@ -399,10 +399,10 @@ main := proc(compiler_arg: Str) {
     check(compiler, work, "counted_path", "mode cli\nimport(\"std/file\")\nmain := proc() { mut path := Str.with_capacity(16); path.push_str(\"sampleZZ\"); view := path.substr(0,6); ref h : Dynamic = cfile_open(view,true); cfile_write_str(h,\"ok\"); cfile_close(h); assert(cfile_exists(\"sample\")); assert(cfile_exists(\"sampleZZ\").not()); cfile_remove(view) }\n", "")
     mut large := "x"
     for _ in 0..17 { large = format(large, large) }
-    File.writefile(format(work, "/large"), large.substr(0, 130000))
+    File.writefile(format(work, "/large"), large.substr(0, 130000))!
     check(compiler, work, "files", "mode cli\nimport(\"std/file\")\nmain := proc() { ref h : Dynamic = cfile_open(\"sample\",true); cfile_write_str(h,\"ab\\x00Z\"); cfile_close(h); assert(cfile_exists(\"sample\")); ref a : Dynamic = cfile_open_append(\"sample\"); cfile_write_str(a,\"!\"); cfile_close(a); ref r : Dynamic = cfile_open_update(\"sample\"); cfile_seek(r,1); cfile_write_str(r,\"B\"); cfile_seek_end(r,-1); last := cfile_read_n(r,9); assert(last.eq(\"!\")); assert(cfile_tell(r) == 5); cfile_seek_cur(r,-5); empty := cfile_read_n(r,-1); assert(empty.len() == 0); all := cfile_read_all(r); print_single(all); print_flush(); cfile_close(r); cfile_remove(\"sample\"); assert(cfile_exists(\"sample\").not()); assert(cfile_exists(\".\")); ref big : Dynamic = cfile_open(\"large\",false); grown := cfile_read_all(big); println(grown.len().to_str()); cfile_close(big) }\n", "aB\x00Z!\n130000\n")
     // /proc advertises length zero; read_all must still read to EOF.
-    check(compiler, work, "proc", "mode cli\nimport(\"std/file\")\nmain := proc() { ref h : Dynamic = cfile_open(\"/proc/version\",false); s := cfile_read_all(h); print_single(s); cfile_close(h) }\n", File.readfile("/proc/version"))
+    check(compiler, work, "proc", "mode cli\nimport(\"std/file\")\nmain := proc() { ref h : Dynamic = cfile_open(\"/proc/version\",false); s := cfile_read_all(h); print_single(s); cfile_close(h) }\n", File.readfile("/proc/version")!)
     failure(compiler, work, "missing", "mode cli\nimport(\"std/file\")\nmain := proc() { mut path := Str.with_capacity(16); path.push_str(\"not-created\"); ref h : Dynamic = cfile_open(path,false); cfile_close(h) }\n")
     failure(compiler, work, "full", "mode cli\nimport(\"std/file\")\nmain := proc() { mut path := Str.with_capacity(16); path.push_str(\"/dev/full\"); ref h : Dynamic = cfile_open(path,true); cfile_write_str(h,\"not lost silently\"); cfile_close(h) }\n")
     mkdir_p(format(work, "/directory"))
@@ -411,7 +411,7 @@ main := proc(compiler_arg: Str) {
     // realloc's old block survives failure. Check this at the native ABI:
     // til's `own old` transfer deliberately prevents subsequent source uses.
     root := compiler.substr(0, compiler.rfind("/bin/").to_usize())
-    File.writefile(format(work, "/realloc.fasm"), format("format ELF64 executable 3\nentry start\nUSIZE_BYTES=8\nSTR_SIZE=24\nSTR_CAP=16\nCAP_VIEW=-2\nCAP_LIT=-1\nsegment readable executable\ninclude '", root, "/src/self/codegen/ext.fasm'\nsegment readable executable\nstart:\nmov edi,4\ncall rt_malloc\nmov r12,rax\nmov dword [rax],123456\nmov rdi,rax\nmov rsi,-1\ncall rt_realloc\ntest rax,rax\njnz bad\ncmp dword [r12],123456\njne bad\nmov rdi,r12\ncall rt_free\nxor edi,edi\njmp rt_exit\nbad:\nmov edi,1\njmp rt_exit\n"))
+    File.writefile(format(work, "/realloc.fasm"), format("format ELF64 executable 3\nentry start\nUSIZE_BYTES=8\nSTR_SIZE=24\nSTR_CAP=16\nCAP_VIEW=-2\nCAP_LIT=-1\nsegment readable executable\ninclude '", root, "/src/self/codegen/ext.fasm'\nsegment readable executable\nstart:\nmov edi,4\ncall rt_malloc\nmov r12,rax\nmov dword [rax],123456\nmov rdi,rax\nmov rsi,-1\ncall rt_realloc\ntest rax,rax\njnz bad\ncmp dword [r12],123456\njne bad\nmov rdi,r12\ncall rt_free\nxor edi,edi\njmp rt_exit\nbad:\nmov edi,1\njmp rt_exit\n"))!
     assemble := Cmd.new(format(root, "/vendor/fasm/fasm"), format(work, "/realloc.fasm"), format(work, "/realloc"))
     assemble.capture()
     assembly_status := assemble.run()

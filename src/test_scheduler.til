@@ -48,7 +48,7 @@ suite_spawn := proc(cmd: Str) returns I64 {
     mkdir_p(dir)
     SUITE_SCRIPT_COUNT = SUITE_SCRIPT_COUNT + 1
     script := format(dir, "/", SUITE_SCRIPT_COUNT.to_str(), ".sh")
-    File.writefile(script, format(cmd, "\n"))
+    File.writefile(script, format(cmd, "\n"))!
     return spawn_cmd(format("sh ", script))
 }
 
@@ -247,7 +247,7 @@ run_all_parallel := proc(mut tests: Vec(Test), j: USize, mut fail: I64,
             if status == -1 { continue }
             ref mut t : Test = tests[slot.test_idx]
             t.end_ms = clock_ms()
-            runner_out := File.readfile(t.outfile)
+            runner_out := File.readfile(t.outfile)!
             // #395: absence of RESULT is a failure. Every test_runner path
             // writes it; an absent line means the runner did not execute.
             mut result_line := ""

@@ -34,7 +34,7 @@ main := proc() returns I64 {
         "    mut vm := TilVm.new(root)\n    vm.load_file(\"guest.til\")!\n",
         "    mut callback := vm.lookup(\"on_key\")!\n    callback.close()\n}\n",
         "main := proc(root: Str) {\n",
-        "    reject_vm_close(root)\n    reject_vm_clone(root)\n    reject_callback_close(root)\n}\n"))
+        "    reject_vm_close(root)\n    reject_vm_clone(root)\n    reject_callback_close(root)\n}\n"))!
     private_build := Cmd.new(installed_til, "build", "tilvm_private.til")
     private_build.cwd(WORK)
     private_build.capture()
@@ -49,7 +49,7 @@ main := proc() returns I64 {
         panic("expected three TilVm private-member errors: ", private_build.out(), private_build.err())
     }
 
-    File.writefile(format(WORK, "/tilvm_lifetime_error.til"), File.readfile("test/tilvm_lifetime_error.til"))
+    File.writefile(format(WORK, "/tilvm_lifetime_error.til"), File.readfile("test/tilvm_lifetime_error.til")!)!
     lifetime_build := Cmd.new(installed_til, "build", "tilvm_lifetime_error.til")
     lifetime_build.cwd(WORK)
     lifetime_build.capture()

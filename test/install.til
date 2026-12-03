@@ -104,9 +104,9 @@ main := proc(args: ..Str) returns I64 {
     other_program := format(PREFIX, "/bin/other.tmp.99999")
     mkdir_p(format(PREFIX, "/bin"))
     mkdir_p(format(PREFIX, "/lib/til/src/core"))
-    File.writefile(stale_binary, "partial")
-    File.writefile(stale_source, "partial")
-    File.writefile(other_program, "not ours")
+    File.writefile(stale_binary, "partial")!
+    File.writefile(stale_source, "partial")!
+    File.writefile(other_program, "not ours")!
     if install_executable(TIL, format(PREFIX, "/bin/til", EXE), ".", PREFIX) != 0 {
         panic("copy-only compiler installation failed")
     }
@@ -165,7 +165,7 @@ main := proc(args: ..Str) returns I64 {
         assembler_time := file_mtime(assembler)
         read_only := Cmd.new("chmod", "a-w", assembler, runtime)
         read_only.run_checked()
-        File.writefile(format(WORK, "/fasm_probe.til"), "mode script\nprintln(\"installed FASM works\")\n")
+        File.writefile(format(WORK, "/fasm_probe.til"), "mode script\nprintln(\"installed FASM works\")\n")!
         native_build := Cmd.new(installed_til, "build", "--backend=fasm", "fasm_probe.til")
         native_build.cwd(WORK)
         native_build.run_checked()
@@ -187,7 +187,7 @@ main := proc(args: ..Str) returns I64 {
         "assert_eq(I64, values[0], 7)\n",
         "mut n := 1\nmut borrowed := Vec(ref I64).new()\nborrowed.push(n)\nn = 2\nassert_eq(I64, borrowed[0], 2)\n",
         "record := Record()\nmut views := Vec(ref Contract).new()\nviews.push(record)\nassert_eq(I64, views[0].value(), 9)\n",
-        "println(\"core queries OK\")\n}\n"))
+        "println(\"core queries OK\")\n}\n"))!
     for action : Str in array(Str, "interpret", "run") {
         probe := Cmd.new(installed_til, action, "core_query.til")
         probe.cwd(WORK)
@@ -204,25 +204,25 @@ main := proc(args: ..Str) returns I64 {
         File.writefile(format(WORK, "/reinstall_self.til"), format(
             "mode script\nimport(\"std/sys\")\n",
             "if copy_file(\"../../bin/til\", \"../install test/bin/til\") != 0 { panic(\"busy reinstall failed\") }\n",
-            "println(\"reinstalled while running\")\n"))
+            "println(\"reinstalled while running\")\n"))!
         reinstall := Cmd.new(installed_til, "interpret", "reinstall_self.til")
         reinstall.cwd(WORK).capture()
         reinstall_status := reinstall.run()
         expect(reinstall_status == 0, reinstall.out(), reinstall.err())
         assert_eq(Str, reinstall.out(), "reinstalled while running\n")
         // A symlink at the destination is replaced, never written through.
-        File.writefile(format(WORK, "/link_target.txt"), "keep")
-        File.writefile(format(WORK, "/link_source.txt"), "new")
+        File.writefile(format(WORK, "/link_target.txt"), "keep")!
+        File.writefile(format(WORK, "/link_source.txt"), "new")!
         link := Cmd.new("ln", "-sf", "link_target.txt", "copy_link")
         link.cwd(WORK)
         link.run_checked()
         assert_eq(I32, copy_file(format(WORK, "/link_source.txt"), format(WORK, "/copy_link")), 0)
-        assert_eq(Str, File.readfile(format(WORK, "/link_target.txt")), "keep")
-        assert_eq(Str, File.readfile(format(WORK, "/copy_link")), "new")
+        assert_eq(Str, File.readfile(format(WORK, "/link_target.txt"))!, "keep")
+        assert_eq(Str, File.readfile(format(WORK, "/copy_link"))!, "new")
         // A symlink INSIDE a copied tree is refused: following it would
         // install whatever it points at.
         mkdir_p(format(WORK, "/tree_src"))
-        File.writefile(format(WORK, "/tree_src/plain.txt"), "plain")
+        File.writefile(format(WORK, "/tree_src/plain.txt"), "plain")!
         tree_link := Cmd.new("ln", "-sf", "../link_target.txt", "tree_src/escape")
         tree_link.cwd(WORK)
         tree_link.run_checked()
@@ -230,7 +230,7 @@ main := proc(args: ..Str) returns I64 {
         expect(File.exists(format(WORK, "/tree_dst/escape")).not(), "copy_tree copied a symlink's target")
         // An installed file does not inherit group/other write from its
         // source; find prints the path when either bit is still set.
-        File.writefile(format(WORK, "/loose_src.txt"), "loose")
+        File.writefile(format(WORK, "/loose_src.txt"), "loose")!
         loosen := Cmd.new("chmod", "666", format(WORK, "/loose_src.txt"))
         loosen.run_checked()
         assert_eq(I32, install_file(format(WORK, "/loose_src.txt"), format(WORK, "/loose_dst.txt"), "install loose file"), 0)
@@ -252,10 +252,10 @@ main := proc(args: ..Str) returns I64 {
         "    text := format(\"e\", Str.from_codepoint(0x301), Str.from_codepoint(0x1f600))\n",
         "    assert(text.is_valid_utf8() && text.read_utf8(1).value == 0x301)\n",
         "    assert(grapheme_count(text, 0, text.len()) == 2 && grapheme_next(text, 0) == 3)\n",
-        "    File.writefile(\"probe.txt\", \"installed til works\")\n",
-        "    print(File.readfile(\"probe.txt\"))\n",
+        "    File.writefile(\"probe.txt\", \"installed til works\")!\n",
+        "    print(File.readfile(\"probe.txt\")!)\n",
         "    return 0\n",
-        "}\n"))
+        "}\n"))!
 
     build := Cmd.new(installed_til, "build", "installed_probe.til")
     build.cwd(WORK)
@@ -284,11 +284,11 @@ main := proc(args: ..Str) returns I64 {
     mkdir_p(format(WORK, "/project/std"))
     mkdir_p(format(WORK, "/project/core"))
     mkdir_p(format(WORK, "/project/src/std"))
-    File.writefile(format(WORK, "/project/std/sys.til"), "mode lib\nlocal_std := 17\n")
-    File.writefile(format(WORK, "/project/core/str.til"), "mode lib\nlocal_core := 25\n")
-    File.writefile(format(WORK, "/project/nested/std/sys.til"), "not a valid module\n")
-    File.writefile(format(WORK, "/project/nested/core/str.til"), "not a valid module\n")
-    File.writefile(format(WORK, "/project/src/std/sys.til"), "mode lib\nlegacy_local := 9\n")
+    File.writefile(format(WORK, "/project/std/sys.til"), "mode lib\nlocal_std := 17\n")!
+    File.writefile(format(WORK, "/project/core/str.til"), "mode lib\nlocal_core := 25\n")!
+    File.writefile(format(WORK, "/project/nested/std/sys.til"), "not a valid module\n")!
+    File.writefile(format(WORK, "/project/nested/core/str.til"), "not a valid module\n")!
+    File.writefile(format(WORK, "/project/src/std/sys.til"), "mode lib\nlegacy_local := 9\n")!
     File.writefile(format(WORK, "/project/nested/helper.til"), format(
         "mode lib\n",
         "import(\"std/sys\", process_id)\n",
@@ -298,7 +298,7 @@ main := proc(args: ..Str) returns I64 {
         "    if process_id() <= 0 { panic(\"std/sys was not loaded\") }\n",
         "    if legacy_local != 9 { panic(\"legacy local resolution changed\") }\n",
         "    return strings.Str.clone(\"x\")\n",
-        "}\n"))
+        "}\n"))!
     File.writefile(format(WORK, "/project/natural.til"), format(
         "mode cli\n",
         "import(\"std/sys\", process_id)\n",
@@ -314,7 +314,7 @@ main := proc(args: ..Str) returns I64 {
         "    if process_id() <= 0 { panic(\"std/sys was not loaded\") }\n",
         "    if local_std + local_core != 42 { panic(\"explicit local imports failed\") }\n",
         "    println(\"natural imports work\")\n",
-        "}\n"))
+        "}\n"))!
     for action : Str in array(Str, "interpret", "run") {
         natural := Cmd.new(installed_til, action, "project/natural.til")
         natural.cwd(WORK)
@@ -326,9 +326,9 @@ main := proc(args: ..Str) returns I64 {
     // A missing reserved module never falls through to a local module with
     // that name. Keep both namespace names in the diagnostic coverage.
     for space : Str in array(Str, "std", "core") {
-        File.writefile(format(WORK, "/project/", space, "/missing_413.til"), "mode lib\nvalue := 42\n")
+        File.writefile(format(WORK, "/project/", space, "/missing_413.til"), "mode lib\nvalue := 42\n")!
         File.writefile(format(WORK, "/project/missing.til"), format(
-            "import(\"", space, "/missing_413\", value)\nprintln(value.to_str())\n"))
+            "import(\"", space, "/missing_413\", value)\nprintln(value.to_str())\n"))!
         missing := Cmd.new(installed_til, "project/missing.til")
         missing.cwd(WORK)
         missing.capture()
@@ -345,7 +345,7 @@ main := proc(args: ..Str) returns I64 {
         "mode cli\n",
         "import(\"../src/std/sys\", process_id)\n",
         "natural := import(\"std/sys\")\n",
-        "main := proc() { if process_id() != natural.process_id() { panic(\"legacy mismatch\") } }\n"))
+        "main := proc() { if process_id() != natural.process_id() { panic(\"legacy mismatch\") } }\n"))!
 
     // A generated shared library installs its exact-version runtime beside
     // it, and the installed Python binding finds both from outside the repo.
@@ -355,7 +355,7 @@ main := proc(args: ..Str) returns I64 {
         "installed_parse := func(value: Dynamic) returns U64 { return Str.from_c_str(value).to_u64() }\n",
         "installed_split_join := func(value: Dynamic) returns I64 { parts := Str.from_c_str(value).split(\"|\"); return join(parts, \":\").len().to_i64() }\n",
         "installed_format := func() returns I64 { return format(\"hello\", \"!\").replace(\"!\", \"\").len().to_i64() }\n",
-        "installed_failure := func() { panic(\"installed\", \" core panic\", loc = \"installed-test\") }\n"))
+        "installed_failure := func() { panic(\"installed\", \" core panic\", loc = \"installed-test\") }\n"))!
     lib_install := Cmd.new(installed_til, "install", "--prefix=../install test", "installed_lib.til")
     lib_install.cwd(WORK)
     lib_install.run_checked()
@@ -373,9 +373,9 @@ main := proc(args: ..Str) returns I64 {
     require(format(PREFIX, "/lib/til/lib/installed_lib.py"))
     // Other revisions may coexist (or be restored by directory sync). They
     // must not change which exact dependencies this installed binding uses.
-    File.writefile(format(PREFIX, "/lib/libtilcore-unrelated-revision", shared_ext), "unrelated revision\n")
-    binding := File.readfile(format(PREFIX, "/lib/til/lib/installed_lib.py"))
-    expect(binding == File.readfile(format(WORK, "/gen/til/installed_lib.py")), "installed binding differs from generated binding")
+    File.writefile(format(PREFIX, "/lib/libtilcore-unrelated-revision", shared_ext), "unrelated revision\n")!
+    binding := File.readfile(format(PREFIX, "/lib/til/lib/installed_lib.py"))!
+    expect(binding == File.readfile(format(WORK, "/gen/til/installed_lib.py"))!, "installed binding differs from generated binding")
     runtime_name := binding_dependency(binding, "_runtime_name")
     core_name := binding_dependency(binding, "_core_name")
     expect(runtime_name.starts_with("libtilrt-").and(runtime_name.ends_with(shared_ext)), runtime_name)
@@ -383,7 +383,7 @@ main := proc(args: ..Str) returns I64 {
     for name : Str in vec(Str, runtime_name, core_name) {
         installed_path := format(PREFIX, "/lib/", name)
         require(installed_path)
-        if File.readfile(installed_path) != File.readfile(format(WORK, "/gen/lib/", name)) {
+        if File.readfile(installed_path)! != File.readfile(format(WORK, "/gen/lib/", name))! {
             panic("installed dependency differs from generated library: ", name)
         }
     }
@@ -399,7 +399,7 @@ main := proc(args: ..Str) returns I64 {
     missing_status := missing_core.run()
     File.rename(saved_core, core_path)
     if missing_status == 0 { panic("binding loaded without its exact core dependency") }
-    installed_forward := File.readfile(format(WORK, "/gen/til/installed_lib_forward.h"))
+    installed_forward := File.readfile(format(WORK, "/gen/til/installed_lib_forward.h"))!
     mut canonical_parser := false
     for line : Str in installed_forward.split("\n") {
         if line.starts_with("#define priv__").and(line.ends_with("__str_parse_integer_magnitude")) {
@@ -438,7 +438,7 @@ main := proc(args: ..Str) returns I64 {
             "    public static void main(String[] args) {\n",
             "        System.out.println(InstalledLib.installed_value() + \" \" + InstalledLib.installed_format());\n",
             "    }\n",
-            "}\n"))
+            "}\n"))!
         java_home := jni_java_home()
         classes := format(WORK, "/jni_classes")
         jni_javac(java_home, classes, jar, format(WORK, "/InstalledLibJni.java"))
@@ -462,7 +462,7 @@ main := proc(args: ..Str) returns I64 {
         "    v := GetRandomValue(3, 3)\n",
         "    if v != 3 { panic(\"GetRandomValue(3, 3) gave \", v.to_str()) }\n",
         "    println(\"installed gui works\")\n",
-        "}\n"))
+        "}\n"))!
 
     interp := Cmd.new(installed_til, "installed_gui.til")
     interp.cwd(WORK)
@@ -505,7 +505,7 @@ main := proc(args: ..Str) returns I64 {
         "    sig := schnorr_sign(key, digest, U256())!\n",
         "    if schnorr_verify(pubkey, digest, sig)!.not() { panic(\"bad installed signature\") }\n",
         "    println(\"installed crypto works\")\n",
-        "}\n"))
+        "}\n"))!
     for backend : Str in vec(Str, "interpret", "run") {
         crypto := Cmd.new(installed_til, backend, "installed_crypto.til")
         crypto.cwd(WORK)
@@ -540,7 +540,7 @@ main := proc(args: ..Str) returns I64 {
         "    ref mut atypes : Dynamic = to_ptr(rt)\n",
         "    status := ffi_prep_cif(cif, 0, 0, rt, atypes)\n",
         "    println(status.to_str())\n",
-        "}\n"))
+        "}\n"))!
     ffi_build := Cmd.new(installed_til, "build", "installed_ffi.til")
     ffi_build.cwd(WORK)
     ffi_build.capture()

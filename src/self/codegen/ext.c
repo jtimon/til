@@ -2714,6 +2714,30 @@ void stdio_capture_end(void) {
 
 // --- File handle I/O ---
 
+// Reserve an empty file in the caller's tmp/, never the system temp dir.
+Str *cfile_temp_path(I32 *error) {
+    char name[] = "tmp/til-XXXXXX";
+#ifdef _WIN32
+    int fd;
+    do {
+        memcpy(name, "tmp/til-XXXXXX", sizeof(name));
+        *error = _mktemp_s(name, sizeof(name));
+        if (*error) return ext_str_box_bytes("", 0);
+        fd = _open(name, _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY, _S_IREAD | _S_IWRITE);
+    } while (fd < 0 && errno == EEXIST);
+#else
+    int fd = mkstemp(name);
+#endif
+    if (fd < 0) { *error = errno; return ext_str_box_bytes("", 0); }
+    if (TIL_CLOSE(fd) != 0) {
+        *error = errno;
+        remove(name);
+        return ext_str_box_bytes("", 0);
+    }
+    *error = 0;
+    return ext_str_box_bytes(name, strlen(name));
+}
+
 Str *cfile_error_message(I32 error) {
     const char *msg = strerror(error);
     return ext_str_box_bytes(msg, strlen(msg));

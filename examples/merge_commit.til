@@ -17,7 +17,7 @@ capture := proc(cmd: Str) returns Str {
     tmpf := format("tmp/_mc_", clock_ms().to_str())
     pid := spawn_cmd(format(cmd, " > ", tmpf, " 2>&1"))
     _ec := wait_cmd(pid)
-    content := File.readfile(tmpf)
+    content := File.readfile(tmpf)!
     return content
 }
 
@@ -138,7 +138,7 @@ report_hashmap_benchmarks := proc() {
                 status := command.run()
                 report := format("\nHashMap benchmark: ", compiler, " USize", bits,
                     " O", opt, "\n", command.out(), command.err())
-                File.appendfile("tmp/build.log", report)
+                File.appendfile("tmp/build.log", report)!
                 if status != 0 {
                     eprint_single("HashMap benchmark failed; see tmp/build.log\n")
                     exit(status)
@@ -165,7 +165,7 @@ main := proc(args: ..Str) {
 
     // ---- Step 2: capture commit message + stat ----
     msg := capture(format("git show ", hash.clone(), " --format=\"%B\" --no-patch"))
-    File.writefile("tmp/commit_msg.txt", msg)
+    File.writefile("tmp/commit_msg.txt", msg)!
 
     stat := capture(format("git show ", hash.clone(), " --stat"))
     print(stat.clone())
@@ -215,7 +215,7 @@ main := proc(args: ..Str) {
         test_target, " >> tmp/build.log 2>&1'"))
     test_elapsed := clock_ms() - test_start
 
-    build_log := File.readfile("tmp/build.log")
+    build_log := File.readfile("tmp/build.log")!
     if build_status.neq(0).or(build_log.find("all tests passed").eq(-1)) {
         eprint_single("Tests: FAILED\n")
         marked := collect_marked_lines(build_log)
@@ -235,14 +235,14 @@ main := proc(args: ..Str) {
     }
     print("Tests: PASSED\n")
     if test_timings {
-        snapshot := File.readfile(timings.TEST_TIMINGS_PATH)
+        snapshot := File.readfile(timings.TEST_TIMINGS_PATH)!
         if snapshot.starts_with(timings.TEST_TIMINGS_HEADER).not() {
             panic("missing or invalid test timing snapshot")
         }
         File.appendfile(timings.TEST_TIMINGS_PATH,
-            timings.timing_interval_csv(parent, "merge_test", format("make clean && ", test_target), test_elapsed, "ok"))
+            timings.timing_interval_csv(parent, "merge_test", format("make clean && ", test_target), test_elapsed, "ok"))!
         if mkdir_p("doc/test_timings") != 0 { panic("cannot create timing archive directory") }
-        File.writefile(format("doc/test_timings/", parent, ".csv"), File.readfile(timings.TEST_TIMINGS_PATH))
+        File.writefile(format("doc/test_timings/", parent, ".csv"), File.readfile(timings.TEST_TIMINGS_PATH)!)!
     }
     report_hashmap_benchmarks()
 
@@ -251,7 +251,7 @@ main := proc(args: ..Str) {
     ec := run(format("git commit -F tmp/commit_msg.txt > tmp/commit.log 2>&1"))
     if ec.neq(0) {
         eprint_single("Commit: FAILED\n")
-        eprint_single(File.readfile("tmp/commit.log"))
+        eprint_single(File.readfile("tmp/commit.log")!)
         exit(1)
     }
 

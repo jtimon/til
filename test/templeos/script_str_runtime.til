@@ -68,7 +68,7 @@ if File.exists("src/self/codegen/ext.HC") {
     if cpath_is_file(host_fs_view).and(cpath_is_dir("src/self/codegen")) {
         println("primitive kinds")
     }
-    host_read := File.readfile(host_fs_view)
+    host_read := File.readfile(host_fs_view)!
     println(host_read.substr(0, 4))
     if host_read.len() > 4 { println("counted file read") }
     own host_read.delete()
@@ -85,7 +85,7 @@ if File.exists("src/self/codegen/ext.HC") {
     if cpath_is_file(guest_fs_view).and(cpath_is_dir("C:/Home")) {
         println("primitive kinds")
     }
-    guest_read := File.readfile(guest_fs_view)
+    guest_read := File.readfile(guest_fs_view)!
     println(guest_read.substr(0, 4))
     if guest_read.len() > 4 { println("counted file read") }
     own guest_read.delete()
@@ -103,14 +103,14 @@ mut write_path := "TILWRITE.HC.trailing".substr(0, 11)
 if File.exists("src/self/codegen/ext.HC") {
     write_path = "tmp/TILWRITE.HC.trailing".substr(0, 15)
 }
-File.writefile(write_path, "longer content")
-File.writefile(write_path, "A\x00Z")
-written := File.readfile(write_path)
+File.writefile(write_path, "longer content")!
+File.writefile(write_path, "A\x00Z")!
+written := File.readfile(write_path)!
 if written.eq("A\x00Z") { println("write roundtrip") }
 println(written.len().to_i64().to_str())
 own written.delete()
-File.writefile(write_path, "")
-empty_written := File.readfile(write_path)
+File.writefile(write_path, "")!
+empty_written := File.readfile(write_path)!
 if empty_written.is_empty() { println("empty write") }
 own empty_written.delete()
 
@@ -127,47 +127,47 @@ if mkdir_p(fs_dir) != 0 { panic("could not create filesystem test directory") }
 File.remove(fs_data)
 File.remove(fs_moved)
 if true {
-    writer := File.new(fs_data, true)
+    writer := File.new(fs_data, true)!
     if File.exists(fs_data) { println("opened file exists") }
-    if File.readfile(fs_data).is_empty() { println("open truncates immediately") }
-    writer.write("abcdefgh").write("ijk")
+    if File.readfile(fs_data)!.is_empty() { println("open truncates immediately") }
+    writer.write("abcdefgh")!.write("ijk")!
     println(writer.tell().to_str())
     own writer.delete(false)
 }
 if true {
-    reader := File.new(fs_data, false)
-    println(reader.read(4))
+    reader := File.new(fs_data, false)!
+    println(reader.read(4)!)
     reader.seek_cur(2)
-    println(reader.read(3))
+    println(reader.read(3)!)
     reader.seek_end(-2)
-    println(reader.read(8))
+    println(reader.read(8)!)
     reader.seek(100)
-    if reader.read(3).is_empty() { println("past eof") }
-    println(reader.read_all())
+    if reader.read(3)!.is_empty() { println("past eof") }
+    println(reader.read_all()!)
     println(reader.tell().to_str())
     own reader.delete(false)
 }
 if true {
-    updater := File.update(fs_data)
-    updater.seek(3).write("XYZ")
-    updater.seek_end(2).write("!")
+    updater := File.update(fs_data)!
+    updater.seek(3).write("XYZ")!
+    updater.seek_end(2).write("!")!
     own updater.delete(false)
 }
-updated := File.readfile(fs_data)
+updated := File.readfile(fs_data)!
 println(updated.substr(0, 11))
 if updated.substr(11, 3).eq("\x00\x00!") { println("zero-filled gap") }
 own updated.delete()
 if true {
-    appender := File.append(fs_data)
-    appender.seek(0).write("tail")
+    appender := File.append(fs_data)!
+    appender.seek(0).write("tail")!
     println(appender.tell().to_str())
     own appender.delete(false)
 }
-File.appendfile(fs_data, "+")
-File.writefile(fs_moved, "replaced")
+File.appendfile(fs_data, "+")!
+File.writefile(fs_moved, "replaced")!
 File.rename(fs_data, fs_moved)
 if File.exists(fs_data).not().and(File.exists(fs_moved)) { println("renamed") }
-moved := File.readfile(fs_moved)
+moved := File.readfile(fs_moved)!
 if moved.substr(14, 5).eq("tail+") { println("append kept content") }
 println(moved.len().to_i64().to_str())
 own moved.delete()
@@ -202,35 +202,35 @@ if File.exists("src/self/codegen/ext.HC") {
 }
 if mkdir_p(tree_src) != 0 { panic("could not create tree source") }
 if mkdir_p(tree_dst) != 0 { panic("could not create tree destination") }
-File.writefile(tree_leaf, "leaf")
+File.writefile(tree_leaf, "leaf")!
 File.rename(tree_src, tree_dst)
 if File.is_dir(tree_src).not().and(File.is_file(moved_leaf)) { println("directory rename") }
-println(File.readfile(moved_leaf))
+println(File.readfile(moved_leaf)!)
 File.remove_tree(fs_dir)
 if File.exists(fs_dir).not() { println("tree cleanup") }
 
 mut sector_content := Str.with_capacity(1030)
 for _ in 0..1030 { sector_content.push_str("x") }
-File.writefile(write_path, sector_content)
+File.writefile(write_path, sector_content)!
 if true {
-    sector_update := File.update(write_path)
-    sector_update.seek(510).write("ABCD")
+    sector_update := File.update(write_path)!
+    sector_update.seek(510).write("ABCD")!
     own sector_update.delete(false)
 }
 if true {
-    sector_reader := File.new(write_path, false)
+    sector_reader := File.new(write_path, false)!
     sector_reader.seek(508)
-    println(sector_reader.read(8))
-    println(sector_reader.read(5000).len().to_i64().to_str())
-    println(sector_reader.read_all().len().to_i64().to_str())
+    println(sector_reader.read(8)!)
+    println(sector_reader.read(5000)!.len().to_i64().to_str())
+    println(sector_reader.read_all()!.len().to_i64().to_str())
     own sector_reader.delete(false)
 }
 if true {
-    sparse_update := File.update(write_path)
-    sparse_update.seek(1800).write("Z")
+    sparse_update := File.update(write_path)!
+    sparse_update.seek(1800).write("Z")!
     own sparse_update.delete(false)
 }
-sparse_bytes := File.readfile(write_path)
+sparse_bytes := File.readfile(write_path)!
 mut zero_span := Str.with_capacity(770)
 for _ in 0..770 { zero_span.push_str("\x00") }
 if sparse_bytes.substr(1030, 770).eq(zero_span) { println("multi-sector gap") }
@@ -325,11 +325,11 @@ mut swap_right : I64 = 7
 swap_bytes(swap_left, swap_right, I64.size().to_uptr())
 if swap_left.eq(7).and(swap_right.eq(3)) { println("scalar swap") }
 if true {
-    formatted_file := File.new(write_path, true)
-    formatted_file.fwrite("var", "-", "args")
+    formatted_file := File.new(write_path, true)!
+    formatted_file.fwrite("var", "-", "args")!
     own formatted_file.delete(false)
 }
-println(File.readfile(write_path))
+println(File.readfile(write_path)!)
 File.remove(write_path)
 
 mut float_small : F32 = 16777216.0

@@ -60,6 +60,14 @@ rt_fail:
 
 ; Complete writes, retrying EINTR. Zero-length writes do not dereference buf.
 rt_write_all:
+    call rt_write_status
+    test eax, eax
+    jnz .error
+    ret
+.error:
+    mov rdi, rt_io_error
+    jmp rt_fail
+rt_write_status:
     test rdx, rdx
     jz .done
 .next:
@@ -73,10 +81,14 @@ rt_write_all:
     sub rdx, rax
     jnz .next
 .done:
+    xor eax, eax
     ret
 .error:
-    mov rdi, rt_io_error
-    jmp rt_fail
+    neg eax
+    jnz .return
+    mov eax, 5 ; zero progress on a nonempty write: EIO
+.return:
+    ret
 
 rt_print_single:
     load_size rdx, [rdi+8]
@@ -1968,6 +1980,34 @@ rt_cfile_open_update:
 rt_cfile_open_append:
     mov esi, 441h
 rt_open:
+    call rt_open_status
+    test rax, rax
+    js rt_file_fail
+    ret
+rt_cfile_open_checked:
+    frame 16
+    mov [rbp-8], rdx
+    cmp esi, 1
+    jne .update
+    mov esi, 241h
+    jmp .open
+.update:
+    cmp esi, 3
+    jne .open
+    mov esi, 441h
+.open:
+    call rt_open_status
+    mov rdx, [rbp-8]
+    mov dword [rdx], 0
+    test rax, rax
+    jns .done
+    neg eax
+    mov [rdx], eax
+    xor eax, eax
+.done:
+    leave
+    ret
+rt_open_status:
     frame 32
     mov [rbp-8], rsi
     call rt_path
@@ -1982,19 +2022,33 @@ rt_open:
     call rt_free
     mov rax, [rbp-24]
     test rax, rax
-    js rt_file_fail
+    js .done
     inc rax
+.done:
     leave
     ret
 rt_cfile_close:
+    call rt_cfile_close_checked
+    test eax, eax
+    jnz rt_file_fail
+    ret
+rt_cfile_close_checked:
     test rdi, rdi
     jz rt_file_fail
     dec rdi
     mov eax, 3
     syscall
-    test rax, rax
-    js rt_file_fail
+    neg eax
     ret
+rt_cfile_write_checked:
+    dec rdi
+    load_size rdx, [rsi+8]
+    mov rsi, [rsi]
+    jmp rt_write_status
+rt_cfile_error_message:
+    ; Standalone Linux binaries have no libc strerror. Preserve the kernel
+    ; errno in decimal rather than substituting a guessed diagnosis.
+    jmp rt_i64_to_str
 rt_cfile_write_str:
     test rdi, rdi
     jz rt_file_fail
@@ -2059,7 +2113,13 @@ rt_cfile_remove:
     leave
     ret
 rt_cfile_read_n:
+    xor edx, edx
+    jmp rt_read_n_body
+rt_cfile_read_n_checked:
+    mov dword [rdx], 0
+rt_read_n_body:
     frame 48
+    mov [rbp-48], rdx
     mov [rbp-40], rax
     test rdi, rdi
     jz rt_file_fail
@@ -2087,10 +2147,17 @@ rt_cfile_read_n:
     cmp rax, -4
     je .next
     test rax, rax
-    js rt_file_fail
+    js .failed
     jz .done
     add [rbp-32], rax
     jmp .next
+.failed:
+    mov rdx, [rbp-48]
+    test rdx, rdx
+    jz rt_file_fail
+    neg eax
+    mov [rdx], eax
+    mov qword [rbp-32], 0
 .done:
     mov rdx, [rbp-24]
     mov rcx, [rbp-32]
@@ -2101,7 +2168,13 @@ rt_cfile_read_n:
     leave
     ret
 rt_cfile_read_all:
+    xor esi, esi
+    jmp rt_read_all_body
+rt_cfile_read_all_checked:
+    mov dword [rsi], 0
+rt_read_all_body:
     frame 48
+    mov [rbp-48], rsi
     mov [rbp-40], rax
     test rdi, rdi
     jz rt_file_fail
@@ -2142,10 +2215,17 @@ rt_cfile_read_all:
     cmp rax, -4
     je .next
     test rax, rax
-    js rt_file_fail
+    js .failed
     jz .done
     add [rbp-24], rax
     jmp .next
+.failed:
+    mov rdx, [rbp-48]
+    test rdx, rdx
+    jz rt_file_fail
+    neg eax
+    mov [rdx], eax
+    mov qword [rbp-24], 0
 .done:
     mov rax, [rbp-16]
     mov rdi, [rax]

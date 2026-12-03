@@ -29,11 +29,11 @@ main := proc(args: ..Str) {
     File.writefile(format(WORK, "/probe.til"), format(
         "mode script\n",
         "link_macos(\"TilProbeOne TilProbeTwo\")\n",
-        "println(\"probe\")\n"))
+        "println(\"probe\")\n"))!
     File.writefile(format(WORK, "/empty.til"), format(
         "mode script\n",
         "link_macos(\" \")\n",
-        "println(\"empty\")\n"))
+        "println(\"empty\")\n"))!
 
     // Not a mac target: no framework flag, no stubs.
     other := build(compiler, "linux-x64", "probe.til")

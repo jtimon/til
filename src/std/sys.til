@@ -300,7 +300,7 @@ run_cmd := proc(mut output: Str, args: ..Str) returns I64 {
     c.stdout_to(tmpf)
     c.stderr_to_stdout()
     ec := c.run()
-    content := File.readfile(tmpf)
+    content := File.readfile(tmpf)!
     // Plain assignment: the builder deletes output's old value before the
     // write (save_old_delete), and the asap pass moves `content` in at its
     // last use instead of cloning. The old raw move() spelling leaked

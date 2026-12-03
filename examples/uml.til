@@ -321,7 +321,7 @@ split_enum_variants := proc(lines: Vec(Str)) returns Vec(Str) {
 }
 
 parse_file := proc(path: Str, mut symbols: SymbolPool) returns Expr {
-    source := File.readfile(path)
+    source := File.readfile(path)!
     tokens := tokenize(source, path)
     mut mode_str := ""
     mut anon_type_counter : I64 = 0
@@ -348,7 +348,7 @@ cap_lines := func(lines: Vec(Str)) returns Vec(Str) {
 }
 
 extract_types_from_file := proc(path: Str) returns Vec(UmlType) {
-    source := File.readfile(path)
+    source := File.readfile(path)!
     lines := source.split(NL)
     mut symbols := SymbolPool()
     ast := parse_file(path, symbols)
@@ -626,8 +626,8 @@ main := proc() {
     paths := ordered_paths()
     types := collect_types(paths)
     panels := collect_panels(paths, types)
-    File.writefile("doc/uml.org", generate_org(panels))
-    File.writefile("doc/uml.svg", generate_svg(panels))
+    File.writefile("doc/uml.org", generate_org(panels))!
+    File.writefile("doc/uml.svg", generate_svg(panels))!
     println("Generated: doc/uml.org")
     println("Generated: doc/uml.svg")
 }

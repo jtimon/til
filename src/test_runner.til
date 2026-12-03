@@ -76,7 +76,7 @@ echo_file := proc(what: Str, path: Str) {
                 " (a && chain short-circuited before the redirect)")
         return
     }
-    content := File.readfile(path)
+    content := File.readfile(path)!
     // An EMPTY capture is a finding, not a reason to stay quiet: a failing
     // command that wrote nothing at all did not get far enough to report
     // anything (killed by the OS, exec failure, a child that died before
@@ -135,7 +135,7 @@ print_captured_out := proc(path: Str) {
 // first command's output, which is not what these rows mean -- their needles
 // are counted against the cat'd file, not against translate's chatter.
 truncate_capture := proc(path: Str) {
-    File.writefile(path, "")
+    File.writefile(path, "")!
 }
 
 // An output mismatch reported as two blobs makes the reader eyeball them;
@@ -273,11 +273,11 @@ main := proc(args: ..Str) {
         mut has_ref := 0
 
         if en_interp.eq(1).and(interp_ok.eq(1)) {
-            ref_out = File.readfile(interp_outfile)
+            ref_out = File.readfile(interp_outfile)!
             has_ref = 1
         }
         if en_run.eq(1).and(run_ok.eq(1)) {
-            run_out := File.readfile(run_outfile)
+            run_out := File.readfile(run_outfile)!
             if has_ref == 0 {
                 ref_out = run_out
                 has_ref = 1
@@ -376,8 +376,8 @@ main := proc(args: ..Str) {
                 // command that died the wrong way printed a failure
                 // message, and freezing THAT as the expectation would
                 // make the test pass forever on the broken behaviour.
-                actual := File.readfile(outfile)
-                File.writefile(expected_out_file, actual)
+                actual := File.readfile(outfile)!
+                File.writefile(expected_out_file, actual)!
                 println("REGEN: ", label, " -> ", expected_out_file)
             } else {
                 // Goldens are reviewed artifacts under git, not a cache:
@@ -389,8 +389,8 @@ main := proc(args: ..Str) {
                     print_captured_err(outfile)
                     ok = 0
                 } else {
-                    actual := File.readfile(outfile)
-                    expected := File.readfile(expected_out_file)
+                    actual := File.readfile(outfile)!
+                    expected := File.readfile(expected_out_file)!
                     if actual != expected {
                         println("FAIL: ", label, " output mismatch")
                         print_output_diff(label, expected_out_file, outfile)
@@ -443,7 +443,7 @@ main := proc(args: ..Str) {
         truncate_capture(outfile)
 
         phase := run_phase(cmd.format(" > ", outfile, " 2>&1"))
-        actual_out := File.readfile(outfile)
+        actual_out := File.readfile(outfile)!
 
         mut ok := 1
         mut actual_count := 0

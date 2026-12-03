@@ -49,8 +49,8 @@ run_native_family := proc(work: Str, fixture: Str, family: Str) {
     File.remove_tree(directory)
     mkdir_p(format(directory, "/gen/til"))
     mkdir_p(format(directory, "/home"))
-    File.writefile(format(directory, "/gen/til/vm_native.til"), File.readfile(format(work, "/gen/til/vm_native.til")))
-    File.writefile(format(directory, "/adder_check.til"), File.readfile(format(work, "/adder_check.til")))
+    File.writefile(format(directory, "/gen/til/vm_native.til"), File.readfile(format(work, "/gen/til/vm_native.til"))!)!
+    File.writefile(format(directory, "/adder_check.til"), File.readfile(format(work, "/adder_check.til"))!)!
     // Keep bindings and relative paths intact. Host and guest must load the
     // SAME private library copies, or they would see different native globals.
     assert_eq(I32, copy_tree(format(work, "/gen/lib"), format(directory, "/gen/lib")), 0)
@@ -113,7 +113,7 @@ main := proc(args: ..Str) returns I64 {
         "void native_action_store_bridge(NativeBridgeEnum *value) { native_action_clear_bridge(); native_bridge_action = *value; free(value); }\n",
         "Bool native_action_present_bridge(void) { return native_bridge_action.tag == 1; }\n",
         "I64 native_action_run_bridge(I64 amount, I64 *kind, void *application_error, void *vm_error) { NativeBridgeClosure *action = native_bridge_action.data.action; if (!native_bridge_action.tag) return 0; return ((NativeBridgeCall)action->call)(action->env, amount, kind, application_error, vm_error); }\n",
-        "void native_action_check_bridge(I64 amount, I64 *kind, void *vm_error) { (void)amount; (void)kind; (void)vm_error; }\n"))
+        "void native_action_check_bridge(I64 amount, I64 *kind, void *vm_error) { (void)amount; (void)kind; (void)vm_error; }\n"))!
     File.writefile(format(work, "/vm_native.til"), format(
         "mode lib\nlink_c(\"native_actions.c\")\nmut native_counter : I64 = 0\n",
         "native_set := proc(value: I64) { noop_proc(); native_counter = value }\n",
@@ -149,7 +149,7 @@ main := proc(args: ..Str) returns I64 {
         "native_maybe_title := proc() returns Str { noop_proc(); switch native_maybe_state { case .Some(value): return value.title.clone(); case: panic(\"no config\") } }\n",
         "native_enum_reset := proc() { noop_proc(); native_choice_state = NativeChoice.Empty; native_maybe_state = NativeMaybeConfig.None }\n",
         "NativeError := struct { code : I64 = 0 }\n",
-        "native_fail := func() throws NativeError { throw NativeError(code = 7) }\n"))
+        "native_fail := func() throws NativeError { throw NativeError(code = 7) }\n"))!
     // Match the host, libraries and plugin's toolchain, including ASAN runtime.
     native_build := Cmd.new(installed_til, "build", "--cc=clang")
     if asan { native_build.arg("--asan") }
@@ -157,7 +157,7 @@ main := proc(args: ..Str) returns I64 {
     native_build.cwd(work)
     native_build.run_checked()
     File.writefile(format(work, "/vm_plugin.til"),
-        "mode lib\nplugin_value := func() returns I64 { return 73 }\n")
+        "mode lib\nplugin_value := func() returns I64 { return 73 }\n")!
     plugin_build := Cmd.new(installed_til, "build", "--cc=clang")
     if asan { plugin_build.arg("--asan") }
     plugin_build.arg("vm_plugin.til")
@@ -167,12 +167,12 @@ main := proc(args: ..Str) returns I64 {
     // precedence over the DLL; two static/dynamic copies are not shared state.
     File.remove(format(work, "/gen/lib/libvm_native.a"))
     library_dir := realpath_str(format(work, "/gen/lib"))
-    File.writefile(format(work, "/tilvm_native_cases.til"), File.readfile("test/tilvm_native_cases.til"))
+    File.writefile(format(work, "/tilvm_native_cases.til"), File.readfile("test/tilvm_native_cases.til")!)!
     File.writefile(format(work, "/adder_check.til"), format("mode lib\nimport(\"./gen/til/vm_native\")\n",
         "check_adders := proc() { noop_proc(); mut copy := make_adder(0); add7 := make_adder(7); ",
         "{ add3 := make_adder(3); copy = add3; register_adder(add3); assert(add3(10) == 13) }; ",
-        "assert(run_adder(20) == 23); register_adder(add7); assert(run_adder(20) == 27); clear_adder(); assert(copy(10) == 13 && add7(10) == 17) }\n"))
-    File.writefile(format(work, "/tilvm_native.til"), File.readfile(format("test/", fixture, ".til")))
+        "assert(run_adder(20) == 23); register_adder(add7); assert(run_adder(20) == 27); clear_adder(); assert(copy(10) == 13 && add7(10) == 17) }\n"))!
+    File.writefile(format(work, "/tilvm_native.til"), File.readfile(format("test/", fixture, ".til"))!)!
     native_host := Cmd.new(installed_til, "build", "--cc=clang")
     if asan { native_host.arg("--asan") }
     native_host.args("-o", "bin/tilvm_native", "tilvm_native.til")

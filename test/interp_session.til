@@ -49,7 +49,7 @@ collected_text := func(result: InterpRunResult, stream: InterpOutputStream) retu
 
 run_guest := proc(root: Str, cwd: Str, name: Str, source: Str) returns InterpRunResult {
     path := format("tmp/interp_session_", name, ".til")
-    File.writefile(path, source)
+    File.writefile(path, source)!
     mut lp := load_program(path, root, cwd, Vec(Str).new(), "", true)
     assert(lp.load_errors == 0)
     assert(init_and_type_program_errors(lp, false) == 0)
@@ -90,13 +90,13 @@ main := proc() {
     cwd := get_cwd_str()
     // File input cannot be folded: exercise the collector itself as well
     // as the precomputed diagnostic-vector return above.
-    File.writefile("tmp/interp_session_lex.til", "\"unterminated")
-    runtime_source := File.readfile("tmp/interp_session_lex.til")
+    File.writefile("tmp/interp_session_lex.til", "\"unterminated")!
+    runtime_source := File.readfile("tmp/interp_session_lex.til")!
     mut runtime_diagnostics := Vec(SourceDiagnostic).new()
     runtime_tokens := tokenize(runtime_source, "runtime.til", true, runtime_diagnostics)
     assert(runtime_tokens.len() > 0 && runtime_diagnostics.len() == 1)
     assert(runtime_diagnostics[0].render() == "runtime.til:1:1: error: unterminated string")
-    File.writefile("tmp/interp_session_type_error.til", "mode lib\nvalue: I64 = \"wrong\"\n")
+    File.writefile("tmp/interp_session_type_error.til", "mode lib\nvalue: I64 = \"wrong\"\n")!
     mut bad := load_program("tmp/interp_session_type_error.til", root, cwd, Vec(Str).new())
     bad.ctx.collect_diagnostics = true
     assert(type_program_errors(bad, false) > 0)
@@ -143,7 +143,7 @@ main := proc() {
     assert(panic_text.contains("unreachable").not())
 
     // An import's exit must stop the remaining units, not just its own body.
-    File.writefile("tmp/interp_session_import.til", "mode lib\nexit(9)\n")
+    File.writefile("tmp/interp_session_import.til", "mode lib\nexit(9)\n")!
     imported := run_guest(root, cwd, "import_exit",
         "mode lib\nimport(\"interp_session_import\")\nprint_single(\"unreachable\")\n")
     assert(imported.aborted && imported.exit_code.unwrap() == 9)

@@ -60,15 +60,15 @@ main := proc(compiler_path: Str) {
         "priv inspect:=func(shallow source:Type,shallow target:Type,value:Box,values:Vec(Box)) returns Bool {\n",
         "return source.eq(target).and(value.n==3).and(values.len()==0) }\n",
         "runtime_type_path_probe:=func() returns Bool { t:=Type.Primitive(Primitive.F64);\n",
-        "return inspect(t,t,Box(n=3),Vec(Box).new()) }\n"))
+        "return inspect(t,t,Box(n=3),Vec(Box).new()) }\n"))!
     // Use the real umbrella/import graph, but keep all output under tmp/ and
     // avoid racing REPL tests reading the checkout's generated documentation.
-    source := File.readfile("imports_for_docs.til").replace("import(\"src/", "import(\"../../src/")
+    source := File.readfile("imports_for_docs.til")!.replace("import(\"src/", "import(\"../../src/")
     File.writefile(format(WORK, "/imports_for_docs.til"), format(source,
         "\n_ := import(\"target\")\n",
         "\n/// Links resolve against the same catalog across compiler and std.\n",
         "/// See [[til:TilVm]] and [[til:grapheme_next]].\n",
-        "doc_sdk_link_probe := func() returns I64 { return 0 }\n"))
+        "doc_sdk_link_probe := func() returns I64 { return 0 }\n"))!
     doc := Cmd.new(compiler, "doc", "imports_for_docs.til")
     doc.cwd(WORK).capture()
     status := doc.run()
@@ -77,20 +77,20 @@ main := proc(compiler_path: Str) {
     expect(pages > 0, "no standard-library pages checked")
     generated_page(doc.out(), "src/til.til", "org")
 
-    index := File.readfile(format(WORK, "/doc/gen/index.org"))
-    search := File.readfile(format(WORK, "/doc/gen/search.js"))
+    index := File.readfile(format(WORK, "/doc/gen/index.org"))!
+    search := File.readfile(format(WORK, "/doc/gen/search.js"))!
     for name : Str in vec(Str, "TilVm", "grapheme_next", "sha256", "DynVec", "File") {
         expect(count_matches(index, format("][", name, "]]\n")) == 1, "missing/duplicate index entry: ", name)
         expect(count_matches(search, format("{name:\"", name, "\",")) == 1, "missing/duplicate search entry: ", name)
     }
     vm_page := generated_page(doc.out(), "src/std/tilvm.til", "html")
     unicode_page := generated_page(doc.out(), "src/std/unicode.til", "html")
-    vm := File.readfile(format(WORK, "/", vm_page))
-    unicode := File.readfile(format(WORK, "/", unicode_page))
+    vm := File.readfile(format(WORK, "/", vm_page))!
+    unicode := File.readfile(format(WORK, "/", unicode_page))!
     expect(vm.contains("src/std/unicode.html\""), "VM sidebar omits Unicode")
     expect(unicode.contains("src/std/tilvm.html\""), "Unicode sidebar omits VM")
     expect(vm.contains("#til.").and(unicode.contains("#til.")), "missing current-page declaration anchors")
-    root_page := File.readfile(format(WORK, "/doc/gen/imports_for_docs.org"))
+    root_page := File.readfile(format(WORK, "/doc/gen/imports_for_docs.org"))!
     expect(root_page.contains("src/std/tilvm.org::#").and(root_page.contains("src/std/unicode.org::#")), "SDK links did not resolve")
     expect(root_page.contains("[[til:").not(), "unexpanded SDK link")
     println("SDK documentation PASS: ", pages.to_str(), " std modules")

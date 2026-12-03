@@ -549,7 +549,7 @@ priv observe_tokens := proc(lp: LoadedProgram) {
         // REM A unit that is not a file on disk (a prelude handed in as
         // text) has no tokens to read again.
         if File.is_file(path).not() { continue }
-        source := File.readfile(path)
+        source := File.readfile(path)!
         for token : Token in tokenize(source, path, true) {
             println("t ", token.type.to_str(), " ", token.line.to_str(), ":", token.col.to_str(), " ",
                 quoted(source.substr(token.start, token.len)))

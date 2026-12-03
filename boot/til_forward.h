@@ -158,6 +158,7 @@ typedef struct KwargsMap KwargsMap;
 typedef struct Map__Str_Tuple Map__Str_Tuple;
 typedef struct Vec__Tuple Vec__Tuple;
 typedef struct Range Range;
+typedef struct FileError FileError;
 typedef struct File File;
 typedef struct Dir Dir;
 typedef struct Cmd Cmd;
@@ -463,6 +464,7 @@ typedef struct priv___src_self_loader_til__ImportCheckEntry priv___src_self_load
 typedef struct Vec__TargetLink Vec__TargetLink;
 typedef struct Vec__ProgramUnit Vec__ProgramUnit;
 typedef struct Vec__priv___src_self_loader_til__ImportCheckEntry Vec__priv___src_self_loader_til__ImportCheckEntry;
+typedef struct priv___src_self_codegen_c_codegen_til__COutput priv___src_self_codegen_c_codegen_til__COutput;
 typedef struct priv___src_self_codegen_c_codegen_til__JniErrSlot priv___src_self_codegen_c_codegen_til__JniErrSlot;
 typedef struct priv___src_self_codegen_c_codegen_til__JniTypes priv___src_self_codegen_c_codegen_til__JniTypes;
 typedef struct priv___src_self_codegen_c_codegen_til__JniInit priv___src_self_codegen_c_codegen_til__JniInit;
@@ -909,8 +911,18 @@ typedef struct Range {
 } Range;
 
 
+typedef struct FileError {
+    Str operation;
+    Str path;
+    I32 code;
+    Str message;
+} FileError;
+
+
 typedef struct File {
     U8 *handle;
+    Str path;
+    Bool is_open;
     Bool is_write;
     Bool is_update;
 } File;
@@ -1723,6 +1735,11 @@ typedef struct Vec__priv___src_self_loader_til__ImportCheckEntry {
     USize count;
     USize cap;
 } Vec__priv___src_self_loader_til__ImportCheckEntry;
+
+
+typedef struct priv___src_self_codegen_c_codegen_til__COutput {
+    File file;
+} priv___src_self_codegen_c_codegen_til__COutput;
 
 
 typedef struct priv___src_self_codegen_c_codegen_til__JniErrSlot {

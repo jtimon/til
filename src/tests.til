@@ -190,7 +190,7 @@ append_tracked_doc_doctests := proc(mut out: Str) returns USize {
         line_end := doc_test_line_end(listing, pos)
         path := listing.substr(pos, line_end - pos).trim()
         if path.is_empty().not() {
-            source := File.readfile(path)
+            source := File.readfile(path)!
             count = append_doc_doctests(out, path, source, count, path.ends_with(".til"))
         }
         pos = doc_test_next_line_pos(listing, line_end)
@@ -247,7 +247,7 @@ write_tutorial_file_blocks := proc(path: Str, source: Str, mut run_files: Vec(St
             output_path := format(TUTORIAL_DOCTEST_DIR, "/", file_path)
             parent := doc_test_parent_dir(output_path)
             if mkdir_p(parent) != 0 { panic("could not create tutorial doctest directory ", parent) }
-            File.appendfile(output_path, block)
+            File.appendfile(output_path, block)!
             if is_run {
                 for existing : Str in run_files {
                     if existing == output_path { panic("duplicate doctest-run for ", output_path) }
@@ -286,7 +286,7 @@ write_tutorial_file_doctests := proc() returns Vec(Str) {
         line_end := doc_test_line_end(listing, pos)
         path := listing.substr(pos, line_end - pos).trim()
         if path.is_empty().not() {
-            source := File.readfile(path)
+            source := File.readfile(path)!
             write_tutorial_file_blocks(path, source, run_files)
         }
         pos = doc_test_next_line_pos(listing, line_end)
@@ -331,7 +331,7 @@ org_source_has_id := func(source: Str, id: Str) returns Bool {
 }
 
 check_org_link_anchor := proc(link_path: Str, target_path: Str, anchor: Str) {
-    target_source := File.readfile(target_path)
+    target_source := File.readfile(target_path)!
     if anchor.starts_with("*") {
         heading := anchor.substr(1, anchor.len() - 1)
         if heading.is_empty().or(org_source_has_heading(target_source, heading).not()) {
@@ -404,7 +404,7 @@ check_handwritten_doc_links := proc() {
         line_end := doc_test_line_end(listing, pos)
         path := listing.substr(pos, line_end - pos).trim()
         if path.is_empty().or(path.starts_with("doc/gen/")).not() {
-            source := File.readfile(path)
+            source := File.readfile(path)!
             check_org_file_links(path, source)
         }
         pos = doc_test_next_line_pos(listing, line_end)
@@ -429,7 +429,7 @@ write_doc_doctests := proc(out_path: Str) {
     out.push_str("mode test\n\n")
     count := append_tracked_doc_doctests(out)
     if count == 0 { panic("no doc doctests found") }
-    File.writefile(out_path, out)
+    File.writefile(out_path, out)!
 }
 
 // --- Data structures ---
@@ -3730,14 +3730,14 @@ main := proc(args: ..Str) returns I64 {
         "alpha,10500,5000000000,70", NL,
         "beta,23456,38000000000,90,1000000000", NL,
         "gamma,1000,2000000000,0,,42", NL)
-    File.writefile("tmp/_test_plot.csv", test_csv)
+    File.writefile("tmp/_test_plot.csv", test_csv)!
     run(format(PLOT, " tmp/_test_plot.csv tmp/_test_plot.svg 0",
                " --left-unit widgets --left-divisor 1000",
                " --right-unit gb --right-divisor 1000000000 --axis-precision 0",
                " --units-after-values",
                " --series requests:work:left --series heap_bytes:memory:right",
                " --series later:later:right"))
-    plot_svg := File.readfile("tmp/_test_plot.svg")
+    plot_svg := File.readfile("tmp/_test_plot.svg")!
     mut plot_ok := 1
     if count_matches(plot_svg, "<svg") == 0 {
         println("FAIL: plot.til missing <svg tag")
@@ -3855,7 +3855,7 @@ main := proc(args: ..Str) returns I64 {
     // --- Benchmark CSV logging ---
 
     run("git rev-parse --short HEAD > tmp/_commit_hash")
-    commit := File.readfile("tmp/_commit_hash").replace(NL, "")
+    commit := File.readfile("tmp/_commit_hash")!.replace(NL, "")
 
     // gen/benchmark.csv -- both tests only (not tracked)
     run("mkdir -p gen")
@@ -3876,7 +3876,7 @@ main := proc(args: ..Str) returns I64 {
         }
         bi++
     }
-    File.writefile("gen/benchmark.csv", bench)
+    File.writefile("gen/benchmark.csv", bench)!
 
     if test_timings {
         mut csv := TEST_TIMINGS_HEADER.clone()
@@ -3957,7 +3957,7 @@ main := proc(args: ..Str) returns I64 {
             j.to_str(), til_bin, asan.to_str(), layout, en_interp.to_str(), en_run.to_str(),
             en_gui.to_str(), en_jvm.to_str(), REGEN.is_empty().not().to_str(),
             format(host_os(), "-", host_arch())))
-        File.writefile(TEST_TIMINGS_PATH, csv)
+        File.writefile(TEST_TIMINGS_PATH, csv)!
     }
 
     // doc/totals.csv -- all test totals (skip on failure)
@@ -3991,7 +3991,7 @@ main := proc(args: ..Str) returns I64 {
         // (18-19). Keep those historical cells verbatim; new rows leave them
         // empty, and the retired self-asan curve is no longer selected.
         header := "commit,interp_ms,compile_ms,run_ms,ffi_ms,typer_ms,cli_ms,wall_ms,passed,total,mem_inte,mem_comp,mem_run,mem_total,self_asan_ms,self_asan_mem,peak_mem,self_ms,self_mem"
-        existing := File.readfile(totals_path)
+        existing := File.readfile(totals_path)!
         mut totals_content := format(header, NL)
         lines := existing.split(NL)
         // Keep existing data rows (skip the old header at line 0 and blanks),
@@ -4008,7 +4008,7 @@ main := proc(args: ..Str) returns I64 {
             li++
         }
         totals_content = format(totals_content, totals_line, NL)
-        File.writefile(totals_path, totals_content)
+        File.writefile(totals_path, totals_content)!
 
         run(format(PLOT, " doc/totals.csv img/totals.svg 10 --no-x-labels", TOTALS_PLOT_ARGS))
         println("Updated doc/totals.csv and img/totals.svg")
@@ -4018,7 +4018,7 @@ main := proc(args: ..Str) returns I64 {
         mut status := "failed"
         if fail == 0 { status = "ok" }
         File.appendfile(TEST_TIMINGS_PATH,
-            timing_interval_csv(commit, "suite", "elapsed", clock_ms() - wall_start, status))
+            timing_interval_csv(commit, "suite", "elapsed", clock_ms() - wall_start, status))!
     }
     return fail
 }

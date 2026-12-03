@@ -2,6 +2,91 @@ mode lib
 
 import("std/file")
 
+// One record may span many input buffers. Keep field fragments until its
+// delimiter; copy each fragment once rather than rebuilding the prefix.
+priv CsvRecord := struct {
+    parts := Vec(Str).new()
+    quoted := false
+    after_quote := false
+    started := false
+namespace:
+    field := func(mut self: CsvRecord, mut row: Vec(Str)) {
+        row.push(own join(self.parts, ""))
+        self.parts.clear()
+        self.started = false
+        self.after_quote = false
+    }
+    consume := func(mut self: CsvRecord, text: Str, mut pos: USize, mut skip_lf: Bool,
+                    mut row: Vec(Str), source: Str) returns Bool throws Str {
+        if skip_lf.and(pos < text.len()) {
+            skip_lf = false
+            if text.get(pos).eq('\n') { pos++ }
+        }
+        mut start := pos
+        while pos < text.len() {
+            ref c : I8 = text.get(pos)
+            if self.quoted {
+                if c.neq('"') { pos++; continue }
+                if start < pos { self.parts.push(own text.substr(start, pos - start).clone()) }
+                self.quoted = false
+                self.after_quote = true
+            } else if c.eq('"').and(self.after_quote.or(self.started.not())) {
+                if self.after_quote { self.parts.push(own "\"") }
+                self.quoted = true
+                self.after_quote = false
+                self.started = true
+            } else if c.eq(',').or(c.eq('\r')).or(c.eq('\n')) {
+                if start < pos { self.parts.push(own text.substr(start, pos - start).clone()) }
+                if c.eq(',').or(self.started).or(row.len() > 0) { self.field(row) }
+                pos++
+                start = pos
+                if c.neq(',') { skip_lf = c.eq('\r'); return true }
+                continue
+            } else {
+                if self.after_quote { throw format(source, ": expected comma or newline after quoted field") }
+                self.started = true
+                pos++
+                continue
+            }
+            pos++
+            start = pos
+        }
+        if start < pos { self.parts.push(own text.substr(start, pos - start).clone()) }
+        return false
+    }
+    finish := func(mut self: CsvRecord, mut row: Vec(Str), source: Str) returns Bool throws Str {
+        if self.quoted { throw format(source, ": unterminated quoted field") }
+        if self.started.not().and(row.len().eq(0)) { return false }
+        self.field(row)
+        return true
+    }
+}
+
+/// Cursor for one open file. Reuse it across calls; ~next~ replaces ~row~
+/// and returns false at EOF. A blank record is a successful, empty row.
+CsvReader := struct {
+    chunk_size : I64 = 8192
+    chunk := ""
+    pos : USize = 0
+    skip_lf := false
+    eof := false
+namespace:
+    next := proc(mut self: CsvReader, file: File, mut row: Vec(Str)) returns Bool throws FileError, Str {
+        row.clear()
+        mut record := CsvRecord()
+        while self.eof.not() {
+            if self.pos == self.chunk.len() {
+                if self.chunk_size <= 0 { panic("CsvReader: chunk_size must be positive") }
+                self.chunk = file.read(self.chunk_size)?
+                self.pos = 0
+                self.eof = self.chunk.is_empty()
+            }
+            if record.consume(self.chunk, self.pos, self.skip_lf, row, file.path)? { return true }
+        }
+        return record.finish(row, file.path)?
+    }
+}
+
 /// Comma-separated files with string fields. Headers are ordinary rows.
 Csv := struct {
 namespace:
@@ -49,59 +134,42 @@ namespace:
     /// #+begin_src til
     /// header := vec(Str, "name", "city")
     /// person := vec(Str, "Ana", "Lima, Peru")
-    /// Csv.write("tmp/people.csv", vec(Vec(Str), header, person))
+    /// Csv.write("tmp/people.csv", vec(Vec(Str), header, person))!
     /// #+end_src
-    write := proc(path: Str, rows: Vec(Vec(Str))) {
-        file := File.new(path, true)
+    write := proc(path: Str, rows: Vec(Vec(Str))) throws FileError {
+        mut file := File.new(path, true)?
         for row : Vec(Str) in rows {
-            file.write(Csv.encode_row(row))
+            file.write(Csv.encode_row(row))?
         }
+        file.close()?
     }
 
     /// Read all rows, accepting CRLF, LF or CR. Quoted newlines are data.
-    read := proc(path: Str) returns Vec(Vec(Str)) throws Str {
-        text := File.readfile(path)
+    read := proc(path: Str) returns Vec(Vec(Str)) throws Str, FileError {
+        mut file := File.new(path, false)?
+        mut reader := CsvReader()
+        mut rows := Vec(Vec(Str)).new()
+        while true {
+            mut row := Vec(Str).new()
+            if reader.next(file, row)?.not() { break }
+            rows.push(own row)
+        }
+        file.close()?
+        return rows
+    }
+
+    /// Parse CSV text without opening a file.
+    parse := func(text: Str) returns Vec(Vec(Str)) throws Str {
         mut rows := Vec(Vec(Str)).new()
         mut i : USize = 0
+        mut skip_lf := false
         while i < text.len() {
             mut row := Vec(Str).new()
-            if text.get(i).neq('\r').and(text.get(i).neq('\n')) {
-                while true {
-                    mut start := i
-                    if i.lt(text.len()).and(text.get(i).eq('"')) {
-                        i++
-                        start = i
-                        while true {
-                            if i == text.len() { throw format(path, ": unterminated quoted field") }
-                            if text.get(i).eq('"') {
-                                i++
-                                if i.eq(text.len()).or(text.get(i).neq('"')) {
-                                    row.push(own text.substr(start, i - start - 1).replace("\"\"", "\""))
-                                    break
-                                }
-                            }
-                            i++
-                        }
-                    } else {
-                        while i < text.len() {
-                            ref c : I8 = text.get(i)
-                            if c.eq(',').or(c.eq('\n')).or(c.eq('\r')) { break }
-                            i++
-                        }
-                        row.push(own text.substr(start, i - start).clone())
-                    }
-                    if i.eq(text.len()).or(text.get(i).neq(',')) { break }
-                    i++
-                }
+            mut record := CsvRecord()
+            if record.consume(text, i, skip_lf, row, "CSV")?.not() {
+                if record.finish(row, "CSV")?.not() { break }
             }
             rows.push(own row)
-            if i < text.len() {
-                if text.get(i).eq('\r') {
-                    i++
-                    if i.lt(text.len()).and(text.get(i).eq('\n')) { i++ }
-                } else if text.get(i).eq('\n') { i++ }
-                else { throw format(path, ": expected comma or newline after quoted field") }
-            }
         }
         return rows
     }

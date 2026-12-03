@@ -357,6 +357,6 @@ theme_codegen_translate := proc(lp: LoadedProgram, output_path: Str) returns I32
         return 1
     }
 
-    File.writefile(output_path, theme_render_elisp(spec))
+    File.writefile(output_path, theme_render_elisp(spec))!
     return 0
 }

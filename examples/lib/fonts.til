@@ -564,5 +564,5 @@ build_ttf := func(glyph: Glyph, codepoint: I64, units_per_em: I64) returns Str {
 write_ttf := proc(segments: Vec(Segment), codepoint: I64, dest_path: Str) {
     glyph := build_glyph(segments)
     ttf := build_ttf(glyph, codepoint, EM_SIZE)
-    File.writefile(dest_path, ttf)
+    File.writefile(dest_path, ttf)!
 }

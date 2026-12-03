@@ -66,7 +66,7 @@ run_prof := proc(target: Str, top: I64) {
     // The two --prof tables print to stderr at exit; capture stdout+stderr.
     cmd := format("TIL_PROF_TOP=", top.to_str(), " ", PROF_BIN, " translate ", target, " > ", PROF_LOG, " 2>&1")
     status := wait_cmd(spawn_cmd(cmd))
-    println(File.readfile(PROF_LOG))
+    println(File.readfile(PROF_LOG)!)
     if status.neq(0) {
         println("note: translate exited ", status.to_str(), " (the --prof tables above are still valid)")
     }
@@ -125,7 +125,7 @@ run_massif := proc(target: Str) {
         println("FAIL: ms_print exited ", rc.to_str(), " (massif out: ", MASSIF_OUT, ")")
         exit(1)
     }
-    File.writefile(MASSIF_REPORT, report)
+    File.writefile(MASSIF_REPORT, report)!
     println("peak-heap allocation tree (full report -> ", MASSIF_REPORT, "):")
     println("")
     print_massif_peak(report)

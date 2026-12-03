@@ -411,9 +411,9 @@ expect(counts.drops == 7, "drops after scope: ", counts.drops.to_str())
 make_tracked(counts, source)
 expect(counts.drops == 8, "discarded aggregate was not destroyed: ", counts.drops.to_str())
 
-File.writefile("tmp/aggregate_control_file", source)
-File.appendfile("tmp/aggregate_control_file", "!")
-contents := File.readfile("tmp/aggregate_control_file")
+File.writefile("tmp/aggregate_control_file", source)!
+File.appendfile("tmp/aggregate_control_file", "!")!
+contents := File.readfile("tmp/aggregate_control_file")!
 assert(contents.eq("alpha!"))
 File.remove("tmp/aggregate_control_file")
 assert(File.exists("tmp/aggregate_control_file").not())

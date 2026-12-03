@@ -56,7 +56,7 @@ write_c_probe := proc(width: USize, optimized: Bool) {
     else { checks = format(checks, "#ifdef __OPTIMIZE__\n#error optimization not disabled\n#endif\n") }
     File.writefile(format(WORK, "/options.c"), format(checks,
         "#ifdef __FAST_MATH__\n#error implicit fast math\n#endif\n",
-        "#include <stdint.h>\nint64_t compiler_width(void) { return ", width.to_str(), "; }\n"))
+        "#include <stdint.h>\nint64_t compiler_width(void) { return ", width.to_str(), "; }\n"))!
 }
 
 main := proc(args: ..Str) {
@@ -67,11 +67,11 @@ main := proc(args: ..Str) {
     // compiles one program. Runtime arguments prevent constant folding:
     // 4097*4097 rounds to 16785408 in F32; an implicit FMA would answer 1.
     File.writefile(format(WORK, "/width.til"),
-        "mode cli\nV := Simd(U32, simd_width(U32))\nmain := proc(a: F32, b: F32, c: F32) {\nv := V.splat(3)\nprintln(v.len().to_str())\nprintln((v + v).reduce_add().to_str())\nif a * b + c != 0.0 { panic(\"implicit FMA\") }\n}\n")
+        "mode cli\nV := Simd(U32, simd_width(U32))\nmain := proc(a: F32, b: F32, c: F32) {\nv := V.splat(3)\nprintln(v.len().to_str())\nprintln((v + v).reduce_add().to_str())\nif a * b + c != 0.0 { panic(\"implicit FMA\") }\n}\n")!
     File.writefile(format(WORK, "/probe.til"),
-        "mode script\nlink_c(\"options.c\")\ncompiler_width := ext_proc() returns shallow I64 {}\nprintln(simd_width(U32).to_str())\nprintln(compiler_width().to_str())\n")
+        "mode script\nlink_c(\"options.c\")\ncompiler_width := ext_proc() returns shallow I64 {}\nprintln(simd_width(U32).to_str())\nprintln(compiler_width().to_str())\n")!
     File.writefile(format(WORK, "/library.til"),
-        "mode lib\nlink_c(\"options.c\")\ncompiler_width := ext_proc() returns shallow I64 {}\nlibrary_width := func() returns USize { return simd_width(U32) }\nlibrary_parse := func(value: Dynamic) returns U64 { return Str.from_c_str(value).to_u64() }\n")
+        "mode lib\nlink_c(\"options.c\")\ncompiler_width := ext_proc() returns shallow I64 {}\nlibrary_width := func() returns USize { return simd_width(U32) }\nlibrary_parse := func(value: Dynamic) returns U64 { return Str.from_c_str(value).to_u64() }\n")!
     write_c_probe(4, false)
 
     profiles := array(Str, "baseline", "x86-64-v3", "x86-64-v4")
@@ -120,7 +120,7 @@ main := proc(args: ..Str) {
     reject(Cmd.new(compiler, "build", "--opt=1", "width.til"), "--opt expects 0, 2 or 3")
     reject(Cmd.new(compiler, "build", "--opt=", "width.til"), "--opt expects 0, 2 or 3")
     File.writefile(format(WORK, "/android_gui.til"),
-        "mode gui\nmain := proc() { init_window(320, 240, \"APK options\"); CloseWindow() }\n")
+        "mode gui\nmain := proc() { init_window(320, 240, \"APK options\"); CloseWindow() }\n")!
     for flag : Str in array(Str, "--asan", "--prof") {
         reject(Cmd.new(compiler, "build", "--target=android-x64", flag, "android_gui.til"),
             "Android APK packaging does not yet support --asan or --prof")
@@ -161,10 +161,10 @@ main := proc(args: ..Str) {
             // Another revision with the same CPU suffix is not one of this
             // binding's dependencies, and must not affect the checks below.
             if i > 0 {
-                File.writefile(format(WORK, "/installed/lib/libtilrt-unrelated-revision-", profile, shared_ext), "unrelated revision\n")
+                File.writefile(format(WORK, "/installed/lib/libtilrt-unrelated-revision-", profile, shared_ext), "unrelated revision\n")!
             }
-            binding := File.readfile(format(WORK, "/installed/lib/til/lib/library.py"))
-            expect(binding == File.readfile(format(WORK, "/gen/til/library.py")), "installed binding differs from generated binding")
+            binding := File.readfile(format(WORK, "/installed/lib/til/lib/library.py"))!
+            expect(binding == File.readfile(format(WORK, "/gen/til/library.py"))!, "installed binding differs from generated binding")
             runtime_name := binding_dependency(binding, "_runtime_name")
             core_name := binding_dependency(binding, "_core_name")
             expect(runtime_name.starts_with("libtilrt-"), runtime_name)
@@ -175,7 +175,7 @@ main := proc(args: ..Str) {
                 expect(name.ends_with(suffix), "binding lost CPU-qualified dependency: ", name)
                 installed_path := format(WORK, "/installed/lib/", name)
                 if File.is_file(installed_path).not() { panic("missing installed dependency: ", name) }
-                if File.readfile(installed_path) != File.readfile(format(WORK, "/gen/lib/", name)) {
+                if File.readfile(installed_path)! != File.readfile(format(WORK, "/gen/lib/", name))! {
                     panic("installed dependency differs from generated library: ", name)
                 }
             }
@@ -187,13 +187,13 @@ main := proc(args: ..Str) {
                 expect_output(Cmd.new(executable), "4\n4\n")
                 baseline_runtime = runtime_name.clone()
                 baseline_core = core_name.clone()
-                runtime_bytes = File.readfile(format(WORK, "/gen/lib/", baseline_runtime))
-                core_bytes = File.readfile(format(WORK, "/gen/lib/", baseline_core))
+                runtime_bytes = File.readfile(format(WORK, "/gen/lib/", baseline_runtime))!
+                core_bytes = File.readfile(format(WORK, "/gen/lib/", baseline_core))!
                 expect_output(Cmd.new("python3", "-c",
                     "import sys, ctypes; sys.path.insert(0, 'installed/lib/til/lib'); import library; assert library.library_width() == 4; assert library.library_parse(ctypes.c_char_p(b'409')) == 409"), "")
             } else {
-                if File.readfile(format(WORK, "/gen/lib/", baseline_runtime)) != runtime_bytes { panic("baseline runtime overwritten") }
-                if File.readfile(format(WORK, "/gen/lib/", baseline_core)) != core_bytes { panic("baseline core overwritten") }
+                if File.readfile(format(WORK, "/gen/lib/", baseline_runtime))! != runtime_bytes { panic("baseline runtime overwritten") }
+                if File.readfile(format(WORK, "/gen/lib/", baseline_core))! != core_bytes { panic("baseline core overwritten") }
                 expect(runtime_name != baseline_runtime, "CPU runtime reused baseline identity")
                 expect(core_name != baseline_core, "CPU core reused baseline identity")
             }
@@ -211,9 +211,9 @@ main := proc(args: ..Str) {
 
 check_mlir_widths := proc(compiler: Str) {
     for lanes : Str in array(Str, "1", "2", "8", "16", "32", "1024") {
-        File.writefile(format(WORK, "/width.til"), format("mode pure\nF := Simd(F32,", lanes, ")\nM := Simd(Bool,", lanes, ")\nadd := func(a:F,b:F) returns F{return a+b}\ncompare := func(a:F,b:F) returns M{return a<b}\n"))
+        File.writefile(format(WORK, "/width.til"), format("mode pure\nF := Simd(F32,", lanes, ")\nM := Simd(Bool,", lanes, ")\nadd := func(a:F,b:F) returns F{return a+b}\ncompare := func(a:F,b:F) returns M{return a<b}\n"))!
         execute(Cmd.new(compiler, "translate", "--backend=mlir", "width.til"))
-        wide_ir := File.readfile(format(WORK, "/gen/mlir/width.mlir"))
+        wide_ir := File.readfile(format(WORK, "/gen/mlir/width.mlir"))!
         expect(wide_ir.contains(format("vector<", lanes, "xf32>")) && wide_ir.contains(format("vector<", lanes, "xi1>")), wide_ir)
         if lanes.to_i64() >= 8 { expect(wide_ir.contains("llvm.byval") && wide_ir.contains("llvm.sret"), wide_ir) }
         expect(wide_ir.contains("fastmath").or(wide_ir.contains("inbounds")).not(), wide_ir)

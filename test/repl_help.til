@@ -28,12 +28,12 @@ main := proc(args: ..Str) {
     if args.len() > 1 { panic("repl_help expects at most one compiler path") }
     mut compiler := "bin/til"
     if args.len() == 1 { compiler = args[0].clone() }
-    File.writefile("tmp/repl_help_input", "println(\"a\")\n1 + 1\nx := 7\nprintln(x.to_str())\n1 + missing\nhelp(\"println\")\nhelp(\"println\")\nhelp(\"Array__Dynamic.unsafe_get\")\n1 + 1\ny := 9\nhelp(\"y\")\nP := struct { px := 5 py := 7 }\np := P(px = 1, py = 2)\nprintln(format(\"ctor=\", p.px.to_str(), \",\", p.py.to_str()))\nq := P()\nprintln(format(\"defaults=\", q.px.to_str(), \",\", q.py.to_str()))\nq.px\nq.py = 31\nq.py\n1 +\n(1))\nprintln(\"survived syntax errors\")\nq.py\nv := Vec(I64).new()\nv.push(own 3)\nv.push(own 4)\nprintln(format(\"veclen=\", v.len().to_str()))\nprintln(format(\"vec0=\", v[0].to_str()))\ns := Str.clone(\"abc\")\nprintln(format(\"str=\", s))\nprintln(v[9].to_str())\npanic(\"boom\")\nprintln(\"survived panic\")\nprintln(format(\"veclen2=\", v.len().to_str(), \",str2=\", s))\nK := struct {\n    n : I64 = 0\nnamespace:\n    bump := func(mut self: K) {\n        self.n = self.n + 1\n    }\n}\nmut k := K()\nk.bump()\nk.bump()\nprintln(format(\"bump=\", k.n.to_str()))\n\n   \nprintln(format(\"blanks=\", k.n.to_str()))\nref cv : I64 = v.get(9)? catch (err: OutOfBounds) { println(\"caught oob\") }\nmut cw : I64 = -1\ncw = v.get(0)? catch (err: OutOfBounds) { println(\"unreachable\") }\nprintln(format(\"caught_then=\", cw.to_str()))\nbadimp := import(\"does/not/exist\")\nprintln(\"survived bad import\")\nsys := import(\"src/std/sys\")\nprintln(format(\"hostos=\", sys.host_os().len().gt(0).to_str()))\nsys.nonexistent()\nprintln(\"survived member typo\")\nsys\nprintln(\"survived alias echo\")\nformat(\"ec\", \"ho\")\ns.substr(1, 2)\n\"litecho\"\ns\nundefined_thing\nprintln(\"survived undefined\")\nprintln(format(\"still_here=\", x.to_str()))\n")
+    File.writefile("tmp/repl_help_input", "println(\"a\")\n1 + 1\nx := 7\nprintln(x.to_str())\n1 + missing\nhelp(\"println\")\nhelp(\"println\")\nhelp(\"Array__Dynamic.unsafe_get\")\n1 + 1\ny := 9\nhelp(\"y\")\nP := struct { px := 5 py := 7 }\np := P(px = 1, py = 2)\nprintln(format(\"ctor=\", p.px.to_str(), \",\", p.py.to_str()))\nq := P()\nprintln(format(\"defaults=\", q.px.to_str(), \",\", q.py.to_str()))\nq.px\nq.py = 31\nq.py\n1 +\n(1))\nprintln(\"survived syntax errors\")\nq.py\nv := Vec(I64).new()\nv.push(own 3)\nv.push(own 4)\nprintln(format(\"veclen=\", v.len().to_str()))\nprintln(format(\"vec0=\", v[0].to_str()))\ns := Str.clone(\"abc\")\nprintln(format(\"str=\", s))\nprintln(v[9].to_str())\npanic(\"boom\")\nprintln(\"survived panic\")\nprintln(format(\"veclen2=\", v.len().to_str(), \",str2=\", s))\nK := struct {\n    n : I64 = 0\nnamespace:\n    bump := func(mut self: K) {\n        self.n = self.n + 1\n    }\n}\nmut k := K()\nk.bump()\nk.bump()\nprintln(format(\"bump=\", k.n.to_str()))\n\n   \nprintln(format(\"blanks=\", k.n.to_str()))\nref cv : I64 = v.get(9)? catch (err: OutOfBounds) { println(\"caught oob\") }\nmut cw : I64 = -1\ncw = v.get(0)? catch (err: OutOfBounds) { println(\"unreachable\") }\nprintln(format(\"caught_then=\", cw.to_str()))\nbadimp := import(\"does/not/exist\")\nprintln(\"survived bad import\")\nsys := import(\"src/std/sys\")\nprintln(format(\"hostos=\", sys.host_os().len().gt(0).to_str()))\nsys.nonexistent()\nprintln(\"survived member typo\")\nsys\nprintln(\"survived alias echo\")\nformat(\"ec\", \"ho\")\ns.substr(1, 2)\n\"litecho\"\ns\nundefined_thing\nprintln(\"survived undefined\")\nprintln(format(\"still_here=\", x.to_str()))\n")!
     // #407: restart into a fresh session so the first bad turn takes the
     // delta path. Importing sys then makes subsequent turns take full-load.
     // Each rejected turn must neither execute its tail nor poison the next
     // turn; both must report the garbager's ownership-transfer error.
-    File.appendfile("tmp/repl_help_input", "mode script\nx407 := 7\nif x407.eq(7) {\n    doomed_delta := Str.clone(\"ab\")\n    Str.delete(own doomed_delta)\n    print_single(doomed_delta)\n    print_single(\"REPL407_DELTA_RAN\")\n}\nprint_single(\"REPL407_DELTA_SURVIVED\")\nsys407 := import(\"src/std/sys\")\nif sys407.host_os().len().gt(0) {\n    doomed_full := format(\"a\", \"b\")\n    Str.delete(own doomed_full)\n    println(doomed_full)\n    println(\"REPL407_FULL_RAN\")\n}\nprintln(\"REPL407_FULL_SURVIVED\")\n")
+    File.appendfile("tmp/repl_help_input", "mode script\nx407 := 7\nif x407.eq(7) {\n    doomed_delta := Str.clone(\"ab\")\n    Str.delete(own doomed_delta)\n    print_single(doomed_delta)\n    print_single(\"REPL407_DELTA_RAN\")\n}\nprint_single(\"REPL407_DELTA_SURVIVED\")\nsys407 := import(\"src/std/sys\")\nif sys407.host_os().len().gt(0) {\n    doomed_full := format(\"a\", \"b\")\n    Str.delete(own doomed_full)\n    println(doomed_full)\n    println(\"REPL407_FULL_RAN\")\n}\nprintln(\"REPL407_FULL_SURVIVED\")\n")!
     // #332: redirected stdin/stdout keeps the in_read_line path -- same
     // prompts, same output, same EOF behavior, and NO history I/O. The
     // per-user state locations are pointed at tmp/ so that last part can
@@ -54,11 +54,11 @@ main := proc(args: ..Str) {
     }
     if exit_code != 0 {
         println("repl_help FAIL: REPL exited ", exit_code.to_str())
-        print(File.readfile("tmp/repl_help_output"))
+        print(File.readfile("tmp/repl_help_output")!)
         exit(1)
     }
 
-    output := File.readfile("tmp/repl_help_output")
+    output := File.readfile("tmp/repl_help_output")!
     // A redirected REPL neither creates the state directory nor writes a
     // history file into it.
     mut no_history := 1

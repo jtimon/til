@@ -117,12 +117,12 @@ produce_frontend := proc(compiler: Str, source: Str, phase: Str, mut lines: Vec(
     command := Cmd.new(compiler, "ast", format("--phase=", phase), "--target=linux-x64", "--usize=32", source)
     command.stdout_to(observed)
     command.stderr_to_stdout()
-    if command.run() != 0 { fail(format(command.render(), " failed:\n", File.readfile(observed))) }
+    if command.run() != 0 { fail(format(command.render(), " failed:\n", File.readfile(observed)!)) }
     // REM An observation is text on the compiler's standard output, and a
     // Windows process ends the lines it writes there with CR LF. The records
     // are compared, not the host's line ending. (The files a translate
     // writes are compared byte for byte below.)
-    text := File.readfile(observed).replace("\r\n", "\n")
+    text := File.readfile(observed)!.replace("\r\n", "\n")
     mut names := Vec(Str).new()
     mut paths := Vec(Str).new()
     mut piece := 0
@@ -133,7 +133,7 @@ produce_frontend := proc(compiler: Str, source: Str, phase: Str, mut lines: Vec(
         mut body := rest.clone()
         if next >= 0 { body = rest.substr(0, next.to_usize() + 1).clone() }
         path := format(WORK, "/piece_", piece.to_str())
-        File.writefile(path, body)
+        File.writefile(path, body)!
         names.push(own name.clone())
         paths.push(own path)
         piece++
@@ -170,7 +170,7 @@ produce_source := proc(compiler: Str, source: Str, target: Str, width: Str, mut 
         path := format(directory, "/", file)
         if File.is_file(path).not() { continue }
         stripped := format(path, ".compared")
-        File.writefile(stripped, without_stamp(File.readfile(path)))
+        File.writefile(stripped, without_stamp(File.readfile(path)!))!
         names.push(own file.clone())
         paths.push(own stripped)
     }
@@ -180,11 +180,11 @@ produce_source := proc(compiler: Str, source: Str, target: Str, width: Str, mut 
     // class. Compared like its C, so that every host's jar carries one Java
     // class and one bridge source (#483). The log is read as text: a
     // Windows host ends its lines with CR LF.
-    for line : Str in File.readfile(format(WORK, "/translate.log")).split("\n") {
+    for line : Str in File.readfile(format(WORK, "/translate.log"))!.split("\n") {
         if line.starts_with("Generated: gen/til/").not() { continue }
         path := line.strip_prefix("Generated: ").trim()
         stripped := format(directory, "/binding_", names.len().to_str(), ".compared")
-        File.writefile(stripped, without_stamp(File.readfile(path)))
+        File.writefile(stripped, without_stamp(File.readfile(path)!))!
         names.push(own path.strip_prefix("gen/til/").clone())
         paths.push(own stripped)
     }
@@ -304,7 +304,7 @@ toolchain_identity := proc(target: Str) returns Str {
         probe := format(WORK, "/libc_version.c")
         mut probe_text := "#include <features.h>\nglibc __GLIBC__ __GLIBC_MINOR__\n"
         if target.starts_with("windows-") { probe_text = "#include <_mingw.h>\nmingw-w64 __MINGW64_VERSION_STR\n" }
-        File.writefile(probe, probe_text)
+        File.writefile(probe, probe_text)!
         preprocess := Cmd.new(compiler, "-E", "-P", probe)
         preprocess.capture()
         if preprocess.run() != 0 { fail(format("cannot read the C library version: ", preprocess.err())) }
@@ -395,7 +395,7 @@ list_debug_map := proc(producer: Str, target: Str, level: Str, binary: Str, labe
         }
     }
     path := format(scratch, "_debug_map")
-    File.writefile(path, format(join(kept, "\n"), "\n"))
+    File.writefile(path, format(join(kept, "\n"), "\n"))!
     hashes := sha256_of(vec(Str, path.clone()))
     lines.push(own format(hashes[0], " ", level, " ", target, " c 32 ", label, ":debug-map"))
 }
@@ -441,7 +441,7 @@ produce_android_binary := proc(compiler: Str, target: Str, mut lines: Vec(Str), 
     identity := toolchain_identity(target)
     println("toolchain for ", target, ":\n", identity)
     identity_path := format(WORK, "/toolchain_", target)
-    File.writefile(identity_path, identity)
+    File.writefile(identity_path, identity)!
     directory := format(WORK, "/binary_", target)
     mkdir_p(directory)
     // CI run 3167: native artifacts agree on Linux x64/arm64 and macOS
@@ -471,7 +471,7 @@ produce_android_binary := proc(compiler: Str, target: Str, mut lines: Vec(Str), 
             paths.push(own binary.clone())
             items.push(own format(source, " ", stem))
             compared := format(emitted, ".compared")
-            File.writefile(compared, without_stamp(File.readfile(emitted)))
+            File.writefile(compared, without_stamp(File.readfile(emitted)!))!
             paths.push(own compared)
             items.push(own format(source, " ", stem, ".c"))
             paths.push(own format(binary, "_forward.h"))
@@ -504,7 +504,7 @@ produce_android_binary := proc(compiler: Str, target: Str, mut lines: Vec(Str), 
             }
         }
         compared := format(emitted, ".compared")
-        File.writefile(compared, without_stamp(File.readfile(emitted)))
+        File.writefile(compared, without_stamp(File.readfile(emitted)!))!
         paths.push(own compared)
         items.push(own "test/jni_lib.til jni_lib.c")
         for path : Str in array(Str, "gen/til/jni_lib.h", "gen/til/jni_lib_jni.c", "gen/til/java/til/jni_lib/JniLib.java") {
@@ -625,7 +625,7 @@ produce_wasm_binary := proc(compiler: Str, mut lines: Vec(Str)) {
     identity := version.out()
     println("toolchain for wasm32:\n", identity)
     identity_path := format(WORK, "/toolchain_wasm32")
-    File.writefile(identity_path, identity)
+    File.writefile(identity_path, identity)!
     directory := format(WORK, "/binary_wasm32")
     mkdir_p(directory)
     for width : Str in array(Str, "32", "64") {
@@ -656,7 +656,7 @@ write_list := proc(list: Str, lines: Vec(Str)) {
     for line : Str in lines {
         if line.split(" ").len() != 7 { fail(format("a list line is seven fields, this one is not: ", line)) }
     }
-    File.writefile(list, format(join(lines, "\n"), "\n"))
+    File.writefile(list, format(join(lines, "\n"), "\n"))!
 }
 
 /// til's own build for one target, beyond the binary: the C it was built
@@ -668,7 +668,7 @@ list_til_build := proc(compiler: Str, target: Str, target_level: Str, directory:
     // differs between producers the compilers disagree, not the
     // toolchains. (#472: it did, by one constant folded on the host.)
     generated := format(directory, "/til.c.compared")
-    File.writefile(generated, without_stamp(File.readfile(format(directory, "/til.c"))))
+    File.writefile(generated, without_stamp(File.readfile(format(directory, "/til.c"))!))!
     mut generated_paths := Vec(Str).new()
     generated_paths.push(own generated)
     generated_paths.push(own format(directory, "/til_forward.h"))
@@ -684,7 +684,7 @@ list_til_build := proc(compiler: Str, target: Str, target_level: Str, directory:
     wide_build.capture()
     if wide_build.run() != 0 { fail(format(wide_build.render(), " failed:\n", wide_build.out(), wide_build.err())) }
     wide_generated := format(directory, "/til64.c.compared")
-    File.writefile(wide_generated, without_stamp(File.readfile(format(directory, "/til64.c"))))
+    File.writefile(wide_generated, without_stamp(File.readfile(format(directory, "/til64.c"))!))!
     mut wide_paths := Vec(Str).new()
     wide_paths.push(own format(wide_binary, extension))
     wide_paths.push(own wide_generated)
@@ -715,7 +715,7 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
         identity := toolchain_identity(target)
         println("toolchain for ", target, ":\n", identity)
         identity_path := format(WORK, "/toolchain_", target)
-        File.writefile(identity_path, identity)
+        File.writefile(identity_path, identity)!
         // REM Every producer builds at these paths: the generated C's path,
         // relative to the checkout, is in the binary's debug info.
         directory := format(WORK, "/binary_", target)
@@ -769,7 +769,7 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
         // library. A library build writes to gen/lib/, named after the
         // source file.
         library := format(directory, "/ci_binary_lib.til")
-        File.writefile(library, "mode lib\nci_binary_sum := func(a: I64, b: I64) returns I64 { return a + b }\n")
+        File.writefile(library, "mode lib\nci_binary_sum := func(a: I64, b: I64) returns I64 { return a + b }\n")!
         build := build_command(compiler, target)
         build.arg(library)
         build.capture()
@@ -949,7 +949,7 @@ list_files := proc(directory: Str, mut found: Vec(Str)) {
 read_list := proc(path: Str, mut entries: Vec(Entry)) {
     producer := file_stem(path.strip_suffix(".txt").format(".til"))
     mut number := 0
-    for line : Str in File.readfile(path).split("\n") {
+    for line : Str in File.readfile(path)!.split("\n") {
         number++
         if line.len() == 0 { continue }
         fields := line.split(" ")

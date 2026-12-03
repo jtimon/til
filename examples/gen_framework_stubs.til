@@ -163,7 +163,7 @@ main := proc(args: ..Str) {
             }
         }
         path := format(outdir, "/", fw, ".tbd")
-        File.writefile(path, emit_one(syms, install))
+        File.writefile(path, emit_one(syms, install))!
         println(path)
         if fi > 0 { report = report.format(", ") }
         report = report.format(fw, "=", n.to_str())

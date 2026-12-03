@@ -405,7 +405,7 @@ plot_csv := proc(csv_path: Str, svg_path: Str, specs: Vec(Str),
                  axis_precision: I64 = 1, units_after_values: Bool = false,
                  last_n: I64 = 0,
                  show_x_labels: Bool = true, show_y_labels: Bool = true) {
-    content := File.readfile(csv_path)
+    content := File.readfile(csv_path)!
     headers := parse_headers(content)
     series := resolve_series(specs, headers)
     all_rows := parse_csv(content)
@@ -430,7 +430,7 @@ plot_csv := proc(csv_path: Str, svg_path: Str, specs: Vec(Str),
     svg := generate_svg(rows, series, left_unit, right_unit,
                         left_divisor, right_divisor, axis_precision, units_after_values,
                         show_x_labels, show_y_labels)
-    File.writefile(svg_path, svg)
+    File.writefile(svg_path, svg)!
 }
 
 main := proc(args: ..Str) {

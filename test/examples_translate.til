@@ -51,7 +51,7 @@ main := proc(args: ..Str) {
             if runs[i - next].wait() == 0 { continue }
             slash := sources[i].rfind("/").to_usize()
             stem := sources[i].substr(slash + 1, sources[i].len() - slash - 1).strip_suffix(".til")
-            failed.push(own format(sources[i], ":\n", File.readfile(format(WORK, "/", stem, ".log"))))
+            failed.push(own format(sources[i], ":\n", File.readfile(format(WORK, "/", stem, ".log"))!))
         }
         next = end
     }

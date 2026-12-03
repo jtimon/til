@@ -80,18 +80,18 @@ check_binding_composition := proc(compiler: Str) {
     // Tiled packages generated APIs as explicit mode-lib modules. Their
     // native ownership comes from declarations, not the default mode/header.
     File.writefile("gen/til/library_namespace_a.til",
-        format("mode lib\n", File.readfile("gen/til/library_namespace_a.til")))
+        format("mode lib\n", File.readfile("gen/til/library_namespace_a.til")!))!
     File.writefile("tmp/library_namespace_layer.til", format(
         "mode lib\nimport(\"../gen/til/library_namespace_a\")\n",
         "LayerPoint := struct { point: BindingPoint = BindingPoint() }\n",
         "layer_point := proc() returns LayerPoint { noop_proc(); return LayerPoint(point = library_namespace_a_point(BindingPoint(scalar = 91))) }\n",
         "layer_alias := layer_point\n",
-        "layer_bump := proc() { noop_proc(); library_namespace_a_state++ }\n"))
+        "layer_bump := proc() { noop_proc(); library_namespace_a_state++ }\n"))!
     layer := Cmd.new(compiler, "build", "tmp/library_namespace_layer.til")
     layer.env("LIBRARY_PATH", "gen/lib")
     library_search_in(layer, "gen/lib")
     layer.run_checked()
-    binding := File.readfile("gen/til/library_namespace_layer.til")
+    binding := File.readfile("gen/til/library_namespace_layer.til")!
     require_contains(binding, "import(\"./library_namespace_a\")")
     require_absent(binding, "BindingPoint := struct")
     require_absent(binding, "library_namespace_a_state := ext_global")
@@ -100,12 +100,12 @@ check_binding_composition := proc(compiler: Str) {
     File.writefile("tmp/library_namespace_outer.til", format(
         "mode lib\nimport(\"../gen/til/library_namespace_layer\")\n",
         "outer_point := proc() returns LayerPoint { return layer_alias() }\n",
-        "outer_bump := proc() { layer_bump() }\n"))
+        "outer_bump := proc() { layer_bump() }\n"))!
     outer := Cmd.new(compiler, "build", "tmp/library_namespace_outer.til")
     outer.env("LIBRARY_PATH", "gen/lib")
     library_search_in(outer, "gen/lib")
     outer.run_checked()
-    outer_binding := File.readfile("gen/til/library_namespace_outer.til")
+    outer_binding := File.readfile("gen/til/library_namespace_outer.til")!
     require_contains(outer_binding, "import(\"./library_namespace_layer\")")
     require_absent(outer_binding, "LayerPoint := struct")
     require_absent(outer_binding, "BindingPoint := struct")
@@ -121,7 +121,7 @@ check_binding_composition := proc(compiler: Str) {
         "import(\"library_namespace_a\")\nimport(\"library_namespace_layer\")\nimport(\"library_namespace_outer\")\n",
         "point := layer_alias(); assert(point.point.scalar == 91)\n",
         "other := outer_point(); assert(other.point.scalar == 91)\n",
-        "before := library_namespace_a_state; layer_bump(); outer_bump(); assert(library_namespace_a_state == before + 2)\n"))
+        "before := library_namespace_a_state; layer_bump(); outer_bump(); assert(library_namespace_a_state == before + 2)\n"))!
     for action : Str in vec(Str, "run", "interpret") {
         consumer := Cmd.new(compiler, action, "tmp/library_namespace_package/consumer.til")
         consumer.env("LIBRARY_PATH", "gen/lib")
@@ -152,10 +152,10 @@ main := proc(args: ..Str) {
     if status_a != 0 { panic("library_namespace_a build exited with ", status_a.to_str()) }
     if status_b != 0 { panic("library_namespace_b build exited with ", status_b.to_str()) }
 
-    py_a := File.readfile("gen/til/library_namespace_a.py")
-    py_b := File.readfile("gen/til/library_namespace_b.py")
-    fwd_a := File.readfile("gen/til/test/library_namespace_a_forward.h")
-    fwd_b := File.readfile("gen/til/test/library_namespace_b_forward.h")
+    py_a := File.readfile("gen/til/library_namespace_a.py")!
+    py_b := File.readfile("gen/til/library_namespace_b.py")!
+    fwd_a := File.readfile("gen/til/test/library_namespace_a_forward.h")!
+    fwd_b := File.readfile("gen/til/test/library_namespace_b_forward.h")!
     runtime_alias_a := line_starting_with(fwd_a, "#define I64_clone ")
     runtime_alias_b := line_starting_with(fwd_b, "#define I64_clone ")
     if runtime_alias_a != runtime_alias_b { panic("libraries do not share one versioned runtime namespace") }
@@ -218,7 +218,7 @@ main := proc(args: ..Str) {
     if py_a.contains("USize").or(py_b.contains("USize")) {
         panic("generated Python binding contains unresolved USize")
     }
-    til_a := File.readfile("gen/til/library_namespace_a.til")
+    til_a := File.readfile("gen/til/library_namespace_a.til")!
     require_contains(til_a, "LibraryNamespaceACallback := func(I64) returns")
     require_contains(til_a, "LibraryNamespaceACallbackAlias := LibraryNamespaceACallback")
     require_contains(til_a, "library_namespace_a_value_alias := func() returns I64")
@@ -341,7 +341,7 @@ main := proc(args: ..Str) {
         "box_change := proc(mut value: ProbeBox) returns ref Str { noop_proc(); switch value { case .Value(record): record.text = format(record.text, \"!\"); return record.text; case: panic(\"empty box\") } }\n",
         "ref_echo := func(shallow value: ProbeRef) returns ProbeRef { return value.clone() }\n",
         "wide_echo := func(shallow value: ProbeWide) returns ProbeWide { return value.clone() }\n",
-        "operation_score := func(shallow value: ProbeOperation) returns I64 { if value.is(ProbeOperation.Read) { return 41 }; return 42 }\n"))
+        "operation_score := func(shallow value: ProbeOperation) returns I64 { if value.is(ProbeOperation.Read) { return 41 }; return 42 }\n"))!
     Cmd.new(til_bin, "build", "tmp/library_namespace_enum_api.til").run_checked()
     File.writefile("tmp/library_namespace_enum.til", format(
         "import(\"../gen/til/library_namespace_enum_api\")\n",
@@ -366,7 +366,7 @@ main := proc(args: ..Str) {
         "mut cell := RefCell(); ref_value := ref_echo(ProbeRef.Value(cell.number)); cell.number = 23\n",
         "switch ref_value { case .Value(value): assert(value == 23); case: assert(false) }\n",
         "assert(wide_echo(ProbeWide.High).is(ProbeWide.High)); assert(wide_echo(ProbeWide.Next).is(ProbeWide.Next))\n",
-        "mut caught := false; failing_enum()?; catch (error: ProbeError) { caught = true }; assert(caught)\n"))
+        "mut caught := false; failing_enum()?; catch (error: ProbeError) { caught = true }; assert(caught)\n"))!
     enum_consumer := Cmd.new(til_bin, "run")
     if asan { enum_consumer.arg("--asan") }
     enum_consumer.arg("tmp/library_namespace_enum.til")
@@ -385,7 +385,7 @@ main := proc(args: ..Str) {
     // emitter drops the wrapper (nothing calls it), and the ext prototype its
     // body referenced has to go with it: five `..._size` symbols were declared
     // here with nothing defining and nothing calling them.
-    consumer_c := File.readfile("gen/c/library_namespace_consumer.c")
+    consumer_c := File.readfile("gen/c/library_namespace_consumer.c")!
     require_absent(consumer_c, "_BindingRef_size(void);")
     require_absent(consumer_c, "_BindingPoint_size(void);")
     // ...while the binding call the consumer DOES reach keeps its prototype.
@@ -397,7 +397,7 @@ main := proc(args: ..Str) {
     // third decl and picks between two whiles with an If -- the same dead
     // block, two decls longer, and the last shape in the corpus still
     // carrying one.
-    lib_a_c := File.readfile("gen/til/test/library_namespace_a.c")
+    lib_a_c := File.readfile("gen/til/test/library_namespace_a.c")!
     require_contains(lib_a_c, "    }\n    self->count = (n);\n}")
 
     // Issue #326: the .c carries its own copy of the library name map --
@@ -412,7 +412,7 @@ main := proc(args: ..Str) {
     require_absent(lib_a_c, "#define F64_to_str til_")
     // ...while the header keeps its full map, for the translation units
     // that define what this .c does not.
-    require_contains(File.readfile("gen/til/test/library_namespace_a_forward.h"),
+    require_contains(File.readfile("gen/til/test/library_namespace_a_forward.h")!,
                      "#define F64_to_str til_")
     // An alias the .c does spell stays.
     require_contains(lib_a_c, "#define Array__I64_clone til_")
@@ -425,7 +425,7 @@ main := proc(args: ..Str) {
     // Borrowed foreign places survive a cloned Context and rebuilt FFI cache
     // on each REPL turn; their address must still name the library's storage.
     File.writefile("tmp/library_namespace_repl_input",
-        "lib := import(\"gen/til/library_namespace_a\")\nref w := lib.library_widths_ref()\nlib.library_set_widths(307)\nprintln(format(\"foreign-repl=\", w.second.to_str()))\nref t := lib.library_text_ref()\nlib.library_set_text()\nprintln(format(\"foreign-text=\", t))\nWidths := lib.BindingWidths\n{\nref value : Widths = lib.library_widths_pool_borrow()\nref alias : Widths = value\nprintln(format(\"pool-foreign=\", alias.second.to_str()))\n}\nlib.library_widths_pool_reuse()\n{\nref mut raw : U8 = lib.library_widths_pool_host()\nwrite_u32(raw, 111)\nwrite_u32(ptr_add(raw, 4), 222)\nwrite_u64(ptr_add(raw, 8), 333)\nref view : Widths = ptr_add(raw, 0)\nprintln(format(\"pool-host=\", view.second.to_str()))\n}\n{\nprintln(format(\"pool-temporary=\", lib.library_widths_pool_borrow().second.to_str()))\nlib.library_widths_pool_reuse()\nref mut raw : U8 = lib.library_widths_pool_host()\nwrite_u32(raw, 111)\nwrite_u32(ptr_add(raw, 4), 444)\nwrite_u64(ptr_add(raw, 8), 555)\nref view : Widths = ptr_add(raw, 0)\nprintln(format(\"pool-host-temporary=\", view.second.to_str()))\n}\n")
+        "lib := import(\"gen/til/library_namespace_a\")\nref w := lib.library_widths_ref()\nlib.library_set_widths(307)\nprintln(format(\"foreign-repl=\", w.second.to_str()))\nref t := lib.library_text_ref()\nlib.library_set_text()\nprintln(format(\"foreign-text=\", t))\nWidths := lib.BindingWidths\n{\nref value : Widths = lib.library_widths_pool_borrow()\nref alias : Widths = value\nprintln(format(\"pool-foreign=\", alias.second.to_str()))\n}\nlib.library_widths_pool_reuse()\n{\nref mut raw : U8 = lib.library_widths_pool_host()\nwrite_u32(raw, 111)\nwrite_u32(ptr_add(raw, 4), 222)\nwrite_u64(ptr_add(raw, 8), 333)\nref view : Widths = ptr_add(raw, 0)\nprintln(format(\"pool-host=\", view.second.to_str()))\n}\n{\nprintln(format(\"pool-temporary=\", lib.library_widths_pool_borrow().second.to_str()))\nlib.library_widths_pool_reuse()\nref mut raw : U8 = lib.library_widths_pool_host()\nwrite_u32(raw, 111)\nwrite_u32(ptr_add(raw, 4), 444)\nwrite_u64(ptr_add(raw, 8), 555)\nref view : Widths = ptr_add(raw, 0)\nprintln(format(\"pool-host-temporary=\", view.second.to_str()))\n}\n")!
     repl := Cmd.new("sh", "-c", "bin/til < tmp/library_namespace_repl_input")
     repl.env("LIBRARY_PATH", "gen/lib")
     library_search_in(repl, "gen/lib")

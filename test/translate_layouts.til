@@ -87,8 +87,8 @@ compare_file := proc(job: Job, file: Str) returns Bool {
         panic(describe(job), ": only one compiler wrote ", file)
     }
     if reference_there.not() { return false }
-    reference := without_stamp(File.readfile(reference_path))
-    tested := without_stamp(File.readfile(tested_path))
+    reference := without_stamp(File.readfile(reference_path)!)
+    tested := without_stamp(File.readfile(tested_path)!)
     if reference == tested { return true }
     reference_lines := reference.split("\n")
     tested_lines := tested.split("\n")
@@ -125,8 +125,8 @@ compare_tree := proc(label: Str, case_dir: Str, sub: Str) returns USize {
             continue
         }
         if File.is_file(tested_path).not() { panic(label, ": only bin/til wrote ", entry) }
-        reference := without_stamp(File.readfile(reference_path))
-        tested := without_stamp(File.readfile(tested_path))
+        reference := without_stamp(File.readfile(reference_path)!)
+        tested := without_stamp(File.readfile(tested_path)!)
         if reference != tested { panic(label, ": ", entry, " differs between the two compilers") }
         count++
     }
@@ -164,8 +164,8 @@ compare_in_place := proc(label: Str, tested: Str, reference: Str, source: Str, o
     if reference_status != 0 || tested_status != 0 {
         panic(label, ": bin/til exited with ", reference_status.to_str(),
             ", the compiler tested with ", tested_status.to_str(),
-            "\n", File.readfile(format(case_dir, "/reference.log")),
-            "\n", File.readfile(format(case_dir, "/tested.log")))
+            "\n", File.readfile(format(case_dir, "/reference.log"))!,
+            "\n", File.readfile(format(case_dir, "/tested.log"))!)
     }
     count := compare_tree(label, case_dir, "gen")
     if count == 0 { panic(label, ": nothing was written under gen/") }
@@ -221,13 +221,13 @@ main := proc(args: ..Str) {
             if reference_status != tested_status {
                 panic(describe(job), ": bin/til exited with ", reference_status.to_str(),
                     ", the compiler tested with ", tested_status.to_str(),
-                    "\n", File.readfile(log_path(job, "reference")),
-                    "\n", File.readfile(log_path(job, "tested")))
+                    "\n", File.readfile(log_path(job, "reference"))!,
+                    "\n", File.readfile(log_path(job, "tested"))!)
             }
             if reference_status != 0 {
                 // REM HolyC does not take every program; C targets take all of these.
                 if job.target != "templeos-x86" {
-                    panic(describe(job), " did not translate:\n", File.readfile(log_path(job, "reference")))
+                    panic(describe(job), " did not translate:\n", File.readfile(log_path(job, "reference"))!)
                 }
                 continue
             }
@@ -277,9 +277,9 @@ main := proc(args: ..Str) {
     // REM The MLIR backend takes --usize=64 and pure modules only.
     mkdir_p(format(WORK, "/mlir-sources"))
     File.writefile(format(WORK, "/mlir-sources/lanes.til"),
-        "mode pure\nF4 := Simd(F32,4)\nadd := func(a: F4, b: F4) returns F4 { return a + b }\n")
+        "mode pure\nF4 := Simd(F32,4)\nadd := func(a: F4, b: F4) returns F4 { return a + b }\n")!
     File.writefile(format(WORK, "/mlir-sources/count.til"),
-        "mode pure\ncount := func(n: USize) returns USize { mut i: USize = 0; mut total: USize = 0; while i < n { i++; if i == 2 { continue }; total = total + i }; return total }\n")
+        "mode pure\ncount := func(n: USize) returns USize { mut i: USize = 0; mut total: USize = 0; while i < n { i++; if i == 2 { continue }; total = total + i }; return total }\n")!
     for name : Str in array(Str, "lanes", "count") {
         in_place = in_place + compare_in_place(format("mlir-", name), tested_path, reference_path,
             format(WORK, "/mlir-sources/", name, ".til"), "--backend=mlir", "--usize=64")
