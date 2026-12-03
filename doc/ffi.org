@@ -623,10 +623,12 @@ borrowed callable parameter: ~register_adder(add3)~ lends the same captured
 environment for the call. If the library stores a copy, it can invoke that
 copy after the guest's ~add3~ goes out of scope.
 
-A guest-created static function or capturing closure still cannot be passed
-as a bare native argument; neither can a mutable callable slot or an ownership
-transfer. The interpreter reports the argument position, type and function
-before entering native code.
+A guest-defined function or capturing closure can be passed the same way. The
+library can invoke it immediately or retain a copy. Mutable callable slots and
+ownership transfers are rejected before entering native code. A bare callback
+without ~TilVmError~ has compiled failure semantics: a panic terminates the
+process with a diagnostic and ~exit(n)~ terminates it with status ~n~. Declare
+~throws TilVmError~ when the native caller needs to recover from guest failure.
 
 Value callable enum payloads cross through an adapter, not a pointer cast between
 native ~TilClosure~ objects and interpreted callable storage. The existing
@@ -634,7 +636,7 @@ libffi dependency supplies in-memory native entrypoints. Their signatures and
 executable storage belong to the VM; no generated files or compiler subprocess
 are needed at invocation time.
 
-A shared native callable signature must declare ~TilVmError~ alongside its
+A shared callable enum payload must declare ~TilVmError~ alongside its
 application errors. At ~TilVmCallback~ lookup, a guest payload signature may
 omit that extra host-facing error: the application parameters, result and
 ordered application errors must still match. The adapter forwards application

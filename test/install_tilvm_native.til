@@ -133,8 +133,9 @@ main := proc(args: ..Str) returns I64 {
         "NativeChoice := enum { Empty, Number: I64, Real: F64, Text: Str, Config: NativeConfig }\n",
         "NativeMaybeConfig := enum { None, Some: NativeConfig }\n",
         "NativeAction := proc()\nNativeCallableChoice := enum { None, Action: NativeAction }\n",
-        "native_accept_action := proc(_action: NativeAction) { noop_proc(); native_counter++ }\n",
+        "native_accept_action := proc(action: NativeAction) { action(); native_counter++ }\n",
         "NativeAdd := func(I64) returns I64\n",
+        "apply_adder := func(action: NativeAdd, x: I64) returns I64 { return action(x) }\n",
         "make_adder := func(delta: I64) returns NativeAdd { return func(x: I64) returns I64 [own delta] { return x + delta } }\n",
         "priv mut retained_add := Option(NativeAdd).None\n",
         "register_adder := proc(action: NativeAdd) { noop_proc(); retained_add = Option(NativeAdd).Some(action) }\n",
@@ -169,9 +170,13 @@ main := proc(args: ..Str) returns I64 {
     library_dir := realpath_str(format(work, "/gen/lib"))
     File.writefile(format(work, "/tilvm_native_cases.til"), File.readfile("test/tilvm_native_cases.til")!)!
     File.writefile(format(work, "/adder_check.til"), format("mode lib\nimport(\"./gen/til/vm_native\")\n",
+        "twice := func(x: I64) returns I64 { return x * 2 }\n",
         "check_adders := proc() { noop_proc(); mut copy := make_adder(0); add7 := make_adder(7); ",
         "{ add3 := make_adder(3); copy = add3; register_adder(add3); assert(add3(10) == 13) }; ",
-        "assert(run_adder(20) == 23); register_adder(add7); assert(run_adder(20) == 27); clear_adder(); assert(copy(10) == 13 && add7(10) == 17) }\n"))!
+        "assert(run_adder(20) == 23); register_adder(add7); assert(run_adder(20) == 27); clear_adder(); assert(copy(10) == 13 && add7(10) == 17); ",
+        "assert(apply_adder(twice, 6) == 12); register_adder(twice); assert(run_adder(9) == 18); ",
+        "{ delta := 5; add: NativeAdd = func(x: I64) returns I64 [own delta] { return x + delta }; assert(apply_adder(add, 20) == 25); register_adder(add) }; ",
+        "assert(run_adder(30) == 35); clear_adder() }\n"))!
     File.writefile(format(work, "/tilvm_native.til"), File.readfile(format("test/", fixture, ".til"))!)!
     native_host := Cmd.new(installed_til, "build", "--cc=clang")
     if asan { native_host.arg("--asan") }

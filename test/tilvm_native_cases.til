@@ -562,18 +562,13 @@ native_state_tests := proc(root: Str, with_config_and_reload: Bool = false) {
     assert_eq(I64, native.native_get(), 41)
     first.load_file("native_guest.til")!
     for entry: Str in array(Str, "bare_static", "bare_capture") {
-        mut rejected := first.lookup(entry)!
-        mut diagnosed := false
-        rejected.call()?
-        catch (err: TilVmError) {
-            expect(err.to_str().contains("cannot pass bare callable argument 1"), err.to_str())
-            expect(err.to_str().contains("native_accept_action"), err.to_str())
-            diagnosed = true
-        }
-        assert(diagnosed)
-        own rejected.delete()
+        mut action := first.lookup(entry)!
+        action.call()?
+        catch (err: TilVmError) { panic(err.to_str()) }
+        own action.delete()
     }
-    assert_eq(I64, native.native_get(), 41)
+    assert_eq(I64, native.native_get(), 43)
+    native.native_set(41)
     mut key := first.lookup("on_key")!
     key.call()!
     assert_eq(I64, native.native_get(), 43)

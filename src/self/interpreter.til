@@ -7248,11 +7248,11 @@ priv native_callable_end_use := func(mut box: NativeImportedCallable) {
     if box.retired.and(box.active == 0) { NativeImportedCallable.delete(own to_ptr(box), true) }
 }
 
-priv NativeCallableArgument := struct { index: USize; ref mut box: NativeImportedCallable }
+priv NativeCallableArgument := struct { index: USize; ref mut source: Dynamic; ref native: Dynamic = 0; imported := false }
 
 // Generated Til library bindings forward their already-bound arguments by
 // name. Inspect the slot without evaluating or copying its capture state.
-priv imported_argument_box := func(arg: Expr, mut scope: Scope, ctx: Context) returns Option(ref mut NativeImportedCallable) {
+priv callable_argument_source := func(arg: Expr, mut scope: Scope, ctx: Context) returns Option(ref mut Dynamic) {
     switch arg.node_type {
     case .Ident(id):
         binding := scope_lookup_heap_binding(scope, id.ident_name(ctx.symbols.names))
@@ -7262,13 +7262,14 @@ priv imported_argument_box := func(arg: Expr, mut scope: Scope, ctx: Context) re
                 ref mut stored: Dynamic = deref(hb.ptr)
                 if native_callable_box_is(stored) {
                     ref mut box: NativeImportedCallable = to_ptr(stored)
-                    if box.borrowed.not() { return Option(ref mut NativeImportedCallable).Some(box) }
+                    if box.borrowed { return Option(ref mut Dynamic).None }
                 }
+                return Option(ref mut Dynamic).Some(stored)
             }
         }
     case:
     }
-    return Option(ref mut NativeImportedCallable).None
+    return Option(ref mut Dynamic).None
 }
 priv native_callable_box_is := func(value: Dynamic) returns Bool {
     if value.is_null() { return false } // Empty/moved callable slots.
@@ -7523,9 +7524,6 @@ priv native_callable_export := func(name: Str, source: Dynamic, signature: FuncS
         if take { mut released: Dynamic = source; callable_storage_free(released) }
         return result
     }
-    mut has_vm_error := false
-    for error: Str in signature.throw_types { if error == "TilVmError" { has_vm_error = true } }
-    if has_vm_error.not() { panic("native guest callable must declare TilVmError: ", name) }
     mut slot: U8 = malloc(Dynamic.size())
     if borrowed.or(take) { write_ptr(slot, source) }
     else { write_ptr(slot, callable_storage_clone(source)) }
@@ -7622,10 +7620,21 @@ priv native_callable_invoke := proc(mut state: NativeGuestCallable, mut native_r
     }
     mut result_info := raw_result_info_new()
     value: Dynamic = eval_callable_call(temps, call, state.callable, ctx, result_info, destination)
-    ref returned_kind: I64 = to_ptr(native_callable_error_slot(state.signature, "_err_kind", arguments, ctx))
+    mut returned_kind: I64 = 0
+    if state.signature.throw_types.len() > 0 {
+        ref kind: I64 = to_ptr(native_callable_error_slot(state.signature, "_err_kind", arguments, ctx))
+        returned_kind = kind
+    }
     if ctx.eval.eval_aborted {
-        ref mut error: TilVmError = to_ptr(native_callable_error_slot(state.signature, "_err_TilVmError", arguments, ctx))
         mut failure := TilVmError(phase = "call", diagnostics = ctx.diagnostics.clone(), exit_status = ctx.eval.exit_status.clone())
+        mut recoverable := false
+        for error_type: Str in state.signature.throw_types { if error_type == "TilVmError" { recoverable = true } }
+        if recoverable.not() {
+            println(failure.to_str())
+            if failure.exit_status.is_some() { exit(failure.exit_status.unwrap()) }
+            exit(1)
+        }
+        ref mut error: TilVmError = to_ptr(native_callable_error_slot(state.signature, "_err_TilVmError", arguments, ctx))
         swap(TilVmError, error, failure)
         ref mut kind: I64 = to_ptr(native_callable_error_slot(state.signature, "_err_kind", arguments, ctx))
         kind = throw_type_tag("TilVmError")
@@ -8330,7 +8339,7 @@ interp_session_prepare_context := proc(mut session: InterpSession, mut lp: Loade
         runtime_module := iu.host_source.len().eq(0)
             .and(realpath_str(upath).starts_with(runtime_src_prefix))
         ffi_init_scan_program(iu.ast, lp.ctx, runtime_module)
-        if lp.ctx.eval.embedded { interp_embedded_paths(iu.ast, upath, lp.ctx) }
+        if lp.ctx.eval.embedded.or(lp.link_args_for_target().len() > 0) { interp_embedded_paths(iu.ast, upath, lp.ctx) }
     }
     if lp.ctx.eval.embedded { lp.ctx.ffi.loaded = true }
 
@@ -12262,10 +12271,14 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
             ref mutable: Bool = ptr_add(fe.param_mutables, i)
             ref owns: Bool = ptr_add(fe.param_owns, i)
             if mutable.or(owns).not() {
-                imported := imported_argument_box(e.children[i + 1], scope, ctx)
-                if imported.is_some() {
-                    native_args.push(own NativeCallableArgument(index = i, box = imported.unwrap()))
-                    continue
+                source := callable_argument_source(e.children[i + 1], scope, ctx)
+                if source.is_some() {
+                    imported := native_callable_box_is(source.unwrap())
+                    declaration := ctx.scope.lookup_func_name(param_type, ctx.symbols)
+                    if imported || (declaration.is_some() && interp_lookup_signature(funcdef_of(declaration.unwrap()), ctx).is_some()) {
+                        native_args.push(own NativeCallableArgument(index = i, source = source.unwrap(), imported = imported))
+                        continue
+                    }
                 }
             }
             interp_eval_error(e, format("cannot pass bare callable argument ", (i + 1).to_str(),
@@ -12290,14 +12303,26 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     mut marshaled_args : UPtr = calloc(alloc_n, UPtr.size())
     mut marshal_sources : UPtr = calloc(alloc_n, UPtr.size())
 
-    for arg: NativeCallableArgument in native_args { arg.box.active++ }
+    for mut arg: NativeCallableArgument in native_args {
+        if arg.imported {
+            ref mut box: NativeImportedCallable = to_ptr(arg.source)
+            box.active++
+            arg.native = box.native
+        } else {
+            ref type_name: Str = fe.param_types[arg.index]
+            signature := native_callable_signature(type_name, ctx)
+            for operation in 0..3 { _ : Dynamic = native_callable_thunk(type_name, signature, operation, ctx) }
+            adapter: Dynamic = native_callable_export(type_name, arg.source, signature, ctx, borrowed = true)
+            arg.native = adapter
+        }
+    }
     mut ni: USize = 0
     for i in 0..nargs {
         if ni < native_args.len() && native_args[ni].index == i {
-            ref box: NativeImportedCallable = native_args[ni].box
-            write_ptr(ptr_add(args, i.mul(8)), box.native)
+            ref arg: NativeCallableArgument = native_args[ni]
+            write_ptr(ptr_add(args, i.mul(8)), arg.native)
             write_ptr(ptr_add(arg_ptrs, i.mul(8)), ptr_add(args, i.mul(8)))
-            write_ptr(ptr_add(marshal_sources, i.mul(8)), box.native)
+            write_ptr(ptr_add(marshal_sources, i.mul(8)), arg.native)
             // The pinned box owns the descriptor. No evaluated temporary or
             // ownership transfer for the ordinary argument cleanup below.
             off := i.mul(16)
@@ -12664,7 +12689,10 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
             raw_result_drop(arg_expr.til_type(), owned_arg_raw, arg_is_ref, ctx)
         }
     }
-    for arg: NativeCallableArgument in native_args { native_callable_end_use(arg.box) }
+    for arg: NativeCallableArgument in native_args {
+        if arg.imported { ref mut box: NativeImportedCallable = to_ptr(arg.source); native_callable_end_use(box) }
+        else { til_closure_delete(to_ptr(arg.native)) }
+    }
     free(own arg_raws)
     free(own marshaled_args)
     free(own marshal_sources)

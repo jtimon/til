@@ -546,7 +546,6 @@ typedef struct ExprPtrBox ExprPtrBox;
 typedef struct FFITypePtrBox FFITypePtrBox;
 typedef struct Option__priv___src_self_interpreter_til__InterpSharedI64 Option__priv___src_self_interpreter_til__InterpSharedI64;
 typedef struct Option__ref_mut_InterpSession Option__ref_mut_InterpSession;
-typedef struct Option__ref_mut_Dynamic Option__ref_mut_Dynamic;
 typedef struct Option__priv___src_self_interpreter_til__ExternalRefSlot Option__priv___src_self_interpreter_til__ExternalRefSlot;
 typedef struct Vec__priv___src_self_interpreter_til__InterfaceCallBox Vec__priv___src_self_interpreter_til__InterfaceCallBox;
 typedef struct Option__ref_TypeInstanceArg Option__ref_TypeInstanceArg;
@@ -555,7 +554,7 @@ typedef struct Map__Str_HeapBinding Map__Str_HeapBinding;
 typedef struct Option__ref_Dynamic Option__ref_Dynamic;
 typedef struct Option__FuncSig Option__FuncSig;
 typedef struct Option__ref_HeapBinding Option__ref_HeapBinding;
-typedef struct Option__ref_mut_priv___src_self_interpreter_til__NativeImportedCallable Option__ref_mut_priv___src_self_interpreter_til__NativeImportedCallable;
+typedef struct Option__ref_mut_Dynamic Option__ref_mut_Dynamic;
 typedef struct Vec__priv___src_self_interpreter_til__DynPtrBox Vec__priv___src_self_interpreter_til__DynPtrBox;
 typedef struct Vec__priv___src_self_interpreter_til__InterpAlias Vec__priv___src_self_interpreter_til__InterpAlias;
 typedef struct Option__ref_ffi_type Option__ref_ffi_type;
@@ -2114,7 +2113,9 @@ typedef struct NativeCallableThunk {
 
 typedef struct priv___src_self_interpreter_til__NativeCallableArgument {
     USize index;
-    priv___src_self_interpreter_til__NativeImportedCallable *box;
+    void * *source;
+    void * *native;
+    Bool imported;
 } priv___src_self_interpreter_til__NativeCallableArgument;
 
 
@@ -2168,10 +2169,6 @@ struct Option__ref_mut_InterpSession {
     InterpSession *data;
 };
 
-struct Option__ref_mut_Dynamic {
-    void *data;
-};
-
 struct Option__priv___src_self_interpreter_til__ExternalRefSlot {
     TIL_OWN_PTR(priv___src_self_interpreter_til__ExternalRefSlot) data;
 };
@@ -2203,8 +2200,8 @@ struct Option__ref_HeapBinding {
     HeapBinding *data;
 };
 
-struct Option__ref_mut_priv___src_self_interpreter_til__NativeImportedCallable {
-    priv___src_self_interpreter_til__NativeImportedCallable *data;
+struct Option__ref_mut_Dynamic {
+    void *data;
 };
 
 typedef struct Vec__priv___src_self_interpreter_til__DynPtrBox {
