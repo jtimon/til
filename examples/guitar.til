@@ -445,26 +445,17 @@ main := proc() {
         board_end := fret_x(use_nathex, use_microtones, max_step)
 
         ref mut navigation: Button = actions[0]
-        visible := actions.len()
-        if !show_spacing {
         if IsKeyPressed(KEY_TAB) {
-            mut next: USize = 0
-            backwards := IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)
-            if backwards { next = visible - 1 }
-            for i, button: Button in actions {
-                if button.focused { next = (i + 1) % visible; if backwards { next = (i + visible - 1) % visible }; break }
+            mut order := Vec(ref mut Bool).new()
+            if show_spacing {
+                order.push(navigation.focused); order.push(spacing.length_mm.focused)
+                if spacing.tet == 24 { order.push(spacing.partial_button.focused) }
+            } else {
+                order.push(maps.focused); order.push(grids.focused)
+                if mapping == 0 { order.push(spellings.focused) }
+                for mut button: Button in actions { order.push(button.focused) }
             }
-            for i, mut button: Button in actions { button.focused = i == next }
-        }
-        } else if IsKeyPressed(KEY_TAB) {
-            mut count: I32 = 2; if spacing.tet == 24 { count = 3 }
-            mut next: I32 = -1
-            if navigation.focused { next = 0 }; if spacing.length_mm.focused { next = 1 }
-            if spacing.partial_button.focused { next = 2 }
-            if IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) {
-                if next < 0 { next = 0 }; next = (next + count - 1) % count
-            } else { next = (next + 1) % count }
-            navigation.focused = next == 0; spacing.length_mm.focused = next == 1; spacing.partial_button.focused = next == 2
+            tab_focus(order)
         }
         if navigation.update() {
             show_spacing = show_spacing.not()

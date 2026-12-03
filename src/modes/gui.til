@@ -110,6 +110,23 @@ Colors := namespace {
     NOTE_TEAL_4 := Color(r = 0, g = 210, b = 215, a = 255)
 }
 
+/// Move focus on a Tab press. Pass visible controls' focused fields in
+/// display order; Shift reverses the order. The list is only borrowed.
+tab_focus := proc(order: Vec(ref mut Bool)) {
+    if !IsKeyPressed(KEY_TAB) || order.len() == 0 { return }
+    backwards := IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)
+    mut next: USize = 0
+    if backwards { next = order.len() - 1 }
+    for i, focused: Bool in order {
+        if focused {
+            next = (i + 1) % order.len()
+            if backwards { next = (i + order.len() - 1) % order.len() }
+            break
+        }
+    }
+    for i, mut focused: Bool in order { focused = i == next }
+}
+
 /// A momentary action. Tab traversal belongs to the caller, as for RadioGroup.
 Button := struct {
     label: Str

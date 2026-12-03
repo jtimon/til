@@ -278,13 +278,11 @@ main := proc() {
         mut visible: USize = 3
         if puzzle { visible = actions.len() }
         if IsKeyPressed(KEY_TAB) {
-            mut next: USize = 0
-            backwards := IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)
-            if backwards { next = visible - 1 }
-            for i, button: Button in actions {
-                if button.focused { next = (i + 1) % visible; if backwards { next = (i + visible - 1) % visible }; break }
-            }
-            for i, mut button: Button in actions { button.focused = i == next }
+            mut order := Vec(ref mut Bool).new()
+            order.push(maps.focused); order.push(grids.focused)
+            if maps.value == "0" { order.push(spellings.focused) }
+            for i, mut button: Button in actions { if i < visible { order.push(button.focused) } }
+            tab_focus(order)
         }
         mut action_focused := false
         for i, mut button: Button in actions {

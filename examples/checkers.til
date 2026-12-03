@@ -398,7 +398,8 @@ main := proc() {
     mut restart := Button(label="Restart", x=RESTART_X, y=RADIO_Y, width=RESTART_BTN_W - 2, height=BTN_H - 2, pad_x=BTN_PAD_X, pad_y=BTN_PAD_Y, fill=RESTART_BROWN, text=GRAY_240)
     while !WindowShouldClose() {
         // --- INPUT: restart + radio buttons ---
-        if IsKeyPressed(KEY_TAB) { restart.focused = !restart.focused }
+        // Restart is the only keyboard focus stop on this screen.
+        if IsKeyPressed(KEY_TAB) { restart.focused = true }
         if restart.update() {
             if sel_color == 0 {
                 human_side = 1

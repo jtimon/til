@@ -26,6 +26,10 @@ action on a completed click or a focused Enter/Space press. Holding the
 key or releasing the mouse outside does not activate it again; see
 ~test/gui_button.til~.
 
+For keyboard traversal, pass ~tab_focus~ a ~Vec(ref mut Bool)~ of visible
+controls' ~focused~ fields in display order. Tab and Shift+Tab wrap; when
+nothing has focus they enter at the first and last control respectively.
+
 The goal is to write one ~mode gui~ program and run it on every supported
 target, including the browser. [[file:../fixed/228.org][#228]] introduced the browser WASM target;
 [[file:../fixed/377.org][#377]] made the ordinary raylib frame loop work there. That loop must yield

@@ -30,6 +30,18 @@ main := proc() {
     gui_mouse_button(0, 1); assert(!frame(button)); assert(!button.focused)
     gui_mouse_move(30, 20); gui_mouse_button(0, 0); assert(!frame(button))
     gui_keyboard_key(KEY_SPACE, 1); assert(!frame(button))
+    gui_keyboard_key(KEY_SPACE, 0); assert(!frame(button))
+    mut players := RadioGroup(value="two")
+    mut order := Vec(ref mut Bool).new()
+    order.push(button.focused); order.push(players.focused)
+    // Difficulty is hidden in 2P. Reverse entry lands on Players; forward
+    // traversal wraps to Restart. Only a fresh Tab press changes focus.
+    gui_keyboard_key(KEY_LEFT_SHIFT, 1); gui_keyboard_key(KEY_TAB, 1)
+    tab_focus(order); assert(players.focused && !button.focused); assert(!frame(button))
+    tab_focus(order); assert(players.focused && !button.focused)
+    gui_keyboard_key(KEY_LEFT_SHIFT, 0); gui_keyboard_key(KEY_TAB, 0); assert(!frame(button))
+    gui_keyboard_key(KEY_TAB, 1); tab_focus(order); assert(button.focused && !players.focused)
+    gui_keyboard_key(KEY_SPACE, 1); assert(frame(button)); assert(!frame(button))
     CloseWindow()
     println("Button acceptance passed")
 }
