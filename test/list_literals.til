@@ -5,11 +5,11 @@ mode test
 // those calls. A literal is an Array unless its declaration says Vec; its
 // element type comes from the `T.` prefix, else from the declared type,
 // else from the first element when that is itself a literal.
-// Issue #330: `[..]T` is Vec(T), `[N]T` is Array(T), `[]T` is Slice(T).
+// Issue #330: `[]T` is Slice(T), `[..]T` is Vec(T) and `[N]T` is Array(T).
 
 LIST_MASK := U8.[1, 2, 4]
 LIST_NAMES := ["ada", "grace"]
-mut list_users : [..]Str = ["alice", "bob"]
+mut list_users : Vec(Str) = ["alice", "bob"]
 
 list_total := func(values: Array(I64)) returns I64 {
     mut sum := 0
@@ -17,11 +17,11 @@ list_total := func(values: Array(I64)) returns I64 {
     return sum
 }
 
-list_count := func(values: [..]Str) returns USize { return values.len() }
+list_count := func(values: Vec(Str)) returns USize { return values.len() }
 
 ListHolder := struct {
     names : Array(Str) = ["x", "y"]
-    ids : [..]U8 = [7, 8, 9]
+    ids : Vec(U8) = [7, 8, 9]
 }
 
 test_list_literal_array := test() {
@@ -49,8 +49,6 @@ test_list_literal_array := test() {
     // The declared type steers the element type of a bare literal.
     small : Array(U8) = [1, 2, 3]
     assert_eq(U8, small[0], 1)
-    sized : [3]U8 = [1, 2, 4]
-    assert_eq(USize, sized.len(), 3)
 
     // A literal is an expression like any other.
     assert_eq(USize, [1, 2, 3].len(), 3)
@@ -61,14 +59,14 @@ test_list_literal_array := test() {
 }
 
 test_list_literal_vec := test() {
-    // A Vec only by declaration, spelled either way.
-    mut numbers : [..]I64 = [1, 2, 3]
+    // A Vec only by declaration.
+    mut numbers : Vec(I64) = [1, 2, 3]
     numbers.push(own 4)
     assert_eq(USize, numbers.len(), 4)
     mut bytes : Vec(U8) = [1, 2]
     bytes.push(own 3)
     assert_eq(U8, bytes[2], 3)
-    mut letters : [..]Str = Str.["p", "q"]
+    mut letters : Vec(Str) = Str.["p", "q"]
     letters.push(own "r")
     assert_eq(USize, list_count(letters), 3)
     spelled : Vec(Str) = letters.clone()
@@ -108,7 +106,7 @@ test_list_literal_globals_and_fields := test() {
     // A constructor argument has no declared type the parser can see, so
     // a literal there is an Array of its first element's type; a Vec field
     // takes a typed local.
-    one : [..]U8 = [1]
+    one : Vec(U8) = [1]
     other := ListHolder(names = ["p"], ids = one)
     assert_eq(USize, other.names.len(), 1)
     assert_eq(USize, other.ids.len(), 1)
@@ -117,15 +115,47 @@ test_list_literal_globals_and_fields := test() {
 test_list_literal_nested := test() {
     // A nested literal takes its container and element type from the
     // outer one's element type.
+    grid : Array(Array(I64)) = [[1, 2, 3], [4, 5, 6]]
+    assert_eq(USize, grid.len(), 2)
+    mut rows : Vec(Vec(U8)) = [[1], [2, 3]]
+    rows.push(own vec(U8, 4))
+    assert_eq(USize, rows.len(), 3)
+    // The slice spelling composes with the named types.
+    parts : []Array(I64) = grid[..1]
+    assert_eq(USize, parts.len(), 1)
+    views : Vec([]I64) = Vec(Slice(I64)).new()
+    assert_eq(USize, views.len(), 0)
+}
+
+// The bracket types are other spellings of the named ones, so either may
+// be written anywhere and the two are interchangeable.
+list_bracket_count := func(values: [..]Str) returns USize { return values.len() }
+
+test_list_bracket_types := test() {
+    mut numbers : [..]I64 = [1, 2, 3]
+    numbers.push(own 4)
+    same : Vec(I64) = numbers.clone()
+    assert_eq(USize, same.len(), 4)
+    letters : Vec(Str) = ["p", "q"]
+    assert_eq(USize, list_bracket_count(letters), 2)
+
+    // The N of [N]T is checked against the literal; it is not part of
+    // the type, so an Array of any length is the same type.
+    sized : [3]U8 = [1, 2, 4]
+    plain : Array(U8) = sized.clone()
+    assert_eq(USize, plain.len(), 3)
+
+    // Nested, where the brackets read better than the applications.
     grid : [2][3]I64 = [[1, 2, 3], [4, 5, 6]]
     assert_eq(USize, grid.len(), 2)
     mut rows : [..][..]U8 = [[1], [2, 3]]
     rows.push(own vec(U8, 4))
+    deep : [..][..][..]Str = [[["a"], ["b", "c"]]]
+    spelled : Vec(Vec(Vec(Str))) = deep.clone()
+    assert_eq(USize, spelled.len(), 1)
     assert_eq(USize, rows.len(), 3)
-    same : Vec(Vec(U8)) = rows.clone()
-    assert_eq(USize, same.len(), 3)
 
-    // The three bracket types compose with each other.
+    // And with the slice.
     parts : [][3]I64 = grid[..1]
     assert_eq(USize, parts.len(), 1)
     views : [..][]I64 = Vec(Slice(I64)).new()

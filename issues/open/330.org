@@ -9,53 +9,136 @@
    and its ownership/lifetime semantics land first in #329 so ~[]T~ cannot be
    ambiguously assigned to Vec.
 
-*** Decided and landed (2026-12-04, on master 4348ddb)
+*** Scope (2026-12-04)
 
-   Decided by the human on 2026-12-04: the Jai trio, as sugar. ~[]T~ stays
-   the Slice (as in Odin, Go, Zig and Jai), ~[..]T~ is the Vec (so an
-   argument changes from array to vec by changing the number to ~..~), and
-   ~[N]T~ is the Array. "We may consider allowing only one form at some
-   point. But for now, this is just sugar."
+   Set by the human: this issue holds everything about the TYPES, separate
+   from the literal sugar, which was [[../fixed/243.org][#243]] and ended there (fixed
+   2026-12-04).
+
+*** State of the decision (2026-12-04)
+
+   All three bracket types are accepted, as sugar for the named types:
 
    #+begin_src til
    arr   : [3]I64  = [1, 2, 3]     // Array(I64)
    vec   : [..]I64 = [1, 2, 3]     // Vec(I64)
    slice : []I64   = arr[0..2]     // Slice(I64)
+   deep  : [..][..][..]Str = ...   // Vec(Vec(Vec(Str)))
    #+end_src
 
+   The decision went back and forth during the day, and the reasons are
+   worth keeping:
+
+   - ~[]T~ is the one spelling established across Odin, Go, Zig and Jai.
+   - ~[..]T~ saves a single character over ~Vec(T)~ (~[]Str~ saves five
+     over ~Slice(Str)~, ~[3]Str~ four over ~Array(Str)~), and was taken
+     out for a few hours for that reason. What brought it back is nesting:
+     "I don't like Vec(Vec(Vec(Aaa))), [..][..][..]Aaa is more readable ...
+     let alone the array." It also keeps a change between slice, array and
+     vec an edit inside the brackets.
+   - ~[N]T~ came back with it, together with the decision to move the
+     Array length into its template (next section), which is what will
+     make the number mean something.
+
    Landed in ~parse_slice_type~ (src/self/parser.til): ~[..]T~ lifts
-   ~Vec(T)~ and ~[N]T~ lifts ~Array(T)~ on the path ~[]T~ already used, so
-   each is the same type as its written application. They compose
-   (~[2][3]I64~, ~[][3]I64~, ~[..][]Str~, ~[..][..]U8~), pinned in
-   ~test/list_literals.til~. ~[dynamic]T~ and anything else between the
-   brackets is rejected, pinned by
+   ~Vec(T)~ and ~[N]T~ lifts ~Array(T)~ on the path ~[]T~ uses, so each is
+   the same type as its written application. They compose (~[2][3]I64~,
+   ~[][3]I64~, ~[..][]I64~, ~[..][..][..]Str~), pinned by
+   ~test_list_bracket_types~ in ~test/list_literals.til~. Anything else
+   between the brackets, Odin's ~[dynamic]T~ included, is "the bracket
+   types are '[]T', '[..]T' and '[N]T'", pinned by
    ~test/slice_type_bracket_form_error.til~.
 
-   What ~[N]T~ means, and its limits:
+   What ~[N]T~ means TODAY, until the next section is done:
 
-   - It is ~Array(T)~. The length is NOT part of the type: til's Array has
-     a runtime length (35 of the 38 ~Array(T).new(n)~ calls in src/ compute
-     ~n~; every variadic parameter is an Array of that call's length), so
-     ~[3]Str~ and ~[4]Str~ are one type and a parameter ~items: [3]Str~
-     accepts any length.
+   - It is ~Array(T)~. The length is not part of the type, so ~[3]Str~ and
+     ~[4]Str~ are one type and a parameter ~items: [3]Str~ accepts any
+     length.
    - ~N~ is checked in one place: against a list literal that is the whole
-     initializer of the declaration (~a : [3]U8 = [1, 2]~ is "this list
-     literal has 2 elements, but the declared type says 3"). Anywhere else
-     the number is not checked.
+     initializer of the declaration (~a : [3]U8 = [1, 2]~ is "this literal
+     has 2 elements, but its type says 3", pinned by
+     ~test/list_literal_count_error.til~). Anywhere else it is not checked.
    - ~N~ is a number token; a named constant is not accepted.
-   - A real sized array (length in the type, inline storage) would be a
-     new type next to ~Array(T)~, with ~Slice(T)~ as the way to pass one of
-     any length. Not decided, not started.
+   - Code written against this meaning can break when the length moves
+     into the type: a ~[3]Str~ parameter that is handed four elements
+     compiles today and will not then.
 
-   Still open in this issue: the bracket types in VALUE position
+   Still open in this issue: the Array length in its template (below, the
+   main piece of work left), and the bracket types in VALUE position
    (~Vec([]Str).new()~, an alias ~Names := []Str~), which the acceptance's
-   "aliases" item needs; and whether ~[N]T~ ever becomes the sized type.
+   "aliases" item needs.
 
-*** Idea, not decided: brace types for Set and Map (2026-12-04)
+*** Open: the Array length in the template, not in ~new~ (2026-12-04)
 
-   Floated by the human, to be documented and criticized, not built:
-   ~{T}~ as a spelling of ~Set(T)~ and ~{K: V}~ of ~Map(K, V)~, so the type
-   mirrors its literal the way the bracket types sit next to list literals.
+   Decided by the human on 2026-12-04 as work to do: "let's also do the
+   issue to turn array's number into the template, not an arg in new."
+   It is what gives ~[N]T~ its meaning. It also changes what an array
+   literal produces (#243), which is the last question below. The
+   questions below are not answered yet, and nothing is started.
+
+   Today:
+
+   #+begin_src til
+   names := array(Str, "a", "b")          // Array(Str)
+   blank := Array(Str).new(2)             // the length is an argument of new
+   count := func(items: Array(Str)) returns USize { return items.len() }   // any length
+   #+end_src
+
+   ~Array := macro(T: Type)~ (src/core/array.til) is Vec with the growing
+   removed: a heap buffer and a runtime ~cap~. An ~Array(Str)~ of length 2
+   and one of length 3 are the same type.
+
+   With the length in the template it would read ~Array(Str, 2)~ (spelled
+   ~[2]Str~), a literal ~["a", "b"]~ would have that type, and the storage
+   could be inline. What that buys:
+
+   - No allocation and no pointer to follow for a small fixed array, in a
+     local or as a struct field.
+   - No length field; a bounds check against a constant index folds away.
+   - ~[N]T~ would mean what it says, as it does in Odin, Go, Zig, Jai and
+     Rust, all of which put the length in the type.
+
+   What stands in the way, counted in src/ on 2026-12-04:
+
+   - 35 of the 38 ~Array(T).new(n)~ calls compute ~n~ at run time.
+   - There are 29 variadic parameters (~args: ..T~); each call builds an
+     Array of that call's length and the callee takes them all as one type.
+   - ~Array(T)~ appears 49 times as a parameter, field or return type that
+     accepts any length.
+   - Array literals in src/ and test/ come in at least 12 different
+     lengths, and every length would be its own type with its own copy of
+     every method. One extra instantiation per container type for Slice
+     cost about 2% of compile time (#329 step 1).
+
+   So a runtime-length array has to remain in some form, and the questions
+   to settle are:
+
+   - Is the sized array a NEW type next to ~Array(T)~, or does ~Array(T)~
+     itself change, with its runtime-length uses moving to something else
+     (a Vec, a slice, or a renamed type)?
+   - What does a function take when it accepts any length? In the other
+     languages that is the slice; here it would mean ~Slice(T)~ and
+     ~arr[..]~ at the call, or an implicit conversion.
+   - What do variadic parameters become?
+   - How are values in templates made general? Only ~Simd(T, N)~ has one
+     today, through its own path in the parser and initer. This needs
+     names like ~Array__Str_2~, ~N~ evaluated before instantiation, and an
+     answer for operations whose result length is a sum (~concat~).
+   - Does a bare literal then default to the sized type, and what is the
+     literal's type when it contains a ~..~ splat, whose length is only
+     known at run time?
+
+
+*** Rejected: brace types for Set and Map (2026-12-04)
+
+   Decided by the human on 2026-12-04, after the criticism below: no.
+   "Set and Map are super short anyway, and sometimes may be specialized
+   maps or sets like HashMap anyway ... we're fine for types, that's
+   already sugar." The idea and the reasons are kept for the record.
+
+   The idea: ~{T}~ as a spelling of ~Set(T)~ and ~{K: V}~ of ~Map(K, V)~,
+   so the type mirrors its literal the way the bracket types sit next to
+   list literals.
 
    #+begin_src til
    seen   : {Str}      = {"a", "b"}        // Set(Str)
@@ -111,7 +194,7 @@
    The hook is ~parse_slice_type~ in src/self/parser.til, reached from
    ~parse_type_ref~, from ~parse_type_app~'s argument loop (~Vec([]Str)~)
    and for a bare FuncSig parameter. Today it rejects anything between the
-   brackets ("only '[]T' (a Slice of T) is a bracket type"), pinned by
+   brackets ("only '[]T' is a bracket type"), pinned by
    ~test/slice_type_bracket_form_error.til~; ~[..]T~ and ~[N]T~ go there.
    The sugar is accepted in type positions only: value position
    (~Vec([]Str).new()~, an alias ~Names := []Str~) is not parsed, which

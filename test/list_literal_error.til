@@ -14,7 +14,7 @@ grow_an_array := proc() {
 
 // 2. The prefix and the declared type disagree about the element.
 prefix_against_declared := proc() {
-    bytes : [..]U8 = I64.[1, 2]
+    bytes : Vec(U8) = I64.[1, 2]
     println(bytes.len().to_str())
 }
 

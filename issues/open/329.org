@@ -9,7 +9,7 @@
 
    This is the first of the slice issues: [[./330.org][#330]] (bracket type
    sugar), [[./478.org][#478]] (Str views as a typed slice) and
-   [[./243.org][#243]] (value literals) all build on it.
+   [[../fixed/243.org][#243]] (value literals) all build on it.
 
 *** Progress
 
@@ -33,8 +33,8 @@
    - What is left, and every known limit, is under "What is left" and
      "Known limits".
    - Decided 2026-12-04: ~[]T~ stays the spelling of ~Slice(T)~, next to
-     ~[..]T~ for Vec and ~[N]T~ for Array (#330), and the slicing
-     subscript is agreed as landed. List literals are #243.
+     ~[..]T~ for Vec and ~[N]T~ for Array (#330). The slicing subscript is
+     agreed as landed. List literals were #243, now fixed.
 
 *** What is left (2026-12-02)
 

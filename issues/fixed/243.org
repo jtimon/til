@@ -1,6 +1,57 @@
 # priority: low
 # category: features
-** WIP #243 Array/Vec/Slice literal syntax + monomorphized containers via macros
+** FIXED #243 Array/Vec/Slice literal syntax + monomorphized containers via macros
+
+*** Post-mortem (2026-12-04)
+
+   Closed by the human's call: the sugar for literals is resolved and ends
+   here; everything about types went to [[../open/330.org][#330]].
+
+   What the issue asked for, and where each part ended up:
+
+   - Monomorphized containers had shipped long before (~Vec(T)~ and
+     ~Array(T)~ as macros), as had the type-valued pseudo-literals
+     ~array(T, ...)~ and ~vec(T, ...)~.
+   - A slice type and slicing landed in #329: ~Slice(T)~ and
+     ~a[low..high]~. A slice owns nothing, so it has no literal.
+   - The literal syntax is what closes it. Decided after comparing Odin,
+     Jai, Go, Zig and Rust: a bare ~[1, 2, 3]~ (Rust's shape) plus Jai's
+     ~T.[...]~ prefix, an Array by default, a Vec through the declared
+     type, and no type sugar needed for any of it.
+
+   What changed: the parser rewrites a literal to the existing
+   ~array(T, ...)~ / ~vec(T, ...)~ call (~parse_list_literal~ in
+   src/self/parser.til), so no later pass knows literals exist. The
+   element type is the prefix, else the declared type, else the first
+   element when that is itself a literal. A leading ~[~ is a capture list
+   when a ~{~ follows its ~]~, except as the iterable of a ~for~. The
+   typer gained one hint: a length-changing Vec method on an Array says
+   "an Array cannot change length; declare it as Vec(Str)".
+
+   Regression tests: ~test/list_literals.til~; parser fixtures
+   ~test/list_literal_{names,empty,prefix}_error.til~; typer fixture
+   ~test/list_literal_error.til~. Tutorial chapter 9 documents it.
+
+   Left as it is on purpose, each with a short error that names the way
+   out:
+
+   - A bare literal of names or calls is "cannot infer this literal's
+     element type; write T.[...]". The parser cannot see a name's type,
+     and the typer cannot yet create the instance type late: set and map
+     literals of names have the same gap today, with a worse message
+     (~{first, second}~ gives "no method 'len' for type 'Set__Str'").
+   - An empty literal is "an empty literal needs its element type; write
+     T.[]".
+   - As a call or constructor argument a literal is an Array of its first
+     element's type; only a declaration can make it a Vec.
+
+   Follow-ups, none filed: typer-side inference for literals of names
+   (lists, and sets and maps with them); building a Vec literal with one
+   allocation instead of one push per element; removing ~array()~ and
+   ~vec()~ once nothing needs them ("that would be later"); direction and
+   a prefix for set and map literals (~s : Set(U8) = {1, 2, 3}~ is
+   rejected, ~U8.{1, 2, 3}~ does not exist). The two typer gaps found on
+   the way are listed under "Decided and landed" below.
 
 *** Decided and landed (2026-12-04, on master 4348ddb)
 
@@ -11,13 +62,13 @@
    #+begin_src til
    a := [1, 2, 3]              // Array(I64): bare, typed by its elements
    MASK := U8.[1, 2, 4]        // Array(U8):  the prefix names the element type
-   v : [..]I64 = [1, 2, 3]     // Vec(I64):   the declared type picks the container
-   e : [..]U8 = [1, 2, 3]      // Vec(U8):    ... and the element type
+   v : Vec(I64) = [1, 2, 3]    // Vec(I64):   the declared type picks the container
+   e : Vec(U8) = [1, 2, 3]     // Vec(U8):    ... and the element type
    #+end_src
 
    - A literal is an Array by default. A wrong default fails loudly: the
      first ~push~ on it is a typer error, now with the hint "an Array has a
-     fixed length; declare it as Vec(Str) or [..]Str to change its length".
+     cannot change length; declare it as Vec(Str)".
      Defaulting to Vec would never complain.
    - There is no slice literal: a slice owns nothing, and slicing with a
      range (#329) is its whole story.
@@ -36,18 +87,18 @@
    - Direction from a declared type, for a literal that is the whole
      initializer of a local, a global, a field default or a parameter
      default, and for a nested literal from the outer one's element type
-     (~m : [..][..]U8 = [[1], [2, 3]]~). A for-in's declared element type
+     (~m : Vec(Vec(U8)) = [[1], [2, 3]]~). A for-in's declared element type
      directs its iterable literal the same way.
    - Splat elements (~[0, ..rest]~), as ~vec(T, x, ..arr)~ has.
    - Tests: ~test/list_literals.til~; parser fixtures
-     ~test/list_literal_{names,empty,count,prefix}_error.til~; typer
-     fixture ~test/list_literal_error.til~. Tutorial chapter 9.
+     ~test/list_literal_{names,empty,prefix}_error.til~; typer fixture
+     ~test/list_literal_error.til~. Tutorial chapter 9.
 
    Known limits:
 
    - The element type is read off the first element only when that is
-     itself a literal. ~both := [first, second]~ is "cannot tell this list
-     literal's element type from its first element yet; write T.[...]".
+     itself a literal. ~both := [first, second]~ is "cannot infer this
+     literal's element type; write T.[...]".
      Inferring it needs the typer; the parser cannot see a name's type.
      This is the main piece still missing from "no explicit types".
    - A Vec only through the declared type of the declaration the literal
@@ -58,7 +109,7 @@
      (~Vec__U8~, ~Array__Str~). A type alias for a Vec is not recognized,
      and the typer reports the mismatch.
    - The prefix is a plain type name. For an element type that is itself
-     an application, use the declared type: ~rows : [..][..]U8 = [...]~.
+     an application, use the declared type: ~rows : Vec(Vec(U8)) = [...]~.
    - A leading ~[~ at the START OF A STATEMENT is still a capture block,
      and ~[names] {~ is still a capture list everywhere but a for's
      iterable.
@@ -74,6 +125,14 @@
    - Set and map literals did not get the same direction:
      ~s : Set(U8) = {1, 2, 3}~ is still "declared as Set__U8 but value is
      Set__I64".
+
+   Scope, set by the human on 2026-12-04: this issue is the sugar for
+   LITERALS and ends there. Everything about TYPES -- the Array length in
+   its template, any bracket spelling for Array or Vec, and whether the
+   ~[]T~ spelling of Slice is kept at all -- is [[../open/330.org][#330]].
+
+   What was left when it closed is listed as follow-ups in the
+   post-mortem.
 
    Found on the way, not part of this issue and not filed:
 
@@ -100,8 +159,8 @@
    - The pseudo-literals take a type value, e.g. ~vec(I64, 1, 2, 3)~
      and ~array(I64, 1, 2, 3)~, not the historical ~"I64"~ string.
      Their declarations are in the same core files.
-   - Borrowed views and slicing are tracked in [[file:329.org][#329]].
-     Type-position bracket sugar is tracked in [[file:330.org][#330]], which records
+   - Borrowed views and slicing are tracked in [[file:../open/329.org][#329]].
+     Type-position bracket sugar is tracked in [[file:../open/330.org][#330]], which records
      approved ~[]T~ (Slice) and ~[..]T~ (Vec) spellings, with the
      fixed-array representation behind ~[N]T~ still a separate decision.
      These type spellings do not settle bare value-literal ~[...]~ syntax.

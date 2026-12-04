@@ -2,7 +2,7 @@
 # category: cleanups
 ** OPEN #478 Replace Str CAP_VIEW views with a typed borrowed slice
 
-  :DEPENDENCIES: [[./329.org][#329]] [[./330.org][#330]] [[./243.org][#243]]
+  :DEPENDENCIES: [[./329.org][#329]] [[./330.org][#330]] [[../fixed/243.org][#243]]
 
 A ~Str~ view is a ~Str~ whose ~cap~ field holds the ~CAP_VIEW~ sentinel:
 same type as an owning ~Str~, different runtime meaning. ~substr~, ~trim~,

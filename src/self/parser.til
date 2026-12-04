@@ -572,7 +572,7 @@ priv parse_slice_type := proc(mut p: Parser, tr_line: U32, tr_col: U32, mut uses
         template = "Array"
     }
     if check(p, TokenType.RBracket).not() {
-        parse_fail(p, tr_line, tr_col, "the bracket types are '[]T' (a Slice of T), '[..]T' (a Vec of T) and '[N]T' (an Array of T, N a number)")
+        parse_fail(p, tr_line, tr_col, "the bracket types are '[]T', '[..]T' and '[N]T'")
     }
     advance(p) // consume ']'
     elem_line := peek_line(p)
@@ -1004,12 +1004,12 @@ priv parse_list_literal := proc(mut p: Parser, container: Str, elem_type: Str, l
     expect_token(p, TokenType.RBracket)
     if elem_type.len() == 0 {
         if call.children.len() == 2 {
-            parse_fail(p, line, col, "an empty list literal has no element type; write T.[] (for example Str.[])")
+            parse_fail(p, line, col, "an empty literal needs its element type; write T.[]")
             return call
         }
         inferred := literal_elem_type_name(call.children[2])
         if inferred.len() == 0 {
-            parse_fail(p, line, col, "cannot tell this list literal's element type from its first element yet; write T.[...] (for example Str.[a, b])")
+            parse_fail(p, line, col, "cannot infer this literal's element type; write T.[...]")
             return call
         }
         call.children[1] = Expr.new(own ident_node(p.symbols.intern(inferred)), line, col)
@@ -1047,7 +1047,7 @@ priv check_list_literal_len := func(mut p: Parser, literal: Expr, declared_len: 
     }
     count := literal.children.len().sub(2).to_i64()
     if count != declared_len {
-        parse_fail(p, line, col, "this list literal has ", count.to_str(), " elements, but the declared type says ", declared_len.to_str())
+        parse_fail(p, line, col, "this literal has ", count.to_str(), " elements, but its type says ", declared_len.to_str())
     }
 }
 
@@ -2081,7 +2081,7 @@ priv parse_subscript_assign := proc(mut p: Parser, own lhs: Expr) returns Expr {
         switch lhs.children[0].node_type {
         case .FieldAccess(sfad):
             if sfad.field_access_sym() != p.symbols.intern("get") {
-                parse_fail(p, lhs.line, lhs.col, "a slice cannot be assigned to; assign its elements, one index at a time")
+                parse_fail(p, lhs.line, lhs.col, "a slice cannot be assigned to")
             }
         case:
         }
@@ -2825,7 +2825,7 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
             case:
             }
             if prefix.len() == 0 {
-                parse_fail(p, f_line, f_col, "the prefix of a list literal must be a type name: T.[...]")
+                parse_fail(p, f_line, f_col, "a literal's prefix must be a type name: T.[...]")
             }
             e = parse_list_literal(p, "array", prefix, e.line, e.col)
             continue

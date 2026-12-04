@@ -2788,7 +2788,7 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
                 if type_name.starts_with("Array__").and(array_lacks_vec_method(method)) {
                     elem := type_name.substr(7, type_name.len().sub(7)).clone()
                     context_diagnostic(ctx, DiagnosticPhase.Type, DiagnosticSeverity.Help, ctx.path, e.line, e.col,
-                        format("an Array has a fixed length; declare it as Vec(", elem, ") or [..]", elem, " to change its length"), false)
+                        format("an Array cannot change length; declare it as Vec(", elem, ")"), false)
                 }
             }
             e.set_til_type(Type.Unknown)
