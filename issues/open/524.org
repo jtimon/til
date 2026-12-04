@@ -1,0 +1,223 @@
+# priority: medium
+# category: features
+** WIP #524 Restore test consistency: project-wide `til test` through imports, and `test_error` for expected diagnostics
+
+*** Summary
+
+The tests have degraded: there is no single consistent way to write one.
+Positive tests are ~test()~ declarations, but expected-error tests are
+plain ~.til~ files whose expectations live far away in ~src/tests.til~
+as substring counts. Two ideas, from Jorge:
+
+1. ~til test whatever~ -- a cli, a gui, a lib, a mode test file -- walks
+   the imports recursively and runs every ~test()~ it finds. To test a
+   project you import its test files from the main file. When compiling
+   for real, test functions and imports of ~mode test~ files are
+   ignored.
+2. A ~test_error~ declaration analogous to ~test~, which EXPECTS a
+   compile error with a given message at a given place, written in the
+   ~path:line:col~ loc pattern the error messages are printed in, with
+   the path defaulting to the current file.
+
+*** Current state (master 4348ddb)
+
+Checked by running ~bin/til~ on a three-file project (a ~mode lib~ with
+an inline test, a ~mode test~ file importing it, a ~mode cli~ main):
+
+- ~til test main.til~ on a ~mode cli~ file already works: it runs the
+  ~test()~ decls of every user unit reached through imports (the
+  interpreter's run_tests loop and the scavenger's ~seed_test_roots~
+  both walk ~lp.units~), first interpreted, then compiled.
+- A normal ~til build~ / ~til run~ of the same file type-checks the
+  tests and then scavenges them: no test symbol reaches the generated C.
+- MISSING: importing a ~mode test~ file from the main file. A file that
+  only holds tests exports nothing the importer uses, so the loader
+  rejects it with ~unused import 'extra_tests'~ -- under ~til test~ as
+  well as under ~til build~.
+- No ~src/core~ or ~src/std~ file holds inline tests today, so "every
+  user unit" does not yet drag in tests the project does not own.
+
+Expected-error tests today:
+
+- ~test/typer_errors.til~: one file, 342 errors, asserted by a total
+  ~error:~ count plus about 45 substring counts, written out twice in
+  ~src/tests.til~ (~typer_errors_interp~ and ~typer_errors_build~). No
+  expectation is tied to a line; one error disappearing while another
+  appears keeps the total green; every new case edits a counter in two
+  places.
+- 67 ~test/*error*~ files, each with its own rows in ~src/tests.til~
+  (4067 lines, about 400 registrations) as counts, exit codes, or
+  ~.expected~ goldens.
+
+*** Part 1: tests through imports
+
+- Importing a ~mode test~ file is never an unused import.
+- In a non-test compile, an import of a ~mode test~ file is skipped.
+- In a non-test compile, ~test()~ decls are ignored.
+
+Open questions:
+
+- "Ignored" for inline ~test()~ decls: today they are type-checked and
+  then dropped. Not type-checking them at all means an import used only
+  by a file's inline tests becomes an unused import in the real build
+  (Rust has this exact wart with ~#[cfg(test)]~ imports). Either keep
+  typing them, or count their import uses before dropping them.
+- Scope of ~til test main.til~: all units reached, or only the project's
+  own? It matters once std or a vendored library carries inline tests.
+- The repo's own suite does not use ~til test~: ~make test~ builds
+  ~bin/tests~ from ~src/tests.til~, a hand-written table of about 400
+  rows, each a shell command run by ~bin/test_runner~. The ~mode test~
+  files are 122 ~add_both~ rows (~til interpret~, then ~til build~ and
+  run, stdout of the two compared); only two rows call ~til test~
+  (~preann_example~, ~accessor_conversions_usize32~). Reaching those
+  files through one importing file instead would cost what the table
+  gives: rows run in parallel (~run_all_parallel~), each has its own
+  interp/compile/run time and memory in ~doc/totals.csv~, and a
+  failure names one file. Whether ~til test~ should grow those
+  (parallel units, per-file timing, interp-vs-compiled comparison) or
+  the table keeps one row per file is open.
+
+*** Part 2: ~test_error~
+
+Sketch (syntax not decided):
+
+#+begin_src til
+test_assign_immutable := test_error(
+    "2:5: error: cannot assign to immutable variable 'immut'",
+    "1:5: note: 'immut' declared here, consider adding 'mut'") {
+    immut := 42
+    immut = 43
+    assert(immut == 43)
+}
+#+end_src
+
+(Those are the two lines the compiler prints for this body today, with
+the path dropped and the lines made relative.)
+
+The expectation is written in the loc pattern the diagnostics are
+printed in, ~path:line:col: error: message~
+(~SourceDiagnostic.render~), not as a separate ~line = 2~ argument:
+
+- With no path (~2:5: error: ...~) the diagnostic is expected in the
+  current file, and the line is relative to the ~test_error~
+  declaration: the line the declaration starts on is 0, so ~2~ is the
+  second line of the body above. Nothing has to be renumbered when the
+  file changes outside the declaration. The column is the real column.
+- With a path (~imports/helper.til:40:5: error: ...~) the diagnostic is
+  expected in that file, at that absolute line. This is how a test
+  claims an error that its body causes but that is reported somewhere
+  else (a callee, a template instantiation, an imported file). The
+  suite already pins one of these as a needle:
+  ~palette_selective_hidden.til:4:9: error: undefined symbol 'BLACK'~
+  (the ~palette_*_first~ rows in ~src/tests.til~).
+- Several expected diagnostics are several strings.
+
+The diagnostic sink is already central and structured
+(~context_diagnostic~ in ~src/self/context.til~ takes phase, path, line,
+col, message), so a ~test_error~ can own the source span of its body:
+an error located inside the span, or at a loc the declaration names in
+another file, is captured instead of counted, and compared against the
+expectations. A mismatch -- wrong loc, wrong message, an extra error,
+or no error at all -- is reported as a real error at the ~test_error~
+itself. The body is then removed so no later pass sees ill-typed code.
+One compile checks every ~test_error~ in the file, and the expectation
+sits next to the code.
+
+Open questions:
+
+- Message: exact, or a substring / prefix of the printed one.
+- The relative line counts from the declaration line as 0; the
+  alternative is 1-based.
+- A path makes the line absolute, so such an expectation breaks when
+  the other file is edited above that line.
+- How a path is matched. The printed one depends on how the file was
+  reached (~./test/imports/palette_selective_hidden.til~ for the row
+  above), so comparing against the printed text is fragile; resolving
+  it relative to the declaring file, like an import, is not.
+- ~note:~ and ~help:~ lines use the same printed form (the example
+  above gets one); whether they must be listed or are ignored.
+- Root-scope-only errors (globals, imports, ~mode~ lines, cross-file
+  ~priv~, ~main~ signatures) do not fit in a body. Either the body is
+  typed as a fragment of root scope, or those stay file-level tests.
+- Parse errors. The parser stops at the first one, which is why each
+  rejected spelling has its own file today (the ~slice_type_*~ and
+  ~qualifier_*~ rows, category ~parser~). The file is tokenized before
+  it is parsed, so a parse error inside a ~test_error~ body could be
+  captured and the parser resumed after the body's closing brace. An
+  error that unbalances the braces, and any lex error, stays a
+  file-level test.
+- A diagnostic reported OUTSIDE the span for code inside it (at a
+  callee, a template instantiation, a macro expansion) escapes as a
+  real error unless the expectation names its path.
+- Phases: an ownership (garbager) error needs a body that passes the
+  typer; a captured type error must not stop later passes for the rest
+  of the file.
+- Expected runtime panics (~slice_subscript_bounds_panic~, the
+  ~dyn_fn_*~ and ~reflect_*~ rows, ~cstr_view~ which pins
+  ~test/cstr_view.til:46:~) are a separate category. They print the
+  same ~path:line:col:~ form, so a sibling ~test_panic~ could take the
+  same expectation syntax, but it needs per-test isolation in the
+  compiled runner.
+- Migration: move ~test/typer_errors.til~ and the ~*_error.til~ files
+  that fit to ~test_error~ in ~mode test~ files registered with
+  ~add_both~, deleting their ~add_count~ / ~add_counts~ rows from
+  ~src/tests.til~. The ~both~ runner already runs ~til interpret~ and
+  ~til build~ on the file, which is what the paired ~_interp~ /
+  ~_build~ rows exist for.
+- Rows that are NOT about a diagnostic stay as they are: generated-C
+  needle counts (~translate ... '&&' cat x.c~), ~.expected~ goldens,
+  drivers that spawn the compiler, gui timeouts, flag-specific rows
+  (~--usize~, ~--target~, ~--check-unused-imports~).
+
+*** Progress
+
+- [X] First step of Part 2: ~name := test_error("message", ...) { body }~
+  with messages only -- no line, column or path yet. Each message is a
+  substring of one error reported inside the body; any other error
+  there, an unmet message, or a body that compiles is reported as an
+  ordinary error at the ~test_error~ keyword. Notes and help lines of a
+  claimed error are dropped. A settled ~test_error~ becomes an empty
+  ~test~, so ~til interpret~ / ~til build~ / ~til test~ list it as
+  ~pass: name~. Tests: ~test/test_error.til~ (both backends),
+  ~test/test_error_mismatch.til~, ~test/test_error_compiles.til~.
+- [ ] Optional line/column, and a path, in the expectation (the
+  ~path:line:col~ form above). Several messages for one error, pointing
+  at different places, need a decision here too.
+- [ ] Notes and help lines: expected or ignored.
+- [ ] Parse errors inside a body.
+- [ ] Root-scope-only errors.
+- [ ] Part 1: importing ~mode test~ files, ignoring them in real builds.
+- [ ] Migrating ~test/typer_errors.til~ and the ~*_error.til~ files.
+
+How the first step works (~src/self/loader.til~ "#524: test_error"): the
+parser reads the parentheses as Str literals and leaves them as a second
+child of the definition, positioned at the body's closing brace.
+~register_test_errors~ moves them into ~Context.test_errors~ before any
+pass runs; ~context_error~ (behind ~type_error~ / ~type_error_at~) hands
+every error located inside a registered body to that record instead of
+printing and counting it; ~settle_test_errors~ compares, reports,
+empties the body and turns the declaration into a ~test~. It runs after
+the init phase, after typing, and after the garbager, so an ownership
+error (~use of 'x' after ownership transfer~) is claimed as well.
+
+Known limits of the first step:
+
+- Only the program's own source files, at root scope or in a
+  struct/enum namespace; anywhere else (core, a mode file, a function
+  body, a REPL turn) it is a type error.
+- A body the compiler should have rejected but did not is reported only
+  when nothing else in the program fails: with any real error the
+  compile stops before the last settle.
+- An error reported through ~context_diagnostic~ directly (the initer's
+  duplicate struct/enum declaration) is not claimed, and neither is one
+  located outside the body.
+- Closures and local definitions the compiler hoists out of a rejected
+  body stay in the program, unreferenced, until the scavenger drops
+  them; the garbager and the constfolder walk them first. The cases in
+  ~test/test_error.til~ (closure, local func, local struct) pass, ASAN
+  included, but nothing proves every rejected shape survives that walk.
+- ~ctx.errors~ does not count a claimed error. The walks that compare
+  it before and after a step read ~context_errors_seen~ instead (two in
+  the typer, one in the garbager); the remaining ~ctx.errors == 0~
+  checks (compile-time preparation, the initer's macro expansion) do
+  not see a claimed error.

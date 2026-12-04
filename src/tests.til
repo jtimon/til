@@ -2531,6 +2531,29 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " interpret --usize=32 test/size_ref_errors.til"))
     add_both(tests, "test/dyn_arrays.til", flags)
     add_both(tests, "test/test_in_namespace.til", flags)
+    // #524: a test_error() declaration passes when the compiler rejects its
+    // body as declared; both backends list each one as a passing test.
+    add_both(tests, "test/test_error.til", flags)
+    // ...and one whose body is NOT rejected that way is an error itself, on
+    // both backends: an expectation nothing met, an error nothing expected.
+    test_error_mismatch_checks := array(CountCheck,
+        CountCheck(needle = "test_error: expected error not reported: this is not the message", expected_count = 1),
+        CountCheck(needle = "test_error: unexpected error at 9:13: undefined symbol 'missing_x'", expected_count = 1),
+        CountCheck(needle = "test_error: unexpected error at 15:13: undefined symbol 'missing_b'", expected_count = 1),
+        CountCheck(needle = "test_error: expected error not reported: undefined symbol", expected_count = 1),
+        CountCheck(needle = "4 type error(s) found", expected_count = 1))
+    add_counts(tests, "test_error_mismatch_interp", "typer",
+        format(til_bin, " interpret test/test_error_mismatch.til"), ..test_error_mismatch_checks)
+    add_counts(tests, "test_error_mismatch_build", "typer",
+        format(til_bin, " build", asan_flag, " test/test_error_mismatch.til"), ..test_error_mismatch_checks)
+    // A body that compiles is reported once the last pass that could reject
+    // it has run, so it has its own file: any other error stops before that.
+    add_count(tests, "test_error_compiles_interp", "typer",
+        "test_error: the body compiled; expected: never reported", 1,
+        format(til_bin, " interpret test/test_error_compiles.til"))
+    add_count(tests, "test_error_compiles_build", "typer",
+        "test_error: the body compiled; expected: never reported", 1,
+        format(til_bin, " build", asan_flag, " test/test_error_compiles.til"))
     add_both(tests, "test/forward_refs.til", flags)
     add_both(tests, "test/functions.til", flags)
     // TODO: namespaces.til fails the typer: MyNamespace.set is a proc with no

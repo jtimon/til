@@ -1493,6 +1493,7 @@ priv func_kind := func(ft: FuncType) returns Str {
     switch ft {
     case .Proc:    return "proc"
     case .Test:    return "test"
+    case .TestError: return "test_error"
     case .Macro:   return "macro"
     case .ExtFunc: return "ext_func"
     case .ExtProc: return "ext_proc"
@@ -4685,8 +4686,134 @@ register_target_int_aliases := func(mut lp: LoadedProgram) {
     context_register_target_int_alias_types(lp.ctx, target_int_alias_name(lp, "USize", target_usize_name(lp.target)), target_int_alias_name(lp, "UPtr", target_uptr_name(lp.target)))
 }
 
+// --- #524: test_error ---
+//
+// `name := test_error("message", ...) { body }` is a test that passes when
+// the compiler REJECTS its body with exactly the listed errors: each message
+// is a substring of one error reported inside the body, and no other error
+// is reported there. Line and column are not checked yet, and notes and help
+// lines are ignored.
+//
+// The parser leaves the expectations as a second child of the definition.
+// register_test_errors moves them into Context.test_errors before any pass
+// runs, and from then on context_error hands every error located inside the
+// body to that record instead of printing and counting it. settle_test_errors
+// compares the record with the expectations, reports what does not match as
+// ordinary errors at the test_error keyword, empties the body so that no
+// later pass meets the rejected code, and turns the declaration into a
+// `test`: an empty one, which the test runners list and pass like any other.
+
+priv TestErrorStage := enum { Register, SettleClaimed, SettleAll }
+
+// What is wrong with a settled case, one message per finding; empty when the
+// body was rejected exactly as declared.
+priv test_error_failures := func(tcase: TestErrorCase) returns Vec(Str) {
+    mut failures := Vec(Str).new()
+    if tcase.captured.len() == 0 {
+        failures.push(own format("test_error: the body compiled; expected: ", tcase.expected[0]))
+        return failures
+    }
+    mut matched := Vec(Bool).new()
+    for _ in 0..tcase.captured.len() { matched.push(own false) }
+    for want : Str in tcase.expected {
+        mut found := false
+        for i, got : SourceDiagnostic in tcase.captured {
+            if found.or(matched[i]).or(got.message.contains(want).not()) { continue }
+            matched[i] = true
+            found = true
+        }
+        if found.not() { failures.push(own format("test_error: expected error not reported: ", want)) }
+    }
+    for i, got : SourceDiagnostic in tcase.captured {
+        if matched[i] { continue }
+        failures.push(own format("test_error: unexpected error at ", got.line.to_str(), ":", got.col.to_str(), ": ", got.message))
+    }
+    return failures
+}
+
+priv test_error_case_index := func(ctx: Context, path: Str, def: Expr) returns USize {
+    for i, tcase : TestErrorCase in ctx.test_errors {
+        if tcase.path.eq(path).and(tcase.line == def.line).and(tcase.col == def.col) { return i }
+    }
+    panic(__LOC__, "test_error at ", path, ":", def.line.to_str(), ":", def.col.to_str(), " was never registered")
+}
+
+priv visit_test_error := proc(mut def: Expr, path: Str, stage: TestErrorStage, mut ctx: Context) {
+    if funcdef_of(def).sig.func_type.is(FuncType.TestError).not() { return }
+    if stage.is(TestErrorStage.Register) {
+        ref body : Expr = def.children[0]
+        ref expected : Expr = def.children[1]
+        mut tcase := TestErrorCase(path = path.clone(), line = def.line, col = def.col,
+            body_line = body.line, body_col = body.col,
+            close_line = expected.line, close_col = expected.col)
+        for message : Expr in expected.children {
+            switch message.node_type {
+            case .Literal(Literal.Str(text)): tcase.expected.push(own text.clone())
+            case: panic(__LOC__, "test_error expectation is not a Str literal")
+            }
+        }
+        ctx.test_errors.push(own tcase)
+        def.children.truncate(1)
+        return
+    }
+    index := test_error_case_index(ctx, path, def)
+    if ctx.test_errors[index].settled { return }
+    // A body with nothing claimed yet may still be rejected by a later pass
+    // (ownership); only the last settle holds it to its expectations.
+    if stage.is(TestErrorStage.SettleClaimed).and(ctx.test_errors[index].captured.len() == 0) { return }
+    failures := test_error_failures(ctx.test_errors[index])
+    ref mut tcase : TestErrorCase = ctx.test_errors[index]
+    tcase.settled = true
+    ctx.test_error_pending_claims = ctx.test_error_pending_claims - tcase.captured.len().to_i32()
+    for failure : Str in failures {
+        type_error_at(path, def.line, def.col, failure, ctx)
+    }
+    def.children[0].children.clear()
+    funcdef_of_mut(def).sig.func_type = FuncType.Test
+}
+
+// Visit every test_error of the program's own files: top-level declarations
+// and struct/enum namespace members, the two places the typer allows one.
+// Returns the errors the visit reported.
+priv walk_test_errors := proc(mut lp: LoadedProgram, stage: TestErrorStage) returns I32 {
+    errors_before := lp.ctx.errors
+    for u : ProgramUnit in lp.units {
+        ref mut iu : ImportUnit = lp.ctx.imported[u.path]
+        for mut stmt : Expr in iu.ast.children {
+            if stmt.node_type.is(NodeType.Decl).not().or(stmt.children.len() == 0) { continue }
+            ref mut value : Expr = stmt.children[0]
+            if value.node_type.is(NodeType.FuncDef) {
+                visit_test_error(value, u.path, stage, lp.ctx)
+            } else if value.node_type.is(NodeType.StructDef).or(value.node_type.is(NodeType.EnumDef)) {
+                ref mut members : Vec(Declaration) = def_ns_decls_mut(value)
+                for mut member : Declaration in members {
+                    if member.default_value.is_none() { continue }
+                    ref mut member_value : Expr = member.default_expr_mut()
+                    if member_value.node_type.is(NodeType.FuncDef) {
+                        visit_test_error(member_value, u.path, stage, lp.ctx)
+                    }
+                }
+            }
+        }
+    }
+    return lp.ctx.errors - errors_before
+}
+
+register_test_errors := proc(mut lp: LoadedProgram) {
+    walk_test_errors(lp, TestErrorStage.Register)
+}
+
+// `all` once every pass that can reject a body has run: a body nothing
+// claimed an error in is then a failed expectation.
+settle_test_errors := proc(mut lp: LoadedProgram, all: Bool) returns I32 {
+    if lp.ctx.test_errors.len() == 0 { return 0 }
+    if all { return walk_test_errors(lp, TestErrorStage.SettleAll) }
+    return walk_test_errors(lp, TestErrorStage.SettleClaimed)
+}
+
 type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) returns I32 {
     lp.run_tests = run_tests.or(lp.cur_mode.run_tests)
+    register_test_errors(lp)
     // #472 (F2): on the freshly parsed trees, before anything is
     // instantiated, so that every instance of a core/std generic inherits
     // the mark from its template whichever unit it ends up in.
@@ -4742,6 +4869,9 @@ type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) returns I32 
     for mode_file : Str in lp.mode_files {
         init_file(mode_file, lp.ctx)
     }
+    // #524: a test_error body the init phase rejected is settled now, so the
+    // typer never walks it.
+    settle_test_errors(lp, false)
     // A rejected builtin type application has no definition to type or emit.
     if lp.ctx.errors > 0 { return lp.ctx.errors }
 
@@ -4860,6 +4990,10 @@ type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) returns I32 
         type_errors = type_errors + check_unused_imports_collected(import_check_entries, lp.ctx)
     }
 
+    // #524: every test_error body the typer rejected is compared with its
+    // expectations and emptied; what is left has only the garbager to face.
+    type_errors = type_errors + settle_test_errors(lp, false)
+
     if type_errors > 0 {
         errors_before_garbager := lp.ctx.errors
         garbager_validate(lp.ctx)
@@ -4885,6 +5019,8 @@ finish_init_and_type_program := proc(mut lp: LoadedProgram) returns I32 {
     // rebuilding per-body scopes from the typed AST and inserting all
     // Type.delete() / free() calls in one phase (#158 / #204 step 3b).
     garbager_destroy(lp.ctx)
+    // #524: the last pass that can reject a test_error body has run.
+    settle_test_errors(lp, true)
     // All typing (and with it every constfold eval) is done; no more
     // interpreter scopes are created on the compile paths, so release the
     // Scope boxes the constfold evals parked in the pool. The interpret

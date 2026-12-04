@@ -1,0 +1,21 @@
+mode test
+
+# Issue #524, negative: a test_error whose body is NOT rejected the way it
+# declares is itself an error, reported at the test_error keyword.
+
+# The body is rejected, but not with this message: the missing expectation
+# and the error that was reported instead are both named.
+test_wrong_message := test_error("this is not the message") {
+    println(missing_x)
+}
+
+# One expected error, two reported: the second is unexpected.
+test_extra_error := test_error("undefined symbol 'missing_a'") {
+    println(missing_a)
+    println(missing_b)
+}
+
+# Two expectations cannot both be met by one error.
+test_one_error_two_expectations := test_error("undefined symbol", "undefined symbol") {
+    println(missing_c)
+}

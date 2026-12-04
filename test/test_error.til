@@ -1,0 +1,90 @@
+mode test
+
+# Issue #524: a test_error() declaration passes when the compiler REJECTS
+# its body with the listed errors. Each message is a substring of one error
+# reported inside the body, and no other error may be reported there. Both
+# `til interpret` and `til build` list every one below as a passing test.
+
+test_undefined_symbol := test_error("undefined symbol 'missing_x'") {
+    println(missing_x)
+}
+
+test_assign_immutable := test_error("cannot assign to immutable variable 'immut'") {
+    immut := 42
+    immut = 43
+    assert(immut == 43)
+}
+
+test_type_mismatch := test_error("'z' declared as Str but value is I64") {
+    z : Str = 35
+    println(z)
+}
+
+test_if_condition := test_error("if condition must be Bool") {
+    if 69 {
+        println("FAIL")
+    }
+}
+
+# One message per error, in any order.
+test_two_errors := test_error("undefined symbol 'missing_b'", "undefined symbol 'missing_a'") {
+    println(missing_a)
+    println(missing_b)
+}
+
+# Reported after the body is typed, by the literal range check.
+test_literal_range := test_error("numeric literal 300 out of range for U8") {
+    small : U8 = 300
+    println(small.to_str())
+}
+
+# A closure the typer lifts out of the body is still part of it.
+test_closure_body := test_error("undefined symbol 'missing_in_closure'") {
+    add := func(a: I64) returns I64 { return a + missing_in_closure }
+    assert(add(1) == 2)
+}
+
+test_func_calls_proc := test_error("func cannot call proc 'println'") {
+    bad := func(x: I64) returns I64 {
+        println("side effect")
+        return x
+    }
+    println(bad(1).to_str())
+}
+
+test_local_struct := test_error("has no field 'missing'", "no method 'to_str' for type 'unknown'") {
+    Point := struct {
+        x := 0
+    }
+    p := Point()
+    println(p.missing.to_str())
+}
+
+# The body types cleanly; the garbager rejects it (#407).
+eat := proc(own s: Str) {
+    println(s)
+}
+
+test_use_after_transfer := test_error("use of 'doomed' after ownership transfer") {
+    doomed := format("a", "b")
+    eat(own doomed)
+    println(doomed)
+}
+
+Counter := struct {
+    value : I64 = 0
+namespace:
+    bump := func(self: Counter) returns I64 { return self.value.add(1) }
+
+    test_bump_wrong_type := test_error("declared as Str but value is I64") {
+        c := Counter(value = 0)
+        text : Str = c.bump()
+        println(text)
+    }
+}
+
+# Ordinary tests run beside them.
+test_counter_bumps := test() {
+    c := Counter(value = 1)
+    assert_eq(I64, c.bump(), 2)
+}

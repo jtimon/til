@@ -22,10 +22,65 @@ compiler_src_prefix := proc(ctx: Context) returns Str {
 
 context_diagnostic := proc(mut ctx: Context, phase: DiagnosticPhase, severity: DiagnosticSeverity,
     path: Str, line: U32, col: U32, message: Str, located: Bool = true) {
+    // #524: a note or help line belongs to the error before it. When a
+    // test_error claimed that error (context_error), its follow-ups go with it.
+    if severity.is(DiagnosticSeverity.Error) { ctx.test_error_claimed_last = false }
+    else if ctx.test_error_claimed_last { return }
     diagnostic := SourceDiagnostic(phase = phase, severity = severity, path = path.clone(),
         line = line, col = col, message = message.clone(), located = located)
     if ctx.collect_diagnostics { ctx.diagnostics.push(own diagnostic) }
     else { diagnostic.print() }
+}
+
+// #524: one test_error declaration, from the moment the loader registers it
+// (register_test_errors) until its diagnostics are settled
+// (settle_test_errors). While it is unsettled, every error reported inside
+// its body is recorded here instead of being printed and counted.
+TestErrorCase := struct {
+    path := ""
+    // The test_error keyword: identifies the definition, and is where a
+    // failed expectation is reported.
+    line : U32 = 0
+    col : U32 = 0
+    // The body's first token and its closing brace, both inclusive.
+    body_line : U32 = 0
+    body_col : U32 = 0
+    close_line : U32 = 0
+    close_col : U32 = 0
+    expected := Vec(Str).new()
+    captured := Vec(SourceDiagnostic).new()
+    settled := false
+namespace:
+    // True when the position lies in the body.
+    spans := func(self: TestErrorCase, path: Str, line: U32, col: U32) returns Bool {
+        if self.path != path { return false }
+        if line < self.body_line || (line == self.body_line && col < self.body_col) { return false }
+        return line < self.close_line || (line == self.close_line && col <= self.close_col)
+    }
+}
+
+// Report an error at a source position and count it -- unless the position
+// is inside the body of an unsettled test_error (#524), which claims it.
+context_error := proc(mut ctx: Context, phase: DiagnosticPhase, path: Str, line: U32, col: U32, message: Str) {
+    for mut tcase : TestErrorCase in ctx.test_errors {
+        if tcase.settled.not().and(tcase.spans(path, line, col)) {
+            tcase.captured.push(own SourceDiagnostic(phase = phase, path = path.clone(),
+                line = line, col = col, message = message.clone()))
+            ctx.test_error_claimed_last = true
+            ctx.test_error_pending_claims++
+            return
+        }
+    }
+    context_diagnostic(ctx, phase, DiagnosticSeverity.Error, path, line, col, message)
+    ctx.errors++
+}
+
+// Errors the current pass has met so far, counted or claimed by a test_error
+// that is not settled yet (#524). A walk that compares the count before and
+// after a step, to learn whether the step was rejected, reads this: a claimed
+// error leaves ctx.errors alone but the code is just as ill-typed.
+context_errors_seen := func(ctx: Context) returns I32 {
+    return ctx.errors + ctx.test_error_pending_claims
 }
 
 simd_instance_name := func(elem: Str, width: USize) returns Str {
@@ -1728,6 +1783,15 @@ Context := struct {
     // parked until the typer (a proc) reports them. flush_deferred_errors
     // drains it at the start and the end of every type_check_unit.
     deferred_errors := Vec(SourceDiagnostic).new()
+    // #524: the program's test_error declarations and the errors each has
+    // claimed so far; see TestErrorCase.
+    test_errors := Vec(TestErrorCase).new()
+    // True from an error a test_error claimed until the next error that is
+    // reported; context_diagnostic drops the notes and help lines between.
+    test_error_claimed_last := false
+    // Errors claimed by test_errors that are not settled yet; see
+    // context_errors_seen.
+    test_error_pending_claims : I32 = 0
     path_modes := Map(Str, Mode).new()
     mode_registry := Map(Str, Mode).new()
     // The raw-bytes runtime heap (rstil's EvalHeap), threaded through Context

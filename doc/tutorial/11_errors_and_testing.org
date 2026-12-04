@@ -72,6 +72,20 @@ test_safe_division := test() {
 type. ~expect~ accepts a condition and explanatory text, which is useful when a
 failure needs context.
 
+A ~test_error~ declaration is a test that passes when the compiler rejects its
+body. Its parentheses list the errors the body must produce, each as the
+message or a part of it; any other error reported in the body fails the test,
+and so does a body that compiles:
+
+#+begin_src til :doctest-file errors_testing.til
+test_rejects_unknown_name := test_error("undefined symbol 'quotient'") {
+    println(quotient)
+}
+#+end_src
+
+The body is never run. Like ~test~, a ~test_error~ belongs at the top level of
+a file or in a struct or enum namespace.
+
 Run a test file with:
 
 #+begin_src sh
