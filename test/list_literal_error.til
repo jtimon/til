@@ -1,0 +1,38 @@
+mode cli
+
+// Negative test (issue #243): what the TYPER says about a list literal
+// that does not fit. The parser has already turned each into array(...)
+// or vec(...), so these are the pseudo-literals' own diagnostics, plus
+// one hint.
+
+// 1. A bare literal is an Array; the hint names the way to get a Vec.
+grow_an_array := proc() {
+    users := ["alice", "bob"]
+    users.push(own "carol")
+    println(users.len().to_str())
+}
+
+// 2. The prefix and the declared type disagree about the element.
+prefix_against_declared := proc() {
+    bytes : [..]U8 = I64.[1, 2]
+    println(bytes.len().to_str())
+}
+
+// 3. Elements of two types.
+mixed_elements := proc() {
+    mixed := [1, "a"]
+    println(mixed.len().to_str())
+}
+
+// 4. An element that does not fit the named type.
+out_of_range := proc() {
+    bytes := U8.[1, 2, 300]
+    println(bytes.len().to_str())
+}
+
+main := proc() {
+    grow_an_array()
+    prefix_against_declared()
+    mixed_elements()
+    out_of_range()
+}

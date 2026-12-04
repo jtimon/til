@@ -1,0 +1,7 @@
+mode cli
+
+// #330: the N of [N]T is checked against the literal that initializes it.
+main := proc() {
+    three : [3]U8 = [1, 2]
+    println(three.len().to_str())
+}

@@ -1,7 +1,7 @@
 mode script
 
-// #329: only the empty brackets are a type; a length or a range inside
-// them is not accepted (those spellings belong to #330).
-bad := func(items: [3]Str) returns USize {
+// #329 / #330: the bracket types are []T, [..]T and [N]T with N a number.
+// Odin's [dynamic]T is not one of them.
+bad := func(items: [dynamic]Str) returns USize {
     return items.len()
 }

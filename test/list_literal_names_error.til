@@ -1,0 +1,9 @@
+mode cli
+
+// #243: a bare literal of names has no element type the parser can see.
+main := proc() {
+    first := "a"
+    second := "b"
+    both := [first, second]
+    println(both.len().to_str())
+}

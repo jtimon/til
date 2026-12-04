@@ -271,6 +271,7 @@ typedef struct Vec__Token Vec__Token;
 typedef struct Vec__TokenType Vec__TokenType;
 typedef struct SymbolPool SymbolPool;
 typedef struct priv___src_self_parser_til__Parser priv___src_self_parser_til__Parser;
+typedef struct priv___src_self_parser_til__ListLiteralHint priv___src_self_parser_til__ListLiteralHint;
 typedef struct Vec__Vec__Str Vec__Vec__Str;
 typedef struct Vec__U32 Vec__U32;
 enum {
@@ -988,6 +989,12 @@ typedef struct Vec__TokenType {
     USize count;
     USize cap;
 } Vec__TokenType;
+
+
+typedef struct priv___src_self_parser_til__ListLiteralHint {
+    Str container;
+    Str elem_type;
+} priv___src_self_parser_til__ListLiteralHint;
 
 
 typedef struct Vec__Vec__Str {
@@ -2503,6 +2510,7 @@ typedef struct priv___src_self_parser_til__Parser {
     Vec__Expr fn_sig_decls;
     Vec__Expr type_gen_decls;
     Set__Str type_gen_seen;
+    I64 declared_len;
     Vec__Str active_type_params;
     Vec__Str generic_fn_params;
     Vec__Expr anon_decls;

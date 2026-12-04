@@ -1,0 +1,7 @@
+mode cli
+
+// #243: an empty literal needs its element type named.
+main := proc() {
+    none := []
+    println(none.len().to_str())
+}

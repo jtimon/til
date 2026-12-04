@@ -1,0 +1,9 @@
+mode cli
+
+make_type := func() returns I64 { return 0 }
+
+// #243: the prefix of a typed literal is a type name, not an expression.
+main := proc() {
+    odd := make_type().[1, 2]
+    println(odd.len().to_str())
+}

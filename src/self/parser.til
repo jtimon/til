@@ -113,6 +113,11 @@ priv Parser := struct {
     // type-only occurrence still produces the monomorphization.
     type_gen_decls := Vec(Expr).new()
     type_gen_seen := Set(Str).new()
+    // #330: the N of the `[N]T` annotation parse_type_ref just read, -1 when
+    // it read any other type. `[N]T` is Array(T); the length is not part of
+    // the type, so this is the only place the number survives, and the one
+    // use of it is checking a list literal that initializes the declaration.
+    declared_len : I64 = -1
     active_type_params := Vec(Str).new()
     // The `<T>` params of the func<T> being parsed. Unlike
     // active_type_params they do not stop a lift (`Vec(T)` is lifted and
@@ -532,6 +537,7 @@ priv parser_has_active_type_param := func(p: Parser, name: Str) returns Bool {
 priv parse_type_ref := proc(mut p: Parser) returns Str {
     tr_line := peek_line(p)
     tr_col := peek_col(p)
+    p.declared_len = -1
     if check(p, TokenType.KwStruct) {
         return anon_lift(p, own parse_struct_def(p, ""), tr_line, tr_col)
     }
@@ -554,8 +560,19 @@ priv parse_type_ref := proc(mut p: Parser) returns Str {
 // the current token. `uses_type_param` reports as parse_type_app's does.
 priv parse_slice_type := proc(mut p: Parser, tr_line: U32, tr_col: U32, mut uses_type_param: Bool) returns Str {
     advance(p) // consume '['
+    // #330: `[..]T` is Vec(T) and `[N]T` is Array(T), on the same path
+    // with another template name.
+    mut template := "Slice"
+    mut length : I64 = -1
+    if check(p, TokenType.DotDot) {
+        advance(p)
+        template = "Vec"
+    } else if check(p, TokenType.Number) {
+        length = expect_text(p, TokenType.Number).to_i64()
+        template = "Array"
+    }
     if check(p, TokenType.RBracket).not() {
-        parse_fail(p, tr_line, tr_col, "only '[]T' (a Slice of T) is a bracket type; write Array(T) or Vec(T) for the others")
+        parse_fail(p, tr_line, tr_col, "the bracket types are '[]T' (a Slice of T), '[..]T' (a Vec of T) and '[N]T' (an Array of T, N a number)")
     }
     advance(p) // consume ']'
     elem_line := peek_line(p)
@@ -587,15 +604,18 @@ priv parse_slice_type := proc(mut p: Parser, tr_line: U32, tr_col: U32, mut uses
         // another one, the same limit parse_type_app reports (#496).
         parse_fail(p, elem_line, elem_col, "a nested type application over a type parameter (the element of '[]') is not supported yet; only concrete nested types are")
     }
-    mangled := format("Slice__", elem)
+    mangled := format(template, "__", elem)
     uses_type_param = elem_names_param
     if elem_active.not() {
         mut args := Vec(Str).new()
         args.push(own elem.clone())
         mut flags := Vec(Bool).new()
         flags.push(own false)
-        type_gen_lift(p, "Slice", args, flags, flags, flags, mangled, tr_line, tr_col)
+        type_gen_lift(p, template, args, flags, flags, flags, mangled, tr_line, tr_col)
     }
+    // Set last, after the element was parsed: in `[2][3]I64` the outer 2
+    // is the declared type's length.
+    p.declared_len = length
     return mangled
 }
 
@@ -872,10 +892,197 @@ priv parse_body_value := proc(mut p: Parser) returns Expr {
     return node
 }
 
+// --- #243: list literals -------------------------------------------------
+//
+// `[a, b, c]` and `T.[a, b, c]` are sugar for the existing pseudo-literals:
+// the parser rewrites them to `array(T, a, b, c)` or `vec(T, a, b, c)` and
+// every later pass sees only that call. What has to be known here is the
+// element type T and the container:
+//
+//   element type   the `T.` prefix, else the declared type the literal
+//                  initializes (`v : Vec(U8) = [1, 2]`, a for-in's element
+//                  type), else the first element when it is a literal
+//   container      Vec when the declared type is a Vec, otherwise Array
+//
+// A bare literal of names or calls has no type the PARSER can see; it is
+// rejected with a pointer to the prefix until the typer does that part.
+
+// The index of the `]` matching the `[` at token `open`. Stops at Eof,
+// which the caller's next expect reports.
+priv matching_rbracket := func(p: Parser, open: USize) returns USize {
+    mut depth : I64 = 0
+    mut i := open
+    while i < p.tokens.len() {
+        ref t : Token = p.tokens[i]
+        if t.type == TokenType.Eof { return i }
+        if t.type == TokenType.LBracket { depth = depth + 1 }
+        if t.type == TokenType.RBracket {
+            depth = depth - 1
+            if depth == 0 { return i }
+        }
+        i = i + 1
+    }
+    return i
+}
+
+// A leading `[` followed, after its `]`, by `{` is a capture list
+// (`[a, mut b] { ... }`); anything else is a list literal.
+priv bracket_starts_capture_list := func(p: Parser) returns Bool {
+    close := matching_rbracket(p, p.pos)
+    if close.add(1) >= p.tokens.len() { return false }
+    return p.tokens[close.add(1)].type == TokenType.LBrace
+}
+
+// Is the literal whose `[` is at token `open` the WHOLE initializer? Only
+// then may a declared type steer it: in `n : USize = [1, 2].len()` the
+// declared type says nothing about the literal.
+priv literal_is_whole_initializer := func(p: Parser, open: USize) returns Bool {
+    close := matching_rbracket(p, open)
+    if close.add(1) >= p.tokens.len() { return true }
+    ref after : Token = p.tokens[close.add(1)]
+    if after.line != p.tokens[close].line { return true }
+    return after.type.eq(TokenType.RBrace).or(after.type == TokenType.RParen)
+        .or(after.type == TokenType.Comma).or(after.type == TokenType.LBrace)
+        .or(after.type == TokenType.Eof)
+}
+
+// The element type a first element spells by itself, "" when it is not a
+// literal: Str, Bool, and for a number the type an unannotated
+// `x := <number>` gets (I64, or F64 when it has a fraction).
+priv literal_elem_type_name := func(first: Expr) returns Str {
+    switch first.node_type {
+    case .Literal(Literal.Str): return "Str"
+    case .Literal(Literal.Bool): return "Bool"
+    case .Literal(Literal.Num(nd)):
+        if nd.text.contains(".") { return "F64" }
+        return "I64"
+    case:
+    }
+    return ""
+}
+
+// Parse `[elements]` -- the `[` is the current token -- into
+// `container(elem_type, elements...)`. `container` is "array" or "vec";
+// an empty `elem_type` means "read it off the first element".
+priv parse_list_literal := proc(mut p: Parser, container: Str, elem_type: Str, line: U32, col: U32) returns Expr {
+    expect_token(p, TokenType.LBracket)
+    mut call := Expr.new(own NodeType.FCall(FCallData()), line, col)
+    call.add_child(own Expr.new(own ident_node(p.symbols.intern(container)), line, col))
+    // The type argument's slot; named below once it is known.
+    call.add_child(own Expr.new(own ident_node(p.symbols.intern(elem_type)), line, col))
+    while check(p, TokenType.RBracket).or(check(p, TokenType.Eof)).not() {
+        if check(p, TokenType.DotDot) {
+            advance(p)
+            if call.children.len() >= FCALL_ARG_BITS {
+                parse_fail(p, peek_line(p), peek_col(p), "a '..' element must be among the first ",
+                    FCALL_ARG_BITS.sub(2).to_str(), " elements of a list literal")
+                return call
+            }
+            set_splat_arg(call, call.children.len())
+        }
+        // A nested literal that is a whole element takes ITS container and
+        // element type from this literal's element type, as a declaration's
+        // initializer does: `m : [..][..]U8 = [[1], [2, 3]]`.
+        mut nested := false
+        if elem_type.len().gt(0).and(check(p, TokenType.LBracket)) {
+            if bracket_starts_capture_list(p).not() {
+                close := matching_rbracket(p, p.pos)
+                if close.add(1) < p.tokens.len() {
+                    ref after : Token = p.tokens[close.add(1)]
+                    nested = after.type.eq(TokenType.Comma).or(after.type == TokenType.RBracket)
+                }
+            }
+        }
+        if nested {
+            hint := list_literal_hint(elem_type)
+            call.add_child(own parse_list_literal(p, hint.container, hint.elem_type, peek_line(p), peek_col(p)))
+        } else {
+            call.add_child(own parse_expression(p))
+        }
+        if check(p, TokenType.Comma) { advance(p) }
+    }
+    expect_token(p, TokenType.RBracket)
+    if elem_type.len() == 0 {
+        if call.children.len() == 2 {
+            parse_fail(p, line, col, "an empty list literal has no element type; write T.[] (for example Str.[])")
+            return call
+        }
+        inferred := literal_elem_type_name(call.children[2])
+        if inferred.len() == 0 {
+            parse_fail(p, line, col, "cannot tell this list literal's element type from its first element yet; write T.[...] (for example Str.[a, b])")
+            return call
+        }
+        call.children[1] = Expr.new(own ident_node(p.symbols.intern(inferred)), line, col)
+    }
+    return call
+}
+
+// What a declared type says about a list literal that initializes it:
+// the container and the element type, both read off the instance name the
+// annotation already resolved to (`Vec__U8`, `Array__Str`). Any other
+// declared type (an alias, a Slice, a user type) says nothing here, and
+// the typer then reports the mismatch.
+priv ListLiteralHint := struct {
+    container := "array"
+    elem_type := ""
+}
+
+priv list_literal_hint := func(type_name: Str) returns ListLiteralHint {
+    if type_name.starts_with("Vec__") {
+        return ListLiteralHint(container = "vec", elem_type = type_name.substr(5, type_name.len().sub(5)).clone())
+    }
+    if type_name.starts_with("Array__") {
+        return ListLiteralHint(container = "array", elem_type = type_name.substr(7, type_name.len().sub(7)).clone())
+    }
+    return ListLiteralHint()
+}
+
+// #330: `a : [3]U8 = [1, 2, 4]`. The declared length is checked against
+// the literal that initializes it, the one place both are known. A `..`
+// element has a length only at run time, so such a literal is not counted.
+priv check_list_literal_len := func(mut p: Parser, literal: Expr, declared_len: I64, line: U32, col: U32) {
+    if declared_len < 0 { return }
+    for i in 2..literal.children.len() {
+        if get_splat_arg(literal, i) { return }
+    }
+    count := literal.children.len().sub(2).to_i64()
+    if count != declared_len {
+        parse_fail(p, line, col, "this list literal has ", count.to_str(), " elements, but the declared type says ", declared_len.to_str())
+    }
+}
+
 priv parse_expr_for_decl_type := proc(mut p: Parser, type_name: Str) returns Expr {
     if type_name == "Body" {
         if check(p, TokenType.LBrace).or(check(p, TokenType.LBracket)) {
             return parse_body_value(p)
+        }
+    }
+    // #243: a list literal that is the whole initializer takes its
+    // container, and unless it has a prefix its element type, from the
+    // declared type.
+    declared_len := p.declared_len
+    if check(p, TokenType.LBracket).and(bracket_starts_capture_list(p).not()) {
+        if literal_is_whole_initializer(p, p.pos) {
+            hint := list_literal_hint(type_name)
+            line := peek_line(p)
+            col := peek_col(p)
+            literal := parse_list_literal(p, hint.container, hint.elem_type, line, col)
+            check_list_literal_len(p, literal, declared_len, line, col)
+            return literal
+        }
+    }
+    if check(p, TokenType.Ident).and(p.pos.add(2) < p.tokens.len()) {
+        if p.tokens[p.pos.add(1)].type.eq(TokenType.Dot).and(p.tokens[p.pos.add(2)].type == TokenType.LBracket) {
+            if literal_is_whole_initializer(p, p.pos.add(2)) {
+                hint := list_literal_hint(type_name)
+                line := peek_line(p)
+                col := peek_col(p)
+                prefix := expect_text(p, TokenType.Ident)
+                advance(p) // consume '.'
+                literal := parse_list_literal(p, hint.container, prefix, line, col)
+                check_list_literal_len(p, literal, declared_len, line, col)
+                return literal
+            }
         }
     }
     return parse_expression(p)
@@ -2493,7 +2700,11 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
         expect_token(p, TokenType.RParen)
         e_set = true
     case .LBracket:
-        return parse_body_value(p)
+        // #243: `[caps] { body }` is a body value; any other leading `[`
+        // is a list literal, which may be followed by `.method()` etc.
+        if bracket_starts_capture_list(p) { return parse_body_value(p) }
+        e = parse_list_literal(p, "array", "", t_line, t_col)
+        e_set = true
     case .KwMatch:
         // Issue #244: `match` is the value-producing selection form. Same arm
         // syntax as `switch`, but each arm body is a single expression and the
@@ -2606,6 +2817,19 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
         advance(p) // consume '.'
         f_line := peek_line(p)
         f_col := peek_col(p)
+        if check(p, TokenType.LBracket) {
+            // #243: `T.[a, b]`, a list literal with its element type named.
+            mut prefix := ""
+            switch e.node_type {
+            case .Ident(tid): prefix = Str.clone(tid.ident_name(p.symbols.names))
+            case:
+            }
+            if prefix.len() == 0 {
+                parse_fail(p, f_line, f_col, "the prefix of a list literal must be a type name: T.[...]")
+            }
+            e = parse_list_literal(p, "array", prefix, e.line, e.col)
+            continue
+        }
         fname := expect_text(p, TokenType.Ident)
         if check(p, TokenType.LParen) {
             // Method call: e.method(args)
@@ -3289,10 +3513,13 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
         mut fid := ForInData(name = iname, is_mut = for_is_mut)
         mut has_declared_type := false
         mut declared_type := Type.Unknown
+        // #243: the element type the loop declares, for a literal iterable.
+        mut for_elem := ""
         if check(p, TokenType.Colon) {
             advance(p)
             // #494: any type annotation, a (nested) application included.
-            declared_type = Type.CustomSym(p.symbols.intern(parse_type_ref(p)))
+            for_elem = parse_type_ref(p)
+            declared_type = Type.CustomSym(p.symbols.intern(for_elem))
             has_declared_type = true
         }
         // Two-variable form: `for [mut] k [: K], [mut] v [: V] in map`
@@ -3306,7 +3533,9 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
             fid.name2 = expect_text(p, TokenType.Ident)
             if check(p, TokenType.Colon) {
                 advance(p)
-                fid.til_type2 = Type.CustomSym(p.symbols.intern(parse_type_ref(p)))
+                // The second binding is the element; the first was the index.
+                for_elem = parse_type_ref(p)
+                fid.til_type2 = Type.CustomSym(p.symbols.intern(for_elem))
             }
         }
         mut node := Expr.new(own NodeType.ForIn(fid), i_line, i_col)
@@ -3315,7 +3544,15 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
             node.set_til_type(declared_type)
         }
         expect_token(p, TokenType.KwIn)
-        node.add_child(own parse_expression(p))
+        // #243: a list literal as the iterable sits right before the loop
+        // body, where `[names] {` would otherwise read as a capture list.
+        // A capture block is nothing a loop can iterate, so here it is a
+        // literal, and its elements have the type the loop declares.
+        if check(p, TokenType.LBracket) {
+            node.add_child(own parse_list_literal(p, "array", for_elem, peek_line(p), peek_col(p)))
+        } else {
+            node.add_child(own parse_expression(p))
+        }
         expect_token(p, TokenType.LBrace)
         node.add_child(own parse_block(p))
         return node

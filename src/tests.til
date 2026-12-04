@@ -2376,6 +2376,7 @@ main := proc(args: ..Str) returns I64 {
     add_both(tests, "test/comparisons.til", flags)
     add_both(tests, "test/vecs.til", flags)
     add_both(tests, "test/slices.til", flags)
+    add_both(tests, "test/list_literals.til", flags)
     add_both(tests, "test/dyn_vecs.til", flags)
     add_both(tests, "test/eval_heap.til", flags)
     add_both(tests, "test/ownership_shapes.til", flags)
@@ -3086,9 +3087,10 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "cannot reassign 'values' while 'view' still borrows", expected_count = 1),
         CountCheck(needle = "use of 'values' after ownership transfer", expected_count = 1),
         CountCheck(needle = "the destination outlives the local's scope", expected_count = 8))
-    // #329: the `[]T` type sugar. A parse error stops at the first one, so
-    // each rejected spelling has its own file: no element type, something
-    // inside the brackets, and a slice of a slice of a type parameter.
+    // #329 / #330: the bracket type sugar. A parse error stops at the
+    // first one, so each rejected spelling has its own file: no element
+    // type, something other than `..` or a number inside the brackets, and
+    // a slice of a slice of a type parameter.
     add_count(tests, "slice_type_no_element_error_interp", "parser",
         "'[]' needs an element type", 1,
         format(til_bin, " interpret test/slice_type_no_element_error.til"))
@@ -3096,10 +3098,10 @@ main := proc(args: ..Str) returns I64 {
         "'[]' needs an element type", 1,
         format(til_bin, " build", asan_flag, " test/slice_type_no_element_error.til"))
     add_count(tests, "slice_type_bracket_form_error_interp", "parser",
-        "only '[]T' (a Slice of T) is a bracket type", 1,
+        "the bracket types are '[]T' (a Slice of T), '[..]T' (a Vec of T) and '[N]T'", 1,
         format(til_bin, " interpret test/slice_type_bracket_form_error.til"))
     add_count(tests, "slice_type_bracket_form_error_build", "parser",
-        "only '[]T' (a Slice of T) is a bracket type", 1,
+        "the bracket types are '[]T' (a Slice of T), '[..]T' (a Vec of T) and '[N]T'", 1,
         format(til_bin, " build", asan_flag, " test/slice_type_bracket_form_error.til"))
     add_count(tests, "slice_type_nested_param_error_interp", "parser",
         "the element of '[]'", 1,
@@ -3107,6 +3109,50 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "slice_type_nested_param_error_build", "parser",
         "the element of '[]'", 1,
         format(til_bin, " build", asan_flag, " test/slice_type_nested_param_error.til"))
+    // #243: list literals. Parser errors, one file each: a bare literal
+    // of names, an empty bare literal, a count that contradicts [N]T, and a
+    // prefix that is not a type name.
+    add_count(tests, "list_literal_names_error_interp", "parser",
+        "cannot tell this list literal's element type", 1,
+        format(til_bin, " interpret test/list_literal_names_error.til"))
+    add_count(tests, "list_literal_names_error_build", "parser",
+        "cannot tell this list literal's element type", 1,
+        format(til_bin, " build", asan_flag, " test/list_literal_names_error.til"))
+    add_count(tests, "list_literal_empty_error_interp", "parser",
+        "an empty list literal has no element type", 1,
+        format(til_bin, " interpret test/list_literal_empty_error.til"))
+    add_count(tests, "list_literal_empty_error_build", "parser",
+        "an empty list literal has no element type", 1,
+        format(til_bin, " build", asan_flag, " test/list_literal_empty_error.til"))
+    add_count(tests, "list_literal_count_error_interp", "parser",
+        "this list literal has 2 elements, but the declared type says 3", 1,
+        format(til_bin, " interpret test/list_literal_count_error.til"))
+    add_count(tests, "list_literal_count_error_build", "parser",
+        "this list literal has 2 elements, but the declared type says 3", 1,
+        format(til_bin, " build", asan_flag, " test/list_literal_count_error.til"))
+    add_count(tests, "list_literal_prefix_error_interp", "parser",
+        "the prefix of a list literal must be a type name", 1,
+        format(til_bin, " interpret test/list_literal_prefix_error.til"))
+    add_count(tests, "list_literal_prefix_error_build", "parser",
+        "the prefix of a list literal must be a type name", 1,
+        format(til_bin, " build", asan_flag, " test/list_literal_prefix_error.til"))
+    // #243: the typer on a literal that does not fit -- an Array asked to
+    // grow (with the hint naming Vec), a prefix against the declared type,
+    // mixed elements, and an element out of range.
+    add_counts(tests, "list_literal_error_interp", "typer",
+        format(til_bin, " interpret test/list_literal_error.til"),
+        CountCheck(needle = "no method 'push' for type 'Array__Str'", expected_count = 1),
+        CountCheck(needle = "declare it as Vec(Str) or [..]Str", expected_count = 1),
+        CountCheck(needle = "declared as Vec__U8 but value is Vec__I64", expected_count = 1),
+        CountCheck(needle = "expected I64, got Str", expected_count = 1),
+        CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1))
+    add_counts(tests, "list_literal_error_build", "typer",
+        format(til_bin, " build", asan_flag, " test/list_literal_error.til"),
+        CountCheck(needle = "no method 'push' for type 'Array__Str'", expected_count = 1),
+        CountCheck(needle = "declare it as Vec(Str) or [..]Str", expected_count = 1),
+        CountCheck(needle = "declared as Vec__U8 but value is Vec__I64", expected_count = 1),
+        CountCheck(needle = "expected I64, got Str", expected_count = 1),
+        CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1))
     // #329: the slicing subscript. `a[low..high] = x` is a parse error,
     // and a bad bound panics like a bad index.
     add_count(tests, "slice_assign_error_interp", "parser",

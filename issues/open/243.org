@@ -1,6 +1,90 @@
 # priority: low
 # category: features
-** OPEN #243 Array/Vec/Slice literal syntax + monomorphized containers via macros
+** WIP #243 Array/Vec/Slice literal syntax + monomorphized containers via macros
+
+*** Decided and landed (2026-12-04, on master 4348ddb)
+
+   Decided by the human on 2026-12-04, after comparing Odin, Jai, Go, Zig
+   and Rust (Jai's ~int.[1, 2, 3]~ and Rust's bare ~[1, 2, 3]~ are the two
+   precedents used):
+
+   #+begin_src til
+   a := [1, 2, 3]              // Array(I64): bare, typed by its elements
+   MASK := U8.[1, 2, 4]        // Array(U8):  the prefix names the element type
+   v : [..]I64 = [1, 2, 3]     // Vec(I64):   the declared type picks the container
+   e : [..]U8 = [1, 2, 3]      // Vec(U8):    ... and the element type
+   #+end_src
+
+   - A literal is an Array by default. A wrong default fails loudly: the
+     first ~push~ on it is a typer error, now with the hint "an Array has a
+     fixed length; declare it as Vec(Str) or [..]Str to change its length".
+     Defaulting to Vec would never complain.
+   - There is no slice literal: a slice owns nothing, and slicing with a
+     range (#329) is its whole story.
+   - ~array()~ and ~vec()~ stay. The literal is sugar that the PARSER
+     rewrites to those calls (~parse_list_literal~ in src/self/parser.til),
+     so every later pass is unchanged. Removing the two names is a later,
+     separate cleanup.
+
+   What landed:
+
+   - ~[...]~ in expression position, told apart from a capture list by
+     what follows its ~]~: a ~{~ means captures. The iterable of a ~for~ is
+     the one place a literal sits right before a block, and there it is a
+     literal.
+   - ~T.[...]~, including ~T.[]~.
+   - Direction from a declared type, for a literal that is the whole
+     initializer of a local, a global, a field default or a parameter
+     default, and for a nested literal from the outer one's element type
+     (~m : [..][..]U8 = [[1], [2, 3]]~). A for-in's declared element type
+     directs its iterable literal the same way.
+   - Splat elements (~[0, ..rest]~), as ~vec(T, x, ..arr)~ has.
+   - Tests: ~test/list_literals.til~; parser fixtures
+     ~test/list_literal_{names,empty,count,prefix}_error.til~; typer
+     fixture ~test/list_literal_error.til~. Tutorial chapter 9.
+
+   Known limits:
+
+   - The element type is read off the first element only when that is
+     itself a literal. ~both := [first, second]~ is "cannot tell this list
+     literal's element type from its first element yet; write T.[...]".
+     Inferring it needs the typer; the parser cannot see a name's type.
+     This is the main piece still missing from "no explicit types".
+   - A Vec only through the declared type of the declaration the literal
+     directly initializes. As a call argument, a constructor argument or a
+     return value a literal is an Array of its first element's type; a
+     function expecting a Vec then reports the usual argument mismatch.
+   - Direction reads the instance name the annotation resolved to
+     (~Vec__U8~, ~Array__Str~). A type alias for a Vec is not recognized,
+     and the typer reports the mismatch.
+   - The prefix is a plain type name. For an element type that is itself
+     an application, use the declared type: ~rows : [..][..]U8 = [...]~.
+   - A leading ~[~ at the START OF A STATEMENT is still a capture block,
+     and ~[names] {~ is still a capture list everywhere but a for's
+     iterable.
+   - Indexing a literal directly (~[5, 6, 7][1]~) is rejected by the
+     existing rule for a borrowed result of a temporary ("linked reference
+     result needs stable argument storage"), exactly as
+     ~array(I64, 5, 6, 7)[1]~ is.
+   - A ~..~ element must be among the first 62, the pseudo-literals' limit.
+   - Unchanged underneath: ~vec(T, ...)~ is still built as an empty Vec
+     plus one push per element (three elements reallocate three times and
+     end at capacity 4). A literal knows its length and could allocate
+     once.
+   - Set and map literals did not get the same direction:
+     ~s : Set(U8) = {1, 2, 3}~ is still "declared as Set__U8 but value is
+     Set__I64".
+
+   Found on the way, not part of this issue and not filed:
+
+   - Struct constructor arguments are not type-checked against their
+     fields. ~Holder(name = 5)~ for a ~Str~ field and
+     ~Holder(ids = array(I64, 1))~ for a ~Vec(U8)~ field pass the typer and
+     fail in the C compiler; interpreted, they run. A literal as a
+     constructor argument inherits this.
+   - An immutable global is not protected from ~mut~ calls:
+     ~MASK := array(U8, 1, 2, 4)~ then ~MASK[0] = 9~ compiles and prints 9;
+     the same write to an immutable local is rejected.
 
 *** Current status (2026-10-31, master 9ab5f052b)
 

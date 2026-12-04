@@ -1,6 +1,6 @@
 # priority: medium
 # category: features
-** OPEN #330 Parse Jai/Odin-style Array, Slice, and Vec type sugar
+** WIP #330 Parse Jai/Odin-style Array, Slice, and Vec type sugar
 
   :DEPENDENCIES: [[./329.org][#329]]
 
@@ -8,6 +8,97 @@
    canonical ~Array(...)~, ~Slice(...)~, and ~Vec(...)~ names. The Slice type
    and its ownership/lifetime semantics land first in #329 so ~[]T~ cannot be
    ambiguously assigned to Vec.
+
+*** Decided and landed (2026-12-04, on master 4348ddb)
+
+   Decided by the human on 2026-12-04: the Jai trio, as sugar. ~[]T~ stays
+   the Slice (as in Odin, Go, Zig and Jai), ~[..]T~ is the Vec (so an
+   argument changes from array to vec by changing the number to ~..~), and
+   ~[N]T~ is the Array. "We may consider allowing only one form at some
+   point. But for now, this is just sugar."
+
+   #+begin_src til
+   arr   : [3]I64  = [1, 2, 3]     // Array(I64)
+   vec   : [..]I64 = [1, 2, 3]     // Vec(I64)
+   slice : []I64   = arr[0..2]     // Slice(I64)
+   #+end_src
+
+   Landed in ~parse_slice_type~ (src/self/parser.til): ~[..]T~ lifts
+   ~Vec(T)~ and ~[N]T~ lifts ~Array(T)~ on the path ~[]T~ already used, so
+   each is the same type as its written application. They compose
+   (~[2][3]I64~, ~[][3]I64~, ~[..][]Str~, ~[..][..]U8~), pinned in
+   ~test/list_literals.til~. ~[dynamic]T~ and anything else between the
+   brackets is rejected, pinned by
+   ~test/slice_type_bracket_form_error.til~.
+
+   What ~[N]T~ means, and its limits:
+
+   - It is ~Array(T)~. The length is NOT part of the type: til's Array has
+     a runtime length (35 of the 38 ~Array(T).new(n)~ calls in src/ compute
+     ~n~; every variadic parameter is an Array of that call's length), so
+     ~[3]Str~ and ~[4]Str~ are one type and a parameter ~items: [3]Str~
+     accepts any length.
+   - ~N~ is checked in one place: against a list literal that is the whole
+     initializer of the declaration (~a : [3]U8 = [1, 2]~ is "this list
+     literal has 2 elements, but the declared type says 3"). Anywhere else
+     the number is not checked.
+   - ~N~ is a number token; a named constant is not accepted.
+   - A real sized array (length in the type, inline storage) would be a
+     new type next to ~Array(T)~, with ~Slice(T)~ as the way to pass one of
+     any length. Not decided, not started.
+
+   Still open in this issue: the bracket types in VALUE position
+   (~Vec([]Str).new()~, an alias ~Names := []Str~), which the acceptance's
+   "aliases" item needs; and whether ~[N]T~ ever becomes the sized type.
+
+*** Idea, not decided: brace types for Set and Map (2026-12-04)
+
+   Floated by the human, to be documented and criticized, not built:
+   ~{T}~ as a spelling of ~Set(T)~ and ~{K: V}~ of ~Map(K, V)~, so the type
+   mirrors its literal the way the bracket types sit next to list literals.
+
+   #+begin_src til
+   seen   : {Str}      = {"a", "b"}        // Set(Str)
+   scores : {Str: I64} = {"ada": 10}       // Map(Str, I64)
+   count := func(m: {Str: I64}) returns {Str} { ... }
+   #+end_src
+
+   For it:
+
+   - It completes the picture: set and map literals already exist, and the
+     list literals now have type spellings beside them.
+   - In a type position ~{~ means nothing today, so the parse itself is
+     unambiguous there. Swift is the precedent for a type that mirrors its
+     literal (~[T]~, ~[K: V]~), though it names its set ~Set<T>~.
+
+   Against it:
+
+   - It saves almost nothing: ~{Str}~ against ~Set(Str)~, ~{Str: I64}~
+     against ~Map(Str, I64)~. The bracket types had a reason of their own
+     (change ~[3]T~ to ~[..]T~ to turn an array argument into a vec); there
+     is no such edit between a set and a map.
+   - It cannot work in value position, and worse than ~[]T~ could not:
+     ~{Str}~ in an expression already parses as a set literal whose element
+     is ~Str~, and ~{Str: I64}~ as a map literal. So constructors stay
+     ~Set(Str).new()~ / ~Map(Str, I64).new()~ and the same text means two
+     different things depending on where it stands.
+   - One spelling per shape, but more than one type per shape: ~Set~ and
+     ~HashSet~, ~Map~ and ~HashMap~ (plus the Dyn variants). The brackets
+     had a number and ~..~ to tell Array from Vec; braces have nothing to
+     tell the ordered container from the hashed one.
+   - It reads badly where a block follows: ~returns {Str} {~. And a typed
+     map declaration has three colons with three meanings:
+     ~scores : {Str: I64} = {"ada": 10}~.
+   - The element type goes INSIDE the braces while the list types put it
+     AFTER the brackets (~[]T~), so the two families would not look alike
+     anyway.
+   - Every spelling added now is one more to remove if only one form per
+     type is kept later.
+
+   What set and map literals actually lack is not a type spelling but the
+   two things list literals just got (#243): direction from the declared
+   type (~s : Set(U8) = {1, 2, 3}~ is rejected today) and a prefix for the
+   element type (~U8.{1, 2, 3}~ beside ~U8.[1, 2, 3]~).
 
 *** Current status (2026-11-15, master eb692334d)
 

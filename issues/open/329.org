@@ -32,6 +32,9 @@
      see "Step 3 measurement". It needs a decision before any code.
    - What is left, and every known limit, is under "What is left" and
      "Known limits".
+   - Decided 2026-12-04: ~[]T~ stays the spelling of ~Slice(T)~, next to
+     ~[..]T~ for Vec and ~[N]T~ for Array (#330), and the slicing
+     subscript is agreed as landed. List literals are #243.
 
 *** What is left (2026-12-02)
 

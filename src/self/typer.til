@@ -1113,6 +1113,14 @@ priv rewrite_ctor_field_shorthand := func(ctor_sdd: StructDef, mut e: Expr, symb
     }
 }
 
+// The Vec methods that change a length, which an Array cannot do.
+priv array_lacks_vec_method := func(method: Str) returns Bool {
+    return match method {
+    case "push", "pop", "append", "remove_at", "truncate", "clear", "take_prefix", "push_take": true
+    case: false
+    }
+}
+
 priv infer_struct_constructor_fcall_impl := proc(mut scope: TypeScope, mut sdef: Expr, mut e: Expr, name: Str, name_sym: Sym, in_func: I32, mut ctx: Context) returns Bool {
     ref func_state : TyperFuncState = scope.typer_func_state()
     // #187 step 1: mark the struct binding as used so a priv struct
@@ -2774,6 +2782,14 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
                 }
             } else {
                 e.type_error(format("no method '", method, "' for type '", type_name, "'"), ctx)
+                // #243: a list literal is an Array unless its declaration
+                // says Vec, so the first sign of the wrong default is a
+                // growing method that an Array does not have.
+                if type_name.starts_with("Array__").and(array_lacks_vec_method(method)) {
+                    elem := type_name.substr(7, type_name.len().sub(7)).clone()
+                    context_diagnostic(ctx, DiagnosticPhase.Type, DiagnosticSeverity.Help, ctx.path, e.line, e.col,
+                        format("an Array has a fixed length; declare it as Vec(", elem, ") or [..]", elem, " to change its length"), false)
+                }
             }
             e.set_til_type(Type.Unknown)
             return true
