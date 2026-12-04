@@ -12325,7 +12325,14 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     mut alloc_n := nargs
     if alloc_n == 0 { alloc_n = 1 }
     // args[i] = void* for each arg, arg_ptrs[i] = &args[i]
-    mut args : UPtr = malloc(alloc_n.mul(UPtr.size()))
+    // REM The slots below are 8 bytes whatever a pointer's width: args holds
+    // scalar values up to 64 bits too, and every access strides by 8 (16 for
+    // arg_raws: a pointer slot and two flags). They were allocated by
+    // UPtr.size(), the same 8 on a 64-bit host and half of it on a 32-bit
+    // one, where every access past the first ran off the allocation (til for
+    // linux-x86 under qemu: a marshaled_args slot read back as 1). arg_ptrs
+    // is the one libffi reads: pointers, at a pointer's stride.
+    mut args : UPtr = malloc(alloc_n.mul(8))
     mut arg_ptrs : UPtr = malloc(alloc_n.mul(UPtr.size()))
     // Per-arg flag: true when args[i] holds a scalar box WE malloc'd on
     // the deep path below. No ext callee takes `own` scalars (the C side
@@ -12334,9 +12341,9 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     mut boxed_flags : U8 = calloc(alloc_n, 1)
     // Keep each raw result alive until ffi_call finishes because arg_ptrs may
     // point directly into aggregate storage.
-    mut arg_raws : UPtr = malloc(alloc_n.mul(UPtr.size()).mul(2))
-    mut marshaled_args : UPtr = calloc(alloc_n, UPtr.size())
-    mut marshal_sources : UPtr = calloc(alloc_n, UPtr.size())
+    mut arg_raws : UPtr = malloc(alloc_n.mul(16))
+    mut marshaled_args : UPtr = calloc(alloc_n, 8)
+    mut marshal_sources : UPtr = calloc(alloc_n, 8)
 
     // Give native and interpreted aliases one live descriptor cell. Move the
     // guest environment into the adapter; cloning it here would change both
