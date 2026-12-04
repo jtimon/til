@@ -163,6 +163,12 @@ jobs:
         run: |
           make test_asan
           sha256sum bin/til | tee tmp/til-tested.txt
+      - name: Run FASM runtime tests (USize 32 and 64)
+        run: |
+          sudo apt-get install -y fasm
+          fasm vendor/fasm/source/linux/x64/fasm.asm vendor/fasm/fasm
+          chmod +x vendor/fasm/fasm
+          ./bin/til run test/fasm_runtime.til bin/til
       - name: Test target build
         run: |
           ./bin/til build --target=linux-x64 -o bin/hello_script_x64 examples/hello_script.til

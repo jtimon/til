@@ -5,11 +5,15 @@ import("std/file")
 // One record may span many input buffers. Keep field fragments until its
 // delimiter; copy each fragment once rather than rebuilding the prefix.
 priv CsvRecord := struct {
+    number : USize = 1
     parts := Vec(Str).new()
     quoted := false
     after_quote := false
     started := false
 namespace:
+    error_message := func(self: CsvRecord, source: Str, row: Vec(Str), reason: Str) returns Str {
+        return format(source, ": record ", self.number, ", field ", row.len().add(1), ": ", reason)
+    }
     field := func(mut self: CsvRecord, mut row: Vec(Str)) {
         row.push(own join(self.parts, ""))
         self.parts.clear()
@@ -43,7 +47,10 @@ namespace:
                 if c.neq(',') { skip_lf = c.eq('\r'); return true }
                 continue
             } else {
-                if self.after_quote { throw format(source, ": expected comma or newline after quoted field") }
+                if self.after_quote {
+                    message : Str = self.error_message(source, row, "expected comma or newline after quoted field")
+                    throw message
+                }
                 self.started = true
                 pos++
                 continue
@@ -55,7 +62,10 @@ namespace:
         return false
     }
     finish := func(mut self: CsvRecord, mut row: Vec(Str), source: Str) returns Bool throws Str {
-        if self.quoted { throw format(source, ": unterminated quoted field") }
+        if self.quoted {
+            message : Str = self.error_message(source, row, "unterminated quoted field")
+            throw message
+        }
         if self.started.not().and(row.len().eq(0)) { return false }
         self.field(row)
         return true
@@ -70,10 +80,11 @@ CsvReader := struct {
     pos : USize = 0
     skip_lf := false
     eof := false
+    records_read : USize = 0
 namespace:
     next := proc(mut self: CsvReader, file: File, mut row: Vec(Str)) returns Bool throws FileError, Str {
         row.clear()
-        mut record := CsvRecord()
+        mut record := CsvRecord(number = self.records_read.add(1))
         while self.eof.not() {
             if self.pos == self.chunk.len() {
                 if self.chunk_size <= 0 { panic("CsvReader: chunk_size must be positive") }
@@ -81,9 +92,14 @@ namespace:
                 self.pos = 0
                 self.eof = self.chunk.is_empty()
             }
-            if record.consume(self.chunk, self.pos, self.skip_lf, row, file.path)? { return true }
+            if record.consume(self.chunk, self.pos, self.skip_lf, row, file.path)? {
+                self.records_read++
+                return true
+            }
         }
-        return record.finish(row, file.path)?
+        complete := record.finish(row, file.path)?
+        if complete { self.records_read++ }
+        return complete
     }
 }
 
@@ -91,7 +107,7 @@ namespace:
 Csv := struct {
 namespace:
     /// Encode one complete record, including its CRLF terminator. Keep the
-    /// result as text or pass it to an open file: ~file.write(Csv.encode_row(row))~.
+    /// result as text or pass it to an open file: ~file.write(Csv.encode_row(row))!~.
     encode_row := func(row: Vec(Str)) returns Str {
         mut size : USize = 2 // CRLF
         mut quoted := Vec(Bool).new()
@@ -132,9 +148,18 @@ namespace:
     /// Replace the file with rows, using doubled quotes and CRLF record ends.
     ///
     /// #+begin_src til
+    /// mode script
+    /// import("std/file")
+    /// import("std/csv")
+    ///
+    /// path := File.temp_path()! // reserves an empty file under the existing tmp/
     /// header := vec(Str, "name", "city")
     /// person := vec(Str, "Ana", "Lima, Peru")
-    /// Csv.write("tmp/people.csv", vec(Vec(Str), header, person))!
+    /// Csv.write(path, vec(Vec(Str), header, person))!
+    /// rows : Vec(Vec(Str)) = Csv.read(path)!
+    /// ref entry : Vec(Str) = rows.get(1)!
+    /// assert_eq(Str, entry.get(1)!, "Lima, Peru")
+    /// File.remove(path)
     /// #+end_src
     write := proc(path: Str, rows: Vec(Vec(Str))) throws FileError {
         mut file := File.new(path, true)?
@@ -158,14 +183,15 @@ namespace:
         return rows
     }
 
-    /// Parse CSV text without opening a file.
+    /// Parse CSV text without opening a file. Parse errors count records and
+    /// fields from 1. Newlines inside a quoted field do not start a record.
     parse := func(text: Str) returns Vec(Vec(Str)) throws Str {
         mut rows := Vec(Vec(Str)).new()
         mut i : USize = 0
         mut skip_lf := false
         while i < text.len() {
             mut row := Vec(Str).new()
-            mut record := CsvRecord()
+            mut record := CsvRecord(number = rows.len().add(1))
             if record.consume(text, i, skip_lf, row, "CSV")?.not() {
                 if record.finish(row, "CSV")?.not() { break }
             }

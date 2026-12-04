@@ -17,8 +17,10 @@ file. Rows are vectors of strings and the first row is ordinary data.
 Python's ~csv.reader~ consumes any iterable of text lines one record at
 a time. Its writer accepts any object with ~write~, including an open
 append-mode file or a ~StringIO~; ~writerow~ and ~writerows~ can emit
-records as they become available. Consider such interfaces later if
-fixtures need streaming, appending, or in-memory I/O. Python also has
+records as they become available. In til, ~CsvReader.next(file, row)~
+reads one record from an open file, ~Csv.parse(text)~ reads from memory,
+and ~Csv.encode_row(row)~ returns a complete record as text. Pass that
+text to a file opened with ~File.append(path)!~ to append it. Python also has
 ~DictReader~/~DictWriter~, configurable dialects and quoting rules, and
 automatic conversion of non-string values on write. These are outside
 the initial comma-separated, string-only API.

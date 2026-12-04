@@ -59,8 +59,30 @@ assert_eq(Str, last.get(1)!, "")
 File.writefile(path, "")!
 empty : Vec(Vec(Str)) = Csv.read(path)!
 assert_eq(USize, empty.len(), 0)
-expect_read_error(path, "\"abc", "unterminated quoted field")
-expect_read_error(path, "\"abc\"x", "expected comma or newline after quoted field")
+expect_read_error(path, "\"abc", "record 1, field 1: unterminated quoted field")
+expect_read_error(path, "\"abc\"x", "record 1, field 1: expected comma or newline after quoted field")
+// The blank record counts. Neither the newline in the preceding quoted
+// field nor those in the unfinished field advance the record number.
+broken := "\r\n\"first\nrecord\",ok\r\na,,\"several\r\nphysical\nlines"
+reason := "record 3, field 3: unterminated quoted field"
+expect_read_error(path, broken, reason)
+mut parse_caught := false
+Csv.parse(broken)?
+catch (err: Str) { parse_caught = err == format("CSV: ", reason) }
+assert(parse_caught)
+{
+    mut file := File.new(path, false)!
+    mut reader := CsvReader(chunk_size = 1)
+    mut row := Vec(Str).new()
+    assert(reader.next(file, row)!)
+    assert(reader.next(file, row)!)
+    mut caught := false
+    reader.next(file, row)?
+    catch (err: FileError) { panic(err.to_str()) }
+    catch (err: Str) { caught = err == format(path, ": ", reason) }
+    assert(caught)
+    file.close()!
+}
 header := vec(Str, "name", "city")
 person := vec(Str, "Ana", "Lima, Peru")
 Csv.write(path, vec(Vec(Str), header, person))!
