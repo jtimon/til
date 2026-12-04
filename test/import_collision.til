@@ -1,0 +1,20 @@
+mode cli
+
+A := import("imports/dup_public_a")
+B := import("imports/dup_public_b")
+import("imports/dup_public_b", only_b)
+
+// Issue #518: two imported files declare the same public functions
+// (shared_name, and abs bound to the same C function). A namespaced import keeps them apart, a
+// selective import names the one it means, and each file's own calls keep
+// meaning its own function. The selective import of only_b leaves b's
+// shared_name out of the bare names, so the bare call below is a's.
+main := proc() {
+    if A.shared_name() != 1 { panic("A.shared_name is not a's") }
+    if B.shared_name() != 2 { panic("B.shared_name is not b's") }
+    if A.shared_twice() != 2 { panic("a's own call reached b's shared_name") }
+    if only_b() != 3 { panic("selective only_b") }
+    if A.abs(-4) != 4 { panic("a's abs") }
+    if B.abs(-6) != 6 { panic("b's abs") }
+    println("ok")
+}

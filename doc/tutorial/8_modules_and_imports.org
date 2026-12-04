@@ -104,6 +104,13 @@ assert_eq(I64, answer, 25)
 A selective import introduces only the names listed. An alias such as
 ~math := import("math")~ introduces no bare names from ~math~.
 
+When two imported files declare a public function of the same name, a bare
+use that both imports provide is an error naming both files. Name the one you
+mean with a namespace import (~a := import("a")~, then ~a.foo()~) or a
+selective one (~import("a", foo)~); each file's own calls keep meaning its own
+function (issue #518). A file's own declaration comes before its imports, and
+its explicit imports before the core library.
+
 An import cannot expose a ~priv~ declaration. Top-level privacy is a cross-file
 boundary; struct fields and namespace members use the stricter rules described
 in chapter 7. The full visibility table is in

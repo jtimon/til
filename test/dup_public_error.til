@@ -3,9 +3,10 @@ mode cli
 import("imports/dup_public_a")
 import("imports/dup_public_b")
 
-// Issue #517: two imported files declare the same public function. Their
-// public names share one scope, and the second used to replace the first
-// silently -- this printed "23". It is an error naming both declarations.
+// Issues #517 / #518: two imported files declare the same public function.
+// Their public names used to share one scope, and the second replaced the
+// first silently -- this printed "23". A bare use that both imports provide
+// is an error naming both files and the two ways to choose one.
 main := proc() {
     println(shared_name().to_str(), only_b().to_str())
 }

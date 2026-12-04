@@ -460,10 +460,14 @@ typedef struct TargetLink TargetLink;
 typedef struct LoadedProgram LoadedProgram;
 typedef struct DocMeta DocMeta;
 typedef struct priv___src_self_loader_til__ImportNames priv___src_self_loader_til__ImportNames;
+typedef struct priv___src_self_loader_til__ImportEdge priv___src_self_loader_til__ImportEdge;
 typedef struct priv___src_self_loader_til__ImportCheckEntry priv___src_self_loader_til__ImportCheckEntry;
 typedef struct Vec__TargetLink Vec__TargetLink;
 typedef struct Vec__ProgramUnit Vec__ProgramUnit;
+typedef struct Map__Str_Set__Str Map__Str_Set__Str;
+typedef struct Vec__priv___src_self_loader_til__ImportEdge Vec__priv___src_self_loader_til__ImportEdge;
 typedef struct Vec__priv___src_self_loader_til__ImportCheckEntry Vec__priv___src_self_loader_til__ImportCheckEntry;
+typedef struct Vec__Set__Str Vec__Set__Str;
 typedef struct priv___src_self_codegen_c_codegen_til__COutput priv___src_self_codegen_c_codegen_til__COutput;
 typedef struct priv___src_self_codegen_c_codegen_til__JniErrSlot priv___src_self_codegen_c_codegen_til__JniErrSlot;
 typedef struct priv___src_self_codegen_c_codegen_til__JniTypes priv___src_self_codegen_c_codegen_til__JniTypes;
@@ -513,10 +517,8 @@ typedef struct Vec__priv___src_self_codegen_fasm_codegen_til__FasmGlobal Vec__pr
 typedef struct priv___src_self_codegen_holyc_codegen_til__HolyCEmitState priv___src_self_codegen_holyc_codegen_til__HolyCEmitState;
 typedef struct priv___src_self_codegen_holyc_codegen_til__HolyCLocalState priv___src_self_codegen_holyc_codegen_til__HolyCLocalState;
 typedef struct Map__Str_Map__Str_Bool Map__Str_Map__Str_Bool;
-typedef struct Map__Str_Set__Str Map__Str_Set__Str;
 typedef struct Map__Str_Set__USize Map__Str_Set__USize;
 typedef struct Vec__Map__Str_Bool Vec__Map__Str_Bool;
-typedef struct Vec__Set__Str Vec__Set__Str;
 typedef struct Vec__Set__USize Vec__Set__USize;
 typedef struct priv___src_self_codegen_theme_codegen_til__ThemeColorSpec priv___src_self_codegen_theme_codegen_til__ThemeColorSpec;
 typedef struct priv___src_self_codegen_theme_codegen_til__ThemeSpec priv___src_self_codegen_theme_codegen_til__ThemeSpec;
@@ -1702,7 +1704,18 @@ typedef struct priv___src_self_loader_til__ImportNames {
     Map__Str_Str owners;
     Set__Str restricted;
     Set__Str visible;
+    Map__Str_Str public_names;
+    Map__Str_Str ambiguous;
+    Map__Str_Str alias_publics;
 } priv___src_self_loader_til__ImportNames;
+
+
+typedef struct priv___src_self_loader_til__ImportEdge {
+    Str dep;
+    Str alias;
+    Set__Str selections;
+    Bool implicit;
+} priv___src_self_loader_til__ImportEdge;
 
 
 typedef struct priv___src_self_loader_til__ImportCheckEntry {
@@ -1729,11 +1742,25 @@ typedef struct Vec__ProgramUnit {
 } Vec__ProgramUnit;
 
 
+typedef struct Vec__priv___src_self_loader_til__ImportEdge {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__priv___src_self_loader_til__ImportEdge;
+
+
 typedef struct Vec__priv___src_self_loader_til__ImportCheckEntry {
     TIL_OWN_PTR(U8) data;
     USize count;
     USize cap;
 } Vec__priv___src_self_loader_til__ImportCheckEntry;
+
+
+typedef struct Vec__Set__Str {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__Set__Str;
 
 
 typedef struct priv___src_self_codegen_c_codegen_til__COutput {
@@ -1986,13 +2013,6 @@ typedef struct Vec__Map__Str_Bool {
     USize count;
     USize cap;
 } Vec__Map__Str_Bool;
-
-
-typedef struct Vec__Set__Str {
-    TIL_OWN_PTR(U8) data;
-    USize count;
-    USize cap;
-} Vec__Set__Str;
 
 
 typedef struct Vec__Set__USize {
@@ -2807,6 +2827,12 @@ typedef struct Map__Str_priv___src_self_scavenger_til__DeclRef {
 } Map__Str_priv___src_self_scavenger_til__DeclRef;
 
 
+typedef struct Map__Str_Set__Str {
+    Vec__Str keys;
+    Vec__Set__Str values;
+} Map__Str_Set__Str;
+
+
 typedef struct Map__UPtr_priv___src_self_codegen_c_codegen_til__BuilderFuncSites {
     Vec__UPtr keys;
     Vec__priv___src_self_codegen_c_codegen_til__BuilderFuncSites values;
@@ -2869,12 +2895,6 @@ typedef struct Map__Str_Map__Str_Bool {
     Vec__Str keys;
     Vec__Map__Str_Bool values;
 } Map__Str_Map__Str_Bool;
-
-
-typedef struct Map__Str_Set__Str {
-    Vec__Str keys;
-    Vec__Set__Str values;
-} Map__Str_Set__Str;
 
 
 typedef struct Map__Str_Set__USize {

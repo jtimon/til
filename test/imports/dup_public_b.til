@@ -1,5 +1,7 @@
 mode lib
 
-// Issue #517: the other half of the collision (see test/dup_public_error.til).
+// Issues #517 / #518: the other half of the collision (see
+// test/dup_public_error.til and test/import_collision.til).
 shared_name := func() returns I64 { return 2 }
 only_b := func() returns I64 { return 3 }
+abs := ext_func(shallow n: I32) returns shallow I32 {}

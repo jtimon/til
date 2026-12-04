@@ -1,6 +1,36 @@
 # priority: medium
 # category: bugs
-** OPEN #518 Namespaced imports do not keep same-named public declarations apart
+** FIXED #518 Namespaced imports do not keep same-named public declarations apart
+
+*** Post-mortem (2026-12-04)
+
+Root cause: every imported file's public names shared one program-wide
+scope, and the loader implemented ~A := import("a")~ as an alias that
+rewrote ~A.foo~ into the bare ~foo~ -- so two files' ~foo~ were one name
+however they were imported (#517 made the collision an error).
+
+Fix, in the loader before the namespace-import desugar
+(~resolve_public_collisions~): a public func, proc or ext binding that
+another non-core unit also declares gets a file-keyed identity
+(~pub_c_name~, ~pub__<path>__<name>~); an ext binding keeps its C symbol
+through ~ext_symbol~ (#506). Every unit is then desugared, and each bare
+reference to a colliding name resolves against what that unit imports
+(~resolve_public_names~): its own declaration, else the one explicit
+import (bare, or selective naming it) that declares it, else the one
+implicit import (core, mode); none or two at a level is an error naming
+the files and both ways to choose. ~A.foo~ resolves to A's own.
+~collect_import_names~ lists a renamed declaration by its original name.
+
+Not covered: macros, FuncSig types and lazy functions keep their names
+(#517's error); core units are never renamed, since codegen and ext.c know
+their functions by name, so a user function colliding with a core one
+keeps #517's error too; a UFCS call (~x.foo()~) to a colliding free
+function finds no ~foo~.
+
+Regression tests: ~test/import_collision.til~ (both modes: namespaced,
+selective, a file's own calls, two files binding ~abs~), and
+~test/dup_public_error.til~ (the ambiguous bare use, both modes), with
+~test/imports/dup_public_a.til~ / ~dup_public_b.til~.
 
 Found 2026-12-01 (the Windows session, fixing #517), with bin/til built
 from master 4c71486.
