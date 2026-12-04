@@ -27,6 +27,17 @@ current_rss_bytes := ext_proc(shallow pid: I64) returns shallow U64 {}
 process_id := ext_proc() returns shallow I32 {}
 host_os := ext_proc() returns Str {}
 host_arch := ext_proc() returns Str {}
+// The build target's OS and arch, named like host_os() / host_arch() (the
+// segments of target_to_str: "linux", "windows", "macos", "android",
+// "wasm", "templeos"; "x64", "arm64", ..., "wasm32"). In compiled code the
+// target IS the platform the binary was compiled for, so the C runtime
+// answers from its predefined macros and one generated C file (boot/til.c)
+// stays portable: a switch over target_os() keeps every case. Evaluated by
+// the compiler -- a macro, `til run`, the REPL -- they answer --target, or
+// the host when there is none, where host_os() names the machine running
+// the compiler. Issue #524.
+target_os := ext_proc() returns Str {}
+target_arch := ext_proc() returns Str {}
 // libc getenv, bound directly -- no C wrapper in ext.c. The binding name
 // is the C symbol (priv would mangle it), so this one keeps libc's
 // spelling; I8 is char, so the emitted prototype matches stdlib.h's (the

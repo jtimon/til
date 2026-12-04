@@ -8330,7 +8330,7 @@ interp_session_prepare_context := proc(mut session: InterpSession, mut lp: Loade
                     if directive.children.len() == 3 {
                         switch directive.children[2].node_type {
                         case .Literal(Literal.Str(targets)):
-                            if target_list_has(targets, lp.target).not() { continue }
+                            if target_list_has(targets, lp.ctx.target).not() { continue }
                         case: UNREACHABLE("non-literal link target list")
                         }
                     }
@@ -10620,6 +10620,20 @@ priv h_clock_ms := proc(_s: Scope, _e: Expr, mut r: Dynamic, _ctx: Context) retu
     return true
 }
 
+// std/sys's target_os() / target_arch() (issue #524): the compiler's
+// --target, not the machine running it (that is host_os()).
+priv h_target_os := func(_s: Scope, _e: Expr, mut r: Dynamic, ctx: Context) returns Bool {
+    name := target_os_name(ctx.target)
+    dispatch_write_str(r, name.c_str, name.count, ctx)
+    return true
+}
+
+priv h_target_arch := func(_s: Scope, _e: Expr, mut r: Dynamic, ctx: Context) returns Bool {
+    name := target_arch_name(ctx.target)
+    dispatch_write_str(r, name.c_str, name.count, ctx)
+    return true
+}
+
 priv h_get_thread_count := proc(_s: Scope, _e: Expr, mut r: Dynamic, _ctx: Context) returns Bool {
     write_i64(r, get_thread_count())
     return true
@@ -11436,6 +11450,8 @@ priv dispatch_init := func(mut ctx: Context) {
     reg_dispatch("F64_from_i64", h_F64_from_i64, ctx)
     reg_dispatch("F64_from_i64_ext", h_F64_from_i64, ctx)
     reg_dispatch("clock_ms", h_clock_ms, ctx)
+    reg_dispatch("target_os", h_target_os, ctx)
+    reg_dispatch("target_arch", h_target_arch, ctx)
     reg_dispatch("get_thread_count", h_get_thread_count, ctx)
     reg_dispatch("cfile_open", h_cfile_open, ctx)
     reg_dispatch("cfile_open_update", h_cfile_open_update, ctx)

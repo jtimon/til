@@ -2944,7 +2944,7 @@ priv fasm_callable_signature := func(e : Expr, fd : FunctionDef, lp : LoadedProg
 }
 
 fasm_codegen_callable := proc(mut lp : LoadedProgram, root : Str, path : Str) returns I32 {
-    if lp.target.is(Target.LinuxX64).not().or(lp.cur_mode.is_library.not()) {
+    if lp.ctx.target.is(Target.LinuxX64).not().or(lp.cur_mode.is_library.not()) {
         println("error: FASM callable modules require Linux x64 and library-mode source")
         return 1
     }

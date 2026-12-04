@@ -329,6 +329,8 @@ U64 peak_rss_bytes(void);
 U64 current_rss_bytes(I64 pid);
 Str *host_os(void);
 Str *host_arch(void);
+Str *target_os(void);
+Str *target_arch(void);
 // The first statement of every til program's main (c_codegen.til): the
 // same output bytes on every host. A no-op except on Windows.
 void til_stdio_binary(void);

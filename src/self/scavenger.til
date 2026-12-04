@@ -2322,7 +2322,7 @@ priv scavenge_visited_imported := func(mut lp: LoadedProgram) returns Set(Str) {
     // Keep the established generated-C boundary stable. Shared library
     // runtimes undefine the CAP names and Str_clone inside ext.c, so these
     // roots no longer create relocations from the runtime to a library.
-    if target_lang(lp.target).is(Lang.C) {
+    if target_lang(lp.ctx.target).is(Lang.C) {
         push_qn(worklist, "Str", "clone")
         vec_push_str(worklist, "CAP_LIT")
         vec_push_str(worklist, "CAP_VIEW")

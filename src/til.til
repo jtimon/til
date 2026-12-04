@@ -1235,7 +1235,7 @@ main := proc(args: ..Str) {
         println("error: --backend is not supported with mode theme")
         exit(1)
     }
-    lp.target = target
+    lp.ctx.target = target
     // A mode may list the targets it supports (issue #422); refuse any
     // other one here, before anything is translated or compiled.
     if lp.cur_mode.targets.len().gt(0).and(target_list_has(lp.cur_mode.targets, target).not()) {

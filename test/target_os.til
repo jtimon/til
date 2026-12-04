@@ -1,0 +1,37 @@
+mode cli
+
+import("../src/std/sys")
+
+// Issue #524: std/sys's target_os() / target_arch() name the BUILD target.
+// Evaluated by the compiler -- these macros -- they answer --target, which
+// the translate rows in src/tests.til check by cross-translating this file.
+// At run time, compiled or interpreted, the target is the platform the code
+// runs as, so a native build agrees with host_os() / host_arch().
+built_for := macro() returns Str {
+    return format("built-for-", target_os(), "-", target_arch())
+}
+built_for_os := macro() returns Str { return target_os() }
+built_for_arch := macro() returns Str { return target_arch() }
+
+// Every case is compiled: the switch runs on the target the binary runs as.
+os_family := func(os: Str) returns Str {
+    switch os {
+    case "linux", "android": return "linux-kernel"
+    case "macos": return "darwin"
+    case "windows": return "nt"
+    case "wasm": return "browser"
+    case "templeos": return "templeos"
+    }
+    panic("unknown target_os: ", os)
+    return ""
+}
+
+main := proc() {
+    assert_eq(Str, target_os(), host_os())
+    assert_eq(Str, target_arch(), host_arch())
+    assert_eq(Str, built_for_os(), target_os())
+    assert_eq(Str, built_for_arch(), target_arch())
+    assert_eq(Str, built_for(), format("built-for-", target_os(), "-", target_arch()))
+    assert(os_family(target_os()).len() > 0)
+    println("target_os PASS")
+}

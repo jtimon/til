@@ -92,6 +92,36 @@ target_to_str := func(target: Target) returns Str {
     return ""
 }
 
+// The OS and arch segments of target_to_str, spelled like host_os() /
+// host_arch(): what std/sys's target_os() / target_arch() answer when the
+// compiler evaluates them (issue #524).
+target_os_name := func(target: Target) returns Str {
+    switch target {
+    case .LinuxX64, .LinuxArm64, .LinuxRiscv64, .LinuxX86, .LinuxArm32, .LinuxRiscv32: return "linux"
+    case .WindowsX64, .WindowsX86: return "windows"
+    case .MacosX64, .MacosArm64: return "macos"
+    case .AndroidX64, .AndroidArm64: return "android"
+    case .Wasm32: return "wasm"
+    case .TempleosX86: return "templeos"
+    }
+    UNREACHABLE()
+    return ""
+}
+
+target_arch_name := func(target: Target) returns Str {
+    switch target {
+    case .LinuxX64, .WindowsX64, .MacosX64, .AndroidX64: return "x64"
+    case .LinuxArm64, .MacosArm64, .AndroidArm64: return "arm64"
+    case .LinuxRiscv64: return "riscv64"
+    case .LinuxX86, .WindowsX86, .TempleosX86: return "x86"
+    case .LinuxArm32: return "arm32"
+    case .LinuxRiscv32: return "riscv32"
+    case .Wasm32: return "wasm32"
+    }
+    UNREACHABLE()
+    return ""
+}
+
 priv target_is_32bit := func(target: Target) returns Bool {
     switch target {
     case .LinuxX86, .LinuxArm32, .LinuxRiscv32, .WindowsX86,

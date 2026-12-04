@@ -3890,6 +3890,22 @@ Str *host_arch(void) {
 #endif
 }
 
+// The build target (issue #524). A compiled binary's target is the
+// platform it was compiled for, so these answer from the same predefined
+// macros as host_os() / host_arch(); the interpreter answers its --target
+// instead (h_target_os / h_target_arch). Names mirror target_to_str().
+Str *target_os(void) {
+    return host_os();
+}
+
+Str *target_arch(void) {
+#if defined(__EMSCRIPTEN__) || defined(__wasm32__)
+    return ext_str_box_bytes((const char *)"wasm32", (size_t)(6));
+#else
+    return host_arch();
+#endif
+}
+
 #ifdef _WIN32
 I64 *spawn_cmd(const Str *cmd) {
     char *c = malloc(cmd->count + 1);

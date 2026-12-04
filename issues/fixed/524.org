@@ -1,0 +1,92 @@
+# priority: medium
+# post-mortem: host_os() / host_arch() answer the binary's compiled-for
+# platform, and inside a macro the machine running the compiler, never
+# --target; folding them (or any target constant) to a literal would bake
+# the generating machine into the one portable boot/til.c. Fix: new
+# std/sys target_os() / target_arch(), ordinary ext_procs. Compiled, ext.c
+# answers from the predefined C macros (a compiled binary's target is its
+# own platform), so generated C stays portable and a switch over them keeps
+# every case. Evaluated by the compiler -- macros, run, REPL -- the
+# interpreter dispatches them (h_target_os / h_target_arch) to the build
+# target, so a macro folds --target. To give the interpreter that target
+# without a second copy, LoadedProgram.target moved to Context.target
+# (load_program starts it at the host, src/til.til sets --target before
+# typing). targets.til gained target_os_name / target_arch_name. #486's
+# top-level conditional (pruned branches) is still open there. Regression
+# tests: test/target_os.til (both), target_os_windows and
+# target_os_linux_arm64 (cross-translate rows in src/tests.til).
+# category: features
+** FIXED #524 Host OS/arch as compile-time constants without baking one platform into boot/til.c
+
+~host_os()~ / ~host_arch()~ (src/std/sys.til) are ~ext_proc~s: called at
+run time, their value fixed per binary by the ~#if defined(_WIN32)~ chain
+in ext.c, i.e. at C compile time. The idea is to make them uppercase
+compile-time constants like ~__LOC__~ (and like the ~TARGET_OS~ /
+~TARGET_ARCH~ that #486 decided on). That cannot be done by folding them
+to a literal the way ~__LOC__~ is folded.
+
+*** Why literal folding breaks
+
+- ~boot/~ is ONE ~til.c~, generated on one machine and compiled on every
+  host. Folding ~HOST_OS~ to ~"linux"~ at til compile time bakes the
+  generating machine into it: every ~host_os() == "macos"~ / ~"windows"~
+  branch in src/self/builder.til and make.til becomes dead on exactly the
+  hosts it exists for, and the compiler breaks there.
+- The same applies to ~TARGET_OS~ for any C meant to be compiled
+  elsewhere (boot/til.c is the case that matters).
+
+*** What "host" means
+
+- In a compiled binary, "the host running this binary" IS "the target it
+  was built for": ~HOST_OS~ and ~TARGET_OS~ carry the same value.
+- They differ only while the compiler itself evaluates code: inside a
+  ~macro~ during a cross-compile, ~host_os()~ answers the machine running
+  the compiler, ~TARGET_OS~ answers ~--target~. Interpreter and REPL:
+  host = target (#486 decision 6).
+
+*** Direction (from the human, 2026-12-04)
+
+~target_os~ (and host) as a macro / constant, used with ~switch~ /
+~match~ where the compiler builds ALL the cases, so every branch is ready
+in the output and the platform is selected where the output is compiled
+(e.g. the emitted C picks the branch with the preprocessor, keeping
+boot/til.c portable).
+
+*** Getting the target into the compiler
+
+A ~target_os()~ that returns what the user wants (the ~--target~ OS,
+folded at compile time) needs the target BEFORE typing / macro
+expansion. Today it arrives too late:
+
+- src/til.til parses ~--target~ into ~target~, then calls
+  ~load_program(cli.path, bin_dir, cwd, cli.extra_modes)~ (line 1221).
+- ~load_program~ sets ~lp.target = detect_current_target()~
+  (src/self/loader.til:1275), the HOST.
+- Only after loading does src/til.til overwrite it: ~lp.target = target~
+  (line 1238).
+
+So the fix is to pass the target into ~load_program~ (the other callers:
+the doc/run/REPL paths in src/til.til and src/std/tilvm.til, which use the
+host) and set ~lp.target~ there, so the pass that resolves the ~__LOC__~
+sentinel (issue #281) can resolve a ~target_os()~ sentinel the same way.
+
+Caveat: this alone bakes the target into the output. boot/til.c is
+generated with the generating machine's target, so ~target_os()~ folded
+to a literal there has the same problem as ~HOST_OS~ above; the
+all-cases ~switch~ below is what keeps it portable.
+
+*** Questions to settle before code
+
+1. Interaction with #486 decision 2 ("the branch not taken is not
+   type-checked"). Building every case means every branch must type-check
+   on every target, so a branch cannot name a symbol only another
+   platform declares (a Windows-only ~ext_func~). Either both modes exist
+   (pruned for top-level ~link()~ / declarations, all-cases for portable
+   code), or platform-only declarations must be visible everywhere.
+2. Emission: a C ~#if~ chain per case, or a C switch over a C-preprocessor
+   constant (~TIL_HOST_OS~-like) that the C compiler folds.
+3. Is ~HOST_OS~ a separate name at all, or is ~TARGET_OS~ enough in
+   compiled code, leaving ~host_os()~ only for the macro/cross-compile
+   meaning.
+4. Spelling and type: enum-valued like #486's ~TARGET_OS~, or Str to
+   match today's ~host_os()~ callers.

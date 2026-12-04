@@ -1253,6 +1253,16 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "= ffi_get_closure_size();", expected_count = 1),
         CountCheck(needle = "= ffi_get_default_abi();", expected_count = 1))
 
+    // Issue #524: target_os() / target_arch() in a macro fold --target, not
+    // the machine running the compiler; test/target_os.til's `both` row
+    // checks the native answers.
+    add_counts(tests, "target_os_windows", "build",
+        format(til_bin, " translate --target=windows-x64 -c gen/c/target_os_windows.c test/target_os.til '&&' cat gen/c/target_os_windows.c"),
+        CountCheck(needle = "\"built-for-windows-x64\"", expected_count = 1))
+    add_counts(tests, "target_os_linux_arm64", "build",
+        format(til_bin, " translate --target=linux-arm64 -c gen/c/target_os_linux_arm64.c test/target_os.til '&&' cat gen/c/target_os_linux_arm64.c"),
+        CountCheck(needle = "\"built-for-linux-arm64\"", expected_count = 1))
+
     add_count(tests, "test_dependencies", "build", "test prerequisites passed", 1,
         format(til_bin, " run", asan_flag,
             " -o bin/c/test_dependencies -c gen/c/test_dependencies.c test/test_dependencies.til"))
@@ -2468,6 +2478,7 @@ main := proc(args: ..Str) returns I64 {
     add_both(tests, "test/bug499.til", flags)
     add_both(tests, "test/bug468.til", flags)
     add_both(tests, "test/bug469.til", flags)
+    add_both(tests, "test/target_os.til", flags)
     add_both(tests, "test/bug471.til", flags)
     add_both(tests, "test/bug476.til", flags)
     // A mode-cli main that RETURNS a value: interpreting one panicked

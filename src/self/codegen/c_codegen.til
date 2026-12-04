@@ -11834,7 +11834,7 @@ priv emit_python_type_fields := proc(f: COutput, name: Str, index: Map(Str, USiz
 
 priv build_python_binding := proc(lp: LoadedProgram, py_path: Str, lib_name: Str) returns I32 {
     f := COutput.new(py_path)
-    shared_ext := shared_lib_extension(lp.target)
+    shared_ext := shared_lib_extension(lp.ctx.target)
     f.write("# Auto-generated Python binding for ").write(lib_name).write("\n")
     f.write("import ctypes\n")
     f.write("import os\n\n")
