@@ -2,6 +2,7 @@ mode cli
 
 import("std/sys")
 import("std/file")
+import("std/csv")
 import("test_scheduler")
 import("self/targets")
 
@@ -764,6 +765,13 @@ add_cli_pair := func(mut tests: Vec(Test), name: Str, file: Str,
     }
 
 // --- Main ---
+
+// doc/totals.csv uses LF. Replace only the encoder's record terminator;
+// leave any quoted newlines inside the fields alone.
+priv write_totals_row := proc(file: File, row: Vec(Str)) {
+    record := Csv.encode_row(row)
+    file.write(record.strip_suffix("\r\n"))!.write(NL)!
+}
 
 main := proc(args: ..Str) returns I64 {
     wall_start := clock_ms()
@@ -3776,7 +3784,7 @@ main := proc(args: ..Str) returns I64 {
 
     plot_start := clock_ms()
     test_csv := format("sample,requests,heap_bytes,ignored,later,archive", NL,
-        "\"alpha,\ncity\",10500,5000000000,70", NL,
+        "\"R&D,\n<west>\",10500,5000000000,70", NL,
         "beta,23456,38000000000,90,1000000000", NL,
         "gamma,1000,2000000000,0,,42", NL)
     File.writefile("tmp/_test_plot.csv", test_csv)!
@@ -3798,7 +3806,7 @@ main := proc(args: ..Str) returns I64 {
         plot_ok = 0
         fail = 1
     }
-    if count_matches(plot_svg, "alpha,\ncity") == 0 {
+    if count_matches(plot_svg, "R&amp;D,\n&lt;west&gt;") == 0 {
         println("FAIL: plot.til did not preserve the quoted multiline X-axis label")
         plot_ok = 0
         fail = 1
@@ -4012,21 +4020,12 @@ main := proc(args: ..Str) returns I64 {
     // doc/totals.csv -- all test totals (skip on failure)
     if fail == 0 {
         total_mem_total := total_mem_inte.add(total_mem_comp).add(total_mem_run) + build_mem
-        totals_line := format(commit, ",",
-            total_interp_ms.to_str(), ",",
-            total_compile_ms.to_str(), ",", total_run_ms.to_str(), ",",
-            ffi_ms.to_str(), ",", typer_ms.to_str(), ",",
-            cli_ms.to_str(), ",", wall_ms.to_str(), ",",
-            total_passed.to_i64().to_str(), ",", total_tests.to_i64().to_str(), ",",
-            total_mem_inte.to_str(), ",",
-            total_mem_comp.to_str(), ",",
-            total_mem_run.to_str(), ",",
-            total_mem_total.to_str(), ",",
+        totals_row := vec(Str, commit, total_interp_ms.to_str(), total_compile_ms.to_str(), total_run_ms.to_str(),
+            ffi_ms.to_str(), typer_ms.to_str(), cli_ms.to_str(), wall_ms.to_str(),
+            total_passed.to_str(), total_tests.to_str(), total_mem_inte.to_str(), total_mem_comp.to_str(),
+            total_mem_run.to_str(), total_mem_total.to_str(),
             // Retired ASAN columns stay empty; never invent measurements.
-            ",,",
-            suite_peak_mem.to_str(), ",",
-            self_ms.to_str(), ",",
-            self_mem.to_str())
+            "", "", suite_peak_mem.to_str(), self_ms.to_str(), self_mem.to_str())
 
         totals_path := "doc/totals.csv"
         // tests.til owns the header so the column set (incl self / peak memory)
@@ -4039,25 +4038,18 @@ main := proc(args: ..Str) returns I64 {
         // renamed in place when the native row became THE self-translate
         // (18-19). Keep those historical cells verbatim; new rows leave them
         // empty, and the retired self-asan curve is no longer selected.
-        header := "commit,interp_ms,compile_ms,run_ms,ffi_ms,typer_ms,cli_ms,wall_ms,passed,total,mem_inte,mem_comp,mem_run,mem_total,self_asan_ms,self_asan_mem,peak_mem,self_ms,self_mem"
-        existing := File.readfile(totals_path)!
-        mut totals_content := format(header, NL)
-        lines := existing.split(NL)
-        // Keep existing data rows (skip the old header at line 0 and blanks),
-        // dropping any row for the current commit so a re-run replaces it.
-        mut li : USize = 1
-        while li < lines.len() {
-            ref ln : Str = lines[li]
-            if ln.len() > 0 {
-                row_commit := ln.substr(0, ln.find(",").to_usize())
-                if row_commit != commit {
-                    totals_content = format(totals_content, ln, NL)
-                }
-            }
-            li++
+        header := vec(Str, "commit", "interp_ms", "compile_ms", "run_ms", "ffi_ms", "typer_ms", "cli_ms", "wall_ms",
+            "passed", "total", "mem_inte", "mem_comp", "mem_run", "mem_total", "self_asan_ms", "self_asan_mem",
+            "peak_mem", "self_ms", "self_mem")
+        history : Vec(Vec(Str)) = Csv.read(totals_path)!
+        mut totals := File.new(totals_path, true)!
+        write_totals_row(totals, header)
+        for i, row : Vec(Str) in history {
+            if i == 0 || row.len() == 0 { continue }
+            if row[0] != commit { write_totals_row(totals, row) }
         }
-        totals_content = format(totals_content, totals_line, NL)
-        File.writefile(totals_path, totals_content)!
+        write_totals_row(totals, totals_row)
+        totals.close()!
 
         run(format(PLOT, " doc/totals.csv img/totals.svg 10 --no-x-labels", TOTALS_PLOT_ARGS))
         println("Updated doc/totals.csv and img/totals.svg")

@@ -2,10 +2,18 @@ mode lib
 
 import("std/file")
 
+priv csv_delimiter_byte := func(delimiter: Str) returns I8 {
+    if delimiter.len() != 1 { panic("CSV delimiter must be one byte") }
+    ref byte : I8 = delimiter.get(0)
+    if byte.eq('"').or(byte.eq('\r')).or(byte.eq('\n')) { panic("CSV delimiter cannot be a quote or newline") }
+    return byte.clone()
+}
+
 // One record may span many input buffers. Keep field fragments until its
 // delimiter; copy each fragment once rather than rebuilding the prefix.
 priv CsvRecord := struct {
     number : USize = 1
+    separator : I8 = ','
     parts := Vec(Str).new()
     quoted := false
     after_quote := false
@@ -39,16 +47,16 @@ namespace:
                 self.quoted = true
                 self.after_quote = false
                 self.started = true
-            } else if c.eq(',').or(c.eq('\r')).or(c.eq('\n')) {
+            } else if c.eq(self.separator).or(c.eq('\r')).or(c.eq('\n')) {
                 if start < pos { self.parts.push(own text.substr(start, pos - start).clone()) }
-                if c.eq(',').or(self.started).or(row.len() > 0) { self.field(row) }
+                if c.eq(self.separator).or(self.started).or(row.len() > 0) { self.field(row) }
                 pos++
                 start = pos
-                if c.neq(',') { skip_lf = c.eq('\r'); return true }
+                if c.neq(self.separator) { skip_lf = c.eq('\r'); return true }
                 continue
             } else {
                 if self.after_quote {
-                    message : Str = self.error_message(source, row, "expected comma or newline after quoted field")
+                    message : Str = self.error_message(source, row, "expected delimiter or newline after quoted field")
                     throw message
                 }
                 self.started = true
@@ -76,6 +84,7 @@ namespace:
 /// and returns false at EOF. A blank record is a successful, empty row.
 CsvReader := struct {
     chunk_size : I64 = 8192
+    delimiter := ","
     chunk := ""
     pos : USize = 0
     skip_lf := false
@@ -84,7 +93,7 @@ CsvReader := struct {
 namespace:
     next := proc(mut self: CsvReader, file: File, mut row: Vec(Str)) returns Bool throws FileError, Str {
         row.clear()
-        mut record := CsvRecord(number = self.records_read.add(1))
+        mut record := CsvRecord(number = self.records_read.add(1), separator = csv_delimiter_byte(self.delimiter))
         while self.eof.not() {
             if self.pos == self.chunk.len() {
                 if self.chunk_size <= 0 { panic("CsvReader: chunk_size must be positive") }
@@ -103,12 +112,18 @@ namespace:
     }
 }
 
-/// Comma-separated files with string fields. Headers are ordinary rows.
+/// Delimited files with string fields. Headers are ordinary rows. The
+/// delimiter defaults to comma; pass ~delimiter = "\t"~ for TSV. It must
+/// be a single byte other than a double quote, CR or LF.
 Csv := struct {
 namespace:
     /// Encode one complete record, including its CRLF terminator. Keep the
     /// result as text or pass it to an open file: ~file.write(Csv.encode_row(row))!~.
-    encode_row := func(row: Vec(Str)) returns Str {
+    encode_row := func(row: Vec(Str), delimiter: Str = ",") returns Str {
+        return Csv.encode(row, delimiter, csv_delimiter_byte(delimiter))
+    }
+
+    priv encode := func(row: Vec(Str), delimiter: Str, separator: I8) returns Str {
         mut size : USize = 2 // CRLF
         mut quoted := Vec(Bool).new()
         for i, field : Str in row {
@@ -119,14 +134,14 @@ namespace:
             mut quote := row.len().eq(1).and(field.is_empty())
             for byte : I8 in field {
                 if byte.eq('"') { size++; quote = true }
-                else if byte.eq(',').or(byte.eq('\r')).or(byte.eq('\n')) { quote = true }
+                else if byte.eq(separator).or(byte.eq('\r')).or(byte.eq('\n')) { quote = true }
             }
             if quote { size = size + 2 }
             quoted.push(own quote)
         }
         mut out := Str.with_capacity(size)
         for i, field : Str in row {
-            if i != 0 { out.push_str(",") }
+            if i != 0 { out.push_str(delimiter) }
             if quoted[i] {
                 out.push_str("\"")
                 mut start : USize = 0
@@ -161,18 +176,19 @@ namespace:
     /// assert_eq(Str, entry.get(1)!, "Lima, Peru")
     /// File.remove(path)
     /// #+end_src
-    write := proc(path: Str, rows: Vec(Vec(Str))) throws FileError {
+    write := proc(path: Str, rows: Vec(Vec(Str)), delimiter: Str = ",") throws FileError {
+        separator := csv_delimiter_byte(delimiter)
         mut file := File.new(path, true)?
         for row : Vec(Str) in rows {
-            file.write(Csv.encode_row(row))?
+            file.write(Csv.encode(row, delimiter, separator))?
         }
         file.close()?
     }
 
     /// Read all rows, accepting CRLF, LF or CR. Quoted newlines are data.
-    read := proc(path: Str) returns Vec(Vec(Str)) throws Str, FileError {
+    read := proc(path: Str, delimiter: Str = ",") returns Vec(Vec(Str)) throws Str, FileError {
         mut file := File.new(path, false)?
-        mut reader := CsvReader()
+        mut reader := CsvReader(delimiter = delimiter.clone())
         mut rows := Vec(Vec(Str)).new()
         while true {
             mut row := Vec(Str).new()
@@ -185,13 +201,14 @@ namespace:
 
     /// Parse CSV text without opening a file. Parse errors count records and
     /// fields from 1. Newlines inside a quoted field do not start a record.
-    parse := func(text: Str) returns Vec(Vec(Str)) throws Str {
+    parse := func(text: Str, delimiter: Str = ",") returns Vec(Vec(Str)) throws Str {
+        separator := csv_delimiter_byte(delimiter)
         mut rows := Vec(Vec(Str)).new()
         mut i : USize = 0
         mut skip_lf := false
         while i < text.len() {
             mut row := Vec(Str).new()
-            mut record := CsvRecord(number = rows.len().add(1))
+            mut record := CsvRecord(number = rows.len().add(1), separator = separator)
             if record.consume(text, i, skip_lf, row, "CSV")?.not() {
                 if record.finish(row, "CSV")?.not() { break }
             }

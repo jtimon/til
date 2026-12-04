@@ -60,7 +60,7 @@ File.writefile(path, "")!
 empty : Vec(Vec(Str)) = Csv.read(path)!
 assert_eq(USize, empty.len(), 0)
 expect_read_error(path, "\"abc", "record 1, field 1: unterminated quoted field")
-expect_read_error(path, "\"abc\"x", "record 1, field 1: expected comma or newline after quoted field")
+expect_read_error(path, "\"abc\"x", "record 1, field 1: expected delimiter or newline after quoted field")
 // The blank record counts. Neither the newline in the preceding quoted
 // field nor those in the unfinished field advance the record number.
 broken := "\r\n\"first\nrecord\",ok\r\na,,\"several\r\nphysical\nlines"
@@ -95,4 +95,23 @@ Csv.write(path, vec(Vec(Str), header, person))!
     file.write(Csv.encode_row(vec(Str, "last")))!
 }
 assert_eq(Str, File.readfile(path)!, "name,city\r\nAna,\"Lima, Peru\"\r\n\"left,right\",\"say \"\"hi\"\"\"\r\nlast\r\n")
+// With a tab delimiter a comma is ordinary data, whereas a tab in a
+// field must be quoted. Keep the final empty field at the end of the row.
+tsv_row := vec(Str, "one,two", "three\tfour", "")
+tsv_bytes := "one,two\t\"three\tfour\"\t\r\n"
+assert_eq(Str, Csv.encode_row(tsv_row, delimiter = "\t"), tsv_bytes)
+Csv.write(path, vec(Vec(Str), tsv_row), delimiter = "\t")!
+assert_eq(Str, File.readfile(path)!, tsv_bytes)
+disk_tsv : Vec(Vec(Str)) = Csv.read(path, delimiter = "\t")!
+text_tsv : Vec(Vec(Str)) = Csv.parse(tsv_bytes, delimiter = "\t")!
+assert_eq(USize, disk_tsv.len(), 1)
+assert_eq(USize, text_tsv.len(), 1)
+ref disk_row : Vec(Str) = disk_tsv.get(0)!
+ref text_row : Vec(Str) = text_tsv.get(0)!
+assert_eq(USize, disk_row.len(), tsv_row.len())
+assert_eq(USize, text_row.len(), tsv_row.len())
+for i, value : Str in tsv_row {
+    assert_eq(Str, disk_row.get(i)!, value)
+    assert_eq(Str, text_row.get(i)!, value)
+}
 File.remove(path)

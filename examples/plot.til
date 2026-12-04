@@ -178,7 +178,7 @@ svg_circle := func(cx: I64, cy: I64, r: I64, color: Str) returns Str {
 svg_text := func(x: I64, y: I64, anchor: Str, size: I64, color: Str, body: Str) returns Str {
     return format("<text x=", qa(x.to_str()), " y=", qa(y.to_str()),
                   " text-anchor=", qa(anchor), " font-size=", qa(size.to_str()),
-                  " fill=", qa(color), ">", body, "</text>", NL)
+                  " fill=", qa(color), ">", body.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"), "</text>", NL)
 }
 
 svg_polyline := func(points: Str, color: Str, dashed: Bool) returns Str {
