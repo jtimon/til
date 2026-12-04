@@ -1819,8 +1819,8 @@ priv place_field_layout := func(type_name: Str, field_name: Str, data: Dynamic, 
     ref sd : StructDef = structdef_of(def)
     ref index : USize = sd.fields_index[field_name]
     ref layout : FFITypePtrBox = ffi_cached_layout(type_name, ctx, false)
-    ref offset : U64 = ptr_add(layout.offsets, index.to_usize().mul(8))
-    ref field_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.to_usize().mul(8)))
+    ref offset : UPtr = ptr_add(layout.offsets, index.to_usize().mul(UPtr.size()))
+    ref field_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.to_usize().mul(Dynamic.size())))
     field.offset = offset.to_usize()
     field.size = field_type.size.to_usize()
     return field
@@ -7790,7 +7790,7 @@ priv stored_ref_size := func() returns USize { return Dynamic.size() }
 // The byte width of field `index` in a libffi layout: what ffi_struct_layout
 // gave it (field_ffi_type), so a pointer field's slot follows the layout.
 priv layout_slot_size := func(layout: FFITypePtrBox, index: USize) returns USize {
-    ref slot_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.mul(8)))
+    ref slot_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.mul(Dynamic.size())))
     return slot_type.size.to_usize()
 }
 
@@ -7823,7 +7823,7 @@ priv interp_callback_error_copy := proc(name: Str, source: Dynamic, mut ctx: Con
         memcpy(out, source, enum_tag_size(def))
         ref variant : VariantDef = enumdef_of(def).variants[index.to_usize()]
         if variant.payload_type.len() > 0 {
-            ref offset : U64 = ptr_add(layout.offsets, 8)
+            ref offset : UPtr = ptr_add(layout.offsets, UPtr.size())
             if variant.payload_funcsig {
                 ref source_callable: Dynamic = deref(ptr_add(source, offset.to_usize()))
                 signature := func_sig_of(variant.payload_type)
@@ -7851,7 +7851,7 @@ priv interp_callback_error_copy := proc(name: Str, source: Dynamic, mut ctx: Con
     ref layout : FFITypePtrBox = ffi_struct_layout(name, ctx, true)
     mut out : Dynamic = calloc(1, allocation_size)
     for i, field : Declaration in sd.fields {
-        ref offset : U64 = ptr_add(layout.offsets, i.mul(8))
+        ref offset : UPtr = ptr_add(layout.offsets, i.mul(UPtr.size()))
         if field.own_type.is(OwnType.Ref) {
             // Ordinary Til clone semantics: copy the borrow, not its pointee.
             // The referent's owner, not the callback/VM, controls its lifetime.
@@ -10826,7 +10826,7 @@ priv ffi_enum_payload_offset := func(type_name: Str, host_layout: Bool, ctx: Con
     ref def : Expr = ctx.ffi.struct_defs[type_name].ptr
     if enum_is_niche(def) { return 0 }
     ref layout : FFITypePtrBox = ffi_cached_layout(type_name, ctx, host_layout)
-    ref offset : U64 = ptr_add(layout.offsets, 8)
+    ref offset : UPtr = ptr_add(layout.offsets, UPtr.size())
     return offset.to_uptr()
 }
 
@@ -11699,7 +11699,7 @@ priv ffi_vec_str_field_slot := func(header: Dynamic, field_name: Str,
     ref sd : StructDef = structdef_of(ctx.ffi.struct_defs["Vec__Str"].ptr)
     ref index : USize = sd.fields_index[field_name]
     ref layout : FFITypePtrBox = ffi_cached_layout("Vec__Str", ctx, host_layout)
-    ref offset : U64 = ptr_add(layout.offsets, index.mul(8))
+    ref offset : UPtr = ptr_add(layout.offsets, index.mul(UPtr.size()))
     return ptr_add(header, offset.to_uptr())
 }
 
@@ -11709,7 +11709,7 @@ priv ffi_vec_str_data_size := func(host_layout: Bool, ctx: Context) returns USiz
     ref sd : StructDef = structdef_of(ctx.ffi.struct_defs["Vec__Str"].ptr)
     ref index : USize = sd.fields_index["data"]
     ref layout : FFITypePtrBox = ffi_cached_layout("Vec__Str", ctx, host_layout)
-    ref field_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.mul(8)))
+    ref field_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.mul(Dynamic.size())))
     return field_type.size.to_usize()
 }
 
@@ -11718,7 +11718,7 @@ priv ffi_vec_str_usize_field := func(header: Dynamic, field_name: Str,
     ref sd : StructDef = structdef_of(ctx.ffi.struct_defs["Vec__Str"].ptr)
     ref index : USize = sd.fields_index[field_name]
     ref layout : FFITypePtrBox = ffi_cached_layout("Vec__Str", ctx, host_layout)
-    ref field_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.mul(8)))
+    ref field_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.mul(Dynamic.size())))
     slot : Dynamic = ffi_vec_str_field_slot(header, field_name, host_layout, ctx)
     if field_type.size == 4 { ref n : U32 = to_ptr(slot); return n.to_usize() }
     if field_type.size == 8 { ref n : U64 = to_ptr(slot); return n.to_usize() }
@@ -11731,8 +11731,8 @@ priv ffi_str_box_is_literal := func(box: Dynamic, host_layout: Bool, ctx: Contex
     ref sd : StructDef = structdef_of(ctx.ffi.struct_defs["Str"].ptr)
     ref index : USize = sd.fields_index["cap"]
     ref layout : FFITypePtrBox = ffi_cached_layout("Str", ctx, host_layout)
-    ref offset : U64 = ptr_add(layout.offsets, index.mul(8))
-    ref field_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.mul(8)))
+    ref offset : UPtr = ptr_add(layout.offsets, index.mul(UPtr.size()))
+    ref field_type : ffi_type = deref(ptr_add(layout.ptr.elements, index.mul(Dynamic.size())))
     ref slot : Dynamic = ptr_add(box, offset.to_uptr())
     // CAP_LIT is all ones at either width.
     if field_type.size == 4 { ref n : U32 = to_ptr(slot); return n.add(1) == 0 }
@@ -11834,8 +11834,8 @@ priv ffi_copy_struct_into := func(type_name: Str, src: Dynamic, src_host: Bool,
         if variant.payload_type.len() == 0 { return }
         ref source_layout : FFITypePtrBox = ffi_cached_layout(type_name, ctx, src_host)
         ref destination_layout : FFITypePtrBox = ffi_cached_layout(type_name, ctx, dst_host)
-        ref source_offset : U64 = ptr_add(source_layout.offsets, 8)
-        ref destination_offset : U64 = ptr_add(destination_layout.offsets, 8)
+        ref source_offset : UPtr = ptr_add(source_layout.offsets, UPtr.size())
+        ref destination_offset : UPtr = ptr_add(destination_layout.offsets, UPtr.size())
         ref source_payload : Dynamic = ptr_add(src, source_offset.to_uptr())
         ref mut destination_payload : Dynamic = ptr_add(dst, destination_offset.to_uptr())
         if variant.payload_funcsig.and(src_host != dst_host) {
@@ -11879,8 +11879,8 @@ priv ffi_copy_struct_into := func(type_name: Str, src: Dynamic, src_host: Bool,
         }
         ref dst_offsets : U64 = dst_layout.offsets
         for i, fd : Declaration in sd.fields {
-            ref src_offset : U64 = ptr_add(src_offsets, i.mul(8))
-            ref dst_offset : U64 = ptr_add(dst_offsets, i.mul(8))
+            ref src_offset : UPtr = ptr_add(src_offsets, i.mul(UPtr.size()))
+            ref dst_offset : UPtr = ptr_add(dst_offsets, i.mul(UPtr.size()))
             ref src_field : Dynamic = ptr_add(src, src_offset.to_usize())
             ref mut dst_field : Dynamic = ptr_add(dst, dst_offset.to_usize())
             if fd.own_type.is(OwnType.Shallow).not() {
@@ -11888,7 +11888,7 @@ priv ffi_copy_struct_into := func(type_name: Str, src: Dynamic, src_host: Bool,
                 // an own field stored as a cage offset (#313) -- the same on
                 // both sides. Copying 8 clobbered the next host field, or ran
                 // past the end of a struct whose last field it was.
-                ref pointer_type : ffi_type = deref(ptr_add(src_layout.ptr.elements, i.mul(8)))
+                ref pointer_type : ffi_type = deref(ptr_add(src_layout.ptr.elements, i.mul(Dynamic.size())))
                 width := pointer_type.size.to_usize()
                 if fd.own_type.is(OwnType.Own).and(src_host.neq(dst_host))
                     .and(is_aggregate(declaration_resolved_type(fd, ctx.scope, ctx.symbols))) {
@@ -11923,7 +11923,7 @@ priv ffi_copy_struct_into := func(type_name: Str, src: Dynamic, src_host: Bool,
             } else if decl_type_name_ref(fd, ctx.symbols).eq("USize").or(decl_type_name_ref(fd, ctx.symbols).eq("UPtr")) {
                 ffi_copy_width_field(type_name, decl_type_name_ref(fd, ctx.symbols), sd.field_name_at(i), src_field, src_host, dst_field, dst_host, ctx)
             } else {
-                ref field_type : ffi_type = deref(ptr_add(src_layout.ptr.elements, i.mul(8)))
+                ref field_type : ffi_type = deref(ptr_add(src_layout.ptr.elements, i.mul(Dynamic.size())))
                 if field_type.type == FFI_TYPE_STRUCT.to_u16() {
                     ffi_copy_struct_into(decl_type_name_ref(fd, ctx.symbols), src_field, src_host, dst_field, dst_host, ctx, transfer_owned, reuse_owned)
                 } else {
@@ -11959,6 +11959,7 @@ priv ffi_copy_struct_into := func(type_name: Str, src: Dynamic, src_host: Bool,
 // leaf values. Release only those carriers after copy-back or result adoption.
 priv ffi_release_conversion_storage := func(type_name: Str, mut data: Dynamic, host_layout: Bool, ctx: Context) {
     if type_name == "Vec__Str" { ffi_release_vec_str_buffer(data, host_layout, ctx); return }
+    if ctx.ffi.struct_defs.has(type_name).not() { panic("FFI conversion storage released for a type that is no struct or enum: ", type_name) }
     ref def : Expr = ctx.ffi.struct_defs[type_name].ptr
     switch def.node_type {
     case .EnumDef(ed):
@@ -11993,7 +11994,7 @@ priv ffi_release_conversion_storage := func(type_name: Str, mut data: Dynamic, h
         ref layout : FFITypePtrBox = ffi_cached_layout(type_name, ctx, host_layout)
         for i, field : Declaration in sd.fields {
             if is_aggregate(declaration_resolved_type(field, ctx.scope, ctx.symbols)).not() { continue }
-            ref offset : U64 = ptr_add(layout.offsets, i.mul(8))
+            ref offset : UPtr = ptr_add(layout.offsets, i.mul(UPtr.size()))
             if field.own_type.is(OwnType.Shallow) {
                 ffi_release_conversion_storage(decl_type_name_ref(field, ctx.symbols),
                     ptr_add(data, offset.to_uptr()), host_layout, ctx)
@@ -12003,7 +12004,7 @@ priv ffi_release_conversion_storage := func(type_name: Str, mut data: Dynamic, h
                 // raw side, the library's own box, now transferred. Not a
                 // literal's: the constfolder hoists a literal Str into a
                 // STATIC box (`tail = &hoisted__Str_...`), which no one frees.
-                ref slot_type : ffi_type = deref(ptr_add(layout.ptr.elements, i.mul(8)))
+                ref slot_type : ffi_type = deref(ptr_add(layout.ptr.elements, i.mul(Dynamic.size())))
                 width := slot_type.size.to_usize()
                 ref stored_box : Dynamic = own_slot_load(ptr_add(data, offset.to_uptr()), width)
                 if stored_box.is_null() { continue }
@@ -12071,7 +12072,7 @@ priv ffi_contains_reference := func(type_name: Str, data: Dynamic, borrowed: Dyn
         for i, field : Declaration in sd.fields {
             if field.own_type.is(OwnType.Shallow)
                 .and(is_aggregate(declaration_resolved_type(field, ctx.scope, ctx.symbols))) {
-                ref offset : U64 = ptr_add(layout.offsets, i.mul(8))
+                ref offset : UPtr = ptr_add(layout.offsets, i.mul(UPtr.size()))
                 if ffi_contains_reference(decl_type_name_ref(field, ctx.symbols),
                     ptr_add(data, offset.to_uptr()), borrowed, host_layout, ctx) { return true }
             }
@@ -12129,10 +12130,10 @@ priv ffi_rebase_reference := func(type_name: Str, converted: Dynamic, original: 
     }
     ref sd : StructDef = structdef_of(def)
     for i, member : Declaration in sd.fields {
-        ref from_offset : U64 = ptr_add(from.offsets, i.mul(8))
-        ref into_offset : U64 = ptr_add(into.offsets, i.mul(8))
-        ref ft : ffi_type = deref(ptr_add(from.ptr.elements, i.mul(8)))
-        if delta.lt(from_offset).or(delta.gte(from_offset + ft.size)) {
+        ref from_offset : UPtr = ptr_add(from.offsets, i.mul(UPtr.size()))
+        ref into_offset : UPtr = ptr_add(into.offsets, i.mul(UPtr.size()))
+        ref ft : ffi_type = deref(ptr_add(from.ptr.elements, i.mul(Dynamic.size())))
+        if delta.lt(from_offset.to_u64()).or(delta.gte(from_offset.to_u64() + ft.size)) {
             if member.own_type.is(OwnType.Shallow).and(ft.type == FFI_TYPE_STRUCT.to_u16()) {
                 ref field : Dynamic = ptr_add(converted, from_offset.to_uptr())
                 if ffi_contains_reference(decl_type_name_ref(member, ctx.symbols), field,
@@ -12148,10 +12149,10 @@ priv ffi_rebase_reference := func(type_name: Str, converted: Dynamic, original: 
                 ptr_add(converted, from_offset.to_usize()), ptr_add(original, into_offset.to_usize()),
                 borrowed, converted_host, original_host, ctx)
         }
-        ref dt : ffi_type = deref(ptr_add(into.ptr.elements, i.mul(8)))
-        within := delta - from_offset
+        ref dt : ffi_type = deref(ptr_add(into.ptr.elements, i.mul(Dynamic.size())))
+        within := delta - from_offset.to_u64()
         if within >= dt.size { panic("FFI returned a reference into width-conversion padding") }
-        result : Dynamic = bits_word(word_bits(original) + into_offset + within)
+        result : Dynamic = bits_word(word_bits(original) + into_offset.to_u64() + within)
         return result
     }
     panic("FFI returned a reference into aggregate padding: ", type_name)
@@ -12179,7 +12180,7 @@ priv ffi_clear_struct_ownership := proc(type_name: Str, mut data: Dynamic, mut c
             return
         }
         ref layout : FFITypePtrBox = ffi_cached_layout(type_name, ctx, true)
-        ref offset : U64 = ptr_add(layout.offsets, 8)
+        ref offset : UPtr = ptr_add(layout.offsets, UPtr.size())
         if variant.payload_funcsig { write_ptr(ptr_add(data, offset.to_uptr()), bits_word(0)) }
         else if is_aggregate(type_from_name_init_name(variant.payload_type, ctx.scope, ctx.symbols)) {
             ffi_clear_struct_ownership(variant.payload_type, ptr_add(data, offset.to_uptr()), ctx)
@@ -12372,7 +12373,7 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
         if ni < native_args.len() && native_args[ni].index == i {
             ref arg: NativeCallableArgument = native_args[ni]
             write_ptr(ptr_add(args, i.mul(8)), arg.native)
-            write_ptr(ptr_add(arg_ptrs, i.mul(8)), ptr_add(args, i.mul(8)))
+            write_ptr(ptr_add(arg_ptrs, i.mul(Dynamic.size())), ptr_add(args, i.mul(8)))
             write_ptr(ptr_add(marshal_sources, i.mul(8)), arg.native)
             // The pinned box owns the descriptor. No evaluated temporary or
             // ownership transfer for the ordinary argument cleanup below.
@@ -12469,18 +12470,18 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
             is_shallow = ps
         }
         if is_shallow {
-            ref at : Dynamic = ptr_add(fe.arg_types, i.mul(8))
+            ref at : Dynamic = ptr_add(fe.arg_types, i.mul(Dynamic.size()))
             ref atype : Dynamic = deref(at)
             ref ffi_arg_type : ffi_type = to_ptr(atype)
             if ffi_arg_type.type == FFI_TYPE_STRUCT.to_u16() {
-                write_ptr(ptr_add(arg_ptrs, i.mul(8)), arg_pointer)
+                write_ptr(ptr_add(arg_ptrs, i.mul(Dynamic.size())), arg_pointer)
             } else {
                 ref mut dst : Dynamic = ptr_add(args, i.mul(8))
                 if ffi_write_shallow_arg(arg_pointer, arg_info, atype, dst, ctx).not() {
                     if arg_is_callable.and(callable_box_is(arg_pointer)) { panic("FFI cannot receive captured closures") }
                     write_ptr(dst, arg_pointer)
                 }
-                write_ptr(ptr_add(arg_ptrs, i.mul(8)), dst)
+                write_ptr(ptr_add(arg_ptrs, i.mul(Dynamic.size())), dst)
             }
         } else {
             // Deep: pass heap-allocated pointer (FFI callee may free it)
@@ -12539,7 +12540,7 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
                 ref mut bf : Bool = ptr_add(boxed_flags, i)
                 bf = true
             }
-            write_ptr(ptr_add(arg_ptrs, i.mul(8)), ptr_add(args, i.mul(8)))
+            write_ptr(ptr_add(arg_ptrs, i.mul(Dynamic.size())), ptr_add(args, i.mul(8)))
         }
     }
 
@@ -13416,10 +13417,10 @@ priv ffi_register := proc(name: Str, fn: Dynamic, fdef: Expr, host_layout: Bool,
         own_slot = pk.own_type.is(OwnType.Own)
         ptypes.push(own decl_type_name_ref(pk, ctx.symbols).clone())
         if pk.own_type.is(OwnType.Shallow) {
-            write_ptr(ptr_add(atypes, k.mul(8)), shallow_ffi_type(decl_type_name_ref(pk, ctx.symbols), ctx, host_layout))
+            write_ptr(ptr_add(atypes, k.mul(Dynamic.size())), shallow_ffi_type(decl_type_name_ref(pk, ctx.symbols), ctx, host_layout))
             has_shallow = true
         } else {
-            write_ptr(ptr_add(atypes, k.mul(8)), ffi_type_ref("ffi_type_pointer"))
+            write_ptr(ptr_add(atypes, k.mul(Dynamic.size())), ffi_type_ref("ffi_type_pointer"))
         }
     }
     if has_shallow {
