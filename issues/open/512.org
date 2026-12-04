@@ -10,7 +10,10 @@ now"), and continues here.
 *** State
 
 - The ~wasm32~ job builds programs with the vendored emsdk and runs them
-  under node. That is a functional test, on one host.
+  under node. That is a functional test, on one host. The same job also
+  builds a GUI page and checks for HTML. For actual browser interaction
+  coverage see [[file:507.org][#507]] and [[file:437.org][#437]]; a page working in Chromium does not
+  establish that different hosts produced the same bytes.
 - The collector can list wasm32 (~examples/ci_collect.til~,
   ~produce_wasm_binary~): ~hello_script~ and ~layout_corpus~ at both
   widths, as emcc writes them, one ~.js~ with the module inside, level

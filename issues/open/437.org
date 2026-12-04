@@ -8,6 +8,33 @@
 decisions before any code; this issue tracks them. Both are proposals,
 not agreed designs.
 
+*** Current browser coverage and its connection to GUI controls
+
+The existing GUI page is already usable as a static file. [[file:../fixed/228.org][#228]]
+introduced the single-file build and [[file:../fixed/377.org][#377]] enabled the ordinary
+raylib frame loop. At ~43be4f18f~, the wasm32 job in
+[[file:../../.github/workflows/tests.yml][tests.yml]] actually runs the script, crypto and layout programs with Node;
+its GUI check only builds ~hello_gui.html~ and looks for ~<html~.
+
+[[file:507.org][#507]] records a local Chromium run of [[file:../../test/gui_controls.til][gui_controls.til]] and the
+remaining work to automate it. For the next GUI check, open its wasm32
+page, drive the canvas with real keyboard and pointer events and assert
+the Apply result. This exercises the browser today without depending on
+either proposal below. Native HTML controls and CSS are a separate design
+question under #507; [[file:512.org][#512]] tracks byte-for-byte output across build hosts.
+
+For the proposed ~til build --target=release~ ([[file:492.org][#492]]), the web result of the same ~mode gui~ source
+that runs on desktop, Android and TempleOS should be publishable on a
+static host. Today's single HTML file embeds the JavaScript and WASM. A
+page with companion JS, WASM or assets would also meet the goal if the
+release includes everything the page needs. No particular bundle layout is
+required by the GUI API. Test the published page, including its assets.
+
+In addition to the controls fixture, [[file:507.org][#507's Open file case]] is a useful
+browser acceptance test: open the picker from a click, read the selected
+file, then cancel a second pick without changing the document. The test
+must work within browser permissions, without relying on a desktop path.
+
 *** 1. A browser console page for non-gui programs
 
 Today a non-gui wasm32 program runs only under node (~til run
