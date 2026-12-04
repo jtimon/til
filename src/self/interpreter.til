@@ -9358,8 +9358,18 @@ priv unsigned_ffi_type_for_name := func(name: Str) returns ref ffi_type {
     return ffi_type_ref("ffi_type_uint64")
 }
 
-priv uptr_ffi_type := func(ctx: Context) returns ref ffi_type {
-    return unsigned_ffi_type_for_name(resolve_type_alias(ctx.scope, "UPtr", ctx.symbols))
+// REM The HOST's pointer width, not the target's: an FFI call runs C on
+// this machine, where a size_t and a uintptr_t are as wide as its pointers
+// whatever program is being built. With the target's width, til on a 32-bit
+// host building for a 64-bit target called calloc(nmemb, size) with two
+// 8-byte arguments: C read the two halves of the first, so size was 0 and
+// the variadic array built at compile time was no allocation at all
+// (til for linux-x86 under qemu, translate --target=linux-x64: Str.delete
+// freeing 0x41). The argument writer converts the value to the slot's width
+// (ffi_write_shallow_arg), and the result decoder copies the target's width
+// out of a zeroed buffer.
+priv uptr_ffi_type := func() returns ref ffi_type {
+    return unsigned_ffi_type_for_name(host_uptr_pname())
 }
 
 priv usize_ffi_type := func(ctx: Context, host_layout: Bool) returns ref ffi_type {
@@ -10649,7 +10659,7 @@ priv known_ffi_type := proc(type_name: Str, mut ctx: Context, host_layout: Bool)
     case "U32":   return safe_ref(ffi_type_ref("ffi_type_uint32"))
     case "U64":   return safe_ref(ffi_type_ref("ffi_type_uint64"))
     case "USize": return safe_ref(usize_ffi_type(ctx, host_layout))
-    case "UPtr":  return safe_ref(uptr_ffi_type(ctx))
+    case "UPtr":  return safe_ref(uptr_ffi_type())
     case "F32":   return safe_ref(ffi_type_ref("ffi_type_float"))
     case "F64":   return safe_ref(ffi_type_ref("ffi_type_double"))
     case "Bool":  return safe_ref(ffi_type_ref("ffi_type_uint8"))
