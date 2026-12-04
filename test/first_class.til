@@ -2680,3 +2680,68 @@ test_block_callable_shadow_identity := test() {
     }
     assert_eq(I64, direct_shadow_target(9), 16)
 }
+
+// Issue #330: a NUMBER as a template argument. The value form
+// (`Numbered330(I64, 3).new()`) always worked; the annotation form
+// (`values: Numbered330(I64, 3)`) names the same instance, so each length
+// is its own type. A parameter left out takes its default, and the
+// template's branch condition can read it: one name gives a sized form and
+// a runtime-length form.
+Numbered330 := macro(T: Type, N: I64 = -1) returns StructDef {
+    if N < 0 {
+        return struct {
+            own data : U8 = 0
+            const cap : USize = 0
+        namespace:
+            new := func(cap: USize) returns Numbered330(T) {
+                return Numbered330(T)(data = calloc(cap.to_uptr(), T.size().to_uptr()), cap = cap)
+            }
+            len := func(self: Numbered330(T)) returns USize { return self.cap }
+            first := func(self: Numbered330(T)) returns ref T { return ptr_add(self.data, 0) }
+        }
+    } else {
+        return struct {
+            own data : U8 = 0
+        namespace:
+            new := func() returns Numbered330(T, N) {
+                return Numbered330(T, N)(data = calloc(N, T.size().to_uptr()))
+            }
+            len := func(_self: Numbered330(T, N)) returns USize { return N }
+            first := func(self: Numbered330(T, N)) returns ref T { return ptr_add(self.data, 0) }
+        }
+    }
+}
+
+numbered330_first_of_three := func(values: Numbered330(I64, 3)) returns I64 {
+    return values.first()
+}
+
+numbered330_first_of_any := func(values: Numbered330(I64)) returns I64 {
+    return values.first()
+}
+
+Numbered330Holder := struct {
+    cells : Numbered330(U8, 64)
+}
+
+test_template_number_argument := test() {
+    three := Numbered330(I64, 3).new()
+    assert_eq(USize, three.len(), 3)
+    assert_eq(I64, numbered330_first_of_three(three), 0)
+    typed : Numbered330(I64, 3) = Numbered330(I64, 3).new()
+    assert_eq(USize, typed.len(), 3)
+    four : Numbered330(I64, 4) = Numbered330(I64, 4).new()
+    assert_eq(USize, four.len(), 4)
+
+    holder := Numbered330Holder(cells = Numbered330(U8, 64).new())
+    assert_eq(USize, holder.cells.len(), 64)
+}
+
+test_template_default_argument := test() {
+    any := Numbered330(I64).new(5)
+    assert_eq(USize, any.len(), 5)
+    assert_eq(I64, numbered330_first_of_any(any), 0)
+    typed : Numbered330(I64) = Numbered330(I64).new(7)
+    assert_eq(USize, typed.len(), 7)
+}
+

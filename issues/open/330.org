@@ -110,6 +110,94 @@
      every method. One extra instantiation per container type for Slice
      cost about 2% of compile time (#329 step 1).
 
+   Progress (2026-12-04, on master e8ccba7): the two things the template
+   machinery lacked are in. Nothing in src/core/array.til has changed yet.
+
+   - A number is accepted as a template argument in a type ANNOTATION
+     (~values: Name(I64, 3)~, ~cells : Name(U8, 64)~). The value form
+     (~Name(I64, 3).new()~) always worked; the annotation was a parse
+     error ("expected 'identifier', found '3'"). ~parse_type_app~ now
+     names the instance exactly as the initer names the value form
+     (~Name__I64_n1_3~), so the two are one type and each length is its
+     own: passing a ~Name(I64, 4)~ where ~Name(I64, 3)~ is expected is
+     "expected Name__I64_n1_3, got Name__I64_n1_4".
+   - A template parameter that is left out takes its default
+     (~Name := macro(T: Type, N: I64 = -1)~ used as ~Name(T)~). The
+     expansion used to stop at the last written argument, so a branch
+     condition reading ~N~ failed with "undefined symbol 'N'".
+   - Tests: ~test_template_number_argument~ and
+     ~test_template_default_argument~ in ~test/first_class.til~.
+
+   DECIDED by the human on 2026-12-04: the destination is the literal
+   request. Every Array has its length in the template, ~new~ takes no
+   length, and Array means "length known to the compiler" and nothing
+   else, as in Rust and Zig. "Why not just move from having the size in
+   new to having the size in the template? Why would we need two
+   versions?" -- we do not, except while migrating: a template argument
+   must be known at compile time, the compiler has to build itself at
+   every commit, and it is full of Arrays whose length is computed at run
+   time. So the two-form template below is SCAFFOLDING, and the last step
+   removes the form without a number.
+
+   Plan:
+
+   1. [X] Numbers as template arguments in annotations, and defaults for
+      omitted template parameters (this commit; it has to be in master
+      before core can use it, since the bootstrap compiler is built from
+      the previous commit).
+   2. [ ] The sized form in src/core/array.til, next to the current one;
+      ~[N]T~ names it; a literal builds it.
+   3. [ ] Move the runtime-length uses off Array, a few at a time: the 35
+      computed ~Array(T).new(n)~ become a Vec, the 49 any-length
+      parameters, fields and returns become ~[]T~ or a Vec.
+   4. [ ] Variadic parameters stop being an Array: a slice or a Vec. This
+      is the hard one; it changes the compiler's own lowering of every
+      variadic call, and ~main~'s ~args: ..Str~ has a length only the
+      command line knows.
+   5. [ ] Remove the form without a number. ~Array(T, N)~ is the Array.
+
+   The scaffolding: one template, two forms, chosen by the branch the
+   macro already supports.
+
+   #+begin_src til
+   Array := macro(T: Type, N: I64 = -1) returns StructDef {
+       if N < 0 {
+           return struct { ... }     // today's Array(T): runtime length, new(cap)
+       } else {
+           return struct { ... }     // Array(T, N): new() takes no length, len() is N
+       }
+   }
+   #+end_src
+
+   - ~Array(T)~ keeps its name (~Array__Str~), its layout and every one of
+     its 113 runtime-length uses, variadic parameters included, until
+     steps 3 to 5 move them.
+   - ~Array(T, 3)~ is a new instance per length, with the number in the
+     template and not in ~new~. ~[3]T~ names it.
+   - "Any length" ends up as ~[]T~ through ~arr[..]~, or a Vec.
+
+   Two limits found while proving it, both in the compiler:
+
+   - Inside the template the runtime-length branch must spell its own type
+     ~Name(T)~, not ~Name(T, N)~: with ~N~ substituted by the default the
+     latter is named ~Name__I64_n2_x45x1~, a different instance from
+     ~Name__I64~. Instance names do not canonicalize a default away.
+   - A function whose only use of a parameter is a call that folds to a
+     constant (~count := func(values: Name(I64, 3)) returns USize { return
+     values.len() }~, with ~len~ returning ~N~) passes the typer and fails
+     in the C compiler with "unused parameter 'values'". A sized array's
+     ~len()~ is exactly such a call. This is deliberate in the C backend
+     (~emit_deliberately_unused_params~: "a transform that erases a normal
+     parameter's last read must still expose its stale signature to the C
+     compiler"), so it is not to be silenced there. For step 2 the sized
+     form keeps a length field that ~len()~ reads, which also keeps its
+     layout identical to the current Array during the migration; dropping
+     the field belongs with inline storage.
+
+   After step 5, and separate from it: inline storage, which is where the
+   efficiency is (a heap buffer with the length in the type saves only the
+   length field).
+
    So a runtime-length array has to remain in some form, and the questions
    to settle are:
 

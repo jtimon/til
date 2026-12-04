@@ -491,6 +491,29 @@ priv anon_lift := func(mut p: Parser, own def: Expr, line: U32, col: U32) return
     return result
 }
 
+// #330: a template argument that is a number, as in `Name(T, 3)`. No type
+// name starts with a digit, so the text alone tells the two apart.
+priv type_arg_is_number := func(arg: Str) returns Bool {
+    if arg.len() == 0 { return false }
+    first := arg.get_char(0)
+    return first.gte("0").and(first.lte("9"))
+}
+
+// The segment a number argument contributes to an instance name: `n`, the
+// text's length, `_`, and the text with every byte that cannot be in a
+// name written as `x<code>x`. It MUST stay identical to the initer's
+// init_macro_inst_text_name("n", ...), which names the value-position
+// form of the same application; the parser cannot import the initer.
+priv type_arg_number_segment := func(text: Str) returns Str {
+    mut out := format("n", text.len().to_str(), "_")
+    for b : I8 in text {
+        keep := b.gte('a').and(b.lte('z')).or(b.gte('A').and(b.lte('Z'))).or(b.gte('0').and(b.lte('9'))).or(b == '_')
+        if keep { out = format(out, Str.from_byte(b.cast(U8))) }
+        else { out = format(out, "x", b.cast(I64).to_str(), "x") }
+    }
+    return out
+}
+
 priv type_gen_lift := func(mut p: Parser, name: Str, args: Vec(Str), arg_refs: Vec(Bool), arg_ref_muts: Vec(Bool), arg_owns: Vec(Bool), mangled: Str, line: U32, col: U32) {
     // Own and bare share a generated type, but must both reach validation:
     // an earlier explicit-own annotation cannot legitimize a bare interface.
@@ -508,8 +531,12 @@ priv type_gen_lift := func(mut p: Parser, name: Str, args: Vec(Str), arg_refs: V
         // `Name(ref X)` instantiation would set.
         if arg_refs[i] { set_ref_arg(call, call.children.len(), arg_ref_muts[i]) }
         if arg_owns[i] { set_own_arg(call, call.children.len()) }
-        mut arg_expr := Expr.new(own ident_node(p.symbols.intern(arg)), line, col)
-        call.add_child(own arg_expr)
+        // #330: a number argument (`Name(T, 3)`) is a literal, not a name.
+        if type_arg_is_number(arg) {
+            call.add_child(own Expr.new(own literal_num_node(arg), line, col))
+        } else {
+            call.add_child(own Expr.new(own ident_node(p.symbols.intern(arg)), line, col))
+        }
     }
     mut decl := Expr.new(own NodeType.Decl(Declaration(name = mangled.clone())), line, col)
     decl.add_child(own call)
@@ -712,6 +739,11 @@ priv parse_type_app := proc(mut p: Parser, name: Str, tr_line: U32, tr_col: U32,
                 parse_fail(p, arg_line, arg_col, format("a nested type application over a type parameter ('",
                     name, "([]...)') is not supported yet; only concrete nested types are"))
             }
+        } else if check(p, TokenType.Number) {
+            // #330: a number argument, `Name(T, 3)`. It is named in the
+            // instance as the value-position form names it.
+            written = expect_text(p, TokenType.Number)
+            argname = written.clone()
         } else {
             written = expect_text(p, TokenType.Ident)
             argname = written.clone()
@@ -738,7 +770,8 @@ priv parse_type_app := proc(mut p: Parser, name: Str, tr_line: U32, tr_col: U32,
         }
         if arg_active { has_active_type_param = true }
         if arg_names_param { names_type_param = true }
-        mangled = format(mangled, argname)
+        if type_arg_is_number(argname) { mangled = format(mangled, type_arg_number_segment(argname)) }
+        else { mangled = format(mangled, argname) }
         args.push(own argname.clone())
         arg_refs.push(own arg_is_ref.clone())
         arg_ref_muts.push(own arg_ref_mut.clone())

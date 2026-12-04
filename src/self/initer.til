@@ -5469,7 +5469,13 @@ priv init_expand_type_gen_decl := proc(mut stmt: Expr, macro_fdef: Expr, macros:
     switch macro_fdef.node_type {
     case .FuncDef(mfd):
         for j, param : Declaration in mfd.sig.params {
-            if j + 1 >= rhs.children.len() { break }
+            if j + 1 >= rhs.children.len() {
+                // #330: a template parameter left out takes its default
+                // (`Name := macro(T: Type, N: I64 = -1)` used as `Name(T)`),
+                // so the body and the branch conditions can read it.
+                if param.default_value.is_some() { subs.set(param.name, own param.default_expr().clone()) }
+                continue
+            }
             ref arg : Expr = rhs.children[j + 1]
             if decl_type_name_ref(param, ctx.symbols).eq("Type").and(get_ref_arg(rhs, j + 1)) {
                 ref_params.set(param.name, own get_ref_arg(rhs, j + 1, writable = true))
