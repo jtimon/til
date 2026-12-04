@@ -48,6 +48,88 @@ If the form defines ~on_submit~, activating its submit button or pressing
 Enter in a single-line field delivers that action once with the latest
 values. The application decides how to validate them and what to do next.
 
+**** Experiment: live unit converter, desktop and native HTML
+
+One field, one derived output, no submit action. This is the entire view
+used by the local prototype. The three structs describe just this experiment;
+they are ordinary Til values, not a proposed converter-specific widget API.
+
+#+begin_src til
+NumberField := struct { label: Str }
+ScaledOutput := struct { label: Str; factor: F32; unit: Str }
+ConverterView := struct { input: NumberField; output: ScaledOutput }
+
+view := func() returns ConverterView {
+    return ConverterView(input=NumberField(label="Inches"),
+        output=ScaledOutput(label="Millimeters", factor=25.4, unit="mm"))
+}
+#+end_src
+
+The desktop renderer draws a ~NumericInput~ and a label. On each frame,
+~Some(n)~ yields ~n * factor~ with the unit; ~None~ clears the result.
+The HTML renderer reads the same labels, factor and unit and emits a static
+page. Its interactive part is:
+
+#+begin_src html
+<label for="input">Inches</label> <input id="input" type="number" step="any">
+<label for="result">Millimeters</label> <output id="result" for="input"></output>
+<script>
+const input = document.getElementById('input');
+const result = document.getElementById('result');
+function update() {
+  const n = input.valueAsNumber;
+  result.value = Number.isFinite(n) ? `${n * 25.4} mm` : '';
+}
+input.addEventListener('input', update);
+update();
+</script>
+#+end_src
+
+Checked locally with raylib keyboard events on desktop and a native number
+field in Chromium: type ~2.5~ and read ~63.5 mm~ before leaving the field;
+clear it and the result is blank; type ~0~ and read ~0 mm~. The browser
+page needs no canvas, wasm, Emscripten or server. This covers one multiply
+described as data. How to express arbitrary Til calculations in a shared
+view is still open; this is not a general Til-to-JS translation test.
+
+**** Experiment: change the function, rebuild both temperature views
+
+This time the calculation was an ordinary function in a shared ~mode lib~
+file, rather than a factor stored in the view:
+
+#+begin_src til
+fahrenheit := func(c: F64) returns F64 {
+    return c * 9 / 5 + 32
+}
+#+end_src
+
+The desktop form calls ~fahrenheit~ when its Celsius field has a number.
+For the browser, a local probe read the return expression from ~bin/til
+ast~ on the same file. It emitted the parameter and numeric literals
+directly and walked binary arithmetic calls recursively: e.g. a call to
+~mul~ on ~lhs~ with argument ~rhs~ becomes ~(lhs * rhs)~. Parentheses
+preserve the Til expression tree. For the function above the result was:
+
+#+begin_src js
+function fahrenheit(c) { return (((c * 9) / 5) + 32); }
+#+end_src
+
+The native HTML number field's ~input~ listener passes its current number
+to that generated function and sets the output to the result. Both views
+clear the output for missing input without calling the function.
+
+| Til return expression | Input 0 | Input -40 | Cleared field |
+|-----------------------+---------+-----------+---------------|
+| c * 9 / 5 + 32        |      32 |       -40 | blank         |
+| (c + 10) * 2          |      20 |       -60 | blank         |
+
+Both rows were observed on desktop and in Chromium. The second row is a
+deliberately different formula: only the Til return expression changed;
+the page was regenerated with the same emitter and no hand edit to JS.
+This local probe covered a single F64 parameter, integer literals and a
+single arithmetic return. General lowering would need resolved types
+(integer division, for example, cannot simply be emitted as JS ~/~).
+
 **** Example: login
 
 Elm's [[https://package.elm-lang.org/packages/elm/html/latest/][elm/html]] uses element and attribute functions such as ~form [ onSubmit
