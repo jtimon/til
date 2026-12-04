@@ -712,7 +712,7 @@ priv reads_mutable_namespace := func(e: Expr, mut visiting: Set(UPtr), mut ctx: 
     }
     if called.is_some() {
         ref function : Expr = called.unwrap()
-        identity := word_bits(to_ptr(function)).cast(UPtr)
+        identity := word_bits(to_ptr(function)).to_uptr()
         if visiting.has(identity).not() {
             visiting.add(own identity)
             if function.children.len() > 0 {

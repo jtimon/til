@@ -53,7 +53,7 @@ priv interp_eval_error := proc(e: Expr, msg: Str, mut ctx: Context) {
 
 priv interp_embedded_paths := func(e: Expr, path: Str, mut ctx: Context) {
     if e.node_type.is(NodeType.FuncDef) {
-        ctx.eval.function_paths.set(word_bits(to_ptr(e)).cast(UPtr), own path.clone())
+        ctx.eval.function_paths.set(word_bits(to_ptr(e)).to_uptr(), own path.clone())
     }
     if e.node_type.is(NodeType.StructDef).or(e.node_type.is(NodeType.EnumDef)) {
         ref decls : Vec(Declaration) = def_ns_decls(e)
@@ -504,7 +504,7 @@ namespace:
         }
         if matches.not() {
             mut err := TilVmError(phase = "lookup")
-            ref path : Str = lp.ctx.eval.function_paths[word_bits(to_ptr(def)).cast(UPtr)]
+            ref path : Str = lp.ctx.eval.function_paths[word_bits(to_ptr(def)).to_uptr()]
             mut message := format("'", name, "' must be a guest func/proc with no arguments, result or throws clause")
             if signature.is(Type.None).not() {
                 message = format("'", name, "' requires a callback signature with at most 63 supported parameters")
@@ -1793,7 +1793,7 @@ priv ffi_clear_cleanup_dirty := func(ctx: Context) {
 }
 
 priv ffi_place_is_foreign := func(data: Dynamic, ctx: Context) returns Bool {
-    address := word_bits(data).cast(UPtr)
+    address := word_bits(data).to_uptr()
     if ctx.eval.foreign_places.has(address).not() { return false }
     ref place : ForeignPlace = ctx.eval.foreign_places[address]
     if ffi_place_in_flight(place).or(ffi_place_borrows(place) > 0) { return true }
@@ -1830,14 +1830,14 @@ priv ffi_borrow_place := proc(type_name: Str, data: Dynamic, mut ctx: Context) {
     // Native ownership/lifetime is a separate fact from an ABI-width mismatch.
     // Even equal-layout records must not retain a VM literal/view on assignment.
     mut visited := Set(Str).new()
-    ffi_borrow_place_walk(type_name, data, word_bits(data).cast(UPtr), visited, ctx)
+    ffi_borrow_place_walk(type_name, data, word_bits(data).to_uptr(), visited, ctx)
 }
 
 priv ffi_refresh_external_place := proc(mut hb: HeapBinding, mut ctx: Context) {
     if hb.ext_target_layout.not() { return }
     ref place : Dynamic = to_ptr(hb.ptr)
     type_name := resolved_type_name(hb_type(hb), ctx.symbols)
-    address := word_bits(place).cast(UPtr)
+    address := word_bits(place).to_uptr()
     if ffi_place_is_foreign(place, ctx) {
         ref existing : ForeignPlace = ctx.eval.foreign_places[address]
         for known : Str in existing.names {
@@ -1881,7 +1881,7 @@ priv ffi_expire_unbound_places := func(mut ctx: Context) {
 }
 
 priv ffi_remember_place := func(type_name: Str, data: Dynamic, root: UPtr, mut ctx: Context) {
-    address := word_bits(data).cast(UPtr)
+    address := word_bits(data).to_uptr()
     if ctx.eval.foreign_places.has(address).not() {
         ctx.eval.foreign_places.set(address, own ForeignPlace(state = calloc(1, 8)))
     }
@@ -3826,7 +3826,7 @@ priv eval_user_func_call := proc(mut caller_scope: Scope, e: Expr, func_def: Exp
         if c.path.starts_with(display_path(format(c.import_support_dir, "/src/core/"), c.import_cwd)).not() {
             c.eval.failure_site = SourceDiagnostic(path = c.path.clone(), line = e.line, col = e.col)
         }
-        fn_address := word_bits(to_ptr(func_def)).cast(UPtr)
+        fn_address := word_bits(to_ptr(func_def)).to_uptr()
         context_enter_file(c, c.eval.function_paths[fn_address])
     }
     eval_body(call_scope, body, ctx)
@@ -3876,7 +3876,7 @@ priv eval_user_func_call := proc(mut caller_scope: Scope, e: Expr, func_def: Exp
     returned_foreign := callee_ret_is_ref.and(ffi_place_is_foreign(result, ctx))
     scope_free(own call_scope)
     if returned_foreign {
-        ref place : ForeignPlace = ctx.eval.foreign_places[word_bits(result).cast(UPtr)]
+        ref place : ForeignPlace = ctx.eval.foreign_places[word_bits(result).to_uptr()]
         if ffi_place_borrows(place) == 0 { ffi_place_set_in_flight(place, true) }
     }
     return result
@@ -5846,7 +5846,7 @@ scope_set_heap_owned := func(mut s: Scope, name: Str, ptr: Dynamic, til_type_w: 
     scope_drop_existing_heap_slot(s, name)
     mut meta := HeapBinding(ptr = to_ptr(ptr), til_type_p = til_type_w, own_type = own_type, ctx = ctx, is_local = is_local, is_borrowed = is_borrowed, is_erased_dynamic = is_erased_dynamic, is_static_callable = is_static_callable, moved_out = false, payload_released = payload_released)
     if is_borrowed && ffi_place_is_foreign(ptr, ctx) {
-        address := word_bits(ptr).cast(UPtr)
+        address := word_bits(ptr).to_uptr()
         ref place : ForeignPlace = ctx.eval.foreign_places[address]
         ffi_place_add_borrow(place)
         meta.foreign_root = address
@@ -8050,7 +8050,7 @@ priv interp_call_callable := proc(mut session: InterpSession, mut lp: LoadedProg
     interp_call_reset(lp.ctx)
     ref def : Expr = callable_raw_func_def(callable)
     ref fd : FunctionDef = funcdef_of(def)
-    path := lp.ctx.eval.function_paths[word_bits(def).cast(UPtr)].clone()
+    path := lp.ctx.eval.function_paths[word_bits(def).to_uptr()].clone()
     if expected.kwargs_index < 0 && keywords.len() > 0 {
         context_diagnostic(lp.ctx, DiagnosticPhase.Runtime, DiagnosticSeverity.Error, path, def.line, def.col,
             "guest callback has no kwargs collector")
@@ -9023,6 +9023,19 @@ priv ffi_host_default_abi := proc() returns I32 {
     // libffi writes only the first, riscv_nfixedargs -- the binding's
     // one trailing ffi_cif slot.
     if arch == "riscv64" { return 1 }
+    // The 32-bit hosts (issue #472: til for them runs under qemu and writes
+    // hash lists). riscv32 is riscv's one enum: FFI_SYSV=1. arm
+    // (src/arm/ffitarget.h): FFI_SYSV=1, FFI_VFP=2, and the default is
+    // FFI_VFP where __ARM_PCS_VFP is defined -- the hard-float ABI of
+    // arm-unknown-linux-gnueabihf, the one arm32 target til builds. x86
+    // (src/x86/ffitarget.h): FFI_SYSV=1 is the default everywhere but
+    // Windows, whose enum is another one with FFI_MS_CDECL=5 as default.
+    if arch == "riscv32" { return 1 }
+    if arch == "arm32" { return 2 }
+    if arch == "x86" {
+        if host_os() == "windows" { return 5 }
+        return 1
+    }
     panic(__LOC__, "FFI_DEFAULT_ABI not audited for this arch; add its value from vendor/libffi/src/<arch>/ffitarget.h")
     return 0
 }

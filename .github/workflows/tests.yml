@@ -2680,22 +2680,12 @@ jobs:
           echo "clang: $(clang --version 2>&1 | head -1)"
           echo "ld: $(ld -v 2>&1 | head -1)"
           echo "sdk: $(xcrun --show-sdk-version 2>&1 | head -1)"
-      # Issue #472: this host builds no RISC-V linux target. LLVM publishes
-      # no build for Intel macOS, and llvm-mingw's clang, the pinned
-      # compiler here, has the x86, ARM and AArch64 backends only (read
-      # with --print-targets). Two things to read from this log before
-      # choosing a compiler with RISC-V for this host: the backends Apple's
-      # clang has, and the LLVM version Homebrew offers an Intel Mac.
-      # Read-only, and never failing: it decides nothing in this job.
-      - name: Which compilers with RISC-V this host could have
-        continue-on-error: true
-        run: |
-          echo "--- Apple clang targets:"
-          clang --print-targets || true
-          echo "--- Homebrew llvm:"
-          brew info llvm 2>&1 | head -12 || true
-          echo "--- Homebrew lld:"
-          brew info lld 2>&1 | head -6 || true
+      # Issue #472, #511: this host builds no linux target. LLVM publishes no
+      # build of the pinned release for Intel macOS; llvm-mingw's clang, the
+      # pinned compiler here, has no RISC-V backend and names itself
+      # differently in every ELF; Apple's clang has no RISC-V backend
+      # either; Homebrew offers LLVM 22.1.8, not the pinned 23.1.5 (read
+      # from this job's log in CI run 3318, by a step since removed).
       # Issue #472/#473: bin/til is built with this Mac's pinned compiler,
       # as in the macos-arm64 job: llvm-mingw's clang and lld under the mac
       # names (LLVM publishes no build for Intel macOS; see the list step

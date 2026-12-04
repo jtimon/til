@@ -1056,7 +1056,7 @@ priv mlir_callable_expr := func(callable: MlirCallable, lp: LoadedProgram) retur
     return def_ns_decls(declaration.children[0])[callable.member.to_usize()].default_expr()
 }
 
-priv mlir_callable_id := func(function: Expr) returns UPtr { return word_bits(to_ptr(function)).cast(UPtr) }
+priv mlir_callable_id := func(function: Expr) returns UPtr { return word_bits(to_ptr(function)).to_uptr() }
 
 priv mlir_generic_source := func(dd: Declaration, lp: LoadedProgram) returns Str {
     for key : Str in lp.ctx.generic_func_synths {

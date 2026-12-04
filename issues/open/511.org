@@ -57,10 +57,12 @@ buildable to those bytes on the Intel Mac.
 - Apple's own clang is there too, but it is another compiler than the
   pinned LLVM 23.1.5, so it cannot write the same bytes; whether it
   has a RISC-V backend is not known here.
-- A step in the ~macos-x64~ job now prints, without deciding anything,
-  the backends Apple's clang has and the LLVM version Homebrew offers
-  an Intel Mac: if Homebrew has 23.1.5, it is a compiler with every
-  backend for this host without building one.
+- Read from the ~macos-x64~ job's log in CI run 3318 (a step added for
+  it and removed after): Apple's clang there has the aarch64, arm and
+  x86 backends only, no RISC-V; Homebrew offers ~llvm~ 22.1.8 (and has
+  ~llvm@18~ installed), not the pinned 23.1.5. So no packaged compiler
+  for this host has both the pinned version and every backend: a
+  clang 23.1.5 for it would have to be built from LLVM's source.
 - Windows 32-bit is a different case (Jorge, 2026-12-03): it still
   runs under wine and under 64-bit Windows. Whether to drop it too at
   some point is not decided.
