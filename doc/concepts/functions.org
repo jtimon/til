@@ -29,6 +29,18 @@ those as procs would make ~new~, ~delete~, ~clone~ and every container
 method a proc, and procs are not constfolded -- the classification
 would cost exactly the code it exists to describe.
 
+For example, ~inc(mut self)~ returns nothing. Replacing ~n.inc()~ with
+a constant would lose the write to ~n~. But when folding ~successor(41)~,
+the evaluator can perform the write on its own local and return ~42~:
+
+#+begin_src til
+successor := func(value: I64) returns I64 {
+    mut n := value
+    n.inc()
+    return n
+}
+#+end_src
+
 The roots are the ext_procs, and in core they are I/O and nothing else:
 ~print_single~, ~eprint_single~, ~print_flush~ (plus ~println~ / ~print~
 / the ~*_error~ procs, which call them). Everything else is a proc only

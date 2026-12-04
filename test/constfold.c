@@ -200,6 +200,7 @@ static __attribute__((noreturn)) void UNREACHABLE(Array__Str * parts, Str * loc)
 static void assert(Bool cond, Str * loc);
 static void expect(Bool cond, Array__Str * parts, Str * loc);
 static void println(Array__Str * parts);
+static void test_fold_local_mutation(void);
 static void test_simple_add(void);
 static void test_nested_arithmetic(void);
 static void test_deeply_nested(void);
@@ -401,6 +402,8 @@ static struct {
     Str hoisted__Str_test_explicit_tag_enum_return_fold_6;
     Str hoisted__Str_test_fold_f32_4;
     Str hoisted__Str_test_fold_f32_9;
+    Str hoisted__Str_test_fold_local_mutation_2;
+    Str hoisted__Str_test_fold_local_mutation_4;
     Str hoisted__Str_test_fold_reads_global_const_3;
     Str hoisted__Str_test_fold_variable_2;
     Str hoisted__Str_test_loc_folded_3;
@@ -463,133 +466,135 @@ static void til_loc_lits_init(void) {
     static const struct { size_t offset; const char *text; USize count; } entries[] = {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_3), "./src/core/str.til:217:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_7), "./src/core/str.til:221:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_11), "test/constfold.til:650:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_15), "test/constfold.til:655:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_19), "test/constfold.til:660:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_3), "test/constfold.til:653:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_7), "test/constfold.til:658:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_102), "test/constfold.til:444:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_105), "test/constfold.til:447:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_110), "test/constfold.til:448:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_115), "test/constfold.til:449:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_118), "test/constfold.til:452:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_129), "test/constfold.til:455:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_134), "test/constfold.til:456:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_14), "test/constfold.til:443:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_143), "test/constfold.til:461:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_148), "test/constfold.til:462:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_150), "test/constfold.til:465:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_155), "test/constfold.til:466:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_19), "test/constfold.til:444:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_24), "test/constfold.til:448:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_29), "test/constfold.til:449:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_34), "test/constfold.til:453:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_39), "test/constfold.til:454:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_4), "test/constfold.til:434:26", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_44), "test/constfold.til:455:39", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_49), "test/constfold.til:456:40", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_54), "test/constfold.til:460:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_59), "test/constfold.til:461:24", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_64), "test/constfold.til:462:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_69), "test/constfold.til:466:32", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_72), "test/constfold.til:432:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_74), "test/constfold.til:433:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_79), "test/constfold.til:434:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_84), "test/constfold.til:435:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_87), "test/constfold.til:438:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_89), "test/constfold.til:439:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_9), "test/constfold.til:435:26", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_92), "test/constfold.til:442:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_97), "test/constfold.til:443:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_10), "test/constfold.til:505:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_16), "test/constfold.til:506:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_21), "test/constfold.til:507:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_27), "test/constfold.til:508:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_32), "test/constfold.til:509:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_38), "test/constfold.til:510:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_43), "test/constfold.til:511:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_49), "test/constfold.til:512:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_54), "test/constfold.til:513:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_58), "test/constfold.til:514:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_after_release_3), "test/constfold.til:602:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_after_release_9), "test/constfold.til:604:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_branch_locals_3), "test/constfold.til:594:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_branch_locals_9), "test/constfold.til:596:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_owned_args_3), "test/constfold.til:586:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_owned_args_9), "test/constfold.til:588:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_deeply_nested_7), "test/constfold.til:27:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_fold_1), "test/constfold.til:250:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_fold_4), "test/constfold.til:251:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_literal_fold_10), "test/constfold.til:267:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_literal_fold_5), "test/constfold.til:265:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_literal_fold_7), "test/constfold.til:266:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_payload_fold_2), "test/constfold.til:275:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_payload_fold_5), "test/constfold.til:276:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_payload_return_fold_2), "test/constfold.til:297:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_payload_return_fold_5), "test/constfold.til:298:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_return_fold_1), "test/constfold.til:285:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_return_fold_4), "test/constfold.til:286:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_explicit_tag_enum_return_fold_1), "test/constfold.til:331:32", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_explicit_tag_enum_return_fold_3), "test/constfold.til:332:11", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_explicit_tag_enum_return_fold_6), "test/constfold.til:335:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_f32_4), "test/constfold.til:154:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_f32_9), "test/constfold.til:156:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_reads_global_const_3), "test/constfold.til:539:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_variable_2), "test/constfold.til:137:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_loc_folded_3), "test/constfold.til:142:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_loc_folded_7), "test/constfold.til:143:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_lolalalo_8), "test/constfold.til:129:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_lolalalo_9), "test/constfold.til:130:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_mixed_fold_4), "test/constfold.til:521:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_nested_arithmetic_7), "test/constfold.til:21:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_nested_enum_payload_return_fold_1), "test/constfold.til:343:36", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_nested_enum_payload_return_fold_3), "test/constfold.til:344:15", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_nested_enum_payload_return_fold_5), "test/constfold.til:346:11", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_12), "test/constfold.til:643:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_16), "test/constfold.til:644:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_2), "test/constfold.til:639:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_20), "test/constfold.til:645:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_5), "test/constfold.til:640:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_8), "test/constfold.til:641:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_12), "test/constfold.til:475:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_14), "test/constfold.til:476:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_17), "test/constfold.til:478:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_2), "test/constfold.til:470:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_21), "test/constfold.til:479:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_6), "test/constfold.til:471:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_9), "test/constfold.til:474:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_simple_add_3), "test/constfold.til:15:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_1), "test/constfold.til:488:28", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_11), "test/constfold.til:484:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_13), "test/constfold.til:485:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_15), "test/constfold.til:486:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_17), "test/constfold.til:491:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_19), "test/constfold.til:496:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_3), "test/constfold.til:489:11", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_5), "test/constfold.til:493:32", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_7), "test/constfold.til:494:11", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_9), "test/constfold.til:483:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_string_concat_3), "test/constfold.til:33:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_f32_11), "test/constfold.til:240:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_f32_5), "test/constfold.til:238:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_f32_8), "test/constfold.til:239:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_nested_1), "test/constfold.til:212:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_nested_3), "test/constfold.til:213:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_nested_5), "test/constfold.til:214:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_nested_7), "test/constfold.til:215:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_simple_1), "test/constfold.til:184:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_simple_3), "test/constfold.til:185:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_11), "test/constfold.til:195:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_13), "test/constfold.til:196:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_3), "test/constfold.til:191:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_5), "test/constfold.til:192:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_7), "test/constfold.til:193:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_9), "test/constfold.til:194:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_12), "test/constfold.til:72:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_21), "test/constfold.til:74:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_31), "test/constfold.til:76:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_fold_3), "test/constfold.til:49:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_fold_8), "test/constfold.til:51:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_11), "test/constfold.til:664:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_15), "test/constfold.til:669:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_19), "test/constfold.til:674:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_3), "test/constfold.til:667:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_7), "test/constfold.til:672:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_102), "test/constfold.til:458:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_105), "test/constfold.til:461:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_110), "test/constfold.til:462:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_115), "test/constfold.til:463:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_118), "test/constfold.til:466:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_129), "test/constfold.til:469:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_134), "test/constfold.til:470:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_14), "test/constfold.til:457:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_143), "test/constfold.til:475:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_148), "test/constfold.til:476:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_150), "test/constfold.til:479:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_155), "test/constfold.til:480:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_19), "test/constfold.til:458:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_24), "test/constfold.til:462:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_29), "test/constfold.til:463:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_34), "test/constfold.til:467:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_39), "test/constfold.til:468:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_4), "test/constfold.til:448:26", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_44), "test/constfold.til:469:39", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_49), "test/constfold.til:470:40", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_54), "test/constfold.til:474:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_59), "test/constfold.til:475:24", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_64), "test/constfold.til:476:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_69), "test/constfold.til:480:32", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_72), "test/constfold.til:446:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_74), "test/constfold.til:447:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_79), "test/constfold.til:448:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_84), "test/constfold.til:449:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_87), "test/constfold.til:452:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_89), "test/constfold.til:453:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_9), "test/constfold.til:449:26", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_92), "test/constfold.til:456:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_97), "test/constfold.til:457:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_10), "test/constfold.til:519:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_16), "test/constfold.til:520:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_21), "test/constfold.til:521:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_27), "test/constfold.til:522:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_32), "test/constfold.til:523:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_38), "test/constfold.til:524:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_43), "test/constfold.til:525:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_49), "test/constfold.til:526:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_54), "test/constfold.til:527:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_58), "test/constfold.til:528:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_after_release_3), "test/constfold.til:616:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_after_release_9), "test/constfold.til:618:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_branch_locals_3), "test/constfold.til:608:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_branch_locals_9), "test/constfold.til:610:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_owned_args_3), "test/constfold.til:600:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_owned_args_9), "test/constfold.til:602:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_deeply_nested_7), "test/constfold.til:41:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_fold_1), "test/constfold.til:264:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_fold_4), "test/constfold.til:265:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_literal_fold_10), "test/constfold.til:281:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_literal_fold_5), "test/constfold.til:279:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_literal_fold_7), "test/constfold.til:280:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_payload_fold_2), "test/constfold.til:289:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_payload_fold_5), "test/constfold.til:290:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_payload_return_fold_2), "test/constfold.til:311:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_payload_return_fold_5), "test/constfold.til:312:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_return_fold_1), "test/constfold.til:299:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_enum_return_fold_4), "test/constfold.til:300:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_explicit_tag_enum_return_fold_1), "test/constfold.til:345:32", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_explicit_tag_enum_return_fold_3), "test/constfold.til:346:11", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_explicit_tag_enum_return_fold_6), "test/constfold.til:349:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_f32_4), "test/constfold.til:168:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_f32_9), "test/constfold.til:170:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_local_mutation_2), "test/constfold.til:20:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_local_mutation_4), "test/constfold.til:23:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_reads_global_const_3), "test/constfold.til:553:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_fold_variable_2), "test/constfold.til:151:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_loc_folded_3), "test/constfold.til:156:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_loc_folded_7), "test/constfold.til:157:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_lolalalo_8), "test/constfold.til:143:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_lolalalo_9), "test/constfold.til:144:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_mixed_fold_4), "test/constfold.til:535:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_nested_arithmetic_7), "test/constfold.til:35:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_nested_enum_payload_return_fold_1), "test/constfold.til:357:36", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_nested_enum_payload_return_fold_3), "test/constfold.til:358:15", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_nested_enum_payload_return_fold_5), "test/constfold.til:360:11", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_12), "test/constfold.til:657:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_16), "test/constfold.til:658:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_2), "test/constfold.til:653:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_20), "test/constfold.til:659:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_5), "test/constfold.til:654:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_runtime_bindings_shadow_global_constants_8), "test/constfold.til:655:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_12), "test/constfold.til:489:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_14), "test/constfold.til:490:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_17), "test/constfold.til:492:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_2), "test/constfold.til:484:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_21), "test/constfold.til:493:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_6), "test/constfold.til:485:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_serialized_values_are_compositional_9), "test/constfold.til:488:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_simple_add_3), "test/constfold.til:29:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_1), "test/constfold.til:502:28", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_11), "test/constfold.til:498:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_13), "test/constfold.til:499:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_15), "test/constfold.til:500:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_17), "test/constfold.til:505:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_19), "test/constfold.til:510:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_3), "test/constfold.til:503:11", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_5), "test/constfold.til:507:32", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_7), "test/constfold.til:508:11", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_static_global_initializers_9), "test/constfold.til:497:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_string_concat_3), "test/constfold.til:47:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_f32_11), "test/constfold.til:254:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_f32_5), "test/constfold.til:252:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_f32_8), "test/constfold.til:253:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_nested_1), "test/constfold.til:226:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_nested_3), "test/constfold.til:227:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_nested_5), "test/constfold.til:228:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_nested_7), "test/constfold.til:229:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_simple_1), "test/constfold.til:198:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_simple_3), "test/constfold.til:199:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_11), "test/constfold.til:209:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_13), "test/constfold.til:210:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_3), "test/constfold.til:205:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_5), "test/constfold.til:206:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_7), "test/constfold.til:207:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_9), "test/constfold.til:208:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_12), "test/constfold.til:86:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_21), "test/constfold.til:88:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_31), "test/constfold.til:90:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_fold_3), "test/constfold.til:63:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_fold_8), "test/constfold.til:65:5", 23ULL},
     };
     _til_loc_lits_cage = malloc(sizeof(*_til_loc_lits_cage));
     for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]); ++i) {
@@ -670,6 +675,8 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_test_explicit_tag_enum_return_fold_6 (_til_loc_lits_cage->hoisted__Str_test_explicit_tag_enum_return_fold_6)
 #define hoisted__Str_test_fold_f32_4 (_til_loc_lits_cage->hoisted__Str_test_fold_f32_4)
 #define hoisted__Str_test_fold_f32_9 (_til_loc_lits_cage->hoisted__Str_test_fold_f32_9)
+#define hoisted__Str_test_fold_local_mutation_2 (_til_loc_lits_cage->hoisted__Str_test_fold_local_mutation_2)
+#define hoisted__Str_test_fold_local_mutation_4 (_til_loc_lits_cage->hoisted__Str_test_fold_local_mutation_4)
 #define hoisted__Str_test_fold_reads_global_const_3 (_til_loc_lits_cage->hoisted__Str_test_fold_reads_global_const_3)
 #define hoisted__Str_test_fold_variable_2 (_til_loc_lits_cage->hoisted__Str_test_fold_variable_2)
 #define hoisted__Str_test_loc_folded_3 (_til_loc_lits_cage->hoisted__Str_test_loc_folded_3)
@@ -1493,6 +1500,16 @@ static void println(Array__Str * parts) {
     }
     Array__Str_delete(parts, 0);
     print_flush();
+}
+
+static void test_fold_local_mutation(void) {
+    I64 folded_successor = 42;
+    I64 hoisted__I64_1 = 42;
+    assert_eq__I64(folded_successor, hoisted__I64_1, &hoisted__Str_test_fold_local_mutation_2);
+    I64 n = 10;
+    (n = (I64)((U64)(n) + 1U));
+    I64 hoisted__I64_3 = 11;
+    assert_eq__I64(n, hoisted__I64_3, &hoisted__Str_test_fold_local_mutation_4);
 }
 
 static void test_simple_add(void) {
@@ -2791,6 +2808,8 @@ int main(void) {
     til_stdio_binary();
     STATIC_STR = (Str){.c_str = TIL_OWN_LIT("static-folded", 13ULL), .count=13ULL, .cap=TIL_CAP_LIT};
     STATIC_NICHE = NestedToken_Inner(({ WideToken *_oa = malloc(TIL_BOX(WideToken)); *_oa = WideToken_Num(&(I64){9}); _oa; }));
+    test_fold_local_mutation();
+    fprintf(stderr, "  pass: %s\n", "test_fold_local_mutation");
     test_simple_add();
     fprintf(stderr, "  pass: %s\n", "test_simple_add");
     test_nested_arithmetic();
@@ -2857,6 +2876,6 @@ int main(void) {
     fprintf(stderr, "  pass: %s\n", "test_block_constants_do_not_escape_their_scope");
     test_serialized_binding_keeps_assignment();
     fprintf(stderr, "  pass: %s\n", "test_serialized_binding_keeps_assignment");
-    fprintf(stderr, "33/33 tests passed\n");
+    fprintf(stderr, "34/34 tests passed\n");
     return 0;
 }

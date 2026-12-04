@@ -770,9 +770,10 @@ that the C header simply does not encode.  C has no syntax for:
   function of its input.  til's constfolder pass folds pure calls at
   compile time; calling ~GetScreenWidth()~ at compile time
   silently returns 0 (no window) and bakes that 0 into the
-  generated binary.  Folded vs not-folded is a til-side
-  decision: ~ext_func~ means "pure, fold freely",
-  ~ext_proc~ means "side effects, never fold".
+   generated binary. Use ~ext_proc~ for the state query. A C function
+   that only increments its argument can be ~ext_func(mut x : I32) {}~:
+   it returns ~void~, but its only write is through ~x~. See the
+   [[file:concepts/functions.org::*func / proc][inc example]] for why a caller can still fold.
 - *pointer ownership on parameters*.  Does ~Foo *foo~ as an arg
   mean "callee borrows this pointer" or "callee takes ownership
   and will free it"?  Same C signature, opposite til-side
@@ -876,6 +877,7 @@ layer.
 | C behaviour                                | til binding form                                            |
 |--------------------------------------------+-------------------------------------------------------------|
 | Pure function of args, returns a value     | ~ext_func(args) returns shallow T {}~                       |
+| Only updates an argument, returns void     | ~ext_func(mut x : T) {}~                                    |
 | Reads/mutates global state, returns void   | ~ext_proc(args) {}~                                         |
 | Reads/mutates global state, returns value  | ~ext_proc(args) returns shallow T {}~                       |
 | Takes ownership of a heap pointer arg      | ~ext_proc(own buf : T)~ or ~ext_func(own buf : T) ...~      |

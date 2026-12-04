@@ -1910,15 +1910,8 @@ priv fold_subtree_inner := proc(mut scope: Scope, mut e: Expr, mut ctx: Context)
                     }
                 }
                 if all_comptime.and(result_type_can_fold_to_expr(child.til_type(), ctx)) {
-                    lit_o := try_fast_fold_call(scope, child, ctx)
-                    if lit_o.is_some() {
-                        e.children[i] = Option(Expr).take(own lit_o)
-                    } else {
-                        lit2_o := try_eval_call(scope, child, false, ctx)
-                        if lit2_o.is_some() {
-                            e.children[i] = Option(Expr).take(own lit2_o)
-                        }
-                    }
+                    lit_o := try_eval_call(scope, child, false, ctx)
+                    if lit_o.is_some() { e.children[i] = Option(Expr).take(own lit_o) }
                 }
             }
             // Procs/ext_procs are intentionally never folded.

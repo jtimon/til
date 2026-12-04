@@ -2608,6 +2608,23 @@ funcdef_is_generated_size := func(fd: FunctionDef, ctx: Context) returns Bool {
     return fd.sig.return_type.eq("USize").or(fd.sig.return_type.eq(ctx.target_usize_pname))
 }
 
+// Replacing a call by its result cannot reproduce a write through a
+// borrowed argument. This is a restriction on the call site only: the
+// interpreter can execute the same function on a local while folding its
+// caller. Macros execute at compile time by definition.
+priv constfolder_direct_candidate := func(fd: FunctionDef) returns Bool {
+    switch fd.sig.func_type {
+    case .Macro: return true
+    case .Func, .CoreFunc, .ExtFunc:
+        if fd.sig.return_type.is_empty() { return false }
+        for param : Declaration in fd.sig.params {
+            if param.is_mut.and(param.own_type.is(OwnType.Ref)) { return false }
+        }
+        return true
+    case: return false
+    }
+}
+
 constfolder_classify_stmt := func(stmt: Expr, mut ctx: Context) {
     if stmt.node_type.is(NodeType.Decl).and(stmt.children.len().gt(0)).not() { return }
     switch stmt.children[0].node_type {
@@ -2617,10 +2634,7 @@ constfolder_classify_stmt := func(stmt: Expr, mut ctx: Context) {
             if dd.name.eq("dyn_size_of") {
                 // #472: see above; a constant-argument call is folded to the
                 // target number when emission starts.
-            } else if fd.sig.func_type.is(FuncType.Macro) {
-                ctx.constfolder_foldables.set(dd.name, own FuncType.Macro)
-            } else if fd.sig.func_type.is(FuncType.Func)
-                .or(fd.sig.func_type.is(FuncType.ExtFunc)).or(fd.sig.func_type.is(FuncType.CoreFunc)) {
+            } else if constfolder_direct_candidate(fd) {
                 ctx.constfolder_foldables.set(dd.name, own fd.sig.func_type.clone())
             }
         case:
@@ -2637,14 +2651,9 @@ constfolder_classify_stmt := func(stmt: Expr, mut ctx: Context) {
                 case .FuncDef(ffd):
                     if mname.eq("size").and(ffd.auto_generated) {
                         // #472: see above.
-                    } else {
+                    } else if constfolder_direct_candidate(ffd) {
                         qname := sdd.name.concat3("_", mname)
-                        if ffd.sig.func_type.is(FuncType.Macro) {
-                            ctx.constfolder_foldables.set(qname, own FuncType.Macro)
-                        } else if ffd.sig.func_type.is(FuncType.Func)
-                            .or(ffd.sig.func_type.is(FuncType.ExtFunc)).or(ffd.sig.func_type.is(FuncType.CoreFunc)) {
-                            ctx.constfolder_foldables.set(qname, own ffd.sig.func_type.clone())
-                        }
+                        ctx.constfolder_foldables.set(qname, own ffd.sig.func_type.clone())
                     }
                 case:
                 }
@@ -2663,14 +2672,9 @@ constfolder_classify_stmt := func(stmt: Expr, mut ctx: Context) {
                 case .FuncDef(ffd):
                     if mname.eq("size").and(ffd.auto_generated) {
                         // #472: see above.
-                    } else {
+                    } else if constfolder_direct_candidate(ffd) {
                         qname := sdd.name.concat3("_", mname)
-                        if ffd.sig.func_type.is(FuncType.Macro) {
-                            ctx.constfolder_foldables.set(qname, own FuncType.Macro)
-                        } else if ffd.sig.func_type.is(FuncType.Func)
-                            .or(ffd.sig.func_type.is(FuncType.ExtFunc)).or(ffd.sig.func_type.is(FuncType.CoreFunc)) {
-                            ctx.constfolder_foldables.set(qname, own ffd.sig.func_type.clone())
-                        }
+                        ctx.constfolder_foldables.set(qname, own ffd.sig.func_type.clone())
                     }
                 case:
                 }

@@ -151,20 +151,15 @@ an ~own~ argument or field, the new owner becomes responsible for cleanup.
 In til, ~proc~ vs ~func~ has nothing to do with Pascal's "void vs returns"
 split. Returns are orthogonal to the func/proc choice: both ~func~ and
 ~proc~ may (or may not) have a ~returns~ clause, and when the qualifiers
-match they emit the same C signature. The only rule that distinguishes
-them on the til side is:
-
-- ~func~ cannot call a ~proc~. That's it.
-
-By convention ~proc~ is used for side-effecting bodies (it can call other
-procs like ~println~) and ~func~ for expression-style bodies, but the
-language itself only enforces the "func cannot call proc" rule.
+match they emit the same C signature. A write through a ~mut~ parameter
+is compatible with ~func~; use ~proc~ for effects such as I/O. See
+[[file:concepts/functions.org::*func / proc][func / proc]] for the call rules.
 
 So when translating C to til for self-hosting, preserve the emitted C
 signature from qualifiers/returns, but choose ~proc~ or ~func~ based on
 the body semantics.
 
-*** Pure functions (no side effects, must return)
+*** A function that returns a value
 
 #+begin_src c
 int double_it(int x) { return x * 2; }
@@ -191,7 +186,7 @@ void increment(int *x) { (*x)++; }
 #+end_src
 
 #+begin_src til
-increment := proc(mut x: I64) { x = x.add(1) }
+increment := func(mut x: I64) { x = x.add(1) }
 #+end_src
 
 See ~doc/concepts/qualifiers.org~ for the exact ~mut/ref/own/shallow~ mapping.
@@ -203,7 +198,7 @@ void consume(Point *p) { /* takes ownership */ free(p); }
 #+end_src
 
 #+begin_src til
-consume := proc(own p: Point) { /* p freed automatically */ }
+consume := func(own p: Point) { /* p freed automatically */ }
 #+end_src
 
 *** Forward declarations

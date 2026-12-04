@@ -1,0 +1,22 @@
+# priority: medium
+# category: cleanups
+** WIP #523 Track purity, argument mutation and constant folding across C bindings
+
+Use the same distinction in the binder, audited declarations, typer and
+constfolder: a void call may deliver its result through a ~mut~ argument.
+~inc(mut self)~ is the reference case. Its write must survive, including
+when performed on a local during evaluation of a foldable caller. A void
+call that writes to a file instead needs ~ext_proc~.
+
+- The binder already emits ~ext_func~ for new declarations and preserves
+  prior audits. Raylib's ~TextAppend~ only writes the supplied buffer and
+  position and is now ~ext_func~. Review the remaining void bindings and wrappers
+  against the C API contract, not just the presence of a writable pointer.
+- ~test_fold_local_mutation~ covers a direct increment and a caller that
+  increments a local. Contrast with a write that escapes the fold (see
+  ~test_fold_keeps_state_writes~ in ~test/ref.til~).
+- The typer checks the callee's kind even when its result is itself a
+  callable (~bad_factory_effect~ in ~test/stored_callbacks_error.til~).
+
+References: [[file:../../doc/concepts/functions.org::*func / proc][func / proc]],
+[[file:../../doc/concepts/qualifiers.org][argument qualifiers]], [[file:../../doc/ffi.org::*The audit checklist][binding audit checklist]].

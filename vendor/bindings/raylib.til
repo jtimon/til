@@ -1425,7 +1425,7 @@ TextReplaceBetween := ext_func(text : I8, begin : I8, end : I8, replacement : I8
 TextInsert := ext_func(text : I8, insert : I8, shallow position : I32) returns ref I8 {}
 TextJoin := ext_func(mut textList : Dynamic, shallow count : I32, delimiter : I8) returns ref I8 {}
 TextSplit := ext_func(text : I8, shallow delimiter : I8, mut count : I32) returns Dynamic {}
-TextAppend := ext_proc(mut text : I8, append : I8, mut position : I32) {}
+TextAppend := ext_func(mut text : I8, append : I8, mut position : I32) {}
 TextFindIndex := ext_func(text : I8, search : I8) returns shallow I32 {}
 TextToUpper := ext_func(text : I8) returns ref I8 {}
 TextToLower := ext_func(text : I8) returns ref I8 {}
@@ -1703,4 +1703,3 @@ GetCameraProjectionMatrix := ext_func(mut camera : Camera, shallow aspect : F32)
 *   CAMERA IMPLEMENTATION
 *
 ************************************************************************************/
-

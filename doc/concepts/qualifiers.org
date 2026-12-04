@@ -403,6 +403,10 @@ APIs prepare the caller migration; general alias checks are still pending.
 | ~shallow arg: Type~       | ~Type arg~       | pass by value (copy on stack)        |
 | ~args: ..Type~            | ~Array__Type *args~ | implicit own; stack-backed outer  |
 
+~mut~ permits a write through the argument; it does not require ~proc~.
+For example, ~inc(mut self)~ is a ~func~ with no return value. See
+[[file:functions.org::*func / proc][func / proc]] for how a caller that increments a local can still fold.
+
 ** Closure captures
 
 | til capture       | semantics                                      |

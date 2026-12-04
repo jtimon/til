@@ -9,6 +9,20 @@ sub := func(a: I64, b: I64) returns I64 { return a.sub(b) }
 mul := func(a: I64, b: I64) returns I64 { return a.mul(b) }
 concat := func(a: Str, b: Str) returns Str { return format(a, b) }
 
+successor := func(value: I64) returns I64 {
+    mut n := value
+    n.inc()
+    return n
+}
+
+test_fold_local_mutation := test() {
+    folded_successor := successor(41)
+    assert_eq(I64, folded_successor, 42)
+    mut n : I64 = 10
+    n.inc()
+    assert_eq(I64, n, 11)
+}
+
 // Test 1: Simple arithmetic
 test_simple_add := test() {
     result := add(1, 2)

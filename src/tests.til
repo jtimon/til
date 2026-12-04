@@ -3110,6 +3110,7 @@ main := proc(args: ..Str) returns I64 {
         "", 0, "", til_bin, asan_flag)
     add_counts(tests, "stored_callbacks_error_interp", "typer",
         format(til_bin, " interpret test/stored_callbacks_error.til"),
+        CountCheck(needle = "func cannot call proc 'proc_reader'", expected_count = 1),
         CountCheck(needle = "func cannot call proc through a function pointer", expected_count = 5),
         CountCheck(needle = "is an immutable binding", expected_count = 4),
         CountCheck(needle = "cannot take a writable borrow: call to 'borrow'", expected_count = 1),
@@ -3118,9 +3119,10 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "proc cannot fill a func signature", expected_count = 2),
         CountCheck(needle = "cannot return a borrow of local", expected_count = 3),
         CountCheck(needle = "missing argument for parameter 'base'", expected_count = 1),
-        CountCheck(needle = "error:", expected_count = 22))
+        CountCheck(needle = "error:", expected_count = 23))
     add_counts(tests, "stored_callbacks_error_build", "typer",
         format(til_bin, " build", asan_flag, " test/stored_callbacks_error.til"),
+        CountCheck(needle = "func cannot call proc 'proc_reader'", expected_count = 1),
         CountCheck(needle = "func cannot call proc through a function pointer", expected_count = 5),
         CountCheck(needle = "is an immutable binding", expected_count = 4),
         CountCheck(needle = "cannot take a writable borrow: call to 'borrow'", expected_count = 1),
@@ -3129,7 +3131,7 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "proc cannot fill a func signature", expected_count = 2),
         CountCheck(needle = "cannot return a borrow of local", expected_count = 3),
         CountCheck(needle = "missing argument for parameter 'base'", expected_count = 1),
-        CountCheck(needle = "error:", expected_count = 22))
+        CountCheck(needle = "error:", expected_count = 23))
     add_count(tests, "dyn_fn_value_member_error_interp", "interp",
         "dyn_fn: no method", 1,
         format(til_bin, " interpret test/dyn_fn_value_member_error.til"))

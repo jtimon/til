@@ -2268,24 +2268,13 @@ priv resolve_fcall_return_type := proc(mut scope: TypeScope, mut e: Expr, name: 
     // fn_type (from binding.type) already carries the name payload via
     // Type.Struct(name) or Type.Enum(name) when registered, so
     // no additional struct_name assignment is needed.
-    mut debug_exempt := false
-    if ctx.mode.debug_prints {
-        if name.eq("print").or(name.eq("println")) {
-            debug_exempt = true
-        }
-    }
-    if fn_type.is_funcptr().not() {
+    // Stored callable calls returned above. Here fn_type is the result,
+    // even when that result is another callable; only the callee has effects.
+    if callee_ft.is_proc().and((in_func != 0).or(func_state.proc_def_depth > 0)) {
+        func_state.proc_calls_count++
         if in_func != 0 {
-            if callee_ft.is_proc() {
-                func_state.proc_calls_count = func_state.proc_calls_count + 1
-                if debug_exempt.not() {
-                    e.type_error(format("func cannot call proc '", name, "'"), ctx)
-                }
-            }
-        } else if func_state.proc_def_depth > 0 {
-            if callee_ft.is_proc() {
-                func_state.proc_calls_count = func_state.proc_calls_count + 1
-            }
+            debug_exempt := ctx.mode.debug_prints.and(name.eq("print").or(name.eq("println")))
+            if debug_exempt.not() { e.type_error(format("func cannot call proc '", name, "'"), ctx) }
         }
     }
     if callee_ft.is(FuncType.Test) {
