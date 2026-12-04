@@ -2113,10 +2113,12 @@ typedef struct NativeCallableThunk {
 
 typedef struct priv___src_self_interpreter_til__NativeCallableArgument {
     USize index;
+    void * *slot;
     void * *source;
     void * *native;
     Bool imported;
     Bool transfers;
+    Bool writable;
 } priv___src_self_interpreter_til__NativeCallableArgument;
 
 
@@ -2954,7 +2956,7 @@ typedef struct priv___src_self_interpreter_til__NativeImportedCallable {
     Context *context;
     Str name;
     FuncSig signature;
-    void * *native;
+    UPtr native_address;
     Bool borrowed;
     USize active;
     Bool retired;

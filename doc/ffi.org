@@ -626,8 +626,10 @@ copy after the guest's ~add3~ goes out of scope.
 A guest-defined function or capturing closure can be passed the same way. The
 library can invoke it immediately or retain a copy. With an ~own~ parameter,
 ~take_adder(own action)~ instead transfers the callable and its existing
-environment to the library without cloning captures. Mutable callable slots
-are rejected before entering native code. A bare callback
+environment to the library without cloning captures. A ~mut action: NativeAdd~
+parameter lends the caller's slot: the library can call the current closure
+and replace it. The caller then invokes the replacement; the overwritten
+closure's captures are released just as in compiled Til. A bare callback
 without ~TilVmError~ has compiled failure semantics: a panic terminates the
 process with a diagnostic and ~exit(n)~ terminates it with status ~n~. Declare
 ~throws TilVmError~ when the native caller needs to recover from guest failure.

@@ -6063,7 +6063,7 @@ priv callable_box_is := func(ptr: Dynamic) returns Bool {
 priv callable_storage_clone := func(ptr: Dynamic) returns Dynamic {
     if native_callable_box_is(ptr) {
         ref box: NativeImportedCallable = to_ptr(ptr)
-        return native_callable_import(box.name, box.native, box.signature, box.context)
+        return native_callable_import(box.name, box.native(), box.signature, box.context)
     }
     if callable_box_is(ptr).not() { return ptr }
     ref src : InterpCallableBox = to_ptr(ptr)
@@ -7189,7 +7189,7 @@ interp_session_lookup_function := proc(mut session: InterpSession, mut lp: Loade
 // are native addresses, including executable libffi memory outside the cage.
 priv NativeCallablePrefix := struct {
     ref call: Dynamic
-    ref env: Dynamic
+    ref mut env: Dynamic
     ref drop: Dynamic
     ref copy: Dynamic
 }
@@ -7229,13 +7229,14 @@ priv NativeImportedCallable := struct {
     ref mut context: Context
     name := ""
     signature := FuncSig()
-    ref native: Dynamic
+    native_address: UPtr = 0
     borrowed := false
     active: USize = 0
     retired := false
 namespace:
+    native := func(self: NativeImportedCallable) returns Dynamic { return bits_word(self.native_address.to_u64()) }
     delete := func(own self: NativeImportedCallable, call_free: Bool = true) {
-        if self.borrowed.not() { til_closure_delete(to_ptr(self.native)) }
+        if self.borrowed.not() { til_closure_delete(self.native()) }
         Str.delete(own self.name, false)
         FuncSig.delete(own self.signature, false)
         if call_free { free(own self) }
@@ -7249,7 +7250,7 @@ priv native_callable_end_use := func(mut box: NativeImportedCallable) {
     if box.retired.and(box.active == 0) { NativeImportedCallable.delete(own to_ptr(box), true) }
 }
 
-priv NativeCallableArgument := struct { index: USize; ref mut source: Dynamic; ref native: Dynamic = 0; imported := false; transfers := false }
+priv NativeCallableArgument := struct { index: USize; ref mut slot: Dynamic; ref mut source: Dynamic; ref native: Dynamic = 0; imported := false; transfers := false; writable := false }
 
 // Generated Til library bindings forward their already-bound arguments by
 // name. Inspect the slot without evaluating or copying its capture state.
@@ -7266,7 +7267,7 @@ priv callable_argument_source := func(arg: Expr, mut scope: Scope, ctx: Context,
                     ref mut box: NativeImportedCallable = to_ptr(stored)
                     if box.borrowed || (transfers && box.active > 0) { return Option(ref mut Dynamic).None }
                 }
-                return Option(ref mut Dynamic).Some(stored)
+                return Option(ref mut Dynamic).Some(to_ptr(hb.ptr))
             }
         }
     case:
@@ -7292,7 +7293,7 @@ priv native_callable_import := func(name: Str, source: Dynamic, signature: FuncS
     mut storage: Dynamic = EvalHeap.heap_alloc(NativeImportedCallable.size())
     adopt(NativeImportedCallable, storage, own NativeImportedCallable(magic = NATIVE_CALLABLE_MAGIC,
         func_def = ctx.scope.lookup_func_name(name, ctx.symbols).unwrap(), context = ctx,
-        name = name.clone(), signature = signature.clone(), native = copied, borrowed = borrowed))
+        name = name.clone(), signature = signature.clone(), native_address = word_bits(copied).to_uptr(), borrowed = borrowed))
     return storage
 }
 
@@ -7309,7 +7310,7 @@ priv native_callable_slot_import := func(name: Str, source: Dynamic, mut ctx: Co
 
 priv native_callable_import_invoke := proc(box: NativeImportedCallable, mut caller: Scope, e: Expr,
     mut ctx: Context, mut destination: Dynamic) returns Dynamic {
-    ref native: NativeCallablePrefix = to_ptr(box.native)
+    ref native: NativeCallablePrefix = to_ptr(box.native())
     key := format("TilVm.native.", box.name, ".", word_bits(native.call).to_str())
     ref guest: FunctionDef = funcdef_of(box.func_def)
     if ctx.ffi.entries.has(key).not() {
@@ -7524,7 +7525,7 @@ priv native_callable_export := func(name: Str, source: Dynamic, signature: FuncS
     if native_callable_box_is(source).and(borrowed.not()) {
         ref imported: NativeImportedCallable = to_ptr(source)
         mut slot: U8 = malloc(Dynamic.size())
-        write_ptr(slot, imported.native)
+        write_ptr(slot, imported.native())
         copied_slot: Dynamic = til_closure_slot_clone(slot)
         ref copied: Dynamic = deref(copied_slot)
         result: Dynamic = copied
@@ -12289,13 +12290,14 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
         if type_name_is_callable_storage(param_type, ctx) {
             ref mutable: Bool = ptr_add(fe.param_mutables, i)
             ref owns: Bool = ptr_add(fe.param_owns, i)
-            if mutable.not() && (owns.not() || (get_own_arg(e, i + 1) && get_keep_outer_arg(e, i + 1).not())) {
+            if owns.not() || (mutable.not() && get_own_arg(e, i + 1) && get_keep_outer_arg(e, i + 1).not()) {
                 source := callable_argument_source(e.children[i + 1], scope, ctx, owns)
                 if source.is_some() {
-                    imported := native_callable_box_is(source.unwrap())
+                    ref mut stored: Dynamic = deref(source.unwrap())
+                    imported := native_callable_box_is(stored)
                     declaration := ctx.scope.lookup_func_name(param_type, ctx.symbols)
                     if imported || (declaration.is_some() && interp_lookup_signature(funcdef_of(declaration.unwrap()), ctx).is_some()) {
-                        native_args.push(own NativeCallableArgument(index = i, source = source.unwrap(), imported = imported, transfers = owns))
+                        native_args.push(own NativeCallableArgument(index = i, slot = source.unwrap(), source = stored, imported = imported, transfers = owns, writable = mutable))
                         continue
                     }
                 }
@@ -12322,11 +12324,27 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     mut marshaled_args : UPtr = calloc(alloc_n, UPtr.size())
     mut marshal_sources : UPtr = calloc(alloc_n, UPtr.size())
 
+    // Give native and interpreted aliases one live descriptor cell. Move the
+    // guest environment into the adapter; cloning it here would change both
+    // capture state and the destructor observed on replacement.
+    for arg: NativeCallableArgument in native_args {
+        if arg.writable && native_callable_box_is(deref(arg.slot)).not() {
+            ref type_name: Str = fe.param_types[arg.index]
+            signature := native_callable_signature(type_name, ctx)
+            key := format("library.", type_name)
+            for operation in 0..3 { _ : Dynamic = native_callable_thunk(key, signature, operation, ctx, library_abi = true) }
+            native: Dynamic = native_callable_export(key, deref(arg.slot), signature, ctx, take = true, library_abi = true)
+            write_ptr(arg.slot, native_callable_import(type_name, native, signature, ctx, take = true))
+        }
+    }
     for mut arg: NativeCallableArgument in native_args {
+        arg.source = deref(arg.slot)
+        arg.imported = native_callable_box_is(arg.source)
         if arg.imported {
             ref mut box: NativeImportedCallable = to_ptr(arg.source)
             box.active++
-            arg.native = box.native
+            if arg.writable { arg.native = to_ptr(box.native_address) }
+            else { descriptor: Dynamic = box.native(); arg.native = descriptor }
         } else {
             ref type_name: Str = fe.param_types[arg.index]
             signature := native_callable_signature(type_name, ctx)
@@ -12741,7 +12759,25 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
     }
     for arg: NativeCallableArgument in native_args {
         if arg.transfers { continue }
-        if arg.imported { ref mut box: NativeImportedCallable = to_ptr(arg.source); native_callable_end_use(box) }
+        if arg.imported {
+            ref mut box: NativeImportedCallable = to_ptr(arg.source)
+            // Recover a local guest closure without cloning it. Subsequent
+            // guest calls (including panic/exit) run in the guest, even when
+            // the library left the slot untouched or installed a guest copy.
+            if arg.writable && box.retired.not() && box.active == 1 {
+                key := format("library.", box.name, ":0")
+                ref native: NativeCallablePrefix = to_ptr(box.native())
+                if ctx.ffi.callable_thunks.has(key) && native.call.ptr_eq(ctx.ffi.callable_thunks[key].executable) {
+                    ref mut state: NativeGuestCallable = to_ptr(native.env)
+                    if state.active == 0 {
+                        write_ptr(arg.slot, deref(state.callable))
+                        state.borrowed_callable = true
+                        box.retired = true
+                    }
+                }
+            }
+            native_callable_end_use(box)
+        }
         else { til_closure_delete(to_ptr(arg.native)) }
     }
     free(own arg_raws)
