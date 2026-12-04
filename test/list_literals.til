@@ -5,7 +5,7 @@ mode test
 // those calls. A literal is an Array unless its declaration says Vec; its
 // element type comes from the `T.` prefix, else from the declared type,
 // else from the first element when that is itself a literal.
-// Issue #330: `[]T` is Slice(T), `[..]T` is Vec(T) and `[N]T` is Array(T).
+// Issue #330: `[]T` is Slice(T), `[..]T` is Vec(T) and `[N]T` is Array(T, N).
 
 LIST_MASK := U8.[1, 2, 4]
 LIST_NAMES := ["ada", "grace"]
@@ -139,11 +139,12 @@ test_list_bracket_types := test() {
     letters : Vec(Str) = ["p", "q"]
     assert_eq(USize, list_bracket_count(letters), 2)
 
-    // The N of [N]T is checked against the literal; it is not part of
-    // the type, so an Array of any length is the same type.
+    // [N]T is Array(T, N): the length is part of the type, and a literal
+    // declared that way is checked against it and built as that type.
     sized : [3]U8 = [1, 2, 4]
-    plain : Array(U8) = sized.clone()
-    assert_eq(USize, plain.len(), 3)
+    spelled_out : Array(U8, 3) = sized.clone()
+    assert_eq(USize, spelled_out.len(), 3)
+    assert_eq(U8, sized[2], 4)
 
     // Nested, where the brackets read better than the applications.
     grid : [2][3]I64 = [[1, 2, 3], [4, 5, 6]]

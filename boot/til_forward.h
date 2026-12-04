@@ -994,6 +994,7 @@ typedef struct Vec__TokenType {
 typedef struct priv___src_self_parser_til__ListLiteralHint {
     Str container;
     Str elem_type;
+    Str length;
 } priv___src_self_parser_til__ListLiteralHint;
 
 
@@ -2510,7 +2511,6 @@ typedef struct priv___src_self_parser_til__Parser {
     Vec__Expr fn_sig_decls;
     Vec__Expr type_gen_decls;
     Set__Str type_gen_seen;
-    I64 declared_len;
     Vec__Str active_type_params;
     Vec__Str generic_fn_params;
     Vec__Expr anon_decls;

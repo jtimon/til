@@ -66,8 +66,17 @@ priv array_ref_store := macro(Element: Type) returns FuncDef {
     }
 }
 
-/// Fixed-capacity array of typed elements.
-Array := macro(T: Type) returns StructDef {
+/// Array of typed elements whose length never changes.
+///
+/// ~Array(T, N)~, also spelled ~[N]T~, has its length in its TYPE: ~new()~
+/// takes no length, and an ~Array(T, 3)~ is a different type from an
+/// ~Array(T, 4)~. It is the form every Array is moving to (issue #330).
+///
+/// ~Array(T)~, without a number, is the older form whose length is an
+/// argument of ~new~ and lives only in the value. It remains while its
+/// uses are moved to ~Array(T, N)~, ~Vec(T)~ or a slice.
+Array := macro(T: Type, N: I64 = -1) returns StructDef {
+    if N < 0 {
     if type_arg_is_ref(T) {
         return struct {
             own data: U8 = 0
@@ -242,5 +251,116 @@ namespace:
         return Array(T)(data = new_data, cap = self.cap)
     }
 }
+    }
+    } else {
+    if type_arg_is_ref(T) {
+        // REM: Array(ref T, N) is not written yet (#330). It gets a type
+        // with no members on purpose, so that every use of one fails to
+        // compile ("no method ...") instead of running the owning code
+        // below over elements it does not own.
+        return struct {}
+    } else {
+        return struct {
+            own data : U8 = 0
+            // REM: N again, as a field. len() reads it, so a caller that
+            // only asks the length still uses its argument, and the layout
+            // is the one Array(T) has, which from_array relies on. Both
+            // reasons end when Array(T) does.
+            const cap : USize = N
+
+        namespace:
+            /// Create a zero-initialized Array of N elements.
+            new := func() returns Array(T, N) {
+                return Array(T, N)(data = calloc(N, T.size().to_uptr()))
+            }
+
+            /// Take over an ~Array(T)~ of exactly N elements; nothing is
+            /// copied. Panics on any other length. A list literal declared
+            /// ~[N]T~ is built through this.
+            from_array := func(own source: Array(T)) returns Array(T, N) {
+                if source.cap != N {
+                    panic("Array(T, N).from_array: ", source.cap.to_str(), " elements, not the declared length")
+                }
+                // REM: byte move, as Vec.take does: the two forms share
+                // one layout, and adopt_from clears the source so its
+                // delete has nothing left to free but its own box.
+                mut out : Array(T, N) = malloc(Array(T, N).size().to_uptr())
+                adopt_from(out, source, Array(T).size().to_uptr())
+                return out
+            }
+
+            len := func(self: Array(T, N)) returns USize { return self.cap }
+
+            /// Unchecked element access; see Array(T).unsafe_get.
+            unsafe_get := func(ref[a] self: Array(T, N), i: USize) returns ref[a] T {
+                return ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
+            }
+
+            /// Ref to the element at index ~i~. Throws OutOfBounds if ~i~
+            /// is past the end; call as ~arr[i]~ to panic on a bad index.
+            get := func(ref[a] self: Array(T, N), shallow i: USize) returns ref[a] T throws OutOfBounds {
+                if i < self.cap {
+                    return self.unsafe_get(i)
+                }
+                throw OutOfBounds()
+            }
+
+            /// Borrowed view of the elements at ~low~ up to but excluding
+            /// ~high~. Throws OutOfBounds unless ~low <= high <= len()~.
+            slice := func(self: Array(T, N), low: USize, high: USize) returns Slice(T) throws OutOfBounds {
+                if low.lte(high).and(high.lte(self.cap)) {
+                    return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), high.sub(low))
+                }
+                throw OutOfBounds()
+            }
+
+            /// Borrowed view from ~low~ to the end. ~arr[low..]~ is this call.
+            slice_from := func(self: Array(T, N), low: USize) returns Slice(T) throws OutOfBounds {
+                if low.lte(self.cap) {
+                    return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), self.cap.sub(low))
+                }
+                throw OutOfBounds()
+            }
+
+            /// Borrowed view of every element. ~arr[..]~ is this call, and
+            /// it is how an Array of any length is passed as a ~[]T~.
+            as_slice := func(self: Array(T, N)) returns Slice(T) {
+                return Slice(T).new(self.data, self.cap)
+            }
+
+            /// Overwrite the element at index ~i~ without a bounds check,
+            /// dropping the old value. Caller guarantees ~i < len()~.
+            unsafe_set := func(mut self: Array(T, N), i: USize, own val: T) {
+                T.delete(own self.unsafe_get(i), false)
+                adopt(T, self.unsafe_get(i), own val)
+            }
+
+            /// Overwrite the element at index ~i~, dropping the old value.
+            /// Throws OutOfBounds if ~i~ is past the end.
+            set := func(mut self: Array(T, N), i: USize, own val: T) throws OutOfBounds {
+                if i >= self.cap {
+                    throw OutOfBounds()
+                }
+                self.unsafe_set(i, own val)
+            }
+
+            delete := func(own self: Array(T, N), call_free: Bool = true) {
+                for i in 0..self.cap {
+                    T.delete(own ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr())), false)
+                }
+                free(own self.data)
+                if call_free { free(own self) }
+            }
+
+            clone := func(self: Array(T, N)) returns Array(T, N) {
+                mut new_data : U8 = malloc(self.cap.to_uptr().mul(T.size().to_uptr()))
+                for i in 0..self.cap {
+                    ref src : T = ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
+                    adopt(T, ptr_add(new_data, i.to_uptr().mul(T.size().to_uptr())), own T.clone(src))
+                }
+                return Array(T, N)(data = new_data)
+            }
+        }
+    }
     }
 }

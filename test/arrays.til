@@ -408,3 +408,97 @@ test_dynamic_element_widths := test() {
     assert_eq(I32, r3, 70000)
     assert_eq(F32, r4, 1.5)
 }
+
+// Issue #330: Array(T, N), also spelled [N]T, has its length in its type.
+// new() takes no length, and each length is a type of its own. Array(T),
+// without a number, is the older runtime-length form and still works.
+sized_fresh := proc(tag: Str, n: I64) returns Str {
+    noop_proc()
+    return format(tag, n.to_str())
+}
+
+sized_join := func(items: []Str) returns Str {
+    mut out := ""
+    for item : Str in items { out = format(out, item, ".") }
+    return out
+}
+
+sized_first := func(items: Array(Str, 3)) returns Str { return items[0].clone() }
+
+sized_sum := func(values: [3]I64) returns I64 {
+    mut total := 0
+    for value : I64 in values { total = total + value }
+    return total
+}
+
+SIZED_MASK : [3]U8 = [1, 2, 4]
+
+SizedBoard := struct {
+    cells : [4]U8 = [0, 0, 0, 0]
+}
+
+test_sized_array := test() {
+    mut names := Array(Str, 3).new()
+    assert_eq(USize, names.len(), 3)
+    for i in 0..3 { names[i.to_usize()] = sized_fresh("s", i) }
+    assert_eq(Str, names[1], "s1")
+    assert_eq(Str, sized_first(names), "s0")
+
+    // Checked like any indexed type.
+    mut caught := false
+    ref _past : Str = names.get(3)?
+    catch (err: OutOfBounds) { caught = true }
+    assert(caught)
+
+    // A copy owns its own elements, and the whole array iterates.
+    copy := names.clone()
+    assert_eq(Str, copy[2], "s2")
+    mut seen := ""
+    for name : Str in names { seen = format(seen, name) }
+    assert_eq(Str, seen, "s0s1s2")
+
+    // Any length is passed as a slice.
+    assert_eq(Str, sized_join(names[..]), "s0.s1.s2.")
+    assert_eq(Str, sized_join(names[1..]), "s1.s2.")
+    assert_eq(Str, sized_join(names[..1]), "s0.")
+
+    // The runtime-length form is untouched.
+    old := Array(Str).new(2)
+    assert_eq(USize, old.len(), 2)
+    plain := array(I64, 1, 2, 3)
+    assert_eq(I64, plain[2], 3)
+}
+
+test_sized_array_from_literal := test() {
+    values : [3]I64 = [1, 2, 3]
+    assert_eq(I64, sized_sum(values), 6)
+    same : Array(I64, 3) = values.clone()
+    assert_eq(I64, same[2], 3)
+    pair : [2]Str = Str.["x", "y"]
+    assert_eq(Str, pair[1], "y")
+
+    grid : [2][3]I64 = [[1, 2, 3], [4, 5, 6]]
+    assert_eq(USize, grid.len(), 2)
+    assert_eq(I64, sized_sum(grid[1]), 15)
+    rows : [][3]I64 = grid[..1]
+    assert_eq(USize, rows.len(), 1)
+
+    mut bits : U8 = 0
+    for mask : U8 in SIZED_MASK { bits = bits.add(mask) }
+    assert_eq(U8, bits, 7)
+
+    mut board := SizedBoard()
+    board.cells[2] = 9
+    assert_eq(U8, board.cells[2], 9)
+
+    // A splat's length is only known at run time, where from_array
+    // checks it.
+    rest := [4, 5]
+    spliced : [3]I64 = [3, ..rest]
+    assert_eq(I64, sized_sum(spliced), 12)
+
+    // Taking over a runtime-length array of the right length.
+    taken := Array(Str, 2).from_array(own array(Str, sized_fresh("x", 1), sized_fresh("y", 2)))
+    assert_eq(Str, taken[1], "y2")
+}
+

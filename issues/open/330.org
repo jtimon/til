@@ -20,7 +20,7 @@
    All three bracket types are accepted, as sugar for the named types:
 
    #+begin_src til
-   arr   : [3]I64  = [1, 2, 3]     // Array(I64)
+   arr   : [3]I64  = [1, 2, 3]     // Array(I64, 3)
    vec   : [..]I64 = [1, 2, 3]     // Vec(I64)
    slice : []I64   = arr[0..2]     // Slice(I64)
    deep  : [..][..][..]Str = ...   // Vec(Vec(Vec(Str)))
@@ -41,27 +41,17 @@
      make the number mean something.
 
    Landed in ~parse_slice_type~ (src/self/parser.til): ~[..]T~ lifts
-   ~Vec(T)~ and ~[N]T~ lifts ~Array(T)~ on the path ~[]T~ uses, so each is
-   the same type as its written application. They compose (~[2][3]I64~,
+   ~Vec(T)~ and ~[N]T~ lifts ~Array(T, N)~ on the path ~[]T~ uses, so each
+   is the same type as its written application. They compose (~[2][3]I64~,
    ~[][3]I64~, ~[..][]I64~, ~[..][..][..]Str~), pinned by
    ~test_list_bracket_types~ in ~test/list_literals.til~. Anything else
    between the brackets, Odin's ~[dynamic]T~ included, is "the bracket
    types are '[]T', '[..]T' and '[N]T'", pinned by
    ~test/slice_type_bracket_form_error.til~.
 
-   What ~[N]T~ means TODAY, until the next section is done:
-
-   - It is ~Array(T)~. The length is not part of the type, so ~[3]Str~ and
-     ~[4]Str~ are one type and a parameter ~items: [3]Str~ accepts any
-     length.
-   - ~N~ is checked in one place: against a list literal that is the whole
-     initializer of the declaration (~a : [3]U8 = [1, 2]~ is "this literal
-     has 2 elements, but its type says 3", pinned by
-     ~test/list_literal_count_error.til~). Anywhere else it is not checked.
-   - ~N~ is a number token; a named constant is not accepted.
-   - Code written against this meaning can break when the length moves
-     into the type: a ~[3]Str~ parameter that is handed four elements
-     compiles today and will not then.
+   ~[N]T~ at first was ~Array(T)~ with a number checked only against a
+   literal. Since step 2 of the next section it is ~Array(T, N)~, with the
+   length in the type.
 
    Still open in this issue: the Array length in its template (below, the
    main piece of work left), and the bracket types in VALUE position
@@ -145,8 +135,9 @@
       omitted template parameters (this commit; it has to be in master
       before core can use it, since the bootstrap compiler is built from
       the previous commit).
-   2. [ ] The sized form in src/core/array.til, next to the current one;
-      ~[N]T~ names it; a literal builds it.
+   2. [X] The sized form in src/core/array.til, next to the current one;
+      ~[N]T~ names it; a literal builds it. Done 2026-12-04; see "Step 2
+      notes".
    3. [ ] Move the runtime-length uses off Array, a few at a time: the 35
       computed ~Array(T).new(n)~ become a Vec, the 49 any-length
       parameters, fields and returns become ~[]T~ or a Vec.
@@ -155,6 +146,43 @@
       variadic call, and ~main~'s ~args: ..Str~ has a length only the
       command line knows.
    5. [ ] Remove the form without a number. ~Array(T, N)~ is the Array.
+
+   Step 2 notes (2026-12-04, on master e5e8d7c):
+
+   - ~Array := macro(T: Type, N: I64 = -1)~. With a number it is the sized
+     form: ~new()~ takes no length, ~len()~ is N, and it has ~get~ /
+     ~unsafe_get~, ~set~ / ~unsafe_set~, ~slice~ / ~slice_from~ /
+     ~as_slice~, ~clone~ and ~delete~. Without one it is today's Array,
+     untouched, name and layout included.
+   - ~[N]T~ is ~Array(T, N)~ (~parse_slice_type~), so ~[3]I64~ and
+     ~[4]I64~ are two types: "expected Array__I64_n1_3, got
+     Array__I64_n1_4". This is the change of meaning the earlier state
+     section warned about.
+   - A literal whose declared type is sized is checked against N in the
+     parser and built through ~Array(T, N).from_array(own array(T, ...))~,
+     which takes the runtime-length array over without copying
+     (~finish_list_literal~). With a ~..~ element the length is only known
+     at run time, and ~from_array~ panics on a mismatch there.
+   - Tests: ~test_sized_array~ and ~test_sized_array_from_literal~ in
+     ~test/arrays.til~; cases 5 and 6 of ~test/list_literal_error.til~;
+     ~test/list_literal_count_error.til~; tutorial chapter 9.
+     ~test/gc_audit.expected~ gained one body (the template's condition)
+     and line shifts, nothing else.
+
+   Limits of the sized form as landed:
+
+   - A literal with NO declared type is still the runtime-length
+     ~Array(T)~, so it does not fit a sized parameter: ~want_three([1, 2,
+     3])~ is "expected Array__I64_n1_3, got Array__I64". Declare it, or
+     the default changes when step 5 is reached.
+   - ~Array(ref T, N)~ is not written. It gets a type with no members, so
+     any use fails to compile ("no namespace function 'new'") instead of
+     running the owning code over borrowed elements.
+   - It keeps a length field next to its buffer (see the unused-parameter
+     limit below), and the buffer is on the heap. Nothing is faster yet.
+   - No conversion back to ~Array(T)~, and none is planned: pass ~arr[..]~.
+   - N is a number token; a named constant is not accepted in ~[N]T~ or
+     ~Array(T, N)~ annotations.
 
    The scaffolding: one template, two forms, chosen by the branch the
    macro already supports.

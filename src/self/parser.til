@@ -113,11 +113,6 @@ priv Parser := struct {
     // type-only occurrence still produces the monomorphization.
     type_gen_decls := Vec(Expr).new()
     type_gen_seen := Set(Str).new()
-    // #330: the N of the `[N]T` annotation parse_type_ref just read, -1 when
-    // it read any other type. `[N]T` is Array(T); the length is not part of
-    // the type, so this is the only place the number survives, and the one
-    // use of it is checking a list literal that initializes the declaration.
-    declared_len : I64 = -1
     active_type_params := Vec(Str).new()
     // The `<T>` params of the func<T> being parsed. Unlike
     // active_type_params they do not stop a lift (`Vec(T)` is lifted and
@@ -564,7 +559,6 @@ priv parser_has_active_type_param := func(p: Parser, name: Str) returns Bool {
 priv parse_type_ref := proc(mut p: Parser) returns Str {
     tr_line := peek_line(p)
     tr_col := peek_col(p)
-    p.declared_len = -1
     if check(p, TokenType.KwStruct) {
         return anon_lift(p, own parse_struct_def(p, ""), tr_line, tr_col)
     }
@@ -587,15 +581,15 @@ priv parse_type_ref := proc(mut p: Parser) returns Str {
 // the current token. `uses_type_param` reports as parse_type_app's does.
 priv parse_slice_type := proc(mut p: Parser, tr_line: U32, tr_col: U32, mut uses_type_param: Bool) returns Str {
     advance(p) // consume '['
-    // #330: `[..]T` is Vec(T) and `[N]T` is Array(T), on the same path
-    // with another template name.
+    // #330: `[..]T` is Vec(T) and `[N]T` is Array(T, N), on the same path
+    // with another template name and, for the array, a second argument.
     mut template := "Slice"
-    mut length : I64 = -1
+    mut length := ""
     if check(p, TokenType.DotDot) {
         advance(p)
         template = "Vec"
     } else if check(p, TokenType.Number) {
-        length = expect_text(p, TokenType.Number).to_i64()
+        length = expect_text(p, TokenType.Number)
         template = "Array"
     }
     if check(p, TokenType.RBracket).not() {
@@ -631,18 +625,20 @@ priv parse_slice_type := proc(mut p: Parser, tr_line: U32, tr_col: U32, mut uses
         // another one, the same limit parse_type_app reports (#496).
         parse_fail(p, elem_line, elem_col, "a nested type application over a type parameter (the element of '[]') is not supported yet; only concrete nested types are")
     }
-    mangled := format(template, "__", elem)
+    mut mangled := format(template, "__", elem)
+    if length.len() > 0 { mangled = format(mangled, "_", type_arg_number_segment(length)) }
     uses_type_param = elem_names_param
     if elem_active.not() {
         mut args := Vec(Str).new()
         args.push(own elem.clone())
         mut flags := Vec(Bool).new()
         flags.push(own false)
+        if length.len() > 0 {
+            args.push(own length.clone())
+            flags.push(own false)
+        }
         type_gen_lift(p, template, args, flags, flags, flags, mangled, tr_line, tr_col)
     }
-    // Set last, after the element was parsed: in `[2][3]I64` the outer 2
-    // is the declared type's length.
-    p.declared_len = length
     return mangled
 }
 
@@ -1028,7 +1024,9 @@ priv parse_list_literal := proc(mut p: Parser, container: Str, elem_type: Str, l
         }
         if nested {
             hint := list_literal_hint(elem_type)
-            call.add_child(own parse_list_literal(p, hint.container, hint.elem_type, peek_line(p), peek_col(p)))
+            nested_line := peek_line(p)
+            nested_col := peek_col(p)
+            call.add_child(own finish_list_literal(p, own parse_list_literal(p, hint.container, hint.elem_type, nested_line, nested_col), hint, nested_line, nested_col))
         } else {
             call.add_child(own parse_expression(p))
         }
@@ -1058,6 +1056,28 @@ priv parse_list_literal := proc(mut p: Parser, container: Str, elem_type: Str, l
 priv ListLiteralHint := struct {
     container := "array"
     elem_type := ""
+    // #330: the N of a sized Array(T, N), as written; "" for any other type.
+    length := ""
+}
+
+priv byte_is_digit := func(b: I8) returns Bool { return b.gte('0').and(b.lte('9')) }
+
+// #330: the N of a sized Array's instance name, `Array__<elem>_n<k>_<N>`
+// (k is N's own length: the segment type_arg_number_segment writes), or
+// "" when the name does not end that way.
+priv sized_array_length := func(type_name: Str) returns Str {
+    if type_name.starts_with("Array__").not() { return "" }
+    mut digits_start := type_name.len()
+    while digits_start > 0 {
+        if byte_is_digit(type_name.unsafe_get(digits_start.sub(1))).not() { break }
+        digits_start = digits_start.sub(1)
+    }
+    digits := type_name.substr(digits_start, type_name.len().sub(digits_start)).clone()
+    if digits.len() == 0 { return "" }
+    marker := format("_n", digits.len().to_str(), "_")
+    if digits_start < marker.len() { return "" }
+    if type_name.substr(digits_start.sub(marker.len()), marker.len()).eq(marker).not() { return "" }
+    return digits
 }
 
 priv list_literal_hint := func(type_name: Str) returns ListLiteralHint {
@@ -1065,23 +1085,42 @@ priv list_literal_hint := func(type_name: Str) returns ListLiteralHint {
         return ListLiteralHint(container = "vec", elem_type = type_name.substr(5, type_name.len().sub(5)).clone())
     }
     if type_name.starts_with("Array__") {
-        return ListLiteralHint(container = "array", elem_type = type_name.substr(7, type_name.len().sub(7)).clone())
+        length := sized_array_length(type_name)
+        mut elem_len := type_name.len().sub(7)
+        if length.len() > 0 {
+            // Drop the `_n<k>_<N>` the element type's name is followed by.
+            elem_len = elem_len.sub(format("_n", length.len().to_str(), "_").len()).sub(length.len())
+        }
+        return ListLiteralHint(container = "array", elem_type = type_name.substr(7, elem_len).clone(), length = length.clone())
     }
     return ListLiteralHint()
 }
 
-// #330: `a : [3]U8 = [1, 2, 4]`. The declared length is checked against
-// the literal that initializes it, the one place both are known. A `..`
-// element has a length only at run time, so such a literal is not counted.
-priv check_list_literal_len := func(mut p: Parser, literal: Expr, declared_len: I64, line: U32, col: U32) {
-    if declared_len < 0 { return }
+// #330: a literal whose declared type is a sized Array. Its length is
+// checked against N here, where both are known (a `..` element has a
+// length only at run time, and from_array checks it then), and the
+// array(T, ...) call the literal became is handed to
+// `Array(T, N).from_array(own ...)`, which takes it over without copying.
+priv finish_list_literal := func(mut p: Parser, own literal: Expr, hint: ListLiteralHint, line: U32, col: U32) returns Expr {
+    if hint.length.len() == 0 { return literal }
+    mut counted := true
     for i in 2..literal.children.len() {
-        if get_splat_arg(literal, i) { return }
+        if get_splat_arg(literal, i) { counted = false }
     }
-    count := literal.children.len().sub(2).to_i64()
-    if count != declared_len {
-        parse_fail(p, line, col, "this literal has ", count.to_str(), " elements, but its type says ", declared_len.to_str())
+    if counted.and(literal.children.len().sub(2).to_str() != hint.length) {
+        parse_fail(p, line, col, "this literal has ", literal.children.len().sub(2).to_str(), " elements, but its type says ", hint.length)
     }
+    mut sized := Expr.new(own NodeType.FCall(FCallData()), line, col)
+    sized.add_child(own Expr.new(own ident_node(p.symbols.intern("Array")), line, col))
+    sized.add_child(own Expr.new(own ident_node(p.symbols.intern(hint.elem_type)), line, col))
+    sized.add_child(own Expr.new(own literal_num_node(hint.length), line, col))
+    mut callee := Expr.new(own field_access_node(p.symbols.intern("from_array")), line, col)
+    callee.add_child(own sized)
+    mut call := Expr.new(own NodeType.FCall(FCallData()), line, col)
+    call.add_child(own callee)
+    set_own_arg(call, call.children.len())
+    call.add_child(own literal)
+    return call
 }
 
 priv parse_expr_for_decl_type := proc(mut p: Parser, type_name: Str) returns Expr {
@@ -1093,15 +1132,12 @@ priv parse_expr_for_decl_type := proc(mut p: Parser, type_name: Str) returns Exp
     // #243: a list literal that is the whole initializer takes its
     // container, and unless it has a prefix its element type, from the
     // declared type.
-    declared_len := p.declared_len
     if check(p, TokenType.LBracket).and(bracket_starts_capture_list(p).not()) {
         if literal_is_whole_initializer(p, p.pos) {
             hint := list_literal_hint(type_name)
             line := peek_line(p)
             col := peek_col(p)
-            literal := parse_list_literal(p, hint.container, hint.elem_type, line, col)
-            check_list_literal_len(p, literal, declared_len, line, col)
-            return literal
+            return finish_list_literal(p, own parse_list_literal(p, hint.container, hint.elem_type, line, col), hint, line, col)
         }
     }
     if check(p, TokenType.Ident).and(p.pos.add(2) < p.tokens.len()) {
@@ -1112,9 +1148,7 @@ priv parse_expr_for_decl_type := proc(mut p: Parser, type_name: Str) returns Exp
                 col := peek_col(p)
                 prefix := expect_text(p, TokenType.Ident)
                 advance(p) // consume '.'
-                literal := parse_list_literal(p, hint.container, prefix, line, col)
-                check_list_literal_len(p, literal, declared_len, line, col)
-                return literal
+                return finish_list_literal(p, own parse_list_literal(p, hint.container, prefix, line, col), hint, line, col)
             }
         }
     }

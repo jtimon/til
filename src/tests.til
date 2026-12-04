@@ -3129,23 +3129,29 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "list_literal_prefix_error_build", "parser",
         "a literal's prefix must be a type name", 1,
         format(til_bin, " build", asan_flag, " test/list_literal_prefix_error.til"))
-    // #243: the typer on a literal that does not fit -- an Array asked to
-    // grow (with the hint naming Vec), a prefix against the declared type,
-    // mixed elements, and an element out of range.
+    // #243 / #330: the typer on a literal that does not fit -- an Array
+    // asked to grow (with the hint naming Vec), a prefix against the
+    // declared type, mixed elements, an element out of range, a [4]T where
+    // a [3]T is expected, and an undeclared literal where a [3]T is
+    // expected (the second needle is a prefix of the first, hence 2).
     add_counts(tests, "list_literal_error_interp", "typer",
         format(til_bin, " interpret test/list_literal_error.til"),
         CountCheck(needle = "no method 'push' for type 'Array__Str'", expected_count = 1),
         CountCheck(needle = "an Array cannot change length; declare it as Vec(Str)", expected_count = 1),
         CountCheck(needle = "declared as Vec__U8 but value is Vec__I64", expected_count = 1),
         CountCheck(needle = "expected I64, got Str", expected_count = 1),
-        CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1))
+        CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1),
+        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_4", expected_count = 1),
+        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64", expected_count = 2))
     add_counts(tests, "list_literal_error_build", "typer",
         format(til_bin, " build", asan_flag, " test/list_literal_error.til"),
         CountCheck(needle = "no method 'push' for type 'Array__Str'", expected_count = 1),
         CountCheck(needle = "an Array cannot change length; declare it as Vec(Str)", expected_count = 1),
         CountCheck(needle = "declared as Vec__U8 but value is Vec__I64", expected_count = 1),
         CountCheck(needle = "expected I64, got Str", expected_count = 1),
-        CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1))
+        CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1),
+        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_4", expected_count = 1),
+        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64", expected_count = 2))
     // #329: the slicing subscript. `a[low..high] = x` is a parse error,
     // and a bad bound panics like a bad index.
     add_count(tests, "slice_assign_error_interp", "parser",
