@@ -3756,6 +3756,7 @@ priv emit_capturing_closure_value := proc(f: COutput, e: Expr, _depth: I32, _ctx
     case .FuncDef(fd):
         env_type := format(fd.closure_name, "_env")
         f.write("({ ").write(env_type).write(" *til_env = malloc(TIL_BOX(").write(env_type).write(")); ")
+        f.write("til_env->_til_holds = 1; ")
         for cap : Declaration in fd.captures {
             ctype := c_type_name(cap.til_type, type_name_ref(cap.til_type, _ctx.symbols), _ctx)
             mut cap_expr := Expr.new(own ident_node(_ctx.symbols.intern(cap.name)), e.line, e.col)
@@ -3785,6 +3786,7 @@ priv emit_capturing_closure_value := proc(f: COutput, e: Expr, _depth: I32, _ctx
     case .BodyValue(bd):
         env_type2 := format(bd.closure_name, "_env")
         f.write("({ ").write(env_type2).write(" *til_env = malloc(TIL_BOX(").write(env_type2).write(")); ")
+        f.write("til_env->_til_holds = 1; ")
         for cap_b : Declaration in bd.captures {
             ctype_b := c_type_name(cap_b.til_type, type_name_ref(cap_b.til_type, _ctx.symbols), _ctx)
             mut cap_expr_b := Expr.new(own ident_node(_ctx.symbols.intern(cap_b.name)), e.line, e.col)
@@ -6404,6 +6406,7 @@ priv emit_closure_env_clone := proc(f: COutput, closure_name: Str, env_type: Str
     f.write("static void *").write(closure_name).write("_clone(void *til_env_raw) {\n")
     f.write("    ").write(env_type).write(" *til_env = (").write(env_type).write(" *)til_env_raw;\n")
     f.write("    ").write(env_type).write(" *til_clone = malloc(TIL_BOX(").write(env_type).write("));\n")
+    f.write("    til_clone->_til_holds = 1;\n")
     if captures.len() == 0 { f.write("    til_clone->unused = til_env->unused;\n") }
     for cap : Declaration in captures {
         if cap.own_type.is(OwnType.Ref) {
@@ -6433,6 +6436,16 @@ priv emit_closure_env_clone := proc(f: COutput, closure_name: Str, env_type: Str
     f.write("}\n")
 }
 
+// The descriptor may be replaced (and freed) reentrantly. Hold the environment,
+// not the descriptor or a clone. C scope cleanup runs after evaluating the
+// return value, including early returns from lowered throws.
+priv emit_closure_call_hold := proc(f: COutput, closure_name: Str, env_type: Str, env_read: Bool) {
+    mut raw := "til_env_raw"
+    if env_read.not() { raw = "_til_env_raw" }
+    f.write("    void *_til_held __attribute__((cleanup(").write(closure_name).write("_leave))) = ").write(raw).write(";\n")
+    f.write("    __atomic_add_fetch(&((").write(env_type).write(" *)_til_held)->_til_holds, 1, __ATOMIC_RELAXED);\n")
+}
+
 priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emitted: Set(Str), mut lp: LoadedProgram) {
     switch closure_expr.node_type {
     case .FuncDef(fd):
@@ -6441,6 +6454,7 @@ priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emi
         emitted.add(own fd.closure_name.clone())
         env_type := format(fd.closure_name, "_env")
         f.write("typedef struct ").write(env_type).write(" {\n")
+        f.write("    unsigned _til_holds;\n")
         for cap : Declaration in fd.captures {
             ctype := c_type_name(cap.til_type, type_name_ref(cap.til_type, lp.ctx.symbols), lp.ctx)
             f.write("    ").write(ctype).write(" *").write(c_ident(cap.name)).write(";\n")
@@ -6449,6 +6463,7 @@ priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emi
         emit_closure_env_clone(f, fd.closure_name, env_type, fd.captures, lp)
         f.write("static void ").write(fd.closure_name).write("_drop(void *til_env_raw) {\n")
         f.write("    ").write(env_type).write(" *til_env = (").write(env_type).write(" *)til_env_raw;\n")
+        f.write("    if (__atomic_sub_fetch(&til_env->_til_holds, 1, __ATOMIC_ACQ_REL)) return;\n")
         for drop_cap : Declaration in fd.captures {
             if drop_cap.own_type.is(OwnType.Ref).not() {
                 drop_type := type_to_name(drop_cap.til_type, lp.ctx.symbols)
@@ -6466,6 +6481,7 @@ priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emi
         f.write("    free(til_env);\n")
         f.write("}\n")
         ret := func_return_ctype(fd, lp.ctx)
+        f.write("static void ").write(fd.closure_name).write("_leave(void **env) { ").write(fd.closure_name).write("_drop(*env); }\n")
         // Issue #295 / #326: the body may not reference any capture (e.g. a
         // captured constant const-folds away). Rather than declaring the env
         // local and casting it away, emit no local at all and name the
@@ -6486,6 +6502,7 @@ priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emi
         }
         f.write(") {\n")
         emit_deliberately_unused_params(f, fd.sig.params, closure_expr.children[0], lp.ctx)
+        emit_closure_call_hold(f, fd.closure_name, env_type, env_read)
         if env_read {
             f.write("    ").write(env_type).write(" *til_env = (").write(env_type).write(" *)til_env_raw;\n")
         } else {
@@ -6514,6 +6531,7 @@ priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emi
         emitted.add(own bd.closure_name.clone())
         env_type_b := format(bd.closure_name, "_env")
         f.write("typedef struct ").write(env_type_b).write(" {\n")
+        f.write("    unsigned _til_holds;\n")
         if bd.captures.len() == 0 { f.write("    char unused;\n") }
         for cap_b2 : Declaration in bd.captures {
             ctype_b2 := c_type_name(cap_b2.til_type, type_name_ref(cap_b2.til_type, lp.ctx.symbols), lp.ctx)
@@ -6523,6 +6541,7 @@ priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emi
         emit_closure_env_clone(f, bd.closure_name, env_type_b, bd.captures, lp)
         f.write("static void ").write(bd.closure_name).write("_drop(void *til_env_raw) {\n")
         f.write("    ").write(env_type_b).write(" *til_env = (").write(env_type_b).write(" *)til_env_raw;\n")
+        f.write("    if (__atomic_sub_fetch(&til_env->_til_holds, 1, __ATOMIC_ACQ_REL)) return;\n")
         for drop_cap_b : Declaration in bd.captures {
             if drop_cap_b.own_type.is(OwnType.Ref).not() {
                 drop_type_b := type_to_name(drop_cap_b.til_type, lp.ctx.symbols)
@@ -6540,6 +6559,7 @@ priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emi
         f.write("    free(til_env);\n")
         f.write("}\n")
         // #326: same conditional-env shape as the FuncDef closure above.
+        f.write("static void ").write(bd.closure_name).write("_leave(void **env) { ").write(bd.closure_name).write("_drop(*env); }\n")
         mut env_read_b := false
         mut cl_refs_b := Set(Str).new()
         collect_ident_refs(closure_expr.children[0], cl_refs_b, lp.ctx.symbols)
@@ -6549,6 +6569,7 @@ priv emit_capturing_closure_func := proc(f: COutput, closure_expr: Expr, mut emi
         f.write("static void ").write(bd.closure_name).write("(void *")
         if env_read_b { f.write("til_env_raw") } else { f.write("_til_env_raw") }
         f.write(") {\n")
+        emit_closure_call_hold(f, bd.closure_name, env_type_b, env_read_b)
         if env_read_b {
             f.write("    ").write(env_type_b).write(" *til_env = (").write(env_type_b).write(" *)til_env_raw;\n")
         } else {
