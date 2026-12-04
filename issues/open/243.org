@@ -30,6 +30,13 @@
    the slicing spelling is decided: #329 approved ~a[low..high]~, not the
    ~a[beg:end]~ the history below sketches.
 
+   State on 2026-12-02: ~Slice(T)~, the ~[]T~ type spelling and the
+   slicing subscript exist (#329 steps 1, 4 and 5). What that leaves for
+   this issue is unchanged: value literals. Two facts bear on it. ~[~ in
+   value position still starts a capture list, so neither ~[]T~ nor a
+   bare ~[1, 2, 3]~ is an expression today. And a slice owns nothing, so
+   there is still no such thing as a slice literal.
+
    The remaining distinct discussion here is Array/Vec value-literal syntax,
    including inference, the default container for bare ~[...]~, and empty
    literals. Coordinate it with #329/#330 rather than treating typed

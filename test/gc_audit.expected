@@ -1808,6 +1808,53 @@ GC-AUDIT local hoisted__Slice__I64_#0 type=Slice__I64 decl=5 last_use=6 own_tran
 GC-CFG body test/gc_audit.til:387:13 blocks=2
 GC-CFG block 0 exit
 GC-CFG block 1 body=387:13 span=0..8 succs=0
+GC-FLOW local hoisted__Slice__I64_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#2 entry=I exit=O out=O,O
+GC-FLOW local hoisted__v_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__I64_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#2 entry=0 in=0,0
+GC-LIVE local hoisted__v_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:387:13 locals=7
+GC-AUDIT local hoisted__Slice__I64_#0 type=Slice__I64 decl=6 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#1 type=U32 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#1 type=U64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#2 type=U64 decl=3 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__v_#0 type= decl=4 last_use=7 own_transfer=-1 heap=0 skip=1
+GC-CFG body test/gc_audit.til:386:9 blocks=4
+GC-CFG block 0 exit
+GC-CFG block 1 body=386:9 span=0..2 succs=3,2
+GC-CFG block 2 body=386:9 span=2..6 succs=0
+GC-CFG block 3 body=387:13 span=0..8 succs=0
+GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
+GC-FLOW local hoisted__I64_#0 entry=I exit=X out=X,I,O,I
+GC-FLOW local hoisted__Slice__I64_#0 entry=I exit=X out=X,I,O,I
+GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__Slice__I64_#0 entry=0 in=0,0,0,0
+GC-AUDIT body test/gc_audit.til:386:9 locals=3
+GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__Slice__I64_#0 type=Slice__I64 decl=4 last_use=5 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:394:9 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=394:9 span=0..2 succs=0
+GC-FLOW local hoisted__Slice__I64_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__I64_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:394:9 locals=1
+GC-AUDIT local hoisted__Slice__I64_#0 type=Slice__I64 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:401:13 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=401:13 span=0..8 succs=0
 GC-FLOW local _va_Array_#0 entry=I exit=M out=M,M
 GC-FLOW local _va_Array__ek#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__Str_Vec__I64_pop_#0 entry=I exit=M out=M,M
@@ -1820,7 +1867,7 @@ GC-LIVE local hoisted__Str_Vec__I64_pop_#0 entry=0 in=0,0
 GC-LIVE local hoisted__Str_Vec__I64_pop_#1 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#1 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:387:13 locals=6
+GC-AUDIT body test/gc_audit.til:401:13 locals=6
 GC-AUDIT local _va_Array_#0 type=Array__Str decl=1 last_use=7 own_transfer=7 heap=0 skip=0
 GC-AUDIT local _va_Array__ek#0 type=I64 decl=2 last_use=5 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Str_Vec__I64_pop_#0 type=Str decl=4 last_use=5 own_transfer=5 heap=0 skip=0
@@ -1828,11 +1875,11 @@ GC-AUDIT local hoisted__Str_Vec__I64_pop_#1 type=Str decl=6 last_use=7 own_trans
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=3 last_use=5 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 8 delete Str.delete(hoisted__Str_Vec__I64_pop_#1) call_free=0
-GC-CFG body test/gc_audit.til:386:9 blocks=4
+GC-CFG body test/gc_audit.til:400:9 blocks=4
 GC-CFG block 0 exit
-GC-CFG block 1 body=386:9 span=0..3 succs=3,2
-GC-CFG block 2 body=386:9 span=3..17 succs=0
-GC-CFG block 3 body=387:13 span=0..9 succs=2
+GC-CFG block 1 body=400:9 span=0..3 succs=3,2
+GC-CFG block 2 body=400:9 span=3..17 succs=0
+GC-CFG block 3 body=401:13 span=0..9 succs=2
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,I,O,I
 GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O,O,O
@@ -1859,7 +1906,7 @@ GC-LIVE local hoisted__U64_#3 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0
 GC-LIVE local last entry=0 in=0,0,0,0
 GC-LIVE local out entry=0 in=0,0,0,0
-GC-AUDIT body test/gc_audit.til:386:9 locals=13
+GC-AUDIT body test/gc_audit.til:400:9 locals=13
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=11 last_use=13 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
@@ -1874,16 +1921,16 @@ GC-AUDIT local hoisted__v_#0 type= decl=12 last_use=14 own_transfer=-1 heap=0 sk
 GC-AUDIT local last type=U32 decl=4 last_use=16 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local out type=I64 decl=6 last_use=16 own_transfer=-1 heap=1 skip=0
 GC-AUDIT site 2.if0.8 delete Str.delete(hoisted__Str_Vec__I64_pop_#0) call_free=0
-GC-CFG body test/gc_audit.til:399:13 blocks=2
+GC-CFG body test/gc_audit.til:413:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=399:13 span=0..2 succs=0
+GC-CFG block 1 body=413:13 span=0..2 succs=0
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:399:13 locals=1
+GC-AUDIT body test/gc_audit.til:413:13 locals=1
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:404:13 blocks=2
+GC-CFG body test/gc_audit.til:418:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=404:13 span=0..9 succs=0
+GC-CFG block 1 body=418:13 span=0..9 succs=0
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__I64_#1 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
@@ -1900,7 +1947,7 @@ GC-LIVE local hoisted__U32_#2 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#1 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:404:13 locals=8
+GC-AUDIT body test/gc_audit.til:418:13 locals=8
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=5 last_use=8 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local hoisted__I64_#1 type=I64 decl=6 last_use=8 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
@@ -1909,11 +1956,11 @@ GC-AUDIT local hoisted__U32_#2 type=U32 decl=2 last_use=4 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=3 last_use=7 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#1 type=U64 decl=4 last_use=7 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#2 type=U64 decl=7 last_use=8 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:401:11 blocks=4
+GC-CFG body test/gc_audit.til:415:11 blocks=4
 GC-CFG block 0 exit
-GC-CFG block 1 body=401:11 span=0..8 succs=3,2
-GC-CFG block 2 body=401:11 span=8..16 succs=0
-GC-CFG block 3 body=404:13 span=0..9 succs=2
+GC-CFG block 1 body=415:11 span=0..8 succs=3,2
+GC-CFG block 2 body=415:11 span=8..16 succs=0
+GC-CFG block 3 body=418:13 span=0..9 succs=2
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
 GC-FLOW local hoisted__I32_#0 entry=I exit=O out=O,I,O,I
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,I,O,I
@@ -1938,7 +1985,7 @@ GC-LIVE local hoisted__U32_#4 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__U32_#5 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__U64_#0 entry=0 in=0,0,0,0
 GC-LIVE local tail entry=0 in=0,0,0,1
-GC-AUDIT body test/gc_audit.til:401:11 locals=12
+GC-AUDIT body test/gc_audit.til:415:11 locals=12
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=6 last_use=7 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I32_#0 type=I32 decl=13 last_use=15 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=12 last_use=15 own_transfer=-1 heap=0 skip=1
@@ -1952,29 +1999,29 @@ GC-AUDIT local hoisted__U32_#5 type=U32 decl=11 last_use=14 own_transfer=-1 heap
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=14 last_use=15 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local tail type=U32 decl=4 last_use=7 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 1 delete I64.delete(hoisted__I64_#1) call_free=0 own=1
-GC-CFG body test/gc_audit.til:398:9 blocks=8
+GC-CFG body test/gc_audit.til:412:9 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=398:9 span=0..2 succs=3,2
-GC-CFG block 2 body=398:9 span=2..5 succs=5,4
-GC-CFG block 3 body=399:13 span=0..2 succs=2
-GC-CFG block 4 body=398:9 span=5..5 succs=0
-GC-CFG block 5 body=401:11 span=0..8 succs=7,6
-GC-CFG block 6 body=401:11 span=8..16 succs=4
-GC-CFG block 7 body=404:13 span=0..9 succs=6
+GC-CFG block 1 body=412:9 span=0..2 succs=3,2
+GC-CFG block 2 body=412:9 span=2..5 succs=5,4
+GC-CFG block 3 body=413:13 span=0..2 succs=2
+GC-CFG block 4 body=412:9 span=5..5 succs=0
+GC-CFG block 5 body=415:11 span=0..8 succs=7,6
+GC-CFG block 6 body=415:11 span=8..16 succs=4
+GC-CFG block 7 body=418:13 span=0..9 succs=6
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#1 entry=I exit=O out=O,I,O,I,O,O,O,O
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,I,O,I,O,O,O,O
 GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__Bool_#1 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:398:9 locals=3
+GC-AUDIT body test/gc_audit.til:412:9 locals=3
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#1 type=Bool decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 4.if0.1 delete I64.delete(hoisted__I64_#1) call_free=0 own=1
-GC-CFG body test/gc_audit.til:414:13 blocks=2
+GC-CFG body test/gc_audit.til:428:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=414:13 span=0..20 succs=0
+GC-CFG block 1 body=428:13 span=0..20 succs=0
 GC-FLOW local _va_Array_#0 entry=I exit=M out=M,M
 GC-FLOW local _va_Array__ek#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__Str_Vec__I64_take_prefix_#0 entry=I exit=M out=M,M
@@ -2003,7 +2050,7 @@ GC-LIVE local hoisted__U32_#2 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#5 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:414:13 locals=14
+GC-AUDIT body test/gc_audit.til:428:13 locals=14
 GC-AUDIT local _va_Array_#0 type=Array__Str decl=1 last_use=19 own_transfer=19 heap=0 skip=0
 GC-AUDIT local _va_Array__ek#0 type=I64 decl=2 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Str_Vec__I64_take_prefix_#0 type=Str decl=16 last_use=17 own_transfer=17 heap=0 skip=0
@@ -2019,16 +2066,16 @@ GC-AUDIT local hoisted__U32_#3 type=U32 decl=9 last_use=11 own_transfer=-1 heap=
 GC-AUDIT local hoisted__U32_#4 type=U32 decl=12 last_use=14 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#5 type=U32 decl=15 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 20 delete Str.delete(hoisted__Str_Vec__I64_take_prefix_#1) call_free=0
-GC-CFG body test/gc_audit.til:418:13 blocks=2
+GC-CFG body test/gc_audit.til:432:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=418:13 span=0..2 succs=0
+GC-CFG block 1 body=432:13 span=0..2 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:418:13 locals=1
+GC-AUDIT body test/gc_audit.til:432:13 locals=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:422:13 blocks=2
+GC-CFG body test/gc_audit.til:436:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=422:13 span=0..5 succs=0
+GC-CFG block 1 body=436:13 span=0..5 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U64_#1 entry=I exit=O out=O,O
@@ -2037,14 +2084,14 @@ GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#1 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:422:13 locals=4
+GC-AUDIT body test/gc_audit.til:436:13 locals=4
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#1 type=U64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#2 type=U64 decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:426:13 blocks=2
+GC-CFG body test/gc_audit.til:440:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=426:13 span=0..10 succs=0
+GC-CFG block 1 body=440:13 span=0..10 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O
@@ -2063,7 +2110,7 @@ GC-LIVE local hoisted__U64_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#5 entry=0 in=0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:426:13 locals=9
+GC-AUDIT body test/gc_audit.til:440:13 locals=9
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
@@ -2073,9 +2120,9 @@ GC-AUDIT local hoisted__U64_#3 type=U64 decl=5 last_use=8 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#4 type=U64 decl=6 last_use=8 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#5 type=U64 decl=8 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__v_#0 type= decl=7 last_use=9 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:429:13 blocks=2
+GC-CFG body test/gc_audit.til:443:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=429:13 span=0..11 succs=0
+GC-CFG block 1 body=443:13 span=0..11 succs=0
 GC-FLOW local hoisted__I32_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
@@ -2096,7 +2143,7 @@ GC-LIVE local hoisted__U64_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#5 entry=0 in=0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:429:13 locals=10
+GC-AUDIT body test/gc_audit.til:443:13 locals=10
 GC-AUDIT local hoisted__I32_#0 type=I32 decl=8 last_use=10 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
@@ -2107,19 +2154,19 @@ GC-AUDIT local hoisted__U64_#3 type=U64 decl=5 last_use=9 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#4 type=U64 decl=6 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#5 type=U64 decl=9 last_use=10 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__v_#0 type= decl=7 last_use=10 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:413:9 blocks=12
+GC-CFG body test/gc_audit.til:427:9 blocks=12
 GC-CFG block 0 exit
-GC-CFG block 1 body=413:9 span=0..2 succs=3,2
-GC-CFG block 2 body=413:9 span=2..6 succs=5,4
-GC-CFG block 3 body=414:13 span=0..21 succs=2
-GC-CFG block 4 body=413:9 span=6..13 succs=7,6
-GC-CFG block 5 body=418:13 span=0..2 succs=4
-GC-CFG block 6 body=413:9 span=13..17 succs=9,8
-GC-CFG block 7 body=422:13 span=0..5 succs=6
-GC-CFG block 8 body=413:9 span=17..20 succs=11,10
-GC-CFG block 9 body=426:13 span=0..10 succs=8
-GC-CFG block 10 body=413:9 span=20..23 succs=0
-GC-CFG block 11 body=429:13 span=0..11 succs=10
+GC-CFG block 1 body=427:9 span=0..2 succs=3,2
+GC-CFG block 2 body=427:9 span=2..6 succs=5,4
+GC-CFG block 3 body=428:13 span=0..21 succs=2
+GC-CFG block 4 body=427:9 span=6..13 succs=7,6
+GC-CFG block 5 body=432:13 span=0..2 succs=4
+GC-CFG block 6 body=427:9 span=13..17 succs=9,8
+GC-CFG block 7 body=436:13 span=0..5 succs=6
+GC-CFG block 8 body=427:9 span=17..20 succs=11,10
+GC-CFG block 9 body=440:13 span=0..10 succs=8
+GC-CFG block 10 body=427:9 span=20..23 succs=0
+GC-CFG block 11 body=443:13 span=0..11 succs=10
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#1 entry=I exit=O out=O,I,O,I,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#2 entry=I exit=O out=O,I,I,I,O,I,O,O,O,O,O,O
@@ -2152,7 +2199,7 @@ GC-LIVE local hoisted__Vec__I64_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local prefix_cap entry=0 in=0,0,0,0,1,1,1,1,1,1,1,1
 GC-LIVE local prefix_data entry=0 in=0,0,0,0,0,0,1,1,1,1,1,1
 GC-LIVE local tail_count entry=0 in=0,0,0,0,0,0,0,0,1,1,1,1
-GC-AUDIT body test/gc_audit.til:413:9 locals=16
+GC-AUDIT body test/gc_audit.til:427:9 locals=16
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#1 type=Bool decl=4 last_use=5 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#2 type=Bool decl=11 last_use=12 own_transfer=-1 heap=0 skip=0
@@ -2170,9 +2217,9 @@ GC-AUDIT local prefix_cap type=U32 decl=2 last_use=22 own_transfer=-1 heap=0 ski
 GC-AUDIT local prefix_data type=U8 decl=9 last_use=22 own_transfer=21 heap=1 skip=0
 GC-AUDIT local tail_count type=U32 decl=13 last_use=21 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 1.if0.20 delete Str.delete(hoisted__Str_Vec__I64_take_prefix_#0) call_free=0
-GC-CFG body test/gc_audit.til:441:13 blocks=2
+GC-CFG body test/gc_audit.til:455:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=441:13 span=0..20 succs=0
+GC-CFG block 1 body=455:13 span=0..20 succs=0
 GC-FLOW local _va_Array_#0 entry=I exit=M out=M,M
 GC-FLOW local _va_Array__ek#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__Str_Vec__I64_truncate_#0 entry=I exit=M out=M,M
@@ -2201,7 +2248,7 @@ GC-LIVE local hoisted__U32_#2 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#5 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:441:13 locals=14
+GC-AUDIT body test/gc_audit.til:455:13 locals=14
 GC-AUDIT local _va_Array_#0 type=Array__Str decl=1 last_use=19 own_transfer=19 heap=0 skip=0
 GC-AUDIT local _va_Array__ek#0 type=I64 decl=2 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Str_Vec__I64_truncate_#0 type=Str decl=16 last_use=17 own_transfer=17 heap=0 skip=0
@@ -2217,12 +2264,12 @@ GC-AUDIT local hoisted__U32_#3 type=U32 decl=9 last_use=11 own_transfer=-1 heap=
 GC-AUDIT local hoisted__U32_#4 type=U32 decl=12 last_use=14 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#5 type=U32 decl=15 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 20 delete Str.delete(hoisted__Str_Vec__I64_truncate_#1) call_free=0
-GC-CFG body test/gc_audit.til:443:13 blocks=5
+GC-CFG body test/gc_audit.til:457:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=443:13 span=0..2 succs=3,4
-GC-CFG block 2 body=443:13 span=2..10 succs=0
-GC-CFG block 3 body=443:13 span=0..0 succs=2
-GC-CFG block 4 body=443:13 span=0..1 succs=0
+GC-CFG block 1 body=457:13 span=0..2 succs=3,4
+GC-CFG block 2 body=457:13 span=2..10 succs=0
+GC-CFG block 3 body=457:13 span=0..0 succs=2
+GC-CFG block 4 body=457:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__I64_#0 entry=I exit=X out=X,I,M,I,I
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
@@ -2237,7 +2284,7 @@ GC-LIVE local hoisted__U64_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:443:13 locals=7
+GC-AUDIT body test/gc_audit.til:457:13 locals=7
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=8 last_use=9 own_transfer=9 heap=0 skip=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
@@ -2246,12 +2293,12 @@ GC-AUDIT local hoisted__U64_#1 type=U64 decl=6 last_use=7 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#2 type=U64 decl=7 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local i type=U32 decl=2 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 9 delete I64.delete(hoisted__I64_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:443:13 blocks=5
+GC-CFG body test/gc_audit.til:457:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=443:13 span=0..2 succs=3,4
-GC-CFG block 2 body=443:13 span=2..10 succs=0
-GC-CFG block 3 body=443:13 span=0..0 succs=2
-GC-CFG block 4 body=443:13 span=0..1 succs=0
+GC-CFG block 1 body=457:13 span=0..2 succs=3,4
+GC-CFG block 2 body=457:13 span=2..10 succs=0
+GC-CFG block 3 body=457:13 span=0..0 succs=2
+GC-CFG block 4 body=457:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__I64_#0 entry=I exit=X out=X,I,M,I,I
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
@@ -2266,7 +2313,7 @@ GC-LIVE local hoisted__U64_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:443:13 locals=7
+GC-AUDIT body test/gc_audit.til:457:13 locals=7
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=8 last_use=9 own_transfer=9 heap=0 skip=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
@@ -2275,93 +2322,93 @@ GC-AUDIT local hoisted__U64_#1 type=U64 decl=6 last_use=7 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#2 type=U64 decl=7 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local i type=U32 decl=2 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 9 delete I64.delete(hoisted__I64_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:443:13 blocks=17
+GC-CFG body test/gc_audit.til:457:13 blocks=17
 GC-CFG block 0 exit
-GC-CFG block 1 body=443:13 span=0..4 succs=3,10
-GC-CFG block 2 body=443:13 span=4..4 succs=0
-GC-CFG block 3 body=443:13 span=0..0 succs=4
-GC-CFG block 4 body=443:13 span=0..1 succs=6,5
-GC-CFG block 5 body=443:13 span=1..1 succs=2
-GC-CFG block 6 body=443:13 span=0..2 succs=8,9
-GC-CFG block 7 body=443:13 span=2..10 succs=4
-GC-CFG block 8 body=443:13 span=0..0 succs=7
-GC-CFG block 9 body=443:13 span=0..1 succs=5
-GC-CFG block 10 body=443:13 span=0..0 succs=11
-GC-CFG block 11 body=443:13 span=0..1 succs=13,12
-GC-CFG block 12 body=443:13 span=1..1 succs=2
-GC-CFG block 13 body=443:13 span=0..2 succs=15,16
-GC-CFG block 14 body=443:13 span=2..10 succs=11
-GC-CFG block 15 body=443:13 span=0..0 succs=14
-GC-CFG block 16 body=443:13 span=0..1 succs=12
+GC-CFG block 1 body=457:13 span=0..4 succs=3,10
+GC-CFG block 2 body=457:13 span=4..4 succs=0
+GC-CFG block 3 body=457:13 span=0..0 succs=4
+GC-CFG block 4 body=457:13 span=0..1 succs=6,5
+GC-CFG block 5 body=457:13 span=1..1 succs=2
+GC-CFG block 6 body=457:13 span=0..2 succs=8,9
+GC-CFG block 7 body=457:13 span=2..10 succs=4
+GC-CFG block 8 body=457:13 span=0..0 succs=7
+GC-CFG block 9 body=457:13 span=0..1 succs=5
+GC-CFG block 10 body=457:13 span=0..0 succs=11
+GC-CFG block 11 body=457:13 span=0..1 succs=13,12
+GC-CFG block 12 body=457:13 span=1..1 succs=2
+GC-CFG block 13 body=457:13 span=0..2 succs=15,16
+GC-CFG block 14 body=457:13 span=2..10 succs=11
+GC-CFG block 15 body=457:13 span=0..0 succs=14
+GC-CFG block 16 body=457:13 span=0..1 succs=12
 GC-FLOW local _rc_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local _re_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
 GC-LIVE local _rc_U32_#0 entry=0 in=0,0,0,1,1,0,1,1,1,0,1,1,0,1,1,1,0
 GC-LIVE local _re_U32_#0 entry=0 in=0,0,0,1,1,0,1,1,1,0,1,1,0,1,1,1,0
 GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:443:13 locals=3
+GC-AUDIT body test/gc_audit.til:457:13 locals=3
 GC-AUDIT local _rc_U32_#0 type=U32 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local _re_U32_#0 type=U32 decl=0 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 3.if0.0.while.9 delete I64.delete(hoisted__I64_#0) call_free=0 own=1
 GC-AUDIT site 3.if1.0.while.9 delete I64.delete(hoisted__I64_#1) call_free=0 own=1
-GC-CFG body test/gc_audit.til:440:9 blocks=21
+GC-CFG body test/gc_audit.til:454:9 blocks=21
 GC-CFG block 0 exit
-GC-CFG block 1 body=440:9 span=0..2 succs=3,2
-GC-CFG block 2 body=440:9 span=2..3 succs=5
-GC-CFG block 3 body=441:13 span=0..21 succs=2
-GC-CFG block 4 body=440:9 span=3..4 succs=0
-GC-CFG block 5 body=443:13 span=0..4 succs=7,14
-GC-CFG block 6 body=443:13 span=4..4 succs=4
-GC-CFG block 7 body=443:13 span=0..0 succs=8
-GC-CFG block 8 body=443:13 span=0..1 succs=10,9
-GC-CFG block 9 body=443:13 span=1..1 succs=6
-GC-CFG block 10 body=443:13 span=0..2 succs=12,13
-GC-CFG block 11 body=443:13 span=2..10 succs=8
-GC-CFG block 12 body=443:13 span=0..0 succs=11
-GC-CFG block 13 body=443:13 span=0..1 succs=9
-GC-CFG block 14 body=443:13 span=0..0 succs=15
-GC-CFG block 15 body=443:13 span=0..1 succs=17,16
-GC-CFG block 16 body=443:13 span=1..1 succs=6
-GC-CFG block 17 body=443:13 span=0..2 succs=19,20
-GC-CFG block 18 body=443:13 span=2..10 succs=15
-GC-CFG block 19 body=443:13 span=0..0 succs=18
-GC-CFG block 20 body=443:13 span=0..1 succs=16
+GC-CFG block 1 body=454:9 span=0..2 succs=3,2
+GC-CFG block 2 body=454:9 span=2..3 succs=5
+GC-CFG block 3 body=455:13 span=0..21 succs=2
+GC-CFG block 4 body=454:9 span=3..4 succs=0
+GC-CFG block 5 body=457:13 span=0..4 succs=7,14
+GC-CFG block 6 body=457:13 span=4..4 succs=4
+GC-CFG block 7 body=457:13 span=0..0 succs=8
+GC-CFG block 8 body=457:13 span=0..1 succs=10,9
+GC-CFG block 9 body=457:13 span=1..1 succs=6
+GC-CFG block 10 body=457:13 span=0..2 succs=12,13
+GC-CFG block 11 body=457:13 span=2..10 succs=8
+GC-CFG block 12 body=457:13 span=0..0 succs=11
+GC-CFG block 13 body=457:13 span=0..1 succs=9
+GC-CFG block 14 body=457:13 span=0..0 succs=15
+GC-CFG block 15 body=457:13 span=0..1 succs=17,16
+GC-CFG block 16 body=457:13 span=1..1 succs=6
+GC-CFG block 17 body=457:13 span=0..2 succs=19,20
+GC-CFG block 18 body=457:13 span=2..10 succs=15
+GC-CFG block 19 body=457:13 span=0..0 succs=18
+GC-CFG block 20 body=457:13 span=0..1 succs=16
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
 GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:440:9 locals=1
+GC-AUDIT body test/gc_audit.til:454:9 locals=1
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 1.if0.20 delete Str.delete(hoisted__Str_Vec__I64_truncate_#0) call_free=0
 GC-AUDIT site 2.body.3.if0.0.while.9 delete I64.delete(hoisted__I64_#0) call_free=0 own=1
 GC-AUDIT site 2.body.3.if1.0.while.9 delete I64.delete(hoisted__I64_#1) call_free=0 own=1
-GC-CFG body test/gc_audit.til:453:9 blocks=2
+GC-CFG body test/gc_audit.til:467:9 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=453:9 span=0..4 succs=0
+GC-CFG block 1 body=467:9 span=0..4 succs=0
 GC-FLOW local hoisted__I64_#0 entry=I exit=M out=M,M
 GC-FLOW local hoisted__I64_#1 entry=I exit=O out=O,O
 GC-FLOW local val entry=O exit=M out=M,M
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0
 GC-LIVE local hoisted__I64_#1 entry=0 in=0,0
 GC-LIVE local val entry=1 in=0,1
-GC-AUDIT body test/gc_audit.til:453:9 locals=3
+GC-AUDIT body test/gc_audit.til:467:9 locals=3
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=0 last_use=1 own_transfer=1 heap=0 skip=1
 GC-AUDIT local hoisted__I64_#1 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local val type=I64 decl=-1 last_use=3 own_transfer=3 heap=0 skip=0
 GC-AUDIT site 1 delete I64.delete(hoisted__I64_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:462:13 blocks=2
+GC-CFG body test/gc_audit.til:476:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=462:13 span=0..2 succs=0
+GC-CFG block 1 body=476:13 span=0..2 succs=0
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:462:13 locals=1
+GC-AUDIT body test/gc_audit.til:476:13 locals=1
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:461:9 blocks=6
+GC-CFG body test/gc_audit.til:475:9 blocks=6
 GC-CFG block 0 exit
-GC-CFG block 1 body=461:9 span=0..2 succs=3,2
-GC-CFG block 2 body=461:9 span=2..5 succs=5,4
-GC-CFG block 3 body=462:13 span=0..2 succs=2
-GC-CFG block 4 body=461:9 span=5..5 succs=0
-GC-CFG block 5 body=464:14 span=0..1 succs=4
+GC-CFG block 1 body=475:9 span=0..2 succs=3,2
+GC-CFG block 2 body=475:9 span=2..5 succs=5,4
+GC-CFG block 3 body=476:13 span=0..2 succs=2
+GC-CFG block 4 body=475:9 span=5..5 succs=0
+GC-CFG block 5 body=478:14 span=0..1 succs=4
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#1 entry=I exit=O out=O,I,O,I,O,O
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,I,O,I,O,O
@@ -2370,14 +2417,14 @@ GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0,0,0
 GC-LIVE local hoisted__Bool_#1 entry=0 in=0,0,0,0,0,0
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0,0,0
 GC-LIVE local val entry=1 in=0,1,1,1,0,1
-GC-AUDIT body test/gc_audit.til:461:9 locals=4
+GC-AUDIT body test/gc_audit.til:475:9 locals=4
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#1 type=Bool decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local val type=I64 decl=-1 last_use=4 own_transfer=4 heap=0 skip=0
-GC-CFG body test/gc_audit.til:472:13 blocks=2
+GC-CFG body test/gc_audit.til:486:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=472:13 span=0..20 succs=0
+GC-CFG block 1 body=486:13 span=0..20 succs=0
 GC-FLOW local _va_Array_#0 entry=I exit=M out=M,M
 GC-FLOW local _va_Array__ek#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__Str_Vec__I64_push_take_#0 entry=I exit=M out=M,M
@@ -2406,7 +2453,7 @@ GC-LIVE local hoisted__U32_#2 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#5 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:472:13 locals=14
+GC-AUDIT body test/gc_audit.til:486:13 locals=14
 GC-AUDIT local _va_Array_#0 type=Array__Str decl=1 last_use=19 own_transfer=19 heap=0 skip=0
 GC-AUDIT local _va_Array__ek#0 type=I64 decl=2 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Str_Vec__I64_push_take_#0 type=Str decl=16 last_use=17 own_transfer=17 heap=0 skip=0
@@ -2422,18 +2469,18 @@ GC-AUDIT local hoisted__U32_#3 type=U32 decl=9 last_use=11 own_transfer=-1 heap=
 GC-AUDIT local hoisted__U32_#4 type=U32 decl=12 last_use=14 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#5 type=U32 decl=15 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 20 delete Str.delete(hoisted__Str_Vec__I64_push_take_#1) call_free=0
-GC-CFG body test/gc_audit.til:476:32 blocks=2
+GC-CFG body test/gc_audit.til:490:32 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=476:32 span=0..2 succs=0
+GC-CFG block 1 body=490:32 span=0..2 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:476:32 locals=1
+GC-AUDIT body test/gc_audit.til:490:32 locals=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:475:13 blocks=4
+GC-CFG body test/gc_audit.til:489:13 blocks=4
 GC-CFG block 0 exit
-GC-CFG block 1 body=475:13 span=0..5 succs=3,2
-GC-CFG block 2 body=475:13 span=5..12 succs=0
-GC-CFG block 3 body=476:32 span=0..2 succs=2
+GC-CFG block 1 body=489:13 span=0..5 succs=3,2
+GC-CFG block 2 body=489:13 span=5..12 succs=0
+GC-CFG block 3 body=490:32 span=0..2 succs=2
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O,O,O
 GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O,O,O
@@ -2452,7 +2499,7 @@ GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0
 GC-LIVE local new_cap entry=0 in=0,0,1,1
-GC-AUDIT body test/gc_audit.til:475:13 locals=9
+GC-AUDIT body test/gc_audit.til:489:13 locals=9
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
@@ -2462,15 +2509,15 @@ GC-AUDIT local hoisted__U64_#1 type=U64 decl=7 last_use=8 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#2 type=U64 decl=8 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__v_#0 type= decl=9 last_use=10 own_transfer=10 heap=0 skip=0
 GC-AUDIT local new_cap type=U32 decl=1 last_use=11 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:471:9 blocks=8
+GC-CFG body test/gc_audit.til:485:9 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=471:9 span=0..2 succs=3,2
-GC-CFG block 2 body=471:9 span=2..4 succs=5,4
-GC-CFG block 3 body=472:13 span=0..21 succs=2
-GC-CFG block 4 body=471:9 span=4..20 succs=0
-GC-CFG block 5 body=475:13 span=0..5 succs=7,6
-GC-CFG block 6 body=475:13 span=5..12 succs=4
-GC-CFG block 7 body=476:32 span=0..2 succs=6
+GC-CFG block 1 body=485:9 span=0..2 succs=3,2
+GC-CFG block 2 body=485:9 span=2..4 succs=5,4
+GC-CFG block 3 body=486:13 span=0..21 succs=2
+GC-CFG block 4 body=485:9 span=4..20 succs=0
+GC-CFG block 5 body=489:13 span=0..5 succs=7,6
+GC-CFG block 6 body=489:13 span=5..12 succs=4
+GC-CFG block 7 body=490:32 span=0..2 succs=6
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#1 entry=I exit=O out=O,I,O,I,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,I,I,I,O,I,I,I
@@ -2503,7 +2550,7 @@ GC-LIVE local hoisted__U64_#5 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__U64_#6 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__v_#1 entry=0 in=0,0,0,0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:471:9 locals=16
+GC-AUDIT body test/gc_audit.til:485:9 locals=16
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#1 type=Bool decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
@@ -2521,30 +2568,30 @@ GC-AUDIT local hoisted__U64_#6 type=U64 decl=15 last_use=16 own_transfer=-1 heap
 GC-AUDIT local hoisted__v_#0 type= decl=13 last_use=16 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local hoisted__v_#1 type= decl=14 last_use=16 own_transfer=-1 heap=0 skip=1
 GC-AUDIT site 1.if0.20 delete Str.delete(hoisted__Str_Vec__I64_push_take_#0) call_free=0
-GC-CFG body test/gc_audit.til:488:9 blocks=4
+GC-CFG body test/gc_audit.til:502:9 blocks=4
 GC-CFG block 0 exit
-GC-CFG block 1 body=488:9 span=0..3 succs=3,2
-GC-CFG block 2 body=488:9 span=3..3 succs=0
-GC-CFG block 3 body=490:24 span=0..1 succs=2
+GC-CFG block 1 body=502:9 span=0..3 succs=3,2
+GC-CFG block 2 body=502:9 span=3..3 succs=0
+GC-CFG block 3 body=504:24 span=0..1 succs=2
 GC-FLOW local self entry=O exit=X out=X,O,X,M
 GC-LIVE local self entry=1 in=0,1,0,1
-GC-AUDIT body test/gc_audit.til:488:9 locals=1
+GC-AUDIT body test/gc_audit.til:502:9 locals=1
 GC-AUDIT local self type=Vec__I64 decl=-1 last_use=2 own_transfer=2 heap=1 skip=0
 GC-AUDIT site 1 free(<expr>) own=1
 GC-AUDIT site 2.if0.0 free(self) own=1
-GC-CFG body test/gc_audit.til:496:28 blocks=2
+GC-CFG body test/gc_audit.til:510:28 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=496:28 span=0..2 succs=0
+GC-CFG block 1 body=510:28 span=0..2 succs=0
 GC-FLOW local hoisted__Vec__I64_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__Vec__I64_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:496:28 locals=1
+GC-AUDIT body test/gc_audit.til:510:28 locals=1
 GC-AUDIT local hoisted__Vec__I64_#0 type=Vec__I64 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:498:13 blocks=5
+GC-CFG body test/gc_audit.til:512:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=498:13 span=0..2 succs=3,4
-GC-CFG block 2 body=498:13 span=2..16 succs=0
-GC-CFG block 3 body=498:13 span=0..0 succs=2
-GC-CFG block 4 body=498:13 span=0..1 succs=0
+GC-CFG block 1 body=512:13 span=0..2 succs=3,4
+GC-CFG block 2 body=512:13 span=2..16 succs=0
+GC-CFG block 3 body=512:13 span=0..0 succs=2
+GC-CFG block 4 body=512:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__I64_#0 entry=I exit=X out=X,I,M,I,I
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
@@ -2571,7 +2618,7 @@ GC-LIVE local hoisted__U64_#5 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
 GC-LIVE local src entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:498:13 locals=13
+GC-AUDIT body test/gc_audit.til:512:13 locals=13
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=14 last_use=15 own_transfer=15 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
@@ -2585,35 +2632,35 @@ GC-AUDIT local hoisted__U64_#5 type=U64 decl=11 last_use=12 own_transfer=-1 heap
 GC-AUDIT local hoisted__v_#0 type= decl=13 last_use=15 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local i type=U32 decl=2 last_use=15 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local src type=I64 decl=8 last_use=15 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:498:13 blocks=8
+GC-CFG body test/gc_audit.til:512:13 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=498:13 span=0..2 succs=2
-GC-CFG block 2 body=498:13 span=2..3 succs=4,3
-GC-CFG block 3 body=498:13 span=3..3 succs=0
-GC-CFG block 4 body=498:13 span=0..2 succs=6,7
-GC-CFG block 5 body=498:13 span=2..16 succs=2
-GC-CFG block 6 body=498:13 span=0..0 succs=5
-GC-CFG block 7 body=498:13 span=0..1 succs=3
+GC-CFG block 1 body=512:13 span=0..2 succs=2
+GC-CFG block 2 body=512:13 span=2..3 succs=4,3
+GC-CFG block 3 body=512:13 span=3..3 succs=0
+GC-CFG block 4 body=512:13 span=0..2 succs=6,7
+GC-CFG block 5 body=512:13 span=2..16 succs=2
+GC-CFG block 6 body=512:13 span=0..0 succs=5
+GC-CFG block 7 body=512:13 span=0..1 succs=3
 GC-FLOW local _rc_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local _re_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-LIVE local _rc_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
 GC-LIVE local _re_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
-GC-AUDIT body test/gc_audit.til:498:13 locals=2
+GC-AUDIT body test/gc_audit.til:512:13 locals=2
 GC-AUDIT local _rc_U32_#0 type=U32 decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local _re_U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:496:9 blocks=12
+GC-CFG body test/gc_audit.til:510:9 blocks=12
 GC-CFG block 0 exit
-GC-CFG block 1 body=496:9 span=0..3 succs=3,2
-GC-CFG block 2 body=496:9 span=3..8 succs=5
-GC-CFG block 3 body=496:28 span=0..2 succs=0
-GC-CFG block 4 body=496:9 span=8..10 succs=0
-GC-CFG block 5 body=498:13 span=0..2 succs=6
-GC-CFG block 6 body=498:13 span=2..3 succs=8,7
-GC-CFG block 7 body=498:13 span=3..3 succs=4
-GC-CFG block 8 body=498:13 span=0..2 succs=10,11
-GC-CFG block 9 body=498:13 span=2..16 succs=6
-GC-CFG block 10 body=498:13 span=0..0 succs=9
-GC-CFG block 11 body=498:13 span=0..1 succs=7
+GC-CFG block 1 body=510:9 span=0..3 succs=3,2
+GC-CFG block 2 body=510:9 span=3..8 succs=5
+GC-CFG block 3 body=510:28 span=0..2 succs=0
+GC-CFG block 4 body=510:9 span=8..10 succs=0
+GC-CFG block 5 body=512:13 span=0..2 succs=6
+GC-CFG block 6 body=512:13 span=2..3 succs=8,7
+GC-CFG block 7 body=512:13 span=3..3 succs=4
+GC-CFG block 8 body=512:13 span=0..2 succs=10,11
+GC-CFG block 9 body=512:13 span=2..16 succs=6
+GC-CFG block 10 body=512:13 span=0..0 succs=9
+GC-CFG block 11 body=512:13 span=0..1 succs=7
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__U32_#1 entry=I exit=X out=X,I,O,I,O,O,O,O,O,O,O,O
@@ -2628,7 +2675,7 @@ GC-LIVE local hoisted__U64_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__Vec__I64_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local new_data entry=0 in=0,0,0,0,1,1,1,1,1,1,1,1
-GC-AUDIT body test/gc_audit.til:496:9 locals=7
+GC-AUDIT body test/gc_audit.til:510:9 locals=7
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=3 last_use=5 own_transfer=-1 heap=0 skip=0
@@ -2776,34 +2823,81 @@ GC-AUDIT body test/gc_audit.til:156:9 locals=3
 GC-AUDIT local _m_Bool_#0 type=Bool decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:166:9 blocks=2
+GC-CFG body test/gc_audit.til:166:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=166:9 span=0..4 succs=0
+GC-CFG block 1 body=166:13 span=0..8 succs=0
+GC-FLOW local hoisted__Slice__U8_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#2 entry=I exit=O out=O,O
+GC-FLOW local hoisted__v_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__U8_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#2 entry=0 in=0,0
+GC-LIVE local hoisted__v_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:166:13 locals=7
+GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=6 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#1 type=U32 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#1 type=U64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#2 type=U64 decl=3 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__v_#0 type= decl=4 last_use=7 own_transfer=-1 heap=0 skip=1
+GC-CFG body test/gc_audit.til:165:9 blocks=4
+GC-CFG block 0 exit
+GC-CFG block 1 body=165:9 span=0..2 succs=3,2
+GC-CFG block 2 body=165:9 span=2..6 succs=0
+GC-CFG block 3 body=166:13 span=0..8 succs=0
+GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
+GC-FLOW local hoisted__I64_#0 entry=I exit=X out=X,I,O,I
+GC-FLOW local hoisted__Slice__U8_#0 entry=I exit=X out=X,I,O,I
+GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__Slice__U8_#0 entry=0 in=0,0,0,0
+GC-AUDIT body test/gc_audit.til:165:9 locals=3
+GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=4 last_use=5 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:173:9 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=173:9 span=0..2 succs=0
+GC-FLOW local hoisted__Slice__U8_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__U8_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:173:9 locals=1
+GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:180:9 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=180:9 span=0..4 succs=0
 GC-FLOW local hoisted__U8_#0 entry=I exit=M out=M,M
 GC-FLOW local hoisted__U8_#1 entry=I exit=O out=O,O
 GC-FLOW local val entry=O exit=M out=M,M
 GC-LIVE local hoisted__U8_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U8_#1 entry=0 in=0,0
 GC-LIVE local val entry=1 in=0,1
-GC-AUDIT body test/gc_audit.til:166:9 locals=3
+GC-AUDIT body test/gc_audit.til:180:9 locals=3
 GC-AUDIT local hoisted__U8_#0 type=U8 decl=0 last_use=1 own_transfer=1 heap=0 skip=1
 GC-AUDIT local hoisted__U8_#1 type=U8 decl=2 last_use=3 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local val type=U8 decl=-1 last_use=3 own_transfer=3 heap=0 skip=0
 GC-AUDIT site 1 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:175:13 blocks=2
+GC-CFG body test/gc_audit.til:189:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=175:13 span=0..2 succs=0
+GC-CFG block 1 body=189:13 span=0..2 succs=0
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:175:13 locals=1
+GC-AUDIT body test/gc_audit.til:189:13 locals=1
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:174:9 blocks=6
+GC-CFG body test/gc_audit.til:188:9 blocks=6
 GC-CFG block 0 exit
-GC-CFG block 1 body=174:9 span=0..2 succs=3,2
-GC-CFG block 2 body=174:9 span=2..5 succs=5,4
-GC-CFG block 3 body=175:13 span=0..2 succs=2
-GC-CFG block 4 body=174:9 span=5..5 succs=0
-GC-CFG block 5 body=177:14 span=0..1 succs=4
+GC-CFG block 1 body=188:9 span=0..2 succs=3,2
+GC-CFG block 2 body=188:9 span=2..5 succs=5,4
+GC-CFG block 3 body=189:13 span=0..2 succs=2
+GC-CFG block 4 body=188:9 span=5..5 succs=0
+GC-CFG block 5 body=191:14 span=0..1 succs=4
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#1 entry=I exit=O out=O,I,O,I,O,O
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,I,O,I,O,O
@@ -2812,17 +2906,17 @@ GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0,0,0
 GC-LIVE local hoisted__Bool_#1 entry=0 in=0,0,0,0,0,0
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0,0,0
 GC-LIVE local val entry=1 in=0,1,1,1,0,1
-GC-AUDIT body test/gc_audit.til:174:9 locals=4
+GC-AUDIT body test/gc_audit.til:188:9 locals=4
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#1 type=Bool decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local val type=U8 decl=-1 last_use=4 own_transfer=4 heap=0 skip=0
-GC-CFG body test/gc_audit.til:181:13 blocks=5
+GC-CFG body test/gc_audit.til:195:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=181:13 span=0..2 succs=3,4
-GC-CFG block 2 body=181:13 span=2..10 succs=0
-GC-CFG block 3 body=181:13 span=0..0 succs=2
-GC-CFG block 4 body=181:13 span=0..1 succs=0
+GC-CFG block 1 body=195:13 span=0..2 succs=3,4
+GC-CFG block 2 body=195:13 span=2..10 succs=0
+GC-CFG block 3 body=195:13 span=0..0 succs=2
+GC-CFG block 4 body=195:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
 GC-FLOW local hoisted__U64_#0 entry=I exit=X out=X,I,O,I,I
@@ -2837,7 +2931,7 @@ GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U8_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:181:13 locals=7
+GC-AUDIT body test/gc_audit.til:195:13 locals=7
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=5 last_use=7 own_transfer=-1 heap=0 skip=0
@@ -2846,49 +2940,49 @@ GC-AUDIT local hoisted__U64_#2 type=U64 decl=7 last_use=9 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U8_#0 type=U8 decl=8 last_use=9 own_transfer=9 heap=0 skip=1
 GC-AUDIT local i type=U32 decl=2 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 9 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:181:13 blocks=8
+GC-CFG body test/gc_audit.til:195:13 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=181:13 span=0..2 succs=2
-GC-CFG block 2 body=181:13 span=2..3 succs=4,3
-GC-CFG block 3 body=181:13 span=3..3 succs=0
-GC-CFG block 4 body=181:13 span=0..2 succs=6,7
-GC-CFG block 5 body=181:13 span=2..10 succs=2
-GC-CFG block 6 body=181:13 span=0..0 succs=5
-GC-CFG block 7 body=181:13 span=0..1 succs=3
+GC-CFG block 1 body=195:13 span=0..2 succs=2
+GC-CFG block 2 body=195:13 span=2..3 succs=4,3
+GC-CFG block 3 body=195:13 span=3..3 succs=0
+GC-CFG block 4 body=195:13 span=0..2 succs=6,7
+GC-CFG block 5 body=195:13 span=2..10 succs=2
+GC-CFG block 6 body=195:13 span=0..0 succs=5
+GC-CFG block 7 body=195:13 span=0..1 succs=3
 GC-FLOW local _rc_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local _re_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-LIVE local _rc_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
 GC-LIVE local _re_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
-GC-AUDIT body test/gc_audit.til:181:13 locals=2
+GC-AUDIT body test/gc_audit.til:195:13 locals=2
 GC-AUDIT local _rc_U32_#0 type=U32 decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local _re_U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 2.while.9 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:181:9 blocks=12
+GC-CFG body test/gc_audit.til:195:9 blocks=12
 GC-CFG block 0 exit
-GC-CFG block 1 body=181:9 span=0..1 succs=3
-GC-CFG block 2 body=181:9 span=1..3 succs=11,10
-GC-CFG block 3 body=181:13 span=0..2 succs=4
-GC-CFG block 4 body=181:13 span=2..3 succs=6,5
-GC-CFG block 5 body=181:13 span=3..3 succs=2
-GC-CFG block 6 body=181:13 span=0..2 succs=8,9
-GC-CFG block 7 body=181:13 span=2..10 succs=4
-GC-CFG block 8 body=181:13 span=0..0 succs=7
-GC-CFG block 9 body=181:13 span=0..1 succs=5
-GC-CFG block 10 body=181:9 span=3..3 succs=0
-GC-CFG block 11 body=185:24 span=0..1 succs=10
+GC-CFG block 1 body=195:9 span=0..1 succs=3
+GC-CFG block 2 body=195:9 span=1..3 succs=11,10
+GC-CFG block 3 body=195:13 span=0..2 succs=4
+GC-CFG block 4 body=195:13 span=2..3 succs=6,5
+GC-CFG block 5 body=195:13 span=3..3 succs=2
+GC-CFG block 6 body=195:13 span=0..2 succs=8,9
+GC-CFG block 7 body=195:13 span=2..10 succs=4
+GC-CFG block 8 body=195:13 span=0..0 succs=7
+GC-CFG block 9 body=195:13 span=0..1 succs=5
+GC-CFG block 10 body=195:9 span=3..3 succs=0
+GC-CFG block 11 body=199:24 span=0..1 succs=10
 GC-FLOW local self entry=O exit=X out=X,O,O,O,O,O,O,O,O,O,X,M
 GC-LIVE local self entry=1 in=0,1,1,1,1,1,1,1,1,1,0,1
-GC-AUDIT body test/gc_audit.til:181:9 locals=1
+GC-AUDIT body test/gc_audit.til:195:9 locals=1
 GC-AUDIT local self type=Array__U8 decl=-1 last_use=2 own_transfer=2 heap=1 skip=0
 GC-AUDIT site 0.body.2.while.9 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
 GC-AUDIT site 1 free(<expr>) own=1
 GC-AUDIT site 2.if0.0 free(self) own=1
-GC-CFG body test/gc_audit.til:197:13 blocks=5
+GC-CFG body test/gc_audit.til:211:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=197:13 span=0..2 succs=3,4
-GC-CFG block 2 body=197:13 span=2..16 succs=0
-GC-CFG block 3 body=197:13 span=0..0 succs=2
-GC-CFG block 4 body=197:13 span=0..1 succs=0
+GC-CFG block 1 body=211:13 span=0..2 succs=3,4
+GC-CFG block 2 body=211:13 span=2..16 succs=0
+GC-CFG block 3 body=211:13 span=0..0 succs=2
+GC-CFG block 4 body=211:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
 GC-FLOW local hoisted__U32_#1 entry=I exit=X out=X,I,O,I,I
@@ -2915,7 +3009,7 @@ GC-LIVE local hoisted__U8_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
 GC-LIVE local src entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:197:13 locals=13
+GC-AUDIT body test/gc_audit.til:211:13 locals=13
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=9 last_use=11 own_transfer=-1 heap=0 skip=0
@@ -2929,28 +3023,28 @@ GC-AUDIT local hoisted__U8_#0 type=U8 decl=14 last_use=15 own_transfer=15 heap=0
 GC-AUDIT local hoisted__v_#0 type= decl=13 last_use=15 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local i type=U32 decl=2 last_use=15 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local src type=U8 decl=8 last_use=15 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:197:13 blocks=8
+GC-CFG body test/gc_audit.til:211:13 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=197:13 span=0..2 succs=2
-GC-CFG block 2 body=197:13 span=2..3 succs=4,3
-GC-CFG block 3 body=197:13 span=3..3 succs=0
-GC-CFG block 4 body=197:13 span=0..2 succs=6,7
-GC-CFG block 5 body=197:13 span=2..16 succs=2
-GC-CFG block 6 body=197:13 span=0..0 succs=5
-GC-CFG block 7 body=197:13 span=0..1 succs=3
+GC-CFG block 1 body=211:13 span=0..2 succs=2
+GC-CFG block 2 body=211:13 span=2..3 succs=4,3
+GC-CFG block 3 body=211:13 span=3..3 succs=0
+GC-CFG block 4 body=211:13 span=0..2 succs=6,7
+GC-CFG block 5 body=211:13 span=2..16 succs=2
+GC-CFG block 6 body=211:13 span=0..0 succs=5
+GC-CFG block 7 body=211:13 span=0..1 succs=3
 GC-FLOW local _rc_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local _re_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-LIVE local _rc_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
 GC-LIVE local _re_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
-GC-AUDIT body test/gc_audit.til:197:13 locals=2
+GC-AUDIT body test/gc_audit.til:211:13 locals=2
 GC-AUDIT local _rc_U32_#0 type=U32 decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local _re_U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:201:13 blocks=5
+GC-CFG body test/gc_audit.til:215:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=201:13 span=0..2 succs=3,4
-GC-CFG block 2 body=201:13 span=2..17 succs=0
-GC-CFG block 3 body=201:13 span=0..0 succs=2
-GC-CFG block 4 body=201:13 span=0..1 succs=0
+GC-CFG block 1 body=215:13 span=0..2 succs=3,4
+GC-CFG block 2 body=215:13 span=2..17 succs=0
+GC-CFG block 3 body=215:13 span=0..0 succs=2
+GC-CFG block 4 body=215:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
 GC-FLOW local hoisted__U32_#1 entry=I exit=X out=X,I,O,I,I
@@ -2979,7 +3073,7 @@ GC-LIVE local hoisted__U8_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local j entry=0 in=0,0,0,0,0
 GC-LIVE local osrc entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:201:13 locals=14
+GC-AUDIT body test/gc_audit.til:215:13 locals=14
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=9 last_use=11 own_transfer=-1 heap=0 skip=0
@@ -2994,41 +3088,41 @@ GC-AUDIT local hoisted__U8_#0 type=U8 decl=15 last_use=16 own_transfer=16 heap=0
 GC-AUDIT local hoisted__v_#0 type= decl=14 last_use=16 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local j type=U32 decl=2 last_use=16 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local osrc type=U8 decl=8 last_use=16 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:201:13 blocks=8
+GC-CFG body test/gc_audit.til:215:13 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=201:13 span=0..2 succs=2
-GC-CFG block 2 body=201:13 span=2..3 succs=4,3
-GC-CFG block 3 body=201:13 span=3..3 succs=0
-GC-CFG block 4 body=201:13 span=0..2 succs=6,7
-GC-CFG block 5 body=201:13 span=2..17 succs=2
-GC-CFG block 6 body=201:13 span=0..0 succs=5
-GC-CFG block 7 body=201:13 span=0..1 succs=3
+GC-CFG block 1 body=215:13 span=0..2 succs=2
+GC-CFG block 2 body=215:13 span=2..3 succs=4,3
+GC-CFG block 3 body=215:13 span=3..3 succs=0
+GC-CFG block 4 body=215:13 span=0..2 succs=6,7
+GC-CFG block 5 body=215:13 span=2..17 succs=2
+GC-CFG block 6 body=215:13 span=0..0 succs=5
+GC-CFG block 7 body=215:13 span=0..1 succs=3
 GC-FLOW local _rc_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local _re_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-LIVE local _rc_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
 GC-LIVE local _re_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
-GC-AUDIT body test/gc_audit.til:201:13 locals=2
+GC-AUDIT body test/gc_audit.til:215:13 locals=2
 GC-AUDIT local _rc_U32_#0 type=U32 decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local _re_U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:195:9 blocks=18
+GC-CFG body test/gc_audit.til:209:9 blocks=18
 GC-CFG block 0 exit
-GC-CFG block 1 body=195:9 span=0..6 succs=3
-GC-CFG block 2 body=195:9 span=6..7 succs=11
-GC-CFG block 3 body=197:13 span=0..2 succs=4
-GC-CFG block 4 body=197:13 span=2..3 succs=6,5
-GC-CFG block 5 body=197:13 span=3..3 succs=2
-GC-CFG block 6 body=197:13 span=0..2 succs=8,9
-GC-CFG block 7 body=197:13 span=2..16 succs=4
-GC-CFG block 8 body=197:13 span=0..0 succs=7
-GC-CFG block 9 body=197:13 span=0..1 succs=5
-GC-CFG block 10 body=195:9 span=7..9 succs=0
-GC-CFG block 11 body=201:13 span=0..2 succs=12
-GC-CFG block 12 body=201:13 span=2..3 succs=14,13
-GC-CFG block 13 body=201:13 span=3..3 succs=10
-GC-CFG block 14 body=201:13 span=0..2 succs=16,17
-GC-CFG block 15 body=201:13 span=2..17 succs=12
-GC-CFG block 16 body=201:13 span=0..0 succs=15
-GC-CFG block 17 body=201:13 span=0..1 succs=13
+GC-CFG block 1 body=209:9 span=0..6 succs=3
+GC-CFG block 2 body=209:9 span=6..7 succs=11
+GC-CFG block 3 body=211:13 span=0..2 succs=4
+GC-CFG block 4 body=211:13 span=2..3 succs=6,5
+GC-CFG block 5 body=211:13 span=3..3 succs=2
+GC-CFG block 6 body=211:13 span=0..2 succs=8,9
+GC-CFG block 7 body=211:13 span=2..16 succs=4
+GC-CFG block 8 body=211:13 span=0..0 succs=7
+GC-CFG block 9 body=211:13 span=0..1 succs=5
+GC-CFG block 10 body=209:9 span=7..9 succs=0
+GC-CFG block 11 body=215:13 span=0..2 succs=12
+GC-CFG block 12 body=215:13 span=2..3 succs=14,13
+GC-CFG block 13 body=215:13 span=3..3 succs=10
+GC-CFG block 14 body=215:13 span=0..2 succs=16,17
+GC-CFG block 15 body=215:13 span=2..17 succs=12
+GC-CFG block 16 body=215:13 span=0..0 succs=15
+GC-CFG block 17 body=215:13 span=0..1 succs=13
 GC-FLOW local hoisted__Array__U8_#0 entry=I exit=O out=O,I,I,I,I,I,I,I,I,I,O,I,I,I,I,I,I,I
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
@@ -3041,19 +3135,19 @@ GC-LIVE local hoisted__U64_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local new_data entry=0 in=0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 GC-LIVE local total entry=0 in=0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-GC-AUDIT body test/gc_audit.til:195:9 locals=6
+GC-AUDIT body test/gc_audit.til:209:9 locals=6
 GC-AUDIT local hoisted__Array__U8_#0 type=Array__U8 decl=7 last_use=8 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=2 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#1 type=U64 decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local new_data type=U8 decl=4 last_use=8 own_transfer=7 heap=1 skip=0
 GC-AUDIT local total type=U32 decl=0 last_use=8 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:215:13 blocks=5
+GC-CFG body test/gc_audit.til:229:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=215:13 span=0..2 succs=3,4
-GC-CFG block 2 body=215:13 span=2..11 succs=0
-GC-CFG block 3 body=215:13 span=0..0 succs=2
-GC-CFG block 4 body=215:13 span=0..1 succs=0
+GC-CFG block 1 body=229:13 span=0..2 succs=3,4
+GC-CFG block 2 body=229:13 span=2..11 succs=0
+GC-CFG block 3 body=229:13 span=0..0 succs=2
+GC-CFG block 4 body=229:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
 GC-FLOW local hoisted__U64_#0 entry=I exit=X out=X,I,O,I,I
@@ -3070,7 +3164,7 @@ GC-LIVE local hoisted__U64_#2 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U8_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
 GC-LIVE local src entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:215:13 locals=8
+GC-AUDIT body test/gc_audit.til:229:13 locals=8
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=5 last_use=7 own_transfer=-1 heap=0 skip=0
@@ -3079,43 +3173,43 @@ GC-AUDIT local hoisted__U64_#2 type=U64 decl=7 last_use=9 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U8_#0 type=U8 decl=9 last_use=10 own_transfer=10 heap=0 skip=0
 GC-AUDIT local i type=U32 decl=2 last_use=10 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local src type=U8 decl=8 last_use=10 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:215:13 blocks=8
+GC-CFG body test/gc_audit.til:229:13 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=215:13 span=0..2 succs=2
-GC-CFG block 2 body=215:13 span=2..3 succs=4,3
-GC-CFG block 3 body=215:13 span=3..3 succs=0
-GC-CFG block 4 body=215:13 span=0..2 succs=6,7
-GC-CFG block 5 body=215:13 span=2..11 succs=2
-GC-CFG block 6 body=215:13 span=0..0 succs=5
-GC-CFG block 7 body=215:13 span=0..1 succs=3
+GC-CFG block 1 body=229:13 span=0..2 succs=2
+GC-CFG block 2 body=229:13 span=2..3 succs=4,3
+GC-CFG block 3 body=229:13 span=3..3 succs=0
+GC-CFG block 4 body=229:13 span=0..2 succs=6,7
+GC-CFG block 5 body=229:13 span=2..11 succs=2
+GC-CFG block 6 body=229:13 span=0..0 succs=5
+GC-CFG block 7 body=229:13 span=0..1 succs=3
 GC-FLOW local _rc_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local _re_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-LIVE local _rc_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
 GC-LIVE local _re_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
-GC-AUDIT body test/gc_audit.til:215:13 locals=2
+GC-AUDIT body test/gc_audit.til:229:13 locals=2
 GC-AUDIT local _rc_U32_#0 type=U32 decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local _re_U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:214:9 blocks=10
+GC-CFG body test/gc_audit.til:228:9 blocks=10
 GC-CFG block 0 exit
-GC-CFG block 1 body=214:9 span=0..2 succs=3
-GC-CFG block 2 body=214:9 span=2..3 succs=0
-GC-CFG block 3 body=215:13 span=0..2 succs=4
-GC-CFG block 4 body=215:13 span=2..3 succs=6,5
-GC-CFG block 5 body=215:13 span=3..3 succs=2
-GC-CFG block 6 body=215:13 span=0..2 succs=8,9
-GC-CFG block 7 body=215:13 span=2..11 succs=4
-GC-CFG block 8 body=215:13 span=0..0 succs=7
-GC-CFG block 9 body=215:13 span=0..1 succs=5
+GC-CFG block 1 body=228:9 span=0..2 succs=3
+GC-CFG block 2 body=228:9 span=2..3 succs=0
+GC-CFG block 3 body=229:13 span=0..2 succs=4
+GC-CFG block 4 body=229:13 span=2..3 succs=6,5
+GC-CFG block 5 body=229:13 span=3..3 succs=2
+GC-CFG block 6 body=229:13 span=0..2 succs=8,9
+GC-CFG block 7 body=229:13 span=2..11 succs=4
+GC-CFG block 8 body=229:13 span=0..0 succs=7
+GC-CFG block 9 body=229:13 span=0..1 succs=5
 GC-FLOW local out entry=I exit=O out=O,O,O,O,O,O,O,O,O,O
 GC-LIVE local out entry=0 in=0,0,1,1,1,1,1,1,1,1
-GC-AUDIT body test/gc_audit.til:214:9 locals=1
+GC-AUDIT body test/gc_audit.til:228:9 locals=1
 GC-AUDIT local out type=Vec__U8 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:224:13 blocks=5
+GC-CFG body test/gc_audit.til:238:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=224:13 span=0..2 succs=3,4
-GC-CFG block 2 body=224:13 span=2..16 succs=0
-GC-CFG block 3 body=224:13 span=0..0 succs=2
-GC-CFG block 4 body=224:13 span=0..1 succs=0
+GC-CFG block 1 body=238:13 span=0..2 succs=3,4
+GC-CFG block 2 body=238:13 span=2..16 succs=0
+GC-CFG block 3 body=238:13 span=0..0 succs=2
+GC-CFG block 4 body=238:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
 GC-FLOW local hoisted__U32_#1 entry=I exit=X out=X,I,O,I,I
@@ -3142,7 +3236,7 @@ GC-LIVE local hoisted__U8_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
 GC-LIVE local src entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:224:13 locals=13
+GC-AUDIT body test/gc_audit.til:238:13 locals=13
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=9 last_use=11 own_transfer=-1 heap=0 skip=0
@@ -3156,33 +3250,33 @@ GC-AUDIT local hoisted__U8_#0 type=U8 decl=14 last_use=15 own_transfer=15 heap=0
 GC-AUDIT local hoisted__v_#0 type= decl=13 last_use=15 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local i type=U32 decl=2 last_use=15 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local src type=U8 decl=8 last_use=15 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:224:13 blocks=8
+GC-CFG body test/gc_audit.til:238:13 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=224:13 span=0..2 succs=2
-GC-CFG block 2 body=224:13 span=2..3 succs=4,3
-GC-CFG block 3 body=224:13 span=3..3 succs=0
-GC-CFG block 4 body=224:13 span=0..2 succs=6,7
-GC-CFG block 5 body=224:13 span=2..16 succs=2
-GC-CFG block 6 body=224:13 span=0..0 succs=5
-GC-CFG block 7 body=224:13 span=0..1 succs=3
+GC-CFG block 1 body=238:13 span=0..2 succs=2
+GC-CFG block 2 body=238:13 span=2..3 succs=4,3
+GC-CFG block 3 body=238:13 span=3..3 succs=0
+GC-CFG block 4 body=238:13 span=0..2 succs=6,7
+GC-CFG block 5 body=238:13 span=2..16 succs=2
+GC-CFG block 6 body=238:13 span=0..0 succs=5
+GC-CFG block 7 body=238:13 span=0..1 succs=3
 GC-FLOW local _rc_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local _re_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-LIVE local _rc_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
 GC-LIVE local _re_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
-GC-AUDIT body test/gc_audit.til:224:13 locals=2
+GC-AUDIT body test/gc_audit.til:238:13 locals=2
 GC-AUDIT local _rc_U32_#0 type=U32 decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local _re_U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:223:9 blocks=10
+GC-CFG body test/gc_audit.til:237:9 blocks=10
 GC-CFG block 0 exit
-GC-CFG block 1 body=223:9 span=0..5 succs=3
-GC-CFG block 2 body=223:9 span=5..7 succs=0
-GC-CFG block 3 body=224:13 span=0..2 succs=4
-GC-CFG block 4 body=224:13 span=2..3 succs=6,5
-GC-CFG block 5 body=224:13 span=3..3 succs=2
-GC-CFG block 6 body=224:13 span=0..2 succs=8,9
-GC-CFG block 7 body=224:13 span=2..16 succs=4
-GC-CFG block 8 body=224:13 span=0..0 succs=7
-GC-CFG block 9 body=224:13 span=0..1 succs=5
+GC-CFG block 1 body=237:9 span=0..5 succs=3
+GC-CFG block 2 body=237:9 span=5..7 succs=0
+GC-CFG block 3 body=238:13 span=0..2 succs=4
+GC-CFG block 4 body=238:13 span=2..3 succs=6,5
+GC-CFG block 5 body=238:13 span=3..3 succs=2
+GC-CFG block 6 body=238:13 span=0..2 succs=8,9
+GC-CFG block 7 body=238:13 span=2..16 succs=4
+GC-CFG block 8 body=238:13 span=0..0 succs=7
+GC-CFG block 9 body=238:13 span=0..1 succs=5
 GC-FLOW local hoisted__Array__U8_#0 entry=I exit=O out=O,I,O,I,I,I,I,I,I,I
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O
@@ -3193,7 +3287,7 @@ GC-LIVE local hoisted__U32_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__U64_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0,0,0,0,0,0,0
 GC-LIVE local new_data entry=0 in=0,0,1,1,1,1,1,1,1,1
-GC-AUDIT body test/gc_audit.til:223:9 locals=5
+GC-AUDIT body test/gc_audit.til:237:9 locals=5
 GC-AUDIT local hoisted__Array__U8_#0 type=Array__U8 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
@@ -3333,6 +3427,53 @@ GC-AUDIT body test/gc_audit.til:56:9 locals=3
 GC-AUDIT local _m_Bool_#0 type=Bool decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Slice__I64_#0 type=Slice__I64 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:66:13 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=66:13 span=0..8 succs=0
+GC-FLOW local hoisted__Slice__I64_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#2 entry=I exit=O out=O,O
+GC-FLOW local hoisted__v_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__I64_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#2 entry=0 in=0,0
+GC-LIVE local hoisted__v_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:66:13 locals=7
+GC-AUDIT local hoisted__Slice__I64_#0 type=Slice__I64 decl=6 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#1 type=U32 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#1 type=U64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#2 type=U64 decl=3 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__v_#0 type= decl=4 last_use=7 own_transfer=-1 heap=0 skip=1
+GC-CFG body test/gc_audit.til:65:9 blocks=4
+GC-CFG block 0 exit
+GC-CFG block 1 body=65:9 span=0..2 succs=3,2
+GC-CFG block 2 body=65:9 span=2..6 succs=0
+GC-CFG block 3 body=66:13 span=0..8 succs=0
+GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
+GC-FLOW local hoisted__I64_#0 entry=I exit=X out=X,I,O,I
+GC-FLOW local hoisted__Slice__I64_#0 entry=I exit=X out=X,I,O,I
+GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__Slice__I64_#0 entry=0 in=0,0,0,0
+GC-AUDIT body test/gc_audit.til:65:9 locals=3
+GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__Slice__I64_#0 type=Slice__I64 decl=4 last_use=5 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:74:9 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=74:9 span=0..2 succs=0
+GC-FLOW local hoisted__Slice__I64_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__I64_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:74:9 locals=1
+GC-AUDIT local hoisted__Slice__I64_#0 type=Slice__I64 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-CFG body test/gc_audit.til:378:20 blocks=2
 GC-CFG block 0 exit
 GC-CFG block 1 body=378:20 span=0..2 succs=0
@@ -3484,6 +3625,53 @@ GC-AUDIT body test/gc_audit.til:56:9 locals=3
 GC-AUDIT local _m_Bool_#0 type=Bool decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:66:13 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=66:13 span=0..8 succs=0
+GC-FLOW local hoisted__Slice__U8_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#2 entry=I exit=O out=O,O
+GC-FLOW local hoisted__v_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__U8_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#2 entry=0 in=0,0
+GC-LIVE local hoisted__v_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:66:13 locals=7
+GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=6 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#1 type=U32 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#1 type=U64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#2 type=U64 decl=3 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__v_#0 type= decl=4 last_use=7 own_transfer=-1 heap=0 skip=1
+GC-CFG body test/gc_audit.til:65:9 blocks=4
+GC-CFG block 0 exit
+GC-CFG block 1 body=65:9 span=0..2 succs=3,2
+GC-CFG block 2 body=65:9 span=2..6 succs=0
+GC-CFG block 3 body=66:13 span=0..8 succs=0
+GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
+GC-FLOW local hoisted__I64_#0 entry=I exit=X out=X,I,O,I
+GC-FLOW local hoisted__Slice__U8_#0 entry=I exit=X out=X,I,O,I
+GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__Slice__U8_#0 entry=0 in=0,0,0,0
+GC-AUDIT body test/gc_audit.til:65:9 locals=3
+GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=4 last_use=5 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:74:9 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=74:9 span=0..2 succs=0
+GC-FLOW local hoisted__Slice__U8_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__U8_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:74:9 locals=1
+GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-CFG body test/gc_audit.til:157:20 blocks=2
 GC-CFG block 0 exit
 GC-CFG block 1 body=157:20 span=0..2 succs=0
@@ -4194,6 +4382,53 @@ GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=5 last_use=6 own_transf
 GC-CFG body test/gc_audit.til:387:13 blocks=2
 GC-CFG block 0 exit
 GC-CFG block 1 body=387:13 span=0..8 succs=0
+GC-FLOW local hoisted__Slice__U8_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#1 entry=I exit=O out=O,O
+GC-FLOW local hoisted__U64_#2 entry=I exit=O out=O,O
+GC-FLOW local hoisted__v_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__U8_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U32_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#0 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#1 entry=0 in=0,0
+GC-LIVE local hoisted__U64_#2 entry=0 in=0,0
+GC-LIVE local hoisted__v_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:387:13 locals=7
+GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=6 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U32_#1 type=U32 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#1 type=U64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__U64_#2 type=U64 decl=3 last_use=7 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__v_#0 type= decl=4 last_use=7 own_transfer=-1 heap=0 skip=1
+GC-CFG body test/gc_audit.til:386:9 blocks=4
+GC-CFG block 0 exit
+GC-CFG block 1 body=386:9 span=0..2 succs=3,2
+GC-CFG block 2 body=386:9 span=2..6 succs=0
+GC-CFG block 3 body=387:13 span=0..8 succs=0
+GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
+GC-FLOW local hoisted__I64_#0 entry=I exit=X out=X,I,O,I
+GC-FLOW local hoisted__Slice__U8_#0 entry=I exit=X out=X,I,O,I
+GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0
+GC-LIVE local hoisted__Slice__U8_#0 entry=0 in=0,0,0,0
+GC-AUDIT body test/gc_audit.til:386:9 locals=3
+GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
+GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=4 last_use=5 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:394:9 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=394:9 span=0..2 succs=0
+GC-FLOW local hoisted__Slice__U8_#0 entry=I exit=O out=O,O
+GC-LIVE local hoisted__Slice__U8_#0 entry=0 in=0,0
+GC-AUDIT body test/gc_audit.til:394:9 locals=1
+GC-AUDIT local hoisted__Slice__U8_#0 type=Slice__U8 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
+GC-CFG body test/gc_audit.til:401:13 blocks=2
+GC-CFG block 0 exit
+GC-CFG block 1 body=401:13 span=0..8 succs=0
 GC-FLOW local _va_Array_#0 entry=I exit=M out=M,M
 GC-FLOW local _va_Array__ek#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__Str_Vec__U8_pop_#0 entry=I exit=M out=M,M
@@ -4206,7 +4441,7 @@ GC-LIVE local hoisted__Str_Vec__U8_pop_#0 entry=0 in=0,0
 GC-LIVE local hoisted__Str_Vec__U8_pop_#1 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#1 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:387:13 locals=6
+GC-AUDIT body test/gc_audit.til:401:13 locals=6
 GC-AUDIT local _va_Array_#0 type=Array__Str decl=1 last_use=7 own_transfer=7 heap=0 skip=0
 GC-AUDIT local _va_Array__ek#0 type=I64 decl=2 last_use=5 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Str_Vec__U8_pop_#0 type=Str decl=4 last_use=5 own_transfer=5 heap=0 skip=0
@@ -4214,11 +4449,11 @@ GC-AUDIT local hoisted__Str_Vec__U8_pop_#1 type=Str decl=6 last_use=7 own_transf
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=3 last_use=5 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 8 delete Str.delete(hoisted__Str_Vec__U8_pop_#1) call_free=0
-GC-CFG body test/gc_audit.til:386:9 blocks=4
+GC-CFG body test/gc_audit.til:400:9 blocks=4
 GC-CFG block 0 exit
-GC-CFG block 1 body=386:9 span=0..3 succs=3,2
-GC-CFG block 2 body=386:9 span=3..17 succs=0
-GC-CFG block 3 body=387:13 span=0..9 succs=2
+GC-CFG block 1 body=400:9 span=0..3 succs=3,2
+GC-CFG block 2 body=400:9 span=3..17 succs=0
+GC-CFG block 3 body=401:13 span=0..9 succs=2
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,I,O,I
 GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O,O,O
@@ -4245,7 +4480,7 @@ GC-LIVE local hoisted__U64_#3 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0
 GC-LIVE local last entry=0 in=0,0,0,0
 GC-LIVE local out entry=0 in=0,0,0,0
-GC-AUDIT body test/gc_audit.til:386:9 locals=13
+GC-AUDIT body test/gc_audit.til:400:9 locals=13
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=11 last_use=13 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
@@ -4260,16 +4495,16 @@ GC-AUDIT local hoisted__v_#0 type= decl=12 last_use=14 own_transfer=-1 heap=0 sk
 GC-AUDIT local last type=U32 decl=4 last_use=16 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local out type=U8 decl=6 last_use=16 own_transfer=-1 heap=1 skip=0
 GC-AUDIT site 2.if0.8 delete Str.delete(hoisted__Str_Vec__U8_pop_#0) call_free=0
-GC-CFG body test/gc_audit.til:399:13 blocks=2
+GC-CFG body test/gc_audit.til:413:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=399:13 span=0..2 succs=0
+GC-CFG block 1 body=413:13 span=0..2 succs=0
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:399:13 locals=1
+GC-AUDIT body test/gc_audit.til:413:13 locals=1
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:404:13 blocks=2
+GC-CFG body test/gc_audit.til:418:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=404:13 span=0..9 succs=0
+GC-CFG block 1 body=418:13 span=0..9 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U32_#2 entry=I exit=O out=O,O
@@ -4286,7 +4521,7 @@ GC-LIVE local hoisted__U64_#1 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0
 GC-LIVE local hoisted__U8_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U8_#1 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:404:13 locals=8
+GC-AUDIT body test/gc_audit.til:418:13 locals=8
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=1 last_use=8 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#2 type=U32 decl=2 last_use=4 own_transfer=-1 heap=0 skip=0
@@ -4295,11 +4530,11 @@ GC-AUDIT local hoisted__U64_#1 type=U64 decl=4 last_use=7 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#2 type=U64 decl=7 last_use=8 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U8_#0 type=U8 decl=5 last_use=8 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local hoisted__U8_#1 type=U8 decl=6 last_use=8 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:401:11 blocks=4
+GC-CFG body test/gc_audit.til:415:11 blocks=4
 GC-CFG block 0 exit
-GC-CFG block 1 body=401:11 span=0..8 succs=3,2
-GC-CFG block 2 body=401:11 span=8..16 succs=0
-GC-CFG block 3 body=404:13 span=0..9 succs=2
+GC-CFG block 1 body=415:11 span=0..8 succs=3,2
+GC-CFG block 2 body=415:11 span=8..16 succs=0
+GC-CFG block 3 body=418:13 span=0..9 succs=2
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
 GC-FLOW local hoisted__I32_#0 entry=I exit=O out=O,I,O,I
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O,O,O
@@ -4324,7 +4559,7 @@ GC-LIVE local hoisted__U64_#0 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__U8_#0 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__U8_#1 entry=0 in=0,0,0,0
 GC-LIVE local tail entry=0 in=0,0,0,1
-GC-AUDIT body test/gc_audit.til:401:11 locals=12
+GC-AUDIT body test/gc_audit.til:415:11 locals=12
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=6 last_use=7 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I32_#0 type=I32 decl=13 last_use=15 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=2 last_use=4 own_transfer=-1 heap=0 skip=0
@@ -4338,29 +4573,29 @@ GC-AUDIT local hoisted__U8_#0 type=U8 decl=12 last_use=15 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U8_#1 type=U8 decl=0 last_use=1 own_transfer=1 heap=0 skip=1
 GC-AUDIT local tail type=U32 decl=4 last_use=7 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 1 delete U8.delete(hoisted__U8_#1) call_free=0 own=1
-GC-CFG body test/gc_audit.til:398:9 blocks=8
+GC-CFG body test/gc_audit.til:412:9 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=398:9 span=0..2 succs=3,2
-GC-CFG block 2 body=398:9 span=2..5 succs=5,4
-GC-CFG block 3 body=399:13 span=0..2 succs=2
-GC-CFG block 4 body=398:9 span=5..5 succs=0
-GC-CFG block 5 body=401:11 span=0..8 succs=7,6
-GC-CFG block 6 body=401:11 span=8..16 succs=4
-GC-CFG block 7 body=404:13 span=0..9 succs=6
+GC-CFG block 1 body=412:9 span=0..2 succs=3,2
+GC-CFG block 2 body=412:9 span=2..5 succs=5,4
+GC-CFG block 3 body=413:13 span=0..2 succs=2
+GC-CFG block 4 body=412:9 span=5..5 succs=0
+GC-CFG block 5 body=415:11 span=0..8 succs=7,6
+GC-CFG block 6 body=415:11 span=8..16 succs=4
+GC-CFG block 7 body=418:13 span=0..9 succs=6
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#1 entry=I exit=O out=O,I,O,I,O,O,O,O
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,I,O,I,O,O,O,O
 GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__Bool_#1 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:398:9 locals=3
+GC-AUDIT body test/gc_audit.til:412:9 locals=3
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#1 type=Bool decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 4.if0.1 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:414:13 blocks=2
+GC-CFG body test/gc_audit.til:428:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=414:13 span=0..20 succs=0
+GC-CFG block 1 body=428:13 span=0..20 succs=0
 GC-FLOW local _va_Array_#0 entry=I exit=M out=M,M
 GC-FLOW local _va_Array__ek#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__Str_Vec__U8_take_prefix_#0 entry=I exit=M out=M,M
@@ -4389,7 +4624,7 @@ GC-LIVE local hoisted__U32_#2 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#5 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:414:13 locals=14
+GC-AUDIT body test/gc_audit.til:428:13 locals=14
 GC-AUDIT local _va_Array_#0 type=Array__Str decl=1 last_use=19 own_transfer=19 heap=0 skip=0
 GC-AUDIT local _va_Array__ek#0 type=I64 decl=2 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Str_Vec__U8_take_prefix_#0 type=Str decl=16 last_use=17 own_transfer=17 heap=0 skip=0
@@ -4405,16 +4640,16 @@ GC-AUDIT local hoisted__U32_#3 type=U32 decl=9 last_use=11 own_transfer=-1 heap=
 GC-AUDIT local hoisted__U32_#4 type=U32 decl=12 last_use=14 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#5 type=U32 decl=15 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 20 delete Str.delete(hoisted__Str_Vec__U8_take_prefix_#1) call_free=0
-GC-CFG body test/gc_audit.til:418:13 blocks=2
+GC-CFG body test/gc_audit.til:432:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=418:13 span=0..2 succs=0
+GC-CFG block 1 body=432:13 span=0..2 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:418:13 locals=1
+GC-AUDIT body test/gc_audit.til:432:13 locals=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:422:13 blocks=2
+GC-CFG body test/gc_audit.til:436:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=422:13 span=0..5 succs=0
+GC-CFG block 1 body=436:13 span=0..5 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U64_#1 entry=I exit=O out=O,O
@@ -4423,14 +4658,14 @@ GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#1 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:422:13 locals=4
+GC-AUDIT body test/gc_audit.til:436:13 locals=4
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#1 type=U64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#2 type=U64 decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:426:13 blocks=2
+GC-CFG body test/gc_audit.til:440:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=426:13 span=0..10 succs=0
+GC-CFG block 1 body=440:13 span=0..10 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U64_#0 entry=I exit=O out=O,O
@@ -4449,7 +4684,7 @@ GC-LIVE local hoisted__U64_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#5 entry=0 in=0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:426:13 locals=9
+GC-AUDIT body test/gc_audit.til:440:13 locals=9
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
@@ -4459,9 +4694,9 @@ GC-AUDIT local hoisted__U64_#3 type=U64 decl=5 last_use=8 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#4 type=U64 decl=6 last_use=8 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#5 type=U64 decl=8 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__v_#0 type= decl=7 last_use=9 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:429:13 blocks=2
+GC-CFG body test/gc_audit.til:443:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=429:13 span=0..11 succs=0
+GC-CFG block 1 body=443:13 span=0..11 succs=0
 GC-FLOW local hoisted__I32_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O
@@ -4482,7 +4717,7 @@ GC-LIVE local hoisted__U64_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U64_#5 entry=0 in=0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:429:13 locals=10
+GC-AUDIT body test/gc_audit.til:443:13 locals=10
 GC-AUDIT local hoisted__I32_#0 type=I32 decl=8 last_use=10 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
@@ -4493,19 +4728,19 @@ GC-AUDIT local hoisted__U64_#3 type=U64 decl=5 last_use=9 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#4 type=U64 decl=6 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#5 type=U64 decl=9 last_use=10 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__v_#0 type= decl=7 last_use=10 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:413:9 blocks=12
+GC-CFG body test/gc_audit.til:427:9 blocks=12
 GC-CFG block 0 exit
-GC-CFG block 1 body=413:9 span=0..2 succs=3,2
-GC-CFG block 2 body=413:9 span=2..6 succs=5,4
-GC-CFG block 3 body=414:13 span=0..21 succs=2
-GC-CFG block 4 body=413:9 span=6..13 succs=7,6
-GC-CFG block 5 body=418:13 span=0..2 succs=4
-GC-CFG block 6 body=413:9 span=13..17 succs=9,8
-GC-CFG block 7 body=422:13 span=0..5 succs=6
-GC-CFG block 8 body=413:9 span=17..20 succs=11,10
-GC-CFG block 9 body=426:13 span=0..10 succs=8
-GC-CFG block 10 body=413:9 span=20..23 succs=0
-GC-CFG block 11 body=429:13 span=0..11 succs=10
+GC-CFG block 1 body=427:9 span=0..2 succs=3,2
+GC-CFG block 2 body=427:9 span=2..6 succs=5,4
+GC-CFG block 3 body=428:13 span=0..21 succs=2
+GC-CFG block 4 body=427:9 span=6..13 succs=7,6
+GC-CFG block 5 body=432:13 span=0..2 succs=4
+GC-CFG block 6 body=427:9 span=13..17 succs=9,8
+GC-CFG block 7 body=436:13 span=0..5 succs=6
+GC-CFG block 8 body=427:9 span=17..20 succs=11,10
+GC-CFG block 9 body=440:13 span=0..10 succs=8
+GC-CFG block 10 body=427:9 span=20..23 succs=0
+GC-CFG block 11 body=443:13 span=0..11 succs=10
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#1 entry=I exit=O out=O,I,O,I,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#2 entry=I exit=O out=O,I,I,I,O,I,O,O,O,O,O,O
@@ -4538,7 +4773,7 @@ GC-LIVE local hoisted__Vec__U8_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local prefix_cap entry=0 in=0,0,0,0,1,1,1,1,1,1,1,1
 GC-LIVE local prefix_data entry=0 in=0,0,0,0,0,0,1,1,1,1,1,1
 GC-LIVE local tail_count entry=0 in=0,0,0,0,0,0,0,0,1,1,1,1
-GC-AUDIT body test/gc_audit.til:413:9 locals=16
+GC-AUDIT body test/gc_audit.til:427:9 locals=16
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#1 type=Bool decl=4 last_use=5 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#2 type=Bool decl=11 last_use=12 own_transfer=-1 heap=0 skip=0
@@ -4556,9 +4791,9 @@ GC-AUDIT local prefix_cap type=U32 decl=2 last_use=22 own_transfer=-1 heap=0 ski
 GC-AUDIT local prefix_data type=U8 decl=9 last_use=22 own_transfer=21 heap=1 skip=0
 GC-AUDIT local tail_count type=U32 decl=13 last_use=21 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 1.if0.20 delete Str.delete(hoisted__Str_Vec__U8_take_prefix_#0) call_free=0
-GC-CFG body test/gc_audit.til:441:13 blocks=2
+GC-CFG body test/gc_audit.til:455:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=441:13 span=0..20 succs=0
+GC-CFG block 1 body=455:13 span=0..20 succs=0
 GC-FLOW local _va_Array_#0 entry=I exit=M out=M,M
 GC-FLOW local _va_Array__ek#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__Str_Vec__U8_truncate_#0 entry=I exit=M out=M,M
@@ -4587,7 +4822,7 @@ GC-LIVE local hoisted__U32_#2 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#5 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:441:13 locals=14
+GC-AUDIT body test/gc_audit.til:455:13 locals=14
 GC-AUDIT local _va_Array_#0 type=Array__Str decl=1 last_use=19 own_transfer=19 heap=0 skip=0
 GC-AUDIT local _va_Array__ek#0 type=I64 decl=2 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Str_Vec__U8_truncate_#0 type=Str decl=16 last_use=17 own_transfer=17 heap=0 skip=0
@@ -4603,12 +4838,12 @@ GC-AUDIT local hoisted__U32_#3 type=U32 decl=9 last_use=11 own_transfer=-1 heap=
 GC-AUDIT local hoisted__U32_#4 type=U32 decl=12 last_use=14 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#5 type=U32 decl=15 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 20 delete Str.delete(hoisted__Str_Vec__U8_truncate_#1) call_free=0
-GC-CFG body test/gc_audit.til:443:13 blocks=5
+GC-CFG body test/gc_audit.til:457:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=443:13 span=0..2 succs=3,4
-GC-CFG block 2 body=443:13 span=2..10 succs=0
-GC-CFG block 3 body=443:13 span=0..0 succs=2
-GC-CFG block 4 body=443:13 span=0..1 succs=0
+GC-CFG block 1 body=457:13 span=0..2 succs=3,4
+GC-CFG block 2 body=457:13 span=2..10 succs=0
+GC-CFG block 3 body=457:13 span=0..0 succs=2
+GC-CFG block 4 body=457:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
 GC-FLOW local hoisted__U64_#0 entry=I exit=X out=X,I,O,I,I
@@ -4623,7 +4858,7 @@ GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U8_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:443:13 locals=7
+GC-AUDIT body test/gc_audit.til:457:13 locals=7
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=5 last_use=7 own_transfer=-1 heap=0 skip=0
@@ -4632,12 +4867,12 @@ GC-AUDIT local hoisted__U64_#2 type=U64 decl=7 last_use=9 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U8_#0 type=U8 decl=8 last_use=9 own_transfer=9 heap=0 skip=1
 GC-AUDIT local i type=U32 decl=2 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 9 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:443:13 blocks=5
+GC-CFG body test/gc_audit.til:457:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=443:13 span=0..2 succs=3,4
-GC-CFG block 2 body=443:13 span=2..10 succs=0
-GC-CFG block 3 body=443:13 span=0..0 succs=2
-GC-CFG block 4 body=443:13 span=0..1 succs=0
+GC-CFG block 1 body=457:13 span=0..2 succs=3,4
+GC-CFG block 2 body=457:13 span=2..10 succs=0
+GC-CFG block 3 body=457:13 span=0..0 succs=2
+GC-CFG block 4 body=457:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
 GC-FLOW local hoisted__U64_#0 entry=I exit=X out=X,I,O,I,I
@@ -4652,7 +4887,7 @@ GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__U8_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:443:13 locals=7
+GC-AUDIT body test/gc_audit.til:457:13 locals=7
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U64_#0 type=U64 decl=5 last_use=7 own_transfer=-1 heap=0 skip=0
@@ -4661,93 +4896,93 @@ GC-AUDIT local hoisted__U64_#2 type=U64 decl=7 last_use=9 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U8_#0 type=U8 decl=8 last_use=9 own_transfer=9 heap=0 skip=1
 GC-AUDIT local i type=U32 decl=2 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 9 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:443:13 blocks=17
+GC-CFG body test/gc_audit.til:457:13 blocks=17
 GC-CFG block 0 exit
-GC-CFG block 1 body=443:13 span=0..4 succs=3,10
-GC-CFG block 2 body=443:13 span=4..4 succs=0
-GC-CFG block 3 body=443:13 span=0..0 succs=4
-GC-CFG block 4 body=443:13 span=0..1 succs=6,5
-GC-CFG block 5 body=443:13 span=1..1 succs=2
-GC-CFG block 6 body=443:13 span=0..2 succs=8,9
-GC-CFG block 7 body=443:13 span=2..10 succs=4
-GC-CFG block 8 body=443:13 span=0..0 succs=7
-GC-CFG block 9 body=443:13 span=0..1 succs=5
-GC-CFG block 10 body=443:13 span=0..0 succs=11
-GC-CFG block 11 body=443:13 span=0..1 succs=13,12
-GC-CFG block 12 body=443:13 span=1..1 succs=2
-GC-CFG block 13 body=443:13 span=0..2 succs=15,16
-GC-CFG block 14 body=443:13 span=2..10 succs=11
-GC-CFG block 15 body=443:13 span=0..0 succs=14
-GC-CFG block 16 body=443:13 span=0..1 succs=12
+GC-CFG block 1 body=457:13 span=0..4 succs=3,10
+GC-CFG block 2 body=457:13 span=4..4 succs=0
+GC-CFG block 3 body=457:13 span=0..0 succs=4
+GC-CFG block 4 body=457:13 span=0..1 succs=6,5
+GC-CFG block 5 body=457:13 span=1..1 succs=2
+GC-CFG block 6 body=457:13 span=0..2 succs=8,9
+GC-CFG block 7 body=457:13 span=2..10 succs=4
+GC-CFG block 8 body=457:13 span=0..0 succs=7
+GC-CFG block 9 body=457:13 span=0..1 succs=5
+GC-CFG block 10 body=457:13 span=0..0 succs=11
+GC-CFG block 11 body=457:13 span=0..1 succs=13,12
+GC-CFG block 12 body=457:13 span=1..1 succs=2
+GC-CFG block 13 body=457:13 span=0..2 succs=15,16
+GC-CFG block 14 body=457:13 span=2..10 succs=11
+GC-CFG block 15 body=457:13 span=0..0 succs=14
+GC-CFG block 16 body=457:13 span=0..1 succs=12
 GC-FLOW local _rc_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local _re_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
 GC-LIVE local _rc_U32_#0 entry=0 in=0,0,0,1,1,0,1,1,1,0,1,1,0,1,1,1,0
 GC-LIVE local _re_U32_#0 entry=0 in=0,0,0,1,1,0,1,1,1,0,1,1,0,1,1,1,0
 GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:443:13 locals=3
+GC-AUDIT body test/gc_audit.til:457:13 locals=3
 GC-AUDIT local _rc_U32_#0 type=U32 decl=1 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local _re_U32_#0 type=U32 decl=0 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 3.if0.0.while.9 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
 GC-AUDIT site 3.if1.0.while.9 delete U8.delete(hoisted__U8_#1) call_free=0 own=1
-GC-CFG body test/gc_audit.til:440:9 blocks=21
+GC-CFG body test/gc_audit.til:454:9 blocks=21
 GC-CFG block 0 exit
-GC-CFG block 1 body=440:9 span=0..2 succs=3,2
-GC-CFG block 2 body=440:9 span=2..3 succs=5
-GC-CFG block 3 body=441:13 span=0..21 succs=2
-GC-CFG block 4 body=440:9 span=3..4 succs=0
-GC-CFG block 5 body=443:13 span=0..4 succs=7,14
-GC-CFG block 6 body=443:13 span=4..4 succs=4
-GC-CFG block 7 body=443:13 span=0..0 succs=8
-GC-CFG block 8 body=443:13 span=0..1 succs=10,9
-GC-CFG block 9 body=443:13 span=1..1 succs=6
-GC-CFG block 10 body=443:13 span=0..2 succs=12,13
-GC-CFG block 11 body=443:13 span=2..10 succs=8
-GC-CFG block 12 body=443:13 span=0..0 succs=11
-GC-CFG block 13 body=443:13 span=0..1 succs=9
-GC-CFG block 14 body=443:13 span=0..0 succs=15
-GC-CFG block 15 body=443:13 span=0..1 succs=17,16
-GC-CFG block 16 body=443:13 span=1..1 succs=6
-GC-CFG block 17 body=443:13 span=0..2 succs=19,20
-GC-CFG block 18 body=443:13 span=2..10 succs=15
-GC-CFG block 19 body=443:13 span=0..0 succs=18
-GC-CFG block 20 body=443:13 span=0..1 succs=16
+GC-CFG block 1 body=454:9 span=0..2 succs=3,2
+GC-CFG block 2 body=454:9 span=2..3 succs=5
+GC-CFG block 3 body=455:13 span=0..21 succs=2
+GC-CFG block 4 body=454:9 span=3..4 succs=0
+GC-CFG block 5 body=457:13 span=0..4 succs=7,14
+GC-CFG block 6 body=457:13 span=4..4 succs=4
+GC-CFG block 7 body=457:13 span=0..0 succs=8
+GC-CFG block 8 body=457:13 span=0..1 succs=10,9
+GC-CFG block 9 body=457:13 span=1..1 succs=6
+GC-CFG block 10 body=457:13 span=0..2 succs=12,13
+GC-CFG block 11 body=457:13 span=2..10 succs=8
+GC-CFG block 12 body=457:13 span=0..0 succs=11
+GC-CFG block 13 body=457:13 span=0..1 succs=9
+GC-CFG block 14 body=457:13 span=0..0 succs=15
+GC-CFG block 15 body=457:13 span=0..1 succs=17,16
+GC-CFG block 16 body=457:13 span=1..1 succs=6
+GC-CFG block 17 body=457:13 span=0..2 succs=19,20
+GC-CFG block 18 body=457:13 span=2..10 succs=15
+GC-CFG block 19 body=457:13 span=0..0 succs=18
+GC-CFG block 20 body=457:13 span=0..1 succs=16
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O
 GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:440:9 locals=1
+GC-AUDIT body test/gc_audit.til:454:9 locals=1
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 1.if0.20 delete Str.delete(hoisted__Str_Vec__U8_truncate_#0) call_free=0
 GC-AUDIT site 2.body.3.if0.0.while.9 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
 GC-AUDIT site 2.body.3.if1.0.while.9 delete U8.delete(hoisted__U8_#1) call_free=0 own=1
-GC-CFG body test/gc_audit.til:453:9 blocks=2
+GC-CFG body test/gc_audit.til:467:9 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=453:9 span=0..4 succs=0
+GC-CFG block 1 body=467:9 span=0..4 succs=0
 GC-FLOW local hoisted__U8_#0 entry=I exit=M out=M,M
 GC-FLOW local hoisted__U8_#1 entry=I exit=O out=O,O
 GC-FLOW local val entry=O exit=M out=M,M
 GC-LIVE local hoisted__U8_#0 entry=0 in=0,0
 GC-LIVE local hoisted__U8_#1 entry=0 in=0,0
 GC-LIVE local val entry=1 in=0,1
-GC-AUDIT body test/gc_audit.til:453:9 locals=3
+GC-AUDIT body test/gc_audit.til:467:9 locals=3
 GC-AUDIT local hoisted__U8_#0 type=U8 decl=0 last_use=1 own_transfer=1 heap=0 skip=1
 GC-AUDIT local hoisted__U8_#1 type=U8 decl=2 last_use=3 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local val type=U8 decl=-1 last_use=3 own_transfer=3 heap=0 skip=0
 GC-AUDIT site 1 delete U8.delete(hoisted__U8_#0) call_free=0 own=1
-GC-CFG body test/gc_audit.til:462:13 blocks=2
+GC-CFG body test/gc_audit.til:476:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=462:13 span=0..2 succs=0
+GC-CFG block 1 body=476:13 span=0..2 succs=0
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:462:13 locals=1
+GC-AUDIT body test/gc_audit.til:476:13 locals=1
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:461:9 blocks=6
+GC-CFG body test/gc_audit.til:475:9 blocks=6
 GC-CFG block 0 exit
-GC-CFG block 1 body=461:9 span=0..2 succs=3,2
-GC-CFG block 2 body=461:9 span=2..5 succs=5,4
-GC-CFG block 3 body=462:13 span=0..2 succs=2
-GC-CFG block 4 body=461:9 span=5..5 succs=0
-GC-CFG block 5 body=464:14 span=0..1 succs=4
+GC-CFG block 1 body=475:9 span=0..2 succs=3,2
+GC-CFG block 2 body=475:9 span=2..5 succs=5,4
+GC-CFG block 3 body=476:13 span=0..2 succs=2
+GC-CFG block 4 body=475:9 span=5..5 succs=0
+GC-CFG block 5 body=478:14 span=0..1 succs=4
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#1 entry=I exit=O out=O,I,O,I,O,O
 GC-FLOW local hoisted__I64_#0 entry=I exit=O out=O,I,O,I,O,O
@@ -4756,14 +4991,14 @@ GC-LIVE local hoisted__Bool_#0 entry=0 in=0,0,0,0,0,0
 GC-LIVE local hoisted__Bool_#1 entry=0 in=0,0,0,0,0,0
 GC-LIVE local hoisted__I64_#0 entry=0 in=0,0,0,0,0,0
 GC-LIVE local val entry=1 in=0,1,1,1,0,1
-GC-AUDIT body test/gc_audit.til:461:9 locals=4
+GC-AUDIT body test/gc_audit.til:475:9 locals=4
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#1 type=Bool decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__I64_#0 type=I64 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local val type=U8 decl=-1 last_use=4 own_transfer=4 heap=0 skip=0
-GC-CFG body test/gc_audit.til:472:13 blocks=2
+GC-CFG body test/gc_audit.til:486:13 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=472:13 span=0..20 succs=0
+GC-CFG block 1 body=486:13 span=0..20 succs=0
 GC-FLOW local _va_Array_#0 entry=I exit=M out=M,M
 GC-FLOW local _va_Array__ek#0 entry=I exit=O out=O,O
 GC-FLOW local hoisted__Str_Vec__U8_push_take_#0 entry=I exit=M out=M,M
@@ -4792,7 +5027,7 @@ GC-LIVE local hoisted__U32_#2 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#3 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#4 entry=0 in=0,0
 GC-LIVE local hoisted__U32_#5 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:472:13 locals=14
+GC-AUDIT body test/gc_audit.til:486:13 locals=14
 GC-AUDIT local _va_Array_#0 type=Array__Str decl=1 last_use=19 own_transfer=19 heap=0 skip=0
 GC-AUDIT local _va_Array__ek#0 type=I64 decl=2 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Str_Vec__U8_push_take_#0 type=Str decl=16 last_use=17 own_transfer=17 heap=0 skip=0
@@ -4808,18 +5043,18 @@ GC-AUDIT local hoisted__U32_#3 type=U32 decl=9 last_use=11 own_transfer=-1 heap=
 GC-AUDIT local hoisted__U32_#4 type=U32 decl=12 last_use=14 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#5 type=U32 decl=15 last_use=17 own_transfer=-1 heap=0 skip=0
 GC-AUDIT site 20 delete Str.delete(hoisted__Str_Vec__U8_push_take_#1) call_free=0
-GC-CFG body test/gc_audit.til:476:32 blocks=2
+GC-CFG body test/gc_audit.til:490:32 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=476:32 span=0..2 succs=0
+GC-CFG block 1 body=490:32 span=0..2 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:476:32 locals=1
+GC-AUDIT body test/gc_audit.til:490:32 locals=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:475:13 blocks=4
+GC-CFG body test/gc_audit.til:489:13 blocks=4
 GC-CFG block 0 exit
-GC-CFG block 1 body=475:13 span=0..5 succs=3,2
-GC-CFG block 2 body=475:13 span=5..12 succs=0
-GC-CFG block 3 body=476:32 span=0..2 succs=2
+GC-CFG block 1 body=489:13 span=0..5 succs=3,2
+GC-CFG block 2 body=489:13 span=5..12 succs=0
+GC-CFG block 3 body=490:32 span=0..2 succs=2
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O,O,O
 GC-FLOW local hoisted__U32_#1 entry=I exit=O out=O,O,O,O
@@ -4838,7 +5073,7 @@ GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__U64_#2 entry=0 in=0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0
 GC-LIVE local new_cap entry=0 in=0,0,1,1
-GC-AUDIT body test/gc_audit.til:475:13 locals=9
+GC-AUDIT body test/gc_audit.til:489:13 locals=9
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=3 last_use=4 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
@@ -4848,15 +5083,15 @@ GC-AUDIT local hoisted__U64_#1 type=U64 decl=7 last_use=8 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#2 type=U64 decl=8 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__v_#0 type= decl=9 last_use=10 own_transfer=10 heap=0 skip=0
 GC-AUDIT local new_cap type=U32 decl=1 last_use=11 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:471:9 blocks=8
+GC-CFG body test/gc_audit.til:485:9 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=471:9 span=0..2 succs=3,2
-GC-CFG block 2 body=471:9 span=2..4 succs=5,4
-GC-CFG block 3 body=472:13 span=0..21 succs=2
-GC-CFG block 4 body=471:9 span=4..20 succs=0
-GC-CFG block 5 body=475:13 span=0..5 succs=7,6
-GC-CFG block 6 body=475:13 span=5..12 succs=4
-GC-CFG block 7 body=476:32 span=0..2 succs=6
+GC-CFG block 1 body=485:9 span=0..2 succs=3,2
+GC-CFG block 2 body=485:9 span=2..4 succs=5,4
+GC-CFG block 3 body=486:13 span=0..21 succs=2
+GC-CFG block 4 body=485:9 span=4..20 succs=0
+GC-CFG block 5 body=489:13 span=0..5 succs=7,6
+GC-CFG block 6 body=489:13 span=5..12 succs=4
+GC-CFG block 7 body=490:32 span=0..2 succs=6
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__Bool_#1 entry=I exit=O out=O,I,O,I,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,I,I,I,O,I,I,I
@@ -4889,7 +5124,7 @@ GC-LIVE local hoisted__U64_#5 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__U64_#6 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__v_#1 entry=0 in=0,0,0,0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:471:9 locals=16
+GC-AUDIT body test/gc_audit.til:485:9 locals=16
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Bool_#1 type=Bool decl=2 last_use=3 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
@@ -4907,30 +5142,30 @@ GC-AUDIT local hoisted__U64_#6 type=U64 decl=15 last_use=16 own_transfer=-1 heap
 GC-AUDIT local hoisted__v_#0 type= decl=13 last_use=16 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local hoisted__v_#1 type= decl=14 last_use=16 own_transfer=-1 heap=0 skip=1
 GC-AUDIT site 1.if0.20 delete Str.delete(hoisted__Str_Vec__U8_push_take_#0) call_free=0
-GC-CFG body test/gc_audit.til:488:9 blocks=4
+GC-CFG body test/gc_audit.til:502:9 blocks=4
 GC-CFG block 0 exit
-GC-CFG block 1 body=488:9 span=0..3 succs=3,2
-GC-CFG block 2 body=488:9 span=3..3 succs=0
-GC-CFG block 3 body=490:24 span=0..1 succs=2
+GC-CFG block 1 body=502:9 span=0..3 succs=3,2
+GC-CFG block 2 body=502:9 span=3..3 succs=0
+GC-CFG block 3 body=504:24 span=0..1 succs=2
 GC-FLOW local self entry=O exit=X out=X,O,X,M
 GC-LIVE local self entry=1 in=0,1,0,1
-GC-AUDIT body test/gc_audit.til:488:9 locals=1
+GC-AUDIT body test/gc_audit.til:502:9 locals=1
 GC-AUDIT local self type=Vec__U8 decl=-1 last_use=2 own_transfer=2 heap=1 skip=0
 GC-AUDIT site 1 free(<expr>) own=1
 GC-AUDIT site 2.if0.0 free(self) own=1
-GC-CFG body test/gc_audit.til:496:28 blocks=2
+GC-CFG body test/gc_audit.til:510:28 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=496:28 span=0..2 succs=0
+GC-CFG block 1 body=510:28 span=0..2 succs=0
 GC-FLOW local hoisted__Vec__U8_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__Vec__U8_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:496:28 locals=1
+GC-AUDIT body test/gc_audit.til:510:28 locals=1
 GC-AUDIT local hoisted__Vec__U8_#0 type=Vec__U8 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:498:13 blocks=5
+GC-CFG body test/gc_audit.til:512:13 blocks=5
 GC-CFG block 0 exit
-GC-CFG block 1 body=498:13 span=0..2 succs=3,4
-GC-CFG block 2 body=498:13 span=2..16 succs=0
-GC-CFG block 3 body=498:13 span=0..0 succs=2
-GC-CFG block 4 body=498:13 span=0..1 succs=0
+GC-CFG block 1 body=512:13 span=0..2 succs=3,4
+GC-CFG block 2 body=512:13 span=2..16 succs=0
+GC-CFG block 3 body=512:13 span=0..0 succs=2
+GC-CFG block 4 body=512:13 span=0..1 succs=0
 GC-FLOW local _wcond_Bool_#0 entry=I exit=O out=O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=X out=X,I,O,I,I
 GC-FLOW local hoisted__U32_#1 entry=I exit=X out=X,I,O,I,I
@@ -4957,7 +5192,7 @@ GC-LIVE local hoisted__U8_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local hoisted__v_#0 entry=0 in=0,0,0,0,0
 GC-LIVE local i entry=0 in=0,0,0,0,0
 GC-LIVE local src entry=0 in=0,0,0,0,0
-GC-AUDIT body test/gc_audit.til:498:13 locals=13
+GC-AUDIT body test/gc_audit.til:512:13 locals=13
 GC-AUDIT local _wcond_Bool_#0 type=Bool decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=4 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=9 last_use=11 own_transfer=-1 heap=0 skip=0
@@ -4971,35 +5206,35 @@ GC-AUDIT local hoisted__U8_#0 type=U8 decl=14 last_use=15 own_transfer=15 heap=0
 GC-AUDIT local hoisted__v_#0 type= decl=13 last_use=15 own_transfer=-1 heap=0 skip=1
 GC-AUDIT local i type=U32 decl=2 last_use=15 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local src type=U8 decl=8 last_use=15 own_transfer=-1 heap=0 skip=1
-GC-CFG body test/gc_audit.til:498:13 blocks=8
+GC-CFG body test/gc_audit.til:512:13 blocks=8
 GC-CFG block 0 exit
-GC-CFG block 1 body=498:13 span=0..2 succs=2
-GC-CFG block 2 body=498:13 span=2..3 succs=4,3
-GC-CFG block 3 body=498:13 span=3..3 succs=0
-GC-CFG block 4 body=498:13 span=0..2 succs=6,7
-GC-CFG block 5 body=498:13 span=2..16 succs=2
-GC-CFG block 6 body=498:13 span=0..0 succs=5
-GC-CFG block 7 body=498:13 span=0..1 succs=3
+GC-CFG block 1 body=512:13 span=0..2 succs=2
+GC-CFG block 2 body=512:13 span=2..3 succs=4,3
+GC-CFG block 3 body=512:13 span=3..3 succs=0
+GC-CFG block 4 body=512:13 span=0..2 succs=6,7
+GC-CFG block 5 body=512:13 span=2..16 succs=2
+GC-CFG block 6 body=512:13 span=0..0 succs=5
+GC-CFG block 7 body=512:13 span=0..1 succs=3
 GC-FLOW local _rc_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-FLOW local _re_U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O
 GC-LIVE local _rc_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
 GC-LIVE local _re_U32_#0 entry=0 in=0,0,1,0,1,1,1,0
-GC-AUDIT body test/gc_audit.til:498:13 locals=2
+GC-AUDIT body test/gc_audit.til:512:13 locals=2
 GC-AUDIT local _rc_U32_#0 type=U32 decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local _re_U32_#0 type=U32 decl=0 last_use=2 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:496:9 blocks=12
+GC-CFG body test/gc_audit.til:510:9 blocks=12
 GC-CFG block 0 exit
-GC-CFG block 1 body=496:9 span=0..3 succs=3,2
-GC-CFG block 2 body=496:9 span=3..8 succs=5
-GC-CFG block 3 body=496:28 span=0..2 succs=0
-GC-CFG block 4 body=496:9 span=8..10 succs=0
-GC-CFG block 5 body=498:13 span=0..2 succs=6
-GC-CFG block 6 body=498:13 span=2..3 succs=8,7
-GC-CFG block 7 body=498:13 span=3..3 succs=4
-GC-CFG block 8 body=498:13 span=0..2 succs=10,11
-GC-CFG block 9 body=498:13 span=2..16 succs=6
-GC-CFG block 10 body=498:13 span=0..0 succs=9
-GC-CFG block 11 body=498:13 span=0..1 succs=7
+GC-CFG block 1 body=510:9 span=0..3 succs=3,2
+GC-CFG block 2 body=510:9 span=3..8 succs=5
+GC-CFG block 3 body=510:28 span=0..2 succs=0
+GC-CFG block 4 body=510:9 span=8..10 succs=0
+GC-CFG block 5 body=512:13 span=0..2 succs=6
+GC-CFG block 6 body=512:13 span=2..3 succs=8,7
+GC-CFG block 7 body=512:13 span=3..3 succs=4
+GC-CFG block 8 body=512:13 span=0..2 succs=10,11
+GC-CFG block 9 body=512:13 span=2..16 succs=6
+GC-CFG block 10 body=512:13 span=0..0 succs=9
+GC-CFG block 11 body=512:13 span=0..1 succs=7
 GC-FLOW local hoisted__Bool_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O,O,O,O,O,O,O,O,O,O,O
 GC-FLOW local hoisted__U32_#1 entry=I exit=X out=X,I,O,I,O,O,O,O,O,O,O,O
@@ -5014,7 +5249,7 @@ GC-LIVE local hoisted__U64_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__U64_#1 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local hoisted__Vec__U8_#0 entry=0 in=0,0,0,0,0,0,0,0,0,0,0,0
 GC-LIVE local new_data entry=0 in=0,0,0,0,1,1,1,1,1,1,1,1
-GC-AUDIT body test/gc_audit.til:496:9 locals=7
+GC-AUDIT body test/gc_audit.til:510:9 locals=7
 GC-AUDIT local hoisted__Bool_#0 type=Bool decl=1 last_use=2 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__U32_#1 type=U32 decl=3 last_use=5 own_transfer=-1 heap=0 skip=0
@@ -5022,19 +5257,19 @@ GC-AUDIT local hoisted__U64_#0 type=U64 decl=4 last_use=6 own_transfer=-1 heap=0
 GC-AUDIT local hoisted__U64_#1 type=U64 decl=5 last_use=6 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local hoisted__Vec__U8_#0 type=Vec__U8 decl=8 last_use=9 own_transfer=-1 heap=0 skip=0
 GC-AUDIT local new_data type=U8 decl=6 last_use=9 own_transfer=8 heap=1 skip=0
-GC-CFG body test/gc_audit.til:214:28 blocks=2
+GC-CFG body test/gc_audit.til:228:28 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=214:28 span=0..2 succs=0
+GC-CFG block 1 body=228:28 span=0..2 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:214:28 locals=1
+GC-AUDIT body test/gc_audit.til:228:28 locals=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:214:28 blocks=2
+GC-CFG body test/gc_audit.til:228:28 blocks=2
 GC-CFG block 0 exit
-GC-CFG block 1 body=214:28 span=0..2 succs=0
+GC-CFG block 1 body=228:28 span=0..2 succs=0
 GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:214:28 locals=1
+GC-AUDIT body test/gc_audit.til:228:28 locals=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-CFG body test/gc_audit.til:116:5 blocks=2
 GC-CFG block 0 exit

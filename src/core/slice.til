@@ -58,4 +58,19 @@ namespace:
         }
         throw OutOfBounds()
     }
+
+    /// View from ~low~ to the end. Throws OutOfBounds unless
+    /// ~low <= len()~. ~view[low..]~ is this call.
+    slice_from := func(self: Slice(T), low: USize) returns Slice(T) throws OutOfBounds {
+        if low.lte(self.count) {
+            return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), self.count.sub(low))
+        }
+        throw OutOfBounds()
+    }
+
+    /// The whole view again. ~view[..]~ is this call; it exists so the
+    /// same spelling works on a Slice as on the Vec or Array it views.
+    as_slice := func(self: Slice(T)) returns Slice(T) {
+        return Slice(T).new(self.data, self.count)
+    }
 }

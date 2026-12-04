@@ -54,3 +54,8 @@ from the lifted placeholder, which this change removes for ~func<G>~.
 
 Regression: the reproducer and both variants, each in a file WITHOUT a
 ~func(G: Type)~ sibling, explicit and inferred calls, both backends.
+
+*** Also hit by the slice type sugar (2026-12-02)
+
+  ~func<G>(items: []G)~ fails with the same "undefined symbol 'G'": ~[]G~
+  is exactly ~Slice(G)~ (#329 step 4). ~func(G: Type, items: []G)~ works.

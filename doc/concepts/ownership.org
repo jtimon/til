@@ -812,8 +812,14 @@ A struct with a ~ref~ field, or an enum with a ~ref~ payload, is an owned
 value that CARRIES a borrow: copying or moving it takes the borrow along.
 ~Slice(T)~ ([[../../src/core/slice.til][src/core/slice.til]]) is the core example -- a borrowed
 pointer into a Vec's or an Array's buffer plus a count, made with
-~owner.slice(low, high)~. Such a value follows the same owner-lifetime rules
-as a ~ref~ local, wherever it travels:
+~owner.slice(low, high)~, or with the subscript sugar: ~a[low..high]~,
+~a[..high]~, ~a[low..]~ and ~a[..]~ (half-open, like every til range; a bad
+bound panics as a bad index does, while the method form throws
+~OutOfBounds~). In a type position ~[]T~ is sugar for ~Slice(T)~
+(~items: []Str~, ~returns []Str~, ~names : []Str~ as a field, ~Vec([]Str)~);
+the two spellings are one type. A slice is read-only, and a Vec or an Array
+is not converted to one implicitly: write ~names[..]~. Such a value follows the same owner-lifetime
+rules as a ~ref~ local, wherever it travels:
 
 - Its owner is kept alive through the value's last use, and through copies
   of it and values built from it (a slice of a slice). That holds when
@@ -832,6 +838,12 @@ as a ~ref~ local, wherever it travels:
   checked this way. A helper that takes the value borrowed and stores a
   clone of it is not seen at its call site; neither is a borrow whose owner
   is a raw allocation, which is outside the proof like every raw pointer.
+
+NOT checked, so these compile and can read freed memory
+([[../../issues/open/329.org][#329]], "Known limits"): an owner that grows, shrinks or is cleared
+while a view or an element reference into it is still used (~view :=
+values[..]~, then ~values.push(...)~, then a read through ~view~); and the
+borrowed-helper and raw-allocation cases named above.
 
 Regressions: ~test/slices.til~ and ~test/slice_escape_error.til~.
 

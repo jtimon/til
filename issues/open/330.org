@@ -11,10 +11,34 @@
 
 *** Current status (2026-11-15, master eb692334d)
 
-   Sequencing: ~[]T~ lands inside #329 (its Plan step 4), because #329's
-   acceptance needs the annotation. This issue then adds ~[..]T~ on the
-   same parser hook and stays open on ~[N]T~. ~[..]T~ is a pure alias of
-   the existing ~Vec(T)~ and does not depend on Slice semantics.
+   Sequencing: ~[]T~ landed inside #329 (its Plan step 4, 2026-12-01),
+   because #329's acceptance needs the annotation. This issue then adds
+   ~[..]T~ on the same parser hook and stays open on ~[N]T~. ~[..]T~ is a
+   pure alias of the existing ~Vec(T)~ and does not depend on Slice
+   semantics.
+
+   The hook is ~parse_slice_type~ in src/self/parser.til, reached from
+   ~parse_type_ref~, from ~parse_type_app~'s argument loop (~Vec([]Str)~)
+   and for a bare FuncSig parameter. Today it rejects anything between the
+   brackets ("only '[]T' (a Slice of T) is a bracket type"), pinned by
+   ~test/slice_type_bracket_form_error.til~; ~[..]T~ and ~[N]T~ go there.
+   The sugar is accepted in type positions only: value position
+   (~Vec([]Str).new()~, an alias ~Names := []Str~) is not parsed, which
+   this issue's "aliases" acceptance item would need.
+
+   Limits of ~[]T~ as landed, which ~[..]T~ and ~[N]T~ will share unless
+   something changes (the full list is #329's "Known limits"):
+
+   - Type positions only, as above.
+   - ~func<G>(items: []G)~ fails with "undefined symbol 'G'" (#427).
+   - ~[][]T~ and ~[]Vec(T)~ over a type parameter are rejected (#496);
+     over concrete types they work.
+   - No implicit conversion between the three: a ~Vec(Str)~ is not
+     accepted where ~[]Str~ is expected, the caller writes ~names[..]~.
+     Jai converts arrays to views at a view parameter; that is not
+     decided here.
+   - The slicing operation exists (#329 step 5): ~a[low..high]~,
+     ~a[..high]~, ~a[low..]~, ~a[..]~ on a Vec, an Array or a Slice.
 
    The parser facts in "Parser plan" below predate later work:
 

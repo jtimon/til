@@ -20,10 +20,167 @@
      the typer. Details under "Plan", findings under "Step 2 findings".
    - Step 2b done (2026-12-01, on master 5fcb60e): hole H4 is closed in
      the garbager. Details under "Plan", findings under "Step 2b findings".
-   - Next: step 3 needs its rule approved ("Decisions still needed");
-     step 4 (~[]T~) needs nothing.
-   - Steps 1, 2 and 2b are one commit on the branch, prefixed "Two-pass: "
-     because of step 2b.
+   - Steps 1, 2 and 2b are merged (master 86471ec).
+   - Step 4 done (2026-12-01, on master 86471ec): ~[]T~ in type
+     positions. Details under "Plan", notes under "Step 4 notes".
+   - Steps 4 and 5 are one commit on the branch: step 4 was not merged
+     yet when step 5 was written.
+   - Step 5 done (2026-12-02, on master addee89): the slicing subscript
+     ~a[low..high]~ with open bounds, and ~slice_from~ / ~as_slice~.
+     Details under "Plan".
+   - Step 3 measured (2026-12-02): the rule first proposed is not usable;
+     see "Step 3 measurement". It needs a decision before any code.
+   - What is left, and every known limit, is under "What is left" and
+     "Known limits".
+
+*** What is left (2026-12-02)
+
+   For this issue alone -- not #330's other bracket types, not #243's
+   literals, not #478's Str views:
+
+   1. Step 3, hole H2: a view or an element ref is not invalidated when
+      its owner grows, shrinks or is cleared. This is the one acceptance
+      item still failing ("using a view across a Vec reallocation is
+      rejected"). It needs the decision under "Step 3 measurement": build
+      the narrower rule, or accept H2 as a documented limit and change the
+      acceptance.
+   2. Step 6: views of ref-element containers (~Vec(ref T)~ /
+      ~Array(ref T)~ have no ~slice~ yet), unless that is declared out of
+      scope; the layout note in doc/ffi.org; the tutorial; then the
+      post-mortem and the move to fixed/.
+   3. One decision that can also be answered "not in this issue":
+      writable slices.
+
+*** Known limits (2026-12-02)
+
+   Memory safety -- a program with these compiles and can read freed
+   memory:
+
+   - H2. ~view := values[..]~ (or ~ref first : Str = values[0]~), then
+     ~values.push(...)~, ~clear~, ~truncate~, ~remove_at~, ~pop~ or
+     anything else that reallocates or destroys elements, then a read
+     through the view. Not diagnosed. Includes the same-statement form: a
+     call that grows its receiver while reading an argument that views it.
+   - A helper that takes a carrier BORROWED and stores a clone of it in
+     longer-lived storage is not seen at its call site
+     (~keep_copy(views, base[..2])~ with ~out.push(own view.clone())~
+     inside). Only a move is checked. Str views share this (#456).
+   - A view over a raw allocation (~Slice(T).new(buf, n)~ with
+     ~buf : U8 = malloc(...)~) is outside every lifetime check, like any
+     raw pointer. ~new~'s caller vouches for the pointer.
+
+   Missing features -- each is a compile error, not a miscompile:
+
+   - Read-only. There is no ~set~: ~view[0] = x~ is "no method 'set' for
+     type 'Slice__Str'", and ~ref mut x : I64 = view[0]~ is "cannot take a
+     writable borrow". Write through the owner.
+   - No view of a ref-element container: ~refs[..]~ on a ~Vec(ref Str)~ is
+     "no method 'as_slice' for type 'Vec__ref_Str'". Same for
+     ~Array(ref T)~.
+   - No implicit conversion: a ~Vec(Str)~ passed where ~[]Str~ is expected
+     is "argument type mismatch ... expected Slice__Str, got Vec__Str".
+     Write ~names[..]~.
+   - ~[]T~ is a type-position spelling only. In value position ~[~ starts
+     a capture list: a constructor is ~Vec(Slice(Str)).new()~, an alias
+     ~Names := Slice(Str)~.
+   - ~func<G>(items: []G)~ fails with "undefined symbol 'G'" (#427, the
+     same as ~Slice(G)~); ~[][]T~ and ~[]Vec(T)~ over a type parameter are
+     rejected (#496). ~func(G: Type, items: []G)~ and
+     ~struct<T: Type> { items : []T }~ work.
+   - A slicing subscript panics on a bad bound and cannot be caught; the
+     method form can (~names.slice(1, 9)?~ with a catch).
+   - ~a[low..high] = x~ is a parse error ("a slice cannot be assigned
+     to").
+   - Only Vec, Array and Slice can be sliced: not Set, Map, Str (#478) or
+     a user container, unless it defines the three methods itself.
+
+   Rough edges:
+
+   - The generated ~eq~ and ~to_str~ of a Slice are not element-wise.
+     They treat the ~U8~-labelled data pointer as a byte: ~to_str~ prints
+     ~Slice__Str(data=16, count=1)~, ~eq~ compares the first byte and the
+     count, and both panic with "null deref" on an empty view of a
+     lazy-empty Vec. ~Vec~ and ~Array~ behave the same way today (#336).
+   - ~count~ carries a default of 0 only because a throwing function
+     cannot return a struct with a required value field (found in step 1;
+     no issue filed).
+   - Seen in step 2b and not understood: at a body's top level,
+     ~views.push(own values[..2])~, then ~values = names5()~, then a read
+     of ~views[0][0]~ is accepted with no diagnostic. One ASAN run read no
+     freed memory. It belongs with H2.
+   - The layout is a native pointer plus a ~USize~ count; nothing about it
+     is promised to C yet, and whether stored references stay native-width
+     under ~--usize=32~ is #313's open question.
+   - Cost: every ~Vec(T)~ / ~Array(T)~ instantiation also instantiates
+     ~Slice(T)~; translating src/til.til got about 2% slower in step 1.
+
+*** Step 3 measurement (2026-12-02, master addee89)
+
+   The rule proposed for H2 was: reject passing an owner as a ~mut~
+   argument or receiver while a borrow into its storage has a later use.
+   It was built as a probe on the reassignment diagnostic's machinery
+   (~extend_ref_local_lifetimes~, edges with ~created_at >= 0~) and run on
+   the compiler's own sources, then removed.
+
+   - It flags 368 statements in src/ (typer 112, interpreter 60,
+     mlir_codegen 51, fasm_codegen 46, desugarer 28, loader 22, ...).
+   - 293 of them have ~ctx~, ~scope~, ~lp~ or ~state~ as the owner: a
+     reference taken out of the big state object (~ref iu : ImportUnit =
+     ctx.imported[path]~, ~ref func_state = scope.typer_func_state()~),
+     then any call that takes the object ~mut~, then a use of the
+     reference. Nearly all are fine in fact and none is provable without
+     knowing which part of the object a callee touches.
+   - Narrowed to "the variable itself is the ~mut self~ of a method of its
+     own type", 26 remain, mostly AST nodes (~ref fa = ...~ of ~e~, then
+     ~e.set_til_type(...)~), which do not reallocate anything either.
+
+   So the rule as proposed is the full aliasing discipline and the
+   compiler does not follow it. A usable rule has to know that a call
+   INVALIDATES, not merely that it may write.
+
+   Proposal, needing approval because it adds a per-function summary and
+   will reject some existing programs:
+
+   - A summary bit per parameter, "may free, reallocate or shrink this
+     parameter's own storage", computed like the borrow summaries: set by
+     ~realloc~ / ~free~ of an ~own~ field, by assigning an ~own~ pointer
+     field, by overwriting the header (~adopt_from~, ~memcpy~ onto it) and
+     by destroying or moving elements in place; inherited from a callee
+     when the parameter itself is passed on.
+   - The diagnostic only for a loan made directly from a variable
+     (~values[..]~, ~values[0]~, ~values.get(i)~) and a later call that
+     passes that same variable to an invalidating parameter, with the
+     borrower used afterwards, or in the same loop.
+   - Field paths stay unchecked on both sides (~ctx.imported[path]~ then
+     ~ctx.symbols.intern(...)~), which is what keeps the compiler
+     compiling; a view of ~holder.items~ invalidated through
+     ~holder.items.push(...)~ would then be a known gap.
+   - Open inside the proposal: ~set~ destroys the old element in place.
+     Counting it rejects ~v[i] = x~ while any view of ~v~ is live; not
+     counting it needs a way to tell it from ~clear~.
+
+   The alternative is to leave H2 as a documented limit, as it already is
+   for element refs (~Vec.get~'s "valid until the next mutation"), and
+   rely on ASAN.
+
+
+*** Step 4 notes (2026-12-01, master 86471ec)
+
+   ~parse_slice_type~ (src/self/parser.til) is called from
+   ~parse_type_ref~, from ~parse_type_app~'s argument loop and for a bare
+   FuncSig parameter. It builds the instance name ~Slice__T~ and calls
+   ~type_gen_lift~ exactly as the written application does, so nothing
+   after the parser knows the brackets existed. #330's ~[..]T~ and ~[N]T~
+   go where it now rejects anything between the brackets.
+
+   - Type positions only. In VALUE position ~[~ still starts a capture
+     list, so a constructor is spelled ~Vec(Slice(Str)).new()~ and a type
+     alias ~Names := Slice(Str)~. Whether ~[]T~ is also accepted there is a
+     separate decision (it adds syntax to expressions).
+   - ~func<G>(items: []G)~ fails with "undefined symbol 'G'", exactly as
+     ~func<G>(items: Slice(G))~ does: that is #427, not the sugar. The
+     ~func(G: Type, items: []G)~ form and ~struct<T: Type> { items : []T }~
+     work.
 
 *** Step 2 findings (2026-12-01, master 9915955)
 
@@ -242,16 +399,15 @@
      ~unsafe_get~ return ~ref T~, which #491 enforces). Whether there is a
      writable view, and how it is spelled (a second type, a qualified type
      argument, or an origin-linked getter), is open; see "Re-check".
-   - The H2 rule. Recommended: reject passing an owner as a ~mut~ argument
-     or receiver while a borrow INTO its storage (an element ref or a slice)
-     has a later use, the same shape as today's reassignment diagnostic.
-     That is conservative (~v.set~ does not reallocate), so its first step
-     is to count what it flags in src/ and test/ before it becomes an error.
-   - Method names for the open-bound forms, since the sugar must not
-     evaluate the receiver twice to ask for its length. ~slice(low, high)~
-     landed in step 1. Proposed for the rest: ~slice_from(low)~ and
-     ~as_slice()~, with ~a[..high]~ lowering to ~a.slice(0, high)~. Needed
-     by step 5, not before.
+   - The H2 rule. The one first recommended (any ~mut~ use of the owner)
+     was measured and is not usable; the narrower proposal and the
+     alternative are under "Step 3 measurement".
+   - Whether views of ~Vec(ref T)~ / ~Array(ref T)~ belong to this issue.
+
+   Settled by step 5 (2026-12-02): the open-bound forms are methods, so the
+   sugar never evaluates the receiver twice -- ~slice(low, high)~,
+   ~slice_from(low)~ and ~as_slice()~, with ~a[..high]~ lowering to
+   ~a.slice(0, high)~.
 
 *** Plan
 
@@ -293,15 +449,25 @@
       Array; a branch, a loop, a block in a block) and
       ~test_carrier_stored_in_nested_body~ (the reproducer under "Step 2
       findings" and the Str view).
-   3. [ ] H2, once its rule is approved: measure, then diagnose, with the
+   3. [ ] H2, once its rule is approved (measured 2026-12-02, see "Step 3
+      measurement"): diagnose, with the
       element-ref reproducer and the slice reproducer as regressions.
-   4. [ ] ~[]T~ in type positions: ~parse_type_ref~ recognizes ~[~ ~]~ and
+   4. [X] ~[]T~ in type positions: ~parse_type_ref~ recognizes ~[~ ~]~ and
       goes through ~parse_type_app~'s path, so it yields the same ~Slice__T~
       name and ~type_gen_decls~ instantiation as writing ~Slice(T)~. The
       restriction tracked in #496 (a nested application over a type
-      parameter is rejected) applies unchanged. Parser tests, plus a diagnostic for ~[]~ with no
-      element type. #330 then adds ~[..]T~ and ~[N]T~ on the same hook.
-   5. [ ] Slicing sugar ~a[low..high]~, ~a[..high]~, ~a[low..]~, ~a[..]~:
+      parameter is rejected) applies unchanged. Tests:
+      ~test_slice_type_sugar~ in ~test/slices.til~ (parameter, return,
+      field, generic field, type-parameter function, bare FuncSig
+      parameter, ~Fn(...)~ parameter, local, type argument, for-in element,
+      nested) and three parser fixtures, ~test/slice_type_*_error.til~ (no
+      element type, something inside the brackets, a slice of a slice of a
+      type parameter). #330 then adds ~[..]T~ and ~[N]T~ on the same hook.
+   5. [X] Slicing sugar ~a[low..high]~, ~a[..high]~, ~a[low..]~, ~a[..]~
+      (done 2026-12-02; ~slice_from~ and ~as_slice~ added to Slice, Vec and
+      Array; ~test_slice_subscript_sugar~, ~test/slice_assign_error.til~,
+      ~test/slice_subscript_bounds_panic.til~, case 13 of
+      ~test/slice_escape_error.til~). As planned:
       the postfix subscript arm (src/self/parser.til, the ~LBracket~ case of
       the postfix loop) reuses the range token and the operand parser that
       ~parse_expression~'s range arm uses (~parse_binop~), and emits the

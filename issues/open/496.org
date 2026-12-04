@@ -47,3 +47,11 @@ above would then fall out of one mechanism.
     ~T = Vec(I64)~.
   - [ ] A type generator's ~T: Type~ parameter in a nested application.
   - [ ] test/bug494_generic_error.til becomes a passing test.
+
+*** Also reached through the slice type sugar (2026-12-02)
+
+  ~[][]T~ and ~[]Vec(T)~ inside a generator are this same case and are
+  rejected by ~parse_slice_type~ with the same wording ("a nested type
+  application over a type parameter (the element of '[]') is not
+  supported yet"), pinned by ~test/slice_type_nested_param_error.til~
+  (#329 step 4). Lifting the limit here should lift it there.

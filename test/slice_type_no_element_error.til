@@ -1,0 +1,6 @@
+mode script
+
+// #329: the slice type sugar needs its element type.
+bad := func(items: []) returns USize {
+    return 0
+}

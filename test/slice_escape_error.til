@@ -138,7 +138,15 @@ push_carrier_of_block_local := proc() {
     println(held[0].text)
 }
 
+// 13. Case 1 as the issue first wrote it, with the sugar.
+return_whole_view_of_local := proc() returns []Str {
+    local := slice_names()
+    return local[..]
+}
+
 main := proc() {
+    c := return_whole_view_of_local()
+    println(c[0])
     a := return_view_of_local()
     println(a[0])
     b := return_holder_of_local()

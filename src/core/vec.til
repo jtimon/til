@@ -380,6 +380,20 @@ namespace:
         throw OutOfBounds()
     }
 
+    /// Borrowed view from ~low~ to the end. Throws OutOfBounds unless
+    /// ~low <= len()~. ~vec[low..]~ is this call.
+    slice_from := func(self: Vec(T), low: USize) returns Slice(T) throws OutOfBounds {
+        if low.lte(self.count) {
+            return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), self.count.sub(low))
+        }
+        throw OutOfBounds()
+    }
+
+    /// Borrowed view of every element. ~vec[..]~ is this call.
+    as_slice := func(self: Vec(T)) returns Slice(T) {
+        return Slice(T).new(self.data, self.count)
+    }
+
     /// Remove and return the last element. Panics if empty. The caller
     /// takes ownership of the returned value.
     pop := func(mut self: Vec(T)) returns T {

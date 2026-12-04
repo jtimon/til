@@ -3051,7 +3051,8 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "outlives", expected_count = 2),
         CountCheck(needle = "still borrows", expected_count = 2))
     // #329: a Slice outliving or losing the storage it borrows -- a view
-    // of a local returned bare or inside another struct (2 cases), its
+    // of a local returned bare, inside another struct or as `local[..]`
+    // (3 cases), its
     // owner reassigned while the view is live, its owner explicitly
     // destroyed while the view is live, and a view (or any struct with a
     // ref field) of a local moved into storage that outlives it: pushed,
@@ -3059,18 +3060,53 @@ main := proc(args: ..Str) returns I64 {
     // stored in a Map or an Array (8 cases).
     add_counts(tests, "slice_escape_error_interp", "typer",
         format(til_bin, " interpret test/slice_escape_error.til"),
-        CountCheck(needle = "error:", expected_count = 12),
-        CountCheck(needle = "cannot return a borrow of local 'local'", expected_count = 2),
+        CountCheck(needle = "error:", expected_count = 13),
+        CountCheck(needle = "cannot return a borrow of local 'local'", expected_count = 3),
         CountCheck(needle = "cannot reassign 'values' while 'view' still borrows", expected_count = 1),
         CountCheck(needle = "use of 'values' after ownership transfer", expected_count = 1),
         CountCheck(needle = "the destination outlives the local's scope", expected_count = 8))
     add_counts(tests, "slice_escape_error_build", "typer",
         format(til_bin, " build", asan_flag, " test/slice_escape_error.til"),
-        CountCheck(needle = "error:", expected_count = 12),
-        CountCheck(needle = "cannot return a borrow of local 'local'", expected_count = 2),
+        CountCheck(needle = "error:", expected_count = 13),
+        CountCheck(needle = "cannot return a borrow of local 'local'", expected_count = 3),
         CountCheck(needle = "cannot reassign 'values' while 'view' still borrows", expected_count = 1),
         CountCheck(needle = "use of 'values' after ownership transfer", expected_count = 1),
         CountCheck(needle = "the destination outlives the local's scope", expected_count = 8))
+    // #329: the `[]T` type sugar. A parse error stops at the first one, so
+    // each rejected spelling has its own file: no element type, something
+    // inside the brackets, and a slice of a slice of a type parameter.
+    add_count(tests, "slice_type_no_element_error_interp", "parser",
+        "'[]' needs an element type", 1,
+        format(til_bin, " interpret test/slice_type_no_element_error.til"))
+    add_count(tests, "slice_type_no_element_error_build", "parser",
+        "'[]' needs an element type", 1,
+        format(til_bin, " build", asan_flag, " test/slice_type_no_element_error.til"))
+    add_count(tests, "slice_type_bracket_form_error_interp", "parser",
+        "only '[]T' (a Slice of T) is a bracket type", 1,
+        format(til_bin, " interpret test/slice_type_bracket_form_error.til"))
+    add_count(tests, "slice_type_bracket_form_error_build", "parser",
+        "only '[]T' (a Slice of T) is a bracket type", 1,
+        format(til_bin, " build", asan_flag, " test/slice_type_bracket_form_error.til"))
+    add_count(tests, "slice_type_nested_param_error_interp", "parser",
+        "the element of '[]'", 1,
+        format(til_bin, " interpret test/slice_type_nested_param_error.til"))
+    add_count(tests, "slice_type_nested_param_error_build", "parser",
+        "the element of '[]'", 1,
+        format(til_bin, " build", asan_flag, " test/slice_type_nested_param_error.til"))
+    // #329: the slicing subscript. `a[low..high] = x` is a parse error,
+    // and a bad bound panics like a bad index.
+    add_count(tests, "slice_assign_error_interp", "parser",
+        "a slice cannot be assigned to", 1,
+        format(til_bin, " interpret test/slice_assign_error.til"))
+    add_count(tests, "slice_assign_error_build", "parser",
+        "a slice cannot be assigned to", 1,
+        format(til_bin, " build", asan_flag, " test/slice_assign_error.til"))
+    add_count(tests, "slice_subscript_bounds_panic_interp", "interp",
+        "panic: uncaught throw 'OutOfBounds'", 1,
+        format(til_bin, " interpret test/slice_subscript_bounds_panic.til"))
+    add_count(tests, "slice_subscript_bounds_panic_run", "build",
+        "panic: uncaught throw 'OutOfBounds'", 1,
+        format(til_bin, " run", asan_flag, " test/slice_subscript_bounds_panic.til"))
     // #288: a core_func / core_proc is an inline-only primitive intrinsic and
     // cannot be indirected -- dyn_fn on one is a typer error (2 cases). Count
     // the enforcement substring, not "error:", since dyn_fn's Dynamic result

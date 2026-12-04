@@ -159,6 +159,20 @@ namespace:
         throw OutOfBounds()
     }
 
+    /// Borrowed view from ~low~ to the end. Throws OutOfBounds unless
+    /// ~low <= len()~. ~arr[low..]~ is this call.
+    slice_from := func(self: Array(T), low: USize) returns Slice(T) throws OutOfBounds {
+        if low.lte(self.cap) {
+            return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), self.cap.sub(low))
+        }
+        throw OutOfBounds()
+    }
+
+    /// Borrowed view of every element. ~arr[..]~ is this call.
+    as_slice := func(self: Array(T)) returns Slice(T) {
+        return Slice(T).new(self.data, self.cap)
+    }
+
     /// Overwrite the element at index ~i~ without a bounds check, dropping
     /// the old value. Caller guarantees ~i < self.cap~; the write-side
     /// mirror of unsafe_get (issue #284).

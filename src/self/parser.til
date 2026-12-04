@@ -538,8 +538,65 @@ priv parse_type_ref := proc(mut p: Parser) returns Str {
     if check(p, TokenType.KwEnum) {
         return anon_lift(p, own parse_enum_def(p), tr_line, tr_col)
     }
+    if check(p, TokenType.LBracket) {
+        mut uses_type_param := false
+        return parse_slice_type(p, tr_line, tr_col, uses_type_param)
+    }
     name := expect_text(p, TokenType.Ident)
     return parse_type_ref_after_name(p, name, tr_line, tr_col)
+}
+
+// #329: `[]T` in a type position is sugar for `Slice(T)` and nothing more:
+// it yields the same instance name (`Slice__T`) and queues the same
+// instantiation as the written application, so no later pass knows the
+// brackets existed. T is whatever a type argument may be -- a name, an
+// application (`[]Vec(Str)`), or another slice (`[][]Str`). The `[` is
+// the current token. `uses_type_param` reports as parse_type_app's does.
+priv parse_slice_type := proc(mut p: Parser, tr_line: U32, tr_col: U32, mut uses_type_param: Bool) returns Str {
+    advance(p) // consume '['
+    if check(p, TokenType.RBracket).not() {
+        parse_fail(p, tr_line, tr_col, "only '[]T' (a Slice of T) is a bracket type; write Array(T) or Vec(T) for the others")
+    }
+    advance(p) // consume ']'
+    elem_line := peek_line(p)
+    elem_col := peek_col(p)
+    mut elem := ""
+    mut elem_active := false
+    mut elem_names_param := false
+    mut elem_is_application := false
+    if check(p, TokenType.LBracket) {
+        elem = parse_slice_type(p, elem_line, elem_col, elem_names_param)
+        elem_is_application = true
+    } else {
+        if check(p, TokenType.Ident).not() {
+            parse_fail(p, tr_line, tr_col, "'[]' needs an element type: write '[]T'")
+        }
+        written := expect_text(p, TokenType.Ident)
+        elem = written.clone()
+        elem_active = parser_has_active_type_param(p, written)
+        elem_names_param = elem_active.or(parser_has_generic_fn_param(p, written))
+        if check(p, TokenType.LParen) {
+            elem_active = false
+            elem_names_param = false
+            elem = parse_type_app(p, written, elem_line, elem_col, elem_names_param)
+            elem_is_application = true
+        }
+    }
+    if elem_is_application.and(elem_names_param) {
+        // `[]Vec(T)`, `[][]T`: an application over a type parameter under
+        // another one, the same limit parse_type_app reports (#496).
+        parse_fail(p, elem_line, elem_col, "a nested type application over a type parameter (the element of '[]') is not supported yet; only concrete nested types are")
+    }
+    mangled := format("Slice__", elem)
+    uses_type_param = elem_names_param
+    if elem_active.not() {
+        mut args := Vec(Str).new()
+        args.push(own elem.clone())
+        mut flags := Vec(Bool).new()
+        flags.push(own false)
+        type_gen_lift(p, "Slice", args, flags, flags, flags, mangled, tr_line, tr_col)
+    }
+    return mangled
 }
 
 // The rest of parse_type_ref once the leading type name is consumed. A
@@ -619,10 +676,28 @@ priv parse_type_app := proc(mut p: Parser, name: Str, tr_line: U32, tr_col: U32,
         }
         arg_line := peek_line(p)
         arg_col := peek_col(p)
-        written := expect_text(p, TokenType.Ident)
-        mut argname := written.clone()
-        mut arg_active := parser_has_active_type_param(p, written)
-        mut arg_names_param := arg_active.or(parser_has_generic_fn_param(p, written))
+        mut written := ""
+        mut argname := ""
+        mut arg_active := false
+        mut arg_names_param := false
+        if check(p, TokenType.LBracket) {
+            // #329: a slice as a type argument, `Vec([]Str)`. A nested
+            // application like any other: the outer names it by its
+            // instance name, and one over a type parameter is the same
+            // unsupported case as `Vec(Vec(T))`.
+            mut slice_names_param := false
+            argname = parse_slice_type(p, arg_line, arg_col, slice_names_param)
+            written = argname.clone()
+            if slice_names_param {
+                parse_fail(p, arg_line, arg_col, format("a nested type application over a type parameter ('",
+                    name, "([]...)') is not supported yet; only concrete nested types are"))
+            }
+        } else {
+            written = expect_text(p, TokenType.Ident)
+            argname = written.clone()
+            arg_active = parser_has_active_type_param(p, written)
+            arg_names_param = arg_active.or(parser_has_generic_fn_param(p, written))
+        }
         if check(p, TokenType.LParen) {
             // #494: a nested application, `Vec(Vec(Str))`. The inner one is
             // an annotation like any other (lifted as `Vec__Str`), and the
@@ -932,7 +1007,11 @@ priv parse_func_def := proc(mut p: Parser) returns Expr {
 
         pname_line := peek_line(p)
         pname_col := peek_col(p)
-        pname := expect_text(p, TokenType.Ident)
+        // #329: a bare FuncSig parameter may be spelled `[]T`; it has no
+        // name to read first.
+        bare_slice := check(p, TokenType.LBracket)
+        mut pname := ""
+        if bare_slice.not() { pname = expect_text(p, TokenType.Ident) }
 
         // Build param_decl directly; struct field assigns delete the
         // previous value cleanly, unlike `mut nm := \"\"` reassignment.
@@ -940,7 +1019,9 @@ priv parse_func_def := proc(mut p: Parser) returns Expr {
             referent_mut = own_type.is(OwnType.Ref).and(is_mut))
         mut is_variadic := false
         mut is_kwargs := false
-        if check(p, TokenType.Colon).not() {
+        if bare_slice {
+            set_decl_type(param_decl, parse_type_ref(p), p.symbols)
+        } else if check(p, TokenType.Colon).not() {
             // Bare type (FuncSig style): name stays "", type from pname,
             // which may still be a parametric type `Vec(I64)`.
             set_decl_type(param_decl, parse_type_ref_after_name(p, pname, pname_line, pname_col), p.symbols)
@@ -1685,6 +1766,19 @@ priv set_fcall_subscript_bang := func(mut fcall: Expr) {
     fcd.is_subscript = true
 }
 
+// #329: the call a slicing subscript stands for -- `recv.<method>(args)`
+// with the subscript's bang, so a bad bound panics as a bad index does.
+// `as_slice` takes no bound, `slice_from` the low one, `slice` both; the
+// caller appends them.
+priv make_slice_call := func(mut p: Parser, recv: Expr, method: Str, line: U32, col: U32) returns Expr {
+    mut callee := Expr.new(own field_access_node(p.symbols.intern(method)), line, col)
+    callee.add_child(own recv.clone())
+    mut call := Expr.new(own NodeType.FCall(FCallData()), line, col)
+    call.add_child(own callee)
+    set_fcall_subscript_bang(call)
+    return call
+}
+
 // parse_named_arg: if the cursor is at `IDENT '='`, parse the named
 // argument `name = expr`, append it to `call`, consume a trailing comma,
 // and return true. Otherwise consume nothing and return false. Shared by
@@ -1770,6 +1864,21 @@ priv parse_subscript_assign := proc(mut p: Parser, own lhs: Expr) returns Expr {
     case:
     }
     if is_bang.not() { return lhs }
+    // #329: `a[low..high] = x`. A slice is a view, not a place to store.
+    mut is_subscript := false
+    switch lhs.node_type {
+    case .FCall(sfcd): is_subscript = sfcd.is_subscript
+    case:
+    }
+    if is_subscript.and(lhs.children.len() > 0) {
+        switch lhs.children[0].node_type {
+        case .FieldAccess(sfad):
+            if sfad.field_access_sym() != p.symbols.intern("get") {
+                parse_fail(p, lhs.line, lhs.col, "a slice cannot be assigned to; assign its elements, one index at a time")
+            }
+        case:
+        }
+    }
     if lhs.children.len() != 2 { return lhs }
     ref mut callee : Expr = lhs.children[0]
     if callee.node_type.is(NodeType.FieldAccess).not() { return lhs }
@@ -2444,7 +2553,45 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
             b_line := peek_line(p)
             b_col := peek_col(p)
             advance(p) // consume '['
-            mut index := parse_expression(p)
+            // #329: a range between the brackets is a slice, `a[low..high]`,
+            // with either bound optional. Each form is a method call on the
+            // receiver, like the index below. The `..` is looked for HERE,
+            // around the same operand parse parse_expression's range arm
+            // uses, because an open bound has no operand; so a Range VALUE
+            // used as an index (`a[r]`) is still an index.
+            if check(p, TokenType.DotDot) {
+                advance(p) // consume '..'
+                if check(p, TokenType.RBracket) {
+                    advance(p)
+                    e = make_slice_call(p, e, "as_slice", b_line, b_col)
+                } else {
+                    mut high := parse_binop(p, 1)
+                    expect_token(p, TokenType.RBracket)
+                    mut prefix_call := make_slice_call(p, e, "slice", b_line, b_col)
+                    prefix_call.add_child(own Expr.new(own literal_num_node("0"), b_line, b_col))
+                    prefix_call.add_child(own high)
+                    e = prefix_call
+                }
+                continue
+            }
+            mut index := parse_binop(p, 1)
+            if check(p, TokenType.DotDot) {
+                advance(p) // consume '..'
+                if check(p, TokenType.RBracket) {
+                    advance(p)
+                    mut suffix_call := make_slice_call(p, e, "slice_from", b_line, b_col)
+                    suffix_call.add_child(own index)
+                    e = suffix_call
+                } else {
+                    mut high := parse_binop(p, 1)
+                    expect_token(p, TokenType.RBracket)
+                    mut range_call := make_slice_call(p, e, "slice", b_line, b_col)
+                    range_call.add_child(own index)
+                    range_call.add_child(own high)
+                    e = range_call
+                }
+                continue
+            }
             expect_token(p, TokenType.RBracket)
             mut get_callee := Expr.new(own field_access_node(p.symbols.intern("get")), b_line, b_col)
             get_callee.add_child(own e.clone())

@@ -35,3 +35,13 @@
 
   Not a priority: nothing in the compiler or the tests needs a container
   inside an ordered container today.
+
+*** Slices (2026-12-02)
+
+  ~Slice(T)~ (#329) is in the same position as the containers above. Its
+  generated ~eq~ and ~to_str~ treat the ~U8~-labelled data pointer as a
+  byte: ~to_str~ prints ~Slice__Str(data=16, count=1)~, ~eq~ compares the
+  first byte and the count, and both panic with "null deref" on an empty
+  view of a lazy-empty Vec -- as ~Vec(Str).new().to_str()~ does today.
+  Element-wise ~eq~ / ~cmp~ / ~to_str~ for the containers should cover
+  Slice in the same change.

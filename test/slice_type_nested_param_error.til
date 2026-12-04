@@ -1,0 +1,7 @@
+mode script
+
+// #329: a slice of a slice of a type parameter is a nested application
+// over a type parameter, unsupported like Vec(Vec(T)) (#496).
+Bad := struct<T: Type> {
+    rows : [][]T
+}

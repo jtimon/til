@@ -61,6 +61,26 @@ borrow), does not arise for Str: ~push_str~ never reallocates (it panics
 past capacity), so a Str buffer only goes away by reassignment or
 destruction, both of which are covered.
 
+*** Limits of Slice(T) that matter here (2026-12-02)
+
+From #329's "Known limits"; each is something a Str view does or needs
+today that a ~Slice(U8)~ would not give yet:
+
+  - Read-only and no ~set~. Fine for views, which are read-only too.
+  - The generated ~eq~ / ~to_str~ of a Slice are not element-wise (they
+    read the first byte of the buffer and panic on an empty view of a
+    lazy-empty owner). A view type for text needs real ~eq~, ~cmp~,
+    ~to_str~ and the Str read methods, which is the "decide the view type"
+    item below.
+  - A helper that stores a clone of a BORROWED view in longer-lived
+    storage is not seen at its call site. Str views have the same recorded
+    limit (#456), so nothing is lost by migrating.
+  - An owner growing or shrinking under a live view is not diagnosed
+    (#329's H2). It does not arise for Str (see above).
+  - No implicit conversion from the owner: every call site that passes a
+    Str where a view is expected would need ~s[..]~ or an overload.
+  - Views are not NUL-terminated, as today (doc/ffi.org).
+
 *** Plan
 
   - [ ] Prerequisites in #329: the core ~Slice(T)~ (step 1, done
