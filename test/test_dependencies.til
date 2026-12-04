@@ -142,3 +142,33 @@ test_prerequisites := test() {
     }
     println("test prerequisites passed")
 }
+
+test_timing_csv_bytes := test() {
+    // Historical timing files quote all nonempty fields and pad to 32.
+    encoded := suite.timing_csv_row("plain", "a,\"b\"\r\nc", "")
+    assert_eq(Str, encoded, "\"plain\",\"a,\"\"b\"\"\r\nc\",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,\n")
+}
+
+test_totals_failed_write_preserves_history := test() {
+    if host_os() == "windows" { return } // POSIX file-size limit
+    root := "tmp/test_totals_replacement"
+    File.remove_tree(root)
+    mkdir_p(root)
+    path := format(root, "/totals.csv")
+    original := "commit,time\nold,7\n"
+    File.writefile(path, original)!
+    worker := format(root, "/worker.til")
+    executable := format(root, "/worker")
+    File.writefile(worker, format("mode cli\nimport(\"../../src/test_scheduler\")\n",
+        "main := proc(path: Str) { mut data := Str.with_capacity(8192); for _ in 0..8192 { data.push_str(\"x\") }; ",
+        "replace_totals(path, vec(Str, \"commit\", \"time\"), Vec(Vec(Str)).new(), vec(Str, \"new\", data))?; ",
+        "catch (err: FileError) { println(err.operation); return }; panic(\"expected write failure\") }\n"))!
+    Cmd.new("bin/til", "build", "-o", executable, worker).run_checked()
+    limited := Cmd.new("sh", "-c", "trap '' XFSZ; ulimit -f 1 || exit 1; exec \"$0\" \"$1\"", executable, path)
+    limited.capture()
+    status := limited.run()
+    expect(status == 0, limited.out(), limited.err())
+    assert(limited.out() == "write\n" || limited.out() == "close\n")
+    assert_eq(Str, File.readfile(path)!, original)
+    for entry : Str in Dir.list(root) { assert(entry.starts_with("totals.csv.").not()) }
+}

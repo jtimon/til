@@ -2744,10 +2744,10 @@ Str *cfile_error_message(I32 error) {
 }
 
 void *cfile_open_checked(const Str *path, I32 mode, I32 *error) {
-    static const char *const modes[] = { "rb", "wb", "r+b", "ab" };
+    static const char *const modes[] = { "rb", "wb", "r+b", "ab", "wbx" };
     char *p = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
     FILE *f = NULL;
-    if (mode < 0 || mode >= 4) *error = EINVAL;
+    if (mode < 0 || (size_t)mode >= sizeof(modes)/sizeof(modes[0])) *error = EINVAL;
     else {
         f = fopen(p, modes[mode]);
         *error = f ? 0 : errno;

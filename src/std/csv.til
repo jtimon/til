@@ -117,21 +117,28 @@ namespace:
 /// be a single byte other than a double quote, CR or LF.
 Csv := struct {
 namespace:
-    /// Encode one complete record, including its CRLF terminator. Keep the
+    /// Encode one complete record. The line ending is CRLF by default;
+    /// pass ~line_ending = "\n"~ for LF. Quoted newlines are field data.
+    /// With ~quote_nonempty~, all nonempty fields are quoted. Keep the
     /// result as text or pass it to an open file: ~file.write(Csv.encode_row(row))!~.
-    encode_row := func(row: Vec(Str), delimiter: Str = ",") returns Str {
-        return Csv.encode(row, delimiter, csv_delimiter_byte(delimiter))
+    encode_row := func(row: Vec(Str), delimiter: Str = ",", line_ending: Str = "\r\n", quote_nonempty: Bool = false) returns Str {
+        Csv.check_ending(line_ending)
+        return Csv.encode(row, delimiter, csv_delimiter_byte(delimiter), line_ending, quote_nonempty)
     }
 
-    priv encode := func(row: Vec(Str), delimiter: Str, separator: I8) returns Str {
-        mut size : USize = 2 // CRLF
+    priv check_ending := func(ending: Str) {
+        if ending.eq("\n").or(ending.eq("\r\n")).not() { panic("CSV line ending must be LF or CRLF") }
+    }
+
+    priv encode := func(row: Vec(Str), delimiter: Str, separator: I8, line_ending: Str, quote_nonempty: Bool) returns Str {
+        mut size := line_ending.len()
         mut quoted := Vec(Bool).new()
         for i, field : Str in row {
             if i != 0 { size++ }
             size = size + field.len()
             // A blank line is a zero-field row. Quote a lone empty field
             // so the reader can distinguish the two.
-            mut quote := row.len().eq(1).and(field.is_empty())
+            mut quote := row.len().eq(1).and(field.is_empty()).or(quote_nonempty.and(field.is_empty().not()))
             for byte : I8 in field {
                 if byte.eq('"') { size++; quote = true }
                 else if byte.eq(separator).or(byte.eq('\r')).or(byte.eq('\n')) { quote = true }
@@ -156,11 +163,11 @@ namespace:
                 out.push_str("\"")
             } else { out.push_str(field) }
         }
-        out.push_str("\r\n")
+        out.push_str(line_ending)
         return out
     }
 
-    /// Replace the file with rows, using doubled quotes and CRLF record ends.
+    /// Replace the file with rows, using doubled quotes and CRLF or LF record ends.
     ///
     /// #+begin_src til
     /// mode script
@@ -176,11 +183,12 @@ namespace:
     /// assert_eq(Str, entry.get(1)!, "Lima, Peru")
     /// File.remove(path)
     /// #+end_src
-    write := proc(path: Str, rows: Vec(Vec(Str)), delimiter: Str = ",") throws FileError {
+    write := proc(path: Str, rows: Vec(Vec(Str)), delimiter: Str = ",", line_ending: Str = "\r\n") throws FileError {
         separator := csv_delimiter_byte(delimiter)
+        Csv.check_ending(line_ending)
         mut file := File.new(path, true)?
         for row : Vec(Str) in rows {
-            file.write(Csv.encode(row, delimiter, separator))?
+            file.write(Csv.encode(row, delimiter, separator, line_ending, false))?
         }
         file.close()?
     }

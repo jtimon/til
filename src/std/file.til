@@ -199,11 +199,16 @@ namespace:
         return File.open_mode(path, 0)?
     }
 
+    /// Create a new file without overwriting an existing path.
+    create_exclusive := proc(path: Str) returns File throws FileError {
+        return File.open_mode(path, 4)?
+    }
+
     priv open_mode := proc(path: Str, mode: I32) returns File throws FileError {
         mut code : I32 = 0
         ref h : Dynamic = cfile_open_checked(path, mode, code)
         if code != 0 { throw FileError.new("open", path, code) }
-        return File(handle = h, path = path.clone(), is_open = true, is_write = mode.eq(1).or(mode.eq(3)), is_update = mode.eq(2))
+        return File(handle = h, path = path.clone(), is_open = true, is_write = mode.eq(1).or(mode.eq(3)).or(mode.eq(4)), is_update = mode.eq(2))
     }
 
 

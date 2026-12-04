@@ -766,13 +766,6 @@ add_cli_pair := func(mut tests: Vec(Test), name: Str, file: Str,
 
 // --- Main ---
 
-// doc/totals.csv uses LF. Replace only the encoder's record terminator;
-// leave any quoted newlines inside the fields alone.
-priv write_totals_row := proc(file: File, row: Vec(Str)) {
-    record := Csv.encode_row(row)
-    file.write(record.strip_suffix("\r\n"))!.write(NL)!
-}
-
 main := proc(args: ..Str) returns I64 {
     wall_start := clock_ms()
 
@@ -3982,7 +3975,8 @@ main := proc(args: ..Str) returns I64 {
     File.writefile("gen/benchmark.csv", bench)!
 
     if test_timings {
-        mut csv := TEST_TIMINGS_HEADER.clone()
+        mut timings := File.new(TEST_TIMINGS_PATH, true)!
+        timings.write(TEST_TIMINGS_HEADER)!
         mut suite_status := "failed"
         if fail == 0 { suite_status = "ok" }
         mut layout := "32"
@@ -4043,24 +4037,24 @@ main := proc(args: ..Str) returns I64 {
             case .Count: kind = "count"
             case .Single:
             }
-            csv = format(csv, timing_csv_row(commit, "test", t.label, t.category,
+            timings.write(timing_csv_row(commit, "test", t.label, t.category,
                 prerequisite, kind, status, start, end, elapsed, runner_ms, mem,
-                ..phases))
+                ..phases))!
         }
         mut plot_status := "failed"
         if plot_ok == 1 { plot_status = "ok" }
-        csv = format(csv, timing_csv_row(commit, "test", "plot", "plot", "", "sequential",
+        timings.write(timing_csv_row(commit, "test", "plot", "plot", "", "sequential",
             plot_status, (plot_start - wall_start).to_str(),
-            (plot_start + plot_ms - wall_start).to_str(), plot_ms.to_str()))
-        csv = format(csv, timing_interval_csv(commit, "suite", "wall", wall_ms, suite_status))
+            (plot_start + plot_ms - wall_start).to_str(), plot_ms.to_str()))!
+        timings.write(timing_interval_csv(commit, "suite", "wall", wall_ms, suite_status))!
         // Configuration belongs to the run, rather than being inferred from
         // filenames or duplicated on every test row.
-        csv = format(csv, timing_csv_row(commit, "config", "bin/tests", "", "", "", suite_status,
+        timings.write(timing_csv_row(commit, "config", "bin/tests", "", "", "", suite_status,
             "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
             j.to_str(), til_bin, asan.to_str(), layout, en_interp.to_str(), en_run.to_str(),
             en_gui.to_str(), en_jvm.to_str(), REGEN.is_empty().not().to_str(),
-            format(host_os(), "-", host_arch())))
-        File.writefile(TEST_TIMINGS_PATH, csv)!
+            format(host_os(), "-", host_arch())))!
+        timings.close()!
     }
 
     // doc/totals.csv -- all test totals (skip on failure)
@@ -4088,14 +4082,7 @@ main := proc(args: ..Str) returns I64 {
             "passed", "total", "mem_inte", "mem_comp", "mem_run", "mem_total", "self_asan_ms", "self_asan_mem",
             "peak_mem", "self_ms", "self_mem")
         history : Vec(Vec(Str)) = Csv.read(totals_path)!
-        mut totals := File.new(totals_path, true)!
-        write_totals_row(totals, header)
-        for i, row : Vec(Str) in history {
-            if i == 0 || row.len() == 0 { continue }
-            if row[0] != commit { write_totals_row(totals, row) }
-        }
-        write_totals_row(totals, totals_row)
-        totals.close()!
+        replace_totals(totals_path, header, history, totals_row)!
 
         run(format(PLOT, " doc/totals.csv img/totals.svg 10 --no-x-labels", TOTALS_PLOT_ARGS))
         println("Updated doc/totals.csv and img/totals.svg")

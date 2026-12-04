@@ -1992,6 +1992,11 @@ rt_cfile_open_checked:
     mov esi, 241h
     jmp .open
 .update:
+    cmp esi, 4
+    jne .append
+    mov esi, 0c1h ; O_WRONLY | O_CREAT | O_EXCL
+    jmp .open
+.append:
     cmp esi, 3
     jne .open
     mov esi, 441h

@@ -114,4 +114,9 @@ for i, value : Str in tsv_row {
     assert_eq(Str, disk_row.get(i)!, value)
     assert_eq(Str, text_row.get(i)!, value)
 }
+lf_row := vec(Str, "left\r\nright", "tail")
+assert_eq(Str, Csv.encode_row(lf_row), "\"left\r\nright\",tail\r\n")
+assert_eq(Str, Csv.encode_row(lf_row, line_ending = "\n"), "\"left\r\nright\",tail\n")
+Csv.write(path, vec(Vec(Str), lf_row), line_ending = "\n")!
+assert_eq(Str, File.readfile(path)!, "\"left\r\nright\",tail\n")
 File.remove(path)

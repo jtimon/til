@@ -2,6 +2,7 @@ mode lib
 
 import("std/sys")
 import("std/file")
+import("std/csv")
 
 PEAK_MEM_SAMPLE_MS := 100
 
@@ -12,21 +13,45 @@ TEST_TIMINGS_HEADER := "commit,scope,label,category,prerequisite,kind,status,sta
 // Quote text (including commands/paths) and leave unavailable fields empty.
 timing_csv_row := func(fields: ..Str) returns Str {
     if fields.len() > 32 { panic("too many test timing fields") }
-    mut row := ""
-    mut i : USize = 0
-    while i < 32 {
-        if i > 0 { row = format(row, ",") }
-        if i < fields.len() {
-            ref field : Str = fields[i]
-            if field.is_empty().not() { row = format(row, "\"", field.replace("\"", "\"\""), "\"") }
-        }
-        i++
-    }
-    return format(row, "\n")
+    mut row := Vec(Str).new()
+    for field : Str in fields { row.push(own field.borrowed_view()) }
+    while row.len() < 32 { row.push(own "") }
+    return Csv.encode_row(row, line_ending = "\n", quote_nonempty = true)
 }
 
 timing_interval_csv := func(commit: Str, scope: Str, label: Str, ms: I64, status: Str) returns Str {
     return timing_csv_row(commit, scope, label, "", "", "", status, "0", ms.to_str(), ms.to_str())
+}
+
+priv fill_totals := proc(out: File, header: Vec(Str), history: Vec(Vec(Str)), current: Vec(Str)) throws FileError {
+    out.write(Csv.encode_row(header, line_ending = "\n"))?
+    for i, row : Vec(Str) in history {
+        if i == 0 || row.len() == 0 { continue }
+        if row[0] != current[0] { out.write(Csv.encode_row(row, line_ending = "\n"))? }
+    }
+    out.write(Csv.encode_row(current, line_ending = "\n"))?
+}
+
+// The stage is a sibling so publication is a single same-filesystem rename.
+// Exclusive creation also keeps a stale stage from being truncated or reused.
+replace_totals := proc(path: Str, header: Vec(Str), history: Vec(Vec(Str)), current: Vec(Str)) throws FileError {
+    stage := format(path, ".", process_id(), ".tmp")
+    mut failure := Option(FileError).None
+    mut out := File.create_exclusive(stage)?
+    catch (open_err: FileError) { throw open_err }
+    fill_totals(out, header, history, current)?
+    catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
+    out.close()?
+    catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
+    if failure.is_some() {
+        err : FileError = failure.unwrap().clone()
+        File.remove(stage)
+        throw err
+    }
+    if crename_path(stage, path) != 0 {
+        File.remove(stage)
+        panic("could not replace ", path)
+    }
 }
 
 // How many scripts suite_spawn has written in this process (Windows only):

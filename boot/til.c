@@ -19658,13 +19658,13 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_til_type_42), "./src/core/ast.til:1419:33", 26ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_til_type_6), "./src/core/ast.til:1394:33", 26ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_to_str_3), "./src/core/ast.til:1482:9", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_close_3), "./src/std/file.til:308:33", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_3), "./src/std/file.til:243:33", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_7), "./src/std/file.til:245:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_close_3), "./src/std/file.til:313:33", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_3), "./src/std/file.til:248:33", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_7), "./src/std/file.til:250:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_remove_tree_7), "./src/std/file.til:181:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_rename_11), "./src/std/file.til:192:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_11), "./src/std/file.til:233:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_3), "./src/std/file.til:231:33", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_11), "./src/std/file.til:238:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_3), "./src/std/file.til:236:33", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_FuncSig_eq_33), "./src/core/ast.til:461:43", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_FuncSig_eq_8), "./src/core/ast.til:448:17", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_LoadedProgram_runtime_abi_id_3), "./src/self/loader.til:414:48", 28ULL},
@@ -52505,9 +52505,9 @@ static File File_new(Str * path, Bool * is_write, I64 * _err_kind, FileError * _
 static File File_open_mode(Str * path, I32 * mode, I64 * _err_kind, FileError * _err_FileError) {
     I32 code = 0;
     void *h = cfile_open_checked(path, DEREF(mode), &code);
-    I32 hoisted__I32_16 = 0;
-    Bool hoisted__Bool_17 = ((Bool)(code != hoisted__I32_16));
-    if (hoisted__Bool_17) {
+    I32 hoisted__I32_21 = 0;
+    Bool hoisted__Bool_22 = ((Bool)(code != hoisted__I32_21));
+    if (hoisted__Bool_22) {
         Str hoisted__Str_File_open_mode_0 = (Str){.c_str = TIL_OWN_LIT("open", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
         FileError hoisted__FileError_1 = FileError_new(&hoisted__Str_File_open_mode_0, path, code);
         U32 hoisted__U32_2 = 40;
@@ -52516,45 +52516,57 @@ static File File_open_mode(Str * path, I32 * mode, I64 * _err_kind, FileError * 
         I64 hoisted__I64_3 = 8499291112387292171;
         *_err_kind = hoisted__I64_3;
     }
-    I64 hoisted__I64_18 = 0;
-    Bool hoisted__Bool_19 = ((Bool)(DEREF(_err_kind) == hoisted__I64_18));
-    if (hoisted__Bool_19) {
+    I64 hoisted__I64_23 = 0;
+    Bool hoisted__Bool_24 = ((Bool)(DEREF(_err_kind) == hoisted__I64_23));
+    if (hoisted__Bool_24) {
         Bool _m_Bool_4 = 0;
         {
-            I32 hoisted__I32_9 = 1;
-            Bool _sw_Bool_5 = ((Bool)(DEREF(mode) == hoisted__I32_9));
-            Bool hoisted__Bool_10 = 1;
-            Bool hoisted__Bool_11 = ((Bool)(_sw_Bool_5 == hoisted__Bool_10));
-            if (hoisted__Bool_11) {
-                Bool hoisted__Bool_6 = 1;
-                _m_Bool_4 = hoisted__Bool_6;
+            {
+                I32 hoisted__I32_9 = 1;
+                Bool _sw_Bool_5 = ((Bool)(DEREF(mode) == hoisted__I32_9));
+                Bool hoisted__Bool_10 = 1;
+                Bool hoisted__Bool_11 = ((Bool)(_sw_Bool_5 == hoisted__Bool_10));
+                if (hoisted__Bool_11) {
+                    Bool hoisted__Bool_6 = 1;
+                    _m_Bool_4 = hoisted__Bool_6;
+                } else {
+                    I32 hoisted__I32_7 = 3;
+                    Bool hoisted__Bool_8 = ((Bool)(DEREF(mode) == hoisted__I32_7));
+                    _m_Bool_4 = hoisted__Bool_8;
+                }
+            }
+            Bool hoisted__Bool_15 = 1;
+            Bool hoisted__Bool_16 = ((Bool)(_m_Bool_4 == hoisted__Bool_15));
+            if (hoisted__Bool_16) {
+                Bool hoisted__Bool_12 = 1;
+                _m_Bool_4 = hoisted__Bool_12;
             } else {
-                I32 hoisted__I32_7 = 3;
-                Bool hoisted__Bool_8 = ((Bool)(DEREF(mode) == hoisted__I32_7));
-                _m_Bool_4 = hoisted__Bool_8;
+                I32 hoisted__I32_13 = 4;
+                Bool hoisted__Bool_14 = ((Bool)(DEREF(mode) == hoisted__I32_13));
+                _m_Bool_4 = hoisted__Bool_14;
             }
         }
-        I32 hoisted__I32_12 = 2;
-        Bool hoisted__Bool_13 = 1;
-        Bool hoisted__Bool_14 = ((Bool)(DEREF(mode) == hoisted__I32_12));
-        File hoisted__File_15 = {0};
-        hoisted__File_15.handle = h;
-        hoisted__File_15.path = Str_clone(path);
-        hoisted__File_15.is_open = hoisted__Bool_13;
-        hoisted__File_15.is_write = _m_Bool_4;
-        hoisted__File_15.is_update = hoisted__Bool_14;
-        return hoisted__File_15;
+        I32 hoisted__I32_17 = 2;
+        Bool hoisted__Bool_18 = 1;
+        Bool hoisted__Bool_19 = ((Bool)(DEREF(mode) == hoisted__I32_17));
+        File hoisted__File_20 = {0};
+        hoisted__File_20.handle = h;
+        hoisted__File_20.path = Str_clone(path);
+        hoisted__File_20.is_open = hoisted__Bool_18;
+        hoisted__File_20.is_write = _m_Bool_4;
+        hoisted__File_20.is_update = hoisted__Bool_19;
+        return hoisted__File_20;
     }
-    Bool hoisted__Bool_20 = 0;
-    Bool hoisted__Bool_21 = 0;
-    Bool hoisted__Bool_22 = 0;
-    File hoisted__File_23 = {0};
-    hoisted__File_23.handle = NULL;
-    hoisted__File_23.path = _til_str_lits.h000000001505;
-    hoisted__File_23.is_open = hoisted__Bool_20;
-    hoisted__File_23.is_write = hoisted__Bool_21;
-    hoisted__File_23.is_update = hoisted__Bool_22;
-    return hoisted__File_23;
+    Bool hoisted__Bool_25 = 0;
+    Bool hoisted__Bool_26 = 0;
+    Bool hoisted__Bool_27 = 0;
+    File hoisted__File_28 = {0};
+    hoisted__File_28.handle = NULL;
+    hoisted__File_28.path = _til_str_lits.h000000001505;
+    hoisted__File_28.is_open = hoisted__Bool_25;
+    hoisted__File_28.is_write = hoisted__Bool_26;
+    hoisted__File_28.is_update = hoisted__Bool_27;
+    return hoisted__File_28;
 }
 
 static File File_append(Str * path, I64 * _err_kind, FileError * _err_FileError) {
@@ -500368,8 +500380,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-e5e8d7c4f", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("e5e8d7c4f47c713e5863f8dc43ef58854855e3ae", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-8e9e5333f", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("8e9e5333f281c8c6259d88f5fe01c6feb28e55e9", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Array__Str _va_main_args = {0};

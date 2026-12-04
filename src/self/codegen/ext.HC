@@ -735,7 +735,24 @@ public U8 *cfile_open_checked(TilStr *path,I32 mode,I32 *error)
   TilFileHandle *handle;
   TilMemCpy(name,path->c_str,path->count);
   name[path->count]=0;
-  file=TilNativeFileOpen(name,mode);
+  if (mode==4) {
+    CDirContext *parent=DirContextNew(name);
+    file=NULL;
+    if (parent) {
+      CDrv *dv=parent->dv;
+      DirContextDel(parent);
+      Bool unlock=DrvLock(dv);
+      try {
+        if (!FileFind(name)) file=TilNativeFileOpen(name,1);
+      } catch {
+        if (unlock) DrvUnlock(dv);
+        TilFree(name);
+        throw;
+      }
+      if (unlock) DrvUnlock(dv);
+    }
+    mode=1;
+  } else file=TilNativeFileOpen(name,mode);
   TilFree(name);
   *error=0;
   if (!file) {
