@@ -12,6 +12,10 @@ call that writes to a file instead needs ~ext_proc~.
   prior audits. Raylib's ~TextAppend~ only writes the supplied buffer and
   position and is now ~ext_func~. Review the remaining void bindings and wrappers
   against the C API contract, not just the presence of a writable pointer.
+- ~CodepointToUTF8~ is ~ext_proc~: besides writing the caller's size,
+  it overwrites the static buffer borrowed by previous callers.
+- The ~float_fold~ suite row checks both outputs of a runtime ~modf~ call
+  and the emitted literal for a folded caller using a local output argument.
 - ~test_fold_local_mutation~ covers a direct increment and a caller that
   increments a local. Contrast with a write that escapes the fold (see
   ~test_fold_keeps_state_writes~ in ~test/ref.til~).

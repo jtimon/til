@@ -1407,7 +1407,8 @@ GetCodepointCount := ext_func(text : I8) returns shallow I32 {}
 GetCodepoint := ext_func(text : I8, mut codepointSize : I32) returns shallow I32 {}
 GetCodepointNext := ext_func(text : I8, mut codepointSize : I32) returns shallow I32 {}
 GetCodepointPrevious := ext_func(text : I8, mut codepointSize : I32) returns shallow I32 {}
-CodepointToUTF8 := ext_func(shallow codepoint : I32, mut utf8Size : I32) returns ref I8 {}
+// Every call overwrites the same static UTF-8 buffer returned by reference.
+CodepointToUTF8 := ext_proc(shallow codepoint : I32, mut utf8Size : I32) returns ref I8 {}
 
 // Text strings management functions (no UTF-8 strings, only byte chars)
 // WARNING 1: Most of these functions use internal static buffers[], it's recommended to store returned data on user-side for re-use

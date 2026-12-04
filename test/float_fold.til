@@ -40,3 +40,17 @@ println("text ", fold_minus_inf().to_str())
 // REM A NaN's text has no sign (#489): the sign bit of a computed NaN is the
 // host CPU's default (set on x86, clear on ARM).
 println("text not_a_number ", fold_nan().to_str())
+
+// #523: modf returns the fraction and writes the integer part through whole.
+modf := ext_func(shallow value: F64, mut whole: F64) returns shallow F64 {}
+combine_parts := func(value: F64) returns F64 {
+    mut whole : F64 = 0.0
+    fraction := modf(value, whole)
+    return whole * 2.0 + fraction
+}
+
+mut whole : F64 = 0.0
+fraction := modf(2.5, whole)
+show("direct whole", whole)
+show("direct fraction", fraction)
+show("combined", combine_parts(6.75))

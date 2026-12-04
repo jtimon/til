@@ -1213,8 +1213,14 @@ main := proc(args: ..Str) returns I64 {
     // and to_str() results alike, is the same on every host that runs this
     // row. Finite values still go through the host's printf; a C library
     // that spells them differently fails here and names the value.
+    add_counts(tests, "float_fold_runtime", "build",
+        format(til_bin, " run", asan_flag, " -o bin/c/float_fold -c gen/c/float_fold_runtime.c test/float_fold.til"),
+        CountCheck(needle = "direct whole 2", expected_count = 1),
+        CountCheck(needle = "direct fraction 0.5", expected_count = 1))
     add_counts(tests, "float_fold", "build",
         format(til_bin, " translate -c gen/c/float_fold.c test/float_fold.til '&&' cat gen/c/float_fold.c"),
+        CountCheck(needle = "= modf(", expected_count = 1),
+        CountCheck(needle = "= 12.75;", expected_count = 1),
         CountCheck(needle = "= 0.10000000000000001;", expected_count = 1),
         CountCheck(needle = "= 0.333333343;", expected_count = 1),
         CountCheck(needle = "= 1.0000000000000001e+305;", expected_count = 1),
