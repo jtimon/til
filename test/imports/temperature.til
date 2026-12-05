@@ -3,13 +3,16 @@ mode lib
 fahrenheit := func(c: F64) returns F64 { return c * 9 / 5 + 32 }
 integer_half := func(n: I32) returns I32 { return n / 2 }
 decimal_half := func(n: F64) returns F64 { return n / 2 }
+line_total := func(price: F64, quantity: I32) returns F64 { return price * quantity.cast(F64) }
 
 DecimalReading := func(F64) returns F64
 IntegerReading := func(I32) returns I32
-Reading := enum { Decimal: DecimalReading, Integer: IntegerReading }
+AmountReading := func(F64, I32) returns F64
+Reading := enum { Decimal: DecimalReading, Integer: IntegerReading, Amount: AmountReading }
 TemperatureOutput := struct { label: Str; reading: Reading }
 TemperatureForm := struct {
     label := ""
+    second_label := ""
     outputs := Vec(TemperatureOutput).new()
 namespace:
     decimal := func(mut self: TemperatureForm, label: Str, calc: DecimalReading) {
@@ -18,6 +21,15 @@ namespace:
     integer := func(mut self: TemperatureForm, label: Str, calc: IntegerReading) {
         self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Integer(calc)))
     }
+    amount := func(mut self: TemperatureForm, label: Str, calc: AmountReading) {
+        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Amount(calc)))
+    }
+}
+
+price_form := func() returns TemperatureForm {
+    mut form := TemperatureForm(label="Unit price", second_label="Quantity")
+    form.amount("Total", line_total)
+    return form
 }
 
 temperature_form := func() returns TemperatureForm {

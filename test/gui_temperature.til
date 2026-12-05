@@ -4,23 +4,66 @@ link_c("templeos/gui_keyboard.c")
 gui_keyboard_key := ext_proc(shallow key: I32, shallow action: I32) {}
 gui_keyboard_char := ext_proc(shallow ch: I32) {}
 
-priv frame := proc(form: TemperatureForm, mut field: NumericInput) returns Str {
+priv whole := func(n: F64) returns Option(I32) {
+    if n >= -2147483648 && n <= 2147483647 {
+        value := n.cast(I32)
+        if value.cast(F64) == n { return Option(I32).Some(value) }
+    }
+    return Option(I32).None
+}
+
+priv fixed_amount := func(n: F64) returns Str {
+    mut magnitude := n
+    if n < 0 { magnitude = n * -1.0 }
+    cents := (magnitude * 100 + 0.5).cast(I64)
+    mut sign := ""; if n < 0 && cents != 0 { sign = "-" }
+    mut point := "."; if cents % 100 < 10 { point = ".0" }
+    return format(sign, (cents / 100).to_str(), point, (cents % 100).to_str())
+}
+
+priv frame := proc(form: TemperatureForm, mut field: NumericInput, mut second: NumericInput) returns Str {
+    if IsKeyPressed(KEY_TAB) {
+        mut order := Vec(ref mut Bool).new(); order.push(field.focused)
+        if form.second_label.len() > 0 { order.push(second.focused) }
+        tab_focus(order)
+    }
     BeginDrawing(); ClearBackground(Colors.BLACK)
-    field.draw(form.label, 12, 12, 150, 32, 18, 12)
+    mut limit: USize = 12
+    if form.second_label.len() > 0 { limit = 6 }
+    field.draw(form.label, 12, 12, 150, 32, 18, limit)
+    mut top: I32 = 64
+    if form.second_label.len() > 0 {
+        second.draw(form.second_label, 12, 52, 150, 32, 18, limit)
+        top = 96
+    }
     mut reading := ""
+    has_number := field.value().is_some()
+    mut n: F64 = 0
+    // Parse the validated text at the precision of the form's decimal
+    // outputs. Rounding through F32 could make a fraction look integral.
+    if has_number { n = field.text.replace(",", ".").to_f64() }
     for i, out: TemperatureOutput in form.outputs {
         mut text := ""
-        switch field.value() {
-        case .Some(n):
+        if has_number {
             switch out.reading {
-            case .Decimal(calc): text = calc(n.cast(F64)).to_str()
-            case .Integer(calc): text = calc(n.cast(I32)).to_str()
+            case .Decimal(calc): text = calc(n).to_str()
+            case .Integer(calc):
+                switch whole(n) {
+                case .Some(v): text = calc(v).to_str()
+                case .None:
+                }
+            case .Amount(calc):
+                if second.value().is_some() {
+                    switch whole(second.text.replace(",", ".").to_f64()) {
+                    case .Some(qty): text = fixed_amount(calc(n, qty))
+                    case .None:
+                    }
+                }
             }
             if i > 0 { reading = format(reading, "/") }
             reading = format(reading, text)
-        case .None:
         }
-        DrawText(format(out.label, ": ", text).c_str, 12, i.to_i32() * 24 + 64, 18, Colors.WHITE)
+        DrawText(format(out.label, ": ", text).c_str, 12, i.to_i32() * 24 + top, 18, Colors.WHITE)
     }
     EndDrawing()
     return reading
@@ -29,17 +72,34 @@ priv frame := proc(form: TemperatureForm, mut field: NumericInput) returns Str {
 main := proc() {
     InitWindow(420, 160, "Temperature".c_str)
     mut field := NumericInput(focused=true)
+    mut second := NumericInput()
     form := temperature_form()
     println("label:", form.label)
     for out: TemperatureOutput in form.outputs { println("label:", out.label) }
-    for sample: Str in array(Str, "0", "-40", "7", "-7") {
+    for sample: Str in array(Str, "0", "-40", "7", "-7", "2.5", "-2.5", "7.0") {
         for ch: I8 in sample { gui_keyboard_char(ch.cast(I32)) }
-        println("reading:", frame(form, field))
+        println("reading:", frame(form, field, second))
         while field.text.len() > 0 {
-            gui_keyboard_key(KEY_BACKSPACE, 1); frame(form, field)
-            gui_keyboard_key(KEY_BACKSPACE, 0); frame(form, field)
+            gui_keyboard_key(KEY_BACKSPACE, 1); frame(form, field, second)
+            gui_keyboard_key(KEY_BACKSPACE, 0); frame(form, field, second)
         }
-        assert_eq(Str, frame(form, field), "")
+        assert_eq(Str, frame(form, field, second), "")
     }
+    sale := price_form()
+    for ch: I8 in "2.50" { gui_keyboard_char(ch.cast(I32)) }
+    println("total:", frame(sale, field, second))
+    gui_keyboard_key(KEY_TAB, 1); frame(sale, field, second)
+    gui_keyboard_key(KEY_TAB, 0); gui_keyboard_char(51)
+    println("total:", frame(sale, field, second))
+    gui_keyboard_key(KEY_BACKSPACE, 1); println("total:", frame(sale, field, second))
+    gui_keyboard_key(KEY_BACKSPACE, 0); gui_keyboard_char(52); println("total:", frame(sale, field, second))
+    gui_keyboard_key(KEY_TAB, 1); frame(sale, field, second)
+    gui_keyboard_key(KEY_TAB, 0); frame(sale, field, second)
+    while field.text.len() > 0 {
+        gui_keyboard_key(KEY_BACKSPACE, 1); frame(sale, field, second)
+        gui_keyboard_key(KEY_BACKSPACE, 0); frame(sale, field, second)
+    }
+    println("total:", frame(sale, field, second))
+    gui_keyboard_char(48); println("total:", frame(sale, field, second))
     CloseWindow()
 }

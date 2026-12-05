@@ -37,24 +37,28 @@ function observerText(s) {
 
 // Recognize the fixture's form initializer, ordered bindings and return.
 // Read the parsed view before the typer hoists its labels into temporaries.
-function formDefinition(source) {
-    const view = declarations(source,'parsed').find(d => d.attrs.name === 'temperature_form');
+function formDefinition(source, name) {
+    const view = declarations(source,'parsed').find(d => d.attrs.name === name);
     const [body] = view.children[0].children;
     const [local,...rest] = body.children;
     assert.equal(local.kind,'Decl');
-    const [ctor,arg] = local.children[0].children;
-    assert.equal(ctor.attrs.name,'TemperatureForm'); assert.equal(arg.attrs.name,'label');
-    const input = arg.children[0]; assert.equal(input.kind,'LiteralStr');
+    const [ctor,...args] = local.children[0].children;
+    assert.equal(ctor.attrs.name,'TemperatureForm');
+    const inputs = args.map((arg,i) => {
+        assert.equal(arg.attrs.name, ['label','second_label'][i]);
+        assert.equal(arg.children[0].kind,'LiteralStr'); return arg.children[0].attrs.value;
+    });
     const ret = rest.pop(); assert.equal(ret.kind,'Return'); assert.equal(ret.children[0].attrs.name,local.attrs.name);
     const outputs = rest.map(call => {
         assert.equal(call.kind,'FCall');
         const [method,label,calc] = call.children;
         assert.equal(method.kind,'FieldAccess'); assert.equal(method.children[0].attrs.name,local.attrs.name);
-        const type = {decimal:'F64',integer:'I32'}[method.attrs.name]; assert.ok(type);
+        const type = {decimal:'F64',integer:'I32',amount:'F64'}[method.attrs.name]; assert.ok(type);
         assert.equal(label.kind,'LiteralStr'); assert.equal(calc.kind,'Ident');
-        return {label:label.attrs.value, calc:calc.attrs.name, type};
+        const amount = method.attrs.name === 'amount';
+        return {label:label.attrs.value, calc:calc.attrs.name, type, params:amount ? ['F64','I32'] : [type], amount};
     });
-    return {label:input.attrs.value,outputs};
+    return {inputs,outputs};
 }
 
 function functionsJS(source, outputs) {
@@ -70,6 +74,10 @@ function functionsJS(source, outputs) {
         }
         assert.equal(node.kind, 'FCall'); assert.equal(node.children.length, 3);
         const [member, lhs, rhs] = node.children;
+        if (member.kind === 'Ident' && member.attrs.name === 'cast') {
+            assert.equal(type,'F64'); assert.equal(rhs.attrs.name,'F64');
+            return expression(lhs,'I32'); // Every I32 is exactly representable in JS Number.
+        }
         assert.equal(member.kind, 'FieldAccess');
         assert.equal(member.children[0].attrs.name, type);
         const op = {add: '+', sub: '-', mul: '*', div: '/'}[member.attrs.name];
@@ -82,39 +90,46 @@ function functionsJS(source, outputs) {
         return type === 'I32' ? `(${arithmetic} | 0)` : arithmetic;
     }
     const typed = declarations(source,'typed');
-    return [...new Map(outputs.map(o => [o.calc,o.type]))].map(([name,resultType]) => {
+    return [...new Map(outputs.map(o => [o.calc,o]))].map(([name,output]) => {
         const decl = typed.find(d => d.attrs.name === name);
         assert.equal(decl.kind, 'Decl'); const [fn] = decl.children;
-        assert.equal(fn.kind, 'FuncDef'); assert.equal(fn.attrs.params, '1');
-        const type = fn.attrs.return_type, [param, body] = fn.children;
-        assert.equal(type,resultType); assert.equal(param.attrs.til_type, type);
+        assert.equal(fn.kind, 'FuncDef');
+        const type = fn.attrs.return_type, body = fn.children.at(-1), params = fn.children.slice(0,-1);
+        assert.equal(type,output.type); assert.deepEqual(params.map(p=>p.attrs.til_type),output.params);
         assert.equal(body.kind, 'Body');
         const lines = body.children.map(stmt => {
             const rhs = expression(stmt.children[0], type);
             if (stmt.kind === 'Return') return `return ${rhs};`;
             assert.equal(stmt.kind, 'Decl'); return `const ${identifier(stmt.attrs.name)} = ${rhs};`;
         });
-        return `function ${identifier(decl.attrs.name)}(${identifier(param.attrs.name)}) {\n${lines.join('\n')}\n}`;
+        return `function ${identifier(decl.attrs.name)}(${params.map(p=>identifier(p.attrs.name)).join(', ')}) {\n${lines.join('\n')}\n}`;
     }).join('\n');
 }
 
-function page(source) {
-    const {label,outputs} = formDefinition(source);
+function page(source, name) {
+    const {inputs,outputs} = formDefinition(source,name);
     const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-    return `<!doctype html><meta charset="utf-8"><title>Temperature</title>
-<label for="c">${escape(label)}</label> <input id="c" type="number" step="1">
-${outputs.map((o,i) => `<div><label for="r${i}">${escape(o.label)}</label> <output id="r${i}" for="c"></output></div>`).join('\n')}
+    const ids=inputs.map((_,i)=>`c${i}`);
+    return `<!doctype html><meta charset="utf-8"><title>${escape(inputs[0])}</title>
+${inputs.map((label,i)=>`<label for="${ids[i]}">${escape(label)}</label> <input id="${ids[i]}" type="number" step="any">`).join('\n')}
+${outputs.map((o,i) => `<div><label for="r${i}">${escape(o.label)}</label> <output id="r${i}" for="${ids.slice(0,o.params.length).join(' ')}"></output></div>`).join('\n')}
 <script>${functionsJS(source,outputs)}
-const c = document.getElementById('c');
-c.addEventListener('input', () => {
-    const n = c.valueAsNumber;
-    ${outputs.map((o,i) => `document.getElementById('r${i}').value = Number.isInteger(n) && n === (n | 0) ? til_${o.calc}(n) : '';`).join('\n    ')}
-});</script>`;
+const fields = [...document.querySelectorAll('input')];
+function update() {
+    const values = fields.map(f => f.valueAsNumber);
+    ${outputs.map((o,i) => {
+        const args=o.params.map((_,j)=>`values[${j}]`);
+        const accepts = args.map((n,j)=>o.params[j] === 'I32' ? `${n} === (${n} | 0)` : `Number.isFinite(${n})`).join(' && ');
+        const call=`til_${o.calc}(${args.join(', ')})`;
+        return `document.getElementById('r${i}').value = ${accepts} ? ${call}${o.amount ? '.toFixed(2)' : ''} : '';`;
+    }).join('\n    ')}
+}
+for (const field of fields) field.addEventListener('input',update);</script>`;
 }
 
 // Drive real input and observe the DOM before blur. Keep the child alive
 // only for this check, and reject pending commands if it exits early.
-async function browserReadings(file, profile) {
+async function browserReadings(file, profile, sale=false) {
     const child = spawn('chromium', ['--headless', '--disable-dev-shm-usage',
         '--remote-debugging-pipe', '--user-data-dir='+path.resolve(profile), 'about:blank'],
         {stdio: ['ignore','ignore','inherit','pipe','pipe']});
@@ -153,10 +168,20 @@ async function browserReadings(file, profile) {
         const evaluate=async expression=>(await cmd('Runtime.evaluate',{expression})).result.value;
         while (!await evaluate(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`))
             await new Promise(resolve=>setTimeout(resolve,20));
-        await key('Tab','Tab',9); assert.ok(await evaluate('document.activeElement.id === "c"'));
+        await key('Tab','Tab',9); assert.ok(await evaluate('document.activeElement.id === "c0"'));
         const readings=[];
         const labels=JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('input,output')].map(e=>e.labels[0].textContent))`));
-        for (const text of ['0','-40','7','-7']) {
+        if (sale) {
+            const insert=text=>cmd('Input.insertText',{text});
+            const read=async()=>readings.push(await evaluate(`document.querySelector('output').value`));
+            await insert('2.50'); await read(); await key('Tab','Tab',9);
+            await insert('3'); await read(); await key('Backspace','Backspace',8); await read();
+            await insert('4'); await read(); await evaluate(`document.getElementById('c0').focus()`);
+            for (let i=0;i<4;i++) await key('Backspace','Backspace',8);
+            await read(); await insert('0'); await read();
+            return {labels,readings};
+        }
+        for (const text of ['0','-40','7','-7','2.5','-2.5','7.0']) {
             await cmd('Input.insertText',{text}); readings.push(await evaluate(`Array.from(document.querySelectorAll('output'), o=>o.value).join('/')`));
             for (const ch of text) await key('Backspace','Backspace',8);
             assert.ok(await evaluate(`Array.from(document.querySelectorAll('output')).every(o=>o.value==='')`));
@@ -178,17 +203,25 @@ async function main() {
             .replace(/(    form\.integer\([^\n]+)\n(    form\.decimal\("Decimal half"[^\n]+)/,'$2\n$1');
         const labels=['Celsius','Fahrenheit','Integer half','Decimal half'];
         for (const [source, expected, expectedLabels] of [
-            [original,['32/0/0','-40/-20/-20','44.6/3/3.5','19.4/-3/-3.5'],labels],
-            [changed,['20/0/0','-60/-20/-20','34/3/3.5','6/-3/-3.5'],labels],
-            [relabeled,['32/0/0','-40/-20/-20','44.6/3.5/3','19.4/-3.5/-3'],['Temperature (\u00b0C)','Fahrenheit','Decimal half','Integer half']]
+            [original,['32/0/0','-40/-20/-20','44.6/3/3.5','19.4/-3/-3.5','36.5//1.25','27.5//-1.25','44.6/3/3.5'],labels],
+            [changed,['20/0/0','-60/-20/-20','34/3/3.5','6/-3/-3.5','25//1.25','15//-1.25','34/3/3.5'],labels],
+            [relabeled,['32/0/0','-40/-20/-20','44.6/3.5/3','19.4/-3.5/-3','36.5/1.25/','27.5/-1.25/','44.6/3.5/3'],['Temperature (\u00b0C)','Fahrenheit','Decimal half','Integer half']]
         ]) {
             fs.writeFileSync(formula,source);
             const log=execFileSync('bin/til',['run','--force-rebuild','-o',`${dir}/desktop`,'-c',`${dir}/desktop.c`,desktop],{encoding:'utf8'});
             const native={labels:[...log.matchAll(/^label:(.*)$/gm)].map(m=>m[1]), readings:[...log.matchAll(/^reading:(.*)$/gm)].map(m=>m[1])};
             assert.deepEqual(native,{labels:expectedLabels,readings:expected});
-            fs.writeFileSync(`${dir}/temperature.html`,page(formula));
+            fs.writeFileSync(`${dir}/temperature.html`,page(formula,'temperature_form'));
             assert.deepEqual(await browserReadings(`${dir}/temperature.html`,`${dir}/profile`),native);
             console.log('Desktop and Chromium:',native.labels.join(' / '),native.readings.join(', '));
+            if (source===original) {
+                const totals=[...log.matchAll(/^total:(.*)$/gm)].map(m=>m[1]);
+                assert.deepEqual(totals,['','7.50','','10.00','','0.00']);
+                fs.writeFileSync(`${dir}/temperature.html`,page(formula,'price_form'));
+                assert.deepEqual(await browserReadings(`${dir}/temperature.html`,`${dir}/profile`,true),
+                    {labels:['Unit price','Quantity','Total'],readings:totals});
+                console.log('Desktop and Chromium totals:', JSON.stringify(totals));
+            }
         }
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 }

@@ -137,7 +137,7 @@ the desktop field, emits native HTML from the same functions' typed AST,
 and types into the page in Chromium. It repeats after changing just the
 temperature formula in that copy. The page has a native number input;
 its calculation needs neither Emscripten nor raylib. The emitter is a
-test probe for unary I32 and F64 arithmetic, not a compiler backend.
+test probe for I32 and F64 arithmetic, not a compiler backend.
 
 The form also displays two halves of the input. For ~7~, integer division
 gives ~3~ and floating-point division ~3.5~; for ~-7~, they give ~-3~
@@ -152,6 +152,12 @@ labels and outputs, and emits the referenced functions from the typed AST.
 A third run changes only the Til form in the scratch copy: rename Celsius
 to Temperature (degrees C) and put Decimal half before Integer half. Both
 renderers must show the revised labels and, for 7, ~44.6/3.5/3~.
+
+The same test runs ~price_form()~, with two editable fields bound in order
+to ~line_total(price: F64, quantity: I32)~. Editing quantity from 3 to 4
+with the price still at 2.50 changes Total from 7.50 to 10.00. Clearing
+either field clears Total; zero is displayed as 0.00. Both renderers use
+the Til function, and the HTML output is associated with both inputs.
 
 **** Example: login
 
