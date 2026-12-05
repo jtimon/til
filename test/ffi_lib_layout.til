@@ -17,14 +17,14 @@ import("library_search")
 
 WORK := "tmp/ffi_lib_layout"
 
-has_flag := func(args: Array(Str), flag: Str) returns Bool {
+has_flag := func(args: []Str, flag: Str) returns Bool {
     for i in 1..args.len() {
         if args[i] == flag { return true }
     }
     return false
 }
 
-expect_refused := proc(args: Array(Str), flip: Str) {
+expect_refused := proc(args: []Str, flip: Str) {
     ref compiler : Str = args[0]
     build := Cmd.new(compiler, "build")
     for i in 1..args.len() { build.arg(args[i]) }
@@ -66,7 +66,7 @@ expect_refused := proc(args: Array(Str), flip: Str) {
 
 // The matching case: built at the suite's own layout, the compiled consumer
 // links, runs and reads the library's struct.
-expect_linked := proc(args: Array(Str)) {
+expect_linked := proc(args: []Str) {
     ref compiler : Str = args[0]
     build := Cmd.new(compiler, "build")
     for i in 1..args.len() { build.arg(args[i]) }
@@ -97,9 +97,9 @@ main := proc(args: ..Str) {
         "println(\"layout probe loaded\")\n"))!
     // The interpreter runs at its own layout here (no --usize): the suite's.
     mut flip := "--usize=64"
-    if has_flag(args, "--usize=64") { flip = "--usize=32" }
-    expect_refused(args, flip)
-    expect_linked(args)
+    if has_flag(args[..], "--usize=64") { flip = "--usize=32" }
+    expect_refused(args[..], flip)
+    expect_linked(args[..])
 
     // A til library with NO layout record (one built before the export) is
     // refused as well, where it used to load unchecked. Stood in for by a C

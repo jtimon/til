@@ -1083,18 +1083,20 @@
   Replacement follows core's non-overlapping byte matching and cleanup.
 
   Top-level concat3 and format use private prepared core bodies too. Str
-  variadics lower to their existing Array(Str) carrier BEFORE signature/argument
-  ABI calculation; this is not C varargs. The selected concrete Array(Str)
-  new/len/unsafe_get/get/unsafe_set/set/clone/concat/delete bodies use the native
-  pointer/cap descriptor and inline Str elements. Registered concrete generic
+  variadics lower to their Vec(Str) carrier BEFORE signature/argument
+  ABI calculation; this is not C varargs. The selected concrete Vec(Str)
+  with_capacity/len/unsafe_get/get/push/append/clear/clone/delete bodies use the
+  native pointer/count/cap descriptor (the Str descriptor's shape) and inline
+  Str elements; Array(Str) keeps its new/len/unsafe_get/get/unsafe_set/set/
+  clone/concat/delete/to_vec bodies and pointer/cap descriptor. Registered concrete generic
   helpers such as adopt(Str) use their ordinary bodies and source identities.
   Typed values passed to Dynamic parameters retain their addresses. Checked
-  collector writes have independent error slots and do not invalidate the
+  Array(Str) writes have independent error slots and do not invalidate the
   surrounding function's unrelated OutOfBounds-state proof.
 
   An ordinary til Str-variadic function owns its collector, including its heap
-  outer. Native C callers pass an owned Array(Str) pointer. A til ext_func
-  binding spells this as an ordinary own Array(Str) parameter; a til variadic
+  outer. Native C callers pass an owned Vec(Str) pointer. A til ext_func
+  binding spells this as an ordinary own Vec(Str) parameter; a til variadic
   wrapper can forward its collector with own. Bodyless variadic declarations
   do not by themselves express this consuming contract. This matches the C
   backend's existing calling/ownership convention.
@@ -1220,7 +1222,7 @@
   static/shared clients. The bridge-positive cases still compile and link core.
 
   MLIR now emits Str literals, locals, borrowed/mutable/own parameters and
-  value returns, plus the Array(Str) packing used by variadic core calls.
+  value returns, plus the Vec(Str) packing used by variadic core calls.
   Remaining string methods and native formatting primitives
   call the existing C-compiled core/runtime implementations. This is a
   temporary implementation bridge, not the intended final backend architecture.
@@ -1692,7 +1694,7 @@
   - Counted-byte stdout/stderr writes, including embedded NULs; print_flush
     adds the same newline as the C implementation. Writes retry EINTR and
     complete short writes. print/println/format use compiler-generated
-    variadic string arrays, not a separate variadic source representation.
+    variadic string collectors (Vec(Str)), not a separate variadic source representation.
   - panic/assert/expect preserve stdout, source-location/message formatting
     and exit status 1. Native Str mutation errors use a "FASM runtime" location;
     syscall failures report a native operation diagnostic on stderr, without

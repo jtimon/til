@@ -178,8 +178,10 @@ main := proc(args: ..Str) {
     core_clone_b := line_starting_with(fwd_b, "#define Str_clone ")
     if core_clone_a != core_clone_b { panic("libraries do not share allocating Str functions") }
     require_contains(core_clone_a, "til_tilcore_x2d")
-    for core_name : Str in array(Str, "Array__Str", "Array__Str_new", "Array__Str_delete",
-            "Array__Str_clone", "adopt__Str", "panic", "format", "println", "print_single",
+    // #330: Vec__Str is the collector of every `..Str` variadic (format,
+    // println, panic), as Array__Str was, so its builders are shared core.
+    for core_name : Str in array(Str, "Vec__Str_with_capacity", "Vec__Str_delete",
+            "adopt__Str", "panic", "format", "println", "print_single",
             "print_flush", "Str_get", "Str_push_str", "Str_replace", "concat3",
             "Str_to_i64", "Str_to_u64", "Str_to_i8", "Str_to_u8", "Str_to_i16", "Str_to_u16",
             "Str_to_i32", "Str_to_u32", "Str_to_usize", "Str_to_f32", "Str_to_f64",

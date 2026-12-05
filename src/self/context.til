@@ -1938,8 +1938,8 @@ Context := struct {
     // suffix for a different family of synthesised temps that the
     // typer emits during desugar/hoist passes: hoist_counter for
     // generic hoists (`hoisted__<T>_<N>`, `_wcond_Bool_<N>`,
-    // `_sw_<T>_<N>`, ...), va_counter for variadic-Array packs
-    // (`_va_Array_<N>`), kw_counter for keyword-arg DynMaps
+    // `_sw_<T>_<N>`, ...), va_counter for variadic collector packs
+    // (`_va_Vec_<N>`), kw_counter for keyword-arg DynMaps
     // (`_kw<N>`), coll_counter for vec/array literal hoists
     // (`_vec_<N>`, `_array_<N>`).
     //
@@ -2892,7 +2892,7 @@ func_param_passes_c_value := func(fd: FunctionDef, i: USize, value_abi_ok: Bool,
 }
 
 // Some closed-world pointer parameters consume a value's contents while only
-// borrowing its outer stack slot. Ordinary variadics destroy the Array
+// borrowing its outer stack slot. Ordinary variadics destroy the collector's
 // contents with call_free=false; generated enum constructors copy their
 // payload inline without freeing the argument pointer. Public and other
 // bodyless boundaries retain the established heap-outer convention.
@@ -2912,14 +2912,15 @@ func_param_has_stack_outer := func(fd: FunctionDef, i: USize, stack_abi_ok: Bool
     }
     if fd.sig.func_type.is_bodyless() { return false }
     if i.to_i32() == fd.sig.variadic_index {
-        // #392: a ..Dynamic parameter's carrier is Tuple, not Array__Dynamic
+        // #392: a ..Dynamic parameter's carrier is Tuple, not Vec__Dynamic
         // (which may ALSO exist); the outer-storage answer must name the
         // struct the collector is actually built as.
         if resolve_type_alias_for_name(scope, decl_type_name_ref(p, symbols), symbols) == "Dynamic" {
             return scope.get_struct("Tuple", symbols).is_some()
         }
-        arr_name := "Array__".format(resolve_type_alias_for_name(scope, decl_type_name_ref(p, symbols), symbols))
-        return scope.get_struct(arr_name, symbols).is_some()
+        // #330: the collector of a typed variadic is a Vec.
+        vec_name := "Vec__".format(resolve_type_alias_for_name(scope, decl_type_name_ref(p, symbols), symbols))
+        return scope.get_struct(vec_name, symbols).is_some()
     }
     if i.to_i32() == fd.sig.kwargs_index { return scope.get_struct("KwargsMap", symbols).is_some() }
     // delete(self, call_free) can receive either stack or heap outer storage;

@@ -17,8 +17,8 @@ typedef struct Vec__Dynamic Vec__Dynamic;
 typedef struct Str Str;
 typedef struct OutOfBounds OutOfBounds;
 typedef struct KeyNotFound KeyNotFound;
-typedef struct Array__Str Array__Str;
 typedef struct Vec__Str Vec__Str;
+typedef struct Slice__Str Slice__Str;
 typedef struct Dynamic Dynamic;
 typedef struct DivideByZero DivideByZero;
 typedef struct IntegerOverflow IntegerOverflow;
@@ -317,6 +317,7 @@ typedef struct TypeInstanceArg TypeInstanceArg;
 typedef struct Context Context;
 typedef struct priv___src_self_context_til__HostOwnPtrProbe priv___src_self_context_til__HostOwnPtrProbe;
 typedef struct Option__priv___src_self_context_til__HostOwnPtrProbe Option__priv___src_self_context_til__HostOwnPtrProbe;
+typedef struct Array__Str Array__Str;
 typedef struct Vec__ParameterPlace Vec__ParameterPlace;
 typedef struct Vec__BorrowRoot Vec__BorrowRoot;
 typedef struct SymMap__TypeBinding SymMap__TypeBinding;
@@ -608,17 +609,17 @@ typedef struct KeyNotFound {
 } KeyNotFound;
 
 
-typedef struct Array__Str {
-    TIL_OWN_PTR(U8) data;
-    USize cap;
-} Array__Str;
-
-
 typedef struct Vec__Str {
     TIL_OWN_PTR(U8) data;
     USize count;
     USize cap;
 } Vec__Str;
+
+
+typedef struct Slice__Str {
+    U8 *data;
+    USize count;
+} Slice__Str;
 
 
 typedef struct Dynamic {
@@ -1130,6 +1131,12 @@ typedef struct priv___src_self_context_til__HostOwnPtrProbe {
 struct Option__priv___src_self_context_til__HostOwnPtrProbe {
     TIL_OWN_PTR(priv___src_self_context_til__HostOwnPtrProbe) data;
 };
+
+typedef struct Array__Str {
+    TIL_OWN_PTR(U8) data;
+    USize cap;
+} Array__Str;
+
 
 typedef struct Vec__ParameterPlace {
     TIL_OWN_PTR(U8) data;

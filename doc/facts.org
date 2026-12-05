@@ -48,7 +48,8 @@
 
 * NOT_ANYMORE Variadic parameters (..Type) only work in ext_func and ext_proc
   Fixed by #8: variadic params now work in regular funcs, procs, and macros.
-  Variadic args are received as an Array inside the function body.
+  Variadic args are received as a Vec inside the function body, which
+  owns it (#330; they were an Array while its length was a runtime value).
 
 * TRUE Locals and parameters are immutable by default, mut opts in
   Variable declarations (mut x := 5) and function/proc parameters

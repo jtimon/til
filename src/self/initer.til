@@ -3971,9 +3971,10 @@ priv init_collect_variadic_arrays := func(scope: TypeScope, local_types: Map(Str
         if fd.sig.variadic_index >= 0 {
             ref p : Declaration = fd.sig.params[fd.sig.variadic_index.to_usize()]
             elem_type := init_synth_elem_type_name(scope, local_types, decl_type_name_ref(p, symbols), symbols)
-            genname := format("Array__", elem_type)
-            if seen.has(genname).not() {
-                synthesized.push(own init_synth_array_inst_decl(elem_type, e.line, e.col, symbols))
+            // #330: a typed variadic's collector is a Vec.
+            genname := format("Vec__", elem_type)
+            if synth_vec.and(seen.has(genname).not()) {
+                synthesized.push(own init_synth_vec_inst_decl(elem_type, e.line, e.col, symbols))
                 seen.set(genname, own "")
             }
         }

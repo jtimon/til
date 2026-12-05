@@ -780,7 +780,7 @@ priv holyc_str_init := func(dest: Str, e: Expr, ctx: Context,
         }
         if direct_name == "format" {
             if e.children.len() != 2 { error = "invalid format call"; return "" }
-            parts := holyc_str_array_ref(e.children[1], ctx, locals, error)
+            parts := holyc_struct_ref(e.children[1], ctx, state, locals, error)
             return format("TilFormat(&", dest, ", ", parts, ")")
         }
         if direct_name.eq("cfile_read_all").or(direct_name.eq("cfile_read_n"))
@@ -1760,6 +1760,10 @@ priv holyc_prepare_state := func(program: Expr, ctx: Context,
                     }
                     state.user_ref_params.set(decl.name, own ref_params)
                 case .StructDef(sd):
+                    // REM: Array(Str) is the runtime's TilStrArray (Ext.HC), never an
+                    // emitted class. Its instance is declared in the program now that
+                    // the shared core's variadics collect into Vec(Str) (#330).
+                    if decl.name == "Array__Str" { continue }
                     state.struct_names.add(own decl.name.clone())
                     holyc_register_collection(decl.name, ctx, state, error)
                     for field : Declaration in sd.fields {
@@ -2406,7 +2410,7 @@ priv holyc_callable_args := func(e: Expr, sig: FuncSig, ctx: Context,
         ref arg : Expr = e.children[i + 1]
         mut value := ""
         mut name := holyc_storage_type_name(decl_type_name_ref(param, ctx.symbols), state)
-        if sig.variadic_index == i.to_i32() { name = format("Array__", name) }
+        if sig.variadic_index == i.to_i32() { name = format("Vec__", name) }
         if name == "Dynamic" {
             if arg.til_type().is(Type.Dynamic).or(type_is_callable_storage(arg.til_type())) {
                 value = holyc_expr(arg, ctx, state, locals, error)
@@ -2845,7 +2849,7 @@ priv holyc_function_signature := func(name: Str, func_expr: Expr,
         for i, param : Declaration in fdef.sig.params {
             mut param_type := holyc_storage_type_name(decl_type_name_ref(param, symbols), state)
             if fdef.sig.variadic_index == i.to_i32() {
-                param_type = format("Array__", param_type)
+                param_type = format("Vec__", param_type)
             }
             if state.enum_types.has(param_type).and(state.payload_enum_names.has(param_type).not()) { param_type = state.enum_types[param_type].clone() }
             if state.niche_ref_types.has(param_type) {
@@ -3915,7 +3919,7 @@ priv holyc_expr := func(e: Expr, ctx: Context, mut state: HolyCEmitState,
             }
             if name == "panic" {
                 if e.children.len() != 3 { error = "invalid panic call"; return "" }
-                parts := holyc_str_array_ref(e.children[1], ctx, locals, error)
+                parts := holyc_struct_ref(e.children[1], ctx, state, locals, error)
                 loc := holyc_str_ref(e.children[2], ctx, state, locals, error)
                 state.needs_panic_parts = true
                 return format("TilPanicParts(", parts, ", ", loc, ")")
@@ -3954,7 +3958,7 @@ priv holyc_expr := func(e: Expr, ctx: Context, mut state: HolyCEmitState,
             }
             if name.eq("print").or(name.eq("println")) {
                 if e.children.len() != 2 { error = format("invalid call '", name, "'"); return "" }
-                parts := holyc_str_array_ref(e.children[1], ctx, locals, error)
+                parts := holyc_struct_ref(e.children[1], ctx, state, locals, error)
                 mut runtime_name := "TilPrint"
                 if name == "println" { runtime_name = "TilPrintln" }
                 return format(runtime_name, "(", parts, ")")
@@ -5901,7 +5905,7 @@ priv holyc_emit_function := func(name: Str, func_expr: Expr, ctx: Context,
                 locals.caller_slot_params.add(own param.name.clone())
             }
             if fdef.sig.variadic_index == i.to_i32() {
-                param_type = format("Array__", param_type)
+                param_type = format("Vec__", param_type)
             }
             if environment.len() > 0 { locals.payload_names.set(param.name, own format("arg", i.to_str())) }
             if param_type == "Dynamic" {
@@ -6304,7 +6308,7 @@ holyc_codegen_translate := proc(mut lp: LoadedProgram, output_path: Str) returns
         helpers = format(helpers, "  out->count = src->cap;\n}\n\n")
     }
     if state.needs_panic_parts {
-        helpers = format(helpers, "U0 TilPanicParts(TilStrArray *parts, TilStr *loc)\n{\n")
+        helpers = format(helpers, "U0 TilPanicParts(TilStrVec *parts, TilStr *loc)\n{\n")
         helpers = format(helpers, "  TilStrWrite(loc);\n  TilRawWrite(\": \", 2);\n  TilPrintln(parts);\n")
         helpers = format(helpers, "  TilPanicZ(\"\");\n}\n\n")
     }

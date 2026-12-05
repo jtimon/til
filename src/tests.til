@@ -1332,7 +1332,7 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "\nTilMain;\n", expected_count = 0))
     add_count(tests, "holyc_cli_typed_translate", "build", "U0 TilMain(TilStr *name, I64 count)", 1,
         format(til_bin, " translate --target=templeos -c gen/c/holyc_cli_typed.HC examples/cli_typed.til '&&' cat gen/c/holyc_cli_typed.HC"))
-    add_count(tests, "holyc_cli_variadic_translate", "build", "U0 TilMain(TilStrArray *args)", 1,
+    add_count(tests, "holyc_cli_variadic_translate", "build", "U0 TilMain(Vec__Str *args)", 1,
         format(til_bin, " translate --target=templeos -c gen/c/holyc_cli_variadic.HC examples/cli_args.til '&&' cat gen/c/holyc_cli_variadic.HC"))
     add_counts(tests, "holyc_gui_rectangle_translate", "build",
         format(til_bin, " translate --target=templeos -c gen/c/gui_rectangle.HC examples/gui_rectangle.til '&&' cat gen/c/gui_rectangle.HC"),
@@ -1555,13 +1555,15 @@ main := proc(args: ..Str) returns I64 {
         "static void U32_delete(U32 * self, Bool call_free)", 2,
         "cat boot/til.c")
     add_count(tests, "variadic_param_pointer_abi", "build",
-        "static Str format(Array__Str * parts)", 2,
+        "static Str format(Vec__Str * parts)", 2,
         "cat boot/til.c")
     add_count(tests, "variadic_param_stack_cleanup", "build",
-        "Array__Str_delete(parts, 0);\n    { Str _ret = out;", 1,
+        "Vec__Str_delete(parts, 0);\n    { Str _ret = out;", 1,
         "cat boot/til.c")
+    // REM: A boxed collector would read `*_oa = _va_Vec_N;`. The type alone no
+    // longer tells: an owned Vec(Str) field is boxed with the same C type.
     add_count(tests, "variadic_param_no_outer_boxes", "build",
-        "Array__Str *_oa = malloc(TIL_BOX(Array__Str))", 0,
+        "*_oa = _va_Vec_", 0,
         "cat boot/til.c")
     add_count(tests, "enum_ctor_pointer_abi", "build",
         "NodeType_FCall(FCallData *", 2,
@@ -1650,9 +1652,10 @@ main := proc(args: ..Str) returns I64 {
     cli_args_checks = cli_args_checks.concat(array(CountCheck, CountCheck(needle = "Str_to_", expected_count = 0)))
     // An accessor the builder splices at every call site gets no
     // out-of-line definition and no prototype. cli_args' `for a : Str in
-    // args` loop calls Array.len and Array.unsafe_get on every iteration,
-    // and both are inlined, so neither name may appear at all.
-    cli_args_checks = cli_args_checks.concat(array(CountCheck, CountCheck(needle = "Array__Str_unsafe_get", expected_count = 0)))
+    // args` loop calls Vec.len and Vec.unsafe_get on every iteration (the
+    // collector of a variadic is a Vec since #330), and both are inlined,
+    // so neither name may appear at all.
+    cli_args_checks = cli_args_checks.concat(array(CountCheck, CountCheck(needle = "Vec__Str_unsafe_get", expected_count = 0)))
     // Issue #326: a library is scavenged like every other mode, with its
     // EXPORTED declarations as roots. test/pure.til is 43 lines and used to
     // emit 21,264 -- the whole of core and std, the compiler's own
@@ -1696,7 +1699,7 @@ main := proc(args: ..Str) returns I64 {
     // constfolder folds every call to a literal, and the definition is
     // reachable only through the interpreter's `*.size` root.
     dyn_vecs_checks = dyn_vecs_checks.concat(array(CountCheck,
-        CountCheck(needle = "Array__Str_unsafe_get", expected_count = 0),
+        CountCheck(needle = "Vec__Str_unsafe_get", expected_count = 0),
         CountCheck(needle = "U8_size", expected_count = 0)))
     add_count(tests, "match_no_uncalled_variant_ctor", "build", "Color_Red", 0,
         format(til_bin, " translate -c gen/c/match_ctor.c test/match.til '&&' cat gen/c/match_ctor.c"))
@@ -1761,7 +1764,7 @@ main := proc(args: ..Str) returns I64 {
     // Every prototype used to be emitted twice: the monolithic header and
     // emit_all_forward_declarations were two drifted copies of the same
     // four walks. One prototype, one definition, one mention at the call.
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "void println(Array__Str * parts)", expected_count = 2)))
+    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "void println(Vec__Str * parts)", expected_count = 2)))
     // The __builtin_unreachable terminator answers a GCC mis-fire that
     // needs a CFG it cannot follow. A body whose LAST statement is a plain
     // `return` has none: the marker there is a dead statement after an
@@ -1859,7 +1862,7 @@ main := proc(args: ..Str) returns I64 {
     // ext.c to match.
     add_count(tests, "self_compiler_usize32", "build", "#define TIL_USIZE32 1", 1,
         "cat boot/til_forward.h")
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "static void println(Array__Str * parts)", expected_count = 2)))
+    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "static void println(Vec__Str * parts)", expected_count = 2)))
     // The GENERATED families join the audit too: a dyn wrapper exists
     // only to fill the closure value beside it, and the print prelude is
     // the program's own. Both bypassed emit_func_def, so both stayed
@@ -1920,12 +1923,16 @@ main := proc(args: ..Str) returns I64 {
     // false)` hoists its receiver into a ref temp, and with call_free a
     // literal the matcher saw `Str.delete(<ident>, false)` and pruned the
     // old-element drop -- an `own` arg is real semantics, never a temp
-    // cleanup, and the matcher rejects it now. The two survivors here are
+    // cleanup, and the matcher rejects it now. The two survivors here were
     // unsafe_set's drop plus Array.delete's per-element loop -- that loop
     // used to contribute TWO, because a range for-in emitted its body once
     // per direction; `0..self.cap` is statically ascending, so only the
     // ascending copy is built now.
-    add_count(tests, "flow_keeps_consuming_deletes", "build", "Str_delete(hoisted__", 2,
+    // #330: flow.til's only Array(Str) was the collector of its variadic
+    // calls, which is a Vec now. A Vec is filled with push, which adopts
+    // into a fresh slot and drops nothing, so the one survivor is the same
+    // consuming shape in Vec.clear's per-element loop.
+    add_count(tests, "flow_keeps_consuming_deletes", "build", "Str_delete(hoisted__", 1,
         format(til_bin, " translate -c gen/c/flow_cd.c test/flow.til '&&' cat gen/c/flow_cd.c"))
     errors_checks = errors_checks.concat(array(CountCheck, CountCheck(needle = "static ErrorWithMessage ErrorWithMessage_clone(ErrorWithMessage * self)", expected_count = 2)))
     // Keep the by-value owned-cell vector clone ABI covered independently
@@ -2074,8 +2081,13 @@ main := proc(args: ..Str) returns I64 {
     // heap -- 128 of the corpus's 250 outputs -- got the TIL_BOX definition
     // anyway.
     hello_cli_checks = hello_cli_checks.concat(array(CountCheck, CountCheck(needle = "#define TIL_BOX", expected_count = 0)))
-    // ...and the macro it DOES spell stays defined, in the same output.
-    hello_cli_checks = hello_cli_checks.concat(array(CountCheck, CountCheck(needle = "#define DEREF", expected_count = 1)))
+    // #330: hello_cli spelled DEREF only through Array.set's error slot, in
+    // the collector of its one variadic call. The collector is a Vec filled
+    // with push now, so DEREF is swept from this output too...
+    hello_cli_checks = hello_cli_checks.concat(array(CountCheck, CountCheck(needle = "#define DEREF", expected_count = 0)))
+    // ...and a macro the program DOES spell stays defined: vecs.til reads
+    // through checked gets, which spell DEREF.
+    vecs_checks = vecs_checks.concat(array(CountCheck, CountCheck(needle = "#define DEREF", expected_count = 1)))
     // A boxing program keeps both.
     enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "#define TIL_BOX", expected_count = 1)))
     // Issue #326: `Vec(T).clear` walks its elements and deletes each one.

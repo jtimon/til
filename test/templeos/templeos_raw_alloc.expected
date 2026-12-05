@@ -1,7 +1,11 @@
 extern U8 *TilMAlloc(U64 count);
+extern U8 *TilCAlloc(U64 nmemb,U64 size);
+extern U8 *TilReAlloc(U8 *ptr,U64 count);
 extern U0 TilFree(U8 *ptr);
 extern U8 *TilMemCpy(U8 *dst,U8 *src,U64 count);
+extern U8 *TilMemMove(U8 *dst,U8 *src,U64 count);
 extern U8 *TilMemSet(U8 *dst,I64 value,U64 count);
+extern U0 TilPanic(U8 *data,U64 count);
 extern U8 *TilCheckPtr(U8 *ptr);
 
 #define TIL_USIZE U64
@@ -9,6 +13,250 @@ extern U8 *TilCheckPtr(U8 *ptr);
 #define TIL_STR_CAP_VIEW 0xFFFFFFFFFFFFFFFE
 #include "/Home/Ext.HC"
 
+class Vec__Str {
+  U8 *data;
+  U64 count;
+  U64 cap;
+};
+
+
+U0 Vec__Str_CopyValue(Vec__Str *out, Vec__Str *src)
+{
+  out->data = src->data;
+  out->count = src->count;
+  out->cap = src->cap;
+}
+
+U0 Vec__Str_New(Vec__Str *out)
+{
+  out->data = NULL;
+  out->count = 0;
+  out->cap = 0;
+}
+
+U0 Vec__Str_WithCapacity(Vec__Str *out, U64 cap)
+{
+  out->data = NULL;
+  if (cap && cap > I64_MAX / sizeof(TilStr)) TilPanicZ("til: allocation size overflow
+");
+  if (cap) out->data = (TilMAlloc(cap * sizeof(TilStr)))(TilStr *);
+  out->count = 0;
+  out->cap = cap;
+}
+
+U0 Vec__Str_Clone(Vec__Str *out, Vec__Str *src)
+{
+  out->data = (TilCAlloc(src->cap, sizeof(TilStr)))(TilStr *);
+  out->count = src->count;
+  out->cap = src->cap;
+  U64 i = 0;
+  while (i < src->count) {
+    TilStrClone(&((out->data)(TilStr *))[i], &((src->data)(TilStr *))[i]);
+    i++;
+  }
+}
+
+TilStr *Vec__Str_UnsafeGet(Vec__Str *self, U64 i)
+{
+  return &((self->data)(TilStr *))[i];
+}
+
+U0 Vec__Str_UnsafeSet(Vec__Str *self, U64 i, TilStr *value)
+{
+  TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+  TilMemCpy(&((self->data)(TilStr *))[i], value, sizeof(TilStr));
+  TilMemSet(value, 0, sizeof(TilStr));
+}
+
+TilStr *Vec__Str_Get(Vec__Str *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->count) {
+    *err_kind = 1;
+    return NULL;
+  }
+  return Vec__Str_UnsafeGet(self, i);
+}
+
+U0 Vec__Str_Set(Vec__Str *self, U64 i, TilStr *value, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->count) {
+    *err_kind = 1;
+    return;
+  }
+  Vec__Str_UnsafeSet(self, i, value);
+}
+
+U0 Vec__Str_Push(Vec__Str *self, TilStr *value)
+{
+  if (self->count == self->cap) {
+    if (self->cap > I64_MAX/2) TilPanicZ("Vec.push: capacity overflow
+");
+    U64 new_cap = self->cap * 2;
+    if (!new_cap) new_cap = 1;
+    if (new_cap > I64_MAX / sizeof(TilStr)) TilPanicZ("til: allocation size overflow
+");
+    self->data = (TilReAlloc(self->data, new_cap * sizeof(TilStr)))(TilStr *);
+    self->cap = new_cap;
+  }
+  TilMemCpy(&((self->data)(TilStr *))[self->count], value, sizeof(TilStr));
+  TilMemSet(value, 0, sizeof(TilStr));
+  self->count++;
+}
+
+U0 Vec__Str_Pop(TilStr *out, Vec__Str *self)
+{
+  if (!self->count) TilPanicZ("Vec.pop: empty vec
+");
+  self->count--;
+  TilMemCpy(out, &((self->data)(TilStr *))[self->count], sizeof(TilStr));
+  TilMemSet(&((self->data)(TilStr *))[self->count], 0, sizeof(TilStr));
+}
+
+U0 Vec__Str_Clear(Vec__Str *self)
+{
+  U64 i = 0;
+  while (i < self->count) {
+    TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+    i++;
+  }
+  self->count = 0;
+}
+
+U0 Vec__Str_Delete(Vec__Str *self, Bool call_free)
+{
+  Vec__Str_Clear(self);
+  TilFree(self->data);
+  self->data = NULL;
+  self->cap = 0;
+  self->count = 0;
+  if (call_free) TilFree(self);
+}
+
+U0 Vec__Str_Take(Vec__Str *out, Vec__Str *self)
+{
+  Vec__Str_CopyValue(out, self);
+  self->data = NULL;
+  self->count = 0;
+  self->cap = 0;
+}
+
+U0 Vec__Str_Append(Vec__Str *self, Vec__Str *other)
+{
+  if (!other->count) {
+    Vec__Str_Delete(other, FALSE);
+    return;
+  }
+  if (other->count > I64_MAX - self->count) TilPanicZ("Vec.append: size overflow
+");
+  U64 needed = self->count + other->count;
+  if (needed > self->cap) {
+    U64 next_cap = self->cap;
+    if (!next_cap) next_cap = 1;
+    while (next_cap < needed) {
+      if (next_cap > I64_MAX / 2) TilPanicZ("Vec.append: capacity overflow
+");
+      next_cap = next_cap * 2;
+    }
+    if (next_cap > I64_MAX / sizeof(TilStr)) TilPanicZ("Vec.append: allocation overflow
+");
+    self->data = (TilReAlloc(self->data, next_cap * sizeof(TilStr)))(TilStr *);
+    self->cap = next_cap;
+  }
+  TilMemCpy(&((self->data)(TilStr *))[self->count], other->data, other->count * sizeof(TilStr));
+  self->count = needed;
+  other->count = 0;
+  Vec__Str_Delete(other, FALSE);
+}
+
+U0 Vec__Str_MoveTo(Vec__Str *src, Vec__Str *dest)
+{
+  Vec__Str_Delete(dest, FALSE);
+  Vec__Str_Take(dest, src);
+}
+
+U0 Vec__Str_Truncate(Vec__Str *self, U64 n)
+{
+  if (n > self->count) TilPanicZ("Vec.truncate: out of bounds
+");
+  U64 i = n;
+  while (i < self->count) {
+    TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+    i++;
+  }
+  self->count = n;
+}
+
+U0 Vec__Str_RemoveAt(Vec__Str *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->count) { *err_kind = 1; return; }
+  TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+  U64 last = self->count - 1;
+  if (i < last) TilMemMove(&((self->data)(TilStr *))[i], &((self->data)(TilStr *))[i+1], (last-i)*sizeof(TilStr));
+  self->count = last;
+  TilMemSet(&((self->data)(TilStr *))[last], 0, sizeof(TilStr));
+}
+
+U0 Vec__Str_PushTake(Vec__Str *self, Vec__Str *src, U64 i)
+{
+  if (i >= src->count) TilPanicZ("Vec.push_take: out of bounds
+");
+  if (self->count == self->cap) {
+    if (self->cap > I64_MAX/2) TilPanicZ("Vec.push_take: capacity overflow
+");
+    U64 next_cap = self->cap * 2;
+    if (!next_cap) next_cap = 1;
+    if (next_cap > I64_MAX/sizeof(TilStr)) TilPanicZ("Vec.push_take: allocation overflow
+");
+    self->data = (TilReAlloc(self->data, next_cap*sizeof(TilStr)))(TilStr *);
+    self->cap = next_cap;
+  }
+  TilMemCpy(&((self->data)(TilStr *))[self->count], &((src->data)(TilStr *))[i], sizeof(TilStr));
+  TilMemSet(&((src->data)(TilStr *))[i], 0, sizeof(TilStr));
+  self->count++;
+}
+
+U0 Vec__Str_TakePrefix(Vec__Str *out, Vec__Str *self, U64 n)
+{
+  if (n > self->count) TilPanicZ("Vec.take_prefix: out of bounds
+");
+  U64 cap = n;
+  if (!cap) cap = 1;
+  if (cap > I64_MAX/sizeof(TilStr)) TilPanicZ("Vec.take_prefix: allocation overflow
+");
+  out->data = (TilMAlloc(cap*sizeof(TilStr)))(TilStr *);
+  out->count = n;
+  out->cap = cap;
+  if (n) TilMemCpy(out->data, self->data, n*sizeof(TilStr));
+  U64 tail = self->count - n;
+  if (tail) TilMemMove(self->data, &((self->data)(TilStr *))[n], tail*sizeof(TilStr));
+  if (n) TilMemSet(&((self->data)(TilStr *))[tail], 0, n*sizeof(TilStr));
+  self->count = tail;
+}
+
+U0 Vec__Str_DeleteMarked(Vec__Str *self, U8 *marks)
+{
+  U64 i = 0;
+  while (i < self->count) {
+    if (marks[i]) {
+      TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+      TilMemSet(&((self->data)(TilStr *))[i], 0, sizeof(TilStr));
+    }
+    i++;
+  }
+  U64 w = 0;
+  U64 r = 0;
+  while (r < self->count) {
+    if (!marks[r]) {
+      if (w != r) TilMemCpy(&((self->data)(TilStr *))[w], &((self->data)(TilStr *))[r], sizeof(TilStr));
+      w++;
+    }
+    r++;
+  }
+  self->count = w;
+}
 
 extern Bool raw_alloc_local();
 
@@ -27,105 +275,93 @@ I64 TilMain()
 {
     U64 n_4 = 4;
     U8 *buf_5 = TilMAlloc(n_4);
-    I32 hoisted__I32_g16_6 = 0;
-    TilMemSet(buf_5, hoisted__I32_g16_6, n_4);
-    I64 hoisted__I64_g17_7 = 65;
-    U64 hoisted__U64_g18_8 = 1;
-    TilMemCpy(buf_5, &hoisted__I64_g17_7, hoisted__U64_g18_8);
+    I32 hoisted__I32_g13_6 = 0;
+    TilMemSet(buf_5, hoisted__I32_g13_6, n_4);
+    I64 hoisted__I64_g14_7 = 65;
+    U64 hoisted__U64_g15_8 = 1;
+    TilMemCpy(buf_5, &hoisted__I64_g14_7, hoisted__U64_g15_8);
     U64 off_9 = 1;
     U8 *ref_value_11 = (buf_5 + off_9);
-    I64 hoisted__I64_g20_12 = 66;
-    U64 hoisted__U64_g21_13 = 1;
-    TilMemCpy(ref_value_11, &hoisted__I64_g20_12, hoisted__U64_g21_13);
-    U64 hoisted__U64_g22_14 = 0;
-    U8 *ref_value_16 = (buf_5 + hoisted__U64_g22_14);
+    I64 hoisted__I64_g17_12 = 66;
+    U64 hoisted__U64_g18_13 = 1;
+    TilMemCpy(ref_value_11, &hoisted__I64_g17_12, hoisted__U64_g18_13);
+    U64 hoisted__U64_g19_14 = 0;
+    U8 *ref_value_16 = (buf_5 + hoisted__U64_g19_14);
     U8 *ref_value_18 = (buf_5 + off_9);
-    U64 hoisted__U64_g23_19 = 1;
-    TilStrArray _va_Array_g3_20;
-    TilStrArrayNew(&_va_Array_g3_20, hoisted__U64_g23_19);
-    I64 _va_Array_g3_ek_21 = 0;
-    I64 hoisted__I64_g24_22 = (((*((TilCheckPtr(ref_value_16))(U8 *)))) + 0)(I64);
-    U64 hoisted__U64_g25_23 = 0;
-    TilStr hoisted__Str_g26_24;
-    TilStrFromI64(&hoisted__Str_g26_24, hoisted__I64_g24_22);
-    TilStrArraySet(&_va_Array_g3_20, hoisted__U64_g25_23, &hoisted__Str_g26_24);
-    TilPrintln(&_va_Array_g3_20);
-    U64 hoisted__U64_g27_25 = 1;
-    TilStrArray _va_Array_g4_26;
-    TilStrArrayNew(&_va_Array_g4_26, hoisted__U64_g27_25);
-    I64 _va_Array_g4_ek_27 = 0;
-    I64 hoisted__I64_g28_28 = (((*((TilCheckPtr(ref_value_18))(U8 *)))) + 0)(I64);
-    U64 hoisted__U64_g29_29 = 0;
-    TilStr hoisted__Str_g30_30;
-    TilStrFromI64(&hoisted__Str_g30_30, hoisted__I64_g28_28);
-    TilStrArraySet(&_va_Array_g4_26, hoisted__U64_g29_29, &hoisted__Str_g30_30);
-    TilPrintln(&_va_Array_g4_26);
+    U64 hoisted__U64_g20_19 = 1;
+    Vec__Str _va_Vec_g3_20;
+    Vec__Str_WithCapacity(&_va_Vec_g3_20, hoisted__U64_g20_19);
+    I64 hoisted__I64_g21_21 = (((*((TilCheckPtr(ref_value_16))(U8 *)))) + 0)(I64);
+    TilStr hoisted__Str_g22_22;
+    TilStrFromI64(&hoisted__Str_g22_22, hoisted__I64_g21_21);
+    Vec__Str_Push(&_va_Vec_g3_20, &hoisted__Str_g22_22);
+    TilPrintln(&_va_Vec_g3_20);
+    U64 hoisted__U64_g23_23 = 1;
+    Vec__Str _va_Vec_g4_24;
+    Vec__Str_WithCapacity(&_va_Vec_g4_24, hoisted__U64_g23_23);
+    I64 hoisted__I64_g24_25 = (((*((TilCheckPtr(ref_value_18))(U8 *)))) + 0)(I64);
+    TilStr hoisted__Str_g25_26;
+    TilStrFromI64(&hoisted__Str_g25_26, hoisted__I64_g24_25);
+    Vec__Str_Push(&_va_Vec_g4_24, &hoisted__Str_g25_26);
+    TilPrintln(&_va_Vec_g4_24);
     TilFree(buf_5);
-    F32 *assigned_f32_31 = TilMAlloc(4);
-    F32 hoisted__F32_g31_32 = 3217031168;
-    (*((TilCheckPtr(assigned_f32_31))(F32 *))) = hoisted__F32_g31_32;
-    F32 hoisted__F32_g32_33 = 1048576000;
-    F32 hoisted__F32_g33_34 = TilF32Math((*((TilCheckPtr(assigned_f32_31))(F32 *))), hoisted__F32_g32_33, 0);
-    (*((TilCheckPtr(assigned_f32_31))(F32 *))) = hoisted__F32_g33_34;
-    F32 hoisted__F32_g34_35 = 3214934016;
-    Bool hoisted__Bool_g35_36 = TilF64Compare(TilF32Load((*((TilCheckPtr(assigned_f32_31))(F32 *)))), TilF32Load(hoisted__F32_g34_35), 0);
-    if (hoisted__Bool_g35_36) {
-        U64 hoisted__U64_g7_37 = 1;
-        TilStrArray _va_Array_g0_38;
-        TilStrArrayNew(&_va_Array_g0_38, hoisted__U64_g7_37);
-        I64 _va_Array_g0_ek_39 = 0;
-        U64 hoisted__U64_g8_40 = 0;
-        TilStr hoisted__Str_g9_41;
-        TilStrInitLit(&hoisted__Str_g9_41, "raw f32 assignment", 18);
-        TilStrArraySet(&_va_Array_g0_38, hoisted__U64_g8_40, &hoisted__Str_g9_41);
-        TilPrintln(&_va_Array_g0_38);
+    F32 *assigned_f32_27 = TilMAlloc(4);
+    F32 hoisted__F32_g26_28 = 3217031168;
+    (*((TilCheckPtr(assigned_f32_27))(F32 *))) = hoisted__F32_g26_28;
+    F32 hoisted__F32_g27_29 = 1048576000;
+    F32 hoisted__F32_g28_30 = TilF32Math((*((TilCheckPtr(assigned_f32_27))(F32 *))), hoisted__F32_g27_29, 0);
+    (*((TilCheckPtr(assigned_f32_27))(F32 *))) = hoisted__F32_g28_30;
+    F32 hoisted__F32_g29_31 = 3214934016;
+    Bool hoisted__Bool_g30_32 = TilF64Compare(TilF32Load((*((TilCheckPtr(assigned_f32_27))(F32 *)))), TilF32Load(hoisted__F32_g29_31), 0);
+    if (hoisted__Bool_g30_32) {
+        U64 hoisted__U64_g7_33 = 1;
+        Vec__Str _va_Vec_g0_34;
+        Vec__Str_WithCapacity(&_va_Vec_g0_34, hoisted__U64_g7_33);
+        TilStr hoisted__Str_g8_35;
+        TilStrInitLit(&hoisted__Str_g8_35, "raw f32 assignment", 18);
+        Vec__Str_Push(&_va_Vec_g0_34, &hoisted__Str_g8_35);
+        TilPrintln(&_va_Vec_g0_34);
     }
-    TilFree(assigned_f32_31);
-    F64 *assigned_f64_42 = TilMAlloc(8);
-    F64 source_f64_43 = TilF64Bits(13836183955189006336);
-    F64 hoisted__F64_g36_44 = source_f64_43;
-    (*((TilCheckPtr(assigned_f64_42))(F64 *))) = hoisted__F64_g36_44;
-    F64 hoisted__F64_g37_45 = TilF64Bits(4611686018427387904);
-    F64 hoisted__F64_g38_46 = ((*((TilCheckPtr(assigned_f64_42))(F64 *))) * hoisted__F64_g37_45);
-    (*((TilCheckPtr(assigned_f64_42))(F64 *))) = hoisted__F64_g38_46;
-    F64 hoisted__F64_g39_47 = TilF64Bits(13840687554816376832);
-    Bool hoisted__Bool_g40_48 = TilF64Compare((*((TilCheckPtr(assigned_f64_42))(F64 *))), hoisted__F64_g39_47, 0);
-    if (hoisted__Bool_g40_48) {
-        U64 hoisted__U64_g10_49 = 1;
-        TilStrArray _va_Array_g1_50;
-        TilStrArrayNew(&_va_Array_g1_50, hoisted__U64_g10_49);
-        I64 _va_Array_g1_ek_51 = 0;
-        U64 hoisted__U64_g11_52 = 0;
-        TilStr hoisted__Str_g12_53;
-        TilStrInitLit(&hoisted__Str_g12_53, "raw f64 assignment", 18);
-        TilStrArraySet(&_va_Array_g1_50, hoisted__U64_g11_52, &hoisted__Str_g12_53);
-        TilPrintln(&_va_Array_g1_50);
+    TilFree(assigned_f32_27);
+    F64 *assigned_f64_36 = TilMAlloc(8);
+    F64 source_f64_37 = TilF64Bits(13836183955189006336);
+    F64 hoisted__F64_g31_38 = source_f64_37;
+    (*((TilCheckPtr(assigned_f64_36))(F64 *))) = hoisted__F64_g31_38;
+    F64 hoisted__F64_g32_39 = TilF64Bits(4611686018427387904);
+    F64 hoisted__F64_g33_40 = ((*((TilCheckPtr(assigned_f64_36))(F64 *))) * hoisted__F64_g32_39);
+    (*((TilCheckPtr(assigned_f64_36))(F64 *))) = hoisted__F64_g33_40;
+    F64 hoisted__F64_g34_41 = TilF64Bits(13840687554816376832);
+    Bool hoisted__Bool_g35_42 = TilF64Compare((*((TilCheckPtr(assigned_f64_36))(F64 *))), hoisted__F64_g34_41, 0);
+    if (hoisted__Bool_g35_42) {
+        U64 hoisted__U64_g9_43 = 1;
+        Vec__Str _va_Vec_g1_44;
+        Vec__Str_WithCapacity(&_va_Vec_g1_44, hoisted__U64_g9_43);
+        TilStr hoisted__Str_g10_45;
+        TilStrInitLit(&hoisted__Str_g10_45, "raw f64 assignment", 18);
+        Vec__Str_Push(&_va_Vec_g1_44, &hoisted__Str_g10_45);
+        TilPrintln(&_va_Vec_g1_44);
     }
-    TilFree(assigned_f64_42);
-    I64 *assigned_i64_54 = TilMAlloc(8);
-    I64 hoisted__I64_g41_55 = 123;
-    (*((TilCheckPtr(assigned_i64_54))(I64 *))) = hoisted__I64_g41_55;
-    U64 hoisted__U64_g42_56 = 1;
-    TilStrArray _va_Array_g5_57;
-    TilStrArrayNew(&_va_Array_g5_57, hoisted__U64_g42_56);
-    I64 _va_Array_g5_ek_58 = 0;
-    U64 hoisted__U64_g43_59 = 0;
-    TilStr hoisted__Str_g44_60;
-    TilStrFromI64(&hoisted__Str_g44_60, (*((TilCheckPtr(assigned_i64_54))(I64 *))));
-    TilStrArraySet(&_va_Array_g5_57, hoisted__U64_g43_59, &hoisted__Str_g44_60);
-    TilPrintln(&_va_Array_g5_57);
-    TilFree(assigned_i64_54);
-    Bool hoisted__Bool_g45_61 = raw_alloc_local();
-    if (hoisted__Bool_g45_61) {
-        U64 hoisted__U64_g13_62 = 1;
-        TilStrArray _va_Array_g2_63;
-        TilStrArrayNew(&_va_Array_g2_63, hoisted__U64_g13_62);
-        I64 _va_Array_g2_ek_64 = 0;
-        U64 hoisted__U64_g14_65 = 0;
-        TilStr hoisted__Str_g15_66;
-        TilStrInitLit(&hoisted__Str_g15_66, "raw local assignment", 20);
-        TilStrArraySet(&_va_Array_g2_63, hoisted__U64_g14_65, &hoisted__Str_g15_66);
-        TilPrintln(&_va_Array_g2_63);
+    TilFree(assigned_f64_36);
+    I64 *assigned_i64_46 = TilMAlloc(8);
+    I64 hoisted__I64_g36_47 = 123;
+    (*((TilCheckPtr(assigned_i64_46))(I64 *))) = hoisted__I64_g36_47;
+    U64 hoisted__U64_g37_48 = 1;
+    Vec__Str _va_Vec_g5_49;
+    Vec__Str_WithCapacity(&_va_Vec_g5_49, hoisted__U64_g37_48);
+    TilStr hoisted__Str_g38_50;
+    TilStrFromI64(&hoisted__Str_g38_50, (*((TilCheckPtr(assigned_i64_46))(I64 *))));
+    Vec__Str_Push(&_va_Vec_g5_49, &hoisted__Str_g38_50);
+    TilPrintln(&_va_Vec_g5_49);
+    TilFree(assigned_i64_46);
+    Bool hoisted__Bool_g39_51 = raw_alloc_local();
+    if (hoisted__Bool_g39_51) {
+        U64 hoisted__U64_g11_52 = 1;
+        Vec__Str _va_Vec_g2_53;
+        Vec__Str_WithCapacity(&_va_Vec_g2_53, hoisted__U64_g11_52);
+        TilStr hoisted__Str_g12_54;
+        TilStrInitLit(&hoisted__Str_g12_54, "raw local assignment", 20);
+        Vec__Str_Push(&_va_Vec_g2_53, &hoisted__Str_g12_54);
+        TilPrintln(&_va_Vec_g2_53);
     }
     return 0;
 }

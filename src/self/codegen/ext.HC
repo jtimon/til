@@ -260,6 +260,15 @@ public class TilStrArray {
   TIL_USIZE cap;
 };
 
+// The layout of the generated Vec__Str, the collector a variadic Str
+// parameter receives. Declared here because this file is included before
+// the generated classes.
+public class TilStrVec {
+  TilStr *data;
+  TIL_USIZE count;
+  TIL_USIZE cap;
+};
+
 // Function values share one descriptor shape; generated typed trampolines
 // adapt the call field to each lowered signature. Static functions have no
 // environment owner; capturing values own an environment and both callbacks.
@@ -1476,17 +1485,31 @@ public U0 TilStrArrayDelete(TilStrArray *array)
   array->cap=0;
 }
 
-public U0 TilPrint(TilStrArray *parts)
+// A variadic callee owns its collector: drop the parts and their buffer.
+public U0 TilStrVecDelete(TilStrVec *parts)
 {
   TIL_USIZE i=0;
-  while (i<parts->cap) {
+  while (i<parts->count) {
+    TilStrDelete(&parts->data[i],FALSE);
+    i++;
+  }
+  TilFree(parts->data);
+  parts->data=NULL;
+  parts->count=0;
+  parts->cap=0;
+}
+
+public U0 TilPrint(TilStrVec *parts)
+{
+  TIL_USIZE i=0;
+  while (i<parts->count) {
     TilStrWrite(&parts->data[i]);
     i++;
   }
-  TilStrArrayDelete(parts);
+  TilStrVecDelete(parts);
 }
 
-public U0 TilPrintln(TilStrArray *parts)
+public U0 TilPrintln(TilStrVec *parts)
 {
   TilPrint(parts);
   TilRawWrite("\n",1);
@@ -1498,10 +1521,10 @@ public U0 TilStrTakeBox(TilStr *out,TilStr *box)
   TilFree(box);
 }
 
-public U0 TilFormat(TilStr *out,TilStrArray *parts)
+public U0 TilFormat(TilStr *out,TilStrVec *parts)
 {
   TIL_USIZE total=0,i=0;
-  while (i<parts->cap) {
+  while (i<parts->count) {
     if (parts->data[i].count>=TIL_STR_CAP_VIEW-total)
       TilPanicZ("format: size overflow\n");
     total+=parts->data[i].count;
@@ -1509,11 +1532,11 @@ public U0 TilFormat(TilStr *out,TilStrArray *parts)
   }
   TilStrWithCapacity(out,total);
   i=0;
-  while (i<parts->cap) {
+  while (i<parts->count) {
     TilStrPush(out,&parts->data[i]);
     i++;
   }
-  TilStrArrayDelete(parts);
+  TilStrVecDelete(parts);
 }
 
 // Exact finite IEEE values are integers times a power of two. Base-10^9

@@ -2715,9 +2715,10 @@ priv extend_hoist_view_lifetimes := func(body: Expr, mut locals: Vec(LocalInfo),
         if tainted.len() == 0 { continue }
         // #350: a borrow can move INTO a binding a def-less statement
         // mutates. The varargs desugaring is the canonical shape: the
-        // hoisted view lands in its _va_Array via Array.set, which
+        // hoisted view lands in its collector (_va_Vec via Vec.push;
+        // _va_Array via Array.set in a collection literal), which
         // defines nothing, so collect_hoist_taint's def-only walk
-        // stopped at the set and view_last below missed that the ARRAY
+        // stopped at the call and view_last below missed that the COLLECTOR
         // now carries the borrow until format() consumes it -- the
         // owner's delete landed between the two, and the emitted C
         // read the view out of freed storage. Close the mask over

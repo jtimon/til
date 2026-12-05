@@ -1,0 +1,109 @@
+# priority: low
+# category: reconsider
+** OPEN #524 Variadic parameters: an owned Vec (decided) or a borrowed slice
+
+  :DEPENDENCIES: [[./330.org][#330]] [[./329.org][#329]] [[./461.org][#461]]
+
+*** The decision
+
+A variadic parameter (~parts: ..Str~) is a collector the CALLEE owns. The
+parser makes it implicitly ~own~ (it rejects ~own~, ~mut~ and ~shallow~
+written on one); the caller builds the collector, moves it into the call,
+and the callee deletes it once, at its end. The collector was an
+~Array(T)~. #330 puts the Array's length in its type, so a collector whose
+length differs per call needs another type, and the human chose ~Vec(T)~
+on 2026-12-05, with ownership exactly as it was.
+
+#+begin_src til
+format := func(parts: ..Str) returns Str {   // parts : Vec(Str), owned
+    for s : Str in parts { ... }
+}
+#+end_src
+
+What the owned collector does well, read off the C generated for
+~va_join(name, fresh(2), "lit")~ on master a9e7ad4:
+
+- One delete, in the callee. A call site has no cleanup code and the
+  garbager sees a transfer, not a lifetime to track. ~format~, ~println~
+  and ~panic~ are the most frequent calls in the compiler.
+- A temporary argument (~fresh(2)~, a literal) is moved into the
+  collector, not copied.
+- A named value, a borrow and a Str view are cloned in, so the collector
+  owns independent copies and nothing dangles.
+- ~ext_func~ / ~core_func~ variadics are the exception: the caller stays
+  the owner there, because a C body cannot clean up.
+
+What it does less well: a splat copies. ~f(..xs)~ deep-clones ~xs~ and
+every element, because the callee is going to consume its collector, and
+~f("m", ..xs)~ builds a temporary, concatenates it with ~xs~ into a second
+collector, then deletes the first.
+
+*** The alternative: the callee sees a borrowed slice
+
+Go, Odin, Jai and Zig hand a variadic callee a slice. Here that would be
+~parts : []Str~ (~Slice(Str)~, #329): the caller builds the storage, passes
+a view of it, and deletes the storage after the call.
+
+#+begin_src til
+format := func(parts: ..Str) returns Str {   // parts : []Str, borrowed
+    for s : Str in parts { ... }
+}
+
+names := ["a", "b"]
+format(..names)          // a view of names: no clone
+format(..names[1..])     // part of a collection, no clone
+#+end_src
+
+Pros:
+- A splat passes a view. ~f(..xs)~ stops cloning ~xs~ and its elements,
+  and a wrapper that forwards its own arguments stops cloning them.
+- Any collection can be splatted, and any part of one: an Array, a Vec or
+  a slice all answer ~[..]~.
+- A callee can return a borrow of one of its arguments, since the storage
+  outlives the call. Today the collector dies with the callee.
+- The same layout as the Array carrier had (a pointer and a count), so
+  the hand-written argument glue in the restricted backends (HolyC, MLIR,
+  FASM) keeps its layout.
+- It matches what the other languages do, and all 20 variadic functions
+  in src/ only read their parameter (~len()~, ~[i]~, ~for x in~), so
+  every one of them fits a read-only view as written.
+
+Cons:
+- Ownership moves to the caller. Every variadic call site gains a delete
+  after the call, and the garbager has to keep each temporary alive
+  across its call through a borrow edge. That is the pass that is already
+  the hot spot (#461), at the most frequent call shape there is.
+- More code per call site, in every program: the delete that is written
+  once in the callee today is written at each call.
+- A callee can no longer consume its arguments: keep the collector, move
+  an element out, or return it without copying. Nothing in src/ does, but
+  an owned Vec allows it.
+- A named argument still has to be cloned into the caller's storage,
+  unless the storage becomes a collection of borrows (~Vec(ref T)~),
+  which is a different layout and a second change.
+- A Slice is read-only (#329), which fits, but its other recorded limits
+  apply: an owner reallocating under a live view is not diagnosed (H2).
+- The convention that a til variadic function owns its collector is
+  relied on outside the lowering: the MLIR backend's prepared core bodies
+  are written to it (doc/self.org, "An ordinary til Str-variadic function
+  owns its collector"), and the FFI callback boundary builds a collector
+  for a variadic til function (doc/ffi.org, "Variadic callbacks"). Both
+  would change with it.
+
+*** What would settle it
+
+- A measurement of how much time and allocation splat clones cost in the
+  compiler and the examples. If it is small, the alternative buys little.
+- A measurement of the garbager with a borrow edge per variadic call
+  (#461), which is the cost side.
+- Whether the copies can be removed while the callee stays the owner: a
+  splat of a value the caller no longer uses could be moved instead of
+  cloned, which needs no slice.
+
+*** Not part of this
+
+- Rejected on 2026-12-05: ~DynArray~ moved to core as the collector. It
+  owns like the Array did, but it is type-erased: it finds each element
+  type's ~clone~ and ~delete~ by name when it is created, calls them
+  through pointers, and returns elements as ~Dynamic~. ~..Dynamic~ already
+  has Tuple for the erased case (#392).

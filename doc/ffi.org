@@ -149,7 +149,7 @@ remain visible on success, declared throw, panic and exit.
 
 A typed ~..T~ tail requires every element to have type ~T~ and its validated
 host width/schema. The bridge packs independent snapshots into the guest's
-ordinary ~Array(T)~. A ~..Dynamic~ tail accepts heterogeneous typed Tuple
+ordinary ~Vec(T)~. A ~..Dynamic~ tail accepts heterogeneous typed Tuple
 elements and uses the normal Tuple carrier, validating each concrete element
 schema before invocation. Untyped Dynamic/raw-pointer entries and types not
 shared with the guest are rejected. Both forms support the same scalar, Str,

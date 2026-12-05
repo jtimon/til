@@ -1072,8 +1072,17 @@ priv builder_variadic_vec_type_name := func(ctx: Context, elem_type: Str) return
     return concrete
 }
 
-priv builder_variadic_array_ctype := func(mut ctx: Context, elem_type: Str) returns Str {
-    return type_name_to_c(builder_variadic_array_type_name(ctx, elem_type), ctx)
+// #330: what a variadic parameter travels as -- Tuple for `..Dynamic`
+// (#392), the Vec instance for every typed element. It was the Array
+// instance until the Array's length moved into its type. Must match
+// variadic_carrier_type_name in the typer.
+priv builder_variadic_carrier_type_name := func(ctx: Context, elem_type: Str) returns Str {
+    if resolve_type_alias_for_name(ctx.scope, elem_type, ctx.symbols) == "Dynamic" { return "Tuple" }
+    return builder_variadic_vec_type_name(ctx, elem_type)
+}
+
+priv builder_variadic_carrier_ctype := func(mut ctx: Context, elem_type: Str) returns Str {
+    return type_name_to_c(builder_variadic_carrier_type_name(ctx, elem_type), ctx)
 }
 
 priv builder_variadic_vec_ctype := func(mut ctx: Context, elem_type: Str) returns Str {
@@ -1118,7 +1127,7 @@ priv collect_ident_refs := proc(e: Expr, mut refs: Set(Str), symbols: SymbolPool
 priv param_ctype := func(fd: FunctionDef, i: USize, mut ctx: Context) returns Str {
     ii := i.to_i32()
     ref p : Declaration = fd.sig.params[i]
-    if ii == fd.sig.variadic_index { return builder_variadic_array_ctype(ctx, decl_type_name_ref(p, ctx.symbols)) }
+    if ii == fd.sig.variadic_index { return builder_variadic_carrier_ctype(ctx, decl_type_name_ref(p, ctx.symbols)) }
     if ii == fd.sig.kwargs_index { return type_name_to_c(decl_type_name_ref(p, ctx.symbols), ctx) }
     if p.is_mut.and(type_is_callable_storage(p.til_type)) {
         return format(type_name_to_c_value(decl_type_name_ref(p, ctx.symbols), ctx), " *")
@@ -6281,12 +6290,14 @@ priv emit_func_def := proc(f: COutput, name: Str, func_def: Expr, mode: Mode, is
                     // (arr_type below) keeps the alias spelling like every
                     // other name-forming site (resolve_type_alias_for_name).
                     elem_c := resolve_type_alias(lp.ctx.scope, decl_type_name_ref(p, lp.ctx.symbols), lp.ctx.symbols).clone()
-                    arr_type := builder_variadic_array_type_name(lp.ctx, decl_type_name_ref(p, lp.ctx.symbols))
+                    arr_type := builder_variadic_carrier_type_name(lp.ctx, decl_type_name_ref(p, lp.ctx.symbols))
                     arr_ctype := type_name_to_c(arr_type, lp.ctx)
                     stack_outer := func_param_has_stack_outer(fd, i, lp.ctx.param_value_abi_ok, lp.ctx.scope, lp.ctx.symbols)
                     f.write("    int _va_argc = argc - "); emit_i32(f, argi); f.write(";\n")
                     f.write("    USize _va_cap = _va_argc;\n")
-                    if stack_outer.and(arr_type != "Array") {
+                    // #330: the collector is a Vec: the buffer holds exactly
+                    // the arguments, so count and cap are both their number.
+                    if stack_outer {
                         stack_name := "_va_main_".format(p.name)
                         f.write("    ").write(type_name_to_c_value(arr_type, lp.ctx)).write(" ")
                             .write(stack_name).write(" = {0};\n")
@@ -6294,17 +6305,11 @@ priv emit_func_def := proc(f: COutput, name: Str, func_def: Expr, mode: Mode, is
                             .write(stack_name).write(";\n")
                     } else {
                         f.write("    ").write(arr_ctype).write(" ").write(c_ident(p.name)).write(" = ")
-                    }
-                    if arr_type == "Array" {
-                        f.write("Array_new_type_name(&(Str){"); emit_lit_c_str_init(f, elem_c, lp.ctx); f.write(", .count = "); emit_usize(f, elem_c.len()); f.write("ULL, .cap = TIL_CAP_LIT}, _va_cap);\n")
-                    } else if stack_outer {
-                        f.write("    TIL_OWN_SET(").write(c_ident(p.name)).write("->data, calloc((UPtr)_va_cap, (UPtr)sizeof(").write(elem_c).write(")));\n")
-                        f.write("    ").write(c_ident(p.name)).write("->cap = _va_cap;\n")
-                    } else {
                         f.write("malloc(TIL_BOX(").write(arr_type).write("));\n")
-                        f.write("    TIL_OWN_SET(").write(c_ident(p.name)).write("->data, calloc((UPtr)_va_cap, (UPtr)sizeof(").write(elem_c).write(")));\n")
-                        f.write("    ").write(c_ident(p.name)).write("->cap = _va_cap;\n")
                     }
+                    f.write("    TIL_OWN_SET(").write(c_ident(p.name)).write("->data, calloc((UPtr)_va_cap, (UPtr)sizeof(").write(elem_c).write(")));\n")
+                    f.write("    ").write(c_ident(p.name)).write("->count = _va_cap;\n")
+                    f.write("    ").write(c_ident(p.name)).write("->cap = _va_cap;\n")
                     f.write("    for (int _i = 0; _i < _va_argc; _i++) {\n")
                     f.write("        USize _idx = _i;\n")
                     varg := "argv[".format(argi.to_str(), " + _i]")
@@ -6880,7 +6885,7 @@ priv emit_interface_dispatch := proc(f: COutput, name: Str, method: Str, fdef: E
                     // An external override may own a heap outer where an
                     // ordinary default's ABI only lends caller-frame storage.
                     mut atype := decl_type_name(parameter, lp.ctx.symbols)
-                    if i.to_i32() == fd.sig.variadic_index { atype = builder_variadic_array_type_name(lp.ctx, atype) }
+                    if i.to_i32() == fd.sig.variadic_index { atype = builder_variadic_carrier_type_name(lp.ctx, atype) }
                     if i.to_i32() == fd.sig.kwargs_index { atype = "KwargsMap" }
                     ctype := type_name_to_c_value(atype, lp.ctx)
                     f.write("        ").write(ctype).write(" *_t_iface_argument_").write(i.to_str())
@@ -9077,7 +9082,7 @@ priv declaration_to_ctypes_field := func(d: Declaration, ctx: Context) returns S
 priv func_param_to_ctypes := func(fd: FunctionDef, index: USize, ctx: Context) returns Str {
     ref p : Declaration = fd.sig.params[index]
     if index.to_i32() == fd.sig.variadic_index {
-        return type_name_to_ctypes_pointer(builder_variadic_array_type_name(ctx, decl_type_name_ref(p, ctx.symbols)), ctx)
+        return type_name_to_ctypes_pointer(builder_variadic_carrier_type_name(ctx, decl_type_name_ref(p, ctx.symbols)), ctx)
     }
     if index.to_i32() == fd.sig.kwargs_index { return type_name_to_ctypes_pointer(decl_type_name_ref(p, ctx.symbols), ctx) }
     if func_param_passes_c_value(fd, index, ctx.param_value_abi_ok, ctx.scope, ctx.symbols) {
@@ -12139,7 +12144,7 @@ priv emit_global_inits := proc(f: COutput, mut lp: LoadedProgram) {
 // #326: an entry wrapper's body is every unit's top-level statements, so
 // the read set the unused-cast decision consults is their union. Reset
 // scratch leaves it EMPTY, which cast every `_` binding a global
-// initializer declares -- a `_va_Array` passed to `set` on the very next
+// initializer declares -- a `_va_Vec` passed to `push` on the very next
 // line -- and builder_collect_body_liveness starts from empty sets per
 // call, so calling it per unit kept only the last unit's reads.
 // Definitions are skipped: their bodies are emitted as functions of their

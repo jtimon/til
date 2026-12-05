@@ -1346,13 +1346,14 @@ priv is_func_call := func(e: Expr, ctx: Context) returns Bool {
 
 // ---- Issue #277: fold a DIRECT variadic call like format("a","b","c") ----
 // The typer lowers such a call (before const-folding) to a build region:
-//   _va_Array_N := Array.new(Str, <cap>)
-//   _va_Array_N_ek := 0
+//   _va_Vec_N := Vec.with_capacity(Str, <count>)
 //   ...hoisted__ element/count temps...
-//   Array.set(_va_Array_N, j, <val>, &_ek)   (one per element)
-//   <consumer using _va_Array_N once, e.g. r := format(_va_Array_N)>
-// So by const-fold time the call's only arg is a runtime-built array. We
-// materialise the array by interpreting its build region into the fold scope
+//   Vec.push(_va_Vec_N, <val>)   (one per element; Vec.append per splat)
+//   <consumer using _va_Vec_N once, e.g. r := format(_va_Vec_N)>
+// (A collection literal's plain run is the older Array shape: `_va_Array_N`,
+// an `_ek` error slot and one Array.set per element.)
+// So by const-fold time the call's only arg is a runtime-built collector. We
+// materialise it by interpreting its build region into the fold scope
 // (with abort-recovery, so a non-comptime element just bails), eval the
 // consuming variadic call directly, bake the literal, and drop the dead build.
 
@@ -1360,7 +1361,9 @@ priv is_va_array_decl := func(stmt: Expr) returns Bool {
     switch stmt.node_type {
     case .Decl(dd):
         if dd.is_mut { return false }
-        if dd.name.starts_with("_va_Array_").not() { return false }
+        // #330: a variadic call's collector is `_va_Vec_N`; `_va_Array_N` is
+        // the collector of a plain run inside a collection literal's splat.
+        if dd.name.starts_with("_va_Array_").or(dd.name.starts_with("_va_Vec_")).not() { return false }
         if stmt.children.len() == 0 { return false }
         return stmt.children[0].node_type.is(NodeType.FCall)
     case:
@@ -1368,13 +1371,17 @@ priv is_va_array_decl := func(stmt: Expr) returns Bool {
     }
 }
 
-// True if `stmt` is `Array.set(va, ...)` -- one of va's build statements.
+// True if `stmt` is `Array.set(va, ...)` or `Vec.push(va, ...)` -- one of
+// va's build statements.
 priv is_va_set := func(stmt: Expr, va: Str, symbols: SymbolPool) returns Bool {
     if stmt.node_type.is(NodeType.FCall).not() { return false }
     if stmt.children.len() < 2 { return false }
     switch stmt.children[0].node_type {
     case .FieldAccess(m):
-        if m.field_access_name(symbols.names).eq("set").not() { return false }
+        // #330: a Vec collector is built with push (a plain argument) and
+        // append (a `..` splat).
+        ref method : Str = m.field_access_name(symbols.names)
+        if method.eq("set").or(method.eq("push")).or(method.eq("append")).not() { return false }
     case:
         return false
     }
@@ -1419,8 +1426,16 @@ priv va_elements_known := func(body: Expr, decl_idx: USize, va: Str, mut ctx: Co
             break
         }
         if is_va_set(s, va, ctx.symbols) {
-            if s.children.len() < 4 { return false }
-            if is_known_check(ctx, s.children[3]).not() { return false }
+            // The stored value: `set(va, i, value, ...)`, `push(va, value)`
+            // or `append(va, values)`.
+            mut value_at : USize = 3
+            switch s.children[0].node_type {
+            case .FieldAccess(m):
+                if m.field_access_name(ctx.symbols.names) != "set" { value_at = 2 }
+            case:
+            }
+            if s.children.len() <= value_at { return false }
+            if is_known_check(ctx, s.children[value_at]).not() { return false }
         }
         k = k + 1
     }
@@ -1483,7 +1498,7 @@ priv interp_va_build_stmt := proc(mut scope: Scope, mut stmt: Expr, va: Str, ek:
     }
 }
 
-// Materialise the variadic array `va` (its Array.new decl is body.children
+// Materialise the variadic collector `va` (its decl is body.children
 // [decl_idx]) into the fold scope by interpreting its build region. Returns
 // true on success; false if interpreting it aborts (non-comptime element).
 priv materialize_va := proc(mut scope: Scope, mut body: Expr, decl_idx: USize, va: Str, mut ctx: Context) returns Bool {

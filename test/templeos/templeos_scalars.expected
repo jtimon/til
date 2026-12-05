@@ -1,9 +1,261 @@
+extern U8 *TilMAlloc(U64 count);
+extern U8 *TilCAlloc(U64 nmemb,U64 size);
+extern U8 *TilReAlloc(U8 *ptr,U64 count);
+extern U0 TilFree(U8 *ptr);
+extern U8 *TilMemCpy(U8 *dst,U8 *src,U64 count);
+extern U8 *TilMemMove(U8 *dst,U8 *src,U64 count);
+extern U8 *TilMemSet(U8 *dst,I64 value,U64 count);
+extern U0 TilPanic(U8 *data,U64 count);
 
 #define TIL_USIZE U64
 #define TIL_STR_CAP_LIT 0xFFFFFFFFFFFFFFFF
 #define TIL_STR_CAP_VIEW 0xFFFFFFFFFFFFFFFE
 #include "/Home/Ext.HC"
 
+class Vec__Str {
+  U8 *data;
+  U64 count;
+  U64 cap;
+};
+
+
+U0 Vec__Str_CopyValue(Vec__Str *out, Vec__Str *src)
+{
+  out->data = src->data;
+  out->count = src->count;
+  out->cap = src->cap;
+}
+
+U0 Vec__Str_New(Vec__Str *out)
+{
+  out->data = NULL;
+  out->count = 0;
+  out->cap = 0;
+}
+
+U0 Vec__Str_WithCapacity(Vec__Str *out, U64 cap)
+{
+  out->data = NULL;
+  if (cap && cap > I64_MAX / sizeof(TilStr)) TilPanicZ("til: allocation size overflow
+");
+  if (cap) out->data = (TilMAlloc(cap * sizeof(TilStr)))(TilStr *);
+  out->count = 0;
+  out->cap = cap;
+}
+
+U0 Vec__Str_Clone(Vec__Str *out, Vec__Str *src)
+{
+  out->data = (TilCAlloc(src->cap, sizeof(TilStr)))(TilStr *);
+  out->count = src->count;
+  out->cap = src->cap;
+  U64 i = 0;
+  while (i < src->count) {
+    TilStrClone(&((out->data)(TilStr *))[i], &((src->data)(TilStr *))[i]);
+    i++;
+  }
+}
+
+TilStr *Vec__Str_UnsafeGet(Vec__Str *self, U64 i)
+{
+  return &((self->data)(TilStr *))[i];
+}
+
+U0 Vec__Str_UnsafeSet(Vec__Str *self, U64 i, TilStr *value)
+{
+  TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+  TilMemCpy(&((self->data)(TilStr *))[i], value, sizeof(TilStr));
+  TilMemSet(value, 0, sizeof(TilStr));
+}
+
+TilStr *Vec__Str_Get(Vec__Str *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->count) {
+    *err_kind = 1;
+    return NULL;
+  }
+  return Vec__Str_UnsafeGet(self, i);
+}
+
+U0 Vec__Str_Set(Vec__Str *self, U64 i, TilStr *value, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->count) {
+    *err_kind = 1;
+    return;
+  }
+  Vec__Str_UnsafeSet(self, i, value);
+}
+
+U0 Vec__Str_Push(Vec__Str *self, TilStr *value)
+{
+  if (self->count == self->cap) {
+    if (self->cap > I64_MAX/2) TilPanicZ("Vec.push: capacity overflow
+");
+    U64 new_cap = self->cap * 2;
+    if (!new_cap) new_cap = 1;
+    if (new_cap > I64_MAX / sizeof(TilStr)) TilPanicZ("til: allocation size overflow
+");
+    self->data = (TilReAlloc(self->data, new_cap * sizeof(TilStr)))(TilStr *);
+    self->cap = new_cap;
+  }
+  TilMemCpy(&((self->data)(TilStr *))[self->count], value, sizeof(TilStr));
+  TilMemSet(value, 0, sizeof(TilStr));
+  self->count++;
+}
+
+U0 Vec__Str_Pop(TilStr *out, Vec__Str *self)
+{
+  if (!self->count) TilPanicZ("Vec.pop: empty vec
+");
+  self->count--;
+  TilMemCpy(out, &((self->data)(TilStr *))[self->count], sizeof(TilStr));
+  TilMemSet(&((self->data)(TilStr *))[self->count], 0, sizeof(TilStr));
+}
+
+U0 Vec__Str_Clear(Vec__Str *self)
+{
+  U64 i = 0;
+  while (i < self->count) {
+    TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+    i++;
+  }
+  self->count = 0;
+}
+
+U0 Vec__Str_Delete(Vec__Str *self, Bool call_free)
+{
+  Vec__Str_Clear(self);
+  TilFree(self->data);
+  self->data = NULL;
+  self->cap = 0;
+  self->count = 0;
+  if (call_free) TilFree(self);
+}
+
+U0 Vec__Str_Take(Vec__Str *out, Vec__Str *self)
+{
+  Vec__Str_CopyValue(out, self);
+  self->data = NULL;
+  self->count = 0;
+  self->cap = 0;
+}
+
+U0 Vec__Str_Append(Vec__Str *self, Vec__Str *other)
+{
+  if (!other->count) {
+    Vec__Str_Delete(other, FALSE);
+    return;
+  }
+  if (other->count > I64_MAX - self->count) TilPanicZ("Vec.append: size overflow
+");
+  U64 needed = self->count + other->count;
+  if (needed > self->cap) {
+    U64 next_cap = self->cap;
+    if (!next_cap) next_cap = 1;
+    while (next_cap < needed) {
+      if (next_cap > I64_MAX / 2) TilPanicZ("Vec.append: capacity overflow
+");
+      next_cap = next_cap * 2;
+    }
+    if (next_cap > I64_MAX / sizeof(TilStr)) TilPanicZ("Vec.append: allocation overflow
+");
+    self->data = (TilReAlloc(self->data, next_cap * sizeof(TilStr)))(TilStr *);
+    self->cap = next_cap;
+  }
+  TilMemCpy(&((self->data)(TilStr *))[self->count], other->data, other->count * sizeof(TilStr));
+  self->count = needed;
+  other->count = 0;
+  Vec__Str_Delete(other, FALSE);
+}
+
+U0 Vec__Str_MoveTo(Vec__Str *src, Vec__Str *dest)
+{
+  Vec__Str_Delete(dest, FALSE);
+  Vec__Str_Take(dest, src);
+}
+
+U0 Vec__Str_Truncate(Vec__Str *self, U64 n)
+{
+  if (n > self->count) TilPanicZ("Vec.truncate: out of bounds
+");
+  U64 i = n;
+  while (i < self->count) {
+    TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+    i++;
+  }
+  self->count = n;
+}
+
+U0 Vec__Str_RemoveAt(Vec__Str *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->count) { *err_kind = 1; return; }
+  TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+  U64 last = self->count - 1;
+  if (i < last) TilMemMove(&((self->data)(TilStr *))[i], &((self->data)(TilStr *))[i+1], (last-i)*sizeof(TilStr));
+  self->count = last;
+  TilMemSet(&((self->data)(TilStr *))[last], 0, sizeof(TilStr));
+}
+
+U0 Vec__Str_PushTake(Vec__Str *self, Vec__Str *src, U64 i)
+{
+  if (i >= src->count) TilPanicZ("Vec.push_take: out of bounds
+");
+  if (self->count == self->cap) {
+    if (self->cap > I64_MAX/2) TilPanicZ("Vec.push_take: capacity overflow
+");
+    U64 next_cap = self->cap * 2;
+    if (!next_cap) next_cap = 1;
+    if (next_cap > I64_MAX/sizeof(TilStr)) TilPanicZ("Vec.push_take: allocation overflow
+");
+    self->data = (TilReAlloc(self->data, next_cap*sizeof(TilStr)))(TilStr *);
+    self->cap = next_cap;
+  }
+  TilMemCpy(&((self->data)(TilStr *))[self->count], &((src->data)(TilStr *))[i], sizeof(TilStr));
+  TilMemSet(&((src->data)(TilStr *))[i], 0, sizeof(TilStr));
+  self->count++;
+}
+
+U0 Vec__Str_TakePrefix(Vec__Str *out, Vec__Str *self, U64 n)
+{
+  if (n > self->count) TilPanicZ("Vec.take_prefix: out of bounds
+");
+  U64 cap = n;
+  if (!cap) cap = 1;
+  if (cap > I64_MAX/sizeof(TilStr)) TilPanicZ("Vec.take_prefix: allocation overflow
+");
+  out->data = (TilMAlloc(cap*sizeof(TilStr)))(TilStr *);
+  out->count = n;
+  out->cap = cap;
+  if (n) TilMemCpy(out->data, self->data, n*sizeof(TilStr));
+  U64 tail = self->count - n;
+  if (tail) TilMemMove(self->data, &((self->data)(TilStr *))[n], tail*sizeof(TilStr));
+  if (n) TilMemSet(&((self->data)(TilStr *))[tail], 0, n*sizeof(TilStr));
+  self->count = tail;
+}
+
+U0 Vec__Str_DeleteMarked(Vec__Str *self, U8 *marks)
+{
+  U64 i = 0;
+  while (i < self->count) {
+    if (marks[i]) {
+      TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+      TilMemSet(&((self->data)(TilStr *))[i], 0, sizeof(TilStr));
+    }
+    i++;
+  }
+  U64 w = 0;
+  U64 r = 0;
+  while (r < self->count) {
+    if (!marks[r]) {
+      if (w != r) TilMemCpy(&((self->data)(TilStr *))[w], &((self->data)(TilStr *))[r], sizeof(TilStr));
+      w++;
+    }
+    r++;
+  }
+  self->count = w;
+}
 
 I64 TilI64Div(I64 a, I64 b)
 {
@@ -40,326 +292,322 @@ extern I64 twice(I64 n);
 I64 twice(I64 n)
 {
     U64 hoisted__U64_0_0 = 1;
-    TilStrArray _va_Array_0_1;
-    TilStrArrayNew(&_va_Array_0_1, hoisted__U64_0_0);
-    I64 _va_Array_0_ek_2 = 0;
-    U64 hoisted__U64_1_3 = 0;
-    TilStr hoisted__Str_twice_2_4;
-    TilStrInitLit(&hoisted__Str_twice_2_4, "Inside nested twice", 19);
-    TilStrArraySet(&_va_Array_0_1, hoisted__U64_1_3, &hoisted__Str_twice_2_4);
-    TilPrintln(&_va_Array_0_1);
-    I64 hoisted__I64_3_5 = 2;
-    I64 hoisted__I64_4_6 = (n * hoisted__I64_3_5);
-    return hoisted__I64_4_6;
+    Vec__Str _va_Vec_0_1;
+    Vec__Str_WithCapacity(&_va_Vec_0_1, hoisted__U64_0_0);
+    TilStr hoisted__Str_twice_1_2;
+    TilStrInitLit(&hoisted__Str_twice_1_2, "Inside nested twice", 19);
+    Vec__Str_Push(&_va_Vec_0_1, &hoisted__Str_twice_1_2);
+    TilPrintln(&_va_Vec_0_1);
+    I64 hoisted__I64_2_3 = 2;
+    I64 hoisted__I64_3_4 = (n * hoisted__I64_2_3);
+    return hoisted__I64_3_4;
 }
 
 I64 TilMain()
 {
-    U8 u8_value_7 = 255;
-    (u8_value_7 = ((u8_value_7 + 1) & 255));
-    U8 hoisted__U8_g7_8 = 0;
-    Bool hoisted__Bool_g8_9 = (u8_value_7 != hoisted__U8_g7_8);
-    if (hoisted__Bool_g8_9) {
+    U8 u8_value_5 = 255;
+    (u8_value_5 = ((u8_value_5 + 1) & 255));
+    U8 hoisted__U8_g7_6 = 0;
+    Bool hoisted__Bool_g8_7 = (u8_value_5 != hoisted__U8_g7_6);
+    if (hoisted__Bool_g8_7) {
         while (TRUE) {
-        loop_continue_10:
+        loop_continue_8:
             ;
         }
     }
-    U16 u16_value_11 = 65535;
-    (u16_value_11 = ((u16_value_11 + 1) & 65535));
-    U16 hoisted__U16_g9_12 = 0;
-    Bool hoisted__Bool_g10_13 = (u16_value_11 != hoisted__U16_g9_12);
-    if (hoisted__Bool_g10_13) {
+    U16 u16_value_9 = 65535;
+    (u16_value_9 = ((u16_value_9 + 1) & 65535));
+    U16 hoisted__U16_g9_10 = 0;
+    Bool hoisted__Bool_g10_11 = (u16_value_9 != hoisted__U16_g9_10);
+    if (hoisted__Bool_g10_11) {
         while (TRUE) {
-        loop_continue_14:
+        loop_continue_12:
             ;
         }
     }
-    U32 u32_value_15 = 4294967295;
-    (u32_value_15 = ((u32_value_15 + 1) & 4294967295));
-    U32 hoisted__U32_g11_16 = 0;
-    Bool hoisted__Bool_g12_17 = (u32_value_15 != hoisted__U32_g11_16);
-    if (hoisted__Bool_g12_17) {
+    U32 u32_value_13 = 4294967295;
+    (u32_value_13 = ((u32_value_13 + 1) & 4294967295));
+    U32 hoisted__U32_g11_14 = 0;
+    Bool hoisted__Bool_g12_15 = (u32_value_13 != hoisted__U32_g11_14);
+    if (hoisted__Bool_g12_15) {
         while (TRUE) {
-        loop_continue_18:
+        loop_continue_16:
             ;
         }
     }
-    U64 u64_value_19 = 4294967296;
-    (++u64_value_19);
-    U64 hoisted__U64_g13_20 = 4294967297;
-    Bool hoisted__Bool_g14_21 = (u64_value_19 != hoisted__U64_g13_20);
-    if (hoisted__Bool_g14_21) {
+    U64 u64_value_17 = 4294967296;
+    (++u64_value_17);
+    U64 hoisted__U64_g13_18 = 4294967297;
+    Bool hoisted__Bool_g14_19 = (u64_value_17 != hoisted__U64_g13_18);
+    if (hoisted__Bool_g14_19) {
         while (TRUE) {
-        loop_continue_22:
+        loop_continue_20:
             ;
         }
     }
-    I8 i8_value_23 = 127;
-    (i8_value_23 = ((((i8_value_23 + 1) & 255) ^ 128) - 128));
-    I8 hoisted__I8_g15_24 = -128;
-    Bool hoisted__Bool_g16_25 = (i8_value_23 != hoisted__I8_g15_24);
-    if (hoisted__Bool_g16_25) {
+    I8 i8_value_21 = 127;
+    (i8_value_21 = ((((i8_value_21 + 1) & 255) ^ 128) - 128));
+    I8 hoisted__I8_g15_22 = -128;
+    Bool hoisted__Bool_g16_23 = (i8_value_21 != hoisted__I8_g15_22);
+    if (hoisted__Bool_g16_23) {
         while (TRUE) {
-        loop_continue_26:
+        loop_continue_24:
             ;
         }
     }
-    I16 i16_value_27 = 32767;
-    (i16_value_27 = ((((i16_value_27 + 1) & 65535) ^ 32768) - 32768));
-    I16 hoisted__I16_g17_28 = -32768;
-    Bool hoisted__Bool_g18_29 = (i16_value_27 != hoisted__I16_g17_28);
-    if (hoisted__Bool_g18_29) {
+    I16 i16_value_25 = 32767;
+    (i16_value_25 = ((((i16_value_25 + 1) & 65535) ^ 32768) - 32768));
+    I16 hoisted__I16_g17_26 = -32768;
+    Bool hoisted__Bool_g18_27 = (i16_value_25 != hoisted__I16_g17_26);
+    if (hoisted__Bool_g18_27) {
         while (TRUE) {
-        loop_continue_30:
+        loop_continue_28:
             ;
         }
     }
-    I32 i32_value_31 = 2147483647;
-    (i32_value_31 = ((((i32_value_31 + 1) & 4294967295) ^ 2147483648) - 2147483648));
-    I32 hoisted__I32_g19_32 = -2147483648;
-    Bool hoisted__Bool_g20_33 = (i32_value_31 != hoisted__I32_g19_32);
-    if (hoisted__Bool_g20_33) {
+    I32 i32_value_29 = 2147483647;
+    (i32_value_29 = ((((i32_value_29 + 1) & 4294967295) ^ 2147483648) - 2147483648));
+    I32 hoisted__I32_g19_30 = -2147483648;
+    Bool hoisted__Bool_g20_31 = (i32_value_29 != hoisted__I32_g19_30);
+    if (hoisted__Bool_g20_31) {
         while (TRUE) {
-        loop_continue_34:
+        loop_continue_32:
             ;
         }
     }
-    I64 i64_value_35 = -5000000001;
-    (++i64_value_35);
-    I64 hoisted__I64_g21_36 = -5000000000;
-    Bool hoisted__Bool_g22_37 = (i64_value_35 != hoisted__I64_g21_36);
-    if (hoisted__Bool_g22_37) {
+    I64 i64_value_33 = -5000000001;
+    (++i64_value_33);
+    I64 hoisted__I64_g21_34 = -5000000000;
+    Bool hoisted__Bool_g22_35 = (i64_value_33 != hoisted__I64_g21_34);
+    if (hoisted__Bool_g22_35) {
         while (TRUE) {
-        loop_continue_38:
+        loop_continue_36:
             ;
         }
     }
-    U8 shift_base_39 = 0;
-    (shift_base_39 = ((shift_base_39 + 1) & 255));
-    U8 hoisted__U8_g23_40 = 7;
-    U8 shifted_left_41 = ((TilIntegerShift(shift_base_39, hoisted__U8_g23_40, 8, FALSE, FALSE)) & 255);
-    U8 hoisted__U8_g24_42 = 128;
-    Bool hoisted__Bool_g25_43 = (shifted_left_41 != hoisted__U8_g24_42);
-    if (hoisted__Bool_g25_43) {
+    U8 shift_base_37 = 0;
+    (shift_base_37 = ((shift_base_37 + 1) & 255));
+    U8 hoisted__U8_g23_38 = 7;
+    U8 shifted_left_39 = ((TilIntegerShift(shift_base_37, hoisted__U8_g23_38, 8, FALSE, FALSE)) & 255);
+    U8 hoisted__U8_g24_40 = 128;
+    Bool hoisted__Bool_g25_41 = (shifted_left_39 != hoisted__U8_g24_40);
+    if (hoisted__Bool_g25_41) {
         while (TRUE) {
-        loop_continue_44:
+        loop_continue_42:
             ;
         }
     }
-    U8 hoisted__U8_g26_45 = 7;
-    U8 shifted_right_46 = ((TilIntegerShift(shifted_left_41, hoisted__U8_g26_45, 8, TRUE, FALSE)) & 255);
-    U8 hoisted__U8_g27_47 = 1;
-    Bool hoisted__Bool_g28_48 = (shifted_right_46 != hoisted__U8_g27_47);
-    if (hoisted__Bool_g28_48) {
+    U8 hoisted__U8_g26_43 = 7;
+    U8 shifted_right_44 = ((TilIntegerShift(shifted_left_39, hoisted__U8_g26_43, 8, TRUE, FALSE)) & 255);
+    U8 hoisted__U8_g27_45 = 1;
+    Bool hoisted__Bool_g28_46 = (shifted_right_44 != hoisted__U8_g27_45);
+    if (hoisted__Bool_g28_46) {
         while (TRUE) {
-        loop_continue_49:
+        loop_continue_47:
             ;
         }
     }
-    Bool flag_50 = FALSE;
-    Bool hoisted__Bool_g29_51 = FALSE;
-    Bool hoisted__Bool_g30_52 = (flag_50 == hoisted__Bool_g29_51);
-    flag_50 = hoisted__Bool_g30_52;
-    Bool hoisted__Bool_g31_53 = FALSE;
-    Bool hoisted__Bool_g32_54 = (flag_50 == hoisted__Bool_g31_53);
-    if (hoisted__Bool_g32_54) {
+    Bool flag_48 = FALSE;
+    Bool hoisted__Bool_g29_49 = FALSE;
+    Bool hoisted__Bool_g30_50 = (flag_48 == hoisted__Bool_g29_49);
+    flag_48 = hoisted__Bool_g30_50;
+    Bool hoisted__Bool_g31_51 = FALSE;
+    Bool hoisted__Bool_g32_52 = (flag_48 == hoisted__Bool_g31_51);
+    if (hoisted__Bool_g32_52) {
         while (TRUE) {
-        loop_continue_55:
+        loop_continue_53:
             ;
         }
     }
-    I64 dividend_56 = 6;
-    (++dividend_56);
-    I64 zero_57 = 0;
-    I64 quotient_58 = TilI64Div(dividend_56, zero_57);
-    I64 remainder_59 = TilI64Mod(dividend_56, zero_57);
-    I64 hoisted__I64_g33_60 = 0;
-    Bool hoisted__Bool_g34_61 = (quotient_58 != hoisted__I64_g33_60);
-    if (hoisted__Bool_g34_61) {
+    I64 dividend_54 = 6;
+    (++dividend_54);
+    I64 zero_55 = 0;
+    I64 quotient_56 = TilI64Div(dividend_54, zero_55);
+    I64 remainder_57 = TilI64Mod(dividend_54, zero_55);
+    I64 hoisted__I64_g33_58 = 0;
+    Bool hoisted__Bool_g34_59 = (quotient_56 != hoisted__I64_g33_58);
+    if (hoisted__Bool_g34_59) {
         while (TRUE) {
-        loop_continue_62:
+        loop_continue_60:
             ;
         }
     }
-    I64 hoisted__I64_g35_63 = 0;
-    Bool hoisted__Bool_g36_64 = (remainder_59 != hoisted__I64_g35_63);
-    if (hoisted__Bool_g36_64) {
+    I64 hoisted__I64_g35_61 = 0;
+    Bool hoisted__Bool_g36_62 = (remainder_57 != hoisted__I64_g35_61);
+    if (hoisted__Bool_g36_62) {
         while (TRUE) {
-        loop_continue_65:
+        loop_continue_63:
             ;
         }
     }
-    I64 hoisted__I64_g37_66 = 3;
-    I64 hoisted__I64_g38_67 = twice(hoisted__I64_g37_66);
-    I64 nested_68 = twice(hoisted__I64_g38_67);
-    I64 hoisted__I64_g39_69 = 12;
-    Bool hoisted__Bool_g40_70 = (nested_68 != hoisted__I64_g39_69);
-    if (hoisted__Bool_g40_70) {
+    I64 hoisted__I64_g37_64 = 3;
+    I64 hoisted__I64_g38_65 = twice(hoisted__I64_g37_64);
+    I64 nested_66 = twice(hoisted__I64_g38_65);
+    I64 hoisted__I64_g39_67 = 12;
+    Bool hoisted__Bool_g40_68 = (nested_66 != hoisted__I64_g39_67);
+    if (hoisted__Bool_g40_68) {
         while (TRUE) {
-        loop_continue_71:
+        loop_continue_69:
             ;
         }
     }
-    U8 ops_72 = 255;
-    (ops_72 = ((ops_72 + 1) & 255));
-    (ops_72 = ((ops_72 + 1) & 255));
-    U8 hoisted__U8_g41_73 = 3;
-    U8 sum_74 = (((ops_72 + hoisted__U8_g41_73)) & 255);
-    U8 hoisted__U8_g42_75 = 4;
-    Bool hoisted__Bool_g43_76 = (sum_74 != hoisted__U8_g42_75);
-    if (hoisted__Bool_g43_76) {
+    U8 ops_70 = 255;
+    (ops_70 = ((ops_70 + 1) & 255));
+    (ops_70 = ((ops_70 + 1) & 255));
+    U8 hoisted__U8_g41_71 = 3;
+    U8 sum_72 = (((ops_70 + hoisted__U8_g41_71)) & 255);
+    U8 hoisted__U8_g42_73 = 4;
+    Bool hoisted__Bool_g43_74 = (sum_72 != hoisted__U8_g42_73);
+    if (hoisted__Bool_g43_74) {
         while (TRUE) {
-        loop_continue_77:
+        loop_continue_75:
             ;
         }
     }
-    U8 hoisted__U8_g44_78 = 2;
-    U8 difference_79 = (((sum_74 - hoisted__U8_g44_78)) & 255);
-    U8 hoisted__U8_g45_80 = 2;
-    Bool hoisted__Bool_g46_81 = (difference_79 != hoisted__U8_g45_80);
-    if (hoisted__Bool_g46_81) {
+    U8 hoisted__U8_g44_76 = 2;
+    U8 difference_77 = (((sum_72 - hoisted__U8_g44_76)) & 255);
+    U8 hoisted__U8_g45_78 = 2;
+    Bool hoisted__Bool_g46_79 = (difference_77 != hoisted__U8_g45_78);
+    if (hoisted__Bool_g46_79) {
         while (TRUE) {
-        loop_continue_82:
+        loop_continue_80:
             ;
         }
     }
-    U8 hoisted__U8_g47_83 = 129;
-    U8 product_84 = (((difference_79 * hoisted__U8_g47_83)) & 255);
-    U8 hoisted__U8_g48_85 = 2;
-    Bool hoisted__Bool_g49_86 = (product_84 != hoisted__U8_g48_85);
-    if (hoisted__Bool_g49_86) {
+    U8 hoisted__U8_g47_81 = 129;
+    U8 product_82 = (((difference_77 * hoisted__U8_g47_81)) & 255);
+    U8 hoisted__U8_g48_83 = 2;
+    Bool hoisted__Bool_g49_84 = (product_82 != hoisted__U8_g48_83);
+    if (hoisted__Bool_g49_84) {
         while (TRUE) {
-        loop_continue_87:
+        loop_continue_85:
             ;
         }
     }
-    U8 hoisted__U8_g50_88 = 15;
-    U8 and_value_89 = (product_84 & hoisted__U8_g50_88);
-    U8 hoisted__U8_g51_90 = 2;
-    Bool hoisted__Bool_g52_91 = (and_value_89 != hoisted__U8_g51_90);
-    if (hoisted__Bool_g52_91) {
+    U8 hoisted__U8_g50_86 = 15;
+    U8 and_value_87 = (product_82 & hoisted__U8_g50_86);
+    U8 hoisted__U8_g51_88 = 2;
+    Bool hoisted__Bool_g52_89 = (and_value_87 != hoisted__U8_g51_88);
+    if (hoisted__Bool_g52_89) {
         while (TRUE) {
-        loop_continue_92:
+        loop_continue_90:
             ;
         }
     }
-    U8 hoisted__U8_g53_93 = 8;
-    U8 or_value_94 = (and_value_89 | hoisted__U8_g53_93);
-    U8 hoisted__U8_g54_95 = 10;
-    Bool hoisted__Bool_g55_96 = (or_value_94 != hoisted__U8_g54_95);
-    if (hoisted__Bool_g55_96) {
+    U8 hoisted__U8_g53_91 = 8;
+    U8 or_value_92 = (and_value_87 | hoisted__U8_g53_91);
+    U8 hoisted__U8_g54_93 = 10;
+    Bool hoisted__Bool_g55_94 = (or_value_92 != hoisted__U8_g54_93);
+    if (hoisted__Bool_g55_94) {
         while (TRUE) {
-        loop_continue_97:
+        loop_continue_95:
             ;
         }
     }
-    U8 hoisted__U8_g56_98 = 3;
-    U8 xor_value_99 = (or_value_94 ^ hoisted__U8_g56_98);
-    U8 hoisted__U8_g57_100 = 9;
-    Bool hoisted__Bool_g58_101 = (xor_value_99 != hoisted__U8_g57_100);
-    if (hoisted__Bool_g58_101) {
+    U8 hoisted__U8_g56_96 = 3;
+    U8 xor_value_97 = (or_value_92 ^ hoisted__U8_g56_96);
+    U8 hoisted__U8_g57_98 = 9;
+    Bool hoisted__Bool_g58_99 = (xor_value_97 != hoisted__U8_g57_98);
+    if (hoisted__Bool_g58_99) {
         while (TRUE) {
-        loop_continue_102:
+        loop_continue_100:
             ;
         }
     }
-    U8 bnot_value_103 = 5;
-    U8 inverted_104 = ((~bnot_value_103) & 255);
-    U8 hoisted__U8_g59_105 = 250;
-    Bool hoisted__Bool_g60_106 = (inverted_104 != hoisted__U8_g59_105);
-    if (hoisted__Bool_g60_106) {
+    U8 bnot_value_101 = 5;
+    U8 inverted_102 = ((~bnot_value_101) & 255);
+    U8 hoisted__U8_g59_103 = 250;
+    Bool hoisted__Bool_g60_104 = (inverted_102 != hoisted__U8_g59_103);
+    if (hoisted__Bool_g60_104) {
         while (TRUE) {
-        loop_continue_107:
+        loop_continue_105:
             ;
         }
     }
-    U8 decremented_108 = 0;
-    (decremented_108 = ((decremented_108 - 1) & 255));
-    U8 hoisted__U8_g61_109 = 255;
-    Bool hoisted__Bool_g62_110 = (decremented_108 != hoisted__U8_g61_109);
-    if (hoisted__Bool_g62_110) {
+    U8 decremented_106 = 0;
+    (decremented_106 = ((decremented_106 - 1) & 255));
+    U8 hoisted__U8_g61_107 = 255;
+    Bool hoisted__Bool_g62_108 = (decremented_106 != hoisted__U8_g61_107);
+    if (hoisted__Bool_g62_108) {
         while (TRUE) {
-        loop_continue_111:
+        loop_continue_109:
             ;
         }
     }
-    U8 hoisted__U8_g63_112 = 0;
-    Bool hoisted__Bool_g64_113 = (ops_72 == hoisted__U8_g63_112);
-    if (hoisted__Bool_g64_113) {
+    U8 hoisted__U8_g63_110 = 0;
+    Bool hoisted__Bool_g64_111 = (ops_70 == hoisted__U8_g63_110);
+    if (hoisted__Bool_g64_111) {
         while (TRUE) {
-        loop_continue_114:
+        loop_continue_112:
             ;
         }
     }
-    U8 hoisted__U8_g65_115 = 1;
-    Bool hoisted__Bool_g66_116 = (ops_72 != hoisted__U8_g65_115);
-    if (hoisted__Bool_g66_116) {
+    U8 hoisted__U8_g65_113 = 1;
+    Bool hoisted__Bool_g66_114 = (ops_70 != hoisted__U8_g65_113);
+    if (hoisted__Bool_g66_114) {
         while (TRUE) {
-        loop_continue_117:
+        loop_continue_115:
             ;
         }
     }
-    U8 hoisted__U8_g67_118 = 1;
-    Bool hoisted__Bool_g68_119 = (ops_72 < hoisted__U8_g67_118);
-    if (hoisted__Bool_g68_119) {
+    U8 hoisted__U8_g67_116 = 1;
+    Bool hoisted__Bool_g68_117 = (ops_70 < hoisted__U8_g67_116);
+    if (hoisted__Bool_g68_117) {
         while (TRUE) {
-        loop_continue_120:
+        loop_continue_118:
             ;
         }
     }
-    U8 hoisted__U8_g69_121 = 1;
-    Bool hoisted__Bool_g70_122 = (ops_72 > hoisted__U8_g69_121);
-    if (hoisted__Bool_g70_122) {
+    U8 hoisted__U8_g69_119 = 1;
+    Bool hoisted__Bool_g70_120 = (ops_70 > hoisted__U8_g69_119);
+    if (hoisted__Bool_g70_120) {
         while (TRUE) {
-        loop_continue_123:
+        loop_continue_121:
             ;
         }
     }
-    U8 hoisted__U8_g71_124 = 0;
-    Bool hoisted__Bool_g72_125 = (ops_72 <= hoisted__U8_g71_124);
-    if (hoisted__Bool_g72_125) {
+    U8 hoisted__U8_g71_122 = 0;
+    Bool hoisted__Bool_g72_123 = (ops_70 <= hoisted__U8_g71_122);
+    if (hoisted__Bool_g72_123) {
         while (TRUE) {
-        loop_continue_126:
+        loop_continue_124:
             ;
         }
     }
-    U8 hoisted__U8_g73_127 = 2;
-    Bool hoisted__Bool_g74_128 = (ops_72 >= hoisted__U8_g73_127);
-    if (hoisted__Bool_g74_128) {
+    U8 hoisted__U8_g73_125 = 2;
+    Bool hoisted__Bool_g74_126 = (ops_70 >= hoisted__U8_g73_125);
+    if (hoisted__Bool_g74_126) {
         while (TRUE) {
-        loop_continue_129:
+        loop_continue_127:
             ;
         }
     }
-    I64 two_130 = 2;
-    I64 nonzero_quotient_131 = TilI64Div(dividend_56, two_130);
-    I64 nonzero_remainder_132 = TilI64Mod(dividend_56, two_130);
-    I64 hoisted__I64_g75_133 = 3;
-    Bool hoisted__Bool_g76_134 = (nonzero_quotient_131 != hoisted__I64_g75_133);
-    if (hoisted__Bool_g76_134) {
+    I64 two_128 = 2;
+    I64 nonzero_quotient_129 = TilI64Div(dividend_54, two_128);
+    I64 nonzero_remainder_130 = TilI64Mod(dividend_54, two_128);
+    I64 hoisted__I64_g75_131 = 3;
+    Bool hoisted__Bool_g76_132 = (nonzero_quotient_129 != hoisted__I64_g75_131);
+    if (hoisted__Bool_g76_132) {
         while (TRUE) {
-        loop_continue_135:
+        loop_continue_133:
             ;
         }
     }
-    I64 hoisted__I64_g77_136 = 1;
-    Bool hoisted__Bool_g78_137 = (nonzero_remainder_132 != hoisted__I64_g77_136);
-    if (hoisted__Bool_g78_137) {
+    I64 hoisted__I64_g77_134 = 1;
+    Bool hoisted__Bool_g78_135 = (nonzero_remainder_130 != hoisted__I64_g77_134);
+    if (hoisted__Bool_g78_135) {
         while (TRUE) {
-        loop_continue_138:
+        loop_continue_136:
             ;
         }
     }
-    U64 hoisted__U64_g79_139 = 1;
-    TilStrArray _va_Array_g0_140;
-    TilStrArrayNew(&_va_Array_g0_140, hoisted__U64_g79_139);
-    I64 _va_Array_g0_ek_141 = 0;
-    U64 hoisted__U64_g80_142 = 0;
-    TilStr hoisted__Str_g81_143;
-    TilStrInitLit(&hoisted__Str_g81_143, "Scalar checks passed", 20);
-    TilStrArraySet(&_va_Array_g0_140, hoisted__U64_g80_142, &hoisted__Str_g81_143);
-    TilPrintln(&_va_Array_g0_140);
+    U64 hoisted__U64_g79_137 = 1;
+    Vec__Str _va_Vec_g0_138;
+    Vec__Str_WithCapacity(&_va_Vec_g0_138, hoisted__U64_g79_137);
+    TilStr hoisted__Str_g80_139;
+    TilStrInitLit(&hoisted__Str_g80_139, "Scalar checks passed", 20);
+    Vec__Str_Push(&_va_Vec_g0_138, &hoisted__Str_g80_139);
+    TilPrintln(&_va_Vec_g0_138);
     return 0;
 }
 

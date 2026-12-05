@@ -844,7 +844,7 @@ CliArgs := struct {
     own extra_modes := Vec(Str).new()
 }
 
-parse_args := proc(args: Array(Str)) returns CliArgs {
+parse_args := proc(args: []Str) returns CliArgs {
     mut cli := CliArgs()
     if args.len() == 0 {
         run_repl("script", cli.extra_modes)
@@ -1103,7 +1103,7 @@ priv validate_theme_cli := proc(cli: CliArgs, lp: LoadedProgram) {
 
 // Split trailing args (after the source path) into -l flags (appended to
 // lp.link_args) and user argv (returned).
-collect_user_argv := func(mut lp: LoadedProgram, args: Array(Str), start_idx: USize) returns Vec(Str) {
+collect_user_argv := func(mut lp: LoadedProgram, args: []Str, start_idx: USize) returns Vec(Str) {
     mut user_argv := Vec(Str).new()
     mut ai := start_idx
     while ai < args.len() {
@@ -1127,7 +1127,7 @@ collect_user_argv := func(mut lp: LoadedProgram, args: Array(Str), start_idx: US
 // --- Main ---
 
 main := proc(args: ..Str) {
-    cli := parse_args(args)
+    cli := parse_args(args[..])
     if cli.early_return { return }
 
     if cli.backend_set && cli.command != "translate" && cli.command != "build" && cli.command != "run"
@@ -1283,7 +1283,7 @@ main := proc(args: ..Str) {
     lp.ctx.target_cptr32 = lp.cptr32
     // #154 prototype: unused-import type errors, opt-in per invocation.
     lp.ctx.check_unused_imports = cli.check_unused_imports
-    user_argv := collect_user_argv(lp, args, cli.path_idx + 1)
+    user_argv := collect_user_argv(lp, args[..], cli.path_idx + 1)
 
     // `ast` prints the raw parsed AST -- skip init/typecheck/constfolder/scavenge
     // so output matches the parser's direct output and stays cheap on large

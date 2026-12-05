@@ -1754,7 +1754,7 @@ priv coerce_size_reference_arg := proc(mut arg: Expr, param: Declaration, ptype:
 // I64 in to_str) deliberately does NOT extend here: coercing a splat would
 // mean mapping to_str over a runtime-length array, which is a lowering this
 // does not have. Saying so is better than the segfault that silence produced.
-priv validate_splat_elem_type := proc(scope: TypeScope, arg: Expr, want_name: Str, target: Str, mut ctx: Context) {
+priv validate_splat_elem_type := proc(scope: TypeScope, arg: Expr, want_name: Str, target: Str, vec_source_ok: Bool, mut ctx: Context) {
     ref at : Type = arg.til_type()
     if at.is(Type.Unknown).or(at.is(Type.Dynamic)) { return }
     src_name := type_to_name(at, ctx.symbols)
@@ -1763,15 +1763,22 @@ priv validate_splat_elem_type := proc(scope: TypeScope, arg: Expr, want_name: St
     elem := array_instance_elem_type_name(src_name)
     if elem.eq(want) { return }
     vec_elem := vec_instance_elem_type_name(src_name)
-    if vec_elem.len() > 0 {
+    // #330: a variadic run is collected into a Vec, so a Vec splats into it
+    // as readily as an Array. A collection LITERAL still folds with
+    // Array.concat and takes Arrays only.
+    if vec_source_ok.and(vec_elem.eq(want)) { return }
+    if vec_elem.len().gt(0).and(vec_source_ok.not()) {
         arg.type_error(format("'..' splat of '", src_name,
             "': a splat source must be an Array, not a Vec (the block is folded with Array.concat)"), ctx)
         return
     }
     mut got := format("'", src_name, "'")
     if elem.len() > 0 { got = format("'", src_name, "', whose elements are '", elem, "'") }
+    if vec_elem.len() > 0 { got = format("'", src_name, "', whose elements are '", vec_elem, "'") }
+    mut sources := "an Array"
+    if vec_source_ok { sources = "an Array or a Vec" }
     arg.type_error(format("'..' splat of ", got, " does not match ", target,
-        "; splat an Array of '", want,
+        "; splat ", sources, " of '", want,
         "' (a splat is not coerced element by element the way a plain argument is)"), ctx)
 }
 
@@ -1900,8 +1907,8 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
                     // the splatted Array as a single element and the callee
                     // read its header bytes as the element type. The parser
                     // now records the position (FCallData.splat_args) and
-                    // desugar_mixed_splat_variadic_call folds the block into
-                    // one Array, so the mixed form lowers correctly.
+                    // desugar_one_variadic_fcall appends each splat to the
+                    // block's one collector, so the mixed form lowers correctly.
                     //
                     // A splat used to gate the whole block out of validation:
                     // a splatted argument is the run, not an element, so
@@ -1928,7 +1935,7 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
                             // backend refused to compile.
                             if get_splat_arg(e, ci + vk) {
                                 validate_splat_elem_type(scope, e.children[ci + vk], vptype_name,
-                                    format("the variadic parameter '", vparam.name, ": ..", vptype_name, "'"), ctx)
+                                    format("the variadic parameter '", vparam.name, ": ..", vptype_name, "'"), true, ctx)
                                 continue
                             }
                             if is_dyn_va { continue }
@@ -3745,7 +3752,7 @@ priv infer_array_vec_fcall := proc(mut scope: TypeScope, mut e: Expr, name: Str,
     for si in 2..e.children.len() {
         if get_splat_arg(e, si) {
             validate_splat_elem_type(scope, e.children[si], elem_type,
-                format("the '", elem_type, "' element type of this ", name, "() literal"), ctx)
+                format("the '", elem_type, "' element type of this ", name, "() literal"), false, ctx)
         } else if elem_t.is(Type.Dynamic).not() {
             validate_fcall_arg(e.children[si], elem_t, resolved_elem_type,
                 format(name, "() literal element"), OwnType.Shallow, ctx)
@@ -4312,8 +4319,8 @@ priv generic_infer_subs := proc(mut scope: TypeScope, mut e: Expr, gfd: Function
                 // the variadic run, so nothing outside it is touched.
                 if pi.to_i32() == fvi {
                     if get_splat_arg(e, ci + k) {
-                        elem_spell := array_instance_elem_type_name(spell)
-                        elem_key := array_instance_elem_type_name(key)
+                        elem_spell := variadic_splat_elem_type_name(spell)
+                        elem_key := variadic_splat_elem_type_name(key)
                         if elem_spell.len().gt(0).and(elem_key.len().gt(0)) {
                             spell = elem_spell.clone()
                             key = elem_key.clone()
@@ -4382,15 +4389,15 @@ priv generic_infer_subs := proc(mut scope: TypeScope, mut e: Expr, gfd: Function
             }
             return false
         }
-        // A `..T` formal needs the concrete Array instance to EXIST: the
-        // type-gen pass that synthesizes `Array__I64` is init-only, and it
+        // A `..T` formal needs the concrete Vec instance to EXIST: the
+        // type-gen pass that synthesizes `Vec__I64` is init-only, and it
         // has long finished by the time a call is typed. Init does
         // synthesize it for an explicit application, so that is the
         // instruction -- not a silent fallback to an untyped variadic.
         if vo.sig.variadic_index >= 0 {
             ref vp : Declaration = vo.sig.params[vo.sig.variadic_index.to_usize()]
             if decl_type_name_ref(vp, ctx.symbols).eq(tp.name) {
-                va_name := variadic_array_type_name(scope, chosen, ctx.symbols)
+                va_name := variadic_vec_type_name(scope, chosen, ctx.symbols)
                 if scope.get_struct(va_name, ctx.symbols).is_none() {
                     e.type_error(format("cannot infer type argument '", tp.name, "' for '", display_name,
                         "': its variadic '", vp.name, ": ..", tp.name, "' needs the '", va_name,
@@ -11807,7 +11814,8 @@ variadic_array_type_name := func(scope: TypeScope, elem_type: Str, symbols: Symb
 }
 
 // #392: the CARRIER a variadic parameter binds and travels as. For every
-// typed element it is the Array instance above; for `..Dynamic` it is Tuple,
+// typed element it is the Vec instance below (#330; it was the Array instance
+// above); for `..Dynamic` it is Tuple,
 // the container that records each element's type at runtime -- an
 // Array(Dynamic) slot is one untyped word, so a Str crossing into it was
 // truncated to its first 8 bytes and its storage lost its only owner, and
@@ -11815,7 +11823,26 @@ variadic_array_type_name := func(scope: TypeScope, elem_type: Str, symbols: Symb
 // variadic_array_type_name directly: a raw Array(Dynamic) stays raw.
 variadic_carrier_type_name := func(scope: TypeScope, elem_type: Str, symbols: SymbolPool) returns Str {
     if resolve_type_alias_for_name(scope, elem_type, symbols) == "Dynamic" { return "Tuple" }
-    return variadic_array_type_name(scope, elem_type, symbols)
+    return variadic_vec_type_name(scope, elem_type, symbols)
+}
+
+// #330: the collector of a typed variadic parameter is a Vec. It was an
+// Array until the Array's length moved into its type: one callee takes calls
+// of every length, so its collector cannot have the length in its type. The
+// callee owns it exactly as it owned the Array (#524 keeps the alternative, a
+// borrowed slice). Keyed like variadic_array_type_name above.
+variadic_vec_type_name := func(scope: TypeScope, elem_type: Str, symbols: SymbolPool) returns Str {
+    return format("Vec__", resolve_type_alias_for_name(scope, elem_type, symbols))
+}
+
+// #330: the element spelling of what a `..` splat into a VARIADIC run may
+// name: an Array or a Vec instance. The lowering clones a Vec and converts an
+// Array (to_vec), so both end up as the Vec the collector appends. "" for
+// anything else, as array_instance_elem_type_name answers.
+priv variadic_splat_elem_type_name := func(container_name: Str) returns Str {
+    elem := array_instance_elem_type_name(container_name)
+    if elem.len() > 0 { return elem }
+    return vec_instance_elem_type_name(container_name)
 }
 
 // #342: the inverse of variadic_array_type_name -- the element spelling of a

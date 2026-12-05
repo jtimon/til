@@ -6370,17 +6370,20 @@ priv build_argv_array := func(argv: Vec(Str), offset: USize, count: USize, elem_
         memcpy(ptr_add(data, i * esz), raw, esz)
         EvalHeap.heap_free(own raw)
     }
-    array_name := format("Array__", elem_type)
-    array_binding_o := ctx.scope.get_binding_name(array_name, ctx.symbols)
-    if array_binding_o.is_none() { panic("missing Array type '", array_name, "'") }
-    ref array_binding : TypeBinding = array_binding_o.unwrap()
-    ref array_canon_name : Str = array_binding.name
-    sz := ctx_total_size(array_canon_name, ctx)
+    // #330: main's variadic collector is a Vec, like every typed variadic's.
+    vec_name := format("Vec__", elem_type)
+    vec_binding_o := ctx.scope.get_binding_name(vec_name, ctx.symbols)
+    if vec_binding_o.is_none() { panic("missing Vec type '", vec_name, "'") }
+    ref vec_binding : TypeBinding = vec_binding_o.unwrap()
+    ref vec_canon_name : Str = vec_binding.name
+    sz := ctx_total_size(vec_canon_name, ctx)
     mut inst_data : Dynamic = EvalHeap.heap_alloc(sz)
-    ref ba_data_fl : FieldLayout = ctx_field_layout(array_canon_name, "data", ctx)
+    ref ba_data_fl : FieldLayout = ctx_field_layout(vec_canon_name, "data", ctx)
     own_slot_store(ptr_add(inst_data, ba_data_fl.offset), data, ba_data_fl.size)
-    ref ba_cap_fl : FieldLayout = ctx_field_layout(array_canon_name, "cap", ctx)
-    memcpy(ptr_add(inst_data, ba_cap_fl.offset), count, ba_cap_fl.size)
+    ref ba_count_fl : FieldLayout = ctx_field_layout(vec_canon_name, "count", ctx)
+    memcpy(ptr_add(inst_data, ba_count_fl.offset), count, ba_count_fl.size)
+    ref ba_cap_fl : FieldLayout = ctx_field_layout(vec_canon_name, "cap", ctx)
+    memcpy(ptr_add(inst_data, ba_cap_fl.offset), alloc_count, ba_cap_fl.size)
     return inst_data
 }
 
@@ -8001,6 +8004,11 @@ priv interp_callback_pack_variadic := proc(elem: Str, arguments: Tuple, start: U
     own_slot_store(ptr_add(storage, data_field.offset), data, data_field.size)
     if cap_field.size == 4 { write_u32(ptr_add(storage, cap_field.offset), count.to_u32()) }
     else { write_u64(ptr_add(storage, cap_field.offset), count.to_u64()) }
+    // #330: the typed carrier is a Vec, which keeps its length apart from
+    // its capacity. The buffer holds exactly the tail, so both are `count`.
+    ref count_field : FieldLayout = ctx_field_layout(carrier, "count", ctx)
+    if count_field.size == 4 { write_u32(ptr_add(storage, count_field.offset), count.to_u32()) }
+    else { write_u64(ptr_add(storage, count_field.offset), count.to_u64()) }
     return storage
 }
 
@@ -8744,7 +8752,7 @@ priv interpret_units := proc(mut lp: LoadedProgram, user_argv: Vec(Str), fwd_pat
                     if pi.to_i64() == vi.cast(I64) {
                         va_count := session.user_argc - fixed
                         // Instance names keep width aliases
-                        // (resolve_type_alias_for_name): the Array__<elem>
+                        // (resolve_type_alias_for_name): the Vec__<elem>
                         // binding below and inside build_argv_array is
                         // keyed on the alias spelling, while the element
                         // stride and CLI parsing resolve the width
@@ -8752,8 +8760,8 @@ priv interpret_units := proc(mut lp: LoadedProgram, user_argv: Vec(Str), fwd_pat
                         // both handle USize/UPtr).
                         va_elem := resolve_type_alias_for_name(lp.ctx.scope, decl_type_name_ref(fd.sig.params[vi.to_usize()], lp.ctx.symbols), lp.ctx.symbols).clone()
                         arr : Dynamic = build_argv_array(user_argv, argi.to_usize(), va_count, va_elem, lp.ctx)
-                        va_array_binding_o := lp.ctx.scope.get_binding_name(format("Array__", va_elem), lp.ctx.symbols)
-                        if va_array_binding_o.is_none() { panic("missing variadic Array type for ", va_elem) }
+                        va_array_binding_o := lp.ctx.scope.get_binding_name(format("Vec__", va_elem), lp.ctx.symbols)
+                        if va_array_binding_o.is_none() { panic("missing variadic Vec type for ", va_elem) }
                         ref va_array_binding : TypeBinding = va_array_binding_o.unwrap()
                         scope_set_raw_owned(main_scope, param.name, arr, interp_intern_type(Type.StructSym(lp.ctx.symbols.intern(va_array_binding.name)), lp.ctx), param.own_type, lp.ctx)
                         argi = argi + va_count.to_i32()

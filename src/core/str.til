@@ -25,9 +25,9 @@ format := func(parts: ..Str) returns Str {
     return out
 }
 
-/// Concatenate exactly three strings WITHOUT the variadic Array(Str) that
+/// Concatenate exactly three strings WITHOUT the variadic Vec(Str) that
 /// ~format~ makes the caller build per call. One pre-sized result Str, no
-/// per-call Array alloc. Used on the hot flat-name path
+/// per-call collector alloc. Used on the hot flat-name path
 /// (~sname + "_" + method~) that dispatch / codegen / scope lookups rebuild
 /// method resolution -- the self-host --prof run flagged Array__Str_new
 /// (1.6M allocs) as a top string-churn source.

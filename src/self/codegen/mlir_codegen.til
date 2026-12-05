@@ -229,6 +229,11 @@ priv mlir_type := func(shallow t: Type, lp: LoadedProgram) returns Str {
     }
     if name == "Str" { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ", ", mlir_count_type(lp), ")>") }
     if name == "Array__Str" { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ")>") }
+    // REM: The variadic Str collector (#330): data, count, cap. It has the
+    // Str descriptor's shape, so the record helpers that key on that text
+    // (mlir_sret, mlir_owned_record, mlir_release_outer) see it too; their
+    // Str cap sentinels (CAP_LIT, CAP_VIEW) are never a Vec capacity.
+    if name == "Vec__Str" { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ", ", mlir_count_type(lp), ")>") }
     if name == "F32" { return "f32" }
     if name == "F64" { return "f64" }
     if t.is(Type.None) { return "void" }
@@ -414,7 +419,7 @@ priv mlir_byval_type := func(t: Str) returns Str {
 priv mlir_parameter_type := func(fd:FunctionDef,index:USize,lp:LoadedProgram) returns Type {
     ref p:Declaration=fd.sig.params[index]
     if fd.sig.variadic_index==index.to_i32() && decl_type_name_ref(p,lp.ctx.symbols)=="Str" {
-        return type_from_name_init_name("Array__Str",lp.ctx.scope,lp.ctx.symbols)
+        return type_from_name_init_name("Vec__Str",lp.ctx.scope,lp.ctx.symbols)
     }
     return declaration_resolved_type(p,lp.ctx.scope,lp.ctx.symbols)
 }
@@ -553,7 +558,7 @@ priv mlir_runtime_call := proc(e: Expr, name: Str, fd: FunctionDef, mut state: M
         mut t := mlir_type(declaration_resolved_type(p, lp.ctx.scope, lp.ctx.symbols), lp)
         if fd.sig.variadic_index >= 0 && i == fd.sig.variadic_index.to_usize() {
             if decl_type_name_ref(p, lp.ctx.symbols) != "Str" { return mlir_error(e, "only Str runtime variadics are supported", lp) }
-            t = mlir_type(type_from_name_init_name("Array__Str", lp.ctx.scope, lp.ctx.symbols), lp)
+            t = mlir_type(type_from_name_init_name("Vec__Str", lp.ctx.scope, lp.ctx.symbols), lp)
         }
         if t.len() == 0 { return mlir_error(e, "unsupported runtime argument type", lp) }
         mut value := ""
@@ -1089,9 +1094,17 @@ priv mlir_scalar_core_body := func(name:Str,fd:FunctionDef,lp:LoadedProgram) ret
     return true
 }
 
+// REM: Members of the variadic Str collector, Vec(Str) (#330).
+priv mlir_string_vec_member := func(name:Str) returns Bool {
+    switch name {
+    case "with_capacity", "len", "unsafe_get", "get", "push", "append", "clear", "delete", "clone": return true
+    case: return false
+    }
+}
+
 priv mlir_string_array_member := func(name:Str) returns Bool {
     switch name {
-    case "new", "len", "unsafe_get", "get", "unsafe_set", "set", "delete", "clone", "concat": return true
+    case "new", "len", "unsafe_get", "get", "unsafe_set", "set", "delete", "clone", "concat", "to_vec": return true
     case: return false
     }
 }
@@ -1128,6 +1141,7 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     element := mlir_array_element(owner_type, lp)
                     core_array := dd.name == "Array__Str" || element.is(Type.None).not()
                     mut array_member := core_array.and(mlir_string_array_member(name))
+                    if dd.name == "Vec__Str" { array_member = mlir_string_vec_member(name) }
                     if element.is(Type.Primitive) && (name == "len" || name == "get" || name == "unsafe_get" || name == "set" || name == "unsafe_set") { array_member = false }
                     lifecycle := (name == "clone" || name == "delete") && mlir_pod(mlir_type(owner_type, lp))
                     if mlir_source_member(unit.path,dd,name,names).or(array_member).or(lifecycle).not().or(member.default_value.is_none()) { continue }
@@ -1162,7 +1176,7 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
             }
             if is_struct_or_enum(stmt).not() {continue}
             ref dd:Declaration=decl_of(stmt)
-            if is_primitive(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)).or(dd.name=="Str").or(dd.name=="Array__Str").not() {continue}
+            if is_primitive(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)).or(dd.name=="Str").or(dd.name=="Array__Str").or(dd.name=="Vec__Str").not() {continue}
             ref definition:Expr=stmt.children[0]
             ref members:Vec(Declaration)=def_ns_decls(definition)
             for j, member : Declaration in members {
@@ -1183,6 +1197,8 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     }
                 } else if dd.name=="Array__Str" {
                     if mlir_string_array_member(name).not() {continue}
+                } else if dd.name=="Vec__Str" {
+                    if mlir_string_vec_member(name).not() {continue}
                 } else if name=="to_str" && mlir_integer_type(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)) {
                     if funcdef_of(value).sig.func_type.is(FuncType.Func).not() {continue}
                 } else if mlir_scalar_core_body(name,funcdef_of(value),lp).not() {continue}
@@ -1280,8 +1296,8 @@ priv mlir_collect_calls := func(e: Expr, functions: Map(UPtr,MlirCallable), mut 
                 cast_target:=mlir_type(cast_type,lp)
                 if mlir_float(source).or(mlir_vector_is(source, "f32"))
                     && (mlir_integer_bits(cast_target)>0 || mlir_vector_is(cast_target, "i32")) {
-                    mlir_require_function("til.mlir.core.Array__Str.new",functions,selected,pending)
-                    mlir_require_function("til.mlir.core.Array__Str.set",functions,selected,pending)
+                    mlir_require_function("til.mlir.core.Vec__Str.with_capacity",functions,selected,pending)
+                    mlir_require_function("til.mlir.core.Vec__Str.push",functions,selected,pending)
                     mlir_require_function("til.mlir.core.panic",functions,selected,pending)
                 }
             }
@@ -1460,17 +1476,16 @@ priv mlir_checked_lane := proc(e: Expr, t: Str, store: Bool, mut state: MlirStat
 
 priv mlir_cast_failure := func(e: Expr, mut state: MlirState, lp: LoadedProgram) {
     str_type := mlir_type(type_from_name_init_name("Str", lp.ctx.scope, lp.ctx.symbols), lp)
-    array_type := mlir_type(type_from_name_init_name("Array__Str", lp.ctx.scope, lp.ctx.symbols), lp)
     count_type := mlir_count_type(lp)
-    new_name := "til.mlir.core.Array__Str.new"
-    set_name := "til.mlir.core.Array__Str.set"
+    new_name := "til.mlir.core.Vec__Str.with_capacity"
+    push_name := "til.mlir.core.Vec__Str.push"
     panic_name := "til.mlir.core.panic"
     state.externals.set("malloc", own "  llvm.func @malloc(i64) -> !llvm.ptr\n")
     one := mlir_value(state, format("arith.constant 1 : ", count_type))
-    array := mlir_value(state, format("llvm.call @\"", new_name, "\"(", one, ") : (", count_type, ") -> ", array_type))
-    wrapper_size := mlir_value(state, "arith.constant 16 : i64")
+    // REM: panic owns its Vec(Str) of parts, wrapper included: data, count, cap.
+    wrapper_size := mlir_value(state, "arith.constant 24 : i64")
     parts := mlir_value(state, format("llvm.call @malloc(", wrapper_size, ") : (i64) -> !llvm.ptr"))
-    mlir_store(parts, array, array_type, state)
+    state.text = format(state.text, "    llvm.call @\"", new_name, "\"(", parts, ", ", one, ") : (!llvm.ptr, ", count_type, ") -> ()\n")
     message := mlir_string_literal("invalid numeric cast", state, lp)
     owned_message := mlir_owned_record(message, str_type, state)
     mut bytes := "16"
@@ -1478,11 +1493,7 @@ priv mlir_cast_failure := func(e: Expr, mut state: MlirState, lp: LoadedProgram)
     size := mlir_value(state, format("arith.constant ", bytes, " : i64"))
     message_box := mlir_value(state, format("llvm.call @malloc(", size, ") : (i64) -> !llvm.ptr"))
     mlir_store(message_box, owned_message, str_type, state)
-    index := mlir_value(state, format("arith.constant 0 : ", count_type))
-    error := mlir_slot("i64", state)
-    zero := mlir_value(state, "arith.constant 0 : i64")
-    mlir_store(error, zero, "i64", state)
-    state.text = format(state.text, "    llvm.call @\"", set_name, "\"(", parts, ", ", index, ", ", message_box, ", ", error, ") : (!llvm.ptr, ", count_type, ", !llvm.ptr, !llvm.ptr) -> ()\n")
+    state.text = format(state.text, "    llvm.call @\"", push_name, "\"(", parts, ", ", message_box, ") : (!llvm.ptr, !llvm.ptr) -> ()\n")
     location := mlir_string_literal(numeric_cast_location(e, lp.ctx), state, lp)
     location_slot := mlir_slot(str_type, state)
     mlir_store(location_slot, location, str_type, state)
@@ -2489,12 +2500,16 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
             inserted.callable_signature_id = callable_signature_id
         case .FieldAssign(assignment):
             parent_type := mlir_type(stmt.children[0].til_type(), lp)
-            if mlir_pod(parent_type).or(type_name_ref(stmt.children[0].til_type(),lp.ctx.symbols)=="Str").not() { mlir_error(stmt, "field assignment requires a supported POD struct or Str descriptor", lp); break }
+            ref parent_name : Str = type_name_ref(stmt.children[0].til_type(),lp.ctx.symbols)
+            if mlir_pod(parent_type).or(parent_name=="Str").or(parent_name=="Vec__Str").not() { mlir_error(stmt, "field assignment requires a supported POD struct or Str descriptor", lp); break }
             ref sd : StructDef = structdef_of(lp.ctx.scope.get_struct(type_name_ref(stmt.children[0].til_type(),lp.ctx.symbols), lp.ctx.symbols).unwrap())
             ref declaration:Declaration=sd.fields[sd.fields_index[assignment.name]]
-            if declaration.own_type.is(OwnType.Own) {mlir_error(stmt,"owning Str field replacement is unsupported",lp);break}
+            // REM: An owning field whose old value was already moved out
+            // (Vec.push: self.data = realloc(own self.data, ...)) is a plain
+            // pointer store; one that still holds a value to drop is not lowered.
+            if declaration.own_type.is(OwnType.Own) && assignment.save_old_delete {mlir_error(stmt,"owning field replacement is unsupported",lp);break}
             address := mlir_pod_field_address(stmt.children[0], assignment.name, state, lp)
-            if declaration.own_type.is(OwnType.Ref) {
+            if declaration.own_type.is(OwnType.Ref) || declaration.own_type.is(OwnType.Own) {
                 pointer:=mlir_expr(stmt.children[1],state,lp,true)
                 mlir_store(address,pointer,"!llvm.ptr",state,"1")
                 continue

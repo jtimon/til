@@ -1025,7 +1025,7 @@ priv fasm_parameter_type := func(fd: FunctionDef, i: USize, lp: LoadedProgram) r
     ref p : Declaration = fd.sig.params[i]
     if i.to_i32() == fd.sig.variadic_index {
         ref name : Str = resolve_type_alias_for_name(lp.ctx.scope, decl_type_name_ref(p, lp.ctx.symbols), lp.ctx.symbols)
-        return type_from_name_init_name(format("Array__", name), lp.ctx.scope, lp.ctx.symbols)
+        return type_from_name_init_name(format("Vec__", name), lp.ctx.scope, lp.ctx.symbols)
     }
     return declaration_resolved_type(p, lp.ctx.scope, lp.ctx.symbols)
 }

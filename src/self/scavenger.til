@@ -493,10 +493,11 @@ priv collect_refs_node := func(e: Expr, mut refs: Vec(Str), symbols: SymbolPool,
             }
         }
         if fdef.sig.variadic_index >= 0 {
-            vec_push_str(refs, "Array")
-            push_qn(refs, "Array", "new")
-            push_qn(refs, "Array", "set")
-            push_qn(refs, "Array", "delete")
+            // #330: a typed variadic's collector is a Vec.
+            vec_push_str(refs, "Vec")
+            push_qn(refs, "Vec", "with_capacity")
+            push_qn(refs, "Vec", "push")
+            push_qn(refs, "Vec", "delete")
         }
         // #326: a macro's return type is a COMPTIME type. Macros are fully
         // expanded before codegen, so nothing in the emitted C ever
@@ -2113,7 +2114,7 @@ priv shared_core_from_imports := func(mut lp: LoadedProgram, core_top: Map(Str, 
                             shared_core_collect_refs(value, refs, lp.ctx.symbols)
                             if fd.sig.variadic_index >= 0 {
                                 ref variadic : Declaration = fd.sig.params[fd.sig.variadic_index.to_usize()]
-                                vec_push_str(refs, format("Array__", decl_type_name_ref(variadic, lp.ctx.symbols)))
+                                vec_push_str(refs, format("Vec__", decl_type_name_ref(variadic, lp.ctx.symbols)))
                             }
                             deps.set(source_name, own refs)
                         }
@@ -2145,7 +2146,7 @@ priv shared_core_from_imports := func(mut lp: LoadedProgram, core_top: Map(Str, 
                         shared_core_collect_refs(rhs, refs, lp.ctx.symbols)
                         if fd.sig.variadic_index >= 0 {
                             ref variadic : Declaration = fd.sig.params[fd.sig.variadic_index.to_usize()]
-                            vec_push_str(refs, format("Array__", decl_type_name_ref(variadic, lp.ctx.symbols)))
+                            vec_push_str(refs, format("Vec__", decl_type_name_ref(variadic, lp.ctx.symbols)))
                         }
                         deps.set(d.name, own refs)
                     }

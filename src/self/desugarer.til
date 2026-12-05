@@ -4387,9 +4387,10 @@ priv narrow_literal_to_elem := func(mut val: Expr, elem_t: Type) {
     }
 }
 
-// The value expression a variadic argument contributes to its collector Array.
-// A variadic arg is MOVED into the owned collector: unsafe_set memcpy's the
-// bytes into the slot and memsets the source to zero. An Ident or FieldAccess
+// The value expression a variadic argument contributes to its collector (a
+// Vec for a variadic call, an Array for a collection literal's plain run).
+// A variadic arg is MOVED into the owned collector: push / unsafe_set memcpy
+// the bytes into the slot and the source is given up. An Ident or FieldAccess
 // is a borrow of a caller local/field, and a ref-returning call likewise
 // yields a borrow (into a caller local, or e.g. a scope binding's alias_target
 // field) -- moving either zeros/frees the referent and corrupts it. Clone-wrap
@@ -4498,6 +4499,75 @@ priv build_variadic_array_set := func(fcall: Expr, mut scope: TypeScope, elem_ty
 
     sync_own_args_from_callee(set_call, scope, ctx.symbols)
     return set_call
+}
+
+// #330: the collector a typed variadic call builds,
+// `_va_Vec_N := Vec__T.with_capacity(<plain argument count>)`. It was an
+// Array until the Array's length moved into its type. Built fully resolved,
+// like build_variadic_array_decl: nodes emitted here are not re-inferred.
+priv build_variadic_vec_decl := func(fcall: Expr, mut scope: TypeScope, elem_type: Str, va_name: Str, plain: USize, mut ctx: Context) returns Expr {
+    vec_type := variadic_vec_type_name(scope, elem_type, ctx.symbols)
+    mut new_call := make_ns_call(vec_type, "with_capacity", Type.StructSym(ctx.symbols.intern(vec_type)), fcall, ctx.symbols)
+    mut cap := Expr.new(own literal_num_node(plain.to_str()), fcall.line, fcall.col)
+    cap.set_til_type(usize_type(scope, ctx))
+    new_call.add_child(own cap)
+
+    mut va_decl := Expr.new(own NodeType.Decl(Declaration()), fcall.line, fcall.col)
+    ref mut dd : Declaration = decl_of_mut(va_decl)
+    dd.name = va_name.clone()
+    dd.own_type = OwnType.Own
+    va_decl.set_til_type(Type.StructSym(ctx.symbols.intern(vec_type)))
+    va_decl.add_child(own new_call)
+    return va_decl
+}
+
+// `Vec__T.push(<va>, own <value>)` for the plain argument at absolute child
+// index `src_idx`. The value is prepared exactly as it was for the Array
+// collector (build_variadic_arg_value): a temporary moves in, a borrow is
+// cloned. push does not throw, so there is no error slot to wire.
+priv build_variadic_vec_push := func(fcall: Expr, mut scope: TypeScope, elem_type: Str, va_name: Str, src_idx: USize, mut ctx: Context) returns Expr {
+    vec_type := variadic_vec_type_name(scope, elem_type, ctx.symbols)
+    mut push_call := make_ns_call(vec_type, "push", Type.None, fcall, ctx.symbols)
+
+    mut self_id := Expr.new(own ident_node(ctx.symbols.intern(va_name)), fcall.line, fcall.col)
+    self_id.set_til_type(Type.StructSym(ctx.symbols.intern(vec_type)))
+    push_call.add_child(own self_id)
+
+    mut val := build_variadic_arg_value(fcall.children[src_idx], scope, ctx.symbols)
+    narrow_literal_to_elem(val, type_from_name(elem_type, scope, ctx))
+    push_call.add_child(own val)
+
+    sync_own_args_from_callee(push_call, scope, ctx.symbols)
+    return push_call
+}
+
+// The owned Vec a `..` splat contributes to a variadic run. An Array is
+// converted (to_vec clones its elements); a Vec the caller still holds is
+// cloned, by the rule every variadic argument follows; a temporary Vec is
+// taken as it is.
+priv variadic_splat_as_vec := func(src: Expr, vec_type: Str, scope: TypeScope, mut symbols: SymbolPool) returns Expr {
+    src_type := type_to_name(src.til_type(), symbols)
+    if src_type.starts_with("Array__") {
+        mut converted := make_ns_call(src_type, "to_vec", Type.StructSym(symbols.intern(vec_type)), src, symbols)
+        converted.add_child(own src.clone())
+        return converted
+    }
+    return build_variadic_arg_value(src, scope, symbols)
+}
+
+// `Vec__T.append(<va>, own <the splat as a Vec>)` for the splat at absolute
+// child index `src_idx`.
+priv build_variadic_vec_append := func(fcall: Expr, scope: TypeScope, elem_type: Str, va_name: Str, src_idx: USize, mut ctx: Context) returns Expr {
+    vec_type := variadic_vec_type_name(scope, elem_type, ctx.symbols)
+    mut append_call := make_ns_call(vec_type, "append", Type.None, fcall, ctx.symbols)
+
+    mut self_id := Expr.new(own ident_node(ctx.symbols.intern(va_name)), fcall.line, fcall.col)
+    self_id.set_til_type(Type.StructSym(ctx.symbols.intern(vec_type)))
+    append_call.add_child(own self_id)
+    append_call.add_child(own variadic_splat_as_vec(fcall.children[src_idx], vec_type, scope, ctx.symbols))
+
+    sync_own_args_from_callee(append_call, scope, ctx.symbols)
+    return append_call
 }
 
 priv build_builtin_vec_decl := func(fcall: Expr, elem_type: Str, vec_name: Str, mut symbols: SymbolPool) returns Expr {
@@ -4937,13 +5007,13 @@ priv desugar_map_literal_decl := proc(stmt: Expr, mut new_ch: Vec(Expr), mut sco
 // repeated find_*_fcall scans. #186 / #188 / #189 all came from the
 // same root cause (single-pass-per-stmt instead of full traversal).
 //
-// Wrap one variadic FCall `e` into its build region (Array.new + err-slots +
-// per-element Array.set), prepending the temp setups to `new_ch` and rewriting
-// `e`'s args to the single array. Extracted from process_call_desugars so the
+// Wrap one variadic FCall `e` into its build region (Vec.with_capacity + one
+// Vec.push per plain argument, one Vec.append per splat), prepending the temp
+// setups to `new_ch` and rewriting `e`'s args to the single collector. Extracted from process_call_desugars so the
 // same lowering can run as a standalone post-constfold pass (see loader.til):
 // the constfolder folds comptime variadic calls while they are still raw, and
 // only the survivors reach this lowering. The caller supplies the resolved
-// callee FuncDef; the remaining OutOfBounds / Array.set lookups use `scope`,
+// callee FuncDef; the remaining Vec.with_capacity / push / append lookups use `scope`,
 // which works against either the per-body TypeScope (typecheck-time) or the
 // global one (post-fold).
 // #392 stage A: a ..Dynamic variadic block lowers through Tuple, the core
@@ -5030,20 +5100,35 @@ priv desugar_one_variadic_fcall := func(mut ctx: Context, mut e: Expr, mut new_c
         desugar_dynamic_variadic_call(ctx, e, new_ch, scope, vi, vc, variadic_own)
         return
     }
-    array_type := variadic_array_type_name(scope, elem_type, ctx.symbols)
-    if desugar_pure_splat_variadic_call(e, array_type, vi, vc, ctx.symbols) { return }
-    if desugar_mixed_splat_variadic_call(ctx, e, new_ch, scope, elem_type, array_type, vi, vc) { return }
-    va_name := format("_va_Array_", synth_suffix(ctx, ctx.va_counter.to_str()))
-    ctx.va_counter++
-    mut va_decl := build_variadic_array_decl(e, scope, elem_type, va_name, vc, ctx)
-    scope.set(va_name, Type.StructSym(ctx.symbols.intern(array_type)), false, ctx.path, e.line, e.col, false, OwnType.Own, ctx.symbols)
-    new_ch.push(own va_decl)
-    build_variadic_err_slots(va_name, new_ch, scope, ctx, e.line, e.col)
+    // #330: the collector is a Vec. A plain argument is pushed and a `..`
+    // splat appended, in source order, so a mixed block (#342) needs no fold.
+    vec_type := variadic_vec_type_name(scope, elem_type, ctx.symbols)
+    if desugar_pure_splat_variadic_call(e, vec_type, vi, vc, scope, ctx.symbols) { return }
+    vi_u := vi.to_usize()
+    mut plain : USize = 0
     for j in 0..vc {
-        mut setter := build_variadic_array_set(e, scope, elem_type, va_name, vi.to_usize().add(j), j, ctx)
-        new_ch.push(own setter)
+        if get_splat_arg(e, vi_u.add(j)).not() { plain++ }
     }
-    rewrite_variadic_fcall_args(e, va_name, array_type, vi, vc, variadic_own, ctx.symbols)
+    va_name := format("_va_Vec_", synth_suffix(ctx, ctx.va_counter.to_str()))
+    ctx.va_counter++
+    mut va_decl := build_variadic_vec_decl(e, scope, elem_type, va_name, plain, ctx)
+    scope.set(va_name, Type.StructSym(ctx.symbols.intern(vec_type)), false, ctx.path, e.line, e.col, false, OwnType.Own, ctx.symbols)
+    new_ch.push(own va_decl)
+    for j in 0..vc {
+        if get_splat_arg(e, vi_u.add(j)) {
+            new_ch.push(own build_variadic_vec_append(e, scope, elem_type, va_name, vi_u.add(j), ctx))
+        } else {
+            new_ch.push(own build_variadic_vec_push(e, scope, elem_type, va_name, vi_u.add(j), ctx))
+        }
+    }
+    if plain < vc {
+        // The splats are folded into the collector; none is left on the call.
+        switch e.node_type {
+        case .FCall(fcd): fcd.splat_args = 0
+        case:
+        }
+    }
+    rewrite_variadic_fcall_args(e, va_name, vec_type, vi, vc, variadic_own, ctx.symbols)
 }
 
 // Note: the traversal mirrors the recursion guards used by
@@ -6403,59 +6488,16 @@ priv desugar_splat_collection_literal := func(mut ctx: Context, fcall: Expr,
         is_mut, own_type, own folded)
 }
 
-// #342: lower a MIXED variadic block -- a `..` splat beside other arguments.
-// The block folds into the single combined Array that is exactly the
-// pure-splat shape the desugar already knows how to pass, so nothing
-// downstream learns about mixed blocks. Returns false for a block with no
-// splat, leaving the ordinary path to it.
-priv desugar_mixed_splat_variadic_call := func(mut ctx: Context, mut e: Expr,
-        mut new_ch: Vec(Expr), mut scope: TypeScope, elem_type: Str,
-        array_type: Str, vi: I32, vc: USize) returns Bool {
-    if vc < 2 { return false }
-    switch e.node_type {
-    case .FCall(fcd):
-        if fcd.splat_args == 0 { return false }
-    case:
-        return false
-    }
-    vi_u := vi.to_usize()
-    if block_has_splat(e, vi_u, vc).not() { return false }
-
-    combined := build_splat_folded_array(ctx, e, new_ch, scope, elem_type,
-        array_type, vi_u, vc)
-
-    // Replace the whole block with the single combined Array, in the shape
-    // the pure-splat path produces: one owned array argument, no splat flag.
-    mut old_args := e.children.take()
-    mut fresh := Vec(Expr).new()
-    for j in 0..old_args.len() {
-        if j < vi_u { fresh.push_take(old_args, j); continue }
-        if j == vi_u { fresh.push(own combined.clone()); continue }
-        if j < vi_u.add(vc) { continue }          // the rest of the block is folded in
-        fresh.push_take(old_args, j)
-    }
-    e.children.move_from(own fresh)
-    switch e.node_type {
-    case .FCall(fcd2): fcd2.splat_args = 0
-    case:
-    }
-    set_own_arg(e, vi_u)
-    return true
-}
-
-priv desugar_pure_splat_variadic_call := func(mut fcall: Expr, array_type: Str, vi: I32, vc: USize, mut symbols: SymbolPool) returns Bool {
+priv desugar_pure_splat_variadic_call := func(mut fcall: Expr, vec_type: Str, vi: I32, vc: USize, scope: TypeScope, mut symbols: SymbolPool) returns Bool {
     ref mut fcd : FCallData = fcall_of_mut(fcall)
     if vc.eq(1).not() { return false }
     if fcd.splat_args == 0 { return false }
 
     mut old_args := fcall.children.take()
 
-    ref splat_in : Expr = old_args[vi.to_usize()]
-    mut splat := splat_in.clone()
+    // #330: the one splat IS the collector, as an owned Vec.
+    mut splat := variadic_splat_as_vec(old_args[vi.to_usize()], vec_type, scope, symbols)
     fcd.splat_args = 0
-    if splat_in.node_type.is(NodeType.Ident) {
-        splat = make_clone_call(array_type, Type.StructSym(symbols.intern(array_type)), splat_in, splat_in, symbols)
-    }
     // Straight-line, not `for j { if j == vi { push(own splat) } }`: the
     // conditional form transfers an outer-scope local from inside a loop,
     // which is legal here only because the guard fires exactly once -- a

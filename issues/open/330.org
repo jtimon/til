@@ -143,10 +143,10 @@
       parameters, fields and returns become ~[]T~ or a Vec. Done for the
       compiler itself; Simd's ~load~ / ~store~ are left. See "Step 3
       notes".
-   4. [ ] Variadic parameters stop being an Array: a slice or a Vec. This
-      is the hard one; it changes the compiler's own lowering of every
-      variadic call, and ~main~'s ~args: ..Str~ has a length only the
-      command line knows.
+   4. [X] Variadic parameters stop being an Array: they are a ~Vec(T)~
+      the callee owns, as it owned the Array. Done 2026-12-05; see "Step 4
+      notes". Whether the callee should see a borrowed ~[]T~ instead is
+      [[./524.org][#524]].
    5. [ ] Remove the form without a number. ~Array(T, N)~ is the Array.
 
    Step 2 notes (2026-12-04, on master e5e8d7c):
@@ -236,10 +236,90 @@
      the TempleOS backend compiles them with its own hand-written
      ~Array(Str)~ support (~src/self/codegen/holyc_codegen.til~), so they
      move with step 5, after that backend knows the sized form.
-   - Step 4 owns the rest: ~parse_args(args: Array(Str))~ and
-     ~collect_user_argv~ in ~src/til.til~, ~Tuple.push_all_dynamic~, and
-     the HolyC backend's ~Array(Str)~, all of which exist for variadic
-     parameters.
+   - Moved to ~[]Str~ (2026-12-05, on master a9e7ad4): ~parse_args~ and
+     ~collect_user_argv~ in ~src/til.til~, which ~main~ calls with
+     ~args[..]~. That spelling is right whatever a variadic parameter
+     becomes in step 4, since an Array, a Vec and a Slice all answer
+     ~[..]~.
+   - Left for step 5: ~Tuple.push_all_dynamic~ and the HolyC backend's
+     ~Array(Str)~ (step 4 moved the variadic collector itself to a Vec).
+
+   Why Simd waits (found 2026-12-05): the MLIR backend lowers ~load~ and
+   ~store~ by hand (~mlir_checked_memory~) over the one array type it
+   knows, ~Array__<scalar>~, a pointer and a count. It has no Vec. A
+   ~Slice(T)~ is also a pointer and a count, so ~load(values: []T, ...)~
+   is a small change there; ~store~ into a Vec would mean teaching MLIR
+   the Vec. The fit is a writable slice (#329, still open), not a Vec.
+
+   Step 4 survey (2026-12-05, on master a9e7ad4). Nothing changed yet.
+
+   - Today a variadic call builds a temporary in the CALLER
+     (~build_variadic_array_decl~ in ~src/self/desugarer.til~:
+     ~Array__T.new(count)~, then one ~set~ per argument, each argument
+     cloned in), passes it, and the callee's parameter has the type
+     ~Array__T~ (~src/self/context.til~). ~..Dynamic~ is separate: its
+     carrier is a Tuple (#392).
+   - The name ~Array__T~ for that carrier is written into the typer,
+     desugarer, scavenger, context, initer, interpreter and all four
+     backends (about 120 lines), including each backend's glue that turns
+     the process arguments into ~main~'s ~args: ..Str~.
+   - src/ has 20 variadic functions. Every body only reads its parameter:
+     ~len()~, ~[i]~ and ~for x in~. None stores into it, grows it or
+     copies it. So a read-only ~[]T~ is enough for all of them.
+   - A Slice has the layout of today's Array (a pointer and a USize), so
+     hand-written backend glue would change a name, not a layout.
+   - Decided by the human (2026-12-05): a Vec, with ownership as it was
+     (the callee owns the collector). The slice alternative, with its
+     pros and cons, is [[./524.org][#524]].
+
+   Step 4 notes (2026-12-05, on master a9e7ad4):
+
+   - A parameter ~parts: ..T~ has the type ~Vec(T)~ inside the function.
+     ~..Dynamic~ is unchanged (a Tuple, #392).
+
+     #+begin_src til
+     keep := func(parts: ..Str) returns Vec(Str) { return parts }   // it is a Vec: no copy
+
+     xs := array(Str, "a", "b")
+     mut v := Vec(Str).new()
+     v.push(own "c")
+     println("<", ..xs, "|", ..v, ">")     // an Array or a Vec can be splatted
+     #+end_src
+
+   - The caller builds one collector per call (~desugar_one_variadic_fcall~
+     in ~src/self/desugarer.til~): ~Vec__T.with_capacity(plain count)~, one
+     ~push~ per plain argument, one ~append~ per splat. A splatted Array
+     goes through ~to_vec~, a borrowed Vec is cloned, a temporary Vec is
+     moved. A call that is only one splat passes that Vec itself. There is
+     no error slot and no index any more, so a call site is two statements
+     shorter than with ~Array.new~ + ~set~.
+   - The name ~Vec__T~ replaced ~Array__T~ in the typer, desugarer,
+     scavenger, context, initer, constfolder, interpreter and the four
+     backends, including the glue that turns the process arguments into
+     ~main~'s ~args: ..Str~.
+   - Seen from C: a hand-written module that receives a til variadic takes
+     a ~Vec__T *~ and reads ~count~ (~examples/ffi/ext_module.c~).
+   - MLIR: ~Vec__Str~ is the one Vec it knows, with the Str descriptor's
+     shape (pointer, count, cap). Its ~with_capacity~ / ~push~ / ~append~ /
+     ~clear~ / ~clone~ / ~delete~ are the ordinary core bodies; an owning
+     field whose old value was moved out (~self.data = realloc(own
+     self.data, ...)~) lowers as a pointer store.
+   - HolyC: ~Ext.HC~'s ~TilPrint~ / ~TilPrintln~ / ~TilFormat~ take a
+     ~TilStrVec~ (the layout of the generated ~Vec__Str~) and the call
+     sites use the backend's generic Vec support. The cost: every program
+     that prints now carries the generated ~Vec__Str~ class and all of its
+     helpers, about 250 lines (the backend emits a collection's whole
+     helper set). ~TilStrArray~ stays for ~Array(Str)~ values.
+   - Limits, for step 5: a sized array cannot be splatted (the sized form
+     has no ~to_vec~; the error names its element type as ~Str_n1_2~,
+     which is wrong); ~Tuple.push_all_dynamic~ still takes an
+     ~Array(Dynamic)~; the HolyC backend still hand-lowers ~Array(Str)~.
+   - Not run here: the TempleOS guest test (~test/templeos/templeos.til~,
+     needs the VM; its variadic ~TilMain~ call was updated by hand), and
+     the opt-in LLVM test (~test/mlir.til~) past its string-composition
+     section, which passes: on master it already stops at
+     ~str_queries.til~ and ~buffers.til~ (~ref mut~ locals), unrelated to
+     this.
 
    The scaffolding: one template, two forms, chosen by the branch the
    macro already supports.

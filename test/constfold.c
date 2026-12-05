@@ -11,7 +11,6 @@
 #include "ext.h"
 
 typedef struct Str Str;
-typedef struct Array__Str Array__Str;
 typedef struct Vec__Str Vec__Str;
 typedef struct CfVec2 CfVec2;
 typedef struct CfRect CfRect;
@@ -46,12 +45,6 @@ typedef struct Str {
     USize count;
     USize cap;
 } Str;
-
-
-typedef struct Array__Str {
-    TIL_OWN_PTR(U8) data;
-    USize cap;
-} Array__Str;
 
 
 typedef struct Vec__Str {
@@ -145,7 +138,6 @@ typedef struct Map__Str_I64 {
 
 
 _Static_assert(sizeof(Str) == 12, "til computed sizeof(Str) as 12");
-_Static_assert(sizeof(Array__Str) == 8, "til computed sizeof(Array__Str) as 8");
 _Static_assert(sizeof(Vec__Str) == 12, "til computed sizeof(Vec__Str) as 12");
 _Static_assert(sizeof(U8) == 1, "til computed sizeof(U8) as 1");
 _Static_assert(sizeof(U32) == 4, "til computed sizeof(U32) as 4");
@@ -172,7 +164,7 @@ _Static_assert(sizeof(Vec__CfNestedValues) == 12, "til computed sizeof(Vec__CfNe
 static void print_single(Str *s);
 static void print_flush();
 
-static Str format(Array__Str * parts);
+static Str format(Vec__Str * parts);
 static I64 Str_cmp(Str * a, Str * b);
 static Bool Str_eq(Str * a, Str * b);
 static Str Str_with_capacity(USize n);
@@ -181,12 +173,9 @@ Str Str_clone(Str * val);
 static Str Str_to_str(Str * self);
 static void Str_delete(Str * self, Bool call_free);
 static Bool Str_neq(Str * a, Str * b);
-static Array__Str Array__Str_new(USize cap);
-static void Array__Str_unsafe_set(Array__Str * self, USize i, Str * val);
-static void Array__Str_set(Array__Str * self, USize i, Str * val, I64 * _err_kind);
-static void Array__Str_delete(Array__Str * self, Bool call_free);
-static Array__Str Array__Str_clone(Array__Str * self);
+static Vec__Str Vec__Str_with_capacity(USize n);
 static void Vec__Str_clear(Vec__Str * self);
+static void Vec__Str_push(Vec__Str * self, Str * val);
 static void Vec__Str_unsafe_set(Vec__Str * self, USize i, Str * val);
 static void Vec__Str_set(Vec__Str * self, USize i, Str * val, I64 * _err_kind);
 static void Vec__Str_delete(Vec__Str * self, Bool call_free);
@@ -195,11 +184,11 @@ static void adopt__Str(void * dest, Str * src);
 static Str U32_to_str(U32 val);
 static Str U64_to_str(U64 val);
 static Str I64_to_str(I64 val);
-static __attribute__((noreturn)) void panic(Array__Str * parts, Str * loc);
-static __attribute__((noreturn)) void UNREACHABLE(Array__Str * parts, Str * loc);
+static __attribute__((noreturn)) void panic(Vec__Str * parts, Str * loc);
+static __attribute__((noreturn)) void UNREACHABLE(Vec__Str * parts, Str * loc);
 static void assert(Bool cond, Str * loc);
-static void expect(Bool cond, Array__Str * parts, Str * loc);
-static void println(Array__Str * parts);
+static void expect(Bool cond, Vec__Str * parts, Str * loc);
+static void println(Vec__Str * parts);
 static void test_fold_local_mutation(void);
 static void test_simple_add(void);
 static void test_nested_arithmetic(void);
@@ -329,56 +318,56 @@ static void til_str_lits_init(void) {
 
 /* til source locations, in the --usize=32 cage */
 static struct {
-    Str hoisted__Str_Str_push_str_3;
-    Str hoisted__Str_Str_push_str_7;
+    Str hoisted__Str_Str_push_str_2;
+    Str hoisted__Str_Str_push_str_5;
     Str hoisted__Str_test_block_constants_do_not_escape_their_scope_11;
     Str hoisted__Str_test_block_constants_do_not_escape_their_scope_15;
     Str hoisted__Str_test_block_constants_do_not_escape_their_scope_19;
     Str hoisted__Str_test_block_constants_do_not_escape_their_scope_3;
     Str hoisted__Str_test_block_constants_do_not_escape_their_scope_7;
-    Str hoisted__Str_test_collection_return_fold_102;
-    Str hoisted__Str_test_collection_return_fold_105;
-    Str hoisted__Str_test_collection_return_fold_110;
+    Str hoisted__Str_test_collection_return_fold_101;
+    Str hoisted__Str_test_collection_return_fold_104;
+    Str hoisted__Str_test_collection_return_fold_11;
     Str hoisted__Str_test_collection_return_fold_115;
-    Str hoisted__Str_test_collection_return_fold_118;
+    Str hoisted__Str_test_collection_return_fold_120;
     Str hoisted__Str_test_collection_return_fold_129;
     Str hoisted__Str_test_collection_return_fold_134;
-    Str hoisted__Str_test_collection_return_fold_14;
-    Str hoisted__Str_test_collection_return_fold_143;
-    Str hoisted__Str_test_collection_return_fold_148;
-    Str hoisted__Str_test_collection_return_fold_150;
-    Str hoisted__Str_test_collection_return_fold_155;
+    Str hoisted__Str_test_collection_return_fold_136;
+    Str hoisted__Str_test_collection_return_fold_141;
+    Str hoisted__Str_test_collection_return_fold_15;
     Str hoisted__Str_test_collection_return_fold_19;
-    Str hoisted__Str_test_collection_return_fold_24;
-    Str hoisted__Str_test_collection_return_fold_29;
-    Str hoisted__Str_test_collection_return_fold_34;
+    Str hoisted__Str_test_collection_return_fold_23;
+    Str hoisted__Str_test_collection_return_fold_27;
+    Str hoisted__Str_test_collection_return_fold_3;
+    Str hoisted__Str_test_collection_return_fold_31;
+    Str hoisted__Str_test_collection_return_fold_35;
     Str hoisted__Str_test_collection_return_fold_39;
-    Str hoisted__Str_test_collection_return_fold_4;
-    Str hoisted__Str_test_collection_return_fold_44;
-    Str hoisted__Str_test_collection_return_fold_49;
-    Str hoisted__Str_test_collection_return_fold_54;
-    Str hoisted__Str_test_collection_return_fold_59;
-    Str hoisted__Str_test_collection_return_fold_64;
-    Str hoisted__Str_test_collection_return_fold_69;
-    Str hoisted__Str_test_collection_return_fold_72;
-    Str hoisted__Str_test_collection_return_fold_74;
-    Str hoisted__Str_test_collection_return_fold_79;
-    Str hoisted__Str_test_collection_return_fold_84;
-    Str hoisted__Str_test_collection_return_fold_87;
-    Str hoisted__Str_test_collection_return_fold_89;
-    Str hoisted__Str_test_collection_return_fold_9;
-    Str hoisted__Str_test_collection_return_fold_92;
-    Str hoisted__Str_test_collection_return_fold_97;
-    Str hoisted__Str_test_const_and_or_fold_10;
-    Str hoisted__Str_test_const_and_or_fold_16;
-    Str hoisted__Str_test_const_and_or_fold_21;
+    Str hoisted__Str_test_collection_return_fold_43;
+    Str hoisted__Str_test_collection_return_fold_47;
+    Str hoisted__Str_test_collection_return_fold_51;
+    Str hoisted__Str_test_collection_return_fold_55;
+    Str hoisted__Str_test_collection_return_fold_58;
+    Str hoisted__Str_test_collection_return_fold_60;
+    Str hoisted__Str_test_collection_return_fold_65;
+    Str hoisted__Str_test_collection_return_fold_7;
+    Str hoisted__Str_test_collection_return_fold_70;
+    Str hoisted__Str_test_collection_return_fold_73;
+    Str hoisted__Str_test_collection_return_fold_75;
+    Str hoisted__Str_test_collection_return_fold_78;
+    Str hoisted__Str_test_collection_return_fold_83;
+    Str hoisted__Str_test_collection_return_fold_88;
+    Str hoisted__Str_test_collection_return_fold_91;
+    Str hoisted__Str_test_collection_return_fold_96;
+    Str hoisted__Str_test_const_and_or_fold_14;
+    Str hoisted__Str_test_const_and_or_fold_18;
+    Str hoisted__Str_test_const_and_or_fold_23;
     Str hoisted__Str_test_const_and_or_fold_27;
     Str hoisted__Str_test_const_and_or_fold_32;
-    Str hoisted__Str_test_const_and_or_fold_38;
-    Str hoisted__Str_test_const_and_or_fold_43;
-    Str hoisted__Str_test_const_and_or_fold_49;
-    Str hoisted__Str_test_const_and_or_fold_54;
-    Str hoisted__Str_test_const_and_or_fold_58;
+    Str hoisted__Str_test_const_and_or_fold_36;
+    Str hoisted__Str_test_const_and_or_fold_41;
+    Str hoisted__Str_test_const_and_or_fold_45;
+    Str hoisted__Str_test_const_and_or_fold_48;
+    Str hoisted__Str_test_const_and_or_fold_9;
     Str hoisted__Str_test_constfold_abort_after_release_3;
     Str hoisted__Str_test_constfold_abort_after_release_9;
     Str hoisted__Str_test_constfold_abort_branch_locals_3;
@@ -455,65 +444,65 @@ static struct {
     Str hoisted__Str_test_struct_fold_values_5;
     Str hoisted__Str_test_struct_fold_values_7;
     Str hoisted__Str_test_struct_fold_values_9;
-    Str hoisted__Str_test_variadic_direct_fold_12;
-    Str hoisted__Str_test_variadic_direct_fold_21;
-    Str hoisted__Str_test_variadic_direct_fold_31;
+    Str hoisted__Str_test_variadic_direct_fold_13;
+    Str hoisted__Str_test_variadic_direct_fold_20;
+    Str hoisted__Str_test_variadic_direct_fold_7;
     Str hoisted__Str_test_variadic_fold_3;
     Str hoisted__Str_test_variadic_fold_8;
 } *_til_loc_lits_cage;
 static void til_loc_lits_init(void) __attribute__((constructor));
 static void til_loc_lits_init(void) {
     static const struct { size_t offset; const char *text; USize count; } entries[] = {
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_3), "./src/core/str.til:217:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_7), "./src/core/str.til:221:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_2), "./src/core/str.til:217:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_5), "./src/core/str.til:221:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_11), "test/constfold.til:664:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_15), "test/constfold.til:669:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_19), "test/constfold.til:674:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_3), "test/constfold.til:667:9", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_7), "test/constfold.til:672:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_102), "test/constfold.til:458:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_105), "test/constfold.til:461:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_110), "test/constfold.til:462:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_115), "test/constfold.til:463:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_118), "test/constfold.til:466:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_129), "test/constfold.til:469:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_134), "test/constfold.til:470:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_14), "test/constfold.til:457:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_143), "test/constfold.til:475:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_148), "test/constfold.til:476:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_150), "test/constfold.til:479:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_155), "test/constfold.til:480:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_19), "test/constfold.til:458:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_24), "test/constfold.til:462:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_29), "test/constfold.til:463:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_34), "test/constfold.til:467:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_39), "test/constfold.til:468:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_4), "test/constfold.til:448:26", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_44), "test/constfold.til:469:39", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_49), "test/constfold.til:470:40", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_54), "test/constfold.til:474:9", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_59), "test/constfold.til:475:24", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_64), "test/constfold.til:476:25", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_69), "test/constfold.til:480:32", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_72), "test/constfold.til:446:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_74), "test/constfold.til:447:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_79), "test/constfold.til:448:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_84), "test/constfold.til:449:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_87), "test/constfold.til:452:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_89), "test/constfold.til:453:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_9), "test/constfold.til:449:26", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_92), "test/constfold.til:456:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_97), "test/constfold.til:457:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_10), "test/constfold.til:519:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_16), "test/constfold.til:520:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_21), "test/constfold.til:521:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_27), "test/constfold.til:522:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_32), "test/constfold.til:523:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_38), "test/constfold.til:524:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_43), "test/constfold.til:525:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_49), "test/constfold.til:526:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_54), "test/constfold.til:527:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_58), "test/constfold.til:528:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_101), "test/constfold.til:463:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_104), "test/constfold.til:466:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_11), "test/constfold.til:457:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_115), "test/constfold.til:469:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_120), "test/constfold.til:470:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_129), "test/constfold.til:475:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_134), "test/constfold.til:476:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_136), "test/constfold.til:479:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_141), "test/constfold.til:480:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_15), "test/constfold.til:458:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_19), "test/constfold.til:462:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_23), "test/constfold.til:463:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_27), "test/constfold.til:467:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_3), "test/constfold.til:448:26", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_31), "test/constfold.til:468:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_35), "test/constfold.til:469:39", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_39), "test/constfold.til:470:40", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_43), "test/constfold.til:474:9", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_47), "test/constfold.til:475:24", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_51), "test/constfold.til:476:25", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_55), "test/constfold.til:480:32", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_58), "test/constfold.til:446:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_60), "test/constfold.til:447:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_65), "test/constfold.til:448:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_7), "test/constfold.til:449:26", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_70), "test/constfold.til:449:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_73), "test/constfold.til:452:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_75), "test/constfold.til:453:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_78), "test/constfold.til:456:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_83), "test/constfold.til:457:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_88), "test/constfold.til:458:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_91), "test/constfold.til:461:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_collection_return_fold_96), "test/constfold.til:462:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_14), "test/constfold.til:520:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_18), "test/constfold.til:521:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_23), "test/constfold.til:522:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_27), "test/constfold.til:523:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_32), "test/constfold.til:524:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_36), "test/constfold.til:525:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_41), "test/constfold.til:526:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_45), "test/constfold.til:527:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_48), "test/constfold.til:528:5", 24ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_const_and_or_fold_9), "test/constfold.til:519:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_after_release_3), "test/constfold.til:616:9", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_after_release_9), "test/constfold.til:618:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_constfold_abort_branch_locals_3), "test/constfold.til:608:9", 24ULL},
@@ -590,9 +579,9 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_5), "test/constfold.til:206:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_7), "test/constfold.til:207:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_struct_fold_values_9), "test/constfold.til:208:5", 24ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_12), "test/constfold.til:86:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_21), "test/constfold.til:88:5", 23ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_31), "test/constfold.til:90:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_13), "test/constfold.til:88:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_20), "test/constfold.til:90:5", 23ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_direct_fold_7), "test/constfold.til:86:5", 23ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_fold_3), "test/constfold.til:63:5", 23ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_variadic_fold_8), "test/constfold.til:65:5", 23ULL},
     };
@@ -602,56 +591,56 @@ static void til_loc_lits_init(void) {
         *slot = (Str){.c_str = {til_cage_lit(entries[i].text, entries[i].count)}, .count = entries[i].count, .cap = TIL_CAP_LIT};
     }
 }
-#define hoisted__Str_Str_push_str_3 (_til_loc_lits_cage->hoisted__Str_Str_push_str_3)
-#define hoisted__Str_Str_push_str_7 (_til_loc_lits_cage->hoisted__Str_Str_push_str_7)
+#define hoisted__Str_Str_push_str_2 (_til_loc_lits_cage->hoisted__Str_Str_push_str_2)
+#define hoisted__Str_Str_push_str_5 (_til_loc_lits_cage->hoisted__Str_Str_push_str_5)
 #define hoisted__Str_test_block_constants_do_not_escape_their_scope_11 (_til_loc_lits_cage->hoisted__Str_test_block_constants_do_not_escape_their_scope_11)
 #define hoisted__Str_test_block_constants_do_not_escape_their_scope_15 (_til_loc_lits_cage->hoisted__Str_test_block_constants_do_not_escape_their_scope_15)
 #define hoisted__Str_test_block_constants_do_not_escape_their_scope_19 (_til_loc_lits_cage->hoisted__Str_test_block_constants_do_not_escape_their_scope_19)
 #define hoisted__Str_test_block_constants_do_not_escape_their_scope_3 (_til_loc_lits_cage->hoisted__Str_test_block_constants_do_not_escape_their_scope_3)
 #define hoisted__Str_test_block_constants_do_not_escape_their_scope_7 (_til_loc_lits_cage->hoisted__Str_test_block_constants_do_not_escape_their_scope_7)
-#define hoisted__Str_test_collection_return_fold_102 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_102)
-#define hoisted__Str_test_collection_return_fold_105 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_105)
-#define hoisted__Str_test_collection_return_fold_110 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_110)
+#define hoisted__Str_test_collection_return_fold_101 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_101)
+#define hoisted__Str_test_collection_return_fold_104 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_104)
+#define hoisted__Str_test_collection_return_fold_11 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_11)
 #define hoisted__Str_test_collection_return_fold_115 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_115)
-#define hoisted__Str_test_collection_return_fold_118 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_118)
+#define hoisted__Str_test_collection_return_fold_120 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_120)
 #define hoisted__Str_test_collection_return_fold_129 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_129)
 #define hoisted__Str_test_collection_return_fold_134 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_134)
-#define hoisted__Str_test_collection_return_fold_14 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_14)
-#define hoisted__Str_test_collection_return_fold_143 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_143)
-#define hoisted__Str_test_collection_return_fold_148 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_148)
-#define hoisted__Str_test_collection_return_fold_150 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_150)
-#define hoisted__Str_test_collection_return_fold_155 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_155)
+#define hoisted__Str_test_collection_return_fold_136 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_136)
+#define hoisted__Str_test_collection_return_fold_141 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_141)
+#define hoisted__Str_test_collection_return_fold_15 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_15)
 #define hoisted__Str_test_collection_return_fold_19 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_19)
-#define hoisted__Str_test_collection_return_fold_24 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_24)
-#define hoisted__Str_test_collection_return_fold_29 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_29)
-#define hoisted__Str_test_collection_return_fold_34 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_34)
+#define hoisted__Str_test_collection_return_fold_23 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_23)
+#define hoisted__Str_test_collection_return_fold_27 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_27)
+#define hoisted__Str_test_collection_return_fold_3 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_3)
+#define hoisted__Str_test_collection_return_fold_31 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_31)
+#define hoisted__Str_test_collection_return_fold_35 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_35)
 #define hoisted__Str_test_collection_return_fold_39 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_39)
-#define hoisted__Str_test_collection_return_fold_4 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_4)
-#define hoisted__Str_test_collection_return_fold_44 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_44)
-#define hoisted__Str_test_collection_return_fold_49 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_49)
-#define hoisted__Str_test_collection_return_fold_54 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_54)
-#define hoisted__Str_test_collection_return_fold_59 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_59)
-#define hoisted__Str_test_collection_return_fold_64 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_64)
-#define hoisted__Str_test_collection_return_fold_69 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_69)
-#define hoisted__Str_test_collection_return_fold_72 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_72)
-#define hoisted__Str_test_collection_return_fold_74 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_74)
-#define hoisted__Str_test_collection_return_fold_79 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_79)
-#define hoisted__Str_test_collection_return_fold_84 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_84)
-#define hoisted__Str_test_collection_return_fold_87 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_87)
-#define hoisted__Str_test_collection_return_fold_89 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_89)
-#define hoisted__Str_test_collection_return_fold_9 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_9)
-#define hoisted__Str_test_collection_return_fold_92 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_92)
-#define hoisted__Str_test_collection_return_fold_97 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_97)
-#define hoisted__Str_test_const_and_or_fold_10 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_10)
-#define hoisted__Str_test_const_and_or_fold_16 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_16)
-#define hoisted__Str_test_const_and_or_fold_21 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_21)
+#define hoisted__Str_test_collection_return_fold_43 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_43)
+#define hoisted__Str_test_collection_return_fold_47 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_47)
+#define hoisted__Str_test_collection_return_fold_51 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_51)
+#define hoisted__Str_test_collection_return_fold_55 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_55)
+#define hoisted__Str_test_collection_return_fold_58 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_58)
+#define hoisted__Str_test_collection_return_fold_60 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_60)
+#define hoisted__Str_test_collection_return_fold_65 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_65)
+#define hoisted__Str_test_collection_return_fold_7 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_7)
+#define hoisted__Str_test_collection_return_fold_70 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_70)
+#define hoisted__Str_test_collection_return_fold_73 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_73)
+#define hoisted__Str_test_collection_return_fold_75 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_75)
+#define hoisted__Str_test_collection_return_fold_78 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_78)
+#define hoisted__Str_test_collection_return_fold_83 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_83)
+#define hoisted__Str_test_collection_return_fold_88 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_88)
+#define hoisted__Str_test_collection_return_fold_91 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_91)
+#define hoisted__Str_test_collection_return_fold_96 (_til_loc_lits_cage->hoisted__Str_test_collection_return_fold_96)
+#define hoisted__Str_test_const_and_or_fold_14 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_14)
+#define hoisted__Str_test_const_and_or_fold_18 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_18)
+#define hoisted__Str_test_const_and_or_fold_23 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_23)
 #define hoisted__Str_test_const_and_or_fold_27 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_27)
 #define hoisted__Str_test_const_and_or_fold_32 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_32)
-#define hoisted__Str_test_const_and_or_fold_38 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_38)
-#define hoisted__Str_test_const_and_or_fold_43 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_43)
-#define hoisted__Str_test_const_and_or_fold_49 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_49)
-#define hoisted__Str_test_const_and_or_fold_54 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_54)
-#define hoisted__Str_test_const_and_or_fold_58 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_58)
+#define hoisted__Str_test_const_and_or_fold_36 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_36)
+#define hoisted__Str_test_const_and_or_fold_41 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_41)
+#define hoisted__Str_test_const_and_or_fold_45 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_45)
+#define hoisted__Str_test_const_and_or_fold_48 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_48)
+#define hoisted__Str_test_const_and_or_fold_9 (_til_loc_lits_cage->hoisted__Str_test_const_and_or_fold_9)
 #define hoisted__Str_test_constfold_abort_after_release_3 (_til_loc_lits_cage->hoisted__Str_test_constfold_abort_after_release_3)
 #define hoisted__Str_test_constfold_abort_after_release_9 (_til_loc_lits_cage->hoisted__Str_test_constfold_abort_after_release_9)
 #define hoisted__Str_test_constfold_abort_branch_locals_3 (_til_loc_lits_cage->hoisted__Str_test_constfold_abort_branch_locals_3)
@@ -728,9 +717,9 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_test_struct_fold_values_5 (_til_loc_lits_cage->hoisted__Str_test_struct_fold_values_5)
 #define hoisted__Str_test_struct_fold_values_7 (_til_loc_lits_cage->hoisted__Str_test_struct_fold_values_7)
 #define hoisted__Str_test_struct_fold_values_9 (_til_loc_lits_cage->hoisted__Str_test_struct_fold_values_9)
-#define hoisted__Str_test_variadic_direct_fold_12 (_til_loc_lits_cage->hoisted__Str_test_variadic_direct_fold_12)
-#define hoisted__Str_test_variadic_direct_fold_21 (_til_loc_lits_cage->hoisted__Str_test_variadic_direct_fold_21)
-#define hoisted__Str_test_variadic_direct_fold_31 (_til_loc_lits_cage->hoisted__Str_test_variadic_direct_fold_31)
+#define hoisted__Str_test_variadic_direct_fold_13 (_til_loc_lits_cage->hoisted__Str_test_variadic_direct_fold_13)
+#define hoisted__Str_test_variadic_direct_fold_20 (_til_loc_lits_cage->hoisted__Str_test_variadic_direct_fold_20)
+#define hoisted__Str_test_variadic_direct_fold_7 (_til_loc_lits_cage->hoisted__Str_test_variadic_direct_fold_7)
 #define hoisted__Str_test_variadic_fold_3 (_til_loc_lits_cage->hoisted__Str_test_variadic_fold_3)
 #define hoisted__Str_test_variadic_fold_8 (_til_loc_lits_cage->hoisted__Str_test_variadic_fold_8)
 
@@ -931,18 +920,18 @@ CfVec2 CfVec2_sample_value = {.x = 6, .y = 7};
 I64 WideToken_answer = 42;
 WideToken WideToken_sample_value = {.tag = WideToken_TAG_Num, .data = {.Num = 12}};
 
-static Str format(Array__Str * parts) {
+static Str format(Vec__Str * parts) {
     USize total = 0;
     {
-        Array__Str *_fc_Array__Str_0 = parts;
+        Vec__Str *_fc_Vec__Str_0 = parts;
         USize _fi_USize_0 = 0;
         while (1) {
-            U32 hoisted__U32_2 = (_fc_Array__Str_0->cap);
+            U32 hoisted__U32_2 = (_fc_Vec__Str_0->count);
             Bool _wcond_Bool_1 = ((Bool)(_fi_USize_0 < hoisted__U32_2));
             if (!(_wcond_Bool_1)) {
                 break;
             }
-            Str *s = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Array__Str_0->data))) + (((U64)(((U64)(_fi_USize_0)) * ((U64)(12))))))));
+            Str *s = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_0->data))) + (((U64)(((U64)(_fi_USize_0)) * ((U64)(12))))))));
             U32 hoisted__U32_3 = 1;
             U32 hoisted__U32_4 = ((U32)(_fi_USize_0 + hoisted__U32_3));
             _fi_USize_0 = hoisted__U32_4;
@@ -953,22 +942,22 @@ static Str format(Array__Str * parts) {
     }
     Str out = Str_with_capacity(total);
     {
-        Array__Str *_fc_Array__Str_7 = parts;
+        Vec__Str *_fc_Vec__Str_7 = parts;
         USize _fi_USize_7 = 0;
         while (1) {
-            U32 hoisted__U32_9 = (_fc_Array__Str_7->cap);
+            U32 hoisted__U32_9 = (_fc_Vec__Str_7->count);
             Bool _wcond_Bool_8 = ((Bool)(_fi_USize_7 < hoisted__U32_9));
             if (!(_wcond_Bool_8)) {
                 break;
             }
-            Str *s = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Array__Str_7->data))) + (((U64)(((U64)(_fi_USize_7)) * ((U64)(12))))))));
+            Str *s = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_7->data))) + (((U64)(((U64)(_fi_USize_7)) * ((U64)(12))))))));
             U32 hoisted__U32_10 = 1;
             U32 hoisted__U32_11 = ((U32)(_fi_USize_7 + hoisted__U32_10));
             _fi_USize_7 = hoisted__U32_11;
             Str_push_str(&out, s);
         }
     }
-    Array__Str_delete(parts, 0);
+    Vec__Str_delete(parts, 0);
     { Str _ret = out; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
@@ -1083,39 +1072,35 @@ static Str Str_with_capacity(USize n) {
 }
 
 static void Str_push_str(Str * self, Str * s) {
-    U32 hoisted__U32_8 = 0;
-    Bool hoisted__Bool_9 = ((Bool)(s->count == hoisted__U32_8));
-    if (hoisted__Bool_9) {
+    U32 hoisted__U32_6 = 0;
+    Bool hoisted__Bool_7 = ((Bool)(s->count == hoisted__U32_6));
+    if (hoisted__Bool_7) {
         return;
     }
-    Bool hoisted__Bool_10 = ((Bool)(self->cap >= CAP_VIEW));
-    if (hoisted__Bool_10) {
+    Bool hoisted__Bool_8 = ((Bool)(self->cap >= CAP_VIEW));
+    if (hoisted__Bool_8) {
         U32 hoisted__U32_0 = 1;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_1 = 0;
-        Str hoisted__Str_Str_push_str_2 = (Str){.c_str = TIL_OWN_LIT("Str.push_str: cannot mutate a string view or literal", 52ULL), .count = 52ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_0, hoisted__U32_1, &hoisted__Str_Str_push_str_2, &_va_Array_0_ek);
-        panic(&_va_Array_0, &hoisted__Str_Str_push_str_3);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
+        Str hoisted__Str_Str_push_str_1 = (Str){.c_str = TIL_OWN_LIT("Str.push_str: cannot mutate a string view or literal", 52ULL), .count = 52ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_Str_push_str_1);
+        panic(&_va_Vec_0, &hoisted__Str_Str_push_str_2);
     }
     U32 new_len = ((U32)(self->count + s->count));
-    Bool hoisted__Bool_11 = ((Bool)(new_len > self->cap));
-    if (hoisted__Bool_11) {
-        U32 hoisted__U32_4 = 1;
-        Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_4);
-        I64 _va_Array_1_ek = 0;
-        U32 hoisted__U32_5 = 0;
-        Str hoisted__Str_Str_push_str_6 = (Str){.c_str = TIL_OWN_LIT("Str.push_str: capacity exceeded", 31ULL), .count = 31ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_1, hoisted__U32_5, &hoisted__Str_Str_push_str_6, &_va_Array_1_ek);
-        panic(&_va_Array_1, &hoisted__Str_Str_push_str_7);
+    Bool hoisted__Bool_9 = ((Bool)(new_len > self->cap));
+    if (hoisted__Bool_9) {
+        U32 hoisted__U32_3 = 1;
+        Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_3);
+        Str hoisted__Str_Str_push_str_4 = (Str){.c_str = TIL_OWN_LIT("Str.push_str: capacity exceeded", 31ULL), .count = 31ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_1, &hoisted__Str_Str_push_str_4);
+        panic(&_va_Vec_1, &hoisted__Str_Str_push_str_5);
     }
-    void *hoisted__v_12 = ((void *)((U8 *)(TIL_OWN_GET(I8, (self->c_str))) + (self->count)));
-    memcpy(hoisted__v_12, TIL_OWN_GET(I8, (s->c_str)), s->count);
+    void *hoisted__v_10 = ((void *)((U8 *)(TIL_OWN_GET(I8, (self->c_str))) + (self->count)));
+    memcpy(hoisted__v_10, TIL_OWN_GET(I8, (s->c_str)), s->count);
     self->count = (new_len);
-    void *hoisted__v_13 = ((void *)((U8 *)(TIL_OWN_GET(I8, (self->c_str))) + (new_len)));
-    I32 hoisted__I32_14 = 0;
-    U64 hoisted__U64_15 = 1ULL;
-    memset(hoisted__v_13, hoisted__I32_14, hoisted__U64_15);
+    void *hoisted__v_11 = ((void *)((U8 *)(TIL_OWN_GET(I8, (self->c_str))) + (new_len)));
+    I32 hoisted__I32_12 = 0;
+    U64 hoisted__U64_13 = 1ULL;
+    memset(hoisted__v_11, hoisted__I32_12, hoisted__U64_13);
 }
 
 Str Str_clone(Str * val) {
@@ -1171,95 +1156,25 @@ static Bool Str_neq(Str * a, Str * b) {
     return hoisted__Bool_1;
 }
 
-static Array__Str Array__Str_new(USize cap) {
-    U32 hoisted__U32_0 = 12;
-    void * hoisted__v_1 = calloc(((U64)(cap)), ((U64)(hoisted__U32_0)));
-    Array__Str hoisted__Array__Str_2 = {0};
-    TIL_OWN_SET((hoisted__Array__Str_2.data), (hoisted__v_1));
-    hoisted__Array__Str_2.cap = cap;
-    return hoisted__Array__Str_2;
-}
-
-static void Array__Str_unsafe_set(Array__Str * self, USize i, Str * val) {
-    Str *hoisted__Str_Array__Str_unsafe_set_0 = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (((U64)(((U64)(i)) * ((U64)(12))))))));
-    Str_delete(hoisted__Str_Array__Str_unsafe_set_0, 0);
-    Str *hoisted__Str_Array__Str_unsafe_set_1 = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (((U64)(((U64)(i)) * ((U64)(12))))))));
-    adopt__Str(hoisted__Str_Array__Str_unsafe_set_1, val);
-}
-
-static void Array__Str_set(Array__Str * self, USize i, Str * val, I64 * _err_kind) {
-    Bool hoisted__Bool_1 = ((Bool)(i >= self->cap));
-    if (hoisted__Bool_1) {
-        I64 hoisted__I64_0 = 1;
-        *_err_kind = hoisted__I64_0;
+static Vec__Str Vec__Str_with_capacity(USize n) {
+    U32 hoisted__U32_1 = 0;
+    Bool hoisted__Bool_2 = ((Bool)(n == hoisted__U32_1));
+    if (hoisted__Bool_2) {
+        Vec__Str hoisted__Vec__Str_0 = {0};
+        TIL_OWN_SET((hoisted__Vec__Str_0.data), (NULL));
+        hoisted__Vec__Str_0.count = 0;
+        hoisted__Vec__Str_0.cap = 0;
+        return hoisted__Vec__Str_0;
     }
-    I64 hoisted__I64_2 = 0;
-    Bool hoisted__Bool_3 = ((Bool)(DEREF(_err_kind) == hoisted__I64_2));
-    if (hoisted__Bool_3) {
-        Array__Str_unsafe_set(self, i, val);
-    } else {
-        Str_delete(val, 0);
-    }
-}
-
-static void Array__Str_delete(Array__Str * self, Bool call_free) {
-    {
-        U32 _re_U32_0 = self->cap;
-        U32 _rc_U32_0 = 0;
-        while (1) {
-            Bool _wcond_Bool_1 = ((Bool)(_rc_U32_0 < _re_U32_0));
-            if (!(_wcond_Bool_1)) {
-                break;
-            }
-            U32 i = (_rc_U32_0);
-            (++_rc_U32_0);
-            U32 hoisted__U32_2 = 12;
-            U64 hoisted__U64_3 = ((U64)(i));
-            U64 hoisted__U64_4 = ((U64)(hoisted__U32_2));
-            U64 hoisted__U64_5 = ((U64)(hoisted__U64_3 * hoisted__U64_4));
-            Str *hoisted__Str_Array__Str_delete_6 = ((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (hoisted__U64_5)));
-            Str_delete(hoisted__Str_Array__Str_delete_6, 0);
-        }
-    }
-    free(TIL_OWN_GET(U8, (self->data)));
-    if (call_free) {
-        free(self);
-    }
-}
-
-static Array__Str Array__Str_clone(Array__Str * self) {
-    U32 hoisted__U32_12 = 12;
-    U64 hoisted__U64_13 = ((U64)(self->cap));
-    U64 hoisted__U64_14 = ((U64)(hoisted__U32_12));
-    U8 *new_data = malloc(((U64)(hoisted__U64_13 * hoisted__U64_14)));
-    {
-        U32 _re_U32_0 = self->cap;
-        U32 _rc_U32_0 = 0;
-        while (1) {
-            Bool _wcond_Bool_1 = ((Bool)(_rc_U32_0 < _re_U32_0));
-            if (!(_wcond_Bool_1)) {
-                break;
-            }
-            U32 i = (_rc_U32_0);
-            (++_rc_U32_0);
-            U32 hoisted__U32_2 = 12;
-            U64 hoisted__U64_3 = ((U64)(i));
-            U64 hoisted__U64_4 = ((U64)(hoisted__U32_2));
-            U64 hoisted__U64_5 = ((U64)(hoisted__U64_3 * hoisted__U64_4));
-            Str *src = ((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (hoisted__U64_5)));
-            U32 hoisted__U32_6 = 12;
-            U64 hoisted__U64_7 = ((U64)(i));
-            U64 hoisted__U64_8 = ((U64)(hoisted__U32_6));
-            U64 hoisted__U64_9 = ((U64)(hoisted__U64_7 * hoisted__U64_8));
-            void *hoisted__v_10 = ((void *)((U8 *)(new_data) + (hoisted__U64_9)));
-            Str hoisted__Str_Array__Str_clone_11 = Str_clone(src);
-            adopt__Str(hoisted__v_10, &hoisted__Str_Array__Str_clone_11);
-        }
-    }
-    Array__Str hoisted__Array__Str_15 = {0};
-    TIL_OWN_SET((hoisted__Array__Str_15.data), (new_data));
-    hoisted__Array__Str_15.cap = self->cap;
-    return hoisted__Array__Str_15;
+    U32 hoisted__U32_3 = 12;
+    U64 hoisted__U64_4 = ((U64)(n));
+    U64 hoisted__U64_5 = ((U64)(hoisted__U32_3));
+    void * hoisted__v_6 = malloc(((U64)(hoisted__U64_4 * hoisted__U64_5)));
+    Vec__Str hoisted__Vec__Str_7 = {0};
+    TIL_OWN_SET((hoisted__Vec__Str_7.data), (hoisted__v_6));
+    hoisted__Vec__Str_7.count = 0;
+    hoisted__Vec__Str_7.cap = n;
+    return hoisted__Vec__Str_7;
 }
 
 static void Vec__Str_clear(Vec__Str * self) {
@@ -1283,6 +1198,36 @@ static void Vec__Str_clear(Vec__Str * self) {
     }
     U32 hoisted__U32_7 = 0;
     self->count = hoisted__U32_7;
+}
+
+static void Vec__Str_push(Vec__Str * self, Str * val) {
+    Bool hoisted__Bool_9 = ((Bool)(self->count == self->cap));
+    if (hoisted__Bool_9) {
+        U32 hoisted__U32_1 = 2;
+        U32 new_cap = ((U32)(self->cap * hoisted__U32_1));
+        U32 hoisted__U32_2 = 0;
+        Bool hoisted__Bool_3 = ((Bool)(self->cap == hoisted__U32_2));
+        if (hoisted__Bool_3) {
+            U32 hoisted__U32_0 = 1;
+            new_cap = hoisted__U32_0;
+        }
+        U32 hoisted__U32_4 = 12;
+        U64 hoisted__U64_5 = ((U64)(new_cap));
+        U64 hoisted__U64_6 = ((U64)(hoisted__U32_4));
+        U64 hoisted__U64_7 = ((U64)(hoisted__U64_5 * hoisted__U64_6));
+        void * hoisted__v_8 = realloc(TIL_OWN_GET(U8, (self->data)), hoisted__U64_7);
+        TIL_OWN_SET((self->data), (hoisted__v_8));
+        self->cap = (new_cap);
+    }
+    U32 hoisted__U32_10 = 12;
+    U64 hoisted__U64_11 = ((U64)(self->count));
+    U64 hoisted__U64_12 = ((U64)(hoisted__U32_10));
+    U64 hoisted__U64_13 = ((U64)(hoisted__U64_11 * hoisted__U64_12));
+    void *hoisted__v_14 = ((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (hoisted__U64_13)));
+    adopt__Str(hoisted__v_14, val);
+    U32 hoisted__U32_15 = 1;
+    U32 hoisted__U32_16 = ((U32)(self->count + hoisted__U32_15));
+    self->count = hoisted__U32_16;
 }
 
 static void Vec__Str_unsafe_set(Vec__Str * self, USize i, Str * val) {
@@ -1380,125 +1325,108 @@ static Str U64_to_str(U64 val) {
 }
 
 static Str I64_to_str(I64 val) {
-    I64 hoisted__I64_8 = 0;
-    Bool hoisted__Bool_9 = ((Bool)(val < hoisted__I64_8));
-    if (hoisted__Bool_9) {
+    I64 hoisted__I64_6 = 0;
+    Bool hoisted__Bool_7 = ((Bool)(val < hoisted__I64_6));
+    if (hoisted__Bool_7) {
         U64 hoisted__U64_0 = 0ULL;
         U64 hoisted__U64_1 = (U64)(val);
         U64 mag = ((U64)(hoisted__U64_0 - hoisted__U64_1));
         U32 hoisted__U32_2 = 2;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_2);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_3 = 0;
-        Str hoisted__Str_I64_to_str_4 = (Str){.c_str = TIL_OWN_LIT("-", 1ULL), .count = 1ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_0, hoisted__U32_3, &hoisted__Str_I64_to_str_4, &_va_Array_0_ek);
-        U32 hoisted__U32_5 = 1;
-        Str hoisted__Str_I64_to_str_6 = U64_to_str(mag);
-        Array__Str_set(&_va_Array_0, hoisted__U32_5, &hoisted__Str_I64_to_str_6, &_va_Array_0_ek);
-        Str hoisted__Str_I64_to_str_7 = format(&_va_Array_0);
-        { Str _ret = hoisted__Str_I64_to_str_7; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_2);
+        Str hoisted__Str_I64_to_str_3 = (Str){.c_str = TIL_OWN_LIT("-", 1ULL), .count = 1ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_I64_to_str_3);
+        Str hoisted__Str_I64_to_str_4 = U64_to_str(mag);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_I64_to_str_4);
+        Str hoisted__Str_I64_to_str_5 = format(&_va_Vec_0);
+        { Str _ret = hoisted__Str_I64_to_str_5; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
     }
-    U64 hoisted__U64_10 = (U64)(val);
-    Str hoisted__Str_I64_to_str_11 = U64_to_str(hoisted__U64_10);
-    { Str _ret = hoisted__Str_I64_to_str_11; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+    U64 hoisted__U64_8 = (U64)(val);
+    Str hoisted__Str_I64_to_str_9 = U64_to_str(hoisted__U64_8);
+    { Str _ret = hoisted__Str_I64_to_str_9; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
-static __attribute__((noreturn)) void panic(Array__Str * parts, Str * loc) {
+static __attribute__((noreturn)) void panic(Vec__Str * parts, Str * loc) {
     U32 hoisted__U32_0 = 3;
-    Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-    I64 _va_Array_0_ek = 0;
-    U32 hoisted__U32_1 = 0;
-    Str hoisted__Str_panic_2 = Str_clone(loc);
-    Array__Str_set(&_va_Array_0, hoisted__U32_1, &hoisted__Str_panic_2, &_va_Array_0_ek);
-    U32 hoisted__U32_3 = 1;
-    Str hoisted__Str_panic_4 = (Str){.c_str = TIL_OWN_LIT(": panic: ", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_0, hoisted__U32_3, &hoisted__Str_panic_4, &_va_Array_0_ek);
-    Array__Str hoisted__Array__Str_5 = Array__Str_clone(parts);
-    U32 hoisted__U32_6 = 2;
-    Str hoisted__Str_panic_7 = format(&hoisted__Array__Str_5);
-    Array__Str_set(&_va_Array_0, hoisted__U32_6, &hoisted__Str_panic_7, &_va_Array_0_ek);
-    println(&_va_Array_0);
-    Array__Str_delete(parts, 0);
-    I64 hoisted__I64_8 = 1;
-    exit(hoisted__I64_8);
+    Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
+    Str hoisted__Str_panic_1 = Str_clone(loc);
+    Vec__Str_push(&_va_Vec_0, &hoisted__Str_panic_1);
+    Str hoisted__Str_panic_2 = (Str){.c_str = TIL_OWN_LIT(": panic: ", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_0, &hoisted__Str_panic_2);
+    Vec__Str hoisted__Vec__Str_3 = Vec__Str_clone(parts);
+    Str hoisted__Str_panic_4 = format(&hoisted__Vec__Str_3);
+    Vec__Str_push(&_va_Vec_0, &hoisted__Str_panic_4);
+    println(&_va_Vec_0);
+    Vec__Str_delete(parts, 0);
+    I64 hoisted__I64_5 = 1;
+    exit(hoisted__I64_5);
 }
 
-static __attribute__((noreturn)) void UNREACHABLE(Array__Str * parts, Str * loc) {
-    U32 hoisted__U32_9 = (parts->cap);
-    U32 hoisted__U32_10 = 0;
-    Bool hoisted__Bool_11 = ((Bool)(hoisted__U32_9 == hoisted__U32_10));
-    if (hoisted__Bool_11) {
+static __attribute__((noreturn)) void UNREACHABLE(Vec__Str * parts, Str * loc) {
+    U32 hoisted__U32_6 = (parts->count);
+    U32 hoisted__U32_7 = 0;
+    Bool hoisted__Bool_8 = ((Bool)(hoisted__U32_6 == hoisted__U32_7));
+    if (hoisted__Bool_8) {
         U32 hoisted__U32_0 = 1;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_1 = 0;
-        Str hoisted__Str_UNREACHABLE_2 = (Str){.c_str = TIL_OWN_LIT("unreachable", 11ULL), .count = 11ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_0, hoisted__U32_1, &hoisted__Str_UNREACHABLE_2, &_va_Array_0_ek);
-        panic(&_va_Array_0, loc);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
+        Str hoisted__Str_UNREACHABLE_1 = (Str){.c_str = TIL_OWN_LIT("unreachable", 11ULL), .count = 11ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_UNREACHABLE_1);
+        panic(&_va_Vec_0, loc);
     } else {
-        U32 hoisted__U32_3 = 2;
-        Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_3);
-        I64 _va_Array_1_ek = 0;
-        U32 hoisted__U32_4 = 0;
-        Str hoisted__Str_UNREACHABLE_5 = (Str){.c_str = TIL_OWN_LIT("unreachable: ", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_1, hoisted__U32_4, &hoisted__Str_UNREACHABLE_5, &_va_Array_1_ek);
-        Array__Str hoisted__Array__Str_6 = Array__Str_clone(parts);
-        U32 hoisted__U32_7 = 1;
-        Str hoisted__Str_UNREACHABLE_8 = format(&hoisted__Array__Str_6);
-        Array__Str_set(&_va_Array_1, hoisted__U32_7, &hoisted__Str_UNREACHABLE_8, &_va_Array_1_ek);
-        panic(&_va_Array_1, loc);
+        U32 hoisted__U32_2 = 2;
+        Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_2);
+        Str hoisted__Str_UNREACHABLE_3 = (Str){.c_str = TIL_OWN_LIT("unreachable: ", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_1, &hoisted__Str_UNREACHABLE_3);
+        Vec__Str hoisted__Vec__Str_4 = Vec__Str_clone(parts);
+        Str hoisted__Str_UNREACHABLE_5 = format(&hoisted__Vec__Str_4);
+        Vec__Str_push(&_va_Vec_1, &hoisted__Str_UNREACHABLE_5);
+        panic(&_va_Vec_1, loc);
     }
 }
 
 static void assert(Bool cond, Str * loc) {
-    Bool hoisted__Bool_3 = ((Bool)(!(cond)));
-    if (hoisted__Bool_3) {
+    Bool hoisted__Bool_2 = ((Bool)(!(cond)));
+    if (hoisted__Bool_2) {
         U32 hoisted__U32_0 = 1;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_1 = 0;
-        Str hoisted__Str_assert_2 = (Str){.c_str = TIL_OWN_LIT("assert failed", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_0, hoisted__U32_1, &hoisted__Str_assert_2, &_va_Array_0_ek);
-        panic(&_va_Array_0, loc);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
+        Str hoisted__Str_assert_1 = (Str){.c_str = TIL_OWN_LIT("assert failed", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_assert_1);
+        panic(&_va_Vec_0, loc);
     }
 }
 
-static void expect(Bool cond, Array__Str * parts, Str * loc) {
-    Bool hoisted__Bool_6 = ((Bool)(!(cond)));
-    if (hoisted__Bool_6) {
+static void expect(Bool cond, Vec__Str * parts, Str * loc) {
+    Bool hoisted__Bool_4 = ((Bool)(!(cond)));
+    if (hoisted__Bool_4) {
         U32 hoisted__U32_0 = 2;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_1 = 0;
-        Str hoisted__Str_expect_2 = (Str){.c_str = TIL_OWN_LIT("assert failed: ", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_0, hoisted__U32_1, &hoisted__Str_expect_2, &_va_Array_0_ek);
-        Array__Str hoisted__Array__Str_3 = Array__Str_clone(parts);
-        U32 hoisted__U32_4 = 1;
-        Str hoisted__Str_expect_5 = format(&hoisted__Array__Str_3);
-        Array__Str_set(&_va_Array_0, hoisted__U32_4, &hoisted__Str_expect_5, &_va_Array_0_ek);
-        panic(&_va_Array_0, loc);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
+        Str hoisted__Str_expect_1 = (Str){.c_str = TIL_OWN_LIT("assert failed: ", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_expect_1);
+        Vec__Str hoisted__Vec__Str_2 = Vec__Str_clone(parts);
+        Str hoisted__Str_expect_3 = format(&hoisted__Vec__Str_2);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_expect_3);
+        panic(&_va_Vec_0, loc);
     }
-    Array__Str_delete(parts, 0);
+    Vec__Str_delete(parts, 0);
 }
 
-static void println(Array__Str * parts) {
+static void println(Vec__Str * parts) {
     {
-        Array__Str *_fc_Array__Str_0 = parts;
+        Vec__Str *_fc_Vec__Str_0 = parts;
         USize _fi_USize_0 = 0;
         while (1) {
-            U32 hoisted__U32_2 = (_fc_Array__Str_0->cap);
+            U32 hoisted__U32_2 = (_fc_Vec__Str_0->count);
             Bool _wcond_Bool_1 = ((Bool)(_fi_USize_0 < hoisted__U32_2));
             if (!(_wcond_Bool_1)) {
                 break;
             }
-            Str *s = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Array__Str_0->data))) + (((U64)(((U64)(_fi_USize_0)) * ((U64)(12))))))));
+            Str *s = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_0->data))) + (((U64)(((U64)(_fi_USize_0)) * ((U64)(12))))))));
             U32 hoisted__U32_3 = 1;
             U32 hoisted__U32_4 = ((U32)(_fi_USize_0 + hoisted__U32_3));
             _fi_USize_0 = hoisted__U32_4;
             print_single(s);
         }
     }
-    Array__Str_delete(parts, 0);
+    Vec__Str_delete(parts, 0);
     print_flush();
 }
 
@@ -1545,14 +1473,14 @@ static void test_variadic_fold(void) {
 
 static void test_variadic_direct_fold(void) {
     Str d = (Str){.c_str = TIL_OWN_LIT("x-y-z", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
-    Str hoisted__Str_test_variadic_direct_fold_11 = (Str){.c_str = TIL_OWN_LIT("x-y-z", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
-    assert_eq__Str(&d, &hoisted__Str_test_variadic_direct_fold_11, &hoisted__Str_test_variadic_direct_fold_12);
+    Str hoisted__Str_test_variadic_direct_fold_6 = (Str){.c_str = TIL_OWN_LIT("x-y-z", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
+    assert_eq__Str(&d, &hoisted__Str_test_variadic_direct_fold_6, &hoisted__Str_test_variadic_direct_fold_7);
     Str d2 = (Str){.c_str = TIL_OWN_LIT("abc", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
-    Str hoisted__Str_test_variadic_direct_fold_20 = (Str){.c_str = TIL_OWN_LIT("abc", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
-    assert_eq__Str(&d2, &hoisted__Str_test_variadic_direct_fold_20, &hoisted__Str_test_variadic_direct_fold_21);
+    Str hoisted__Str_test_variadic_direct_fold_12 = (Str){.c_str = TIL_OWN_LIT("abc", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
+    assert_eq__Str(&d2, &hoisted__Str_test_variadic_direct_fold_12, &hoisted__Str_test_variadic_direct_fold_13);
     I64 d3 = 106;
-    I64 hoisted__I64_30 = 106;
-    assert_eq__I64(d3, hoisted__I64_30, &hoisted__Str_test_variadic_direct_fold_31);
+    I64 hoisted__I64_19 = 106;
+    assert_eq__I64(d3, hoisted__I64_19, &hoisted__Str_test_variadic_direct_fold_20);
 }
 
 static void test_lolalalo(void) {
@@ -1818,8 +1746,8 @@ static void test_explicit_tag_enum_return_fold(void) {
     }
     default: {
         U32 hoisted__U32_2 = 0;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_2);
-        UNREACHABLE(&_va_Array_0, &hoisted__Str_test_explicit_tag_enum_return_fold_3);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_2);
+        UNREACHABLE(&_va_Vec_0, &hoisted__Str_test_explicit_tag_enum_return_fold_3);
     }
     }
     WideToken eof = WideToken_clone(&(WideToken){.tag = WideToken_TAG_Eof});
@@ -1841,16 +1769,16 @@ static void test_nested_enum_payload_return_fold(void) {
         }
         default: {
             U32 hoisted__U32_2 = 0;
-            Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_2);
-            UNREACHABLE(&_va_Array_0, &hoisted__Str_test_nested_enum_payload_return_fold_3);
+            Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_2);
+            UNREACHABLE(&_va_Vec_0, &hoisted__Str_test_nested_enum_payload_return_fold_3);
         }
         }
         break;
     }
     default: {
         U32 hoisted__U32_4 = 0;
-        Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_4);
-        UNREACHABLE(&_va_Array_1, &hoisted__Str_test_nested_enum_payload_return_fold_5);
+        Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_4);
+        UNREACHABLE(&_va_Vec_1, &hoisted__Str_test_nested_enum_payload_return_fold_5);
     }
     }
     NestedToken_delete(&nested, 0);
@@ -1872,257 +1800,229 @@ static void CfNestedValues_delete(CfNestedValues * self, Bool call_free) {
 static void test_collection_return_fold(void) {
     I64 _err_kind = 0;
     Vec__I64 values = Vec__I64_clone(_til_precomputed_sequence_23_get());
-    U32 hoisted__U32_70 = 2;
-    U32 hoisted__U32_71 = 2;
-    assert_eq__USize(hoisted__U32_70, hoisted__U32_71, &hoisted__Str_test_collection_return_fold_72);
-    U32 hoisted__U32_73 = 4;
-    assert_eq__USize(values.cap, hoisted__U32_73, &hoisted__Str_test_collection_return_fold_74);
-    U32 hoisted__U32_75 = 0;
-    I64 *_bang_ret_0 = (((Bool)((U32)(hoisted__U32_75) < values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (values.data))) + (((U64)(((U64)((U32)(hoisted__U32_75))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
-    I64 hoisted__I64_76 = 1;
-    Bool hoisted__Bool_77 = ((Bool)(_err_kind == hoisted__I64_76));
-    if (hoisted__Bool_77) {
+    U32 hoisted__U32_56 = 2;
+    U32 hoisted__U32_57 = 2;
+    assert_eq__USize(hoisted__U32_56, hoisted__U32_57, &hoisted__Str_test_collection_return_fold_58);
+    U32 hoisted__U32_59 = 4;
+    assert_eq__USize(values.cap, hoisted__U32_59, &hoisted__Str_test_collection_return_fold_60);
+    U32 hoisted__U32_61 = 0;
+    I64 *_bang_ret_0 = (((Bool)((U32)(hoisted__U32_61) < values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (values.data))) + (((U64)(((U64)((U32)(hoisted__U32_61))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 hoisted__I64_62 = 1;
+    Bool hoisted__Bool_63 = ((Bool)(_err_kind == hoisted__I64_62));
+    if (hoisted__Bool_63) {
         I64 hoisted__I64_0 = 0;
         _err_kind = hoisted__I64_0;
         U32 hoisted__U32_1 = 1;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_1);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_2 = 0;
-        Array__Str_set(&_va_Array_0, hoisted__U32_2, &_til_str_lits.h4d3ab87300de, &_va_Array_0_ek);
-        panic(&_va_Array_0, &hoisted__Str_test_collection_return_fold_4);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_1);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_0, &hoisted__Str_test_collection_return_fold_3);
     }
-    I64 hoisted__I64_78 = 11;
-    assert_eq__I64(DEREF(_bang_ret_0), hoisted__I64_78, &hoisted__Str_test_collection_return_fold_79);
-    U32 hoisted__U32_80 = 1;
-    I64 *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_80) < values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (values.data))) + (((U64)(((U64)((U32)(hoisted__U32_80))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
-    I64 hoisted__I64_81 = 1;
-    Bool hoisted__Bool_82 = ((Bool)(_err_kind == hoisted__I64_81));
-    if (hoisted__Bool_82) {
-        I64 hoisted__I64_5 = 0;
-        _err_kind = hoisted__I64_5;
-        U32 hoisted__U32_6 = 1;
-        Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_6);
-        I64 _va_Array_1_ek = 0;
-        U32 hoisted__U32_7 = 0;
-        Array__Str_set(&_va_Array_1, hoisted__U32_7, &_til_str_lits.h4d3ab87300de, &_va_Array_1_ek);
-        panic(&_va_Array_1, &hoisted__Str_test_collection_return_fold_9);
+    I64 hoisted__I64_64 = 11;
+    assert_eq__I64(DEREF(_bang_ret_0), hoisted__I64_64, &hoisted__Str_test_collection_return_fold_65);
+    U32 hoisted__U32_66 = 1;
+    I64 *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_66) < values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (values.data))) + (((U64)(((U64)((U32)(hoisted__U32_66))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 hoisted__I64_67 = 1;
+    Bool hoisted__Bool_68 = ((Bool)(_err_kind == hoisted__I64_67));
+    if (hoisted__Bool_68) {
+        I64 hoisted__I64_4 = 0;
+        _err_kind = hoisted__I64_4;
+        U32 hoisted__U32_5 = 1;
+        Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_5);
+        Vec__Str_push(&_va_Vec_1, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_1, &hoisted__Str_test_collection_return_fold_7);
     }
-    I64 hoisted__I64_83 = 22;
-    assert_eq__I64(DEREF(_bang_ret_1), hoisted__I64_83, &hoisted__Str_test_collection_return_fold_84);
+    I64 hoisted__I64_69 = 22;
+    assert_eq__I64(DEREF(_bang_ret_1), hoisted__I64_69, &hoisted__Str_test_collection_return_fold_70);
     Vec__I64_delete(&values, 0);
     Vec__I64 empty = Vec__I64_clone(_til_precomputed_sequence_24_get());
-    U32 hoisted__U32_85 = 0;
-    U32 hoisted__U32_86 = 0;
-    assert_eq__USize(hoisted__U32_85, hoisted__U32_86, &hoisted__Str_test_collection_return_fold_87);
-    U32 hoisted__U32_88 = 0;
-    assert_eq__USize(empty.cap, hoisted__U32_88, &hoisted__Str_test_collection_return_fold_89);
+    U32 hoisted__U32_71 = 0;
+    U32 hoisted__U32_72 = 0;
+    assert_eq__USize(hoisted__U32_71, hoisted__U32_72, &hoisted__Str_test_collection_return_fold_73);
+    U32 hoisted__U32_74 = 0;
+    assert_eq__USize(empty.cap, hoisted__U32_74, &hoisted__Str_test_collection_return_fold_75);
     Vec__I64_delete(&empty, 0);
     Array__I64 fixed = Array__I64_clone(_til_precomputed_sequence_25_get());
-    U32 hoisted__U32_90 = 3;
-    U32 hoisted__U32_91 = 3;
-    assert_eq__USize(hoisted__U32_90, hoisted__U32_91, &hoisted__Str_test_collection_return_fold_92);
-    U32 hoisted__U32_93 = 0;
-    I64 *_bang_ret_2 = (((Bool)((U32)(hoisted__U32_93) < fixed.cap)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (fixed.data))) + (((U64)(((U64)((U32)(hoisted__U32_93))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
-    I64 hoisted__I64_94 = 1;
-    Bool hoisted__Bool_95 = ((Bool)(_err_kind == hoisted__I64_94));
-    if (hoisted__Bool_95) {
-        I64 hoisted__I64_10 = 0;
-        _err_kind = hoisted__I64_10;
-        U32 hoisted__U32_11 = 1;
-        Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_11);
-        I64 _va_Array_2_ek = 0;
-        U32 hoisted__U32_12 = 0;
-        Array__Str_set(&_va_Array_2, hoisted__U32_12, &_til_str_lits.h4d3ab87300de, &_va_Array_2_ek);
-        panic(&_va_Array_2, &hoisted__Str_test_collection_return_fold_14);
+    U32 hoisted__U32_76 = 3;
+    U32 hoisted__U32_77 = 3;
+    assert_eq__USize(hoisted__U32_76, hoisted__U32_77, &hoisted__Str_test_collection_return_fold_78);
+    U32 hoisted__U32_79 = 0;
+    I64 *_bang_ret_2 = (((Bool)((U32)(hoisted__U32_79) < fixed.cap)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (fixed.data))) + (((U64)(((U64)((U32)(hoisted__U32_79))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 hoisted__I64_80 = 1;
+    Bool hoisted__Bool_81 = ((Bool)(_err_kind == hoisted__I64_80));
+    if (hoisted__Bool_81) {
+        I64 hoisted__I64_8 = 0;
+        _err_kind = hoisted__I64_8;
+        U32 hoisted__U32_9 = 1;
+        Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_9);
+        Vec__Str_push(&_va_Vec_2, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_2, &hoisted__Str_test_collection_return_fold_11);
     }
-    I64 hoisted__I64_96 = 3;
-    assert_eq__I64(DEREF(_bang_ret_2), hoisted__I64_96, &hoisted__Str_test_collection_return_fold_97);
-    U32 hoisted__U32_98 = 2;
-    I64 *_bang_ret_3 = (((Bool)((U32)(hoisted__U32_98) < fixed.cap)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (fixed.data))) + (((U64)(((U64)((U32)(hoisted__U32_98))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
-    I64 hoisted__I64_99 = 1;
-    Bool hoisted__Bool_100 = ((Bool)(_err_kind == hoisted__I64_99));
-    if (hoisted__Bool_100) {
-        I64 hoisted__I64_15 = 0;
-        _err_kind = hoisted__I64_15;
-        U32 hoisted__U32_16 = 1;
-        Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_16);
-        I64 _va_Array_3_ek = 0;
-        U32 hoisted__U32_17 = 0;
-        Array__Str_set(&_va_Array_3, hoisted__U32_17, &_til_str_lits.h4d3ab87300de, &_va_Array_3_ek);
-        panic(&_va_Array_3, &hoisted__Str_test_collection_return_fold_19);
+    I64 hoisted__I64_82 = 3;
+    assert_eq__I64(DEREF(_bang_ret_2), hoisted__I64_82, &hoisted__Str_test_collection_return_fold_83);
+    U32 hoisted__U32_84 = 2;
+    I64 *_bang_ret_3 = (((Bool)((U32)(hoisted__U32_84) < fixed.cap)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (fixed.data))) + (((U64)(((U64)((U32)(hoisted__U32_84))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 hoisted__I64_85 = 1;
+    Bool hoisted__Bool_86 = ((Bool)(_err_kind == hoisted__I64_85));
+    if (hoisted__Bool_86) {
+        I64 hoisted__I64_12 = 0;
+        _err_kind = hoisted__I64_12;
+        U32 hoisted__U32_13 = 1;
+        Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_13);
+        Vec__Str_push(&_va_Vec_3, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_3, &hoisted__Str_test_collection_return_fold_15);
     }
-    I64 hoisted__I64_101 = 8;
-    assert_eq__I64(DEREF(_bang_ret_3), hoisted__I64_101, &hoisted__Str_test_collection_return_fold_102);
+    I64 hoisted__I64_87 = 8;
+    assert_eq__I64(DEREF(_bang_ret_3), hoisted__I64_87, &hoisted__Str_test_collection_return_fold_88);
     Array__I64_delete(&fixed, 0);
     Map__Str_I64 table = {0};
     table.keys = Vec__Str_clone(_til_precomputed_sequence_26_get());
     table.values = Vec__I64_clone(_til_precomputed_sequence_27_get());
-    U32 hoisted__U32_103 = 2;
-    U32 hoisted__U32_104 = 2;
-    assert_eq__USize(hoisted__U32_103, hoisted__U32_104, &hoisted__Str_test_collection_return_fold_105);
+    U32 hoisted__U32_89 = 2;
+    U32 hoisted__U32_90 = 2;
+    assert_eq__USize(hoisted__U32_89, hoisted__U32_90, &hoisted__Str_test_collection_return_fold_91);
     I64 *_bang_ret_4 = Map__Str_I64_get(&table, &_til_str_lits.h00000002b606, &_err_kind);
-    I64 hoisted__I64_107 = 4;
-    Bool hoisted__Bool_108 = ((Bool)(_err_kind == hoisted__I64_107));
-    if (hoisted__Bool_108) {
+    I64 hoisted__I64_93 = 4;
+    Bool hoisted__Bool_94 = ((Bool)(_err_kind == hoisted__I64_93));
+    if (hoisted__Bool_94) {
+        I64 hoisted__I64_16 = 0;
+        _err_kind = hoisted__I64_16;
+        U32 hoisted__U32_17 = 1;
+        Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_17);
+        Vec__Str_push(&_va_Vec_4, &_til_str_lits.hd0e435b6dffc);
+        panic(&_va_Vec_4, &hoisted__Str_test_collection_return_fold_19);
+    }
+    I64 hoisted__I64_95 = 10;
+    assert_eq__I64(DEREF(_bang_ret_4), hoisted__I64_95, &hoisted__Str_test_collection_return_fold_96);
+    I64 *_bang_ret_5 = Map__Str_I64_get(&table, &_til_str_lits.h00000002b607, &_err_kind);
+    I64 hoisted__I64_98 = 4;
+    Bool hoisted__Bool_99 = ((Bool)(_err_kind == hoisted__I64_98));
+    if (hoisted__Bool_99) {
         I64 hoisted__I64_20 = 0;
         _err_kind = hoisted__I64_20;
         U32 hoisted__U32_21 = 1;
-        Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_21);
-        I64 _va_Array_4_ek = 0;
-        U32 hoisted__U32_22 = 0;
-        Array__Str_set(&_va_Array_4, hoisted__U32_22, &_til_str_lits.hd0e435b6dffc, &_va_Array_4_ek);
-        panic(&_va_Array_4, &hoisted__Str_test_collection_return_fold_24);
+        Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_21);
+        Vec__Str_push(&_va_Vec_5, &_til_str_lits.hd0e435b6dffc);
+        panic(&_va_Vec_5, &hoisted__Str_test_collection_return_fold_23);
     }
-    I64 hoisted__I64_109 = 10;
-    assert_eq__I64(DEREF(_bang_ret_4), hoisted__I64_109, &hoisted__Str_test_collection_return_fold_110);
-    I64 *_bang_ret_5 = Map__Str_I64_get(&table, &_til_str_lits.h00000002b607, &_err_kind);
-    I64 hoisted__I64_112 = 4;
-    Bool hoisted__Bool_113 = ((Bool)(_err_kind == hoisted__I64_112));
-    if (hoisted__Bool_113) {
-        I64 hoisted__I64_25 = 0;
-        _err_kind = hoisted__I64_25;
-        U32 hoisted__U32_26 = 1;
-        Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_26);
-        I64 _va_Array_5_ek = 0;
-        U32 hoisted__U32_27 = 0;
-        Array__Str_set(&_va_Array_5, hoisted__U32_27, &_til_str_lits.hd0e435b6dffc, &_va_Array_5_ek);
-        panic(&_va_Array_5, &hoisted__Str_test_collection_return_fold_29);
-    }
-    I64 hoisted__I64_114 = 20;
-    assert_eq__I64(DEREF(_bang_ret_5), hoisted__I64_114, &hoisted__Str_test_collection_return_fold_115);
+    I64 hoisted__I64_100 = 20;
+    assert_eq__I64(DEREF(_bang_ret_5), hoisted__I64_100, &hoisted__Str_test_collection_return_fold_101);
     Map__Str_I64_delete(&table, 0);
     Vec__CfNestedValues nested = Vec__CfNestedValues_clone(_til_precomputed_sequence_30_get());
-    U32 hoisted__U32_116 = 2;
-    U32 hoisted__U32_117 = 2;
-    assert_eq__USize(hoisted__U32_116, hoisted__U32_117, &hoisted__Str_test_collection_return_fold_118);
-    U32 hoisted__U32_119 = 0;
-    CfNestedValues *first_nested = (((Bool)((U32)(hoisted__U32_119) < nested.count)) ? (CfNestedValues *)((CfNestedValues *)((void *)((U8 *)(TIL_OWN_GET(U8, (nested.data))) + (((U64)(((U64)((U32)(hoisted__U32_119))) * ((U64)(12)))))))) : (_err_kind = 1, (CfNestedValues *)NULL));
-    I64 hoisted__I64_120 = 1;
-    Bool hoisted__Bool_121 = ((Bool)(_err_kind == hoisted__I64_120));
-    if (hoisted__Bool_121) {
-        I64 hoisted__I64_30 = 0;
-        _err_kind = hoisted__I64_30;
-        U32 hoisted__U32_31 = 1;
-        Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_31);
-        I64 _va_Array_6_ek = 0;
-        U32 hoisted__U32_32 = 0;
-        Array__Str_set(&_va_Array_6, hoisted__U32_32, &_til_str_lits.h4d3ab87300de, &_va_Array_6_ek);
-        panic(&_va_Array_6, &hoisted__Str_test_collection_return_fold_34);
+    U32 hoisted__U32_102 = 2;
+    U32 hoisted__U32_103 = 2;
+    assert_eq__USize(hoisted__U32_102, hoisted__U32_103, &hoisted__Str_test_collection_return_fold_104);
+    U32 hoisted__U32_105 = 0;
+    CfNestedValues *first_nested = (((Bool)((U32)(hoisted__U32_105) < nested.count)) ? (CfNestedValues *)((CfNestedValues *)((void *)((U8 *)(TIL_OWN_GET(U8, (nested.data))) + (((U64)(((U64)((U32)(hoisted__U32_105))) * ((U64)(12)))))))) : (_err_kind = 1, (CfNestedValues *)NULL));
+    I64 hoisted__I64_106 = 1;
+    Bool hoisted__Bool_107 = ((Bool)(_err_kind == hoisted__I64_106));
+    if (hoisted__Bool_107) {
+        I64 hoisted__I64_24 = 0;
+        _err_kind = hoisted__I64_24;
+        U32 hoisted__U32_25 = 1;
+        Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_25);
+        Vec__Str_push(&_va_Vec_6, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_6, &hoisted__Str_test_collection_return_fold_27);
     }
-    U32 hoisted__U32_122 = 1;
-    CfNestedValues *second_nested = (((Bool)((U32)(hoisted__U32_122) < nested.count)) ? (CfNestedValues *)((CfNestedValues *)((void *)((U8 *)(TIL_OWN_GET(U8, (nested.data))) + (((U64)(((U64)((U32)(hoisted__U32_122))) * ((U64)(12)))))))) : (_err_kind = 1, (CfNestedValues *)NULL));
+    U32 hoisted__U32_108 = 1;
+    CfNestedValues *second_nested = (((Bool)((U32)(hoisted__U32_108) < nested.count)) ? (CfNestedValues *)((CfNestedValues *)((void *)((U8 *)(TIL_OWN_GET(U8, (nested.data))) + (((U64)(((U64)((U32)(hoisted__U32_108))) * ((U64)(12)))))))) : (_err_kind = 1, (CfNestedValues *)NULL));
+    I64 hoisted__I64_109 = 1;
+    Bool hoisted__Bool_110 = ((Bool)(_err_kind == hoisted__I64_109));
+    if (hoisted__Bool_110) {
+        I64 hoisted__I64_28 = 0;
+        _err_kind = hoisted__I64_28;
+        U32 hoisted__U32_29 = 1;
+        Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_29);
+        Vec__Str_push(&_va_Vec_7, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_7, &hoisted__Str_test_collection_return_fold_31);
+    }
+    U32 hoisted__U32_111 = 1;
+    I64 *_bang_ret_6 = (((Bool)((U32)(hoisted__U32_111) < first_nested->values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (first_nested->values.data))) + (((U64)(((U64)((U32)(hoisted__U32_111))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 hoisted__I64_112 = 1;
+    Bool hoisted__Bool_113 = ((Bool)(_err_kind == hoisted__I64_112));
+    if (hoisted__Bool_113) {
+        I64 hoisted__I64_32 = 0;
+        _err_kind = hoisted__I64_32;
+        U32 hoisted__U32_33 = 1;
+        Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_33);
+        Vec__Str_push(&_va_Vec_8, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_8, &hoisted__Str_test_collection_return_fold_35);
+    }
+    I64 hoisted__I64_114 = 2;
+    assert_eq__I64(DEREF(_bang_ret_6), hoisted__I64_114, &hoisted__Str_test_collection_return_fold_115);
+    U32 hoisted__U32_116 = 0;
+    I64 *_bang_ret_7 = (((Bool)((U32)(hoisted__U32_116) < second_nested->values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (second_nested->values.data))) + (((U64)(((U64)((U32)(hoisted__U32_116))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 hoisted__I64_117 = 1;
+    Bool hoisted__Bool_118 = ((Bool)(_err_kind == hoisted__I64_117));
+    if (hoisted__Bool_118) {
+        I64 hoisted__I64_36 = 0;
+        _err_kind = hoisted__I64_36;
+        U32 hoisted__U32_37 = 1;
+        Vec__Str _va_Vec_9 = Vec__Str_with_capacity(hoisted__U32_37);
+        Vec__Str_push(&_va_Vec_9, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_9, &hoisted__Str_test_collection_return_fold_39);
+    }
+    I64 hoisted__I64_119 = 3;
+    assert_eq__I64(DEREF(_bang_ret_7), hoisted__I64_119, &hoisted__Str_test_collection_return_fold_120);
+    Vec__Str left = Vec__Str_clone(_til_precomputed_sequence_31_get());
+    Vec__Str right = Vec__Str_clone(_til_precomputed_sequence_32_get());
+    U32 hoisted__U32_121 = 0;
+    Vec__Str_set(&left, hoisted__U32_121, &_til_str_lits.hd0b1c236fb8f, &_err_kind);
     I64 hoisted__I64_123 = 1;
     Bool hoisted__Bool_124 = ((Bool)(_err_kind == hoisted__I64_123));
     if (hoisted__Bool_124) {
-        I64 hoisted__I64_35 = 0;
-        _err_kind = hoisted__I64_35;
-        U32 hoisted__U32_36 = 1;
-        Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_36);
-        I64 _va_Array_7_ek = 0;
-        U32 hoisted__U32_37 = 0;
-        Array__Str_set(&_va_Array_7, hoisted__U32_37, &_til_str_lits.h4d3ab87300de, &_va_Array_7_ek);
-        panic(&_va_Array_7, &hoisted__Str_test_collection_return_fold_39);
-    }
-    U32 hoisted__U32_125 = 1;
-    I64 *_bang_ret_6 = (((Bool)((U32)(hoisted__U32_125) < first_nested->values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (first_nested->values.data))) + (((U64)(((U64)((U32)(hoisted__U32_125))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
-    I64 hoisted__I64_126 = 1;
-    Bool hoisted__Bool_127 = ((Bool)(_err_kind == hoisted__I64_126));
-    if (hoisted__Bool_127) {
         I64 hoisted__I64_40 = 0;
         _err_kind = hoisted__I64_40;
         U32 hoisted__U32_41 = 1;
-        Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_41);
-        I64 _va_Array_8_ek = 0;
-        U32 hoisted__U32_42 = 0;
-        Array__Str_set(&_va_Array_8, hoisted__U32_42, &_til_str_lits.h4d3ab87300de, &_va_Array_8_ek);
-        panic(&_va_Array_8, &hoisted__Str_test_collection_return_fold_44);
+        Vec__Str _va_Vec_10 = Vec__Str_with_capacity(hoisted__U32_41);
+        Vec__Str_push(&_va_Vec_10, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_10, &hoisted__Str_test_collection_return_fold_43);
     }
-    I64 hoisted__I64_128 = 2;
-    assert_eq__I64(DEREF(_bang_ret_6), hoisted__I64_128, &hoisted__Str_test_collection_return_fold_129);
+    U32 hoisted__U32_125 = 0;
+    Str *_bang_ret_8 = (((Bool)((U32)(hoisted__U32_125) < left.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (left.data))) + (((U64)(((U64)((U32)(hoisted__U32_125))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
+    I64 hoisted__I64_126 = 1;
+    Bool hoisted__Bool_127 = ((Bool)(_err_kind == hoisted__I64_126));
+    if (hoisted__Bool_127) {
+        I64 hoisted__I64_44 = 0;
+        _err_kind = hoisted__I64_44;
+        U32 hoisted__U32_45 = 1;
+        Vec__Str _va_Vec_11 = Vec__Str_with_capacity(hoisted__U32_45);
+        Vec__Str_push(&_va_Vec_11, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_11, &hoisted__Str_test_collection_return_fold_47);
+    }
+    assert_eq__Str(_bang_ret_8, &_til_str_lits.hd0b1c236fb8f, &hoisted__Str_test_collection_return_fold_129);
+    Vec__Str_delete(&left, 0);
     U32 hoisted__U32_130 = 0;
-    I64 *_bang_ret_7 = (((Bool)((U32)(hoisted__U32_130) < second_nested->values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (second_nested->values.data))) + (((U64)(((U64)((U32)(hoisted__U32_130))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    Str *_bang_ret_9 = (((Bool)((U32)(hoisted__U32_130) < right.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (right.data))) + (((U64)(((U64)((U32)(hoisted__U32_130))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
     I64 hoisted__I64_131 = 1;
     Bool hoisted__Bool_132 = ((Bool)(_err_kind == hoisted__I64_131));
     if (hoisted__Bool_132) {
-        I64 hoisted__I64_45 = 0;
-        _err_kind = hoisted__I64_45;
-        U32 hoisted__U32_46 = 1;
-        Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_46);
-        I64 _va_Array_9_ek = 0;
-        U32 hoisted__U32_47 = 0;
-        Array__Str_set(&_va_Array_9, hoisted__U32_47, &_til_str_lits.h4d3ab87300de, &_va_Array_9_ek);
-        panic(&_va_Array_9, &hoisted__Str_test_collection_return_fold_49);
+        I64 hoisted__I64_48 = 0;
+        _err_kind = hoisted__I64_48;
+        U32 hoisted__U32_49 = 1;
+        Vec__Str _va_Vec_12 = Vec__Str_with_capacity(hoisted__U32_49);
+        Vec__Str_push(&_va_Vec_12, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_12, &hoisted__Str_test_collection_return_fold_51);
     }
-    I64 hoisted__I64_133 = 3;
-    assert_eq__I64(DEREF(_bang_ret_7), hoisted__I64_133, &hoisted__Str_test_collection_return_fold_134);
-    Vec__Str left = Vec__Str_clone(_til_precomputed_sequence_31_get());
-    Vec__Str right = Vec__Str_clone(_til_precomputed_sequence_32_get());
-    U32 hoisted__U32_135 = 0;
-    Vec__Str_set(&left, hoisted__U32_135, &_til_str_lits.hd0b1c236fb8f, &_err_kind);
-    I64 hoisted__I64_137 = 1;
-    Bool hoisted__Bool_138 = ((Bool)(_err_kind == hoisted__I64_137));
-    if (hoisted__Bool_138) {
-        I64 hoisted__I64_50 = 0;
-        _err_kind = hoisted__I64_50;
-        U32 hoisted__U32_51 = 1;
-        Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_51);
-        I64 _va_Array_10_ek = 0;
-        U32 hoisted__U32_52 = 0;
-        Array__Str_set(&_va_Array_10, hoisted__U32_52, &_til_str_lits.h4d3ab87300de, &_va_Array_10_ek);
-        panic(&_va_Array_10, &hoisted__Str_test_collection_return_fold_54);
-    }
-    U32 hoisted__U32_139 = 0;
-    Str *_bang_ret_8 = (((Bool)((U32)(hoisted__U32_139) < left.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (left.data))) + (((U64)(((U64)((U32)(hoisted__U32_139))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-    I64 hoisted__I64_140 = 1;
-    Bool hoisted__Bool_141 = ((Bool)(_err_kind == hoisted__I64_140));
-    if (hoisted__Bool_141) {
-        I64 hoisted__I64_55 = 0;
-        _err_kind = hoisted__I64_55;
-        U32 hoisted__U32_56 = 1;
-        Array__Str _va_Array_11 = Array__Str_new(hoisted__U32_56);
-        I64 _va_Array_11_ek = 0;
-        U32 hoisted__U32_57 = 0;
-        Array__Str_set(&_va_Array_11, hoisted__U32_57, &_til_str_lits.h4d3ab87300de, &_va_Array_11_ek);
-        panic(&_va_Array_11, &hoisted__Str_test_collection_return_fold_59);
-    }
-    assert_eq__Str(_bang_ret_8, &_til_str_lits.hd0b1c236fb8f, &hoisted__Str_test_collection_return_fold_143);
-    Vec__Str_delete(&left, 0);
-    U32 hoisted__U32_144 = 0;
-    Str *_bang_ret_9 = (((Bool)((U32)(hoisted__U32_144) < right.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (right.data))) + (((U64)(((U64)((U32)(hoisted__U32_144))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
-    I64 hoisted__I64_145 = 1;
-    Bool hoisted__Bool_146 = ((Bool)(_err_kind == hoisted__I64_145));
-    if (hoisted__Bool_146) {
-        I64 hoisted__I64_60 = 0;
-        _err_kind = hoisted__I64_60;
-        U32 hoisted__U32_61 = 1;
-        Array__Str _va_Array_12 = Array__Str_new(hoisted__U32_61);
-        I64 _va_Array_12_ek = 0;
-        U32 hoisted__U32_62 = 0;
-        Array__Str_set(&_va_Array_12, hoisted__U32_62, &_til_str_lits.h4d3ab87300de, &_va_Array_12_ek);
-        panic(&_va_Array_12, &hoisted__Str_test_collection_return_fold_64);
-    }
-    assert_eq__Str(_bang_ret_9, &_til_str_lits.h00310f176c2b, &hoisted__Str_test_collection_return_fold_148);
+    assert_eq__Str(_bang_ret_9, &_til_str_lits.h00310f176c2b, &hoisted__Str_test_collection_return_fold_134);
     Vec__Str_delete(&right, 0);
     Vec__I64 macro_values = Vec__I64_clone(_til_precomputed_sequence_33_get());
-    U32 hoisted__U32_149 = 4;
-    assert_eq__USize(macro_values.cap, hoisted__U32_149, &hoisted__Str_test_collection_return_fold_150);
-    U32 hoisted__U32_151 = 1;
-    I64 *_bang_ret_10 = (((Bool)((U32)(hoisted__U32_151) < macro_values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (macro_values.data))) + (((U64)(((U64)((U32)(hoisted__U32_151))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
-    I64 hoisted__I64_152 = 1;
-    Bool hoisted__Bool_153 = ((Bool)(_err_kind == hoisted__I64_152));
-    if (hoisted__Bool_153) {
-        I64 hoisted__I64_65 = 0;
-        _err_kind = hoisted__I64_65;
-        U32 hoisted__U32_66 = 1;
-        Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_66);
-        I64 _va_Array_13_ek = 0;
-        U32 hoisted__U32_67 = 0;
-        Array__Str_set(&_va_Array_13, hoisted__U32_67, &_til_str_lits.h4d3ab87300de, &_va_Array_13_ek);
-        panic(&_va_Array_13, &hoisted__Str_test_collection_return_fold_69);
+    U32 hoisted__U32_135 = 4;
+    assert_eq__USize(macro_values.cap, hoisted__U32_135, &hoisted__Str_test_collection_return_fold_136);
+    U32 hoisted__U32_137 = 1;
+    I64 *_bang_ret_10 = (((Bool)((U32)(hoisted__U32_137) < macro_values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (macro_values.data))) + (((U64)(((U64)((U32)(hoisted__U32_137))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 hoisted__I64_138 = 1;
+    Bool hoisted__Bool_139 = ((Bool)(_err_kind == hoisted__I64_138));
+    if (hoisted__Bool_139) {
+        I64 hoisted__I64_52 = 0;
+        _err_kind = hoisted__I64_52;
+        U32 hoisted__U32_53 = 1;
+        Vec__Str _va_Vec_13 = Vec__Str_with_capacity(hoisted__U32_53);
+        Vec__Str_push(&_va_Vec_13, &_til_str_lits.h4d3ab87300de);
+        panic(&_va_Vec_13, &hoisted__Str_test_collection_return_fold_55);
     }
     Vec__CfNestedValues_delete(&nested, 0);
-    I64 hoisted__I64_154 = 22;
-    assert_eq__I64(DEREF(_bang_ret_10), hoisted__I64_154, &hoisted__Str_test_collection_return_fold_155);
+    I64 hoisted__I64_140 = 22;
+    assert_eq__I64(DEREF(_bang_ret_10), hoisted__I64_140, &hoisted__Str_test_collection_return_fold_141);
     Vec__I64_delete(&macro_values, 0);
 }
 
@@ -2167,8 +2067,8 @@ static void test_static_global_initializers(void) {
     }
     default: {
         U32 hoisted__U32_2 = 0;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_2);
-        UNREACHABLE(&_va_Array_0, &hoisted__Str_test_static_global_initializers_3);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_2);
+        UNREACHABLE(&_va_Vec_0, &hoisted__Str_test_static_global_initializers_3);
     }
     }
     I64 hoisted__I64_16 = 42;
@@ -2182,8 +2082,8 @@ static void test_static_global_initializers(void) {
     }
     default: {
         U32 hoisted__U32_6 = 0;
-        Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_6);
-        UNREACHABLE(&_va_Array_1, &hoisted__Str_test_static_global_initializers_7);
+        Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_6);
+        UNREACHABLE(&_va_Vec_1, &hoisted__Str_test_static_global_initializers_7);
     }
     }
     Bool hoisted__Bool_18 = ((Bool)((TIL_OWN_GET(WideToken, (((NestedToken *)(&STATIC_NICHE))->data)) != NULL) == 1));
@@ -2192,77 +2092,59 @@ static void test_static_global_initializers(void) {
 
 static void test_const_and_or_fold(void) {
     U32 hoisted__U32_6 = 1;
-    Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_6);
-    I64 _va_Array_0_ek = 0;
-    U32 hoisted__U32_7 = 0;
-    Str hoisted__Str_test_const_and_or_fold_8 = (Str){.c_str = TIL_OWN_LIT("and(T,T)", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_0, hoisted__U32_7, &hoisted__Str_test_const_and_or_fold_8, &_va_Array_0_ek);
-    Bool hoisted__Bool_9 = 1;
-    expect(hoisted__Bool_9, &_va_Array_0, &hoisted__Str_test_const_and_or_fold_10);
-    U32 hoisted__U32_11 = 1;
-    Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_11);
-    I64 _va_Array_1_ek = 0;
-    U32 hoisted__U32_12 = 0;
-    Str hoisted__Str_test_const_and_or_fold_13 = (Str){.c_str = TIL_OWN_LIT("and(T,F)", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_1, hoisted__U32_12, &hoisted__Str_test_const_and_or_fold_13, &_va_Array_1_ek);
-    Bool hoisted__Bool_15 = 1;
-    expect(hoisted__Bool_15, &_va_Array_1, &hoisted__Str_test_const_and_or_fold_16);
-    U32 hoisted__U32_17 = 1;
-    Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_17);
-    I64 _va_Array_2_ek = 0;
-    U32 hoisted__U32_18 = 0;
-    Str hoisted__Str_test_const_and_or_fold_19 = (Str){.c_str = TIL_OWN_LIT("and x3 T", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_2, hoisted__U32_18, &hoisted__Str_test_const_and_or_fold_19, &_va_Array_2_ek);
-    Bool hoisted__Bool_20 = 1;
-    expect(hoisted__Bool_20, &_va_Array_2, &hoisted__Str_test_const_and_or_fold_21);
-    U32 hoisted__U32_22 = 1;
-    Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_22);
-    I64 _va_Array_3_ek = 0;
-    U32 hoisted__U32_23 = 0;
-    Str hoisted__Str_test_const_and_or_fold_24 = (Str){.c_str = TIL_OWN_LIT("and x3 with F", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_3, hoisted__U32_23, &hoisted__Str_test_const_and_or_fold_24, &_va_Array_3_ek);
+    Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_6);
+    Str hoisted__Str_test_const_and_or_fold_7 = (Str){.c_str = TIL_OWN_LIT("and(T,T)", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_0, &hoisted__Str_test_const_and_or_fold_7);
+    Bool hoisted__Bool_8 = 1;
+    expect(hoisted__Bool_8, &_va_Vec_0, &hoisted__Str_test_const_and_or_fold_9);
+    U32 hoisted__U32_10 = 1;
+    Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_10);
+    Str hoisted__Str_test_const_and_or_fold_11 = (Str){.c_str = TIL_OWN_LIT("and(T,F)", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_1, &hoisted__Str_test_const_and_or_fold_11);
+    Bool hoisted__Bool_13 = 1;
+    expect(hoisted__Bool_13, &_va_Vec_1, &hoisted__Str_test_const_and_or_fold_14);
+    U32 hoisted__U32_15 = 1;
+    Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_15);
+    Str hoisted__Str_test_const_and_or_fold_16 = (Str){.c_str = TIL_OWN_LIT("and x3 T", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_2, &hoisted__Str_test_const_and_or_fold_16);
+    Bool hoisted__Bool_17 = 1;
+    expect(hoisted__Bool_17, &_va_Vec_2, &hoisted__Str_test_const_and_or_fold_18);
+    U32 hoisted__U32_19 = 1;
+    Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_19);
+    Str hoisted__Str_test_const_and_or_fold_20 = (Str){.c_str = TIL_OWN_LIT("and x3 with F", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_3, &hoisted__Str_test_const_and_or_fold_20);
+    Bool hoisted__Bool_22 = 1;
+    expect(hoisted__Bool_22, &_va_Vec_3, &hoisted__Str_test_const_and_or_fold_23);
+    U32 hoisted__U32_24 = 1;
+    Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_24);
+    Str hoisted__Str_test_const_and_or_fold_25 = (Str){.c_str = TIL_OWN_LIT("or(F,T)", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_4, &hoisted__Str_test_const_and_or_fold_25);
     Bool hoisted__Bool_26 = 1;
-    expect(hoisted__Bool_26, &_va_Array_3, &hoisted__Str_test_const_and_or_fold_27);
+    expect(hoisted__Bool_26, &_va_Vec_4, &hoisted__Str_test_const_and_or_fold_27);
     U32 hoisted__U32_28 = 1;
-    Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_28);
-    I64 _va_Array_4_ek = 0;
-    U32 hoisted__U32_29 = 0;
-    Str hoisted__Str_test_const_and_or_fold_30 = (Str){.c_str = TIL_OWN_LIT("or(F,T)", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_4, hoisted__U32_29, &hoisted__Str_test_const_and_or_fold_30, &_va_Array_4_ek);
+    Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_28);
+    Str hoisted__Str_test_const_and_or_fold_29 = (Str){.c_str = TIL_OWN_LIT("or(F,F)", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_5, &hoisted__Str_test_const_and_or_fold_29);
     Bool hoisted__Bool_31 = 1;
-    expect(hoisted__Bool_31, &_va_Array_4, &hoisted__Str_test_const_and_or_fold_32);
+    expect(hoisted__Bool_31, &_va_Vec_5, &hoisted__Str_test_const_and_or_fold_32);
     U32 hoisted__U32_33 = 1;
-    Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_33);
-    I64 _va_Array_5_ek = 0;
-    U32 hoisted__U32_34 = 0;
-    Str hoisted__Str_test_const_and_or_fold_35 = (Str){.c_str = TIL_OWN_LIT("or(F,F)", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_5, hoisted__U32_34, &hoisted__Str_test_const_and_or_fold_35, &_va_Array_5_ek);
-    Bool hoisted__Bool_37 = 1;
-    expect(hoisted__Bool_37, &_va_Array_5, &hoisted__Str_test_const_and_or_fold_38);
-    U32 hoisted__U32_39 = 1;
-    Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_39);
-    I64 _va_Array_6_ek = 0;
-    U32 hoisted__U32_40 = 0;
-    Str hoisted__Str_test_const_and_or_fold_41 = (Str){.c_str = TIL_OWN_LIT("or x3 with T", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_6, hoisted__U32_40, &hoisted__Str_test_const_and_or_fold_41, &_va_Array_6_ek);
-    Bool hoisted__Bool_42 = 1;
-    expect(hoisted__Bool_42, &_va_Array_6, &hoisted__Str_test_const_and_or_fold_43);
-    U32 hoisted__U32_44 = 1;
-    Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_44);
-    I64 _va_Array_7_ek = 0;
-    U32 hoisted__U32_45 = 0;
-    Str hoisted__Str_test_const_and_or_fold_46 = (Str){.c_str = TIL_OWN_LIT("or x3 F", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_7, hoisted__U32_45, &hoisted__Str_test_const_and_or_fold_46, &_va_Array_7_ek);
-    Bool hoisted__Bool_48 = 1;
-    expect(hoisted__Bool_48, &_va_Array_7, &hoisted__Str_test_const_and_or_fold_49);
-    U32 hoisted__U32_50 = 1;
-    Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_50);
-    I64 _va_Array_8_ek = 0;
-    U32 hoisted__U32_51 = 0;
-    Str hoisted__Str_test_const_and_or_fold_52 = (Str){.c_str = TIL_OWN_LIT("T.and(T)", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_8, hoisted__U32_51, &hoisted__Str_test_const_and_or_fold_52, &_va_Array_8_ek);
-    Bool hoisted__Bool_53 = 1;
-    expect(hoisted__Bool_53, &_va_Array_8, &hoisted__Str_test_const_and_or_fold_54);
+    Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_33);
+    Str hoisted__Str_test_const_and_or_fold_34 = (Str){.c_str = TIL_OWN_LIT("or x3 with T", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_6, &hoisted__Str_test_const_and_or_fold_34);
+    Bool hoisted__Bool_35 = 1;
+    expect(hoisted__Bool_35, &_va_Vec_6, &hoisted__Str_test_const_and_or_fold_36);
+    U32 hoisted__U32_37 = 1;
+    Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_37);
+    Str hoisted__Str_test_const_and_or_fold_38 = (Str){.c_str = TIL_OWN_LIT("or x3 F", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_7, &hoisted__Str_test_const_and_or_fold_38);
+    Bool hoisted__Bool_40 = 1;
+    expect(hoisted__Bool_40, &_va_Vec_7, &hoisted__Str_test_const_and_or_fold_41);
+    U32 hoisted__U32_42 = 1;
+    Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_42);
+    Str hoisted__Str_test_const_and_or_fold_43 = (Str){.c_str = TIL_OWN_LIT("T.and(T)", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_8, &hoisted__Str_test_const_and_or_fold_43);
+    Bool hoisted__Bool_44 = 1;
+    expect(hoisted__Bool_44, &_va_Vec_8, &hoisted__Str_test_const_and_or_fold_45);
     Bool _m_Bool_0 = 0;
     {
         Bool hoisted__Bool_5 = 0;
@@ -2274,13 +2156,11 @@ static void test_const_and_or_fold(void) {
             _m_Bool_0 = hoisted__Bool_3;
         }
     }
-    U32 hoisted__U32_55 = 1;
-    Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_55);
-    I64 _va_Array_9_ek = 0;
-    U32 hoisted__U32_56 = 0;
-    Str hoisted__Str_test_const_and_or_fold_57 = (Str){.c_str = TIL_OWN_LIT("F.or(T)", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_9, hoisted__U32_56, &hoisted__Str_test_const_and_or_fold_57, &_va_Array_9_ek);
-    expect(_m_Bool_0, &_va_Array_9, &hoisted__Str_test_const_and_or_fold_58);
+    U32 hoisted__U32_46 = 1;
+    Vec__Str _va_Vec_9 = Vec__Str_with_capacity(hoisted__U32_46);
+    Str hoisted__Str_test_const_and_or_fold_47 = (Str){.c_str = TIL_OWN_LIT("F.or(T)", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_9, &hoisted__Str_test_const_and_or_fold_47);
+    expect(_m_Bool_0, &_va_Vec_9, &hoisted__Str_test_const_and_or_fold_48);
 }
 
 static void test_mixed_fold(void) {
@@ -2317,56 +2197,50 @@ static I64 cf_abort_owned_args(Str * first, Str * second) {
 }
 
 static I64 cf_abort_owned_branch(Str * first, Str * second) {
-    U32 hoisted__U32_6 = (first->count);
-    U32 hoisted__U32_7 = 0;
-    Bool hoisted__Bool_8 = ((Bool)(hoisted__U32_6 > hoisted__U32_7));
-    if (hoisted__Bool_8) {
+    U32 hoisted__U32_4 = (first->count);
+    U32 hoisted__U32_5 = 0;
+    Bool hoisted__Bool_6 = ((Bool)(hoisted__U32_4 > hoisted__U32_5));
+    if (hoisted__Bool_6) {
         U32 hoisted__U32_0 = 2;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_1 = 0;
-        Str hoisted__Str_cf_abort_owned_branch_2 = (Str){.c_str = TIL_OWN_LIT("branch ", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_0, hoisted__U32_1, &hoisted__Str_cf_abort_owned_branch_2, &_va_Array_0_ek);
-        U32 hoisted__U32_3 = 1;
-        Str hoisted__Str_cf_abort_owned_branch_4 = Str_clone(first);
-        Array__Str_set(&_va_Array_0, hoisted__U32_3, &hoisted__Str_cf_abort_owned_branch_4, &_va_Array_0_ek);
-        Str text = format(&_va_Array_0);
-        I64 hoisted__I64_5 = cf_abort_if_nonempty(&text, second);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
+        Str hoisted__Str_cf_abort_owned_branch_1 = (Str){.c_str = TIL_OWN_LIT("branch ", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_cf_abort_owned_branch_1);
+        Str hoisted__Str_cf_abort_owned_branch_2 = Str_clone(first);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_cf_abort_owned_branch_2);
+        Str text = format(&_va_Vec_0);
+        I64 hoisted__I64_3 = cf_abort_if_nonempty(&text, second);
         Str_delete(&text, 0);
         Str_delete(first, 0);
         Str_delete(second, 0);
-        return hoisted__I64_5;
+        return hoisted__I64_3;
     }
     Str_delete(first, 0);
     Str_delete(second, 0);
-    I64 hoisted__I64_9 = 0;
-    return hoisted__I64_9;
+    I64 hoisted__I64_7 = 0;
+    return hoisted__I64_7;
 }
 
 static I64 cf_abort_after_release(Str * first, Str * second) {
     U32 hoisted__U32_2 = 2;
-    Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_2);
-    I64 _va_Array_0_ek = 0;
-    U32 hoisted__U32_3 = 0;
-    Str hoisted__Str_cf_abort_after_release_4 = Str_clone(first);
-    Array__Str_set(&_va_Array_0, hoisted__U32_3, &hoisted__Str_cf_abort_after_release_4, &_va_Array_0_ek);
-    U32 hoisted__U32_5 = 1;
-    Str hoisted__Str_cf_abort_after_release_6 = (Str){.c_str = TIL_OWN_LIT(" released", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_0, hoisted__U32_5, &hoisted__Str_cf_abort_after_release_6, &_va_Array_0_ek);
-    Str released = format(&_va_Array_0);
+    Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_2);
+    Str hoisted__Str_cf_abort_after_release_3 = Str_clone(first);
+    Vec__Str_push(&_va_Vec_0, &hoisted__Str_cf_abort_after_release_3);
+    Str hoisted__Str_cf_abort_after_release_4 = (Str){.c_str = TIL_OWN_LIT(" released", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_0, &hoisted__Str_cf_abort_after_release_4);
+    Str released = format(&_va_Vec_0);
     Str_delete(first, 0);
     U32 size = (released.count);
     Str_delete(&released, 0);
-    U32 hoisted__U32_7 = 0;
-    Bool hoisted__Bool_8 = ((Bool)(size > hoisted__U32_7));
-    if (hoisted__Bool_8) {
+    U32 hoisted__U32_5 = 0;
+    Bool hoisted__Bool_6 = ((Bool)(size > hoisted__U32_5));
+    if (hoisted__Bool_6) {
         I64 hoisted__I64_1 = cf_abort_if_nonempty(&_til_str_lits.h000000001505, second);
         Str_delete(second, 0);
         return hoisted__I64_1;
     }
     Str_delete(second, 0);
-    I64 hoisted__I64_9 = 0;
-    return hoisted__I64_9;
+    I64 hoisted__I64_7 = 0;
+    return hoisted__I64_7;
 }
 
 static Bool cf_abort_runtime_guard(void) {
@@ -2726,68 +2600,50 @@ static Vec__CfNestedValues Vec__CfNestedValues_clone(Vec__CfNestedValues * self)
 }
 
 static void assert_eq__I64(I64 a, I64 b, Str * loc) {
-    Bool hoisted__Bool_11 = ((Bool)(a != b));
-    if (hoisted__Bool_11) {
+    Bool hoisted__Bool_6 = ((Bool)(a != b));
+    if (hoisted__Bool_6) {
         U32 hoisted__U32_0 = 5;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_1 = 0;
-        Array__Str_set(&_va_Array_0, hoisted__U32_1, &_til_str_lits.h44abcb58cde4, &_va_Array_0_ek);
-        U32 hoisted__U32_3 = 1;
-        Str hoisted__Str_assert_eq__I64_4 = I64_to_str(a);
-        Array__Str_set(&_va_Array_0, hoisted__U32_3, &hoisted__Str_assert_eq__I64_4, &_va_Array_0_ek);
-        U32 hoisted__U32_5 = 2;
-        Array__Str_set(&_va_Array_0, hoisted__U32_5, &_til_str_lits.h15a1180c089b, &_va_Array_0_ek);
-        U32 hoisted__U32_7 = 3;
-        Str hoisted__Str_assert_eq__I64_8 = I64_to_str(b);
-        Array__Str_set(&_va_Array_0, hoisted__U32_7, &hoisted__Str_assert_eq__I64_8, &_va_Array_0_ek);
-        U32 hoisted__U32_9 = 4;
-        Array__Str_set(&_va_Array_0, hoisted__U32_9, &_til_str_lits.h00000002b5cc, &_va_Array_0_ek);
-        panic(&_va_Array_0, loc);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h44abcb58cde4);
+        Str hoisted__Str_assert_eq__I64_2 = I64_to_str(a);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_assert_eq__I64_2);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h15a1180c089b);
+        Str hoisted__Str_assert_eq__I64_4 = I64_to_str(b);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_assert_eq__I64_4);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h00000002b5cc);
+        panic(&_va_Vec_0, loc);
     }
 }
 
 static void assert_eq__Str(Str * a, Str * b, Str * loc) {
-    Bool hoisted__Bool_11 = Str_neq(a, b);
-    if (hoisted__Bool_11) {
+    Bool hoisted__Bool_6 = Str_neq(a, b);
+    if (hoisted__Bool_6) {
         U32 hoisted__U32_0 = 5;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_1 = 0;
-        Array__Str_set(&_va_Array_0, hoisted__U32_1, &_til_str_lits.h44abcb58cde4, &_va_Array_0_ek);
-        U32 hoisted__U32_3 = 1;
-        Str hoisted__Str_assert_eq__Str_4 = Str_to_str(a);
-        Array__Str_set(&_va_Array_0, hoisted__U32_3, &hoisted__Str_assert_eq__Str_4, &_va_Array_0_ek);
-        U32 hoisted__U32_5 = 2;
-        Array__Str_set(&_va_Array_0, hoisted__U32_5, &_til_str_lits.h15a1180c089b, &_va_Array_0_ek);
-        U32 hoisted__U32_7 = 3;
-        Str hoisted__Str_assert_eq__Str_8 = Str_to_str(b);
-        Array__Str_set(&_va_Array_0, hoisted__U32_7, &hoisted__Str_assert_eq__Str_8, &_va_Array_0_ek);
-        U32 hoisted__U32_9 = 4;
-        Array__Str_set(&_va_Array_0, hoisted__U32_9, &_til_str_lits.h00000002b5cc, &_va_Array_0_ek);
-        panic(&_va_Array_0, loc);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h44abcb58cde4);
+        Str hoisted__Str_assert_eq__Str_2 = Str_to_str(a);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_assert_eq__Str_2);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h15a1180c089b);
+        Str hoisted__Str_assert_eq__Str_4 = Str_to_str(b);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_assert_eq__Str_4);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h00000002b5cc);
+        panic(&_va_Vec_0, loc);
     }
 }
 
 static void assert_eq__USize(USize a, USize b, Str * loc) {
-    Bool hoisted__Bool_11 = ((Bool)(a != b));
-    if (hoisted__Bool_11) {
+    Bool hoisted__Bool_6 = ((Bool)(a != b));
+    if (hoisted__Bool_6) {
         U32 hoisted__U32_0 = 5;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_1 = 0;
-        Array__Str_set(&_va_Array_0, hoisted__U32_1, &_til_str_lits.h44abcb58cde4, &_va_Array_0_ek);
-        U32 hoisted__U32_3 = 1;
-        Str hoisted__Str_assert_eq__USize_4 = U32_to_str(a);
-        Array__Str_set(&_va_Array_0, hoisted__U32_3, &hoisted__Str_assert_eq__USize_4, &_va_Array_0_ek);
-        U32 hoisted__U32_5 = 2;
-        Array__Str_set(&_va_Array_0, hoisted__U32_5, &_til_str_lits.h15a1180c089b, &_va_Array_0_ek);
-        U32 hoisted__U32_7 = 3;
-        Str hoisted__Str_assert_eq__USize_8 = U32_to_str(b);
-        Array__Str_set(&_va_Array_0, hoisted__U32_7, &hoisted__Str_assert_eq__USize_8, &_va_Array_0_ek);
-        U32 hoisted__U32_9 = 4;
-        Array__Str_set(&_va_Array_0, hoisted__U32_9, &_til_str_lits.h00000002b5cc, &_va_Array_0_ek);
-        panic(&_va_Array_0, loc);
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h44abcb58cde4);
+        Str hoisted__Str_assert_eq__USize_2 = U32_to_str(a);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_assert_eq__USize_2);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h15a1180c089b);
+        Str hoisted__Str_assert_eq__USize_4 = U32_to_str(b);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_assert_eq__USize_4);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h00000002b5cc);
+        panic(&_va_Vec_0, loc);
     }
 }
 

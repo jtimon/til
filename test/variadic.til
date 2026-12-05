@@ -488,3 +488,31 @@ test_dynamic_variadic_tuple := test() {
     // check exists to reward -- every branch below reads what is there
     assert_eq(Str, dyn_read_each(1, v, true), "1 runtime true ")
 }
+
+// Issue #330: a typed variadic's collector is a Vec, so a Vec splats into a
+// variadic call as an Array does: alone, beside other arguments, and beside
+// an Array. The source is cloned in, so it survives and can be splatted
+// again. The callee owns its collector and may hand it back without a copy.
+priv variadic_keep := func(parts: ..Str) returns Vec(Str) { return parts }
+
+test_vec_splat := test() {
+    words : Vec(Str) = ["a", "b"]
+    assert_eq(Str, format(..words), "ab")
+    assert_eq(Str, format("<", ..words, ">"), "<ab>")
+    letters := ["y", "z"]
+    assert_eq(Str, format(..words, "-", ..letters), "ab-yz")
+    assert_eq(Str, format(..words), "ab")
+    assert_eq(USize, words.len(), 2)
+
+    mut kept := variadic_keep("k", ..words)
+    assert_eq(USize, kept.len(), 3)
+    kept.push(own "more")
+    assert_eq(Str, kept[3], "more")
+    assert_eq(Str, kept[1], "a")
+
+    numbers : Vec(I64) = [1, 2, 3]
+    assert_eq(I64, variadic_sum(..numbers), 6)
+    assert_eq(I64, variadic_sum(10, ..numbers), 16)
+    none := Vec(I64).new()
+    assert_eq(I64, variadic_sum(..none), 0)
+}

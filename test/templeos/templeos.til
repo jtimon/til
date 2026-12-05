@@ -691,9 +691,9 @@ main := proc() {
         File.appendfile(format(WORK, "/TILTEST.HC"),
             "\nTilStr guest_name; TilStrInitLit(&guest_name,\"TempleOS\",8); TilMain(&guest_name,42);\n")!
         stage_guest_case(cases, format("cli_typed_", bits), "TempleOS 42\n")
-        cli_arguments := format("\nTilStrArray guest_args; TilStrArrayNew(&guest_args,2);\n",
+        cli_arguments := format("\nVec__Str guest_args; Vec__Str_WithCapacity(&guest_args,2);\n",
             "TilStr guest_first,guest_second; TilStrInitLit(&guest_first,\"alpha\",5); TilStrInitLit(&guest_second,\"beta\",4);\n",
-            "TilStrArraySet(&guest_args,0,&guest_first); TilStrArraySet(&guest_args,1,&guest_second);\n")
+            "Vec__Str_Push(&guest_args,&guest_first); Vec__Str_Push(&guest_args,&guest_second);\n")
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
             "-c", format(WORK, "/TILTEST.HC"), "examples/cli_args.til").run_checked()
         File.appendfile(format(WORK, "/TILTEST.HC"), format(cli_arguments, "TilMain(&guest_args);\n"))!
