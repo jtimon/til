@@ -129,6 +129,11 @@ if mkdir_p("tmp") != 0 { panic("could not create fixture directory") }
     second := File.temp_path()!
     assert(first != second && File.exists(first) && File.exists(second))
     File.writefile(first, "first")!
+    mut rejected := false
+    File.create_exclusive(first)?
+    catch (err: FileError) { rejected = err.operation == "open" && err.path == first && err.code != 0 }
+    assert(rejected)
+    assert_eq(Str, File.readfile(first)!, "first")
     File.writefile(second, "second")!
     assert(File.readfile(first)! == "first" && File.readfile(second)! == "second")
     File.remove(first)

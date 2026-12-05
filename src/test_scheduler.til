@@ -135,6 +135,21 @@ namespace:
 
 TestKind := enum { Both: BothData, Single, Count }
 
+write_benchmark_csv := proc(path: Str, commit: Str, jobs: Vec(Test)) throws FileError {
+    mut out := File.new(path, true)?
+    out.write("commit,file,interp_ms,compile_ms,run_ms,interp_ok,compile_ok,run_ok\n")?
+    for job : Test in jobs {
+        switch job.kind {
+        case .Both(data):
+            row := vec(Str, commit, job.label, data.interp_ms.to_str(), data.compile_ms.to_str(),
+                data.run_ms.to_str(), data.interp_ok.to_str(), data.compile_ok.to_str(), data.run_ok.to_str())
+            out.write(Csv.encode_row(row, line_ending = "\n"))?
+        case:
+        }
+    }
+    out.close()?
+}
+
 Test := struct {
     label := ""
     cmd := ""

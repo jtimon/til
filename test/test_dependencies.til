@@ -172,3 +172,28 @@ test_totals_failed_write_preserves_history := test() {
     assert_eq(Str, File.readfile(path)!, original)
     for entry : Str in Dir.list(root) { assert(entry.starts_with("totals.csv.").not()) }
 }
+
+test_benchmark_csv := test() {
+    mut jobs := Vec(Job).new()
+    jobs.push(own Job(label = "not benchmarked", kind = suite.TestKind.Single))
+    jobs.push(own Job(label = "a,\"b\"", kind = suite.TestKind.Both(suite.BothData(interp_ms = 9, compile_ms = 8, run_ms = 7, interp_ok = 1, compile_ok = 1, run_ok = 1))))
+    path := File.temp_path()!
+    suite.write_benchmark_csv(path, "abc", jobs)!
+    assert_eq(Str, File.readfile(path)!, "commit,file,interp_ms,compile_ms,run_ms,interp_ok,compile_ok,run_ok\nabc,\"a,\"\"b\"\"\",9,8,7,1,1,1\n")
+    File.remove(path)
+}
+
+test_totals_existing_stage := test() {
+    path := File.temp_path()!
+    stage := format(path, ".", process_id(), ".tmp")
+    File.writefile(path, "history\n")!
+    File.writefile(stage, "other writer\n")!
+    mut caught := false
+    suite.replace_totals(path, vec(Str, "commit"), Vec(Vec(Str)).new(), vec(Str, "new"))?
+    catch (err: FileError) { caught = err.path == stage && err.operation == "open" && err.code != 0 }
+    assert(caught)
+    assert_eq(Str, File.readfile(stage)!, "other writer\n")
+    assert_eq(Str, File.readfile(path)!, "history\n")
+    File.remove(stage)
+    File.remove(path)
+}

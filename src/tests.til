@@ -3961,24 +3961,7 @@ main := proc(args: ..Str) returns I64 {
 
     // gen/benchmark.csv -- both tests only (not tracked)
     run("mkdir -p gen")
-    mut bench := Str.with_capacity(32768)
-    bench.push_str("commit,file,interp_ms,compile_ms,run_ms,interp_ok,compile_ok,run_ok")
-    bench.push_str(NL)
-    mut bi : USize = 0
-    while bi < tests.len() {
-        ref bt : Test = tests[bi]
-        switch bt.kind {
-        case .Both(bmd):
-            bench.push_str(format(commit, ",", bt.label, ",",
-                bmd.interp_ms.to_str(), ",", bmd.compile_ms.to_str(), ",",
-                bmd.run_ms.to_str(), ",",
-                bmd.interp_ok.to_str(), ",", bmd.compile_ok.to_str(), ",",
-                bmd.run_ok.to_str(), NL))
-        case:
-        }
-        bi++
-    }
-    File.writefile("gen/benchmark.csv", bench)!
+    write_benchmark_csv("gen/benchmark.csv", commit, tests)!
 
     if test_timings {
         mut timings := File.new(TEST_TIMINGS_PATH, true)!
