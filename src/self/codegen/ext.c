@@ -1978,8 +1978,82 @@ Bool ptr_eq(void *a, void *b) { return a == b; }
 // Inline-scalar value words (interpreter): reinterpret a pointer-sized
 // word as its integer bits and back. A primitive-typed interpreter value
 // is its bytes zero-extended into the word itself, not a heap block.
+#if UINTPTR_MAX >= UINT64_MAX
 U64 word_bits(const void *w) { return (U64)(uintptr_t)w; }
 void *bits_word(U64 b) { return (void *)(uintptr_t)b; }
+#else
+// A host whose word is narrower than 64 bits (issue #472: til for a 32-bit
+// target, run under qemu). A value that fits the word is the word, as
+// above. One that does not -- an I64 of -1, an F64, a U64 past 2^32 -- is
+// kept in an 8-byte cell and the word is the cell's address: without that
+// the interpreter cut every such value to 32 bits (0 - 1 printed
+// 4294967295 and was not less than 0; Str.find's -1 never ended
+// Str.split). The cells are one reserved region, so "is this word a cell"
+// is a range test, and a value that happens to equal an address inside
+// the region is given a cell too: then every word in the range is a cell.
+// Real pointers never are: nothing else allocates there. A value has one
+// cell however often it is made (an open-addressed table of cell
+// indexes); cells are never freed, a word being copied without an owner.
+#define TIL_WORD_CELLS ((size_t)1 << 24)
+static U64 *til_word_cells;
+static size_t til_word_cell_count;
+static U32 *til_word_index;
+static size_t til_word_index_cap;
+static void *til_word_reserve(size_t bytes) {
+#ifdef _WIN32
+    void *region = VirtualAlloc(NULL, bytes, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    if (region == NULL) { fprintf(stderr, "til: cannot reserve the 64-bit scalar cells\n"); exit(1); }
+    return region;
+#else
+    void *region = mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    if (region == MAP_FAILED) { fprintf(stderr, "til: cannot reserve the 64-bit scalar cells\n"); exit(1); }
+    return region;
+#endif
+}
+static int til_word_is_cell(uintptr_t w) {
+    uintptr_t base = (uintptr_t)til_word_cells;
+    return til_word_cells != NULL && w >= base && w < base + TIL_WORD_CELLS * sizeof(U64);
+}
+static size_t til_word_slot(U64 b, size_t cap) {
+    U64 h = b * 0x9E3779B97F4A7C15ULL;
+    return (size_t)(h >> 32) & (cap - 1);
+}
+static void til_word_index_grow(void) {
+    size_t cap = til_word_index_cap == 0 ? 1024 : til_word_index_cap * 2;
+    U32 *index = calloc(cap, sizeof(U32));
+    if (index == NULL) { fprintf(stderr, "til: out of memory for the 64-bit scalar cells\n"); exit(1); }
+    for (size_t i = 0; i < til_word_cell_count; i++) {
+        size_t slot = til_word_slot(til_word_cells[i], cap);
+        while (index[slot] != 0) slot = (slot + 1) & (cap - 1);
+        index[slot] = (U32)(i + 1);
+    }
+    free(til_word_index);
+    til_word_index = index;
+    til_word_index_cap = cap;
+}
+U64 word_bits(const void *w) {
+    if (til_word_is_cell((uintptr_t)w)) return *(const U64 *)w;
+    return (U64)(uintptr_t)w;
+}
+void *bits_word(U64 b) {
+    if (b <= (U64)UINTPTR_MAX && !til_word_is_cell((uintptr_t)b)) return (void *)(uintptr_t)b;
+    if (til_word_cells == NULL) til_word_cells = til_word_reserve(TIL_WORD_CELLS * sizeof(U64));
+    if (til_word_cell_count * 2 >= til_word_index_cap) til_word_index_grow();
+    size_t slot = til_word_slot(b, til_word_index_cap);
+    while (til_word_index[slot] != 0) {
+        U64 *cell = &til_word_cells[til_word_index[slot] - 1];
+        if (*cell == b) return cell;
+        slot = (slot + 1) & (til_word_index_cap - 1);
+    }
+    if (til_word_cell_count == TIL_WORD_CELLS) {
+        fprintf(stderr, "til: more than %llu distinct 64-bit scalars on a 32-bit host\n", (unsigned long long)TIL_WORD_CELLS);
+        exit(1);
+    }
+    til_word_cells[til_word_cell_count] = b;
+    til_word_index[slot] = (U32)(til_word_cell_count + 1);
+    return &til_word_cells[til_word_cell_count++];
+}
+#endif
 U64 f32_word(F32 f) { union { F32 f; U32 u; } x; x.f = f; return (U64)x.u; }
 F32 word_f32(U64 b) { union { F32 f; U32 u; } x; x.u = (U32)b; return x.f; }
 U64 f32_bits_fma(U64 a, U64 b, U64 c) {
