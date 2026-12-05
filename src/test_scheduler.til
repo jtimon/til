@@ -48,10 +48,20 @@ priv fill_totals := proc(out: File, path: Str, header: Vec(Str), current: Vec(St
 // Exclusive creation also keeps a stale stage from being truncated or reused.
 replace_totals := proc(path: Str, header: Vec(Str), current: Vec(Str)) throws FileError, Str {
     stage := format(path, ".", process_id(), ".tmp")
+    // REM No catch here: a failed open leaves this function at once, with a
+    // stage that is not ours and must stay as it is. A catch is positional
+    // -- it takes any pending error of its type from the statements before
+    // it in the body -- so with the open and publish_stage's catches in one
+    // body, the catch after fill_totals took the open error (also when a
+    // catch of its own re-threw it), and the stage of another writer was
+    // then removed (test_totals_existing_stage).
+    mut out := File.create_exclusive(stage)?
+    publish_stage(out, stage, path, header, current)?
+}
+
+priv publish_stage := proc(mut out: File, stage: Str, path: Str, header: Vec(Str), current: Vec(Str)) throws FileError, Str {
     mut failure := Option(FileError).None
     mut parse_failure := Option(Str).None
-    mut out := File.create_exclusive(stage)?
-    catch (open_err: FileError) { throw open_err }
     fill_totals(out, path, header, current)?
     catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
     catch (err: Str) { parse_failure = Option(Str).Some(err.clone()) }

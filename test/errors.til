@@ -635,6 +635,35 @@ test_rethrow_in_catch_guards_rest := test() {
     assert(ran)
 }
 
+// Re-throwing the catch variable itself. It is no Decl in the catch body,
+// so the throw lowering found no type for `err`, left the Throw node as it
+// was, and the compiled function went on past it: `after_ran = true` ran
+// and the caller saw no error (the interpreter stopped with "unexpected
+// statement type"). src/test_scheduler.til's replace_totals re-throws this
+// way; its test_totals_existing_stage panicked in File.write on a file
+// that had failed to open.
+rethrow_same := func(should_throw: Bool, mut after_ran: Bool) throws Str {
+    bug34_str_throw(should_throw)?
+    catch (err: Str) { throw err }
+    after_ran = true
+}
+
+bug34_str_throw := func(should_throw: Bool) throws Str {
+    if should_throw { throw "boom" }
+}
+
+test_rethrow_catch_variable := test() {
+    mut ran := false
+    mut message := ""
+    rethrow_same(true, ran)?
+    catch (err: Str) { message = err.clone() }
+    assert_eq(Str, message, "boom")
+    assert(ran.not())
+    rethrow_same(false, ran)?
+    catch (err: Str) { assert(false) }
+    assert(ran)
+}
+
 // A `ref` local bound by a throwing call, with a catch that diverges: the
 // binding is only ever read on the no-error path, so the later use is
 // legal. The rejected shapes (a use inside the catch, or after a catch

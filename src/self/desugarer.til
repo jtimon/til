@@ -2690,7 +2690,38 @@ priv process_throw_catch_in_body := proc(
                 // neither predicate can see.
                 catch_diverges = catch_body_diverges(cbody, scope, ctx.symbols)
                 catch_rethrows = subtree_has_pending_throw(cbody)
+                // The catch variable is in scope in the body only, and is
+                // no Decl there: without its type here `throw e` in
+                // `catch (e: T) { throw e }` found no type, was left a Throw
+                // node, and compiled to nothing -- the function went on
+                // past the re-throw (the interpreter: "unexpected statement
+                // type"). The map is lexical; the name is put back after.
+                mut catch_var := ""
+                mut catch_type := ""
+                switch stmt.children[0].node_type {
+                case .Ident(cv): catch_var = cv.ident_name(ctx.symbols.names).clone()
+                case:
+                }
+                switch stmt.children[1].node_type {
+                case .Ident(ct): catch_type = ct.ident_name(ctx.symbols.names).clone()
+                case:
+                }
+                bind_catch_var := catch_var.len().gt(0).and(catch_type.len().gt(0))
+                mut outer_catch_var := Option(Str).None
+                if bind_catch_var {
+                    if func_state.lowering_param_types.has(catch_var) {
+                        outer_catch_var = Option(Str).Some(func_state.lowering_param_types[catch_var].clone())
+                    }
+                    func_state.lowering_param_types.set(catch_var, own catch_type.clone())
+                }
                 process_throw_catch_in_body(scope, ctx, cbody, root_body, fdef_throws, pending, seen, types_to_declare, path, return_type, return_own_type)
+                if bind_catch_var {
+                    if outer_catch_var.is_some() {
+                        func_state.lowering_param_types.set(catch_var, own outer_catch_var.unwrap().clone())
+                    } else {
+                        func_state.lowering_param_types.remove(catch_var)
+                    }
+                }
             }
         case:
         }
