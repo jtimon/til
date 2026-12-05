@@ -9,6 +9,18 @@ mode test
 
 import("../src/self/eval_heap")
 
+test_raw_dynamic_address_reassignment := test() {
+    mut first: I64 = 11
+    mut second: I64 = 23
+    mut address: Dynamic = 0
+    address = to_ptr(first)
+    EvalHeap.set_i64(address, 12)
+    address = to_ptr(second)
+    EvalHeap.set_i64(address, 24)
+    assert_eq(I64, first, 12)
+    assert_eq(I64, second, 24)
+}
+
 test_eval_heap_basic := test() {
 
     mut a : Dynamic = EvalHeap.heap_alloc(8)

@@ -1304,6 +1304,14 @@ priv raw_result_drop_ptr := proc(shallow t: Type, raw: Dynamic, return_is_ref: B
 scope_set_raw_owned := func(mut scope: Scope, name: Str, raw: Dynamic, t_w: Dynamic, own_type: OwnType, mut ctx: Context, borrowed: Bool = false) {
     ref t : Type = to_ptr(t_w)
     if t.is(Type.Unknown) { panic("cannot bind raw value with unknown type: ", name) }
+    // A Dynamic null literal evaluates to the zero word. An owned binding,
+    // unlike that temporary result, needs a movable slot containing the word.
+    if t.is(Type.Dynamic).and(borrowed.not()).and(raw.is_null()) {
+        mut slot: Dynamic = EvalHeap.heap_alloc(Dynamic.size())
+        write_ptr(slot, raw)
+        scope_set_heap_owned(scope, name, slot, t_w, own_type, ctx, true)
+        return
+    }
     scope_set_heap_owned(scope, name, raw, t_w, own_type, ctx, true, borrowed)
 }
 
@@ -3138,7 +3146,12 @@ eval_body := proc(mut scope: Scope, body: Expr, mut ctx: Context) {
             mut new_raw : Dynamic = 0
             if stmt.til_type().is(Type.Dynamic).and(rhs.node_type.is(NodeType.Ident)) {
                 switch rhs.node_type {
-                case .Ident(rhs_ident): new_raw = scope_move_bound_raw(scope, rhs_ident.ident_name(ctx.symbols.names), ctx)
+                case .Ident(rhs_ident):
+                    ref src: HeapBinding = scope_lookup_heap_binding(scope, rhs_ident.ident_name(ctx.symbols.names)).unwrap()
+                    if src.is_erased_dynamic && src.is_borrowed {
+                        new_raw = EvalHeap.heap_alloc(Dynamic.size())
+                        write_ptr(new_raw, src.ptr)
+                    } else { new_raw = scope_move_bound_raw(scope, rhs_ident.ident_name(ctx.symbols.names), ctx) }
                 case:
                 }
             } else {
@@ -3148,7 +3161,11 @@ eval_body := proc(mut scope: Scope, body: Expr, mut ctx: Context) {
                     // A ref raw is the bare target address: load the scalar
                     // inline / clone the aggregate; the target keeps its
                     // storage.
-                    if raw_type_is_prim(hb_type(assign_hb), ctx) {
+                    if hb_type(assign_hb).is(Type.Dynamic) {
+                        address: Dynamic = raw_arg_pointer(new_raw, new_info, ctx)
+                        new_raw = EvalHeap.heap_alloc(Dynamic.size())
+                        write_ptr(new_raw, address)
+                    } else if raw_type_is_prim(hb_type(assign_hb), ctx) {
                         ref new_source_type : Type = raw_result_source_type(new_info)
                         new_raw = scalar_word_load(new_source_type, new_raw, ctx)
                         new_raw = raw_coerce_value(new_raw, new_source_type, hb_type(assign_hb), ctx, assign_hb.own_type)
@@ -3625,7 +3642,11 @@ priv eval_user_func_call := proc(mut caller_scope: Scope, e: Expr, func_def: Exp
                 mut owned_raw : Dynamic = source_raw
                 bind_type_w : Dynamic = interp_param_bind_type(param, source_hb.til_type_p, is_variadic_param, ctx)
                 ref bind_type : Type = to_ptr(bind_type_w)
-                if source_hb.is_borrowed {
+                if source_hb.own_type.is(OwnType.Shallow).and(raw_type_is_prim(hb_type(source_hb), ctx)).and(source_hb.is_raw_alloc.not()) {
+                    // Like C's boxed argument for an own scalar parameter,
+                    // transfer a value copy; the source scalar stays live.
+                    owned_raw = heap_clone_by_type(hb_type(source_hb), source_raw, ctx)
+                } else if source_hb.is_borrowed {
                     scope_set_heap_owned(call_scope, param.name, owned_raw, bind_type_w, param.own_type, source_hb.ctx, false, true, source_hb.is_erased_dynamic)
                     continue
                 } else if heap_slot_is_static_callable(hb_type(source_hb), source_raw) {
@@ -12616,6 +12637,8 @@ priv ext_dispatch_ffi := proc(name: Str, mut scope: Scope, e: Expr, mut result: 
         // its environment once; subsequent Til copies use its native cloner.
         ref name: Str = fe.return_type.unwrap()
         write_ptr(result, native_callable_import(name, deref(raw), native_callable_signature(name, ctx), ctx, take = true))
+    } else if fe.return_is_shallow && fe.return_type.unwrap() == "Dynamic" {
+        write_ptr(result, deref(raw))
     } else if fe.return_is_shallow {
         if ffi_decode_scalar(fe.return_type.unwrap(), to_ptr(raw), result, ctx, fe.host_layout).not() {
             panic("unsupported shallow FFI return type: ", fe.return_type.unwrap())
