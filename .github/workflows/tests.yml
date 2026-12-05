@@ -1488,7 +1488,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri gcc-multilib qemu-user
+        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri gcc-multilib qemu-user cmake
       - name: Create test tmp directory
         run: mkdir -p tmp
       - name: Record the C toolchain
@@ -1535,7 +1535,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/linux
-          key: linux-trees-linux-x86-${{ steps.linux-trees.outputs.key }}
+          key: linux-trees-linux-x86-host-${{ steps.linux-trees.outputs.key }}
       - name: The pinned LLVM and C library for linux-x86
         run: |
           make llvm
@@ -1628,6 +1628,106 @@ jobs:
           file bin/hello_gui_x86 | grep -q -E "Intel (80386|i386)"
           rc=0; xvfb-run --auto-servernum timeout 3 qemu-i386 bin/hello_gui_x86 || rc=$?
           test "$rc" = "124"
+      # Issue #472: x86 as a HOST, under qemu, as the linux-riscv64 job does
+      # for riscv64 (see there): til built for this target runs emulated and
+      # writes every list a host writes. til is a 64-bit program no longer
+      # only: it type-checks for a 32-bit target, its interpreter's arrays
+      # shared with libffi are pointer-sized, and a 64-bit scalar that does
+      # not fit the host's word is kept in a cell (ext.c, bits_word).
+      # Measured before these steps were written, same revision, til for
+      # linux-x86 under qemu-i386 against this machine's: the frontend and
+      # source lists (1364 lines) and the binary lists for linux-arm32,
+      # linux-x86 and linux-x64 with its til (421 lines) were the same; til
+      # for linux-arm32 and linux-riscv32 ran the same checks by hand
+      # (64-bit values, a translation) and write their lists first in CI.
+      - name: til for x86 as a host, under qemu
+        run: |
+          test -e /proc/sys/fs/binfmt_misc/qemu-i386 || printf '%s' ':qemu-i386:M::\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x03\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-i386:' | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
+          echo "QEMU_LD_PREFIX=$LINUX_SYSROOT" >> "$GITHUB_ENV"
+          ./bin/til build --target=linux-x86 -o bin/til_x86 src/til.til
+          ./bin/til build -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til
+          # The mac framework stubs now: that target builds bin/til, and
+          # would rebuild this machine's over the compiler put there below.
+          ./bin/make vendor/macos/frameworks/.stamp
+          cp bin/til bin/til_x64
+          cp bin/til_x86 bin/til
+          file bin/til | grep -q -E "Intel (80386|i386)"
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til -v
+      - name: Write the hash lists from the x86 host
+        run: |
+          mkdir -p tmp/hashes
+          bin/c/ci_collect produce linux-x86 tmp/hashes/linux-x86.txt bin/til
+      - name: Upload the hash lists
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-linux-x86
+          path: tmp/hashes/linux-x86.txt
+          if-no-files-found: error
+      # The six linux targets from the x86 host, its own among them. The
+      # archives are built by bin/make, this machine's program, as on every
+      # host; gen/lib is emptied so the emulated compiler builds the runtime
+      # libraries it lists.
+      - name: Write the linux binary hash list from the x86 host
+        run: |
+          ./bin/make linux_sysroots
+          for target in linux-x64 linux-arm64 linux-arm32 linux-riscv64 linux-x86 linux-riscv32; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a
+          done
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary
+          bin/c/ci_collect produce-binary linux-x86 tmp/hashes-binary/linux-x86.txt bin/til linux-x64 linux-arm64 linux-arm32 linux-riscv64 linux-x86 linux-riscv32
+      - name: Upload the linux binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-linux-x86
+          path: tmp/hashes-binary/linux-x86.txt
+          if-no-files-found: error
+      # Issue #472: the windows, mac and Android targets from this producer
+      # too, so that it lists every target the other hosts list. The
+      # archives are bin/make's, with the pinned LLVM first on PATH and
+      # the pinned llvm-mingw after it, as on the arm64 host. Measured
+      # before these steps were written, same revision, the --usize=64 til
+      # against the default one on one machine: the list for these six
+      # targets (1041 lines) was the same. A 32-bit producer: first tried in CI.
+      - name: The pinned llvm-mingw release
+        id: llvm-mingw
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_MINGW_RELEASE := "\(.*\)"$/\1/p' make.til)
+          layout=$(sed -n 's/^LLVM_MINGW_LAYOUT := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          test -n "$layout"
+          echo "release=$release-$layout" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned llvm-mingw
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm-mingw
+          key: llvm-mingw-${{ steps.llvm-mingw.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Write the windows, mac and Android binary hash list as linux-x86
+        run: |
+          make llvm_mingw
+          export PATH="$PWD/vendor/llvm/bin:$PATH:$PWD/vendor/llvm-mingw/bin"
+          clang --version | grep -q "clang version 23.1.5"
+          x86_64-w64-mingw32-gcc --version | grep -q clang
+          for target in windows-x64 windows-x86 macos-arm64 macos-x64; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a
+          done
+          for target in macos-arm64 macos-x64; do
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+          done
+          ./bin/make vendor/raylib/build-android-x64/libraylib.a vendor/raylib/build-android-arm64/libraylib.a
+          # Still the producer's compiler: nothing above may have rebuilt it.
+          cmp bin/til bin/til_x86
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary-cross
+          bin/c/ci_collect produce-binary linux-x86 tmp/hashes-binary-cross/linux-x86.txt bin/til windows-x64 windows-x86 macos-arm64 macos-x64 android-x64 android-arm64
+      - name: Upload the windows, mac and Android binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-cross-linux-x86
+          path: tmp/hashes-binary-cross/linux-x86.txt
+          if-no-files-found: error
 
   linux-arm32:
     needs: doc-gate
@@ -1637,7 +1737,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri qemu-user
+        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri qemu-user cmake
       - name: Create test tmp directory
         run: mkdir -p tmp
       - name: Record the C toolchain
@@ -1684,7 +1784,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/linux
-          key: linux-trees-linux-arm32-${{ steps.linux-trees.outputs.key }}
+          key: linux-trees-linux-arm32-host-${{ steps.linux-trees.outputs.key }}
       - name: The pinned LLVM and C library for linux-arm32
         run: |
           make llvm
@@ -1748,6 +1848,106 @@ jobs:
           make vendor/raylib/build-linux-arm32/libraylib.a vendor/tinyfiledialogs/build-linux-arm32/libtinyfd.a
           ./bin/til build --target=linux-arm32 -o bin/hello_gui_arm32 examples/hello_gui.til
           file bin/hello_gui_arm32 | grep -q "ARM"
+      # Issue #472: arm32 as a HOST, under qemu, as the linux-riscv64 job does
+      # for riscv64 (see there): til built for this target runs emulated and
+      # writes every list a host writes. til is a 64-bit program no longer
+      # only: it type-checks for a 32-bit target, its interpreter's arrays
+      # shared with libffi are pointer-sized, and a 64-bit scalar that does
+      # not fit the host's word is kept in a cell (ext.c, bits_word).
+      # Measured before these steps were written, same revision, til for
+      # linux-x86 under qemu-i386 against this machine's: the frontend and
+      # source lists (1364 lines) and the binary lists for linux-arm32,
+      # linux-x86 and linux-x64 with its til (421 lines) were the same; til
+      # for linux-arm32 and linux-riscv32 ran the same checks by hand
+      # (64-bit values, a translation) and write their lists first in CI.
+      - name: til for arm32 as a host, under qemu
+        run: |
+          test -e /proc/sys/fs/binfmt_misc/qemu-arm || printf '%s' ':qemu-arm:M::\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x28\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-arm:' | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
+          echo "QEMU_LD_PREFIX=$LINUX_SYSROOT" >> "$GITHUB_ENV"
+          ./bin/til build --target=linux-arm32 -o bin/til_arm32 src/til.til
+          ./bin/til build -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til
+          # The mac framework stubs now: that target builds bin/til, and
+          # would rebuild this machine's over the compiler put there below.
+          ./bin/make vendor/macos/frameworks/.stamp
+          cp bin/til bin/til_x64
+          cp bin/til_arm32 bin/til
+          file bin/til | grep -q "ARM"
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til -v
+      - name: Write the hash lists from the arm32 host
+        run: |
+          mkdir -p tmp/hashes
+          bin/c/ci_collect produce linux-arm32 tmp/hashes/linux-arm32.txt bin/til
+      - name: Upload the hash lists
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-linux-arm32
+          path: tmp/hashes/linux-arm32.txt
+          if-no-files-found: error
+      # The six linux targets from the arm32 host, its own among them. The
+      # archives are built by bin/make, this machine's program, as on every
+      # host; gen/lib is emptied so the emulated compiler builds the runtime
+      # libraries it lists.
+      - name: Write the linux binary hash list from the arm32 host
+        run: |
+          ./bin/make linux_sysroots
+          for target in linux-x64 linux-arm64 linux-arm32 linux-riscv64 linux-x86 linux-riscv32; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a
+          done
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary
+          bin/c/ci_collect produce-binary linux-arm32 tmp/hashes-binary/linux-arm32.txt bin/til linux-x64 linux-arm64 linux-arm32 linux-riscv64 linux-x86 linux-riscv32
+      - name: Upload the linux binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-linux-arm32
+          path: tmp/hashes-binary/linux-arm32.txt
+          if-no-files-found: error
+      # Issue #472: the windows, mac and Android targets from this producer
+      # too, so that it lists every target the other hosts list. The
+      # archives are bin/make's, with the pinned LLVM first on PATH and
+      # the pinned llvm-mingw after it, as on the arm64 host. Measured
+      # before these steps were written, same revision, the --usize=64 til
+      # against the default one on one machine: the list for these six
+      # targets (1041 lines) was the same. A 32-bit producer: first tried in CI.
+      - name: The pinned llvm-mingw release
+        id: llvm-mingw
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_MINGW_RELEASE := "\(.*\)"$/\1/p' make.til)
+          layout=$(sed -n 's/^LLVM_MINGW_LAYOUT := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          test -n "$layout"
+          echo "release=$release-$layout" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned llvm-mingw
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm-mingw
+          key: llvm-mingw-${{ steps.llvm-mingw.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Write the windows, mac and Android binary hash list as linux-arm32
+        run: |
+          make llvm_mingw
+          export PATH="$PWD/vendor/llvm/bin:$PATH:$PWD/vendor/llvm-mingw/bin"
+          clang --version | grep -q "clang version 23.1.5"
+          x86_64-w64-mingw32-gcc --version | grep -q clang
+          for target in windows-x64 windows-x86 macos-arm64 macos-x64; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a
+          done
+          for target in macos-arm64 macos-x64; do
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+          done
+          ./bin/make vendor/raylib/build-android-x64/libraylib.a vendor/raylib/build-android-arm64/libraylib.a
+          # Still the producer's compiler: nothing above may have rebuilt it.
+          cmp bin/til bin/til_arm32
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary-cross
+          bin/c/ci_collect produce-binary linux-arm32 tmp/hashes-binary-cross/linux-arm32.txt bin/til windows-x64 windows-x86 macos-arm64 macos-x64 android-x64 android-arm64
+      - name: Upload the windows, mac and Android binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-cross-linux-arm32
+          path: tmp/hashes-binary-cross/linux-arm32.txt
+          if-no-files-found: error
 
   linux-riscv32:
     needs: doc-gate
@@ -1757,7 +1957,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri qemu-user bzip2
+        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri qemu-user bzip2 cmake
       - name: Create test tmp directory
         run: mkdir -p tmp
       - name: Record the C toolchain
@@ -1804,7 +2004,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/linux
-          key: linux-trees-linux-riscv32-${{ steps.linux-trees.outputs.key }}
+          key: linux-trees-linux-riscv32-host-${{ steps.linux-trees.outputs.key }}
       - name: The pinned LLVM and C library for linux-riscv32
         run: |
           make llvm
@@ -1863,6 +2063,106 @@ jobs:
           make vendor/raylib/build-linux-riscv32/libraylib.a vendor/tinyfiledialogs/build-linux-riscv32/libtinyfd.a
           ./bin/til build --target=linux-riscv32 -o bin/hello_gui_riscv32 examples/hello_gui.til
           file bin/hello_gui_riscv32 | grep -q "RISC-V"
+      # Issue #472: riscv32 as a HOST, under qemu, as the linux-riscv64 job does
+      # for riscv64 (see there): til built for this target runs emulated and
+      # writes every list a host writes. til is a 64-bit program no longer
+      # only: it type-checks for a 32-bit target, its interpreter's arrays
+      # shared with libffi are pointer-sized, and a 64-bit scalar that does
+      # not fit the host's word is kept in a cell (ext.c, bits_word).
+      # Measured before these steps were written, same revision, til for
+      # linux-x86 under qemu-i386 against this machine's: the frontend and
+      # source lists (1364 lines) and the binary lists for linux-arm32,
+      # linux-x86 and linux-x64 with its til (421 lines) were the same; til
+      # for linux-arm32 and linux-riscv32 ran the same checks by hand
+      # (64-bit values, a translation) and write their lists first in CI.
+      - name: til for riscv32 as a host, under qemu
+        run: |
+          test -e /proc/sys/fs/binfmt_misc/qemu-riscv32 || printf '%s' ':qemu-riscv32:M::\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xf3\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-riscv32:' | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
+          echo "QEMU_LD_PREFIX=$LINUX_SYSROOT" >> "$GITHUB_ENV"
+          ./bin/til build --target=linux-riscv32 -o bin/til_riscv32 src/til.til
+          ./bin/til build -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til
+          # The mac framework stubs now: that target builds bin/til, and
+          # would rebuild this machine's over the compiler put there below.
+          ./bin/make vendor/macos/frameworks/.stamp
+          cp bin/til bin/til_x64
+          cp bin/til_riscv32 bin/til
+          file bin/til | grep -q "RISC-V"
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til -v
+      - name: Write the hash lists from the riscv32 host
+        run: |
+          mkdir -p tmp/hashes
+          bin/c/ci_collect produce linux-riscv32 tmp/hashes/linux-riscv32.txt bin/til
+      - name: Upload the hash lists
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-linux-riscv32
+          path: tmp/hashes/linux-riscv32.txt
+          if-no-files-found: error
+      # The six linux targets from the riscv32 host, its own among them. The
+      # archives are built by bin/make, this machine's program, as on every
+      # host; gen/lib is emptied so the emulated compiler builds the runtime
+      # libraries it lists.
+      - name: Write the linux binary hash list from the riscv32 host
+        run: |
+          ./bin/make linux_sysroots
+          for target in linux-x64 linux-arm64 linux-arm32 linux-riscv64 linux-x86 linux-riscv32; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a
+          done
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary
+          bin/c/ci_collect produce-binary linux-riscv32 tmp/hashes-binary/linux-riscv32.txt bin/til linux-x64 linux-arm64 linux-arm32 linux-riscv64 linux-x86 linux-riscv32
+      - name: Upload the linux binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-linux-riscv32
+          path: tmp/hashes-binary/linux-riscv32.txt
+          if-no-files-found: error
+      # Issue #472: the windows, mac and Android targets from this producer
+      # too, so that it lists every target the other hosts list. The
+      # archives are bin/make's, with the pinned LLVM first on PATH and
+      # the pinned llvm-mingw after it, as on the arm64 host. Measured
+      # before these steps were written, same revision, the --usize=64 til
+      # against the default one on one machine: the list for these six
+      # targets (1041 lines) was the same. A 32-bit producer: first tried in CI.
+      - name: The pinned llvm-mingw release
+        id: llvm-mingw
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_MINGW_RELEASE := "\(.*\)"$/\1/p' make.til)
+          layout=$(sed -n 's/^LLVM_MINGW_LAYOUT := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          test -n "$layout"
+          echo "release=$release-$layout" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned llvm-mingw
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm-mingw
+          key: llvm-mingw-${{ steps.llvm-mingw.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Write the windows, mac and Android binary hash list as linux-riscv32
+        run: |
+          make llvm_mingw
+          export PATH="$PWD/vendor/llvm/bin:$PATH:$PWD/vendor/llvm-mingw/bin"
+          clang --version | grep -q "clang version 23.1.5"
+          x86_64-w64-mingw32-gcc --version | grep -q clang
+          for target in windows-x64 windows-x86 macos-arm64 macos-x64; do
+            ./bin/make vendor/libffi/build-$target/.libs/libffi.a vendor/nng/build-$target/libnng.a
+          done
+          for target in macos-arm64 macos-x64; do
+            ./bin/make vendor/raylib/build-$target/libraylib.a vendor/tinyfiledialogs/build-$target/libtinyfd.a vendor/secp256k1/build-$target/lib/libsecp256k1.a
+          done
+          ./bin/make vendor/raylib/build-android-x64/libraylib.a vendor/raylib/build-android-arm64/libraylib.a
+          # Still the producer's compiler: nothing above may have rebuilt it.
+          cmp bin/til bin/til_riscv32
+          rm -rf gen/lib
+          mkdir -p tmp/hashes-binary-cross
+          bin/c/ci_collect produce-binary linux-riscv32 tmp/hashes-binary-cross/linux-riscv32.txt bin/til windows-x64 windows-x86 macos-arm64 macos-x64 android-x64 android-arm64
+      - name: Upload the windows, mac and Android binary hash list
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashes-binary-cross-linux-riscv32
+          path: tmp/hashes-binary-cross/linux-riscv32.txt
+          if-no-files-found: error
 
   # Issue #424: wasm32 through the vendored emsdk. A non-gui program is a
   # single .js (wasm embedded) run under node; a mode gui program is a
@@ -2912,7 +3212,7 @@ jobs:
   # arrived, and it failed saying so.
   collect:
     name: collect (compare the producers' hash lists)
-    needs: [doc-gate, linux-x64, linux-x64-usize64, linux-arm64-native, linux-arm64, linux-riscv64, windows-x64-native, macos-arm64, macos-x64, android-runtime]
+    needs: [doc-gate, linux-x64, linux-x64-usize64, linux-arm64-native, linux-arm64, linux-riscv64, linux-x86, linux-arm32, linux-riscv32, windows-x64-native, macos-arm64, macos-x64, android-runtime]
     if: always() && needs.doc-gate.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -2923,6 +3223,9 @@ jobs:
           LINUX_ARM64: ${{ needs.linux-arm64-native.result }}
           LINUX_RISCV64: ${{ needs.linux-riscv64.result }}
           LINUX_ARM64_QEMU: ${{ needs.linux-arm64.result }}
+          LINUX_X86: ${{ needs.linux-x86.result }}
+          LINUX_ARM32: ${{ needs.linux-arm32.result }}
+          LINUX_RISCV32: ${{ needs.linux-riscv32.result }}
           LINUX_X64_USIZE64: ${{ needs.linux-x64-usize64.result }}
           WINDOWS_X64_NATIVE: ${{ needs.windows-x64-native.result }}
           ANDROID_RUNTIME: ${{ needs.android-runtime.result }}
@@ -2930,7 +3233,7 @@ jobs:
           MACOS_X64: ${{ needs.macos-x64.result }}
         run: |
           status=0
-          for pair in "linux-x64=$LINUX_X64" "linux-arm64-native=$LINUX_ARM64" "linux-riscv64=$LINUX_RISCV64" "linux-x64-usize64=$LINUX_X64_USIZE64" "linux-arm64=$LINUX_ARM64_QEMU" \
+          for pair in "linux-x64=$LINUX_X64" "linux-arm64-native=$LINUX_ARM64" "linux-riscv64=$LINUX_RISCV64" "linux-x64-usize64=$LINUX_X64_USIZE64" "linux-arm64=$LINUX_ARM64_QEMU" "linux-x86=$LINUX_X86" "linux-arm32=$LINUX_ARM32" "linux-riscv32=$LINUX_RISCV32" \
             "windows-x64-native=$WINDOWS_X64_NATIVE" "android-runtime=$ANDROID_RUNTIME" \
             "macos-arm64=$MACOS_ARM64" "macos-x64=$MACOS_X64"; do
             echo "$pair"

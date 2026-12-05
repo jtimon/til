@@ -1994,6 +1994,12 @@ void *bits_word(U64 b) { return (void *)(uintptr_t)b; }
 // Real pointers never are: nothing else allocates there. A value has one
 // cell however often it is made (an open-addressed table of cell
 // indexes); cells are never freed, a word being copied without an owner.
+// REM sys/mman.h here, not only where the allocator has it: wasm32 has no
+// allocator of ours and is a narrow host too (CI run 3340, "call to
+// undeclared function 'mmap'").
+#ifndef _WIN32
+#include <sys/mman.h>
+#endif
 #define TIL_WORD_CELLS ((size_t)1 << 24)
 static U64 *til_word_cells;
 static size_t til_word_cell_count;
