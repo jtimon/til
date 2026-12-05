@@ -42,22 +42,38 @@ function formDefinition(source, name) {
     const [body] = view.children[0].children;
     const [local,...rest] = body.children;
     assert.equal(local.kind,'Decl');
-    const [ctor,...args] = local.children[0].children;
+    const [ctor] = local.children[0].children;
     assert.equal(ctor.attrs.name,'TemperatureForm');
-    const inputs = args.map((arg,i) => {
-        assert.equal(arg.attrs.name, ['label','second_label'][i]);
-        assert.equal(arg.children[0].kind,'LiteralStr'); return arg.children[0].attrs.value;
-    });
+    const inputs = [], outputs = [];
     const ret = rest.pop(); assert.equal(ret.kind,'Return'); assert.equal(ret.children[0].attrs.name,local.attrs.name);
-    const outputs = rest.map(call => {
+    for (const call of rest) {
         assert.equal(call.kind,'FCall');
-        const [method,label,calc] = call.children;
+        const [method,label,calc,...bindings] = call.children;
         assert.equal(method.kind,'FieldAccess'); assert.equal(method.children[0].attrs.name,local.attrs.name);
+        assert.equal(label.kind,'LiteralStr');
+        if (method.attrs.name === 'input') {
+            const name=label.attrs.value;
+            assert.match(name,/^[a-z][a-z0-9_]*$/); assert.ok(!inputs.some(f=>f.name===name));
+            assert.equal(calc.kind,'LiteralStr'); inputs.push({name,label:calc.attrs.value,choices:[]}); continue;
+        }
+        if (method.attrs.name === 'option') {
+            const input=inputs.find(f=>f.name===label.attrs.value); assert.ok(input);
+            assert.equal(calc.kind,'LiteralStr'); assert.equal(bindings.length,1);
+            assert.equal(bindings[0].kind,'LiteralNum'); assert.match(bindings[0].attrs.text,/^\d+$/);
+            const value=Number(bindings[0].attrs.text); assert.equal(value,value|0);
+            assert.ok(!input.choices.some(c=>c.value===value));
+            input.choices.push({label:calc.attrs.value,value}); continue;
+        }
         const type = {decimal:'F64',integer:'I32',amount:'F64'}[method.attrs.name]; assert.ok(type);
-        assert.equal(label.kind,'LiteralStr'); assert.equal(calc.kind,'Ident');
+        assert.equal(calc.kind,'Ident');
         const amount = method.attrs.name === 'amount';
-        return {label:label.attrs.value, calc:calc.attrs.name, type, params:amount ? ['F64','I32'] : [type], amount};
-    });
+        const params=amount ? ['F64','I32','I32'] : [type]; assert.equal(bindings.length,params.length);
+        const names=bindings.map(b=>{
+            assert.equal(b.kind,'LiteralStr'); assert.ok(inputs.some(f=>f.name===b.attrs.value), `unknown field ${b.attrs.value}`);
+            return b.attrs.value;
+        });
+        outputs.push({label:label.attrs.value, calc:calc.attrs.name, type, params, names, amount});
+    }
     return {inputs,outputs};
 }
 
@@ -109,16 +125,26 @@ function functionsJS(source, outputs) {
 function page(source, name) {
     const {inputs,outputs} = formDefinition(source,name);
     const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-    const ids=inputs.map((_,i)=>`c${i}`);
-    return `<!doctype html><meta charset="utf-8"><title>${escape(inputs[0])}</title>
-${inputs.map((label,i)=>`<label for="${ids[i]}">${escape(label)}</label> <input id="${ids[i]}" type="number" step="any">`).join('\n')}
-${outputs.map((o,i) => `<div><label for="r${i}">${escape(o.label)}</label> <output id="r${i}" for="${ids.slice(0,o.params.length).join(' ')}"></output></div>`).join('\n')}
+    const id=name=>`field-${name}`;
+    const optionId=(f,i)=>`${id(f.name)}-${i}`;
+    function renderInput(f) {
+        if (!f.choices.length) return `<label for="${id(f.name)}">${escape(f.label)}</label> <input id="${id(f.name)}" name="${f.name}" type="number" step="any">`;
+        return `<fieldset><legend>${escape(f.label)}</legend>${f.choices.map((c,i)=>
+            `<label for="${optionId(f,i)}">${escape(c.label)}</label><input id="${optionId(f,i)}" type="radio" name="${f.name}" value="${c.value}"${i===0?' checked':''}>`).join('\n')}</fieldset>`;
+    }
+    function relatedIds(name) {
+        const f=inputs.find(f=>f.name===name);
+        return f.choices.length ? f.choices.map((_,i)=>optionId(f,i)) : [id(name)];
+    }
+    return `<!doctype html><meta charset="utf-8"><title>${escape(inputs[0].label)}</title>
+${inputs.map(renderInput).join('\n')}
+${outputs.map((o,i) => `<div><label for="r${i}">${escape(o.label)}</label> <output id="r${i}" for="${o.names.flatMap(relatedIds).join(' ')}"></output></div>`).join('\n')}
 <script>${functionsJS(source,outputs)}
 const fields = [...document.querySelectorAll('input')];
 function update() {
-    const values = fields.map(f => f.valueAsNumber);
+    const values = Object.fromEntries(fields.filter(f=>f.type!=='radio'||f.checked).map(f=>[f.name, f.type==='radio'?Number(f.value):f.valueAsNumber]));
     ${outputs.map((o,i) => {
-        const args=o.params.map((_,j)=>`values[${j}]`);
+        const args=o.names.map(name=>`values[${JSON.stringify(name)}]`);
         const accepts = args.map((n,j)=>o.params[j] === 'I32' ? `${n} === (${n} | 0)` : `Number.isFinite(${n})`).join(' && ');
         const call=`til_${o.calc}(${args.join(', ')})`;
         return `document.getElementById('r${i}').value = ${accepts} ? ${call}${o.amount ? '.toFixed(2)' : ''} : '';`;
@@ -129,7 +155,7 @@ for (const field of fields) field.addEventListener('input',update);</script>`;
 
 // Drive real input and observe the DOM before blur. Keep the child alive
 // only for this check, and reject pending commands if it exits early.
-async function browserReadings(file, profile, sale=false) {
+async function browserReadings(file, profile, saleOrder) {
     const child = spawn('chromium', ['--headless', '--disable-dev-shm-usage',
         '--remote-debugging-pipe', '--user-data-dir='+path.resolve(profile), 'about:blank'],
         {stdio: ['ignore','ignore','inherit','pipe','pipe']});
@@ -168,15 +194,28 @@ async function browserReadings(file, profile, sale=false) {
         const evaluate=async expression=>(await cmd('Runtime.evaluate',{expression})).result.value;
         while (!await evaluate(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`))
             await new Promise(resolve=>setTimeout(resolve,20));
-        await key('Tab','Tab',9); assert.ok(await evaluate('document.activeElement.id === "c0"'));
+        await key('Tab','Tab',9);
+        const focused=()=>evaluate('document.activeElement.id');
+        assert.equal(await focused(),'field-'+(saleOrder ? saleOrder[0] : 'celsius'));
         const readings=[];
-        const labels=JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('input,output')].map(e=>e.labels[0].textContent))`));
-        if (sale) {
+        const labels=JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('legend,input,output')].map(e=>e.tagName==='LEGEND'?e.textContent:e.labels[0].textContent))`));
+        if (saleOrder) {
             const insert=text=>cmd('Input.insertText',{text});
             const read=async()=>readings.push(await evaluate(`document.querySelector('output').value`));
-            await insert('2.50'); await read(); await key('Tab','Tab',9);
-            await insert('3'); await read(); await key('Backspace','Backspace',8); await read();
-            await insert('4'); await read(); await evaluate(`document.getElementById('c0').focus()`);
+            const sample={quantity:'3',price:'2.50'};
+            await insert(sample[saleOrder[0]]); await read(); await key('Tab','Tab',9);
+            assert.equal(await focused(),'field-'+saleOrder[1]);
+            await insert(sample[saleOrder[1]]); await read();
+            assert.equal(await evaluate(`document.querySelector('output').getAttribute('for')`),'field-price field-quantity field-shipping-0 field-shipping-1');
+            await key('Tab','Tab',9);
+            const checked=()=>evaluate(`Array.from(document.querySelectorAll('input[name="shipping"]:checked'),r=>r.labels[0].textContent).join('/')`);
+            assert.equal(await focused(),'field-shipping-0'); assert.equal(await checked(),'Pickup');
+            await key('ArrowRight','ArrowRight',39); assert.equal(await checked(),'Delivery'); await read();
+            await key('ArrowLeft','ArrowLeft',37); assert.equal(await checked(),'Pickup'); await read();
+            for (const [name,text] of Object.entries(sample)) assert.equal(await evaluate(`document.getElementById('field-${name}').value`),text);
+            await evaluate(`document.getElementById('field-quantity').focus()`);
+            await key('Backspace','Backspace',8); await read();
+            await insert('4'); await read(); await evaluate(`document.getElementById('field-price').focus()`);
             for (let i=0;i<4;i++) await key('Backspace','Backspace',8);
             await read(); await insert('0'); await read();
             return {labels,readings};
@@ -199,8 +238,9 @@ async function main() {
         fs.writeFileSync(desktop,fs.readFileSync('test/gui_temperature.til','utf8')
             .replace('link_c("templeos/', 'link_c("../../test/templeos/'));
         const changed=original.replace('c * 9 / 5 + 32','(c + 10) * 2'); assert.notEqual(changed,original);
-        const relabeled=original.replace('label="Celsius"','label="Temperature (\u00b0C)"')
-            .replace(/(    form\.integer\([^\n]+)\n(    form\.decimal\("Decimal half"[^\n]+)/,'$2\n$1');
+        const relabeled=original.replace('"Celsius"','"Temperature (\u00b0C)"')
+            .replace(/(    form\.integer\([^\n]+)\n(    form\.decimal\("Decimal half"[^\n]+)/,'$2\n$1')
+            .replace(/(    form\.input\("quantity"[^\n]+)\n(    form\.input\("price"[^\n]+)/,'$2\n$1');
         const labels=['Celsius','Fahrenheit','Integer half','Decimal half'];
         for (const [source, expected, expectedLabels] of [
             [original,['32/0/0','-40/-20/-20','44.6/3/3.5','19.4/-3/-3.5','36.5//1.25','27.5//-1.25','44.6/3/3.5'],labels],
@@ -214,12 +254,15 @@ async function main() {
             fs.writeFileSync(`${dir}/temperature.html`,page(formula,'temperature_form'));
             assert.deepEqual(await browserReadings(`${dir}/temperature.html`,`${dir}/profile`),native);
             console.log('Desktop and Chromium:',native.labels.join(' / '),native.readings.join(', '));
-            if (source===original) {
+            if (source!==changed) {
                 const totals=[...log.matchAll(/^total:(.*)$/gm)].map(m=>m[1]);
-                assert.deepEqual(totals,['','7.50','','10.00','','0.00']);
+                assert.deepEqual(totals,['','7.50','10.50','7.50','','10.00','','0.00']);
+                const order=source===original ? ['quantity','price'] : ['price','quantity'];
+                const saleLabels=[...order.map(name=>({quantity:'Quantity',price:'Unit price'})[name]),'Fulfillment','Pickup','Delivery'];
+                assert.deepEqual([...log.matchAll(/^sale label:(.*)$/gm)].map(m=>m[1]),saleLabels);
                 fs.writeFileSync(`${dir}/temperature.html`,page(formula,'price_form'));
-                assert.deepEqual(await browserReadings(`${dir}/temperature.html`,`${dir}/profile`,true),
-                    {labels:['Unit price','Quantity','Total'],readings:totals});
+                assert.deepEqual(await browserReadings(`${dir}/temperature.html`,`${dir}/profile`,order),
+                    {labels:[...saleLabels,'Total'],readings:totals});
                 console.log('Desktop and Chromium totals:', JSON.stringify(totals));
             }
         }

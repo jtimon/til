@@ -153,11 +153,17 @@ A third run changes only the Til form in the scratch copy: rename Celsius
 to Temperature (degrees C) and put Decimal half before Integer half. Both
 renderers must show the revised labels and, for 7, ~44.6/3.5/3~.
 
-The same test runs ~price_form()~, with two editable fields bound in order
-to ~line_total(price: F64, quantity: I32)~. Editing quantity from 3 to 4
+The same test runs ~price_form()~, with Quantity displayed before Unit price.
+~form.amount("Total", line_total, "price", "quantity", "shipping")~ binds inputs by
+name in calculation-argument order. The test swaps only the input declarations
+and verifies that display and Tab order switch, while ~line_total(price: F64,
+quantity: I32, shipping: I32)~ receives the same values. With Pickup selected, editing quantity from 3 to 4
 with the price still at 2.50 changes Total from 7.50 to 10.00. Clearing
 either field clears Total; zero is displayed as 0.00. Both renderers use
-the Til function, and the HTML output is associated with both inputs.
+the Til function. The shipping field declares Pickup (0) and Delivery (3)
+once. It renders as a RadioGroup on desktop and a labeled fieldset with
+native radio inputs on the web. At 3 units of 2.50, arrowing to Delivery
+and back changes Total from 7.50 to 10.50 and back without submission.
 
 **** Example: login
 

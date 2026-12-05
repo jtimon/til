@@ -21,30 +21,62 @@ priv fixed_amount := func(n: F64) returns Str {
     return format(sign, (cents / 100).to_str(), point, (cents % 100).to_str())
 }
 
-priv frame := proc(form: TemperatureForm, mut field: NumericInput, mut second: NumericInput) returns Str {
+priv Control := enum {
+    Number: NumericInput, Choice: RadioGroup
+namespace:
+    focus := func(mut self: Control) returns ref mut Bool {
+        switch self { case .Number(n): return n.focused; case .Choice(r): return r.focused }
+    }
+    text := func(self: Control) returns ref Str {
+        switch self { case .Number(n): return n.text; case .Choice(r): return r.value }
+    }
+    value := func(self: Control) returns Option(F64) {
+        switch self {
+        case .Number(n):
+            if n.value().is_none() { return Option(F64).None }
+            return Option(F64).Some(n.text.replace(",", ".").to_f64())
+        case .Choice(r): return Option(F64).Some(r.value.to_f64())
+        }
+    }
+}
+
+priv controls := func(form: TemperatureForm) returns Vec(Control) {
+    mut fields := Vec(Control).new()
+    for i, input: FormInput in form.inputs {
+        if input.choices.len() == 0 { fields.push(own Control.Number(NumericInput())) }
+        else {
+            mut group := RadioGroup(value=input.choices[0].value.to_str(), x=130, y=i.to_i32()*40 + 12)
+            for option: FormChoice in input.choices { group.add(own RadioButton(label=option.label.clone(), value=option.value.to_str())) }
+            fields.push(own Control.Choice(own group))
+        }
+    }
+    return fields
+}
+
+priv frame := proc(form: TemperatureForm, mut fields: Vec(Control)) returns Str {
     if IsKeyPressed(KEY_TAB) {
-        mut order := Vec(ref mut Bool).new(); order.push(field.focused)
-        if form.second_label.len() > 0 { order.push(second.focused) }
+        mut order := Vec(ref mut Bool).new()
+        for mut field: Control in fields { order.push(field.focus()) }
         tab_focus(order)
     }
     BeginDrawing(); ClearBackground(Colors.BLACK)
     mut limit: USize = 12
-    if form.second_label.len() > 0 { limit = 6 }
-    field.draw(form.label, 12, 12, 150, 32, 18, limit)
-    mut top: I32 = 64
-    if form.second_label.len() > 0 {
-        second.draw(form.second_label, 12, 52, 150, 32, 18, limit)
-        top = 96
+    if fields.len() > 1 { limit = 6 }
+    for i, mut field: Control in fields {
+        y := i.to_i32() * 40 + 12
+        switch field {
+        case .Number(n): n.draw(form.inputs[i].label, 12, y, 150, 32, 18, limit)
+        case .Choice(r):
+            DrawText(form.inputs[i].label.c_str, 12, y + 6, 18, Colors.WHITE)
+            r.update(); r.draw(GetFontDefault(), 18)
+        }
     }
+    top := fields.len().to_i32() * 40 + 24
     mut reading := ""
-    has_number := field.value().is_some()
-    mut n: F64 = 0
-    // Parse the validated text at the precision of the form's decimal
-    // outputs. Rounding through F32 could make a fraction look integral.
-    if has_number { n = field.text.replace(",", ".").to_f64() }
     for i, out: TemperatureOutput in form.outputs {
         mut text := ""
-        if has_number {
+        switch fields[out.args[0]].value() {
+        case .Some(n):
             switch out.reading {
             case .Decimal(calc): text = calc(n).to_str()
             case .Integer(calc):
@@ -53,15 +85,20 @@ priv frame := proc(form: TemperatureForm, mut field: NumericInput, mut second: N
                 case .None:
                 }
             case .Amount(calc):
-                if second.value().is_some() {
-                    switch whole(second.text.replace(",", ".").to_f64()) {
-                    case .Some(qty): text = fixed_amount(calc(n, qty))
+                switch fields[out.args[1]].value() {
+                case .Some(second):
+                    switch whole(second) {
+                    case .Some(qty):
+                        fee := fields[out.args[2]].text().to_i64().to_i32()
+                        text = fixed_amount(calc(n, qty, fee))
                     case .None:
                     }
+                case .None:
                 }
             }
             if i > 0 { reading = format(reading, "/") }
             reading = format(reading, text)
+        case .None:
         }
         DrawText(format(out.label, ": ", text).c_str, 12, i.to_i32() * 24 + top, 18, Colors.WHITE)
     }
@@ -69,37 +106,59 @@ priv frame := proc(form: TemperatureForm, mut field: NumericInput, mut second: N
     return reading
 }
 
+priv tab := proc(form: TemperatureForm, mut fields: Vec(Control)) {
+    gui_keyboard_key(KEY_TAB, 1); frame(form, fields)
+    gui_keyboard_key(KEY_TAB, 0); frame(form, fields)
+}
+
+priv type_sample := proc(sample: Str) {
+    for ch: I8 in sample { gui_keyboard_char(ch.cast(I32)) }
+}
+
 main := proc() {
-    InitWindow(420, 160, "Temperature".c_str)
-    mut field := NumericInput(focused=true)
-    mut second := NumericInput()
+    InitWindow(420, 200, "Temperature".c_str)
     form := temperature_form()
-    println("label:", form.label)
+    mut fields := controls(form); tab(form, fields)
+    for input: FormInput in form.inputs { println("label:", input.label) }
     for out: TemperatureOutput in form.outputs { println("label:", out.label) }
     for sample: Str in array(Str, "0", "-40", "7", "-7", "2.5", "-2.5", "7.0") {
-        for ch: I8 in sample { gui_keyboard_char(ch.cast(I32)) }
-        println("reading:", frame(form, field, second))
-        while field.text.len() > 0 {
-            gui_keyboard_key(KEY_BACKSPACE, 1); frame(form, field, second)
-            gui_keyboard_key(KEY_BACKSPACE, 0); frame(form, field, second)
+        type_sample(sample)
+        println("reading:", frame(form, fields))
+        while fields[0].text().len() > 0 {
+            gui_keyboard_key(KEY_BACKSPACE, 1); frame(form, fields)
+            gui_keyboard_key(KEY_BACKSPACE, 0); frame(form, fields)
         }
-        assert_eq(Str, frame(form, field, second), "")
+        assert_eq(Str, frame(form, fields), "")
     }
     sale := price_form()
-    for ch: I8 in "2.50" { gui_keyboard_char(ch.cast(I32)) }
-    println("total:", frame(sale, field, second))
-    gui_keyboard_key(KEY_TAB, 1); frame(sale, field, second)
-    gui_keyboard_key(KEY_TAB, 0); gui_keyboard_char(51)
-    println("total:", frame(sale, field, second))
-    gui_keyboard_key(KEY_BACKSPACE, 1); println("total:", frame(sale, field, second))
-    gui_keyboard_key(KEY_BACKSPACE, 0); gui_keyboard_char(52); println("total:", frame(sale, field, second))
-    gui_keyboard_key(KEY_TAB, 1); frame(sale, field, second)
-    gui_keyboard_key(KEY_TAB, 0); frame(sale, field, second)
-    while field.text.len() > 0 {
-        gui_keyboard_key(KEY_BACKSPACE, 1); frame(sale, field, second)
-        gui_keyboard_key(KEY_BACKSPACE, 0); frame(sale, field, second)
+    mut sale_fields := controls(sale)
+    for i, input: FormInput in sale.inputs {
+        tab(sale, sale_fields); assert(sale_fields[i].focus())
+        println("sale label:", input.label)
+        if input.choices.len() > 0 {
+            for option: FormChoice in input.choices { println("sale label:", option.label) }
+            assert_eq(Str, sale_fields[i].text(), "0")
+            gui_keyboard_key(KEY_RIGHT, 1); println("total:", frame(sale, sale_fields))
+            gui_keyboard_key(KEY_RIGHT, 0); frame(sale, sale_fields)
+            assert_eq(Str, sale_fields[i].text(), "3")
+            gui_keyboard_key(KEY_LEFT, 1); println("total:", frame(sale, sale_fields))
+            gui_keyboard_key(KEY_LEFT, 0); frame(sale, sale_fields)
+            assert_eq(Str, sale_fields[i].text(), "0"); continue
+        }
+        if input.name == "price" { type_sample("2.50") } else { type_sample("3") }
+        println("total:", frame(sale, sale_fields))
     }
-    println("total:", frame(sale, field, second))
-    gui_keyboard_char(48); println("total:", frame(sale, field, second))
+    tab(sale, sale_fields)
+    if !sale_fields[sale.slot("quantity")].focus() { tab(sale, sale_fields) }
+    gui_keyboard_key(KEY_BACKSPACE, 1); println("total:", frame(sale, sale_fields))
+    gui_keyboard_key(KEY_BACKSPACE, 0); gui_keyboard_char(52); println("total:", frame(sale, sale_fields))
+    tab(sale, sale_fields)
+    if !sale_fields[sale.slot("price")].focus() { tab(sale, sale_fields) }
+    while sale_fields[sale.slot("price")].text().len() > 0 {
+        gui_keyboard_key(KEY_BACKSPACE, 1); frame(sale, sale_fields)
+        gui_keyboard_key(KEY_BACKSPACE, 0); frame(sale, sale_fields)
+    }
+    println("total:", frame(sale, sale_fields))
+    gui_keyboard_char(48); println("total:", frame(sale, sale_fields))
     CloseWindow()
 }

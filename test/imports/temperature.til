@@ -3,39 +3,59 @@ mode lib
 fahrenheit := func(c: F64) returns F64 { return c * 9 / 5 + 32 }
 integer_half := func(n: I32) returns I32 { return n / 2 }
 decimal_half := func(n: F64) returns F64 { return n / 2 }
-line_total := func(price: F64, quantity: I32) returns F64 { return price * quantity.cast(F64) }
+line_total := func(price: F64, quantity: I32, shipping: I32) returns F64 { return price * quantity.cast(F64) + shipping.cast(F64) }
 
 DecimalReading := func(F64) returns F64
 IntegerReading := func(I32) returns I32
-AmountReading := func(F64, I32) returns F64
+AmountReading := func(F64, I32, I32) returns F64
 Reading := enum { Decimal: DecimalReading, Integer: IntegerReading, Amount: AmountReading }
-TemperatureOutput := struct { label: Str; reading: Reading }
+FormChoice := struct { label: Str; value: I32 }
+FormInput := struct { name: Str; label: Str; choices := Vec(FormChoice).new() }
+TemperatureOutput := struct { label: Str; reading: Reading; args: Array(USize) }
 TemperatureForm := struct {
-    label := ""
-    second_label := ""
+    inputs := Vec(FormInput).new()
     outputs := Vec(TemperatureOutput).new()
 namespace:
-    decimal := func(mut self: TemperatureForm, label: Str, calc: DecimalReading) {
-        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Decimal(calc)))
+    input := func(mut self: TemperatureForm, name: Str, label: Str) {
+        for field: FormInput in self.inputs { if field.name == name { panic("duplicate input: ", name) } }
+        self.inputs.push(own FormInput(name=name.clone(), label=label.clone()))
     }
-    integer := func(mut self: TemperatureForm, label: Str, calc: IntegerReading) {
-        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Integer(calc)))
+    slot := func(self: TemperatureForm, name: Str) returns USize {
+        for i, field: FormInput in self.inputs { if field.name == name { return i } }
+        panic("unknown input: ", name)
     }
-    amount := func(mut self: TemperatureForm, label: Str, calc: AmountReading) {
-        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Amount(calc)))
+    option := func(mut self: TemperatureForm, name: Str, label: Str, value: I32) {
+        ref mut field: FormInput = self.inputs[self.slot(name)]
+        for choice: FormChoice in field.choices { assert(choice.value != value, "duplicate option value") }
+        field.choices.push(own FormChoice(label=label.clone(), value=value))
+    }
+    decimal := func(mut self: TemperatureForm, label: Str, calc: DecimalReading, source: Str) {
+        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Decimal(calc), args=array(USize, self.slot(source))))
+    }
+    integer := func(mut self: TemperatureForm, label: Str, calc: IntegerReading, source: Str) {
+        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Integer(calc), args=array(USize, self.slot(source))))
+    }
+    amount := func(mut self: TemperatureForm, label: Str, calc: AmountReading, price: Str, qty: Str, shipping: Str) {
+        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Amount(calc), args=array(USize, self.slot(price), self.slot(qty), self.slot(shipping))))
     }
 }
 
 price_form := func() returns TemperatureForm {
-    mut form := TemperatureForm(label="Unit price", second_label="Quantity")
-    form.amount("Total", line_total)
+    mut form := TemperatureForm()
+    form.input("quantity", "Quantity")
+    form.input("price", "Unit price")
+    form.input("shipping", "Fulfillment")
+    form.option("shipping", "Pickup", 0)
+    form.option("shipping", "Delivery", 3)
+    form.amount("Total", line_total, "price", "quantity", "shipping")
     return form
 }
 
 temperature_form := func() returns TemperatureForm {
-    mut form := TemperatureForm(label="Celsius")
-    form.decimal("Fahrenheit", fahrenheit)
-    form.integer("Integer half", integer_half)
-    form.decimal("Decimal half", decimal_half)
+    mut form := TemperatureForm()
+    form.input("celsius", "Celsius")
+    form.decimal("Fahrenheit", fahrenheit, "celsius")
+    form.integer("Integer half", integer_half, "celsius")
+    form.decimal("Decimal half", decimal_half, "celsius")
     return form
 }
