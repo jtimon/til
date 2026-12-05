@@ -494,6 +494,16 @@ priv type_arg_is_number := func(arg: Str) returns Bool {
     return first.gte("0").and(first.lte("9"))
 }
 
+// One spelling per integer template argument, so `03`, `0x3` and `3` name
+// the same instance. Every place that reads a number argument's text goes
+// through here: the annotation paths below and the initer's instance
+// naming. A float has no shorter canonical spelling and keeps its text.
+type_arg_number_text := func(text: Str) returns Str {
+    if LiteralNumData(text = text.clone()).is_float() { return text.clone() }
+    if text.starts_with("-") { return text.to_i64().to_str() }
+    return text.to_u64().to_str()
+}
+
 // The segment a number argument contributes to an instance name: `n`, the
 // text's length, `_`, and the text with every byte that cannot be in a
 // name written as `x<code>x`. It MUST stay identical to the initer's
@@ -589,7 +599,7 @@ priv parse_slice_type := proc(mut p: Parser, tr_line: U32, tr_col: U32, mut uses
         advance(p)
         template = "Vec"
     } else if check(p, TokenType.Number) {
-        length = expect_text(p, TokenType.Number)
+        length = type_arg_number_text(expect_text(p, TokenType.Number))
         template = "Array"
     }
     if check(p, TokenType.RBracket).not() {
@@ -738,7 +748,7 @@ priv parse_type_app := proc(mut p: Parser, name: Str, tr_line: U32, tr_col: U32,
         } else if check(p, TokenType.Number) {
             // #330: a number argument, `Name(T, 3)`. It is named in the
             // instance as the value-position form names it.
-            written = expect_text(p, TokenType.Number)
+            written = type_arg_number_text(expect_text(p, TokenType.Number))
             argname = written.clone()
         } else {
             written = expect_text(p, TokenType.Ident)

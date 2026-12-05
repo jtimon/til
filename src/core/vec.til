@@ -216,6 +216,23 @@ namespace:
         return Vec(T)(data = malloc(n.to_uptr().mul(T.size().to_uptr())), cap = n)
     }
 
+    /// A Vec of ~n~ elements whose bytes are all zero, in one allocation.
+    /// No constructor and no field default runs: each element is whatever
+    /// all-zero bytes mean for ~T~ (0, false, an empty Str or Vec, an
+    /// enum's first variant, a null ~ref~ field). Use ~filled~ when the
+    /// elements need a real value.
+    zeroed := func(n: USize) returns Vec(T) {
+        if n == 0 { return Vec(T)(cap = 0) }
+        return Vec(T)(data = calloc(n.to_uptr(), T.size().to_uptr()), count = n, cap = n)
+    }
+
+    /// A Vec of ~n~ clones of ~value~.
+    filled := func(n: USize, value: T) returns Vec(T) {
+        mut out := Vec(T).with_capacity(n)
+        for _ in 0..n { out.push(own T.clone(value)) }
+        return out
+    }
+
     len := func(self: Vec(T)) returns USize { return self.count }
 
     /// Drop all live elements via elem_delete but keep the allocated

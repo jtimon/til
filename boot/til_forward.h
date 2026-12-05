@@ -435,8 +435,6 @@ typedef struct priv___src_self_garbager_til__GcBorrowEdge priv___src_self_garbag
 typedef struct priv___src_self_garbager_til__ReferenceNameChange priv___src_self_garbager_til__ReferenceNameChange;
 typedef struct priv___src_self_garbager_til__ReferenceLoans priv___src_self_garbager_til__ReferenceLoans;
 typedef struct priv___src_self_garbager_til__GcDeposit priv___src_self_garbager_til__GcDeposit;
-typedef struct Array__I64 Array__I64;
-typedef struct Array__Bool Array__Bool;
 typedef struct Vec__priv___src_self_garbager_til__ReferenceNameChange Vec__priv___src_self_garbager_til__ReferenceNameChange;
 enum {
     Option__Str_TAG_None,
@@ -444,14 +442,12 @@ enum {
 };
 typedef struct Option__Str Option__Str;
 typedef struct Vec__priv___src_self_garbager_til__GcBorrowEdge Vec__priv___src_self_garbager_til__GcBorrowEdge;
-typedef struct Array__USize Array__USize;
-typedef struct Array__U8 Array__U8;
+typedef struct Vec__U8 Vec__U8;
 typedef struct Vec__priv___src_self_garbager_til__LocalInfo Vec__priv___src_self_garbager_til__LocalInfo;
 typedef struct Set__UPtr Set__UPtr;
 typedef struct Vec__priv___src_self_garbager_til__GcCfgBlock Vec__priv___src_self_garbager_til__GcCfgBlock;
 typedef struct Vec__priv___src_self_garbager_til__GcDeposit Vec__priv___src_self_garbager_til__GcDeposit;
 typedef struct Option__ref_FunctionDef Option__ref_FunctionDef;
-typedef struct Vec__U8 Vec__U8;
 typedef struct priv___src_self_scavenger_til__DeclRef priv___src_self_scavenger_til__DeclRef;
 typedef struct SymMap__U8 SymMap__U8;
 typedef struct Map__Str_priv___src_self_scavenger_til__DeclRef Map__Str_priv___src_self_scavenger_til__DeclRef;
@@ -560,7 +556,6 @@ typedef struct Vec__priv___src_self_interpreter_til__DynPtrBox Vec__priv___src_s
 typedef struct Vec__priv___src_self_interpreter_til__InterpAlias Vec__priv___src_self_interpreter_til__InterpAlias;
 typedef struct Option__ref_ffi_type Option__ref_ffi_type;
 typedef struct Vec__priv___src_self_interpreter_til__NativeCallableArgument Vec__priv___src_self_interpreter_til__NativeCallableArgument;
-typedef struct Array__U64 Array__U64;
 typedef struct Vec__HeapBinding Vec__HeapBinding;
 typedef struct priv___src_self_builder_til__BuildPaths priv___src_self_builder_til__BuildPaths;
 typedef struct DocEntry DocEntry;
@@ -1577,18 +1572,6 @@ typedef struct priv___src_self_garbager_til__GcDeposit {
 } priv___src_self_garbager_til__GcDeposit;
 
 
-typedef struct Array__I64 {
-    TIL_OWN_PTR(U8) data;
-    USize cap;
-} Array__I64;
-
-
-typedef struct Array__Bool {
-    TIL_OWN_PTR(U8) data;
-    USize cap;
-} Array__Bool;
-
-
 typedef struct Vec__priv___src_self_garbager_til__ReferenceNameChange {
     TIL_OWN_PTR(U8) data;
     USize count;
@@ -1611,16 +1594,11 @@ typedef struct Vec__priv___src_self_garbager_til__GcBorrowEdge {
 } Vec__priv___src_self_garbager_til__GcBorrowEdge;
 
 
-typedef struct Array__USize {
+typedef struct Vec__U8 {
     TIL_OWN_PTR(U8) data;
+    USize count;
     USize cap;
-} Array__USize;
-
-
-typedef struct Array__U8 {
-    TIL_OWN_PTR(U8) data;
-    USize cap;
-} Array__U8;
+} Vec__U8;
 
 
 typedef struct Vec__priv___src_self_garbager_til__LocalInfo {
@@ -1654,13 +1632,6 @@ typedef struct Vec__priv___src_self_garbager_til__GcDeposit {
 struct Option__ref_FunctionDef {
     FunctionDef *data;
 };
-
-typedef struct Vec__U8 {
-    TIL_OWN_PTR(U8) data;
-    USize count;
-    USize cap;
-} Vec__U8;
-
 
 typedef struct priv___src_self_scavenger_til__DeclRef {
     Str path;
@@ -2240,12 +2211,6 @@ typedef struct Vec__priv___src_self_interpreter_til__NativeCallableArgument {
 } Vec__priv___src_self_interpreter_til__NativeCallableArgument;
 
 
-typedef struct Array__U64 {
-    TIL_OWN_PTR(U8) data;
-    USize cap;
-} Array__U64;
-
-
 typedef struct Vec__HeapBinding {
     TIL_OWN_PTR(U8) data;
     USize count;
@@ -2784,8 +2749,8 @@ typedef struct Map__Str_priv___src_self_typer_til__ParameterPlaces {
 
 typedef struct priv___src_self_garbager_til__GcFlowTable {
     Vec__USize columns;
-    Array__I64 positions;
-    Array__U8 states;
+    Vec__I64 positions;
+    Vec__U8 states;
 } priv___src_self_garbager_til__GcFlowTable;
 
 

@@ -7343,7 +7343,7 @@ priv topo_emit_struct_enum_defs_lp := proc(f: COutput, mut emitted: Set(Str), mu
     }
 
     mut remaining := items.len()
-    mut done := Array(Bool).new(items.len())
+    mut done := Vec(Bool).zeroed(items.len())
     for di in 0..items.len() {
         mut f_val := false
         done[di] = f_val

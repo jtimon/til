@@ -502,3 +502,20 @@ test_sized_array_from_literal := test() {
     assert_eq(Str, taken[1], "y2")
 }
 
+// A length is a number, not a spelling: `03`, `0x3`, `0b11` and `0_3` all
+// say 3, in a bracket type, in a written application and in a call, so
+// they all name the type `[3]I64`.
+test_sized_array_length_spellings := test() {
+    padded : [03]I64 = [1, 2, 3]
+    assert_eq(I64, sized_sum(padded), 6)
+    hex : [0x3]I64 = [2, 2, 2]
+    assert_eq(I64, sized_sum(hex), 6)
+    binary : Array(I64, 0b11) = hex.clone()
+    assert_eq(I64, sized_sum(binary), 6)
+    mut made := Array(I64, 0_3).new()
+    made[0] = 6
+    assert_eq(I64, sized_sum(made), 6)
+    plain : [3]I64 = made.clone()
+    assert_eq(USize, plain.len(), 3)
+}
+

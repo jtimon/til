@@ -13230,7 +13230,7 @@ priv simd_core_op_eval := proc(name: Str, mut scope: Scope, e: Expr, mut result:
         mut input_info := raw_result_info_new()
         mut input : Dynamic = eval_expr_raw_info(scope, e.children[1], ctx, input_info)
         ptr : Dynamic = raw_arg_pointer(input, input_info, ctx)
-        mut lanes := Array(U64).new(simd.simd_width)
+        mut lanes := Vec(U64).zeroed(simd.simd_width)
         for i in 0..simd.simd_width { lanes.set(i, own word_bits(scalar_word_load(lane_type, ptr_add(ptr, i * stride), ctx)))! }
         mut comparison := "lt"
         if op == "reduce_max" { comparison = "gt" }

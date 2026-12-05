@@ -401,3 +401,55 @@ test_vec_take_prefix_append_roundtrip := test() {
     assert_eq(I64, prefix[2], 7)
     assert_eq(I64, prefix[3], 8)
 }
+
+// Issue #330: the two ways to make a Vec that already has n elements,
+// which is what a runtime-length Array(T).new(n) was used for.
+FilledPoint := struct {
+    x : I64 = 5
+    name : Str = "dflt"
+}
+
+test_vec_zeroed := test() {
+    mut counts := Vec(I64).zeroed(4)
+    assert_eq(USize, counts.len(), 4)
+    assert_eq(I64, counts[3], 0)
+    counts[2] = 7
+    assert_eq(I64, counts[2], 7)
+    counts.push(own 9)
+    assert_eq(USize, counts.len(), 5)
+    assert_eq(I64, counts[4], 9)
+
+    // All-zero bytes, so no field default runs: 0 and "", not 5 and "dflt".
+    mut points := Vec(FilledPoint).zeroed(2)
+    assert_eq(I64, points[1].x, 0)
+    assert_eq(Str, points[1].name, "")
+    points[0] = FilledPoint(x = 3, name = "set")
+    assert_eq(Str, points[0].name, "set")
+
+    names := Vec(Str).zeroed(3)
+    assert_eq(Str, names[2], "")
+    none := Vec(I64).zeroed(0)
+    assert_eq(USize, none.len(), 0)
+}
+
+test_vec_filled := test() {
+    sevens := Vec(I64).filled(3, 7)
+    assert_eq(USize, sevens.len(), 3)
+    assert_eq(I64, sevens[0], 7)
+    assert_eq(I64, sevens[2], 7)
+
+    // Each element is its own clone of the value, defaults included.
+    mut points := Vec(FilledPoint).filled(2, FilledPoint())
+    assert_eq(I64, points[1].x, 5)
+    assert_eq(Str, points[1].name, "dflt")
+    points[0] = FilledPoint(x = 1, name = "first")
+    assert_eq(Str, points[1].name, "dflt")
+
+    word := "ab"
+    mut words := Vec(Str).filled(2, word)
+    words[0] = "changed"
+    assert_eq(Str, words[1], "ab")
+    assert_eq(Str, word, "ab")
+    none := Vec(Str).filled(0, word)
+    assert_eq(USize, none.len(), 0)
+}

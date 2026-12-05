@@ -625,7 +625,7 @@ priv gc_flow_collect_fact_row := func(selected: Expr, scope: TypeScope, fi: Fact
 // for all binding queries. Root straight-line rows already exist. Nested
 // spans and compound tails need their own selected expression: only the
 // condition/subject evaluates at a tail; its branch bodies are other blocks.
-priv gc_flow_cfg_facts := func(blocks: Vec(GcCfgBlock), root_facts: BodyFacts, scope: TypeScope, fi: FactIndex, symbols: SymbolPool, mut offsets: Array(USize)) returns BodyFacts {
+priv gc_flow_cfg_facts := func(blocks: Vec(GcCfgBlock), root_facts: BodyFacts, scope: TypeScope, fi: FactIndex, symbols: SymbolPool, mut offsets: Vec(USize)) returns BodyFacts {
     mut facts := BodyFacts(words = root_facts.words)
     for bi, b : GcCfgBlock in blocks {
         offsets[bi] = facts.n_stmts
@@ -665,7 +665,7 @@ priv gc_flow_cfg_facts := func(blocks: Vec(GcCfgBlock), root_facts: BodyFacts, s
 // The block's composed transfer function for one binding (see FLOW_ID).
 // All names share the selected-expression fact rows; the solver composes
 // bit probes once per block, with no per-binding subtree/scope lookups.
-priv gc_flow_block_kill := func(blocks: Vec(GcCfgBlock), bid: USize, bit: USize, facts: BodyFacts, offsets: Array(USize)) returns U8 {
+priv gc_flow_block_kill := func(blocks: Vec(GcCfgBlock), bid: USize, bit: USize, facts: BodyFacts, offsets: Vec(USize)) returns U8 {
     ref b : GcCfgBlock = blocks[bid]
     switch b.body {
     case .None:
@@ -701,9 +701,9 @@ priv gc_flow_block_kill := func(blocks: Vec(GcCfgBlock), bid: USize, bit: USize,
 // solve. Bucket contents keep the same order (both fills visit
 // predecessors in increasing block id), so the fixpoint meets in the
 // same sequence.
-priv gc_flow_preds := func(blocks: Vec(GcCfgBlock), mut pred_off: Array(USize), mut preds: Vec(USize)) {
+priv gc_flow_preds := func(blocks: Vec(GcCfgBlock), mut pred_off: Vec(USize), mut preds: Vec(USize)) {
     n := blocks.len()
-    mut counts := Array(USize).new(n)
+    mut counts := Vec(USize).zeroed(n)
     for i in 0..n { counts[i] = 0 }
     for p in 0..n {
         ref pb : GcCfgBlock = blocks[p]
@@ -731,7 +731,7 @@ priv gc_flow_preds := func(blocks: Vec(GcCfgBlock), mut pred_off: Array(USize), 
         preds.cap = acc
     }
     preds.count = acc
-    mut cursor := Array(USize).new(n)
+    mut cursor := Vec(USize).zeroed(n)
     for bi in 0..n {
         ref pb2 : USize = pred_off[bi]
         cursor[bi] = pb2.add(0)
@@ -752,7 +752,7 @@ priv gc_flow_preds := func(blocks: Vec(GcCfgBlock), mut pred_off: Array(USize), 
 // The sweep itself, over precomputed predecessors and per-block
 // transfer functions. Split out so a caller solving MANY locals over
 // one body pays for the graph once (gc_flow_stmt_table).
-priv gc_flow_fixpoint := func(n: USize, pred_off: Array(USize), preds: Vec(USize), kill: Array(U8), entry_state: U8, mut ins: Array(U8), mut outs: Array(U8)) {
+priv gc_flow_fixpoint := func(n: USize, pred_off: Vec(USize), preds: Vec(USize), kill: Vec(U8), entry_state: U8, mut ins: Vec(U8), mut outs: Vec(U8)) {
     for i in 0..n {
         ins[i] = FLOW_UNREACHED
         outs[i] = FLOW_UNREACHED
@@ -786,11 +786,11 @@ priv gc_flow_fixpoint := func(n: USize, pred_off: Array(USize), preds: Vec(USize
     }
 }
 
-priv gc_flow_solve := func(blocks: Vec(GcCfgBlock), entry_state: U8, bit: USize, facts: BodyFacts, offsets: Array(USize), mut ins: Array(U8), mut outs: Array(U8)) {
+priv gc_flow_solve := func(blocks: Vec(GcCfgBlock), entry_state: U8, bit: USize, facts: BodyFacts, offsets: Vec(USize), mut ins: Vec(U8), mut outs: Vec(U8)) {
     n := blocks.len()
-    mut kill := Array(U8).new(n)
+    mut kill := Vec(U8).zeroed(n)
     for i in 0..n { kill[i] = gc_flow_block_kill(blocks, i, bit, facts, offsets) }
-    mut pred_off := Array(USize).new(n.add(1))
+    mut pred_off := Vec(USize).zeroed(n.add(1))
     mut preds := Vec(USize).new()
     gc_flow_preds(blocks, pred_off, preds)
     gc_flow_fixpoint(n, pred_off, preds, kill, entry_state, ins, outs)
@@ -806,7 +806,7 @@ priv GcFlowKills := struct {
 // same fact universe as the shared statement rows. Two bit rows per block
 // encode its constant effects; neither bit set means identity. This replaces
 // a statement-row scan per (block, local) in the multi-local solve.
-priv gc_flow_block_effects := func(blocks: Vec(GcCfgBlock), facts: BodyFacts, offsets: Array(USize)) returns GcFlowKills {
+priv gc_flow_block_effects := func(blocks: Vec(GcCfgBlock), facts: BodyFacts, offsets: Vec(USize)) returns GcFlowKills {
     mut kills := GcFlowKills(words = facts.words)
     total := blocks.len().mul(facts.words)
     kills.owned = zeroed_words(total)
@@ -856,8 +856,8 @@ priv gc_flow_kill_at := func(kills: GcFlowKills, block: USize, bit: USize) retur
 // per-name.
 priv GcFlowTable := struct {
     columns := Vec(USize).new()
-    positions := Array(I64).new(0)
-    states := Array(U8).new(0)
+    positions := Vec(I64).new()
+    states := Vec(U8).new()
 namespace:
     get := func(self : GcFlowTable, local : USize, stmt : USize) returns U8 {
         ref position : I64 = self.positions[stmt]
@@ -875,7 +875,7 @@ priv gc_flow_stmt_table := func(body: Expr, locals: Vec(LocalInfo), entry_state:
     mut table := GcFlowTable()
     if has_exit.not() { return table }
     stmts := body.children.len()
-    table.positions = Array(I64).new(stmts)
+    table.positions = Vec(I64).zeroed(stmts)
     // Only exits and compound statements have consumers below. Retaining
     // every intervening hoist/setter column makes large variadic collectors
     // allocate and fill a quadratic table whose entries are never queried.
@@ -889,7 +889,7 @@ priv gc_flow_stmt_table := func(body: Expr, locals: Vec(LocalInfo), entry_state:
     }
     columns := table.columns.len()
     // Array.new is zero-initialized, which is FLOW_UNREACHED.
-    table.states = Array(U8).new(locals.len() * columns)
+    table.states = Vec(U8).zeroed(locals.len() * columns)
     // No binding here can ever leave Owned, so no graph is needed: each
     // row is Uninit up to its Decl and Owned after, in closed form.
     // This is the majority of bodies, and building a CFG plus a
@@ -973,18 +973,18 @@ priv gc_flow_stmt_table := func(body: Expr, locals: Vec(LocalInfo), entry_state:
     mut blocks := Vec(GcCfgBlock).new()
     cfg_build(blocks, body)
     n := blocks.len()
-    mut pred_off := Array(USize).new(n.add(1))
+    mut pred_off := Vec(USize).zeroed(n.add(1))
     mut preds := Vec(USize).new()
     gc_flow_preds(blocks, pred_off, preds)
-    mut offsets := Array(USize).new(n)
+    mut offsets := Vec(USize).zeroed(n)
     cfg_facts := gc_flow_cfg_facts(blocks, facts, scope, fi, ctx.symbols, offsets)
-    mut kill := Array(U8).new(n)
-    mut ins := Array(U8).new(n)
-    mut outs := Array(U8).new(n)
+    mut kill := Vec(U8).zeroed(n)
+    mut ins := Vec(U8).zeroed(n)
+    mut outs := Vec(U8).zeroed(n)
     // Reachability is name-independent, so solve it once with the
     // identity transfer everywhere; the untransferred bindings ride it
     // instead of each running their own fixpoint.
-    mut reachable := Array(Bool).new(stmts)
+    mut reachable := Vec(Bool).zeroed(stmts)
     for s in 0..stmts { reachable[s] = false }
     for bi in 0..n { kill[bi] = FLOW_ID }
     gc_flow_fixpoint(n, pred_off, preds, kill, FLOW_OWNED, ins, outs)
@@ -1090,11 +1090,11 @@ priv gc_flow_assign_verdicts := func(body: Expr, local: LocalInfo, scope: TypeSc
     mut blocks := Vec(GcCfgBlock).new()
     cfg_build(blocks, body)
     n := blocks.len()
-    mut offsets := Array(USize).new(n)
+    mut offsets := Vec(USize).zeroed(n)
     cfg_facts := gc_flow_cfg_facts(blocks, facts, scope, fi, ctx.symbols, offsets)
     bit := fact_bit_req(fi, local.name)
-    mut ins := Array(U8).new(n)
-    mut outs := Array(U8).new(n)
+    mut ins := Vec(U8).zeroed(n)
+    mut outs := Vec(U8).zeroed(n)
     // A binding with no Decl in this view (a param) is owned on arrival.
     mut entry := FLOW_UNINIT
     if local.decl_index < 0 { entry = FLOW_OWNED }
@@ -1210,9 +1210,9 @@ priv gc_flow_exit_is_mixed := func(body: Expr, local: LocalInfo, scope: TypeScop
     cfg_build(blocks, body)
     mut entry := FLOW_UNINIT
     if local.decl_index < 0 { entry = FLOW_OWNED }
-    mut ins := Array(U8).new(blocks.len())
-    mut outs := Array(U8).new(blocks.len())
-    mut offsets := Array(USize).new(blocks.len())
+    mut ins := Vec(U8).zeroed(blocks.len())
+    mut outs := Vec(U8).zeroed(blocks.len())
+    mut offsets := Vec(USize).zeroed(blocks.len())
     cfg_facts := gc_flow_cfg_facts(blocks, facts, scope, fi, ctx.symbols, offsets)
     gc_flow_solve(blocks, entry, fact_bit_req(fi, local.name), cfg_facts, offsets, ins, outs)
     mut may_owned := false
@@ -1243,10 +1243,10 @@ priv gc_flow_owned_at_stmt := func(body: Expr, local: LocalInfo, scope: TypeScop
     cfg_build(blocks, body)
     mut entry := FLOW_UNINIT
     if local.decl_index < 0 { entry = FLOW_OWNED }
-    mut ins := Array(U8).new(blocks.len())
-    mut outs := Array(U8).new(blocks.len())
+    mut ins := Vec(U8).zeroed(blocks.len())
+    mut outs := Vec(U8).zeroed(blocks.len())
     bit := fact_bit_req(fi, local.name)
-    mut offsets := Array(USize).new(blocks.len())
+    mut offsets := Vec(USize).zeroed(blocks.len())
     cfg_facts := gc_flow_cfg_facts(blocks, facts, scope, fi, ctx.symbols, offsets)
     gc_flow_solve(blocks, entry, bit, cfg_facts, offsets, ins, outs)
     for bi, b : GcCfgBlock in blocks {
@@ -1278,14 +1278,14 @@ priv gc_flow_owned_at_stmt := func(body: Expr, local: LocalInfo, scope: TypeScop
 priv gc_flow_dump := proc(ctx: Context, blocks: Vec(GcCfgBlock), locals: Vec(LocalInfo), scope: TypeScope, facts: BodyFacts, fi: FactIndex) {
     mut names := Map(Str, Str).new()
     mut counts := Map(Str, I64).new()
-    mut offsets := Array(USize).new(blocks.len())
+    mut offsets := Vec(USize).zeroed(blocks.len())
     cfg_facts := gc_flow_cfg_facts(blocks, facts, scope, fi, ctx.symbols, offsets)
     for local : LocalInfo in locals {
         if gc_audit_local_is_noise(local) { continue }
         mut entry := FLOW_UNINIT
         if local.decl_index < 0 { entry = FLOW_OWNED }
-        mut ins := Array(U8).new(blocks.len())
-        mut outs := Array(U8).new(blocks.len())
+        mut ins := Vec(U8).zeroed(blocks.len())
+        mut outs := Vec(U8).zeroed(blocks.len())
         gc_flow_solve(blocks, entry, fact_bit_req(fi, local.name), cfg_facts, offsets, ins, outs)
         mut ss := ""
         for j in 0..blocks.len() {
@@ -1384,9 +1384,9 @@ priv gc_live_block_gen := func(blocks: Vec(GcCfgBlock), bid: USize, name: Str, s
 // guard is a loud backstop, not control flow. No predecessor lists
 // needed -- the successor edges the blocks already carry are exactly
 // what a backward sweep reads.
-priv gc_live_solve := func(blocks: Vec(GcCfgBlock), name: Str, symbols: SymbolPool, mut ins: Array(U8), mut outs: Array(U8)) {
+priv gc_live_solve := func(blocks: Vec(GcCfgBlock), name: Str, symbols: SymbolPool, mut ins: Vec(U8), mut outs: Vec(U8)) {
     n := blocks.len()
-    mut gen := Array(U8).new(n)
+    mut gen := Vec(U8).zeroed(n)
     for i in 0..n { gen[i] = gc_live_block_gen(blocks, i, name, symbols) }
     for i in 0..n {
         ins[i] = 0
@@ -1424,8 +1424,8 @@ priv gc_live_dump := proc(blocks: Vec(GcCfgBlock), locals: Vec(LocalInfo), symbo
     mut counts := Map(Str, I64).new()
     for local : LocalInfo in locals {
         if gc_audit_local_is_noise(local) { continue }
-        mut ins := Array(U8).new(blocks.len())
-        mut outs := Array(U8).new(blocks.len())
+        mut ins := Vec(U8).zeroed(blocks.len())
+        mut outs := Vec(U8).zeroed(blocks.len())
         gc_live_solve(blocks, local.name, symbols, ins, outs)
         mut ss := ""
         for j in 0..blocks.len() {
@@ -4402,11 +4402,11 @@ priv gc_flow_exit_state := func(body: Expr, local: LocalInfo, scope: TypeScope, 
     mut blocks := Vec(GcCfgBlock).new()
     cfg_build(blocks, body)
     n := blocks.len()
-    mut offsets := Array(USize).new(n)
+    mut offsets := Vec(USize).zeroed(n)
     cfg_facts := gc_flow_cfg_facts(blocks, facts, scope, fi, ctx.symbols, offsets)
     bit := fact_bit_req(fi, local.name)
-    mut ins := Array(U8).new(n)
-    mut outs := Array(U8).new(n)
+    mut ins := Vec(U8).zeroed(n)
+    mut outs := Vec(U8).zeroed(n)
     mut entry := FLOW_UNINIT
     if local.decl_index < 0 { entry = FLOW_OWNED }
     gc_flow_solve(blocks, entry, bit, cfg_facts, offsets, ins, outs)

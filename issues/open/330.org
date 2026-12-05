@@ -140,7 +140,9 @@
       notes".
    3. [ ] Move the runtime-length uses off Array, a few at a time: the 35
       computed ~Array(T).new(n)~ become a Vec, the 49 any-length
-      parameters, fields and returns become ~[]T~ or a Vec.
+      parameters, fields and returns become ~[]T~ or a Vec. Done for the
+      compiler itself; Simd's ~load~ / ~store~ are left. See "Step 3
+      notes".
    4. [ ] Variadic parameters stop being an Array: a slice or a Vec. This
       is the hard one; it changes the compiler's own lowering of every
       variadic call, and ~main~'s ~args: ..Str~ has a length only the
@@ -183,6 +185,61 @@
    - No conversion back to ~Array(T)~, and none is planned: pass ~arr[..]~.
    - N is a number token; a named constant is not accepted in ~[N]T~ or
      ~Array(T, N)~ annotations.
+
+   Fixed right after (2026-12-04, on master 6478b91): a length was compared
+   and named by its SPELLING, so ~a : [03]I64 = [1, 2, 3]~ was "this
+   literal has 3 elements, but its type says 03" and ~[03]I64~, ~[0x3]I64~
+   and ~[3]I64~ were three types. An integer template argument is now
+   reduced to its decimal value where it is read, in the parser
+   (~type_arg_number_text~, used by ~parse_slice_type~ and
+   ~parse_type_app~) and in the initer's instance naming
+   (~init_macro_inst_arg_name~), for every template and not only Array. A
+   float argument keeps its text. Test:
+   ~test_sized_array_length_spellings~ in ~test/arrays.til~.
+
+   Step 3 notes (2026-12-05, on master 6478b91). The compiler's own
+   runtime-length arrays are moved; Simd's two methods are what is left.
+
+   - Moved to the sized form: SHA-256 in ~src/std/crypto.til~, whose three
+     arrays always had a fixed length (the 64 round constants, the 64-word
+     schedule, the 8-word state). They are ~[64]U32~,
+     ~Array(U32, 64).new()~ and ~[8]U32~ now, and ~sha256_block~ takes
+     ~mut hs: [8]U32~.
+   - Every other one in src/ was "n zeroed elements, then index and
+     assign", with n computed at run time, and a Vec could not be made
+     that way (~new()~ and ~with_capacity(n)~ both give an empty one). Two
+     constructors were added to ~Vec(T)~ in ~src/core/vec.til~, approved by
+     the human on 2026-12-05:
+     - ~Vec(T).zeroed(n)~: n elements of all-zero bytes in one ~calloc~,
+       which is exactly what ~Array(T).new(n)~ gives. No constructor and
+       no field default runs, so a struct with ~x : I64 = 5~ has 0 there.
+     - ~Vec(T).filled(n, value)~: n clones of ~value~, for when the
+       elements need a real value.
+     Neither exists on ~Vec(ref T)~.
+   - Moved to a Vec: the 39 lines in ~src/self/garbager.til~ (flow tables
+     of one entry per block or per statement, and the parameters and
+     fields that carry them), ~done~ in ~src/self/codegen/c_codegen.til~,
+     ~lanes~ in ~src/self/interpreter.til~, and ~slots~ in
+     ~src/test_scheduler.til~ (which filled its slots by hand and is
+     ~Vec(Slot).filled(j, Slot())~ now).
+   - Tests: ~test_vec_zeroed~ and ~test_vec_filled~ in ~test/vecs.til~.
+     ~test/gc_audit.expected~ gained the two methods' bodies per Vec
+     instance and nothing else.
+   - LEFT in step 3: ~Simd~'s generated ~load(values: Array(T), start)~
+     and ~store(self, mut values: Array(T), start)~
+     (~src/self/initer.til~), with their users in ~test/simd.til~,
+     ~test/mlir.til~ and ~test/fasm_runtime.til~. ~load~ can take ~[]T~
+     today. ~store~ writes into a caller's buffer of any length, and a
+     Slice is read-only, so it takes a Vec or waits on #329's writable
+     slices.
+   - Not step 3: the examples. The board games share the game facade and
+     the TempleOS backend compiles them with its own hand-written
+     ~Array(Str)~ support (~src/self/codegen/holyc_codegen.til~), so they
+     move with step 5, after that backend knows the sized form.
+   - Step 4 owns the rest: ~parse_args(args: Array(Str))~ and
+     ~collect_user_argv~ in ~src/til.til~, ~Tuple.push_all_dynamic~, and
+     the HolyC backend's ~Array(Str)~, all of which exist for variadic
+     parameters.
 
    The scaffolding: one template, two forms, chosen by the branch the
    macro already supports.

@@ -234,8 +234,7 @@ run_all_parallel := proc(mut tests: Vec(Test), j: USize, mut fail: I64,
                         mut suite_end_ms: I64, mut suite_peak_mem: I64) {
     check_test_prerequisites(tests)
     mut active : USize = 0
-    mut slots := Array(Slot).new(j)
-    for si in 0..j { slots[si] = Slot() }
+    mut slots := Vec(Slot).filled(j, Slot())
     // Aggregate process-tree walks are heavier than status checks: sample
     // suite pressure at 10 Hz; each test_runner samples phase peaks at 100 Hz.
     mut next_mem_sample_ms := 0

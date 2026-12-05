@@ -3561,7 +3561,7 @@ priv init_macro_inst_type_arg_name := func(arg: Expr, scope: TypeScope, symbols:
 priv init_macro_inst_arg_name := func(arg: Expr, symbols: SymbolPool) returns Str {
     switch arg.node_type {
     case .Ident(an): return Str.clone(an.ident_name(symbols.names))
-    case .Literal(Literal.Num(n)): return init_macro_inst_text_name("n", n.literal_num_text())
+    case .Literal(Literal.Num(n)): return init_macro_inst_text_name("n", type_arg_number_text(n.literal_num_text()))
     case .Literal(Literal.Str(s)): return init_macro_inst_text_name("s", s)
     case .Literal(Literal.Bool(b)):
         if b { return "btrue" }
