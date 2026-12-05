@@ -14,7 +14,12 @@ TEST_TIMINGS_HEADER := "commit,scope,label,category,prerequisite,kind,status,sta
 timing_csv_row := func(fields: ..Str) returns Str {
     if fields.len() > 32 { panic("too many test timing fields") }
     mut row := Vec(Str).new()
-    for field : Str in fields { row.push(own field.borrowed_view()) }
+    // REM Copies, not borrowed views: `fields` is this function's own and is
+    // deleted after this loop, its last use, so a view of one of its strings
+    // was read by encode_row after the string was freed (ASAN,
+    // heap-use-after-free in the --usize=64 job's test_dependencies, where
+    // an ASAN-built compiler folds test_timing_csv_bytes's call).
+    for field : Str in fields { row.push(own field.clone()) }
     while row.len() < 32 { row.push(own "") }
     return Csv.encode_row(row, line_ending = "\n", quote_nonempty = true)
 }

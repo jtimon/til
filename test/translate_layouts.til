@@ -253,7 +253,11 @@ main := proc(args: ..Str) {
     mut in_place : USize = 0
     for width : Str in widths {
         usize := format("--usize=", width)
-        for source : Str in array(Str, "examples/hello_script.til", "test/float_fold.til", "test/loops.til", "test/match.til") {
+        // REM float_literals.til for the floats, not float_fold.til as in the
+        // corpus above: that one calls the C library's modf since #523 and
+        // FASM links no C library ("unsupported external operation 'modf'",
+        // the --usize=64 job from CI run 3330 on).
+        for source : Str in array(Str, "examples/hello_script.til", "test/float_literals.til", "test/loops.til", "test/match.til") {
             label := format("fasm-", width, "-", source.replace("/", "_"))
             in_place = in_place + compare_in_place(label, tested_path, reference_path, source, "--backend=fasm", usize)
         }
