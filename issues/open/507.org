@@ -130,6 +130,29 @@ This local probe covered a single F64 parameter, integer literals and a
 single arithmetic return. General lowering would need resolved types
 (integer division, for example, cannot simply be emitted as JS ~/~).
 
+Repeat this experiment from a clean Linux checkout with ~make~, then
+~xvfb-run -a node test/gui_temperature.js~ (Node, Chromium and Xvfb on
+PATH). The driver copies [[file:../../test/imports/temperature.til][the formulas]] under ~tmp/~, builds and exercises
+the desktop field, emits native HTML from the same functions' typed AST,
+and types into the page in Chromium. It repeats after changing just the
+temperature formula in that copy. The page has a native number input;
+its calculation needs neither Emscripten nor raylib. The emitter is a
+test probe for unary I32 and F64 arithmetic, not a compiler backend.
+
+The form also displays two halves of the input. For ~7~, integer division
+gives ~3~ and floating-point division ~3.5~; for ~-7~, they give ~-3~
+and ~-3.5~. The probe selects the operation from the resolved operand
+type, including truncation toward zero for I32. Clearing the field must
+clear all readings on both platforms. This browser check is opt-in.
+
+~temperature_form()~ in the same fixture declares the input label and the
+ordered outputs, each with a label and its calculation. The desktop runs
+that definition; the HTML probe reads its parsed calls to create associated
+labels and outputs, and emits the referenced functions from the typed AST.
+A third run changes only the Til form in the scratch copy: rename Celsius
+to Temperature (degrees C) and put Decimal half before Integer half. Both
+renderers must show the revised labels and, for 7, ~44.6/3.5/3~.
+
 **** Example: login
 
 Elm's [[https://package.elm-lang.org/packages/elm/html/latest/][elm/html]] uses element and attribute functions such as ~form [ onSubmit

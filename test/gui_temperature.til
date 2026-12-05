@@ -1,0 +1,45 @@
+mode gui
+import("imports/temperature")
+link_c("templeos/gui_keyboard.c")
+gui_keyboard_key := ext_proc(shallow key: I32, shallow action: I32) {}
+gui_keyboard_char := ext_proc(shallow ch: I32) {}
+
+priv frame := proc(form: TemperatureForm, mut field: NumericInput) returns Str {
+    BeginDrawing(); ClearBackground(Colors.BLACK)
+    field.draw(form.label, 12, 12, 150, 32, 18, 12)
+    mut reading := ""
+    for i, out: TemperatureOutput in form.outputs {
+        mut text := ""
+        switch field.value() {
+        case .Some(n):
+            switch out.reading {
+            case .Decimal(calc): text = calc(n.cast(F64)).to_str()
+            case .Integer(calc): text = calc(n.cast(I32)).to_str()
+            }
+            if i > 0 { reading = format(reading, "/") }
+            reading = format(reading, text)
+        case .None:
+        }
+        DrawText(format(out.label, ": ", text).c_str, 12, i.to_i32() * 24 + 64, 18, Colors.WHITE)
+    }
+    EndDrawing()
+    return reading
+}
+
+main := proc() {
+    InitWindow(420, 160, "Temperature".c_str)
+    mut field := NumericInput(focused=true)
+    form := temperature_form()
+    println("label:", form.label)
+    for out: TemperatureOutput in form.outputs { println("label:", out.label) }
+    for sample: Str in array(Str, "0", "-40", "7", "-7") {
+        for ch: I8 in sample { gui_keyboard_char(ch.cast(I32)) }
+        println("reading:", frame(form, field))
+        while field.text.len() > 0 {
+            gui_keyboard_key(KEY_BACKSPACE, 1); frame(form, field)
+            gui_keyboard_key(KEY_BACKSPACE, 0); frame(form, field)
+        }
+        assert_eq(Str, frame(form, field), "")
+    }
+    CloseWindow()
+}

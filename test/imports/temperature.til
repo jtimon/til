@@ -1,0 +1,29 @@
+mode lib
+
+fahrenheit := func(c: F64) returns F64 { return c * 9 / 5 + 32 }
+integer_half := func(n: I32) returns I32 { return n / 2 }
+decimal_half := func(n: F64) returns F64 { return n / 2 }
+
+DecimalReading := func(F64) returns F64
+IntegerReading := func(I32) returns I32
+Reading := enum { Decimal: DecimalReading, Integer: IntegerReading }
+TemperatureOutput := struct { label: Str; reading: Reading }
+TemperatureForm := struct {
+    label := ""
+    outputs := Vec(TemperatureOutput).new()
+namespace:
+    decimal := func(mut self: TemperatureForm, label: Str, calc: DecimalReading) {
+        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Decimal(calc)))
+    }
+    integer := func(mut self: TemperatureForm, label: Str, calc: IntegerReading) {
+        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Integer(calc)))
+    }
+}
+
+temperature_form := func() returns TemperatureForm {
+    mut form := TemperatureForm(label="Celsius")
+    form.decimal("Fahrenheit", fahrenheit)
+    form.integer("Integer half", integer_half)
+    form.decimal("Decimal half", decimal_half)
+    return form
+}
