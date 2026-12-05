@@ -45,6 +45,7 @@ cfile_temp_path := ext_proc(mut error: I32) returns Str {}
 // been called since early Unix). Files only -- unlink refuses
 // directories, unlike C's remove(3).
 cfile_remove := ext_proc(path: Str) {}
+cfile_remove_checked := ext_proc(path: Str) returns shallow I32 {}
 
 // Directory reading and the whole-tree operations a build program needs
 // (issue #345). cdir_* is a handle iterator like cfile_*: cdir_next
@@ -123,8 +124,9 @@ namespace:
     /// still has open is allowed on POSIX (the handle keeps working until
     /// it is closed); a missing path is not an error. Directories are
     /// not removed -- pointing this at one is an error.
-    remove := proc(path: Str) {
-        cfile_remove(path)
+    remove := proc(path: Str) throws FileError {
+        code := cfile_remove_checked(path)
+        if code != 0 { throw FileError.new("remove", path, code) }
     }
 
     /// True when ~path~ names an existing directory entry. A directory,
@@ -187,10 +189,9 @@ namespace:
     /// executable beside the running one and swap it in. Fatal on
     /// failure -- notably when the two paths are on different file
     /// systems, where a rename cannot happen and a copy is the answer.
-    rename := proc(src: Str, dst: Str) {
-        if crename_path(src, dst) != 0 {
-            panic("File.rename: could not move '", src, "' to '", dst, "'")
-        }
+    rename := proc(src: Str, dst: Str) throws FileError {
+        code := crename_path(src, dst)
+        if code != 0 { throw FileError.new("rename", src, code) }
     }
 
     /// Open a file at ~path~ for reading or writing.

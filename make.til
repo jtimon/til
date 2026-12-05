@@ -1210,7 +1210,7 @@ run_clean := proc(mut b: Build) {
     if b.begin("clean").not() { return }
     self_path := SELF_BIN
     if b.host.os == "windows" {
-        if File.exists(self_path) { File.rename(self_path, SELF_BACKUP) }
+        if File.exists(self_path) { File.rename(self_path, SELF_BACKUP)! }
     }
     clear_dir("bin")
     clear_dir("gen")
@@ -1516,14 +1516,14 @@ build_android_raylib := proc(mut b: Build, name: Str) {
     }
     mkdir_p(format(RAYLIB_DIR, "/build-", name))
     temporary := format(output, ".tmp.", process_id().to_str())
-    File.remove(temporary)
+    File.remove(temporary)!
     mut archive := Cmd.new("ar", "rcsD", temporary)
     if b.host.is_mac() {
         archive = Cmd.new("llvm-ar", "--format=gnu", "rcsD", temporary)
     }
     for object : Str in objects { archive.arg(object) }
     archive.run_checked()
-    File.rename(temporary, output)
+    File.rename(temporary, output)!
 }
 
 /// tinyfiledialogs for one target: one .c file that only needs libc, so
@@ -1585,7 +1585,7 @@ build_gui_tinyfd := proc(mut b: Build, target: Str) {
     argv.push(own TINYFD_SRC.clone())
     run_argv(argv)
     mkdir_p(format(TINYFD_DIR, "/build-", target))
-    File.remove(output)
+    File.remove(output)!
     run(ar, "rcs", output, obj)
     if pinned_linux { File.writefile(format(TINYFD_DIR, "/build-", target, "/", LINUX_PINNED_STAMP), "")! }
 }
@@ -2622,7 +2622,7 @@ build_llvm_mingw := proc(mut b: Build) {
     mut tar := "tar"
     if b.host.os == "windows" { tar = format(get_env("SystemRoot").replace("\\", "/"), "/System32/tar.exe") }
     run(tar, "-xf", download, "-C", LLVM_MINGW_DIR, "--strip-components=1")
-    File.remove(download)
+    File.remove(download)!
     // Issue #472: the Windows package keeps the mingw-w64 headers in
     // include/, the Linux and Mac ones in <arch>-w64-mingw32/include, where
     // clang looks first. The directory's name goes into the debug info of
@@ -2676,7 +2676,7 @@ build_llvm_mingw := proc(mut b: Build) {
         unpack := Cmd.new("tar", "-xf", linux_download, "-C", LLVM_MINGW_DIR, "--strip-components=1")
         for pattern : Str in LLVM_MINGW_TARGET_SIDE.split(" ") { unpack.arg(pattern) }
         unpack.run_checked()
-        File.remove(linux_download)
+        File.remove(linux_download)!
     }
     File.writefile(stamp, "")!
 }
@@ -2766,7 +2766,7 @@ build_llvm := proc(mut b: Build) {
         unpack.arg(format(pattern, ".exe"))
     }
     unpack.run_checked()
-    File.remove(download)
+    File.remove(download)!
     File.writefile(stamp, "")!
 }
 
@@ -2868,7 +2868,7 @@ build_linux_sysroot := proc(mut b: Build, target: Str) {
     unpack.arg(format("*/", t.tuple, "/sysroot/*"))
     unpack.arg(format("*/lib/gcc/", t.tuple, "/*"))
     unpack.run_checked()
-    File.remove(download)
+    File.remove(download)!
     File.writefile(stamp, "")!
 }
 
@@ -3292,10 +3292,10 @@ settle_previous := proc() {
     backup := SELF_BACKUP
     if File.exists(backup).not() { return }
     if File.exists(SELF_BIN) {
-        File.remove(backup)
+        File.remove(backup)!
         return
     }
-    File.rename(backup, SELF_BIN)
+    File.rename(backup, SELF_BIN)!
 }
 
 rebuild_self_if_stale := proc(host: Host, build_uid: Str, args: ..Str) {
@@ -3306,18 +3306,18 @@ rebuild_self_if_stale := proc(host: Host, build_uid: Str, args: ..Str) {
     println("bin/make: rebuilding the build program from make.til")
 
     backup := SELF_BACKUP
-    if File.exists(self_path) { File.rename(self_path, backup) }
+    if File.exists(self_path) { File.rename(self_path, backup)! }
     build := build_user_command(build_uid)
     build.args(BOOT, "build", "-o", self_path, SELF_SRC)
     println(build.render())
     if build.run() != 0 {
-        if File.exists(backup) { File.rename(backup, self_path) }
+        if File.exists(backup) { File.rename(backup, self_path)! }
         println("bin/make: rebuild failed -- the previous build program is still in place")
         exit(1)
     }
     // Windows cannot delete a running image; there the leftover goes
     // on the next run's settle_previous, which is no longer running it.
-    if host.os != "windows" { File.remove(backup) }
+    if host.os != "windows" { File.remove(backup)! }
 
     again := Cmd.new(self_path)
     mut i : USize = 0

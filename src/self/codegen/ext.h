@@ -406,6 +406,7 @@ Bool cpath_is_dir(const Str *path);
 Bool cpath_is_file(const Str *path);
 I32 cremove_tree(const Str *path);
 I32 crename_path(const Str *src, const Str *dst);
+I32 cfile_remove_checked(const Str *path);
 
 // Argv-based process execution (issue #345). A command is accumulated
 // element by element and then run, so no argument is ever re-parsed by

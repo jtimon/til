@@ -136,13 +136,13 @@ if mkdir_p("tmp") != 0 { panic("could not create fixture directory") }
     assert_eq(Str, File.readfile(first)!, "first")
     File.writefile(second, "second")!
     assert(File.readfile(first)! == "first" && File.readfile(second)! == "second")
-    File.remove(first)
-    File.remove(second)
+    File.remove(first)!
+    File.remove(second)!
     assert(File.exists(first).or(File.exists(second)).not())
 }
 if mkdir_p(fs_dir) != 0 { panic("could not create filesystem test directory") }
-File.remove(fs_data)
-File.remove(fs_moved)
+File.remove(fs_data)!
+File.remove(fs_moved)!
 if true {
     writer := File.new(fs_data, true)!
     if File.exists(fs_data) { println("opened file exists") }
@@ -182,7 +182,7 @@ if true {
 }
 File.appendfile(fs_data, "+")!
 File.writefile(fs_moved, "replaced")!
-File.rename(fs_data, fs_moved)
+File.rename(fs_data, fs_moved)!
 if File.exists(fs_data).not().and(File.exists(fs_moved)) { println("renamed") }
 moved := File.readfile(fs_moved)!
 if moved.substr(14, 5).eq("tail+") { println("append kept content") }
@@ -203,8 +203,8 @@ if true {
 names := Dir.list(fs_dir)
 println(names.len().to_i64().to_str())
 own names.delete(false)
-File.remove(fs_moved)
-File.remove(fs_moved)
+File.remove(fs_moved)!
+File.remove(fs_moved)!
 if File.exists(fs_moved).not() { println("removed, missing remove ok") }
 
 mut tree_src := "TILFS/TREE"
@@ -220,7 +220,7 @@ if File.exists("src/self/codegen/ext.HC") {
 if mkdir_p(tree_src) != 0 { panic("could not create tree source") }
 if mkdir_p(tree_dst) != 0 { panic("could not create tree destination") }
 File.writefile(tree_leaf, "leaf")!
-File.rename(tree_src, tree_dst)
+File.rename(tree_src, tree_dst)!
 if File.is_dir(tree_src).not().and(File.is_file(moved_leaf)) { println("directory rename") }
 println(File.readfile(moved_leaf)!)
 File.remove_tree(fs_dir)
@@ -255,7 +255,7 @@ println(sparse_bytes.len().to_i64().to_str())
 own sparse_bytes.delete()
 own zero_span.delete()
 own sector_content.delete()
-File.remove(write_path)
+File.remove(write_path)!
 
 LanguageError := struct { msg := "" }
 LanguageCounts := struct { closed := 0; entered := 0 }
@@ -347,7 +347,7 @@ if true {
     own formatted_file.delete(false)
 }
 println(File.readfile(write_path)!)
-File.remove(write_path)
+File.remove(write_path)!
 
 mut float_small : F32 = 16777216.0
 mut float_large : F64 = 16777216.0

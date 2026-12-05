@@ -4371,13 +4371,10 @@ I32 crename_path(const Str *src, const Str *dst) {
         dst_attr != INVALID_FILE_ATTRIBUTES && (dst_attr & FILE_ATTRIBUTE_DIRECTORY);
     int rc = (both_dirs && !RemoveDirectoryA(d)) ? 1 : (MoveFileExA(s, d, MOVEFILE_REPLACE_EXISTING) ? 0 : 1);
 #else
-    int rc = rename(s, d) == 0 ? 0 : 1;
+    int rc = rename(s, d) == 0 ? 0 : errno;
 #endif
 #ifdef _WIN32
-    // Win32 reports through GetLastError, not errno.
-    if (rc != 0) fprintf(stderr, "rename_path: failed from '%s' to '%s': Win32 error %lu\n", s, d, (unsigned long)GetLastError());
-#else
-    if (rc != 0) fprintf(stderr, "rename_path: failed from '%s' to '%s': %s\n", s, d, strerror(errno));
+    if (rc != 0) { _dosmaperr(GetLastError()); rc = errno; }
 #endif
     free(s);
     free(d);
@@ -5597,19 +5594,25 @@ Str *ffi_last_error(void) {
 // not, and the removal silently did nothing -- silently because the
 // return code was dropped too. ENOENT stays non-fatal (removing an
 // already-missing path is a no-op); any other failure is real and loud.
-void cfile_remove(const Str *path) {
+I32 cfile_remove_checked(const Str *path) {
     char *p = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
 #ifdef _WIN32
     int rc = _unlink(p);
 #else
     int rc = unlink(p);
 #endif
-    if (rc != 0 && errno != ENOENT) {
-        fprintf(stderr, "cfile_remove: could not remove '%s'\n", p);
-        free(p);
+    int code = rc != 0 && errno != ENOENT ? errno : 0;
+    free(p);
+    return code;
+}
+
+void cfile_remove(const Str *path) {
+    I32 code = cfile_remove_checked(path);
+    if (code) {
+        fprintf(stderr, "cfile_remove: could not remove '%.*s': %s\n", (int)path->count,
+                (const char *)TIL_OWN_GET(I8, path->c_str), strerror(code));
         exit(1);
     }
-    free(p);
 }
 
 I32 process_id(void) {

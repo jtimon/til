@@ -161,7 +161,7 @@ test_totals_failed_write_preserves_history := test() {
     executable := format(root, "/worker")
     File.writefile(worker, format("mode cli\nimport(\"../../src/test_scheduler\")\n",
         "main := proc(path: Str) { mut data := Str.with_capacity(8192); for _ in 0..8192 { data.push_str(\"x\") }; ",
-        "replace_totals(path, vec(Str, \"commit\", \"time\"), Vec(Vec(Str)).new(), vec(Str, \"new\", data))?; ",
+        "replace_totals(path, vec(Str, \"commit\", \"time\"), vec(Str, \"new\", data))?; catch (msg: Str) { panic(msg) }; ",
         "catch (err: FileError) { println(err.operation); return }; panic(\"expected write failure\") }\n"))!
     Cmd.new("bin/til", "build", "-o", executable, worker).run_checked()
     limited := Cmd.new("sh", "-c", "trap '' XFSZ; ulimit -f 1 || exit 1; exec \"$0\" \"$1\"", executable, path)
@@ -180,7 +180,7 @@ test_benchmark_csv := test() {
     path := File.temp_path()!
     suite.write_benchmark_csv(path, "abc", jobs)!
     assert_eq(Str, File.readfile(path)!, "commit,file,interp_ms,compile_ms,run_ms,interp_ok,compile_ok,run_ok\nabc,\"a,\"\"b\"\"\",9,8,7,1,1,1\n")
-    File.remove(path)
+    File.remove(path)!
 }
 
 test_totals_existing_stage := test() {
@@ -189,11 +189,26 @@ test_totals_existing_stage := test() {
     File.writefile(path, "history\n")!
     File.writefile(stage, "other writer\n")!
     mut caught := false
-    suite.replace_totals(path, vec(Str, "commit"), Vec(Vec(Str)).new(), vec(Str, "new"))?
+    suite.replace_totals(path, vec(Str, "commit"), vec(Str, "new"))?
+    catch (msg: Str) { panic(msg) }
     catch (err: FileError) { caught = err.path == stage && err.operation == "open" && err.code != 0 }
     assert(caught)
     assert_eq(Str, File.readfile(stage)!, "other writer\n")
     assert_eq(Str, File.readfile(path)!, "history\n")
-    File.remove(stage)
-    File.remove(path)
+    File.remove(stage)!
+    File.remove(path)!
+}
+
+test_totals_malformed_tail := test() {
+    path := File.temp_path()!
+    original := "commit,time\r\nold,7\r\nnew,9\r\nlast,\"unfinished"
+    File.writefile(path, original)!
+    mut caught := false
+    suite.replace_totals(path, vec(Str, "commit", "time"), vec(Str, "new", "10"))?
+    catch (err: FileError) { panic(err.to_str()) }
+    catch (msg: Str) { caught = msg == format(path, ": record 4, field 2: unterminated quoted field") }
+    assert(caught)
+    assert_eq(Str, File.readfile(path)!, original)
+    assert(File.exists(format(path, ".", process_id(), ".tmp")).not())
+    File.remove(path)!
 }

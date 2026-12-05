@@ -175,7 +175,7 @@ main := proc(args: ..Str) returns I64 {
     plugin_build.run_checked()
     // Force shared linking on platforms where a .a would otherwise take
     // precedence over the DLL; two static/dynamic copies are not shared state.
-    File.remove(format(work, "/gen/lib/libvm_native.a"))
+    File.remove(format(work, "/gen/lib/libvm_native.a"))!
     library_dir := realpath_str(format(work, "/gen/lib"))
     File.writefile(format(work, "/tilvm_native_cases.til"), File.readfile("test/tilvm_native_cases.til")!)!
     File.writefile(format(work, "/adder_check.til"), format("mode lib\nimport(\"./gen/til/vm_native\")\n",

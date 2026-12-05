@@ -8,6 +8,6 @@ main := proc(parent: Str) {
     File.writefile(child, "child")!
     assert_eq(Str, File.readfile(parent)!, "parent")
     assert_eq(Str, File.readfile(child)!, "child")
-    File.remove(child)
+    File.remove(child)!
     println(child)
 }

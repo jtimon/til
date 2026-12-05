@@ -1129,7 +1129,7 @@ public U0 TilDirClose(U8 *raw)
   TilFree(handle);
 }
 
-public U0 TilFileRemove(TilStr *path)
+public I32 cfile_remove_checked(TilStr *path)
 {
   U8 *name=TilMAlloc(path->count+1);
   I64 removed;
@@ -1137,15 +1137,21 @@ public U0 TilFileRemove(TilStr *path)
   name[path->count]=0;
   if (FileFind(name,NULL,FUF_JUST_DIRS)) {
     TilFree(name);
-    TilPanicZ("cfile_remove: cannot remove a directory\n");
+    return 2;
   }
   if (!FileFind(name,NULL,FUF_JUST_FILES)) {
     TilFree(name);
-    return;
+    return 0;
   }
   removed=Del(name,FALSE,FALSE,FALSE);
   TilFree(name);
-  if (removed!=1) TilPanicZ("cfile_remove: removal failed\n");
+  if (removed!=1) return 2;
+  return 0;
+}
+
+public U0 TilFileRemove(TilStr *path)
+{
+  if (cfile_remove_checked(path)) TilPanicZ("cfile_remove: removal failed\n");
 }
 
 public I32 TilRemoveTree(TilStr *path)
@@ -1299,7 +1305,7 @@ public I32 TilFileRename(TilStr *src,TilStr *dst)
   FClose(out_file); FClose(in_file);
   removed=Del(a,FALSE,FALSE,FALSE);
   TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b);
-  if (removed!=1) TilPanicZ("crename_path: could not remove source\n");
+  if (removed!=1) return 2;
   return 0;
 }
 

@@ -2,7 +2,6 @@ mode cli
 
 import("std/sys")
 import("std/file")
-import("std/csv")
 import("test_scheduler")
 import("self/targets")
 
@@ -4070,8 +4069,7 @@ main := proc(args: ..Str) returns I64 {
         header := vec(Str, "commit", "interp_ms", "compile_ms", "run_ms", "ffi_ms", "typer_ms", "cli_ms", "wall_ms",
             "passed", "total", "mem_inte", "mem_comp", "mem_run", "mem_total", "self_asan_ms", "self_asan_mem",
             "peak_mem", "self_ms", "self_mem")
-        history : Vec(Vec(Str)) = Csv.read(totals_path)!
-        replace_totals(totals_path, header, history, totals_row)!
+        replace_totals(totals_path, header, totals_row)!
 
         run(format(PLOT, " doc/totals.csv img/totals.svg 10 --no-x-labels", TOTALS_PLOT_ARGS))
         println("Updated doc/totals.csv and img/totals.svg")

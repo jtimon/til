@@ -23,34 +23,50 @@ timing_interval_csv := func(commit: Str, scope: Str, label: Str, ms: I64, status
     return timing_csv_row(commit, scope, label, "", "", "", status, "0", ms.to_str(), ms.to_str())
 }
 
-priv fill_totals := proc(out: File, header: Vec(Str), history: Vec(Vec(Str)), current: Vec(Str)) throws FileError {
+priv fill_totals := proc(out: File, path: Str, header: Vec(Str), current: Vec(Str)) throws FileError, Str {
+    mut history := File.new(path, false)?
+    mut reader := CsvReader()
+    mut row := Vec(Str).new()
     out.write(Csv.encode_row(header, line_ending = "\n"))?
-    for i, row : Vec(Str) in history {
-        if i == 0 || row.len() == 0 { continue }
+    // Discard the old header. Copy only complete records; a malformed
+    // record near EOF invalidates the entire staged update.
+    reader.next(history, row)?
+    while reader.next(history, row)? {
+        if row.len() == 0 { continue }
         if row[0] != current[0] { out.write(Csv.encode_row(row, line_ending = "\n"))? }
     }
+    history.close()?
     out.write(Csv.encode_row(current, line_ending = "\n"))?
 }
 
 // The stage is a sibling so publication is a single same-filesystem rename.
 // Exclusive creation also keeps a stale stage from being truncated or reused.
-replace_totals := proc(path: Str, header: Vec(Str), history: Vec(Vec(Str)), current: Vec(Str)) throws FileError {
+replace_totals := proc(path: Str, header: Vec(Str), current: Vec(Str)) throws FileError, Str {
     stage := format(path, ".", process_id(), ".tmp")
     mut failure := Option(FileError).None
+    mut parse_failure := Option(Str).None
     mut out := File.create_exclusive(stage)?
     catch (open_err: FileError) { throw open_err }
-    fill_totals(out, header, history, current)?
+    fill_totals(out, path, header, current)?
     catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
+    catch (err: Str) { parse_failure = Option(Str).Some(err.clone()) }
     out.close()?
     catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
     if failure.is_some() {
         err : FileError = failure.unwrap().clone()
-        File.remove(stage)
+        File.remove(stage)?
         throw err
     }
-    if crename_path(stage, path) != 0 {
-        File.remove(stage)
-        panic("could not replace ", path)
+    if parse_failure.is_some() {
+        message : Str = parse_failure.unwrap().clone()
+        File.remove(stage)?
+        throw message
+    }
+    File.rename(stage, path)?
+    catch (err: FileError) {
+        original : FileError = err.clone()
+        File.remove(stage)?
+        throw original
     }
 }
 

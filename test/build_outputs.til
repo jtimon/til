@@ -296,7 +296,7 @@ main := proc(args: ..Str) {
     expect_newer(deps_bin, bin_time, "stale executable after retranslation")
 
     // A missing executable is compiled from the current translation.
-    File.remove(format(WORK, "/", deps_bin))
+    File.remove(format(WORK, "/", deps_bin))!
     check_command(Cmd.new(compiler, "run", "deps/main.til"), "direct2-transitive2 2\n")
     expect_same("gen/til/deps/main.c", c_time, "missing executable retranslated")
     bin_time = mtime(deps_bin)

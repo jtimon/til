@@ -2205,6 +2205,11 @@ rt_cfile_exists:
     leave
     ret
 rt_cfile_remove:
+    call rt_cfile_remove_checked
+    test eax, eax
+    jnz rt_file_fail
+    ret
+rt_cfile_remove_checked:
     frame 16
     call rt_path
     mov [rbp-8], rax
@@ -2217,10 +2222,31 @@ rt_cfile_remove:
     ; Match ext.c's unlink contract: only ENOENT is an expected miss.
     mov rax, [rbp-16]
     cmp rax, -2
-    je .done
-    test rax, rax
-    js rt_file_fail
+    jne .done
+    xor eax, eax
 .done:
+    neg eax
+    leave
+    ret
+rt_crename_path:
+    frame 32
+    mov [rbp-8], rsi
+    call rt_path
+    mov [rbp-16], rax
+    mov rdi, [rbp-8]
+    call rt_path
+    mov [rbp-24], rax
+    mov rsi, rax
+    mov rdi, [rbp-16]
+    mov eax, 82 ; rename
+    syscall
+    mov [rbp-32], rax
+    mov rdi, [rbp-16]
+    call rt_free
+    mov rdi, [rbp-24]
+    call rt_free
+    mov rax, [rbp-32]
+    neg eax
     leave
     ret
 rt_cfile_read_n:

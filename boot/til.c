@@ -3661,7 +3661,7 @@ Str * cfile_read_all_checked(const void *, I32 *);
 I32 cfile_close_checked(const void *);
 I32 cfile_write_checked(const void *, const Str *);
 Str * cfile_error_message(I32);
-void cfile_remove(const Str *);
+I32 cfile_remove_checked(const Str *);
 void * cdir_open(const Str *);
 Str * cdir_next(const void *);
 void cdir_close(const void *);
@@ -4193,13 +4193,13 @@ static void FileError_delete(FileError * self, Bool call_free);
 static Str File_readfile(Str * path, I64 * _err_kind, FileError * _err_FileError);
 static void File_writefile(Str * path, Str * content, I64 * _err_kind, FileError * _err_FileError);
 static void File_appendfile(Str * path, Str * content, I64 * _err_kind, FileError * _err_FileError);
-static void File_remove(Str * path);
+static void File_remove(Str * path, I64 * _err_kind, FileError * _err_FileError);
 static Bool File_exists(Str * path);
 static Bool File_is_dir(Str * path);
 static Bool File_is_file(Str * path);
 static Bool File_is_absolute(Str * path);
 static void File_remove_tree(Str * path);
-static void File_rename(Str * src, Str * dst);
+static void File_rename(Str * src, Str * dst, I64 * _err_kind, FileError * _err_FileError);
 static File File_new(Str * path, Bool * is_write, I64 * _err_kind, FileError * _err_FileError);
 static File File_open_mode(Str * path, I32 * mode, I64 * _err_kind, FileError * _err_FileError);
 static File File_append(Str * path, I64 * _err_kind, FileError * _err_FileError);
@@ -9504,7 +9504,6 @@ static struct {
     Str h88f02d84ac2e;
     Str he481255f8dbd;
     Str h89e09e3e3c86;
-    Str h0652655cbdd6;
     Str hcdc40e5b4bf2;
     Str hb00b7590bf0a;
     Str h5cf2ba45a864;
@@ -10371,6 +10370,7 @@ static struct {
     Str h5d7b0ea17db0;
     Str h81ba6383f636;
     Str h5d7b0ea843f5;
+    Str hd8ffae7b317b;
     Str h4750827be12f;
     Str hcdc9facd68b5;
     Str ha883330cad58;
@@ -10415,6 +10415,7 @@ static struct {
     Str haee19653b23d;
     Str h7fc57892e1ce;
     Str h0652f6f9fb23;
+    Str h029c8db925ac;
     Str h1f80eb989eae;
     Str haa7bc55b645d;
     Str h771c532f0d4b;
@@ -11684,7 +11685,6 @@ static void til_str_lits_init(void) {
         {offsetof(__typeof__(*_til_str_lits_cage), h88f02d84ac2e), "' or 'shallow ", 14ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), he481255f8dbd), "' param ", 8ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h89e09e3e3c86), "' takes one ", 12ULL},
-        {offsetof(__typeof__(*_til_str_lits_cage), h0652655cbdd6), "' to '", 6ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), hcdc40e5b4bf2), "' to 'own' parameter: the closure can run again and its environment still holds '", 81ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), hb00b7590bf0a), "' to hold the pointer, or ' : Dynamic' for the raw address", 58ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h5cf2ba45a864), "' type mismatch", 15ULL},
@@ -12551,6 +12551,7 @@ static void til_str_lits_init(void) {
         {offsetof(__typeof__(*_til_str_lits_cage), h5d7b0ea17db0), "cfile_read_n", 12ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h81ba6383f636), "cfile_read_n_checked", 20ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h5d7b0ea843f5), "cfile_remove", 12ULL},
+        {offsetof(__typeof__(*_til_str_lits_cage), hd8ffae7b317b), "cfile_remove_checked", 20ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h4750827be12f), "cfile_seek", 10ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), hcdc9facd68b5), "cfile_seek_checked", 18ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), ha883330cad58), "cfile_seek_cur", 14ULL},
@@ -12595,6 +12596,7 @@ static void til_str_lits_init(void) {
         {offsetof(__typeof__(*_til_str_lits_cage), haee19653b23d), "count := values.len()\n", 22ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h7fc57892e1ce), "cpath_is_dir", 12ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h0652f6f9fb23), "cptr32", 6ULL},
+        {offsetof(__typeof__(*_til_str_lits_cage), h029c8db925ac), "crename_path", 12ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h1f80eb989eae), "ctypes.c_void_p", 15ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), haa7bc55b645d), "custom enum method '", 20ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h771c532f0d4b), "custom or unsupported equality for struct '", 43ULL},
@@ -13374,7 +13376,6 @@ static struct {
     Str hoisted__Str_File_read_all_3;
     Str hoisted__Str_File_read_all_7;
     Str hoisted__Str_File_remove_tree_7;
-    Str hoisted__Str_File_rename_11;
     Str hoisted__Str_File_write_11;
     Str hoisted__Str_File_write_3;
     Str hoisted__Str_FuncSig_eq_33;
@@ -13665,6 +13666,9 @@ static struct {
     Str hoisted__Str_fasm_codegen_translate_4;
     Str hoisted__Str_fasm_codegen_translate_62;
     Str hoisted__Str_fasm_codegen_translate_93;
+    Str hoisted__Str_fasm_prepare_104;
+    Str hoisted__Str_fasm_prepare_85;
+    Str hoisted__Str_fasm_prepare_96;
     Str hoisted__Str_fasm_source_declarations_2;
     Str hoisted__Str_fcall_arg_for_param_16;
     Str hoisted__Str_fcall_arg_for_param_25;
@@ -14168,6 +14172,9 @@ static struct {
     Str hoisted__Str_self_builder_append_doc_html_file_link_5;
     Str hoisted__Str_self_builder_append_doc_html_sidebar_page_4;
     Str hoisted__Str_self_builder_append_doc_html_verbatim_block_15;
+    Str hoisted__Str_self_builder_build_jni_116;
+    Str hoisted__Str_self_builder_build_jni_121;
+    Str hoisted__Str_self_builder_build_jni_132;
     Str hoisted__Str_self_builder_build_jni_71;
     Str hoisted__Str_self_builder_build_jni_78;
     Str hoisted__Str_self_builder_build_jni_83;
@@ -14180,14 +14187,24 @@ static struct {
     Str hoisted__Str_self_builder_collect_unit_doc_catalog_11;
     Str hoisted__Str_self_builder_collect_unit_doc_catalog_18;
     Str hoisted__Str_self_builder_collect_unit_doc_catalog_4;
+    Str hoisted__Str_self_builder_compile_android_apk_171;
     Str hoisted__Str_self_builder_compile_android_apk_26;
     Str hoisted__Str_self_builder_compile_android_apk_41;
     Str hoisted__Str_self_builder_compile_android_apk_52;
     Str hoisted__Str_self_builder_compile_android_apk_56;
     Str hoisted__Str_self_builder_compile_android_apk_84;
     Str hoisted__Str_self_builder_compile_ast_11;
-    Str hoisted__Str_self_builder_compile_mlir_84;
-    Str hoisted__Str_self_builder_compile_mlir_89;
+    Str hoisted__Str_self_builder_compile_fasm_5;
+    Str hoisted__Str_self_builder_compile_lib_432;
+    Str hoisted__Str_self_builder_compile_lib_472;
+    Str hoisted__Str_self_builder_compile_lib_483;
+    Str hoisted__Str_self_builder_compile_mlir_103;
+    Str hoisted__Str_self_builder_compile_mlir_108;
+    Str hoisted__Str_self_builder_compile_mlir_113;
+    Str hoisted__Str_self_builder_compile_mlir_125;
+    Str hoisted__Str_self_builder_compile_mlir_80;
+    Str hoisted__Str_self_builder_compile_mlir_85;
+    Str hoisted__Str_self_builder_compile_mlir_98;
     Str hoisted__Str_self_builder_derive_build_paths_13;
     Str hoisted__Str_self_builder_derive_build_paths_89;
     Str hoisted__Str_self_builder_doc_catalog_lookup_16;
@@ -14223,6 +14240,8 @@ static struct {
     Str hoisted__Str_self_builder_path_from_dir_38;
     Str hoisted__Str_self_builder_path_from_dir_73;
     Str hoisted__Str_self_builder_path_from_dir_92;
+    Str hoisted__Str_self_builder_place_staged_14;
+    Str hoisted__Str_self_builder_place_staged_26;
     Str hoisted__Str_self_builder_place_staged_4;
     Str hoisted__Str_self_builder_place_staged_9;
     Str hoisted__Str_self_builder_program_declares_value_macro_21;
@@ -15629,13 +15648,13 @@ static struct {
     Str hoisted__Str_self_codegen_holyc_codegen_holyc_dyn_request_matches_6;
     Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_closures_4;
     Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_0;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_257;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_285;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_64;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_88;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_93;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_98;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_99;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_101;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_102;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_260;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_288;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_67;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_91;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_96;
     Str hoisted__Str_self_codegen_holyc_codegen_holyc_enum_cmp_definition_268;
     Str hoisted__Str_self_codegen_holyc_codegen_holyc_enum_cmp_definition_4;
     Str hoisted__Str_self_codegen_holyc_codegen_holyc_enum_definition_110;
@@ -17528,6 +17547,10 @@ static struct {
     Str hoisted__Str_self_interpreter_ffi_enum_payload_offset_4;
     Str hoisted__Str_self_interpreter_ffi_host_default_abi_23;
     Str hoisted__Str_self_interpreter_ffi_host_default_abi_26;
+    Str hoisted__Str_self_interpreter_ffi_init_13;
+    Str hoisted__Str_self_interpreter_ffi_init_38;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_104;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_50;
     Str hoisted__Str_self_interpreter_ffi_marshal_struct_5;
     Str hoisted__Str_self_interpreter_ffi_place_is_foreign_21;
     Str hoisted__Str_self_interpreter_ffi_place_is_foreign_5;
@@ -19613,13 +19636,12 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_til_type_42), "./src/core/ast.til:1419:33", 26ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_til_type_6), "./src/core/ast.til:1394:33", 26ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_to_str_3), "./src/core/ast.til:1482:9", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_close_3), "./src/std/file.til:313:33", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_3), "./src/std/file.til:248:33", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_7), "./src/std/file.til:250:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_remove_tree_7), "./src/std/file.til:181:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_rename_11), "./src/std/file.til:192:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_11), "./src/std/file.til:238:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_3), "./src/std/file.til:236:33", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_close_3), "./src/std/file.til:314:33", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_3), "./src/std/file.til:249:33", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_7), "./src/std/file.til:251:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_remove_tree_7), "./src/std/file.til:183:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_11), "./src/std/file.til:239:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_3), "./src/std/file.til:237:33", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_FuncSig_eq_33), "./src/core/ast.til:461:43", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_FuncSig_eq_8), "./src/core/ast.til:448:17", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_LoadedProgram_runtime_abi_id_3), "./src/self/loader.til:414:48", 28ULL},
@@ -19908,6 +19930,9 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_4), "./src/self/codegen/fasm_codegen.til:3009:40", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_62), "./src/self/codegen/fasm_codegen.til:3040:61", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_93), "./src/self/codegen/fasm_codegen.til:3046:41", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_104), "./src/self/builder.til:1358:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_85), "./src/self/builder.til:1350:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_96), "./src/self/builder.til:1355:38", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_source_declarations_2), "./src/self/codegen/fasm_codegen.til:2151:61", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_16), "./src/self/typer.til:13496:53", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_25), "./src/self/typer.til:13497:70", 29ULL},
@@ -20411,6 +20436,9 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_5), "./src/self/builder.til:2965:18", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_sidebar_page_4), "./src/self/builder.til:3256:9", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_verbatim_block_15), "./src/self/builder.til:3089:26", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_116), "./src/self/builder.til:1693:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_121), "./src/self/builder.til:1698:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_132), "./src/self/builder.til:1702:10", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_71), "./src/self/builder.til:1658:30", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_78), "./src/self/builder.til:1677:41", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_83), "./src/self/builder.til:1677:35", 30ULL},
@@ -20423,14 +20451,24 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_11), "./src/self/builder.til:2612:41", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_18), "./src/self/builder.til:2606:36", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_4), "./src/self/builder.til:2602:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_171), "./src/self/builder.til:1580:10", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_26), "./src/self/builder.til:1500:31", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_41), "./src/self/builder.til:1504:73", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_52), "./src/self/builder.til:1517:32", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_56), "./src/self/builder.til:1519:29", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_84), "./src/self/builder.til:1525:10", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_ast_11), "./src/self/builder.til:1101:11", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_84), "./src/self/builder.til:1276:5", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_89), "./src/self/builder.til:1277:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_fasm_5), "./src/self/builder.til:1368:35", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_432), "./src/self/builder.til:301:10", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_472), "./src/self/builder.til:324:14", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_483), "./src/self/builder.til:328:10", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_103), "./src/self/builder.til:1277:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_108), "./src/self/builder.til:1282:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_113), "./src/self/builder.til:1284:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_125), "./src/self/builder.til:1296:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_80), "./src/self/builder.til:1271:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_85), "./src/self/builder.til:1272:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_98), "./src/self/builder.til:1276:5", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_derive_build_paths_13), "./src/self/builder.til:663:32", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_derive_build_paths_89), "./src/self/builder.til:712:11", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_lookup_16), "./src/self/builder.til:2641:5", 29ULL},
@@ -20466,6 +20504,8 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_38), "./src/self/builder.til:2032:91", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_73), "./src/self/builder.til:2038:32", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_92), "./src/self/builder.til:2038:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_14), "./src/self/builder.til:67:18", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_26), "./src/self/builder.til:71:10", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_4), "./src/self/builder.til:66:17", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_9), "./src/self/builder.til:66:42", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_program_declares_value_macro_21), "./src/self/builder.til:1820:33", 30ULL},
@@ -21872,13 +21912,13 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_dyn_request_matches_6), "./src/self/codegen/holyc_codegen.til:1997:48", 44ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_closures_4), "./src/self/codegen/holyc_codegen.til:5981:42", 44ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_0), "./src/self/codegen/holyc_codegen.til:5838:38", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_257), "./src/self/codegen/holyc_codegen.til:5943:46", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_285), "./src/self/codegen/holyc_codegen.til:5850:8", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_64), "./src/self/codegen/holyc_codegen.til:5854:12", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_88), "./src/self/codegen/holyc_codegen.til:5876:19", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_93), "./src/self/codegen/holyc_codegen.til:5876:41", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_98), "./src/self/codegen/holyc_codegen.til:5876:63", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_99), "./src/self/codegen/holyc_codegen.til:5873:41", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_101), "./src/self/codegen/holyc_codegen.til:5876:63", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_102), "./src/self/codegen/holyc_codegen.til:5873:41", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_260), "./src/self/codegen/holyc_codegen.til:5943:46", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_288), "./src/self/codegen/holyc_codegen.til:5850:8", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_67), "./src/self/codegen/holyc_codegen.til:5854:12", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_91), "./src/self/codegen/holyc_codegen.til:5876:19", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_96), "./src/self/codegen/holyc_codegen.til:5876:41", 44ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_enum_cmp_definition_268), "./src/self/codegen/holyc_codegen.til:5481:24", 44ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_enum_cmp_definition_4), "./src/self/codegen/holyc_codegen.til:5484:40", 44ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_enum_definition_110), "./src/self/codegen/holyc_codegen.til:4893:59", 44ULL},
@@ -23771,6 +23811,10 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_enum_payload_offset_4), "./src/self/interpreter.til:10857:41", 35ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_host_default_abi_23), "./src/self/interpreter.til:9060:11", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_host_default_abi_26), "./src/self/interpreter.til:9060:5", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_init_13), "./src/self/interpreter.til:13677:22", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_init_38), "./src/self/interpreter.til:13687:50", 35ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_init_user_so_104), "./src/self/interpreter.til:9332:38", 34ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_init_user_so_50), "./src/self/interpreter.til:9321:14", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_marshal_struct_5), "./src/self/interpreter.til:12057:9", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_place_is_foreign_21), "./src/self/interpreter.til:1810:17", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_interpreter_ffi_place_is_foreign_5), "./src/self/interpreter.til:1806:9", 33ULL},
@@ -25863,7 +25907,6 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_File_read_all_3 (_til_loc_lits_cage->hoisted__Str_File_read_all_3)
 #define hoisted__Str_File_read_all_7 (_til_loc_lits_cage->hoisted__Str_File_read_all_7)
 #define hoisted__Str_File_remove_tree_7 (_til_loc_lits_cage->hoisted__Str_File_remove_tree_7)
-#define hoisted__Str_File_rename_11 (_til_loc_lits_cage->hoisted__Str_File_rename_11)
 #define hoisted__Str_File_write_11 (_til_loc_lits_cage->hoisted__Str_File_write_11)
 #define hoisted__Str_File_write_3 (_til_loc_lits_cage->hoisted__Str_File_write_3)
 #define hoisted__Str_FuncSig_eq_33 (_til_loc_lits_cage->hoisted__Str_FuncSig_eq_33)
@@ -26154,6 +26197,9 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_fasm_codegen_translate_4 (_til_loc_lits_cage->hoisted__Str_fasm_codegen_translate_4)
 #define hoisted__Str_fasm_codegen_translate_62 (_til_loc_lits_cage->hoisted__Str_fasm_codegen_translate_62)
 #define hoisted__Str_fasm_codegen_translate_93 (_til_loc_lits_cage->hoisted__Str_fasm_codegen_translate_93)
+#define hoisted__Str_fasm_prepare_104 (_til_loc_lits_cage->hoisted__Str_fasm_prepare_104)
+#define hoisted__Str_fasm_prepare_85 (_til_loc_lits_cage->hoisted__Str_fasm_prepare_85)
+#define hoisted__Str_fasm_prepare_96 (_til_loc_lits_cage->hoisted__Str_fasm_prepare_96)
 #define hoisted__Str_fasm_source_declarations_2 (_til_loc_lits_cage->hoisted__Str_fasm_source_declarations_2)
 #define hoisted__Str_fcall_arg_for_param_16 (_til_loc_lits_cage->hoisted__Str_fcall_arg_for_param_16)
 #define hoisted__Str_fcall_arg_for_param_25 (_til_loc_lits_cage->hoisted__Str_fcall_arg_for_param_25)
@@ -26657,6 +26703,9 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_builder_append_doc_html_file_link_5 (_til_loc_lits_cage->hoisted__Str_self_builder_append_doc_html_file_link_5)
 #define hoisted__Str_self_builder_append_doc_html_sidebar_page_4 (_til_loc_lits_cage->hoisted__Str_self_builder_append_doc_html_sidebar_page_4)
 #define hoisted__Str_self_builder_append_doc_html_verbatim_block_15 (_til_loc_lits_cage->hoisted__Str_self_builder_append_doc_html_verbatim_block_15)
+#define hoisted__Str_self_builder_build_jni_116 (_til_loc_lits_cage->hoisted__Str_self_builder_build_jni_116)
+#define hoisted__Str_self_builder_build_jni_121 (_til_loc_lits_cage->hoisted__Str_self_builder_build_jni_121)
+#define hoisted__Str_self_builder_build_jni_132 (_til_loc_lits_cage->hoisted__Str_self_builder_build_jni_132)
 #define hoisted__Str_self_builder_build_jni_71 (_til_loc_lits_cage->hoisted__Str_self_builder_build_jni_71)
 #define hoisted__Str_self_builder_build_jni_78 (_til_loc_lits_cage->hoisted__Str_self_builder_build_jni_78)
 #define hoisted__Str_self_builder_build_jni_83 (_til_loc_lits_cage->hoisted__Str_self_builder_build_jni_83)
@@ -26669,14 +26718,24 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_builder_collect_unit_doc_catalog_11 (_til_loc_lits_cage->hoisted__Str_self_builder_collect_unit_doc_catalog_11)
 #define hoisted__Str_self_builder_collect_unit_doc_catalog_18 (_til_loc_lits_cage->hoisted__Str_self_builder_collect_unit_doc_catalog_18)
 #define hoisted__Str_self_builder_collect_unit_doc_catalog_4 (_til_loc_lits_cage->hoisted__Str_self_builder_collect_unit_doc_catalog_4)
+#define hoisted__Str_self_builder_compile_android_apk_171 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_android_apk_171)
 #define hoisted__Str_self_builder_compile_android_apk_26 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_android_apk_26)
 #define hoisted__Str_self_builder_compile_android_apk_41 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_android_apk_41)
 #define hoisted__Str_self_builder_compile_android_apk_52 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_android_apk_52)
 #define hoisted__Str_self_builder_compile_android_apk_56 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_android_apk_56)
 #define hoisted__Str_self_builder_compile_android_apk_84 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_android_apk_84)
 #define hoisted__Str_self_builder_compile_ast_11 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_ast_11)
-#define hoisted__Str_self_builder_compile_mlir_84 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_84)
-#define hoisted__Str_self_builder_compile_mlir_89 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_89)
+#define hoisted__Str_self_builder_compile_fasm_5 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_fasm_5)
+#define hoisted__Str_self_builder_compile_lib_432 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_lib_432)
+#define hoisted__Str_self_builder_compile_lib_472 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_lib_472)
+#define hoisted__Str_self_builder_compile_lib_483 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_lib_483)
+#define hoisted__Str_self_builder_compile_mlir_103 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_103)
+#define hoisted__Str_self_builder_compile_mlir_108 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_108)
+#define hoisted__Str_self_builder_compile_mlir_113 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_113)
+#define hoisted__Str_self_builder_compile_mlir_125 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_125)
+#define hoisted__Str_self_builder_compile_mlir_80 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_80)
+#define hoisted__Str_self_builder_compile_mlir_85 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_85)
+#define hoisted__Str_self_builder_compile_mlir_98 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_98)
 #define hoisted__Str_self_builder_derive_build_paths_13 (_til_loc_lits_cage->hoisted__Str_self_builder_derive_build_paths_13)
 #define hoisted__Str_self_builder_derive_build_paths_89 (_til_loc_lits_cage->hoisted__Str_self_builder_derive_build_paths_89)
 #define hoisted__Str_self_builder_doc_catalog_lookup_16 (_til_loc_lits_cage->hoisted__Str_self_builder_doc_catalog_lookup_16)
@@ -26712,6 +26771,8 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_builder_path_from_dir_38 (_til_loc_lits_cage->hoisted__Str_self_builder_path_from_dir_38)
 #define hoisted__Str_self_builder_path_from_dir_73 (_til_loc_lits_cage->hoisted__Str_self_builder_path_from_dir_73)
 #define hoisted__Str_self_builder_path_from_dir_92 (_til_loc_lits_cage->hoisted__Str_self_builder_path_from_dir_92)
+#define hoisted__Str_self_builder_place_staged_14 (_til_loc_lits_cage->hoisted__Str_self_builder_place_staged_14)
+#define hoisted__Str_self_builder_place_staged_26 (_til_loc_lits_cage->hoisted__Str_self_builder_place_staged_26)
 #define hoisted__Str_self_builder_place_staged_4 (_til_loc_lits_cage->hoisted__Str_self_builder_place_staged_4)
 #define hoisted__Str_self_builder_place_staged_9 (_til_loc_lits_cage->hoisted__Str_self_builder_place_staged_9)
 #define hoisted__Str_self_builder_program_declares_value_macro_21 (_til_loc_lits_cage->hoisted__Str_self_builder_program_declares_value_macro_21)
@@ -28118,13 +28179,13 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_codegen_holyc_codegen_holyc_dyn_request_matches_6 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_dyn_request_matches_6)
 #define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_closures_4 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_closures_4)
 #define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_0 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_0)
-#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_257 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_257)
-#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_285 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_285)
-#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_64 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_64)
-#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_88 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_88)
-#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_93 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_93)
-#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_98 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_98)
-#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_99 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_99)
+#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_101 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_101)
+#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_102 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_102)
+#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_260 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_260)
+#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_288 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_288)
+#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_67 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_67)
+#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_91 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_91)
+#define hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_96 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_96)
 #define hoisted__Str_self_codegen_holyc_codegen_holyc_enum_cmp_definition_268 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_enum_cmp_definition_268)
 #define hoisted__Str_self_codegen_holyc_codegen_holyc_enum_cmp_definition_4 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_enum_cmp_definition_4)
 #define hoisted__Str_self_codegen_holyc_codegen_holyc_enum_definition_110 (_til_loc_lits_cage->hoisted__Str_self_codegen_holyc_codegen_holyc_enum_definition_110)
@@ -30017,6 +30078,10 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_interpreter_ffi_enum_payload_offset_4 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_enum_payload_offset_4)
 #define hoisted__Str_self_interpreter_ffi_host_default_abi_23 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_host_default_abi_23)
 #define hoisted__Str_self_interpreter_ffi_host_default_abi_26 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_host_default_abi_26)
+#define hoisted__Str_self_interpreter_ffi_init_13 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_init_13)
+#define hoisted__Str_self_interpreter_ffi_init_38 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_init_38)
+#define hoisted__Str_self_interpreter_ffi_init_user_so_104 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_init_user_so_104)
+#define hoisted__Str_self_interpreter_ffi_init_user_so_50 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_init_user_so_50)
 #define hoisted__Str_self_interpreter_ffi_marshal_struct_5 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_marshal_struct_5)
 #define hoisted__Str_self_interpreter_ffi_place_is_foreign_21 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_place_is_foreign_21)
 #define hoisted__Str_self_interpreter_ffi_place_is_foreign_5 (_til_loc_lits_cage->hoisted__Str_self_interpreter_ffi_place_is_foreign_5)
@@ -52329,8 +52394,18 @@ static void File_appendfile(Str * path, Str * content, I64 * _err_kind, FileErro
     File_delete(&f, 0);
 }
 
-static void File_remove(Str * path) {
-    cfile_remove(path);
+static void File_remove(Str * path, I64 * _err_kind, FileError * _err_FileError) {
+    I32 code = cfile_remove_checked(path);
+    I32 hoisted__I32_4 = 0;
+    Bool hoisted__Bool_5 = ((Bool)(code != hoisted__I32_4));
+    if (hoisted__Bool_5) {
+        FileError hoisted__FileError_1 = FileError_new(&_til_str_lits.h0653192c7473, path, code);
+        U32 hoisted__U32_2 = 40;
+        swap_bytes(_err_FileError, &hoisted__FileError_1, hoisted__U32_2);
+        FileError_delete(&hoisted__FileError_1, 0);
+        I64 hoisted__I64_3 = 8499291112387292171;
+        *_err_kind = hoisted__I64_3;
+    }
 }
 
 static Bool File_exists(Str * path) {
@@ -52451,28 +52526,18 @@ static void File_remove_tree(Str * path) {
     }
 }
 
-static void File_rename(Str * src, Str * dst) {
-    I32 hoisted__I32_12 = crename_path(src, dst);
-    I32 hoisted__I32_13 = 0;
-    Bool hoisted__Bool_14 = ((Bool)(hoisted__I32_12 != hoisted__I32_13));
-    if (hoisted__Bool_14) {
-        U32 hoisted__U32_0 = 5;
-        Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
-        I64 _va_Array_0_ek = 0;
-        U32 hoisted__U32_1 = 0;
-        Str hoisted__Str_File_rename_2 = (Str){.c_str = TIL_OWN_LIT("File.rename: could not move '", 29ULL), .count = 29ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_0, hoisted__U32_1, &hoisted__Str_File_rename_2, &_va_Array_0_ek);
-        U32 hoisted__U32_3 = 1;
-        Str hoisted__Str_File_rename_4 = Str_clone(src);
-        Array__Str_set(&_va_Array_0, hoisted__U32_3, &hoisted__Str_File_rename_4, &_va_Array_0_ek);
-        U32 hoisted__U32_5 = 2;
-        Array__Str_set(&_va_Array_0, hoisted__U32_5, &_til_str_lits.h0652655cbdd6, &_va_Array_0_ek);
-        U32 hoisted__U32_7 = 3;
-        Str hoisted__Str_File_rename_8 = Str_clone(dst);
-        Array__Str_set(&_va_Array_0, hoisted__U32_7, &hoisted__Str_File_rename_8, &_va_Array_0_ek);
-        U32 hoisted__U32_9 = 4;
-        Array__Str_set(&_va_Array_0, hoisted__U32_9, &_til_str_lits.h00000002b5cc, &_va_Array_0_ek);
-        panic(&_va_Array_0, &hoisted__Str_File_rename_11);
+static void File_rename(Str * src, Str * dst, I64 * _err_kind, FileError * _err_FileError) {
+    I32 code = crename_path(src, dst);
+    I32 hoisted__I32_4 = 0;
+    Bool hoisted__Bool_5 = ((Bool)(code != hoisted__I32_4));
+    if (hoisted__Bool_5) {
+        Str hoisted__Str_File_rename_0 = (Str){.c_str = TIL_OWN_LIT("rename", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+        FileError hoisted__FileError_1 = FileError_new(&hoisted__Str_File_rename_0, src, code);
+        U32 hoisted__U32_2 = 40;
+        swap_bytes(_err_FileError, &hoisted__FileError_1, hoisted__U32_2);
+        FileError_delete(&hoisted__FileError_1, 0);
+        I64 hoisted__I64_3 = 8499291112387292171;
+        *_err_kind = hoisted__I64_3;
     }
 }
 
@@ -369371,15 +369436,19 @@ static Str priv___src_self_codegen_fasm_codegen_til__fasm_runtime_name(Str * nam
         Bool hoisted__Bool_143 = ((Bool)((hoisted__Bool_140) || (hoisted__Bool_141)));
         Bool hoisted__Bool_144 = Str_eq(name, &_til_str_lits.h5d7b0ea843f5);
         Bool hoisted__Bool_146 = ((Bool)((hoisted__Bool_143) || (hoisted__Bool_144)));
-        Bool hoisted__Bool_147 = Str_eq(name, &_til_str_lits.h4750827c6e78);
+        Bool hoisted__Bool_147 = Str_eq(name, &_til_str_lits.hd8ffae7b317b);
         Bool hoisted__Bool_149 = ((Bool)((hoisted__Bool_146) || (hoisted__Bool_147)));
-        Bool hoisted__Bool_150 = Str_eq(name, &_til_str_lits.h4750827be12f);
+        Bool hoisted__Bool_150 = Str_eq(name, &_til_str_lits.h029c8db925ac);
         Bool hoisted__Bool_152 = ((Bool)((hoisted__Bool_149) || (hoisted__Bool_150)));
-        Bool hoisted__Bool_153 = Str_eq(name, &_til_str_lits.ha883330cad58);
+        Bool hoisted__Bool_153 = Str_eq(name, &_til_str_lits.h4750827c6e78);
         Bool hoisted__Bool_155 = ((Bool)((hoisted__Bool_152) || (hoisted__Bool_153)));
-        Bool hoisted__Bool_156 = Str_eq(name, &_til_str_lits.ha883330cb4e5);
-        Bool hoisted__Bool_157 = ((Bool)((hoisted__Bool_155) || (hoisted__Bool_156)));
-        if (hoisted__Bool_157) {
+        Bool hoisted__Bool_156 = Str_eq(name, &_til_str_lits.h4750827be12f);
+        Bool hoisted__Bool_158 = ((Bool)((hoisted__Bool_155) || (hoisted__Bool_156)));
+        Bool hoisted__Bool_159 = Str_eq(name, &_til_str_lits.ha883330cad58);
+        Bool hoisted__Bool_161 = ((Bool)((hoisted__Bool_158) || (hoisted__Bool_159)));
+        Bool hoisted__Bool_162 = Str_eq(name, &_til_str_lits.ha883330cb4e5);
+        Bool hoisted__Bool_163 = ((Bool)((hoisted__Bool_161) || (hoisted__Bool_162)));
+        if (hoisted__Bool_163) {
             U32 hoisted__U32_0 = 2;
             Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_0);
             I64 _va_Array_0_ek = 0;
@@ -402040,7 +402109,8 @@ static Str priv___src_self_codegen_holyc_codegen_til__holyc_expr(Expr * e, Conte
                                                     Str hoisted__Str_self_codegen_holyc_codegen_holyc_expr_3816 = Str_clone(&source);
                                                     Array__Str_set(&_va_Array_279, hoisted__U32_3815, &hoisted__Str_self_codegen_holyc_codegen_holyc_expr_3816, &_va_Array_279_ek);
                                                     U32 hoisted__U32_3817 = 2;
-                                                    Array__Str_set(&_va_Array_279, hoisted__U32_3817, &_til_str_lits.h0652655cbdd6, &_va_Array_279_ek);
+                                                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_expr_3818 = (Str){.c_str = TIL_OWN_LIT("' to '", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+                                                    Array__Str_set(&_va_Array_279, hoisted__U32_3817, &hoisted__Str_self_codegen_holyc_codegen_holyc_expr_3818, &_va_Array_279_ek);
                                                     U32 hoisted__U32_3819 = 3;
                                                     Str hoisted__Str_self_codegen_holyc_codegen_holyc_expr_3820 = Str_clone(&target);
                                                     Array__Str_set(&_va_Array_279, hoisted__U32_3819, &hoisted__Str_self_codegen_holyc_codegen_holyc_expr_3820, &_va_Array_279_ek);
@@ -403537,8 +403607,7 @@ static Str priv___src_self_codegen_holyc_codegen_til__holyc_expr(Expr * e, Conte
                                                 Str_delete(&path, 0);
                                                 { Str _ret = hoisted__Str_self_codegen_holyc_codegen_holyc_expr_4650; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
                                             }
-                                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_expr_5670 = (Str){.c_str = TIL_OWN_LIT("crename_path", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
-                                            Bool hoisted__Bool_5671 = Str_eq(name, &hoisted__Str_self_codegen_holyc_codegen_holyc_expr_5670);
+                                            Bool hoisted__Bool_5671 = Str_eq(name, &_til_str_lits.h029c8db925ac);
                                             if (hoisted__Bool_5671) {
                                                 U32 hoisted__U32_4661 = 1;
                                                 Expr *_bang_ret_160 = (((Bool)((U32)(hoisted__U32_4661) < e->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_4661))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
@@ -419943,10 +420012,10 @@ static void priv___src_self_codegen_holyc_codegen_til__holyc_append_struct_outpu
 static void priv___src_self_codegen_holyc_codegen_til__holyc_emit_function(Str * name, Expr * func_expr, Context * ctx, priv___src_self_codegen_holyc_codegen_til__HolyCEmitState * state, Str * prototypes, Str * definitions, Str * error, Str * environment) {
     I64 _err_kind = 0;
     Str signature = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    U32 hoisted__U32_279 = (environment->count);
-    U32 hoisted__U32_280 = 0;
-    Bool hoisted__Bool_281 = ((Bool)(hoisted__U32_279 > hoisted__U32_280));
-    if (hoisted__Bool_281) {
+    U32 hoisted__U32_282 = (environment->count);
+    U32 hoisted__U32_283 = 0;
+    Bool hoisted__Bool_284 = ((Bool)(hoisted__U32_282 > hoisted__U32_283));
+    if (hoisted__Bool_284) {
         Expr normalized = priv___src_self_codegen_holyc_codegen_til__holyc_sig_expr(&((FunctionDef *)funcdef_of(func_expr, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_0))->sig);
         { Str _new = priv___src_self_codegen_holyc_codegen_til__holyc_function_signature(name, &normalized, state, error, &ctx->symbols); Str_delete(&signature, (Bool){0}); signature = _new; }
         I64 hoisted__I64_2 = Str_find(&signature, &_til_str_lits.h00000002b5cd);
@@ -419990,10 +420059,10 @@ static void priv___src_self_codegen_holyc_codegen_til__holyc_emit_function(Str *
     } else {
         { Str _new = priv___src_self_codegen_holyc_codegen_til__holyc_function_signature(name, func_expr, state, error, &ctx->symbols); Str_delete(&signature, (Bool){0}); signature = _new; }
     }
-    U32 hoisted__U32_282 = (error->count);
-    U32 hoisted__U32_283 = 0;
-    Bool hoisted__Bool_284 = ((Bool)(hoisted__U32_282 > hoisted__U32_283));
-    if (hoisted__Bool_284) {
+    U32 hoisted__U32_285 = (error->count);
+    U32 hoisted__U32_286 = 0;
+    Bool hoisted__Bool_287 = ((Bool)(hoisted__U32_285 > hoisted__U32_286));
+    if (hoisted__Bool_287) {
         U32 hoisted__U32_24 = 3;
         Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_24);
         I64 _va_Array_1_ek = 0;
@@ -420010,12 +420079,12 @@ static void priv___src_self_codegen_holyc_codegen_til__holyc_emit_function(Str *
         Str_delete(&signature, 0);
         return;
     }
-    Bool hoisted__Bool_286 = FuncType_is_ext(&((FunctionDef *)funcdef_of(func_expr, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_285))->sig.func_type);
-    if (hoisted__Bool_286) {
-        U32 hoisted__U32_65 = (((FunctionDef *)funcdef_of(func_expr, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_64))->sig.ext_symbol.count);
-        U32 hoisted__U32_66 = 0;
-        Bool hoisted__Bool_67 = ((Bool)(hoisted__U32_65 > hoisted__U32_66));
-        if (hoisted__Bool_67) {
+    Bool hoisted__Bool_289 = FuncType_is_ext(&((FunctionDef *)funcdef_of(func_expr, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_288))->sig.func_type);
+    if (hoisted__Bool_289) {
+        U32 hoisted__U32_68 = (((FunctionDef *)funcdef_of(func_expr, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_67))->sig.ext_symbol.count);
+        U32 hoisted__U32_69 = 0;
+        Bool hoisted__Bool_70 = ((Bool)(hoisted__U32_68 > hoisted__U32_69));
+        if (hoisted__Bool_70) {
             U32 hoisted__U32_32 = 2;
             Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_32);
             I64 _va_Array_2_ek = 0;
@@ -420031,170 +420100,172 @@ static void priv___src_self_codegen_holyc_codegen_til__holyc_emit_function(Str *
             return;
         }
         {
-            Bool hoisted__Bool_40 = Str_eq(name, &_til_str_lits.h6d1b4f710fff);
-            Bool hoisted__Bool_41 = Str_eq(name, &_til_str_lits.h4d43fe85d441);
+            Bool hoisted__Bool_40 = Str_eq(name, &_til_str_lits.hd8ffae7b317b);
+            Bool hoisted__Bool_41 = Str_eq(name, &_til_str_lits.h6d1b4f710fff);
             Bool hoisted__Bool_43 = ((Bool)((hoisted__Bool_40) || (hoisted__Bool_41)));
-            Bool hoisted__Bool_44 = Str_eq(name, &_til_str_lits.h81ba6383f636);
+            Bool hoisted__Bool_44 = Str_eq(name, &_til_str_lits.h4d43fe85d441);
             Bool hoisted__Bool_46 = ((Bool)((hoisted__Bool_43) || (hoisted__Bool_44)));
-            Bool hoisted__Bool_47 = Str_eq(name, &_til_str_lits.h3e1fd843d718);
+            Bool hoisted__Bool_47 = Str_eq(name, &_til_str_lits.h81ba6383f636);
             Bool hoisted__Bool_49 = ((Bool)((hoisted__Bool_46) || (hoisted__Bool_47)));
-            Bool hoisted__Bool_50 = Str_eq(name, &_til_str_lits.had7b9b449723);
+            Bool hoisted__Bool_50 = Str_eq(name, &_til_str_lits.h3e1fd843d718);
             Bool hoisted__Bool_52 = ((Bool)((hoisted__Bool_49) || (hoisted__Bool_50)));
-            Bool hoisted__Bool_53 = Str_eq(name, &_til_str_lits.hd830c5c14b35);
+            Bool hoisted__Bool_53 = Str_eq(name, &_til_str_lits.had7b9b449723);
             Bool hoisted__Bool_55 = ((Bool)((hoisted__Bool_52) || (hoisted__Bool_53)));
-            Bool hoisted__Bool_56 = Str_eq(name, &_til_str_lits.hba337ca14709);
+            Bool hoisted__Bool_56 = Str_eq(name, &_til_str_lits.hd830c5c14b35);
             Bool hoisted__Bool_58 = ((Bool)((hoisted__Bool_55) || (hoisted__Bool_56)));
-            Bool hoisted__Bool_59 = Str_eq(name, &_til_str_lits.h8652bc872efe);
+            Bool hoisted__Bool_59 = Str_eq(name, &_til_str_lits.hba337ca14709);
             Bool hoisted__Bool_61 = ((Bool)((hoisted__Bool_58) || (hoisted__Bool_59)));
-            Bool hoisted__Bool_62 = Str_eq(name, &_til_str_lits.hcdc9facd68b5);
-            Bool hoisted__Bool_63 = ((Bool)((hoisted__Bool_61) || (hoisted__Bool_62)));
-            if (hoisted__Bool_63) {
+            Bool hoisted__Bool_62 = Str_eq(name, &_til_str_lits.h8652bc872efe);
+            Bool hoisted__Bool_64 = ((Bool)((hoisted__Bool_61) || (hoisted__Bool_62)));
+            Bool hoisted__Bool_65 = Str_eq(name, &_til_str_lits.hcdc9facd68b5);
+            Bool hoisted__Bool_66 = ((Bool)((hoisted__Bool_64) || (hoisted__Bool_65)));
+            if (hoisted__Bool_66) {
                 Str_delete(&signature, 0);
                 return;
             } else {
             }
         }
-        U32 hoisted__U32_68 = 4;
-        Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_68);
+        U32 hoisted__U32_71 = 4;
+        Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_71);
         I64 _va_Array_3_ek = 0;
-        U32 hoisted__U32_69 = 0;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_70 = Str_clone(prototypes);
-        Array__Str_set(&_va_Array_3, hoisted__U32_69, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_70, &_va_Array_3_ek);
-        U32 hoisted__U32_71 = 1;
-        Array__Str_set(&_va_Array_3, hoisted__U32_71, &_til_str_lits.hd0b282d110fb, &_va_Array_3_ek);
-        U32 hoisted__U32_73 = 2;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_74 = Str_clone(&signature);
-        Array__Str_set(&_va_Array_3, hoisted__U32_73, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_74, &_va_Array_3_ek);
-        U32 hoisted__U32_75 = 3;
-        Array__Str_set(&_va_Array_3, hoisted__U32_75, &_til_str_lits.h0000005971ea, &_va_Array_3_ek);
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_77 = format(&_va_Array_3);
-        { TIL_LIT_GUARD(prototypes); Str_delete(prototypes, (Bool){0}); *prototypes = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_77; if (prototypes->cap == TIL_CAP_LIT) { prototypes->cap = TIL_CAP_VIEW; } }
+        U32 hoisted__U32_72 = 0;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_73 = Str_clone(prototypes);
+        Array__Str_set(&_va_Array_3, hoisted__U32_72, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_73, &_va_Array_3_ek);
+        U32 hoisted__U32_74 = 1;
+        Array__Str_set(&_va_Array_3, hoisted__U32_74, &_til_str_lits.hd0b282d110fb, &_va_Array_3_ek);
+        U32 hoisted__U32_76 = 2;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_77 = Str_clone(&signature);
+        Array__Str_set(&_va_Array_3, hoisted__U32_76, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_77, &_va_Array_3_ek);
+        U32 hoisted__U32_78 = 3;
+        Array__Str_set(&_va_Array_3, hoisted__U32_78, &_til_str_lits.h0000005971ea, &_va_Array_3_ek);
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_80 = format(&_va_Array_3);
+        { TIL_LIT_GUARD(prototypes); Str_delete(prototypes, (Bool){0}); *prototypes = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_80; if (prototypes->cap == TIL_CAP_LIT) { prototypes->cap = TIL_CAP_VIEW; } }
         Str_delete(&signature, 0);
         return;
     }
-    Bool _m_Bool_78 = 0;
+    Bool _m_Bool_81 = 0;
     {
-        Bool hoisted__Bool_82 = 1;
-        Bool hoisted__Bool_83 = ((Bool)(state->gui_enabled == hoisted__Bool_82));
-        if (hoisted__Bool_83) {
-            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_79 = (Str){.c_str = TIL_OWN_LIT("init_window", 11ULL), .count = 11ULL, .cap = TIL_CAP_LIT};
-            Bool hoisted__Bool_80 = Str_eq(name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_79);
-            _m_Bool_78 = hoisted__Bool_80;
+        Bool hoisted__Bool_85 = 1;
+        Bool hoisted__Bool_86 = ((Bool)(state->gui_enabled == hoisted__Bool_85));
+        if (hoisted__Bool_86) {
+            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_82 = (Str){.c_str = TIL_OWN_LIT("init_window", 11ULL), .count = 11ULL, .cap = TIL_CAP_LIT};
+            Bool hoisted__Bool_83 = Str_eq(name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_82);
+            _m_Bool_81 = hoisted__Bool_83;
         } else {
-            Bool hoisted__Bool_81 = 0;
-            _m_Bool_78 = hoisted__Bool_81;
+            Bool hoisted__Bool_84 = 0;
+            _m_Bool_81 = hoisted__Bool_84;
         }
     }
-    if (_m_Bool_78) {
-        Vec__Declaration *params = &((FunctionDef *)funcdef_of(func_expr, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_99))->sig.params;
-        U32 hoisted__U32_100 = 4;
-        Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_100);
+    if (_m_Bool_81) {
+        Vec__Declaration *params = &((FunctionDef *)funcdef_of(func_expr, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_102))->sig.params;
+        U32 hoisted__U32_103 = 4;
+        Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_103);
         I64 _va_Array_7_ek = 0;
-        U32 hoisted__U32_101 = 0;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_102 = Str_clone(prototypes);
-        Array__Str_set(&_va_Array_7, hoisted__U32_101, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_102, &_va_Array_7_ek);
-        U32 hoisted__U32_103 = 1;
-        Array__Str_set(&_va_Array_7, hoisted__U32_103, &_til_str_lits.hd0b282d110fb, &_va_Array_7_ek);
-        U32 hoisted__U32_105 = 2;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_106 = Str_clone(&signature);
-        Array__Str_set(&_va_Array_7, hoisted__U32_105, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_106, &_va_Array_7_ek);
-        U32 hoisted__U32_107 = 3;
-        Array__Str_set(&_va_Array_7, hoisted__U32_107, &_til_str_lits.h0000005971ea, &_va_Array_7_ek);
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_109 = format(&_va_Array_7);
-        { TIL_LIT_GUARD(prototypes); Str_delete(prototypes, (Bool){0}); *prototypes = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_109; if (prototypes->cap == TIL_CAP_LIT) { prototypes->cap = TIL_CAP_VIEW; } }
-        U32 hoisted__U32_110 = 0;
-        Declaration *_bang_ret_0 = (((Bool)((U32)(hoisted__U32_110) < params->count)) ? (Declaration *)((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (params->data))) + (((U64)(((U64)((U32)(hoisted__U32_110))) * ((U64)(136)))))))) : (_err_kind = 1, (Declaration *)NULL));
-        I64 hoisted__I64_111 = 1;
-        Bool hoisted__Bool_112 = ((Bool)(_err_kind == hoisted__I64_111));
-        if (hoisted__Bool_112) {
-            I64 hoisted__I64_84 = 0;
-            _err_kind = hoisted__I64_84;
-            U32 hoisted__U32_85 = 1;
-            Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_85);
-            I64 _va_Array_4_ek = 0;
-            U32 hoisted__U32_86 = 0;
-            Array__Str_set(&_va_Array_4, hoisted__U32_86, &_til_str_lits.h4d3ab87300de, &_va_Array_4_ek);
-            panic(&_va_Array_4, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_88);
-        }
-        U32 hoisted__U32_113 = 1;
-        Declaration *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_113) < params->count)) ? (Declaration *)((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (params->data))) + (((U64)(((U64)((U32)(hoisted__U32_113))) * ((U64)(136)))))))) : (_err_kind = 1, (Declaration *)NULL));
+        U32 hoisted__U32_104 = 0;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_105 = Str_clone(prototypes);
+        Array__Str_set(&_va_Array_7, hoisted__U32_104, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_105, &_va_Array_7_ek);
+        U32 hoisted__U32_106 = 1;
+        Array__Str_set(&_va_Array_7, hoisted__U32_106, &_til_str_lits.hd0b282d110fb, &_va_Array_7_ek);
+        U32 hoisted__U32_108 = 2;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_109 = Str_clone(&signature);
+        Array__Str_set(&_va_Array_7, hoisted__U32_108, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_109, &_va_Array_7_ek);
+        U32 hoisted__U32_110 = 3;
+        Array__Str_set(&_va_Array_7, hoisted__U32_110, &_til_str_lits.h0000005971ea, &_va_Array_7_ek);
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_112 = format(&_va_Array_7);
+        { TIL_LIT_GUARD(prototypes); Str_delete(prototypes, (Bool){0}); *prototypes = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_112; if (prototypes->cap == TIL_CAP_LIT) { prototypes->cap = TIL_CAP_VIEW; } }
+        U32 hoisted__U32_113 = 0;
+        Declaration *_bang_ret_0 = (((Bool)((U32)(hoisted__U32_113) < params->count)) ? (Declaration *)((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (params->data))) + (((U64)(((U64)((U32)(hoisted__U32_113))) * ((U64)(136)))))))) : (_err_kind = 1, (Declaration *)NULL));
         I64 hoisted__I64_114 = 1;
         Bool hoisted__Bool_115 = ((Bool)(_err_kind == hoisted__I64_114));
         if (hoisted__Bool_115) {
-            I64 hoisted__I64_89 = 0;
-            _err_kind = hoisted__I64_89;
-            U32 hoisted__U32_90 = 1;
-            Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_90);
-            I64 _va_Array_5_ek = 0;
-            U32 hoisted__U32_91 = 0;
-            Array__Str_set(&_va_Array_5, hoisted__U32_91, &_til_str_lits.h4d3ab87300de, &_va_Array_5_ek);
-            panic(&_va_Array_5, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_93);
+            I64 hoisted__I64_87 = 0;
+            _err_kind = hoisted__I64_87;
+            U32 hoisted__U32_88 = 1;
+            Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_88);
+            I64 _va_Array_4_ek = 0;
+            U32 hoisted__U32_89 = 0;
+            Array__Str_set(&_va_Array_4, hoisted__U32_89, &_til_str_lits.h4d3ab87300de, &_va_Array_4_ek);
+            panic(&_va_Array_4, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_91);
         }
-        U32 hoisted__U32_116 = 2;
-        Declaration *_bang_ret_2 = (((Bool)((U32)(hoisted__U32_116) < params->count)) ? (Declaration *)((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (params->data))) + (((U64)(((U64)((U32)(hoisted__U32_116))) * ((U64)(136)))))))) : (_err_kind = 1, (Declaration *)NULL));
+        U32 hoisted__U32_116 = 1;
+        Declaration *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_116) < params->count)) ? (Declaration *)((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (params->data))) + (((U64)(((U64)((U32)(hoisted__U32_116))) * ((U64)(136)))))))) : (_err_kind = 1, (Declaration *)NULL));
         I64 hoisted__I64_117 = 1;
         Bool hoisted__Bool_118 = ((Bool)(_err_kind == hoisted__I64_117));
         if (hoisted__Bool_118) {
-            I64 hoisted__I64_94 = 0;
-            _err_kind = hoisted__I64_94;
-            U32 hoisted__U32_95 = 1;
-            Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_95);
-            I64 _va_Array_6_ek = 0;
-            U32 hoisted__U32_96 = 0;
-            Array__Str_set(&_va_Array_6, hoisted__U32_96, &_til_str_lits.h4d3ab87300de, &_va_Array_6_ek);
-            panic(&_va_Array_6, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_98);
+            I64 hoisted__I64_92 = 0;
+            _err_kind = hoisted__I64_92;
+            U32 hoisted__U32_93 = 1;
+            Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_93);
+            I64 _va_Array_5_ek = 0;
+            U32 hoisted__U32_94 = 0;
+            Array__Str_set(&_va_Array_5, hoisted__U32_94, &_til_str_lits.h4d3ab87300de, &_va_Array_5_ek);
+            panic(&_va_Array_5, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_96);
         }
-        U32 hoisted__U32_119 = 9;
-        Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_119);
+        U32 hoisted__U32_119 = 2;
+        Declaration *_bang_ret_2 = (((Bool)((U32)(hoisted__U32_119) < params->count)) ? (Declaration *)((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (params->data))) + (((U64)(((U64)((U32)(hoisted__U32_119))) * ((U64)(136)))))))) : (_err_kind = 1, (Declaration *)NULL));
+        I64 hoisted__I64_120 = 1;
+        Bool hoisted__Bool_121 = ((Bool)(_err_kind == hoisted__I64_120));
+        if (hoisted__Bool_121) {
+            I64 hoisted__I64_97 = 0;
+            _err_kind = hoisted__I64_97;
+            U32 hoisted__U32_98 = 1;
+            Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_98);
+            I64 _va_Array_6_ek = 0;
+            U32 hoisted__U32_99 = 0;
+            Array__Str_set(&_va_Array_6, hoisted__U32_99, &_til_str_lits.h4d3ab87300de, &_va_Array_6_ek);
+            panic(&_va_Array_6, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_101);
+        }
+        U32 hoisted__U32_122 = 9;
+        Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_122);
         I64 _va_Array_8_ek = 0;
-        U32 hoisted__U32_120 = 0;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_121 = Str_clone(definitions);
-        Array__Str_set(&_va_Array_8, hoisted__U32_120, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_121, &_va_Array_8_ek);
-        U32 hoisted__U32_122 = 1;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_123 = Str_clone(&signature);
-        Array__Str_set(&_va_Array_8, hoisted__U32_122, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_123, &_va_Array_8_ek);
-        U32 hoisted__U32_124 = 2;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_125 = (Str){.c_str = TIL_OWN_LIT("\n{\n    TilGuiInitWindow(", 24ULL), .count = 24ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_8, hoisted__U32_124, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_125, &_va_Array_8_ek);
-        U32 hoisted__U32_126 = 3;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_127 = Str_clone(&_bang_ret_0->name);
-        Array__Str_set(&_va_Array_8, hoisted__U32_126, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_127, &_va_Array_8_ek);
-        U32 hoisted__U32_128 = 4;
-        Array__Str_set(&_va_Array_8, hoisted__U32_128, &_til_str_lits.h000000597011, &_va_Array_8_ek);
-        U32 hoisted__U32_130 = 5;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_131 = Str_clone(&_bang_ret_1->name);
-        Array__Str_set(&_va_Array_8, hoisted__U32_130, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_131, &_va_Array_8_ek);
-        U32 hoisted__U32_132 = 6;
-        Array__Str_set(&_va_Array_8, hoisted__U32_132, &_til_str_lits.h000000597011, &_va_Array_8_ek);
-        U32 hoisted__U32_134 = 7;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_135 = Str_clone(&_bang_ret_2->name);
-        Array__Str_set(&_va_Array_8, hoisted__U32_134, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_135, &_va_Array_8_ek);
-        U32 hoisted__U32_136 = 8;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_137 = (Str){.c_str = TIL_OWN_LIT("->c_str);\n}\n\n", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_8, hoisted__U32_136, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_137, &_va_Array_8_ek);
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_138 = format(&_va_Array_8);
-        { TIL_LIT_GUARD(definitions); Str_delete(definitions, (Bool){0}); *definitions = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_138; if (definitions->cap == TIL_CAP_LIT) { definitions->cap = TIL_CAP_VIEW; } }
+        U32 hoisted__U32_123 = 0;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_124 = Str_clone(definitions);
+        Array__Str_set(&_va_Array_8, hoisted__U32_123, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_124, &_va_Array_8_ek);
+        U32 hoisted__U32_125 = 1;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_126 = Str_clone(&signature);
+        Array__Str_set(&_va_Array_8, hoisted__U32_125, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_126, &_va_Array_8_ek);
+        U32 hoisted__U32_127 = 2;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_128 = (Str){.c_str = TIL_OWN_LIT("\n{\n    TilGuiInitWindow(", 24ULL), .count = 24ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_8, hoisted__U32_127, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_128, &_va_Array_8_ek);
+        U32 hoisted__U32_129 = 3;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_130 = Str_clone(&_bang_ret_0->name);
+        Array__Str_set(&_va_Array_8, hoisted__U32_129, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_130, &_va_Array_8_ek);
+        U32 hoisted__U32_131 = 4;
+        Array__Str_set(&_va_Array_8, hoisted__U32_131, &_til_str_lits.h000000597011, &_va_Array_8_ek);
+        U32 hoisted__U32_133 = 5;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_134 = Str_clone(&_bang_ret_1->name);
+        Array__Str_set(&_va_Array_8, hoisted__U32_133, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_134, &_va_Array_8_ek);
+        U32 hoisted__U32_135 = 6;
+        Array__Str_set(&_va_Array_8, hoisted__U32_135, &_til_str_lits.h000000597011, &_va_Array_8_ek);
+        U32 hoisted__U32_137 = 7;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_138 = Str_clone(&_bang_ret_2->name);
+        Array__Str_set(&_va_Array_8, hoisted__U32_137, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_138, &_va_Array_8_ek);
+        U32 hoisted__U32_139 = 8;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_140 = (Str){.c_str = TIL_OWN_LIT("->c_str);\n}\n\n", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_8, hoisted__U32_139, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_140, &_va_Array_8_ek);
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_141 = format(&_va_Array_8);
+        { TIL_LIT_GUARD(definitions); Str_delete(definitions, (Bool){0}); *definitions = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_141; if (definitions->cap == TIL_CAP_LIT) { definitions->cap = TIL_CAP_VIEW; } }
         Str_delete(&signature, 0);
         return;
     }
-    U32 hoisted__U32_287 = (func_expr->children.count);
-    U32 hoisted__U32_288 = 1;
-    Bool hoisted__Bool_289 = ((Bool)(hoisted__U32_287 != hoisted__U32_288));
-    if (hoisted__Bool_289) {
-        U32 hoisted__U32_139 = 3;
-        Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_139);
+    U32 hoisted__U32_290 = (func_expr->children.count);
+    U32 hoisted__U32_291 = 1;
+    Bool hoisted__Bool_292 = ((Bool)(hoisted__U32_290 != hoisted__U32_291));
+    if (hoisted__Bool_292) {
+        U32 hoisted__U32_142 = 3;
+        Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_142);
         I64 _va_Array_9_ek = 0;
-        U32 hoisted__U32_140 = 0;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_141 = (Str){.c_str = TIL_OWN_LIT("function '", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_9, hoisted__U32_140, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_141, &_va_Array_9_ek);
-        U32 hoisted__U32_142 = 1;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_143 = Str_clone(name);
-        Array__Str_set(&_va_Array_9, hoisted__U32_142, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_143, &_va_Array_9_ek);
-        U32 hoisted__U32_144 = 2;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_145 = (Str){.c_str = TIL_OWN_LIT("' has no body", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_9, hoisted__U32_144, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_145, &_va_Array_9_ek);
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_146 = format(&_va_Array_9);
-        { TIL_LIT_GUARD(error); Str_delete(error, (Bool){0}); *error = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_146; if (error->cap == TIL_CAP_LIT) { error->cap = TIL_CAP_VIEW; } }
+        U32 hoisted__U32_143 = 0;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_144 = (Str){.c_str = TIL_OWN_LIT("function '", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_9, hoisted__U32_143, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_144, &_va_Array_9_ek);
+        U32 hoisted__U32_145 = 1;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_146 = Str_clone(name);
+        Array__Str_set(&_va_Array_9, hoisted__U32_145, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_146, &_va_Array_9_ek);
+        U32 hoisted__U32_147 = 2;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_148 = (Str){.c_str = TIL_OWN_LIT("' has no body", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_9, hoisted__U32_147, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_148, &_va_Array_9_ek);
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_149 = format(&_va_Array_9);
+        { TIL_LIT_GUARD(error); Str_delete(error, (Bool){0}); *error = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_149; if (error->cap == TIL_CAP_LIT) { error->cap = TIL_CAP_VIEW; } }
         Str_delete(&signature, 0);
         return;
     }
@@ -420204,191 +420275,191 @@ static void priv___src_self_codegen_holyc_codegen_til__holyc_emit_function(Str *
     case NodeType_TAG_FuncDef: {
         FunctionDef *fdef = ((void *)((U8 *)(&func_expr->node_type) + offsetof(NodeType, data)));
         Str return_type = priv___src_self_codegen_holyc_codegen_til__holyc_storage_type_name(&fdef->sig.return_type, state);
-        Bool hoisted__Bool_249 = ((Bool)((((OwnType *)(&fdef->sig.return_own_type))->tag) == OwnType_TAG_Ref));
-        if (hoisted__Bool_249) {
+        Bool hoisted__Bool_252 = ((Bool)((((OwnType *)(&fdef->sig.return_own_type))->tag) == OwnType_TAG_Ref));
+        if (hoisted__Bool_252) {
             { Str _old = locals.ref_return_type;
             locals.ref_return_type = Str_clone(&return_type);
             Str_delete(&_old, (Bool){0}); }
         } else {
-            Bool _m_Bool_147 = 0;
+            Bool _m_Bool_150 = 0;
             {
                 {
-                    Bool _sw_Bool_148 = Str_eq(&return_type, &_til_str_lits.h00000b88235e);
-                    Bool hoisted__Bool_153 = 1;
-                    Bool hoisted__Bool_154 = ((Bool)(_sw_Bool_148 == hoisted__Bool_153));
-                    if (hoisted__Bool_154) {
-                        Bool hoisted__Bool_149 = 1;
-                        _m_Bool_147 = hoisted__Bool_149;
+                    Bool _sw_Bool_151 = Str_eq(&return_type, &_til_str_lits.h00000b88235e);
+                    Bool hoisted__Bool_156 = 1;
+                    Bool hoisted__Bool_157 = ((Bool)(_sw_Bool_151 == hoisted__Bool_156));
+                    if (hoisted__Bool_157) {
+                        Bool hoisted__Bool_152 = 1;
+                        _m_Bool_150 = hoisted__Bool_152;
                     } else {
-                        Bool hoisted__Bool_151 = Str_eq(&return_type, &_til_str_lits.hbbd39d15b0db);
-                        _m_Bool_147 = hoisted__Bool_151;
+                        Bool hoisted__Bool_154 = Str_eq(&return_type, &_til_str_lits.hbbd39d15b0db);
+                        _m_Bool_150 = hoisted__Bool_154;
                     }
                 }
-                Bool hoisted__Bool_157 = 1;
-                Bool hoisted__Bool_158 = ((Bool)(_m_Bool_147 == hoisted__Bool_157));
-                if (hoisted__Bool_158) {
-                    Bool hoisted__Bool_155 = 1;
-                    _m_Bool_147 = hoisted__Bool_155;
+                Bool hoisted__Bool_160 = 1;
+                Bool hoisted__Bool_161 = ((Bool)(_m_Bool_150 == hoisted__Bool_160));
+                if (hoisted__Bool_161) {
+                    Bool hoisted__Bool_158 = 1;
+                    _m_Bool_150 = hoisted__Bool_158;
                 } else {
-                    Bool hoisted__Bool_156 = priv___src_self_codegen_holyc_codegen_til__holyc_aggregate_type(&return_type, state);
-                    _m_Bool_147 = hoisted__Bool_156;
+                    Bool hoisted__Bool_159 = priv___src_self_codegen_holyc_codegen_til__holyc_aggregate_type(&return_type, state);
+                    _m_Bool_150 = hoisted__Bool_159;
                 }
             }
-            if (_m_Bool_147) {
+            if (_m_Bool_150) {
                 { Str _new = Str_clone(&return_type); Str_delete(&aggregate_return_type, (Bool){0}); aggregate_return_type = _new; }
             }
         }
         Str_delete(&return_type, 0);
         {
-            Vec__Declaration *_fc_Vec__Declaration_159 = &fdef->sig.params;
-            USize _fi_USize_159 = 0;
+            Vec__Declaration *_fc_Vec__Declaration_162 = &fdef->sig.params;
+            USize _fi_USize_162 = 0;
             while (1) {
-                U32 hoisted__U32_215 = (_fc_Vec__Declaration_159->count);
-                Bool _wcond_Bool_160 = ((Bool)(_fi_USize_159 < hoisted__U32_215));
-                if (!(_wcond_Bool_160)) {
+                U32 hoisted__U32_218 = (_fc_Vec__Declaration_162->count);
+                Bool _wcond_Bool_163 = ((Bool)(_fi_USize_162 < hoisted__U32_218));
+                if (!(_wcond_Bool_163)) {
                     break;
                 }
-                USize i = (_fi_USize_159);
-                Declaration *param = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_159->data))) + (((U64)(((U64)(_fi_USize_159)) * ((U64)(136))))))));
-                U32 hoisted__U32_216 = 1;
-                U32 hoisted__U32_217 = ((U32)(_fi_USize_159 + hoisted__U32_216));
-                _fi_USize_159 = hoisted__U32_217;
+                USize i = (_fi_USize_162);
+                Declaration *param = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_162->data))) + (((U64)(((U64)(_fi_USize_162)) * ((U64)(136))))))));
+                U32 hoisted__U32_219 = 1;
+                U32 hoisted__U32_220 = ((U32)(_fi_USize_162 + hoisted__U32_219));
+                _fi_USize_162 = hoisted__U32_220;
                 priv___src_self_codegen_holyc_codegen_til__holyc_bind_name(&param->name, &param->name, &locals);
-                Str *hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_218 = decl_type_name_ref(param, &ctx->symbols);
-                Str param_type = priv___src_self_codegen_holyc_codegen_til__holyc_storage_type_name(hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_218, state);
-                Bool _m_Bool_161 = 0;
+                Str *hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_221 = decl_type_name_ref(param, &ctx->symbols);
+                Str param_type = priv___src_self_codegen_holyc_codegen_til__holyc_storage_type_name(hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_221, state);
+                Bool _m_Bool_164 = 0;
                 {
-                    Bool _sw_Bool_162 = ((Bool)((((OwnType *)(&param->own_type))->tag) == OwnType_TAG_Own));
-                    Bool hoisted__Bool_184 = 1;
-                    Bool hoisted__Bool_185 = ((Bool)(_sw_Bool_162 == hoisted__Bool_184));
-                    if (hoisted__Bool_185) {
+                    Bool _sw_Bool_165 = ((Bool)((((OwnType *)(&param->own_type))->tag) == OwnType_TAG_Own));
+                    Bool hoisted__Bool_187 = 1;
+                    Bool hoisted__Bool_188 = ((Bool)(_sw_Bool_165 == hoisted__Bool_187));
+                    if (hoisted__Bool_188) {
                         {
                             {
-                                Bool hoisted__Bool_167 = 1;
-                                Bool _sw_Bool_163 = func_param_passes_c_value(fdef, i, hoisted__Bool_167, &ctx->scope, &ctx->symbols);
-                                Bool hoisted__Bool_168 = 1;
-                                Bool hoisted__Bool_169 = ((Bool)(_sw_Bool_163 == hoisted__Bool_168));
-                                if (hoisted__Bool_169) {
-                                    Bool hoisted__Bool_164 = 1;
-                                    _m_Bool_161 = hoisted__Bool_164;
+                                Bool hoisted__Bool_170 = 1;
+                                Bool _sw_Bool_166 = func_param_passes_c_value(fdef, i, hoisted__Bool_170, &ctx->scope, &ctx->symbols);
+                                Bool hoisted__Bool_171 = 1;
+                                Bool hoisted__Bool_172 = ((Bool)(_sw_Bool_166 == hoisted__Bool_171));
+                                if (hoisted__Bool_172) {
+                                    Bool hoisted__Bool_167 = 1;
+                                    _m_Bool_164 = hoisted__Bool_167;
                                 } else {
-                                    Bool hoisted__Bool_165 = 1;
-                                    Bool hoisted__Bool_166 = func_param_has_stack_outer(fdef, i, hoisted__Bool_165, &ctx->scope, &ctx->symbols);
-                                    _m_Bool_161 = hoisted__Bool_166;
+                                    Bool hoisted__Bool_168 = 1;
+                                    Bool hoisted__Bool_169 = func_param_has_stack_outer(fdef, i, hoisted__Bool_168, &ctx->scope, &ctx->symbols);
+                                    _m_Bool_164 = hoisted__Bool_169;
                                 }
                             }
-                            Bool hoisted__Bool_181 = 1;
-                            Bool hoisted__Bool_182 = ((Bool)(_m_Bool_161 == hoisted__Bool_181));
-                            if (hoisted__Bool_182) {
-                                Bool hoisted__Bool_170 = 1;
-                                _m_Bool_161 = hoisted__Bool_170;
+                            Bool hoisted__Bool_184 = 1;
+                            Bool hoisted__Bool_185 = ((Bool)(_m_Bool_164 == hoisted__Bool_184));
+                            if (hoisted__Bool_185) {
+                                Bool hoisted__Bool_173 = 1;
+                                _m_Bool_164 = hoisted__Bool_173;
                             } else {
                                 {
                                     {
-                                        Bool _sw_Bool_171 = Map__Str_Str_has(&state->enum_types, &param_type);
-                                        Bool hoisted__Bool_175 = 1;
-                                        Bool hoisted__Bool_176 = ((Bool)(_sw_Bool_171 == hoisted__Bool_175));
-                                        if (hoisted__Bool_176) {
-                                            Bool hoisted__Bool_172 = Set__Str_has(&state->payload_enum_names, &param_type);
-                                            Bool hoisted__Bool_173 = ((Bool)(!(hoisted__Bool_172)));
-                                            _m_Bool_161 = hoisted__Bool_173;
+                                        Bool _sw_Bool_174 = Map__Str_Str_has(&state->enum_types, &param_type);
+                                        Bool hoisted__Bool_178 = 1;
+                                        Bool hoisted__Bool_179 = ((Bool)(_sw_Bool_174 == hoisted__Bool_178));
+                                        if (hoisted__Bool_179) {
+                                            Bool hoisted__Bool_175 = Set__Str_has(&state->payload_enum_names, &param_type);
+                                            Bool hoisted__Bool_176 = ((Bool)(!(hoisted__Bool_175)));
+                                            _m_Bool_164 = hoisted__Bool_176;
                                         } else {
-                                            Bool hoisted__Bool_174 = 0;
-                                            _m_Bool_161 = hoisted__Bool_174;
+                                            Bool hoisted__Bool_177 = 0;
+                                            _m_Bool_164 = hoisted__Bool_177;
                                         }
                                     }
-                                    Bool hoisted__Bool_179 = 1;
-                                    Bool hoisted__Bool_180 = ((Bool)(_m_Bool_161 == hoisted__Bool_179));
-                                    if (hoisted__Bool_180) {
-                                        Bool hoisted__Bool_177 = ((Bool)(!(param->is_mut)));
-                                        _m_Bool_161 = hoisted__Bool_177;
+                                    Bool hoisted__Bool_182 = 1;
+                                    Bool hoisted__Bool_183 = ((Bool)(_m_Bool_164 == hoisted__Bool_182));
+                                    if (hoisted__Bool_183) {
+                                        Bool hoisted__Bool_180 = ((Bool)(!(param->is_mut)));
+                                        _m_Bool_164 = hoisted__Bool_180;
                                     } else {
-                                        Bool hoisted__Bool_178 = 0;
-                                        _m_Bool_161 = hoisted__Bool_178;
+                                        Bool hoisted__Bool_181 = 0;
+                                        _m_Bool_164 = hoisted__Bool_181;
                                     }
                                 }
                             }
                         }
                     } else {
-                        Bool hoisted__Bool_183 = 0;
-                        _m_Bool_161 = hoisted__Bool_183;
+                        Bool hoisted__Bool_186 = 0;
+                        _m_Bool_164 = hoisted__Bool_186;
                     }
                 }
-                if (_m_Bool_161) {
-                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_186 = Str_clone(&param->name);
-                    Set__Str_add(&locals.caller_slot_params, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_186);
+                if (_m_Bool_164) {
+                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_189 = Str_clone(&param->name);
+                    Set__Str_add(&locals.caller_slot_params, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_189);
                 }
-                I32 hoisted__I32_219 = U32_to_i32(i);
-                Bool hoisted__Bool_220 = ((Bool)(fdef->sig.variadic_index == hoisted__I32_219));
-                if (hoisted__Bool_220) {
-                    U32 hoisted__U32_187 = 2;
-                    Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_187);
+                I32 hoisted__I32_222 = U32_to_i32(i);
+                Bool hoisted__Bool_223 = ((Bool)(fdef->sig.variadic_index == hoisted__I32_222));
+                if (hoisted__Bool_223) {
+                    U32 hoisted__U32_190 = 2;
+                    Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_190);
                     I64 _va_Array_10_ek = 0;
-                    U32 hoisted__U32_188 = 0;
-                    Array__Str_set(&_va_Array_10, hoisted__U32_188, &_til_str_lits.hd0a7a17b4ba2, &_va_Array_10_ek);
-                    U32 hoisted__U32_190 = 1;
-                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_191 = Str_clone(&param_type);
-                    Array__Str_set(&_va_Array_10, hoisted__U32_190, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_191, &_va_Array_10_ek);
+                    U32 hoisted__U32_191 = 0;
+                    Array__Str_set(&_va_Array_10, hoisted__U32_191, &_til_str_lits.hd0a7a17b4ba2, &_va_Array_10_ek);
+                    U32 hoisted__U32_193 = 1;
+                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_194 = Str_clone(&param_type);
+                    Array__Str_set(&_va_Array_10, hoisted__U32_193, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_194, &_va_Array_10_ek);
                     { Str _new = format(&_va_Array_10); Str_delete(&param_type, (Bool){0}); param_type = _new; }
                 }
-                U32 hoisted__U32_221 = (environment->count);
-                U32 hoisted__U32_222 = 0;
-                Bool hoisted__Bool_223 = ((Bool)(hoisted__U32_221 > hoisted__U32_222));
-                if (hoisted__Bool_223) {
-                    U32 hoisted__U32_192 = 2;
-                    Array__Str _va_Array_11 = Array__Str_new(hoisted__U32_192);
+                U32 hoisted__U32_224 = (environment->count);
+                U32 hoisted__U32_225 = 0;
+                Bool hoisted__Bool_226 = ((Bool)(hoisted__U32_224 > hoisted__U32_225));
+                if (hoisted__Bool_226) {
+                    U32 hoisted__U32_195 = 2;
+                    Array__Str _va_Array_11 = Array__Str_new(hoisted__U32_195);
                     I64 _va_Array_11_ek = 0;
-                    U32 hoisted__U32_193 = 0;
-                    Array__Str_set(&_va_Array_11, hoisted__U32_193, &_til_str_lits.h00000b885e9f, &_va_Array_11_ek);
-                    U32 hoisted__U32_195 = 1;
-                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_196 = U32_to_str(i);
-                    Array__Str_set(&_va_Array_11, hoisted__U32_195, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_196, &_va_Array_11_ek);
-                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_197 = format(&_va_Array_11);
-                    Map__Str_Str_set(&locals.payload_names, &param->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_197);
+                    U32 hoisted__U32_196 = 0;
+                    Array__Str_set(&_va_Array_11, hoisted__U32_196, &_til_str_lits.h00000b885e9f, &_va_Array_11_ek);
+                    U32 hoisted__U32_198 = 1;
+                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_199 = U32_to_str(i);
+                    Array__Str_set(&_va_Array_11, hoisted__U32_198, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_199, &_va_Array_11_ek);
+                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_200 = format(&_va_Array_11);
+                    Map__Str_Str_set(&locals.payload_names, &param->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_200);
                 }
-                Bool hoisted__Bool_225 = Str_eq(&param_type, &_til_str_lits.hd0a898758a8a);
-                if (hoisted__Bool_225) {
+                Bool hoisted__Bool_228 = Str_eq(&param_type, &_til_str_lits.hd0a898758a8a);
+                if (hoisted__Bool_228) {
                     Map__Str_Str_set(&locals.pointer_types, &param->name, &_til_str_lits.hd0a898758a8a);
                     Str_delete(&param_type, 0);
                 } else {
-                    Bool hoisted__Bool_214 = priv___src_self_codegen_holyc_codegen_til__holyc_callable_type(&param_type, state);
-                    if (hoisted__Bool_214) {
-                        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_201 = Str_clone(&param_type);
-                        Map__Str_Str_set(&locals.callable_sigs, &param->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_201);
+                    Bool hoisted__Bool_217 = priv___src_self_codegen_holyc_codegen_til__holyc_callable_type(&param_type, state);
+                    if (hoisted__Bool_217) {
+                        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_204 = Str_clone(&param_type);
+                        Map__Str_Str_set(&locals.callable_sigs, &param->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_204);
                         if (param->is_mut) {
-                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_199 = Str_clone(&param->name);
-                            Set__Str_add(&locals.callable_slot_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_199);
-                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_200 = Str_clone(&param->name);
-                            Set__Str_add(&locals.param_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_200);
+                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_202 = Str_clone(&param->name);
+                            Set__Str_add(&locals.callable_slot_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_202);
+                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_203 = Str_clone(&param->name);
+                            Set__Str_add(&locals.param_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_203);
                         }
                         Str_delete(&param_type, 0);
                     } else {
-                        Bool hoisted__Bool_213 = Str_eq(&param_type, &_til_str_lits.h00000b88235e);
-                        if (hoisted__Bool_213) {
-                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_202 = Str_clone(&param->name);
-                            Set__Str_add(&locals.str_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_202);
-                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_203 = Str_clone(&param->name);
-                            Set__Str_add(&locals.param_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_203);
+                        Bool hoisted__Bool_216 = Str_eq(&param_type, &_til_str_lits.h00000b88235e);
+                        if (hoisted__Bool_216) {
+                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_205 = Str_clone(&param->name);
+                            Set__Str_add(&locals.str_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_205);
+                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_206 = Str_clone(&param->name);
+                            Set__Str_add(&locals.param_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_206);
                             Str_delete(&param_type, 0);
                         } else {
-                            Bool hoisted__Bool_211 = Str_eq(&param_type, &_til_str_lits.hbbd39d15b0db);
-                            if (hoisted__Bool_211) {
-                                Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_204 = Str_clone(&param->name);
-                                Set__Str_add(&locals.str_array_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_204);
-                                Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_205 = Str_clone(&param->name);
-                                Set__Str_add(&locals.param_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_205);
+                            Bool hoisted__Bool_214 = Str_eq(&param_type, &_til_str_lits.hbbd39d15b0db);
+                            if (hoisted__Bool_214) {
+                                Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_207 = Str_clone(&param->name);
+                                Set__Str_add(&locals.str_array_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_207);
+                                Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_208 = Str_clone(&param->name);
+                                Set__Str_add(&locals.param_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_208);
                                 Str_delete(&param_type, 0);
                             } else {
-                                Bool hoisted__Bool_209 = priv___src_self_codegen_holyc_codegen_til__holyc_aggregate_type(&param_type, state);
-                                if (hoisted__Bool_209) {
+                                Bool hoisted__Bool_212 = priv___src_self_codegen_holyc_codegen_til__holyc_aggregate_type(&param_type, state);
+                                if (hoisted__Bool_212) {
                                     Map__Str_Str_set(&locals.struct_pointer_types, &param->name, &param_type);
-                                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_206 = Str_clone(&param->name);
-                                    Set__Str_add(&locals.param_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_206);
+                                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_209 = Str_clone(&param->name);
+                                    Set__Str_add(&locals.param_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_209);
                                 } else {
-                                    Bool hoisted__Bool_208 = priv___src_self_codegen_holyc_codegen_til__holyc_param_is_pointer(param, state, &ctx->symbols);
-                                    if (hoisted__Bool_208) {
-                                        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_207 = priv___src_self_codegen_holyc_codegen_til__holyc_value_ctype(&param_type, state);
-                                        Map__Str_Str_set(&locals.pointer_types, &param->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_207);
+                                    Bool hoisted__Bool_211 = priv___src_self_codegen_holyc_codegen_til__holyc_param_is_pointer(param, state, &ctx->symbols);
+                                    if (hoisted__Bool_211) {
+                                        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_210 = priv___src_self_codegen_holyc_codegen_til__holyc_value_ctype(&param_type, state);
+                                        Map__Str_Str_set(&locals.pointer_types, &param->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_210);
                                     }
                                     Str_delete(&param_type, 0);
                                 }
@@ -420398,59 +420469,59 @@ static void priv___src_self_codegen_holyc_codegen_til__holyc_emit_function(Str *
                 }
             }
         }
-        U32 hoisted__U32_250 = (environment->count);
-        U32 hoisted__U32_251 = 0;
-        Bool hoisted__Bool_252 = ((Bool)(hoisted__U32_250 > hoisted__U32_251));
-        if (hoisted__Bool_252) {
+        U32 hoisted__U32_253 = (environment->count);
+        U32 hoisted__U32_254 = 0;
+        Bool hoisted__Bool_255 = ((Bool)(hoisted__U32_253 > hoisted__U32_254));
+        if (hoisted__Bool_255) {
             {
-                Vec__Declaration *_fc_Vec__Declaration_226 = &fdef->captures;
-                USize _fi_USize_226 = 0;
+                Vec__Declaration *_fc_Vec__Declaration_229 = &fdef->captures;
+                USize _fi_USize_229 = 0;
                 while (1) {
-                    U32 hoisted__U32_239 = (_fc_Vec__Declaration_226->count);
-                    Bool _wcond_Bool_227 = ((Bool)(_fi_USize_226 < hoisted__U32_239));
-                    if (!(_wcond_Bool_227)) {
+                    U32 hoisted__U32_242 = (_fc_Vec__Declaration_229->count);
+                    Bool _wcond_Bool_230 = ((Bool)(_fi_USize_229 < hoisted__U32_242));
+                    if (!(_wcond_Bool_230)) {
                         break;
                     }
-                    Declaration *cap = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_226->data))) + (((U64)(((U64)(_fi_USize_226)) * ((U64)(136))))))));
-                    U32 hoisted__U32_240 = 1;
-                    U32 hoisted__U32_241 = ((U32)(_fi_USize_226 + hoisted__U32_240));
-                    _fi_USize_226 = hoisted__U32_241;
+                    Declaration *cap = ((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_229->data))) + (((U64)(((U64)(_fi_USize_229)) * ((U64)(136))))))));
+                    U32 hoisted__U32_243 = 1;
+                    U32 hoisted__U32_244 = ((U32)(_fi_USize_229 + hoisted__U32_243));
+                    _fi_USize_229 = hoisted__U32_244;
                     Str *cap_type = decl_type_name_ref(cap, &ctx->symbols);
-                    U32 hoisted__U32_242 = 2;
-                    Array__Str _va_Array_12 = Array__Str_new(hoisted__U32_242);
+                    U32 hoisted__U32_245 = 2;
+                    Array__Str _va_Array_12 = Array__Str_new(hoisted__U32_245);
                     I64 _va_Array_12_ek = 0;
-                    U32 hoisted__U32_243 = 0;
-                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_244 = (Str){.c_str = TIL_OWN_LIT("closure_env->", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-                    Array__Str_set(&_va_Array_12, hoisted__U32_243, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_244, &_va_Array_12_ek);
-                    U32 hoisted__U32_245 = 1;
-                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_246 = Str_clone(&cap->name);
-                    Array__Str_set(&_va_Array_12, hoisted__U32_245, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_246, &_va_Array_12_ek);
-                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_247 = format(&_va_Array_12);
-                    Map__Str_Str_set(&locals.payload_names, &cap->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_247);
-                    Bool hoisted__Bool_248 = priv___src_self_codegen_holyc_codegen_til__holyc_callable_type(cap_type, state);
-                    if (hoisted__Bool_248) {
-                        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_228 = Str_clone(cap_type);
-                        Map__Str_Str_set(&locals.callable_sigs, &cap->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_228);
-                        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_229 = Str_clone(&cap->name);
-                        Set__Str_add(&locals.callable_slot_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_229);
+                    U32 hoisted__U32_246 = 0;
+                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_247 = (Str){.c_str = TIL_OWN_LIT("closure_env->", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+                    Array__Str_set(&_va_Array_12, hoisted__U32_246, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_247, &_va_Array_12_ek);
+                    U32 hoisted__U32_248 = 1;
+                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_249 = Str_clone(&cap->name);
+                    Array__Str_set(&_va_Array_12, hoisted__U32_248, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_249, &_va_Array_12_ek);
+                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_250 = format(&_va_Array_12);
+                    Map__Str_Str_set(&locals.payload_names, &cap->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_250);
+                    Bool hoisted__Bool_251 = priv___src_self_codegen_holyc_codegen_til__holyc_callable_type(cap_type, state);
+                    if (hoisted__Bool_251) {
+                        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_231 = Str_clone(cap_type);
+                        Map__Str_Str_set(&locals.callable_sigs, &cap->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_231);
+                        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_232 = Str_clone(&cap->name);
+                        Set__Str_add(&locals.callable_slot_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_232);
                     } else {
-                        Bool hoisted__Bool_238 = Str_eq(cap_type, &_til_str_lits.h00000b88235e);
-                        if (hoisted__Bool_238) {
-                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_230 = Str_clone(&cap->name);
-                            Set__Str_add(&locals.str_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_230);
+                        Bool hoisted__Bool_241 = Str_eq(cap_type, &_til_str_lits.h00000b88235e);
+                        if (hoisted__Bool_241) {
+                            Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_233 = Str_clone(&cap->name);
+                            Set__Str_add(&locals.str_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_233);
                         } else {
-                            Bool hoisted__Bool_236 = Str_eq(cap_type, &_til_str_lits.hbbd39d15b0db);
-                            if (hoisted__Bool_236) {
-                                Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_231 = Str_clone(&cap->name);
-                                Set__Str_add(&locals.str_array_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_231);
+                            Bool hoisted__Bool_239 = Str_eq(cap_type, &_til_str_lits.hbbd39d15b0db);
+                            if (hoisted__Bool_239) {
+                                Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_234 = Str_clone(&cap->name);
+                                Set__Str_add(&locals.str_array_pointer_names, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_234);
                             } else {
-                                Bool hoisted__Bool_234 = priv___src_self_codegen_holyc_codegen_til__holyc_aggregate_type(cap_type, state);
-                                if (hoisted__Bool_234) {
-                                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_232 = Str_clone(cap_type);
-                                    Map__Str_Str_set(&locals.struct_pointer_types, &cap->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_232);
+                                Bool hoisted__Bool_237 = priv___src_self_codegen_holyc_codegen_til__holyc_aggregate_type(cap_type, state);
+                                if (hoisted__Bool_237) {
+                                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_235 = Str_clone(cap_type);
+                                    Map__Str_Str_set(&locals.struct_pointer_types, &cap->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_235);
                                 } else {
-                                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_233 = priv___src_self_codegen_holyc_codegen_til__holyc_value_ctype(cap_type, state);
-                                    Map__Str_Str_set(&locals.pointer_types, &cap->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_233);
+                                    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_236 = priv___src_self_codegen_holyc_codegen_til__holyc_value_ctype(cap_type, state);
+                                    Map__Str_Str_set(&locals.pointer_types, &cap->name, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_236);
                                 }
                             }
                         }
@@ -420464,107 +420535,107 @@ static void priv___src_self_codegen_holyc_codegen_til__holyc_emit_function(Str *
         break;
     }
     }
-    U32 hoisted__U32_290 = 0;
-    Expr *_bang_ret_3 = (((Bool)((U32)(hoisted__U32_290) < func_expr->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (func_expr->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_290))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
-    I64 hoisted__I64_291 = 1;
-    Bool hoisted__Bool_292 = ((Bool)(_err_kind == hoisted__I64_291));
-    if (hoisted__Bool_292) {
-        I64 hoisted__I64_253 = 0;
-        _err_kind = hoisted__I64_253;
-        U32 hoisted__U32_254 = 1;
-        Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_254);
+    U32 hoisted__U32_293 = 0;
+    Expr *_bang_ret_3 = (((Bool)((U32)(hoisted__U32_293) < func_expr->children.count)) ? (Expr *)((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (func_expr->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_293))) * ((U64)(184)))))))) : (_err_kind = 1, (Expr *)NULL));
+    I64 hoisted__I64_294 = 1;
+    Bool hoisted__Bool_295 = ((Bool)(_err_kind == hoisted__I64_294));
+    if (hoisted__Bool_295) {
+        I64 hoisted__I64_256 = 0;
+        _err_kind = hoisted__I64_256;
+        U32 hoisted__U32_257 = 1;
+        Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_257);
         I64 _va_Array_13_ek = 0;
-        U32 hoisted__U32_255 = 0;
-        Array__Str_set(&_va_Array_13, hoisted__U32_255, &_til_str_lits.h4d3ab87300de, &_va_Array_13_ek);
-        panic(&_va_Array_13, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_257);
+        U32 hoisted__U32_258 = 0;
+        Array__Str_set(&_va_Array_13, hoisted__U32_258, &_til_str_lits.h4d3ab87300de, &_va_Array_13_ek);
+        panic(&_va_Array_13, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_260);
     }
-    U32 hoisted__U32_293 = 1;
-    Bool hoisted__Bool_294 = 0;
-    Str body = priv___src_self_codegen_holyc_codegen_til__holyc_body(_bang_ret_3, hoisted__U32_293, hoisted__Bool_294, &aggregate_return_type, ctx, state, &locals, error);
-    U32 hoisted__U32_295 = (error->count);
-    U32 hoisted__U32_296 = 0;
-    Bool hoisted__Bool_297 = ((Bool)(hoisted__U32_295 > hoisted__U32_296));
-    if (hoisted__Bool_297) {
-        U32 hoisted__U32_258 = 3;
-        Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_258);
+    U32 hoisted__U32_296 = 1;
+    Bool hoisted__Bool_297 = 0;
+    Str body = priv___src_self_codegen_holyc_codegen_til__holyc_body(_bang_ret_3, hoisted__U32_296, hoisted__Bool_297, &aggregate_return_type, ctx, state, &locals, error);
+    U32 hoisted__U32_298 = (error->count);
+    U32 hoisted__U32_299 = 0;
+    Bool hoisted__Bool_300 = ((Bool)(hoisted__U32_298 > hoisted__U32_299));
+    if (hoisted__Bool_300) {
+        U32 hoisted__U32_261 = 3;
+        Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_261);
         I64 _va_Array_14_ek = 0;
-        U32 hoisted__U32_259 = 0;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_260 = Str_clone(name);
-        Array__Str_set(&_va_Array_14, hoisted__U32_259, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_260, &_va_Array_14_ek);
-        U32 hoisted__U32_261 = 1;
-        Array__Str_set(&_va_Array_14, hoisted__U32_261, &_til_str_lits.h0000005971df, &_va_Array_14_ek);
-        U32 hoisted__U32_263 = 2;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_264 = Str_clone(error);
-        Array__Str_set(&_va_Array_14, hoisted__U32_263, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_264, &_va_Array_14_ek);
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_265 = format(&_va_Array_14);
-        { TIL_LIT_GUARD(error); Str_delete(error, (Bool){0}); *error = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_265; if (error->cap == TIL_CAP_LIT) { error->cap = TIL_CAP_VIEW; } }
+        U32 hoisted__U32_262 = 0;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_263 = Str_clone(name);
+        Array__Str_set(&_va_Array_14, hoisted__U32_262, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_263, &_va_Array_14_ek);
+        U32 hoisted__U32_264 = 1;
+        Array__Str_set(&_va_Array_14, hoisted__U32_264, &_til_str_lits.h0000005971df, &_va_Array_14_ek);
+        U32 hoisted__U32_266 = 2;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_267 = Str_clone(error);
+        Array__Str_set(&_va_Array_14, hoisted__U32_266, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_267, &_va_Array_14_ek);
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_268 = format(&_va_Array_14);
+        { TIL_LIT_GUARD(error); Str_delete(error, (Bool){0}); *error = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_268; if (error->cap == TIL_CAP_LIT) { error->cap = TIL_CAP_VIEW; } }
         Str_delete(&aggregate_return_type, 0);
         Str_delete(&body, 0);
         priv___src_self_codegen_holyc_codegen_til__HolyCLocalState_delete(&locals, 0);
         Str_delete(&signature, 0);
         return;
     }
-    U32 hoisted__U32_298 = (environment->count);
-    U32 hoisted__U32_299 = 0;
-    Bool hoisted__Bool_300 = ((Bool)(hoisted__U32_298 > hoisted__U32_299));
-    if (hoisted__Bool_300) {
-        U32 hoisted__U32_266 = 6;
-        Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_266);
+    U32 hoisted__U32_301 = (environment->count);
+    U32 hoisted__U32_302 = 0;
+    Bool hoisted__Bool_303 = ((Bool)(hoisted__U32_301 > hoisted__U32_302));
+    if (hoisted__Bool_303) {
+        U32 hoisted__U32_269 = 6;
+        Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_269);
         I64 _va_Array_15_ek = 0;
-        U32 hoisted__U32_267 = 0;
-        Array__Str_set(&_va_Array_15, hoisted__U32_267, &_til_str_lits.h00017c6f2805, &_va_Array_15_ek);
-        U32 hoisted__U32_269 = 1;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_270 = Str_clone(environment);
-        Array__Str_set(&_va_Array_15, hoisted__U32_269, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_270, &_va_Array_15_ek);
-        U32 hoisted__U32_271 = 2;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_272 = (Str){.c_str = TIL_OWN_LIT(" *closure_env=environment(", 26ULL), .count = 26ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_15, hoisted__U32_271, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_272, &_va_Array_15_ek);
-        U32 hoisted__U32_273 = 3;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_274 = Str_clone(environment);
-        Array__Str_set(&_va_Array_15, hoisted__U32_273, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_274, &_va_Array_15_ek);
-        U32 hoisted__U32_275 = 4;
-        Array__Str_set(&_va_Array_15, hoisted__U32_275, &_til_str_lits.h00310a59ce3d, &_va_Array_15_ek);
-        U32 hoisted__U32_277 = 5;
-        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_278 = Str_clone(&body);
-        Array__Str_set(&_va_Array_15, hoisted__U32_277, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_278, &_va_Array_15_ek);
+        U32 hoisted__U32_270 = 0;
+        Array__Str_set(&_va_Array_15, hoisted__U32_270, &_til_str_lits.h00017c6f2805, &_va_Array_15_ek);
+        U32 hoisted__U32_272 = 1;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_273 = Str_clone(environment);
+        Array__Str_set(&_va_Array_15, hoisted__U32_272, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_273, &_va_Array_15_ek);
+        U32 hoisted__U32_274 = 2;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_275 = (Str){.c_str = TIL_OWN_LIT(" *closure_env=environment(", 26ULL), .count = 26ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_15, hoisted__U32_274, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_275, &_va_Array_15_ek);
+        U32 hoisted__U32_276 = 3;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_277 = Str_clone(environment);
+        Array__Str_set(&_va_Array_15, hoisted__U32_276, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_277, &_va_Array_15_ek);
+        U32 hoisted__U32_278 = 4;
+        Array__Str_set(&_va_Array_15, hoisted__U32_278, &_til_str_lits.h00310a59ce3d, &_va_Array_15_ek);
+        U32 hoisted__U32_280 = 5;
+        Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_281 = Str_clone(&body);
+        Array__Str_set(&_va_Array_15, hoisted__U32_280, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_281, &_va_Array_15_ek);
         { Str _new = format(&_va_Array_15); Str_delete(&body, (Bool){0}); body = _new; }
     }
-    U32 hoisted__U32_301 = 4;
-    Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_301);
+    U32 hoisted__U32_304 = 4;
+    Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_304);
     I64 _va_Array_16_ek = 0;
-    U32 hoisted__U32_302 = 0;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_303 = Str_clone(prototypes);
-    Array__Str_set(&_va_Array_16, hoisted__U32_302, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_303, &_va_Array_16_ek);
-    U32 hoisted__U32_304 = 1;
-    Array__Str_set(&_va_Array_16, hoisted__U32_304, &_til_str_lits.hd0b282d110fb, &_va_Array_16_ek);
-    U32 hoisted__U32_306 = 2;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_307 = Str_clone(&signature);
-    Array__Str_set(&_va_Array_16, hoisted__U32_306, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_307, &_va_Array_16_ek);
-    U32 hoisted__U32_308 = 3;
-    Array__Str_set(&_va_Array_16, hoisted__U32_308, &_til_str_lits.h0000005971ea, &_va_Array_16_ek);
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_310 = format(&_va_Array_16);
-    { TIL_LIT_GUARD(prototypes); Str_delete(prototypes, (Bool){0}); *prototypes = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_310; if (prototypes->cap == TIL_CAP_LIT) { prototypes->cap = TIL_CAP_VIEW; } }
-    U32 hoisted__U32_311 = 5;
-    Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_311);
+    U32 hoisted__U32_305 = 0;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_306 = Str_clone(prototypes);
+    Array__Str_set(&_va_Array_16, hoisted__U32_305, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_306, &_va_Array_16_ek);
+    U32 hoisted__U32_307 = 1;
+    Array__Str_set(&_va_Array_16, hoisted__U32_307, &_til_str_lits.hd0b282d110fb, &_va_Array_16_ek);
+    U32 hoisted__U32_309 = 2;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_310 = Str_clone(&signature);
+    Array__Str_set(&_va_Array_16, hoisted__U32_309, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_310, &_va_Array_16_ek);
+    U32 hoisted__U32_311 = 3;
+    Array__Str_set(&_va_Array_16, hoisted__U32_311, &_til_str_lits.h0000005971ea, &_va_Array_16_ek);
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_313 = format(&_va_Array_16);
+    { TIL_LIT_GUARD(prototypes); Str_delete(prototypes, (Bool){0}); *prototypes = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_313; if (prototypes->cap == TIL_CAP_LIT) { prototypes->cap = TIL_CAP_VIEW; } }
+    U32 hoisted__U32_314 = 5;
+    Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_314);
     I64 _va_Array_17_ek = 0;
-    U32 hoisted__U32_312 = 0;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_313 = Str_clone(definitions);
-    Array__Str_set(&_va_Array_17, hoisted__U32_312, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_313, &_va_Array_17_ek);
-    U32 hoisted__U32_314 = 1;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_315 = Str_clone(&signature);
-    Array__Str_set(&_va_Array_17, hoisted__U32_314, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_315, &_va_Array_17_ek);
-    U32 hoisted__U32_316 = 2;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_317 = (Str){.c_str = TIL_OWN_LIT("\n{\n", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_17, hoisted__U32_316, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_317, &_va_Array_17_ek);
-    U32 hoisted__U32_318 = 3;
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_319 = Str_clone(&body);
-    Array__Str_set(&_va_Array_17, hoisted__U32_318, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_319, &_va_Array_17_ek);
-    U32 hoisted__U32_320 = 4;
-    Array__Str_set(&_va_Array_17, hoisted__U32_320, &_til_str_lits.h00000b88c7f6, &_va_Array_17_ek);
-    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_322 = format(&_va_Array_17);
+    U32 hoisted__U32_315 = 0;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_316 = Str_clone(definitions);
+    Array__Str_set(&_va_Array_17, hoisted__U32_315, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_316, &_va_Array_17_ek);
+    U32 hoisted__U32_317 = 1;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_318 = Str_clone(&signature);
+    Array__Str_set(&_va_Array_17, hoisted__U32_317, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_318, &_va_Array_17_ek);
+    U32 hoisted__U32_319 = 2;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_320 = (Str){.c_str = TIL_OWN_LIT("\n{\n", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_17, hoisted__U32_319, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_320, &_va_Array_17_ek);
+    U32 hoisted__U32_321 = 3;
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_322 = Str_clone(&body);
+    Array__Str_set(&_va_Array_17, hoisted__U32_321, &hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_322, &_va_Array_17_ek);
+    U32 hoisted__U32_323 = 4;
+    Array__Str_set(&_va_Array_17, hoisted__U32_323, &_til_str_lits.h00000b88c7f6, &_va_Array_17_ek);
+    Str hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_325 = format(&_va_Array_17);
     Str_delete(&body, 0);
     Str_delete(&signature, 0);
-    { TIL_LIT_GUARD(definitions); Str_delete(definitions, (Bool){0}); *definitions = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_322; if (definitions->cap == TIL_CAP_LIT) { definitions->cap = TIL_CAP_VIEW; } }
+    { TIL_LIT_GUARD(definitions); Str_delete(definitions, (Bool){0}); *definitions = hoisted__Str_self_codegen_holyc_codegen_holyc_emit_function_325; if (definitions->cap == TIL_CAP_LIT) { definitions->cap = TIL_CAP_VIEW; } }
     Str_delete(&aggregate_return_type, 0);
     priv___src_self_codegen_holyc_codegen_til__HolyCLocalState_delete(&locals, 0);
 }
@@ -451522,43 +451593,51 @@ static I32 priv___src_self_interpreter_til__ffi_load_link(Str * target, Context 
 }
 
 static I32 priv___src_self_interpreter_til__ffi_init_user_so(Str * fwd_path, Str * user_c_path, Str * ext_c_path, Vec__Str * link_args, Str * so_path_out) {
-    U64 hoisted__U64_115 = 0ULL;
-    void * hoisted__v_116 = bits_word(hoisted__U64_115);
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_117 = {0};
-    TIL_OWN_SET((hoisted__Str_self_interpreter_ffi_init_user_so_117.c_str), (hoisted__v_116));
-    hoisted__Str_self_interpreter_ffi_init_user_so_117.count = 0;
-    hoisted__Str_self_interpreter_ffi_init_user_so_117.cap = 0;
-    { TIL_LIT_GUARD(so_path_out); Str_delete(so_path_out, (Bool){0}); *so_path_out = hoisted__Str_self_interpreter_ffi_init_user_so_117; if (so_path_out->cap == TIL_CAP_LIT) { so_path_out->cap = TIL_CAP_VIEW; } }
-    U32 hoisted__U32_118 = (user_c_path->count);
-    U32 hoisted__U32_119 = 0;
-    Bool hoisted__Bool_120 = ((Bool)(hoisted__U32_118 == hoisted__U32_119));
-    if (hoisted__Bool_120) {
+    I64 _err_kind = 0;
+    I32 hoisted__I32_129 = 0;
+    FileError _err_FileError = {0};
+    _err_FileError.operation = _til_str_lits.h000000001505;
+    _err_FileError.path = _til_str_lits.h000000001505;
+    _err_FileError.code = hoisted__I32_129;
+    _err_FileError.message = _til_str_lits.h000000001505;
+    U64 hoisted__U64_130 = 0ULL;
+    void * hoisted__v_131 = bits_word(hoisted__U64_130);
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_132 = {0};
+    TIL_OWN_SET((hoisted__Str_self_interpreter_ffi_init_user_so_132.c_str), (hoisted__v_131));
+    hoisted__Str_self_interpreter_ffi_init_user_so_132.count = 0;
+    hoisted__Str_self_interpreter_ffi_init_user_so_132.cap = 0;
+    { TIL_LIT_GUARD(so_path_out); Str_delete(so_path_out, (Bool){0}); *so_path_out = hoisted__Str_self_interpreter_ffi_init_user_so_132; if (so_path_out->cap == TIL_CAP_LIT) { so_path_out->cap = TIL_CAP_VIEW; } }
+    U32 hoisted__U32_133 = (user_c_path->count);
+    U32 hoisted__U32_134 = 0;
+    Bool hoisted__Bool_135 = ((Bool)(hoisted__U32_133 == hoisted__U32_134));
+    if (hoisted__Bool_135) {
         I32 hoisted__I32_0 = 0;
+        FileError_delete(&_err_FileError, 0);
         return hoisted__I32_0;
     }
     Str dot_str = (Str){.c_str = TIL_OWN_LIT(".", 1ULL), .count = 1ULL, .cap = TIL_CAP_LIT};
     I64 slash = Str_rfind(ext_c_path, &_til_str_lits.h00000002b5d4);
     Str ext_dir = Str_clone(&dot_str);
-    I64 hoisted__I64_122 = 0;
-    Bool hoisted__Bool_123 = ((Bool)(slash >= hoisted__I64_122));
-    if (hoisted__Bool_123) {
+    I64 hoisted__I64_137 = 0;
+    Bool hoisted__Bool_138 = ((Bool)(slash >= hoisted__I64_137));
+    if (hoisted__Bool_138) {
         U32 hoisted__U32_1 = 0;
         U32 hoisted__U32_2 = I64_to_usize(slash);
         { Str _new = Str_substr(ext_c_path, hoisted__U32_1, hoisted__U32_2); Str_delete(&ext_dir, (Bool){0}); ext_dir = _new; }
     }
-    U32 hoisted__U32_124 = 3;
-    Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_124);
-    I64 _va_Array_8_ek = 0;
-    U32 hoisted__U32_125 = 0;
-    Array__Str_set(&_va_Array_8, hoisted__U32_125, &_til_str_lits.he79458e192b9, &_va_Array_8_ek);
-    I32 hoisted__I32_127 = process_id();
-    U32 hoisted__U32_128 = 1;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_129 = I32_to_str(hoisted__I32_127);
-    Array__Str_set(&_va_Array_8, hoisted__U32_128, &hoisted__Str_self_interpreter_ffi_init_user_so_129, &_va_Array_8_ek);
-    U32 hoisted__U32_130 = 2;
-    Array__Str_set(&_va_Array_8, hoisted__U32_130, &_til_str_lits.h00000b8785d5, &_va_Array_8_ek);
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_132 = format(&_va_Array_8);
-    { TIL_LIT_GUARD(so_path_out); Str_delete(so_path_out, (Bool){0}); *so_path_out = hoisted__Str_self_interpreter_ffi_init_user_so_132; if (so_path_out->cap == TIL_CAP_LIT) { so_path_out->cap = TIL_CAP_VIEW; } }
+    U32 hoisted__U32_139 = 3;
+    Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_139);
+    I64 _va_Array_10_ek = 0;
+    U32 hoisted__U32_140 = 0;
+    Array__Str_set(&_va_Array_10, hoisted__U32_140, &_til_str_lits.he79458e192b9, &_va_Array_10_ek);
+    I32 hoisted__I32_142 = process_id();
+    U32 hoisted__U32_143 = 1;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_144 = I32_to_str(hoisted__I32_142);
+    Array__Str_set(&_va_Array_10, hoisted__U32_143, &hoisted__Str_self_interpreter_ffi_init_user_so_144, &_va_Array_10_ek);
+    U32 hoisted__U32_145 = 2;
+    Array__Str_set(&_va_Array_10, hoisted__U32_145, &_til_str_lits.h00000b8785d5, &_va_Array_10_ek);
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_147 = format(&_va_Array_10);
+    { TIL_LIT_GUARD(so_path_out); Str_delete(so_path_out, (Bool){0}); *so_path_out = hoisted__Str_self_interpreter_ffi_init_user_so_147; if (so_path_out->cap == TIL_CAP_LIT) { so_path_out->cap = TIL_CAP_VIEW; } }
     mkdir_p(&_til_str_lits.h00000b88aed6);
     Vec__Str linked = Vec__Str_clone(_til_precomputed_sequence_1270_get());
     {
@@ -451588,22 +451667,22 @@ static I32 priv___src_self_interpreter_til__ffi_init_user_so(Str * fwd_path, Str
     }
     Str lf = shell_args(&linked, &_til_str_lits.h000000001505);
     Str san = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    Bool hoisted__Bool_135 = til_built_with_asan();
-    if (hoisted__Bool_135) {
+    Bool hoisted__Bool_150 = til_built_with_asan();
+    if (hoisted__Bool_150) {
         { Str _new = _til_str_lits.h91f2da5f9b3e; Str_delete(&san, (Bool){0}); san = _new; }
     }
     Str usize_define = (Str){.c_str = TIL_OWN_LIT(" -DTIL_USIZE64", 14ULL), .count = 14ULL, .cap = TIL_CAP_LIT};
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_136 = host_usize_pname();
-    Bool hoisted__Bool_138 = Str_eq(&hoisted__Str_self_interpreter_ffi_init_user_so_136, &_til_str_lits.h00000b88233f);
-    Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_136, 0);
-    if (hoisted__Bool_138) {
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_151 = host_usize_pname();
+    Bool hoisted__Bool_153 = Str_eq(&hoisted__Str_self_interpreter_ffi_init_user_so_151, &_til_str_lits.h00000b88233f);
+    Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_151, 0);
+    if (hoisted__Bool_153) {
         { Str _new = (Str){.c_str = TIL_OWN_LIT(" -DTIL_USIZE32", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT}; Str_delete(&usize_define, (Bool){0}); usize_define = _new; }
     }
     Str link_kind = (Str){.c_str = TIL_OWN_LIT(" -shared -fPIC", 14ULL), .count = 14ULL, .cap = TIL_CAP_LIT};
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_139 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
-    Bool hoisted__Bool_141 = Str_eq(&hoisted__Str_self_interpreter_ffi_init_user_so_139, &_til_str_lits.h00310fea53b8);
-    Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_139, 0);
-    if (hoisted__Bool_141) {
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_154 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
+    Bool hoisted__Bool_156 = Str_eq(&hoisted__Str_self_interpreter_ffi_init_user_so_154, &_til_str_lits.h00310fea53b8);
+    Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_154, 0);
+    if (hoisted__Bool_156) {
         U32 hoisted__U32_13 = 3;
         Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_13);
         I64 _va_Array_0_ek = 0;
@@ -451651,41 +451730,41 @@ static I32 priv___src_self_interpreter_til__ffi_init_user_so(Str * fwd_path, Str
         { Str _new = _til_str_lits.h00310f3b5e2a; Str_delete(&compiler, (Bool){0}); compiler = _new; }
     }
     Str host_imports = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_142 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
-    Bool hoisted__Bool_144 = Str_eq(&hoisted__Str_self_interpreter_ffi_init_user_so_142, &_til_str_lits.hd0b7c8feca70);
-    Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_142, 0);
-    if (hoisted__Bool_144) {
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_157 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
+    Bool hoisted__Bool_159 = Str_eq(&hoisted__Str_self_interpreter_ffi_init_user_so_157, &_til_str_lits.hd0b7c8feca70);
+    Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_157, 0);
+    if (hoisted__Bool_159) {
         { Str _new = toolchain_command(&(Target){.tag = Target_TAG_WindowsX64}, &(Lang){.tag = Lang_TAG_C}); Str_delete(&compiler, (Bool){0}); compiler = _new; }
         { Str _new = (Str){.c_str = TIL_OWN_LIT(" -shared", 8ULL), .count=8ULL, .cap=TIL_CAP_LIT}; Str_delete(&link_kind, (Bool){0}); link_kind = _new; }
-        U32 hoisted__U32_59 = 3;
-        Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_59);
-        I64 _va_Array_3_ek = 0;
-        U32 hoisted__U32_60 = 0;
-        Array__Str_set(&_va_Array_3, hoisted__U32_60, &_til_str_lits.he79458e192b9, &_va_Array_3_ek);
-        I32 hoisted__I32_62 = process_id();
-        U32 hoisted__U32_63 = 1;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_64 = I32_to_str(hoisted__I32_62);
-        Array__Str_set(&_va_Array_3, hoisted__U32_63, &hoisted__Str_self_interpreter_ffi_init_user_so_64, &_va_Array_3_ek);
-        U32 hoisted__U32_65 = 2;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_66 = (Str){.c_str = TIL_OWN_LIT(".def", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_3, hoisted__U32_65, &hoisted__Str_self_interpreter_ffi_init_user_so_66, &_va_Array_3_ek);
-        Str definitions = format(&_va_Array_3);
-        U32 hoisted__U32_67 = 3;
-        Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_67);
+        U32 hoisted__U32_64 = 3;
+        Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_64);
         I64 _va_Array_4_ek = 0;
-        U32 hoisted__U32_68 = 0;
-        Array__Str_set(&_va_Array_4, hoisted__U32_68, &_til_str_lits.he79458e192b9, &_va_Array_4_ek);
-        I32 hoisted__I32_70 = process_id();
-        U32 hoisted__U32_71 = 1;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_72 = I32_to_str(hoisted__I32_70);
-        Array__Str_set(&_va_Array_4, hoisted__U32_71, &hoisted__Str_self_interpreter_ffi_init_user_so_72, &_va_Array_4_ek);
-        U32 hoisted__U32_73 = 2;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_74 = (Str){.c_str = TIL_OWN_LIT("_host.a", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_4, hoisted__U32_73, &hoisted__Str_self_interpreter_ffi_init_user_so_74, &_va_Array_4_ek);
-        { Str _new = format(&_va_Array_4); Str_delete(&host_imports, (Bool){0}); host_imports = _new; }
-        Bool hoisted__Bool_75 = ffi_write_host_exports(&definitions);
-        Bool hoisted__Bool_76 = ((Bool)(!(hoisted__Bool_75)));
-        if (hoisted__Bool_76) {
+        U32 hoisted__U32_65 = 0;
+        Array__Str_set(&_va_Array_4, hoisted__U32_65, &_til_str_lits.he79458e192b9, &_va_Array_4_ek);
+        I32 hoisted__I32_67 = process_id();
+        U32 hoisted__U32_68 = 1;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_69 = I32_to_str(hoisted__I32_67);
+        Array__Str_set(&_va_Array_4, hoisted__U32_68, &hoisted__Str_self_interpreter_ffi_init_user_so_69, &_va_Array_4_ek);
+        U32 hoisted__U32_70 = 2;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_71 = (Str){.c_str = TIL_OWN_LIT(".def", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_4, hoisted__U32_70, &hoisted__Str_self_interpreter_ffi_init_user_so_71, &_va_Array_4_ek);
+        Str definitions = format(&_va_Array_4);
+        U32 hoisted__U32_72 = 3;
+        Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_72);
+        I64 _va_Array_5_ek = 0;
+        U32 hoisted__U32_73 = 0;
+        Array__Str_set(&_va_Array_5, hoisted__U32_73, &_til_str_lits.he79458e192b9, &_va_Array_5_ek);
+        I32 hoisted__I32_75 = process_id();
+        U32 hoisted__U32_76 = 1;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_77 = I32_to_str(hoisted__I32_75);
+        Array__Str_set(&_va_Array_5, hoisted__U32_76, &hoisted__Str_self_interpreter_ffi_init_user_so_77, &_va_Array_5_ek);
+        U32 hoisted__U32_78 = 2;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_79 = (Str){.c_str = TIL_OWN_LIT("_host.a", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_5, hoisted__U32_78, &hoisted__Str_self_interpreter_ffi_init_user_so_79, &_va_Array_5_ek);
+        { Str _new = format(&_va_Array_5); Str_delete(&host_imports, (Bool){0}); host_imports = _new; }
+        Bool hoisted__Bool_80 = ffi_write_host_exports(&definitions);
+        Bool hoisted__Bool_81 = ((Bool)(!(hoisted__Bool_80)));
+        if (hoisted__Bool_81) {
             U32 hoisted__U32_33 = 5;
             Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_33);
             I64 _va_Array_1_ek = 0;
@@ -451707,6 +451786,7 @@ static I32 priv___src_self_interpreter_til__ffi_init_user_so(Str * fwd_path, Str
             Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_44, 0);
             I32 hoisted__I32_45 = 1;
             Str_delete(&definitions, 0);
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&compiler, 0);
             Str_delete(&ext_dir, 0);
             Str_delete(&host_imports, 0);
@@ -451717,56 +451797,69 @@ static I32 priv___src_self_interpreter_til__ffi_init_user_so(Str * fwd_path, Str
             Str_delete(&usize_define, 0);
             return hoisted__I32_45;
         }
-        U32 hoisted__U32_77 = 5;
-        Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_77);
-        I64 _va_Array_5_ek = 0;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_79 = Str_strip_suffix(&compiler, &_til_str_lits.h00000b887632);
-        U32 hoisted__U32_80 = 0;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_81 = Str_clone(&hoisted__Str_self_interpreter_ffi_init_user_so_79);
-        Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_79, 0);
-        Array__Str_set(&_va_Array_5, hoisted__U32_80, &hoisted__Str_self_interpreter_ffi_init_user_so_81, &_va_Array_5_ek);
-        U32 hoisted__U32_82 = 1;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_83 = (Str){.c_str = TIL_OWN_LIT("dlltool -d ", 11ULL), .count = 11ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_5, hoisted__U32_82, &hoisted__Str_self_interpreter_ffi_init_user_so_83, &_va_Array_5_ek);
-        U32 hoisted__U32_84 = 2;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_85 = Str_clone(&definitions);
-        Array__Str_set(&_va_Array_5, hoisted__U32_84, &hoisted__Str_self_interpreter_ffi_init_user_so_85, &_va_Array_5_ek);
-        U32 hoisted__U32_86 = 3;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_87 = (Str){.c_str = TIL_OWN_LIT(" -l ", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_5, hoisted__U32_86, &hoisted__Str_self_interpreter_ffi_init_user_so_87, &_va_Array_5_ek);
-        U32 hoisted__U32_88 = 4;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_89 = Str_clone(&host_imports);
-        Array__Str_set(&_va_Array_5, hoisted__U32_88, &hoisted__Str_self_interpreter_ffi_init_user_so_89, &_va_Array_5_ek);
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_90 = format(&_va_Array_5);
-        I32 made = system_cmd(&hoisted__Str_self_interpreter_ffi_init_user_so_90);
-        Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_90, 0);
-        File_remove(&definitions);
+        U32 hoisted__U32_82 = 5;
+        Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_82);
+        I64 _va_Array_6_ek = 0;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_84 = Str_strip_suffix(&compiler, &_til_str_lits.h00000b887632);
+        U32 hoisted__U32_85 = 0;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_86 = Str_clone(&hoisted__Str_self_interpreter_ffi_init_user_so_84);
+        Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_84, 0);
+        Array__Str_set(&_va_Array_6, hoisted__U32_85, &hoisted__Str_self_interpreter_ffi_init_user_so_86, &_va_Array_6_ek);
+        U32 hoisted__U32_87 = 1;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_88 = (Str){.c_str = TIL_OWN_LIT("dlltool -d ", 11ULL), .count = 11ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_6, hoisted__U32_87, &hoisted__Str_self_interpreter_ffi_init_user_so_88, &_va_Array_6_ek);
+        U32 hoisted__U32_89 = 2;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_90 = Str_clone(&definitions);
+        Array__Str_set(&_va_Array_6, hoisted__U32_89, &hoisted__Str_self_interpreter_ffi_init_user_so_90, &_va_Array_6_ek);
+        U32 hoisted__U32_91 = 3;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_92 = (Str){.c_str = TIL_OWN_LIT(" -l ", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_6, hoisted__U32_91, &hoisted__Str_self_interpreter_ffi_init_user_so_92, &_va_Array_6_ek);
+        U32 hoisted__U32_93 = 4;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_94 = Str_clone(&host_imports);
+        Array__Str_set(&_va_Array_6, hoisted__U32_93, &hoisted__Str_self_interpreter_ffi_init_user_so_94, &_va_Array_6_ek);
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_95 = format(&_va_Array_6);
+        I32 made = system_cmd(&hoisted__Str_self_interpreter_ffi_init_user_so_95);
+        Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_95, 0);
+        File_remove(&definitions, &_err_kind, &_err_FileError);
         Str_delete(&definitions, 0);
-        I32 hoisted__I32_91 = 0;
-        Bool hoisted__Bool_92 = ((Bool)(made != hoisted__I32_91));
-        if (hoisted__Bool_92) {
-            U32 hoisted__U32_46 = 5;
-            Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_46);
+        I64 hoisted__I64_96 = 8499291112387292171;
+        Bool hoisted__Bool_97 = ((Bool)(_err_kind == hoisted__I64_96));
+        if (hoisted__Bool_97) {
+            I64 hoisted__I64_46 = 0;
+            _err_kind = hoisted__I64_46;
+            U32 hoisted__U32_47 = 1;
+            Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_47);
             I64 _va_Array_2_ek = 0;
-            U32 hoisted__U32_47 = 0;
-            Str hoisted__Str_self_interpreter_ffi_init_user_so_48 = (Str){.c_str = TIL_OWN_LIT("error: dlltool could not make the import library '", 50ULL), .count = 50ULL, .cap = TIL_CAP_LIT};
-            Array__Str_set(&_va_Array_2, hoisted__U32_47, &hoisted__Str_self_interpreter_ffi_init_user_so_48, &_va_Array_2_ek);
-            U32 hoisted__U32_49 = 1;
-            Str hoisted__Str_self_interpreter_ffi_init_user_so_50 = Str_clone(&host_imports);
-            Array__Str_set(&_va_Array_2, hoisted__U32_49, &hoisted__Str_self_interpreter_ffi_init_user_so_50, &_va_Array_2_ek);
-            U32 hoisted__U32_51 = 2;
-            Str hoisted__Str_self_interpreter_ffi_init_user_so_52 = (Str){.c_str = TIL_OWN_LIT("' that '", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-            Array__Str_set(&_va_Array_2, hoisted__U32_51, &hoisted__Str_self_interpreter_ffi_init_user_so_52, &_va_Array_2_ek);
-            U32 hoisted__U32_53 = 3;
-            Str hoisted__Str_self_interpreter_ffi_init_user_so_54 = Str_clone(user_c_path);
-            Array__Str_set(&_va_Array_2, hoisted__U32_53, &hoisted__Str_self_interpreter_ffi_init_user_so_54, &_va_Array_2_ek);
-            U32 hoisted__U32_55 = 4;
-            Str hoisted__Str_self_interpreter_ffi_init_user_so_56 = (Str){.c_str = TIL_OWN_LIT("' links against\n", 16ULL), .count = 16ULL, .cap = TIL_CAP_LIT};
-            Array__Str_set(&_va_Array_2, hoisted__U32_55, &hoisted__Str_self_interpreter_ffi_init_user_so_56, &_va_Array_2_ek);
-            Str hoisted__Str_self_interpreter_ffi_init_user_so_57 = format(&_va_Array_2);
-            eprint_single(&hoisted__Str_self_interpreter_ffi_init_user_so_57);
-            Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_57, 0);
-            I32 hoisted__I32_58 = 1;
+            U32 hoisted__U32_48 = 0;
+            Array__Str_set(&_va_Array_2, hoisted__U32_48, &_til_str_lits.hb5a75a2f3b90, &_va_Array_2_ek);
+            panic(&_va_Array_2, &hoisted__Str_self_interpreter_ffi_init_user_so_50);
+        }
+        I32 hoisted__I32_98 = 0;
+        Bool hoisted__Bool_99 = ((Bool)(made != hoisted__I32_98));
+        if (hoisted__Bool_99) {
+            U32 hoisted__U32_51 = 5;
+            Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_51);
+            I64 _va_Array_3_ek = 0;
+            U32 hoisted__U32_52 = 0;
+            Str hoisted__Str_self_interpreter_ffi_init_user_so_53 = (Str){.c_str = TIL_OWN_LIT("error: dlltool could not make the import library '", 50ULL), .count = 50ULL, .cap = TIL_CAP_LIT};
+            Array__Str_set(&_va_Array_3, hoisted__U32_52, &hoisted__Str_self_interpreter_ffi_init_user_so_53, &_va_Array_3_ek);
+            U32 hoisted__U32_54 = 1;
+            Str hoisted__Str_self_interpreter_ffi_init_user_so_55 = Str_clone(&host_imports);
+            Array__Str_set(&_va_Array_3, hoisted__U32_54, &hoisted__Str_self_interpreter_ffi_init_user_so_55, &_va_Array_3_ek);
+            U32 hoisted__U32_56 = 2;
+            Str hoisted__Str_self_interpreter_ffi_init_user_so_57 = (Str){.c_str = TIL_OWN_LIT("' that '", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+            Array__Str_set(&_va_Array_3, hoisted__U32_56, &hoisted__Str_self_interpreter_ffi_init_user_so_57, &_va_Array_3_ek);
+            U32 hoisted__U32_58 = 3;
+            Str hoisted__Str_self_interpreter_ffi_init_user_so_59 = Str_clone(user_c_path);
+            Array__Str_set(&_va_Array_3, hoisted__U32_58, &hoisted__Str_self_interpreter_ffi_init_user_so_59, &_va_Array_3_ek);
+            U32 hoisted__U32_60 = 4;
+            Str hoisted__Str_self_interpreter_ffi_init_user_so_61 = (Str){.c_str = TIL_OWN_LIT("' links against\n", 16ULL), .count = 16ULL, .cap = TIL_CAP_LIT};
+            Array__Str_set(&_va_Array_3, hoisted__U32_60, &hoisted__Str_self_interpreter_ffi_init_user_so_61, &_va_Array_3_ek);
+            Str hoisted__Str_self_interpreter_ffi_init_user_so_62 = format(&_va_Array_3);
+            eprint_single(&hoisted__Str_self_interpreter_ffi_init_user_so_62);
+            Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_62, 0);
+            I32 hoisted__I32_63 = 1;
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&compiler, 0);
             Str_delete(&ext_dir, 0);
             Str_delete(&host_imports, 0);
@@ -451775,56 +451868,56 @@ static I32 priv___src_self_interpreter_til__ffi_init_user_so(Str * fwd_path, Str
             Vec__Str_delete(&linked, 0);
             Str_delete(&san, 0);
             Str_delete(&usize_define, 0);
-            return hoisted__I32_58;
+            return hoisted__I32_63;
         }
     }
-    U32 hoisted__U32_145 = 16;
-    Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_145);
-    I64 _va_Array_9_ek = 0;
-    U32 hoisted__U32_146 = 0;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_147 = Str_clone(&compiler);
-    Array__Str_set(&_va_Array_9, hoisted__U32_146, &hoisted__Str_self_interpreter_ffi_init_user_so_147, &_va_Array_9_ek);
-    U32 hoisted__U32_148 = 1;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_149 = (Str){.c_str = TIL_OWN_LIT(" -Wall -Wextra -fsigned-char", 28ULL), .count = 28ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_9, hoisted__U32_148, &hoisted__Str_self_interpreter_ffi_init_user_so_149, &_va_Array_9_ek);
-    U32 hoisted__U32_150 = 2;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_151 = Str_clone(&link_kind);
-    Array__Str_set(&_va_Array_9, hoisted__U32_150, &hoisted__Str_self_interpreter_ffi_init_user_so_151, &_va_Array_9_ek);
-    U32 hoisted__U32_152 = 3;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_153 = Str_clone(&san);
-    Array__Str_set(&_va_Array_9, hoisted__U32_152, &hoisted__Str_self_interpreter_ffi_init_user_so_153, &_va_Array_9_ek);
-    U32 hoisted__U32_154 = 4;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_155 = Str_clone(&usize_define);
-    Array__Str_set(&_va_Array_9, hoisted__U32_154, &hoisted__Str_self_interpreter_ffi_init_user_so_155, &_va_Array_9_ek);
-    U32 hoisted__U32_156 = 5;
-    Array__Str_set(&_va_Array_9, hoisted__U32_156, &_til_str_lits.h00000b87411b, &_va_Array_9_ek);
-    U32 hoisted__U32_158 = 6;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_159 = shell_path(&ext_dir);
-    Array__Str_set(&_va_Array_9, hoisted__U32_158, &hoisted__Str_self_interpreter_ffi_init_user_so_159, &_va_Array_9_ek);
-    U32 hoisted__U32_160 = 7;
-    Array__Str_set(&_va_Array_9, hoisted__U32_160, &_til_str_lits.hf2451a393756, &_va_Array_9_ek);
-    U32 hoisted__U32_162 = 8;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_163 = Str_clone(fwd_path);
-    Array__Str_set(&_va_Array_9, hoisted__U32_162, &hoisted__Str_self_interpreter_ffi_init_user_so_163, &_va_Array_9_ek);
-    U32 hoisted__U32_164 = 9;
-    Array__Str_set(&_va_Array_9, hoisted__U32_164, &_til_str_lits.h00017c6f6981, &_va_Array_9_ek);
-    U32 hoisted__U32_166 = 10;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_167 = Str_clone(so_path_out);
-    Array__Str_set(&_va_Array_9, hoisted__U32_166, &hoisted__Str_self_interpreter_ffi_init_user_so_167, &_va_Array_9_ek);
-    U32 hoisted__U32_168 = 11;
-    Array__Str_set(&_va_Array_9, hoisted__U32_168, &_til_str_lits.h00000002b5c5, &_va_Array_9_ek);
-    U32 hoisted__U32_170 = 12;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_171 = Str_clone(user_c_path);
-    Array__Str_set(&_va_Array_9, hoisted__U32_170, &hoisted__Str_self_interpreter_ffi_init_user_so_171, &_va_Array_9_ek);
-    U32 hoisted__U32_172 = 13;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_173 = Str_clone(&lf);
-    Array__Str_set(&_va_Array_9, hoisted__U32_172, &hoisted__Str_self_interpreter_ffi_init_user_so_173, &_va_Array_9_ek);
-    U32 hoisted__U32_174 = 14;
-    Array__Str_set(&_va_Array_9, hoisted__U32_174, &_til_str_lits.h00000002b5c5, &_va_Array_9_ek);
-    U32 hoisted__U32_176 = 15;
-    Str hoisted__Str_self_interpreter_ffi_init_user_so_177 = Str_clone(&host_imports);
-    Array__Str_set(&_va_Array_9, hoisted__U32_176, &hoisted__Str_self_interpreter_ffi_init_user_so_177, &_va_Array_9_ek);
-    Str cmd = format(&_va_Array_9);
+    U32 hoisted__U32_160 = 16;
+    Array__Str _va_Array_11 = Array__Str_new(hoisted__U32_160);
+    I64 _va_Array_11_ek = 0;
+    U32 hoisted__U32_161 = 0;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_162 = Str_clone(&compiler);
+    Array__Str_set(&_va_Array_11, hoisted__U32_161, &hoisted__Str_self_interpreter_ffi_init_user_so_162, &_va_Array_11_ek);
+    U32 hoisted__U32_163 = 1;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_164 = (Str){.c_str = TIL_OWN_LIT(" -Wall -Wextra -fsigned-char", 28ULL), .count = 28ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_11, hoisted__U32_163, &hoisted__Str_self_interpreter_ffi_init_user_so_164, &_va_Array_11_ek);
+    U32 hoisted__U32_165 = 2;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_166 = Str_clone(&link_kind);
+    Array__Str_set(&_va_Array_11, hoisted__U32_165, &hoisted__Str_self_interpreter_ffi_init_user_so_166, &_va_Array_11_ek);
+    U32 hoisted__U32_167 = 3;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_168 = Str_clone(&san);
+    Array__Str_set(&_va_Array_11, hoisted__U32_167, &hoisted__Str_self_interpreter_ffi_init_user_so_168, &_va_Array_11_ek);
+    U32 hoisted__U32_169 = 4;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_170 = Str_clone(&usize_define);
+    Array__Str_set(&_va_Array_11, hoisted__U32_169, &hoisted__Str_self_interpreter_ffi_init_user_so_170, &_va_Array_11_ek);
+    U32 hoisted__U32_171 = 5;
+    Array__Str_set(&_va_Array_11, hoisted__U32_171, &_til_str_lits.h00000b87411b, &_va_Array_11_ek);
+    U32 hoisted__U32_173 = 6;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_174 = shell_path(&ext_dir);
+    Array__Str_set(&_va_Array_11, hoisted__U32_173, &hoisted__Str_self_interpreter_ffi_init_user_so_174, &_va_Array_11_ek);
+    U32 hoisted__U32_175 = 7;
+    Array__Str_set(&_va_Array_11, hoisted__U32_175, &_til_str_lits.hf2451a393756, &_va_Array_11_ek);
+    U32 hoisted__U32_177 = 8;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_178 = Str_clone(fwd_path);
+    Array__Str_set(&_va_Array_11, hoisted__U32_177, &hoisted__Str_self_interpreter_ffi_init_user_so_178, &_va_Array_11_ek);
+    U32 hoisted__U32_179 = 9;
+    Array__Str_set(&_va_Array_11, hoisted__U32_179, &_til_str_lits.h00017c6f6981, &_va_Array_11_ek);
+    U32 hoisted__U32_181 = 10;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_182 = Str_clone(so_path_out);
+    Array__Str_set(&_va_Array_11, hoisted__U32_181, &hoisted__Str_self_interpreter_ffi_init_user_so_182, &_va_Array_11_ek);
+    U32 hoisted__U32_183 = 11;
+    Array__Str_set(&_va_Array_11, hoisted__U32_183, &_til_str_lits.h00000002b5c5, &_va_Array_11_ek);
+    U32 hoisted__U32_185 = 12;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_186 = Str_clone(user_c_path);
+    Array__Str_set(&_va_Array_11, hoisted__U32_185, &hoisted__Str_self_interpreter_ffi_init_user_so_186, &_va_Array_11_ek);
+    U32 hoisted__U32_187 = 13;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_188 = Str_clone(&lf);
+    Array__Str_set(&_va_Array_11, hoisted__U32_187, &hoisted__Str_self_interpreter_ffi_init_user_so_188, &_va_Array_11_ek);
+    U32 hoisted__U32_189 = 14;
+    Array__Str_set(&_va_Array_11, hoisted__U32_189, &_til_str_lits.h00000002b5c5, &_va_Array_11_ek);
+    U32 hoisted__U32_191 = 15;
+    Str hoisted__Str_self_interpreter_ffi_init_user_so_192 = Str_clone(&host_imports);
+    Array__Str_set(&_va_Array_11, hoisted__U32_191, &hoisted__Str_self_interpreter_ffi_init_user_so_192, &_va_Array_11_ek);
+    Str cmd = format(&_va_Array_11);
     Str_delete(&compiler, 0);
     Str_delete(&ext_dir, 0);
     Str_delete(&lf, 0);
@@ -451833,63 +451926,76 @@ static I32 priv___src_self_interpreter_til__ffi_init_user_so(Str * fwd_path, Str
     Str_delete(&san, 0);
     Str_delete(&usize_define, 0);
     I32 rc = system_cmd(&cmd);
-    U32 hoisted__U32_178 = (host_imports.count);
-    U32 hoisted__U32_179 = 0;
-    Bool hoisted__Bool_180 = ((Bool)(hoisted__U32_178 > hoisted__U32_179));
-    if (hoisted__Bool_180) {
-        File_remove(&host_imports);
+    U32 hoisted__U32_193 = (host_imports.count);
+    U32 hoisted__U32_194 = 0;
+    Bool hoisted__Bool_195 = ((Bool)(hoisted__U32_193 > hoisted__U32_194));
+    if (hoisted__Bool_195) {
+        File_remove(&host_imports, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_105 = 8499291112387292171;
+        Bool hoisted__Bool_106 = ((Bool)(_err_kind == hoisted__I64_105));
+        if (hoisted__Bool_106) {
+            I64 hoisted__I64_100 = 0;
+            _err_kind = hoisted__I64_100;
+            U32 hoisted__U32_101 = 1;
+            Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_101);
+            I64 _va_Array_7_ek = 0;
+            U32 hoisted__U32_102 = 0;
+            Array__Str_set(&_va_Array_7, hoisted__U32_102, &_til_str_lits.hb5a75a2f3b90, &_va_Array_7_ek);
+            panic(&_va_Array_7, &hoisted__Str_self_interpreter_ffi_init_user_so_104);
+        }
     }
-    I32 hoisted__I32_181 = 0;
-    Bool hoisted__Bool_182 = ((Bool)(rc != hoisted__I32_181));
-    if (hoisted__Bool_182) {
-        U32 hoisted__U32_93 = 3;
-        Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_93);
-        I64 _va_Array_6_ek = 0;
-        U32 hoisted__U32_94 = 0;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_95 = (Str){.c_str = TIL_OWN_LIT("error: failed to compile FFI library '", 38ULL), .count = 38ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_6, hoisted__U32_94, &hoisted__Str_self_interpreter_ffi_init_user_so_95, &_va_Array_6_ek);
-        U32 hoisted__U32_96 = 1;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_97 = Str_clone(user_c_path);
-        Array__Str_set(&_va_Array_6, hoisted__U32_96, &hoisted__Str_self_interpreter_ffi_init_user_so_97, &_va_Array_6_ek);
-        U32 hoisted__U32_98 = 2;
-        Array__Str_set(&_va_Array_6, hoisted__U32_98, &_til_str_lits.h000000596f56, &_va_Array_6_ek);
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_100 = format(&_va_Array_6);
-        eprint_single(&hoisted__Str_self_interpreter_ffi_init_user_so_100);
-        Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_100, 0);
-        I32 hoisted__I32_101 = 1;
+    FileError_delete(&_err_FileError, 0);
+    I32 hoisted__I32_196 = 0;
+    Bool hoisted__Bool_197 = ((Bool)(rc != hoisted__I32_196));
+    if (hoisted__Bool_197) {
+        U32 hoisted__U32_107 = 3;
+        Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_107);
+        I64 _va_Array_8_ek = 0;
+        U32 hoisted__U32_108 = 0;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_109 = (Str){.c_str = TIL_OWN_LIT("error: failed to compile FFI library '", 38ULL), .count = 38ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_8, hoisted__U32_108, &hoisted__Str_self_interpreter_ffi_init_user_so_109, &_va_Array_8_ek);
+        U32 hoisted__U32_110 = 1;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_111 = Str_clone(user_c_path);
+        Array__Str_set(&_va_Array_8, hoisted__U32_110, &hoisted__Str_self_interpreter_ffi_init_user_so_111, &_va_Array_8_ek);
+        U32 hoisted__U32_112 = 2;
+        Array__Str_set(&_va_Array_8, hoisted__U32_112, &_til_str_lits.h000000596f56, &_va_Array_8_ek);
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_114 = format(&_va_Array_8);
+        eprint_single(&hoisted__Str_self_interpreter_ffi_init_user_so_114);
+        Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_114, 0);
+        I32 hoisted__I32_115 = 1;
         Str_delete(&cmd, 0);
         Str_delete(&host_imports, 0);
-        return hoisted__I32_101;
+        return hoisted__I32_115;
     }
     Str_delete(&cmd, 0);
     Str_delete(&host_imports, 0);
-    Bool hoisted__Bool_183 = ffi_open_user_so(so_path_out);
-    Bool hoisted__Bool_184 = ((Bool)(!(hoisted__Bool_183)));
-    if (hoisted__Bool_184) {
-        U32 hoisted__U32_102 = 5;
-        Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_102);
-        I64 _va_Array_7_ek = 0;
-        U32 hoisted__U32_103 = 0;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_104 = (Str){.c_str = TIL_OWN_LIT("error: dlopen failed for '", 26ULL), .count = 26ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_7, hoisted__U32_103, &hoisted__Str_self_interpreter_ffi_init_user_so_104, &_va_Array_7_ek);
-        U32 hoisted__U32_105 = 1;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_106 = Str_clone(so_path_out);
-        Array__Str_set(&_va_Array_7, hoisted__U32_105, &hoisted__Str_self_interpreter_ffi_init_user_so_106, &_va_Array_7_ek);
-        U32 hoisted__U32_107 = 2;
-        Array__Str_set(&_va_Array_7, hoisted__U32_107, &_til_str_lits.h00000b876066, &_va_Array_7_ek);
-        U32 hoisted__U32_109 = 3;
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_110 = ({ Str *_hp = (Str *)ffi_last_error(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
-        Array__Str_set(&_va_Array_7, hoisted__U32_109, &hoisted__Str_self_interpreter_ffi_init_user_so_110, &_va_Array_7_ek);
-        U32 hoisted__U32_111 = 4;
-        Array__Str_set(&_va_Array_7, hoisted__U32_111, &_til_str_lits.h00000002b5af, &_va_Array_7_ek);
-        Str hoisted__Str_self_interpreter_ffi_init_user_so_113 = format(&_va_Array_7);
-        eprint_single(&hoisted__Str_self_interpreter_ffi_init_user_so_113);
-        Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_113, 0);
-        I32 hoisted__I32_114 = 1;
-        return hoisted__I32_114;
+    Bool hoisted__Bool_198 = ffi_open_user_so(so_path_out);
+    Bool hoisted__Bool_199 = ((Bool)(!(hoisted__Bool_198)));
+    if (hoisted__Bool_199) {
+        U32 hoisted__U32_116 = 5;
+        Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_116);
+        I64 _va_Array_9_ek = 0;
+        U32 hoisted__U32_117 = 0;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_118 = (Str){.c_str = TIL_OWN_LIT("error: dlopen failed for '", 26ULL), .count = 26ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_9, hoisted__U32_117, &hoisted__Str_self_interpreter_ffi_init_user_so_118, &_va_Array_9_ek);
+        U32 hoisted__U32_119 = 1;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_120 = Str_clone(so_path_out);
+        Array__Str_set(&_va_Array_9, hoisted__U32_119, &hoisted__Str_self_interpreter_ffi_init_user_so_120, &_va_Array_9_ek);
+        U32 hoisted__U32_121 = 2;
+        Array__Str_set(&_va_Array_9, hoisted__U32_121, &_til_str_lits.h00000b876066, &_va_Array_9_ek);
+        U32 hoisted__U32_123 = 3;
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_124 = ({ Str *_hp = (Str *)ffi_last_error(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
+        Array__Str_set(&_va_Array_9, hoisted__U32_123, &hoisted__Str_self_interpreter_ffi_init_user_so_124, &_va_Array_9_ek);
+        U32 hoisted__U32_125 = 4;
+        Array__Str_set(&_va_Array_9, hoisted__U32_125, &_til_str_lits.h00000002b5af, &_va_Array_9_ek);
+        Str hoisted__Str_self_interpreter_ffi_init_user_so_127 = format(&_va_Array_9);
+        eprint_single(&hoisted__Str_self_interpreter_ffi_init_user_so_127);
+        Str_delete(&hoisted__Str_self_interpreter_ffi_init_user_so_127, 0);
+        I32 hoisted__I32_128 = 1;
+        return hoisted__I32_128;
     }
-    I32 hoisted__I32_185 = 0;
-    return hoisted__I32_185;
+    I32 hoisted__I32_200 = 0;
+    return hoisted__I32_200;
 }
 
 static void priv___src_self_interpreter_til__ffi_init_struct_defs(Expr * program, Context * ctx) {
@@ -466995,15 +467101,22 @@ static void ffi_init_scan_program(Expr * program, Context * ctx, Bool runtime_de
 }
 
 static I32 priv___src_self_interpreter_til__ffi_init(Expr * program, Str * fwd_path, Str * user_c_path, Str * ext_c_path, Vec__Str * link_args, Context * ctx) {
+    I64 _err_kind = 0;
+    I32 hoisted__I32_41 = 0;
+    FileError _err_FileError = {0};
+    _err_FileError.operation = _til_str_lits.h000000001505;
+    _err_FileError.path = _til_str_lits.h000000001505;
+    _err_FileError.code = hoisted__I32_41;
+    _err_FileError.message = _til_str_lits.h000000001505;
     if (ctx->ffi.loaded) {
         ffi_cleanup(ctx);
         Bool hoisted__Bool_0 = 0;
         ctx->ffi.entries_inited = hoisted__Bool_0;
     }
     Str so_path = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    Str hoisted__Str_self_interpreter_ffi_init_27 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
-    Bool windows = Str_eq(&hoisted__Str_self_interpreter_ffi_init_27, &_til_str_lits.hd0b7c8feca70);
-    Str_delete(&hoisted__Str_self_interpreter_ffi_init_27, 0);
+    Str hoisted__Str_self_interpreter_ffi_init_42 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
+    Bool windows = Str_eq(&hoisted__Str_self_interpreter_ffi_init_42, &_til_str_lits.hd0b7c8feca70);
+    Str_delete(&hoisted__Str_self_interpreter_ffi_init_42, 0);
     if (windows) {
         U32 hoisted__U32_3 = 0;
         U32 hoisted__U32_4 = 0;
@@ -467012,65 +467125,93 @@ static I32 priv___src_self_interpreter_til__ffi_init(Expr * program, Str * fwd_p
         Bool hoisted__Bool_7 = ((Bool)(hoisted__I32_5 != hoisted__I32_6));
         if (hoisted__Bool_7) {
             I32 hoisted__I32_1 = 1;
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&so_path, 0);
             return hoisted__I32_1;
         }
     }
-    I32 hoisted__I32_29 = priv___src_self_interpreter_til__ffi_init_user_so(fwd_path, user_c_path, ext_c_path, link_args, &so_path);
-    I32 hoisted__I32_30 = 0;
-    Bool hoisted__Bool_31 = ((Bool)(hoisted__I32_29 == hoisted__I32_30));
-    Bool hoisted__Bool_32 = ((Bool)(!(hoisted__Bool_31)));
-    if (hoisted__Bool_32) {
+    I32 hoisted__I32_44 = priv___src_self_interpreter_til__ffi_init_user_so(fwd_path, user_c_path, ext_c_path, link_args, &so_path);
+    I32 hoisted__I32_45 = 0;
+    Bool hoisted__Bool_46 = ((Bool)(hoisted__I32_44 == hoisted__I32_45));
+    Bool hoisted__Bool_47 = ((Bool)(!(hoisted__Bool_46)));
+    if (hoisted__Bool_47) {
         I32 hoisted__I32_8 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&so_path, 0);
         return hoisted__I32_8;
     }
-    Bool hoisted__Bool_33 = ((Bool)(!(windows)));
-    if (hoisted__Bool_33) {
-        U32 hoisted__U32_14 = 0;
-        U32 hoisted__U32_15 = 0;
-        I32 hoisted__I32_16 = priv___src_self_interpreter_til__ffi_init_link_libs(link_args, ctx, &_til_str_lits.h000000001505, hoisted__U32_14, hoisted__U32_15);
-        I32 hoisted__I32_17 = 0;
-        Bool hoisted__Bool_18 = ((Bool)(hoisted__I32_16 != hoisted__I32_17));
-        if (hoisted__Bool_18) {
-            U32 hoisted__U32_9 = (so_path.count);
-            U32 hoisted__U32_10 = 0;
-            Bool hoisted__Bool_11 = ((Bool)(hoisted__U32_9 > hoisted__U32_10));
-            if (hoisted__Bool_11) {
+    Bool hoisted__Bool_48 = ((Bool)(!(windows)));
+    if (hoisted__Bool_48) {
+        U32 hoisted__U32_21 = 0;
+        U32 hoisted__U32_22 = 0;
+        I32 hoisted__I32_23 = priv___src_self_interpreter_til__ffi_init_link_libs(link_args, ctx, &_til_str_lits.h000000001505, hoisted__U32_21, hoisted__U32_22);
+        I32 hoisted__I32_24 = 0;
+        Bool hoisted__Bool_25 = ((Bool)(hoisted__I32_23 != hoisted__I32_24));
+        if (hoisted__Bool_25) {
+            U32 hoisted__U32_16 = (so_path.count);
+            U32 hoisted__U32_17 = 0;
+            Bool hoisted__Bool_18 = ((Bool)(hoisted__U32_16 > hoisted__U32_17));
+            if (hoisted__Bool_18) {
                 ffi_close_user_so();
-                File_remove(&so_path);
+                File_remove(&so_path, &_err_kind, &_err_FileError);
+                I64 hoisted__I64_14 = 8499291112387292171;
+                Bool hoisted__Bool_15 = ((Bool)(_err_kind == hoisted__I64_14));
+                if (hoisted__Bool_15) {
+                    I64 hoisted__I64_9 = 0;
+                    _err_kind = hoisted__I64_9;
+                    U32 hoisted__U32_10 = 1;
+                    Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_10);
+                    I64 _va_Array_0_ek = 0;
+                    U32 hoisted__U32_11 = 0;
+                    Array__Str_set(&_va_Array_0, hoisted__U32_11, &_til_str_lits.hb5a75a2f3b90, &_va_Array_0_ek);
+                    panic(&_va_Array_0, &hoisted__Str_self_interpreter_ffi_init_13);
+                }
             }
-            I32 hoisted__I32_12 = 1;
+            I32 hoisted__I32_19 = 1;
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&so_path, 0);
-            return hoisted__I32_12;
+            return hoisted__I32_19;
         }
     }
     priv___src_self_interpreter_til__ffi_init_struct_defs(program, ctx);
-    Bool hoisted__Bool_34 = 0;
-    ffi_init_scan_program(program, ctx, hoisted__Bool_34);
-    Bool hoisted__Bool_35 = 1;
-    ctx->ffi.loaded = hoisted__Bool_35;
-    Bool _m_Bool_19 = 0;
+    Bool hoisted__Bool_49 = 0;
+    ffi_init_scan_program(program, ctx, hoisted__Bool_49);
+    Bool hoisted__Bool_50 = 1;
+    ctx->ffi.loaded = hoisted__Bool_50;
+    Bool _m_Bool_26 = 0;
     {
-        U32 hoisted__U32_23 = (so_path.count);
-        U32 hoisted__U32_24 = 0;
-        Bool _sw_Bool_20 = ((Bool)(hoisted__U32_23 > hoisted__U32_24));
-        Bool hoisted__Bool_25 = 1;
-        Bool hoisted__Bool_26 = ((Bool)(_sw_Bool_20 == hoisted__Bool_25));
-        if (hoisted__Bool_26) {
-            Bool hoisted__Bool_21 = ((Bool)(!(windows)));
-            _m_Bool_19 = hoisted__Bool_21;
+        U32 hoisted__U32_30 = (so_path.count);
+        U32 hoisted__U32_31 = 0;
+        Bool _sw_Bool_27 = ((Bool)(hoisted__U32_30 > hoisted__U32_31));
+        Bool hoisted__Bool_32 = 1;
+        Bool hoisted__Bool_33 = ((Bool)(_sw_Bool_27 == hoisted__Bool_32));
+        if (hoisted__Bool_33) {
+            Bool hoisted__Bool_28 = ((Bool)(!(windows)));
+            _m_Bool_26 = hoisted__Bool_28;
         } else {
-            Bool hoisted__Bool_22 = 0;
-            _m_Bool_19 = hoisted__Bool_22;
+            Bool hoisted__Bool_29 = 0;
+            _m_Bool_26 = hoisted__Bool_29;
         }
     }
-    if (_m_Bool_19) {
-        File_remove(&so_path);
+    if (_m_Bool_26) {
+        File_remove(&so_path, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_39 = 8499291112387292171;
+        Bool hoisted__Bool_40 = ((Bool)(_err_kind == hoisted__I64_39));
+        if (hoisted__Bool_40) {
+            I64 hoisted__I64_34 = 0;
+            _err_kind = hoisted__I64_34;
+            U32 hoisted__U32_35 = 1;
+            Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_35);
+            I64 _va_Array_1_ek = 0;
+            U32 hoisted__U32_36 = 0;
+            Array__Str_set(&_va_Array_1, hoisted__U32_36, &_til_str_lits.hb5a75a2f3b90, &_va_Array_1_ek);
+            panic(&_va_Array_1, &hoisted__Str_self_interpreter_ffi_init_38);
+        }
     }
+    FileError_delete(&_err_FileError, 0);
     Str_delete(&so_path, 0);
-    I32 hoisted__I32_36 = 0;
-    return hoisted__I32_36;
+    I32 hoisted__I32_51 = 0;
+    return hoisted__I32_51;
 }
 
 static void ffi_cleanup(Context * ctx) {
@@ -468369,18 +468510,18 @@ static Str priv___src_self_builder_til__core_gc_link_args(Target * target) {
 
 static void priv___src_self_builder_til__place_staged(Str * staged, Str * final) {
     I64 _err_kind = 0;
-    I32 hoisted__I32_15 = 0;
+    I32 hoisted__I32_27 = 0;
     FileError _err_FileError = {0};
     _err_FileError.operation = _til_str_lits.h000000001505;
     _err_FileError.path = _til_str_lits.h000000001505;
-    _err_FileError.code = hoisted__I32_15;
+    _err_FileError.code = hoisted__I32_27;
     _err_FileError.message = _til_str_lits.h000000001505;
-    Bool hoisted__Bool_16 = File_is_file(final);
-    if (hoisted__Bool_16) {
+    Bool hoisted__Bool_28 = File_is_file(final);
+    if (hoisted__Bool_28) {
         Str _bang_ret_0 = File_readfile(final, &_err_kind, &_err_FileError);
-        I64 hoisted__I64_10 = 8499291112387292171;
-        Bool hoisted__Bool_11 = ((Bool)(_err_kind == hoisted__I64_10));
-        if (hoisted__Bool_11) {
+        I64 hoisted__I64_17 = 8499291112387292171;
+        Bool hoisted__Bool_18 = ((Bool)(_err_kind == hoisted__I64_17));
+        if (hoisted__Bool_18) {
             I64 hoisted__I64_0 = 0;
             _err_kind = hoisted__I64_0;
             U32 hoisted__U32_1 = 1;
@@ -468391,9 +468532,9 @@ static void priv___src_self_builder_til__place_staged(Str * staged, Str * final)
             panic(&_va_Array_0, &hoisted__Str_self_builder_place_staged_4);
         }
         Str _bang_ret_1 = File_readfile(staged, &_err_kind, &_err_FileError);
-        I64 hoisted__I64_12 = 8499291112387292171;
-        Bool hoisted__Bool_13 = ((Bool)(_err_kind == hoisted__I64_12));
-        if (hoisted__Bool_13) {
+        I64 hoisted__I64_19 = 8499291112387292171;
+        Bool hoisted__Bool_20 = ((Bool)(_err_kind == hoisted__I64_19));
+        if (hoisted__Bool_20) {
             I64 hoisted__I64_5 = 0;
             _err_kind = hoisted__I64_5;
             U32 hoisted__U32_6 = 1;
@@ -468403,9 +468544,21 @@ static void priv___src_self_builder_til__place_staged(Str * staged, Str * final)
             Array__Str_set(&_va_Array_1, hoisted__U32_7, &_til_str_lits.hb5a75a2f3b90, &_va_Array_1_ek);
             panic(&_va_Array_1, &hoisted__Str_self_builder_place_staged_9);
         }
-        Bool hoisted__Bool_14 = Str_eq(&_bang_ret_0, &_bang_ret_1);
-        if (hoisted__Bool_14) {
-            File_remove(staged);
+        Bool hoisted__Bool_21 = Str_eq(&_bang_ret_0, &_bang_ret_1);
+        if (hoisted__Bool_21) {
+            File_remove(staged, &_err_kind, &_err_FileError);
+            I64 hoisted__I64_15 = 8499291112387292171;
+            Bool hoisted__Bool_16 = ((Bool)(_err_kind == hoisted__I64_15));
+            if (hoisted__Bool_16) {
+                I64 hoisted__I64_10 = 0;
+                _err_kind = hoisted__I64_10;
+                U32 hoisted__U32_11 = 1;
+                Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_11);
+                I64 _va_Array_2_ek = 0;
+                U32 hoisted__U32_12 = 0;
+                Array__Str_set(&_va_Array_2, hoisted__U32_12, &_til_str_lits.hb5a75a2f3b90, &_va_Array_2_ek);
+                panic(&_va_Array_2, &hoisted__Str_self_builder_place_staged_14);
+            }
             Str_delete(&_bang_ret_0, 0);
             Str_delete(&_bang_ret_1, 0);
             FileError_delete(&_err_FileError, 0);
@@ -468414,64 +468567,83 @@ static void priv___src_self_builder_til__place_staged(Str * staged, Str * final)
         Str_delete(&_bang_ret_0, 0);
         Str_delete(&_bang_ret_1, 0);
     }
+    File_rename(staged, final, &_err_kind, &_err_FileError);
     FileError_delete(&_err_FileError, 0);
-    File_rename(staged, final);
+    I64 hoisted__I64_29 = 8499291112387292171;
+    Bool hoisted__Bool_30 = ((Bool)(_err_kind == hoisted__I64_29));
+    if (hoisted__Bool_30) {
+        I64 hoisted__I64_22 = 0;
+        _err_kind = hoisted__I64_22;
+        U32 hoisted__U32_23 = 1;
+        Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_23);
+        I64 _va_Array_3_ek = 0;
+        U32 hoisted__U32_24 = 0;
+        Array__Str_set(&_va_Array_3, hoisted__U32_24, &_til_str_lits.hb5a75a2f3b90, &_va_Array_3_ek);
+        panic(&_va_Array_3, &hoisted__Str_self_builder_place_staged_26);
+    }
 }
 
 static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name, Str * ext_c_path, Str * user_c_path, Str * link_flags, Str * include_flags, Target * target, Str * cc_override, Bool asan, Bool usize64, Bool shared_runtime, Str * runtime_stem, Str * runtime_basename, Str * core_stem, Str * core_basename, Str * build_flags, Str * build_stamp) {
+    I64 _err_kind = 0;
+    I32 hoisted__I32_484 = 0;
+    FileError _err_FileError = {0};
+    _err_FileError.operation = _til_str_lits.h000000001505;
+    _err_FileError.path = _til_str_lits.h000000001505;
+    _err_FileError.code = hoisted__I32_484;
+    _err_FileError.message = _til_str_lits.h000000001505;
     Str uc = Str_clone(user_c_path);
     Str lf = Str_clone(link_flags);
     Str ifl = Str_clone(include_flags);
-    U32 hoisted__U32_467 = (uc.count);
-    U32 hoisted__U32_468 = 0;
-    Bool hoisted__Bool_469 = ((Bool)(hoisted__U32_467 == hoisted__U32_468));
-    if (hoisted__Bool_469) {
+    U32 hoisted__U32_485 = (uc.count);
+    U32 hoisted__U32_486 = 0;
+    Bool hoisted__Bool_487 = ((Bool)(hoisted__U32_485 == hoisted__U32_486));
+    if (hoisted__Bool_487) {
         { Str _new = _til_str_lits.h000000001505; Str_delete(&uc, (Bool){0}); uc = _new; }
     }
-    U32 hoisted__U32_470 = (lf.count);
-    U32 hoisted__U32_471 = 0;
-    Bool hoisted__Bool_472 = ((Bool)(hoisted__U32_470 == hoisted__U32_471));
-    if (hoisted__Bool_472) {
+    U32 hoisted__U32_488 = (lf.count);
+    U32 hoisted__U32_489 = 0;
+    Bool hoisted__Bool_490 = ((Bool)(hoisted__U32_488 == hoisted__U32_489));
+    if (hoisted__Bool_490) {
         { Str _new = _til_str_lits.h000000001505; Str_delete(&lf, (Bool){0}); lf = _new; }
     }
-    U32 hoisted__U32_473 = (ifl.count);
-    U32 hoisted__U32_474 = 0;
-    Bool hoisted__Bool_475 = ((Bool)(hoisted__U32_473 == hoisted__U32_474));
-    if (hoisted__Bool_475) {
+    U32 hoisted__U32_491 = (ifl.count);
+    U32 hoisted__U32_492 = 0;
+    Bool hoisted__Bool_493 = ((Bool)(hoisted__U32_491 == hoisted__U32_492));
+    if (hoisted__Bool_493) {
         { Str _new = _til_str_lits.h000000001505; Str_delete(&ifl, (Bool){0}); ifl = _new; }
     }
     Str compiler = Str_clone(cc_override);
-    U32 hoisted__U32_476 = (compiler.count);
-    U32 hoisted__U32_477 = 0;
-    Bool hoisted__Bool_478 = ((Bool)(hoisted__U32_476 == hoisted__U32_477));
-    if (hoisted__Bool_478) {
+    U32 hoisted__U32_494 = (compiler.count);
+    U32 hoisted__U32_495 = 0;
+    Bool hoisted__Bool_496 = ((Bool)(hoisted__U32_494 == hoisted__U32_495));
+    if (hoisted__Bool_496) {
         { Str _new = toolchain_command(target, &(Lang){.tag = Lang_TAG_C}); Str_delete(&compiler, (Bool){0}); compiler = _new; }
     }
-    U32 hoisted__U32_479 = 5;
-    Array__Str _va_Array_43 = Array__Str_new(hoisted__U32_479);
-    I64 _va_Array_43_ek = 0;
-    U32 hoisted__U32_480 = 0;
-    Str hoisted__Str_self_builder_compile_lib_481 = toolchain_extra_args(target, &compiler);
-    Array__Str_set(&_va_Array_43, hoisted__U32_480, &hoisted__Str_self_builder_compile_lib_481, &_va_Array_43_ek);
-    U32 hoisted__U32_482 = 1;
-    Str hoisted__Str_self_builder_compile_lib_483 = Str_clone(build_flags);
-    Array__Str_set(&_va_Array_43, hoisted__U32_482, &hoisted__Str_self_builder_compile_lib_483, &_va_Array_43_ek);
-    U32 hoisted__U32_484 = 2;
-    Str hoisted__Str_self_builder_compile_lib_485 = windows_object_args(target, &compiler);
-    Array__Str_set(&_va_Array_43, hoisted__U32_484, &hoisted__Str_self_builder_compile_lib_485, &_va_Array_43_ek);
-    U32 hoisted__U32_486 = 3;
-    Str hoisted__Str_self_builder_compile_lib_487 = windows_toolchain_map_args(target, &compiler);
-    Array__Str_set(&_va_Array_43, hoisted__U32_486, &hoisted__Str_self_builder_compile_lib_487, &_va_Array_43_ek);
-    Str hoisted__Str_self_builder_compile_lib_488 = priv___src_self_builder_til__ext_c_dir(ext_c_path);
-    Str hoisted__Str_self_builder_compile_lib_489 = priv___src_self_builder_til__ext_c_dir(ext_c_path);
-    Str hoisted__Str_self_builder_compile_lib_490 = priv___src_self_builder_til__ext_c_dir_mapped(&hoisted__Str_self_builder_compile_lib_488);
-    Str_delete(&hoisted__Str_self_builder_compile_lib_488, 0);
-    U32 hoisted__U32_491 = 4;
-    Str hoisted__Str_self_builder_compile_lib_492 = clang_resource_map_args(target, &compiler, &hoisted__Str_self_builder_compile_lib_489, &hoisted__Str_self_builder_compile_lib_490);
-    Str_delete(&hoisted__Str_self_builder_compile_lib_489, 0);
-    Str_delete(&hoisted__Str_self_builder_compile_lib_490, 0);
-    Array__Str_set(&_va_Array_43, hoisted__U32_491, &hoisted__Str_self_builder_compile_lib_492, &_va_Array_43_ek);
-    Str extra = format(&_va_Array_43);
+    U32 hoisted__U32_497 = 5;
+    Array__Str _va_Array_46 = Array__Str_new(hoisted__U32_497);
+    I64 _va_Array_46_ek = 0;
+    U32 hoisted__U32_498 = 0;
+    Str hoisted__Str_self_builder_compile_lib_499 = toolchain_extra_args(target, &compiler);
+    Array__Str_set(&_va_Array_46, hoisted__U32_498, &hoisted__Str_self_builder_compile_lib_499, &_va_Array_46_ek);
+    U32 hoisted__U32_500 = 1;
+    Str hoisted__Str_self_builder_compile_lib_501 = Str_clone(build_flags);
+    Array__Str_set(&_va_Array_46, hoisted__U32_500, &hoisted__Str_self_builder_compile_lib_501, &_va_Array_46_ek);
+    U32 hoisted__U32_502 = 2;
+    Str hoisted__Str_self_builder_compile_lib_503 = windows_object_args(target, &compiler);
+    Array__Str_set(&_va_Array_46, hoisted__U32_502, &hoisted__Str_self_builder_compile_lib_503, &_va_Array_46_ek);
+    U32 hoisted__U32_504 = 3;
+    Str hoisted__Str_self_builder_compile_lib_505 = windows_toolchain_map_args(target, &compiler);
+    Array__Str_set(&_va_Array_46, hoisted__U32_504, &hoisted__Str_self_builder_compile_lib_505, &_va_Array_46_ek);
+    Str hoisted__Str_self_builder_compile_lib_506 = priv___src_self_builder_til__ext_c_dir(ext_c_path);
+    Str hoisted__Str_self_builder_compile_lib_507 = priv___src_self_builder_til__ext_c_dir(ext_c_path);
+    Str hoisted__Str_self_builder_compile_lib_508 = priv___src_self_builder_til__ext_c_dir_mapped(&hoisted__Str_self_builder_compile_lib_506);
+    Str_delete(&hoisted__Str_self_builder_compile_lib_506, 0);
+    U32 hoisted__U32_509 = 4;
+    Str hoisted__Str_self_builder_compile_lib_510 = clang_resource_map_args(target, &compiler, &hoisted__Str_self_builder_compile_lib_507, &hoisted__Str_self_builder_compile_lib_508);
+    Str_delete(&hoisted__Str_self_builder_compile_lib_507, 0);
+    Str_delete(&hoisted__Str_self_builder_compile_lib_508, 0);
+    Array__Str_set(&_va_Array_46, hoisted__U32_509, &hoisted__Str_self_builder_compile_lib_510, &_va_Array_46_ek);
+    Str extra = format(&_va_Array_46);
     Str werr = (Str){.c_str = TIL_OWN_LIT(" -Werror", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
     Str asan_flags = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     if (asan) {
@@ -468483,9 +468655,9 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
     }
     Str ext_dir = (Str){.c_str = TIL_OWN_LIT(".", 1ULL), .count = 1ULL, .cap = TIL_CAP_LIT};
     I64 slash = Str_rfind(ext_c_path, &_til_str_lits.h00000002b5d4);
-    I64 hoisted__I64_494 = 0;
-    Bool hoisted__Bool_495 = ((Bool)(slash >= hoisted__I64_494));
-    if (hoisted__Bool_495) {
+    I64 hoisted__I64_512 = 0;
+    Bool hoisted__Bool_513 = ((Bool)(slash >= hoisted__I64_512));
+    if (hoisted__Bool_513) {
         U32 hoisted__U32_0 = 0;
         U32 hoisted__U32_1 = I64_to_usize(slash);
         Str hoisted__Str_self_builder_compile_lib_2 = Str_substr(ext_c_path, hoisted__U32_0, hoisted__U32_1);
@@ -468494,10 +468666,10 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
     }
     Str ext_c_arg = shell_path(ext_c_path);
     Str stamp_flag = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    U32 hoisted__U32_496 = (build_stamp->count);
-    U32 hoisted__U32_497 = 0;
-    Bool hoisted__Bool_498 = ((Bool)(hoisted__U32_496 > hoisted__U32_497));
-    if (hoisted__Bool_498) {
+    U32 hoisted__U32_514 = (build_stamp->count);
+    U32 hoisted__U32_515 = 0;
+    Bool hoisted__Bool_516 = ((Bool)(hoisted__U32_514 > hoisted__U32_515));
+    if (hoisted__Bool_516) {
         U32 hoisted__U32_3 = 2;
         Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_3);
         I64 _va_Array_0_ek = 0;
@@ -468508,60 +468680,60 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
         Array__Str_set(&_va_Array_0, hoisted__U32_6, &hoisted__Str_self_builder_compile_lib_7, &_va_Array_0_ek);
         { Str _new = format(&_va_Array_0); Str_delete(&stamp_flag, (Bool){0}); stamp_flag = _new; }
     }
-    U32 hoisted__U32_499 = 3;
-    Array__Str _va_Array_44 = Array__Str_new(hoisted__U32_499);
-    I64 _va_Array_44_ek = 0;
-    U32 hoisted__U32_500 = 0;
-    Array__Str_set(&_va_Array_44, hoisted__U32_500, &_til_str_lits.he710ed10e1f4, &_va_Array_44_ek);
-    U32 hoisted__U32_502 = 1;
-    Str hoisted__Str_self_builder_compile_lib_503 = Str_clone(lib_name);
-    Array__Str_set(&_va_Array_44, hoisted__U32_502, &hoisted__Str_self_builder_compile_lib_503, &_va_Array_44_ek);
-    U32 hoisted__U32_504 = 2;
-    Array__Str_set(&_va_Array_44, hoisted__U32_504, &_til_str_lits.h0000005970a2, &_va_Array_44_ek);
-    Str obj_path = format(&_va_Array_44);
+    U32 hoisted__U32_517 = 3;
+    Array__Str _va_Array_47 = Array__Str_new(hoisted__U32_517);
+    I64 _va_Array_47_ek = 0;
+    U32 hoisted__U32_518 = 0;
+    Array__Str_set(&_va_Array_47, hoisted__U32_518, &_til_str_lits.he710ed10e1f4, &_va_Array_47_ek);
+    U32 hoisted__U32_520 = 1;
+    Str hoisted__Str_self_builder_compile_lib_521 = Str_clone(lib_name);
+    Array__Str_set(&_va_Array_47, hoisted__U32_520, &hoisted__Str_self_builder_compile_lib_521, &_va_Array_47_ek);
+    U32 hoisted__U32_522 = 2;
+    Array__Str_set(&_va_Array_47, hoisted__U32_522, &_til_str_lits.h0000005970a2, &_va_Array_47_ek);
+    Str obj_path = format(&_va_Array_47);
     Str fwd_path = forward_header_path(c_path);
-    U32 hoisted__U32_506 = 12;
-    Array__Str _va_Array_45 = Array__Str_new(hoisted__U32_506);
-    I64 _va_Array_45_ek = 0;
-    U32 hoisted__U32_507 = 0;
-    Str hoisted__Str_self_builder_compile_lib_508 = Str_clone(&compiler);
-    Array__Str_set(&_va_Array_45, hoisted__U32_507, &hoisted__Str_self_builder_compile_lib_508, &_va_Array_45_ek);
-    U32 hoisted__U32_509 = 1;
-    Str hoisted__Str_self_builder_compile_lib_510 = Str_clone(&extra);
-    Array__Str_set(&_va_Array_45, hoisted__U32_509, &hoisted__Str_self_builder_compile_lib_510, &_va_Array_45_ek);
-    U32 hoisted__U32_511 = 2;
-    Str hoisted__Str_self_builder_compile_lib_512 = Str_clone(&werr);
-    Array__Str_set(&_va_Array_45, hoisted__U32_511, &hoisted__Str_self_builder_compile_lib_512, &_va_Array_45_ek);
-    U32 hoisted__U32_513 = 3;
-    Str hoisted__Str_self_builder_compile_lib_514 = Str_clone(&asan_flags);
-    Array__Str_set(&_va_Array_45, hoisted__U32_513, &hoisted__Str_self_builder_compile_lib_514, &_va_Array_45_ek);
-    U32 hoisted__U32_515 = 4;
-    Str hoisted__Str_self_builder_compile_lib_516 = Str_clone(&usize_flags);
-    Array__Str_set(&_va_Array_45, hoisted__U32_515, &hoisted__Str_self_builder_compile_lib_516, &_va_Array_45_ek);
-    U32 hoisted__U32_517 = 5;
-    Str hoisted__Str_self_builder_compile_lib_518 = Str_clone(&stamp_flag);
-    Array__Str_set(&_va_Array_45, hoisted__U32_517, &hoisted__Str_self_builder_compile_lib_518, &_va_Array_45_ek);
-    U32 hoisted__U32_519 = 6;
-    Str hoisted__Str_self_builder_compile_lib_520 = (Str){.c_str = TIL_OWN_LIT(" -fPIC -I", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_45, hoisted__U32_519, &hoisted__Str_self_builder_compile_lib_520, &_va_Array_45_ek);
-    U32 hoisted__U32_521 = 7;
-    Str hoisted__Str_self_builder_compile_lib_522 = Str_clone(&ext_dir);
-    Array__Str_set(&_va_Array_45, hoisted__U32_521, &hoisted__Str_self_builder_compile_lib_522, &_va_Array_45_ek);
-    U32 hoisted__U32_523 = 8;
-    Array__Str_set(&_va_Array_45, hoisted__U32_523, &_til_str_lits.h00017c6f67f5, &_va_Array_45_ek);
-    U32 hoisted__U32_525 = 9;
-    Str hoisted__Str_self_builder_compile_lib_526 = Str_clone(c_path);
-    Array__Str_set(&_va_Array_45, hoisted__U32_525, &hoisted__Str_self_builder_compile_lib_526, &_va_Array_45_ek);
-    U32 hoisted__U32_527 = 10;
-    Array__Str_set(&_va_Array_45, hoisted__U32_527, &_til_str_lits.h00017c6f6981, &_va_Array_45_ek);
-    U32 hoisted__U32_529 = 11;
-    Str hoisted__Str_self_builder_compile_lib_530 = Str_clone(&obj_path);
-    Array__Str_set(&_va_Array_45, hoisted__U32_529, &hoisted__Str_self_builder_compile_lib_530, &_va_Array_45_ek);
-    Str cmd = format(&_va_Array_45);
+    U32 hoisted__U32_524 = 12;
+    Array__Str _va_Array_48 = Array__Str_new(hoisted__U32_524);
+    I64 _va_Array_48_ek = 0;
+    U32 hoisted__U32_525 = 0;
+    Str hoisted__Str_self_builder_compile_lib_526 = Str_clone(&compiler);
+    Array__Str_set(&_va_Array_48, hoisted__U32_525, &hoisted__Str_self_builder_compile_lib_526, &_va_Array_48_ek);
+    U32 hoisted__U32_527 = 1;
+    Str hoisted__Str_self_builder_compile_lib_528 = Str_clone(&extra);
+    Array__Str_set(&_va_Array_48, hoisted__U32_527, &hoisted__Str_self_builder_compile_lib_528, &_va_Array_48_ek);
+    U32 hoisted__U32_529 = 2;
+    Str hoisted__Str_self_builder_compile_lib_530 = Str_clone(&werr);
+    Array__Str_set(&_va_Array_48, hoisted__U32_529, &hoisted__Str_self_builder_compile_lib_530, &_va_Array_48_ek);
+    U32 hoisted__U32_531 = 3;
+    Str hoisted__Str_self_builder_compile_lib_532 = Str_clone(&asan_flags);
+    Array__Str_set(&_va_Array_48, hoisted__U32_531, &hoisted__Str_self_builder_compile_lib_532, &_va_Array_48_ek);
+    U32 hoisted__U32_533 = 4;
+    Str hoisted__Str_self_builder_compile_lib_534 = Str_clone(&usize_flags);
+    Array__Str_set(&_va_Array_48, hoisted__U32_533, &hoisted__Str_self_builder_compile_lib_534, &_va_Array_48_ek);
+    U32 hoisted__U32_535 = 5;
+    Str hoisted__Str_self_builder_compile_lib_536 = Str_clone(&stamp_flag);
+    Array__Str_set(&_va_Array_48, hoisted__U32_535, &hoisted__Str_self_builder_compile_lib_536, &_va_Array_48_ek);
+    U32 hoisted__U32_537 = 6;
+    Str hoisted__Str_self_builder_compile_lib_538 = (Str){.c_str = TIL_OWN_LIT(" -fPIC -I", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_48, hoisted__U32_537, &hoisted__Str_self_builder_compile_lib_538, &_va_Array_48_ek);
+    U32 hoisted__U32_539 = 7;
+    Str hoisted__Str_self_builder_compile_lib_540 = Str_clone(&ext_dir);
+    Array__Str_set(&_va_Array_48, hoisted__U32_539, &hoisted__Str_self_builder_compile_lib_540, &_va_Array_48_ek);
+    U32 hoisted__U32_541 = 8;
+    Array__Str_set(&_va_Array_48, hoisted__U32_541, &_til_str_lits.h00017c6f67f5, &_va_Array_48_ek);
+    U32 hoisted__U32_543 = 9;
+    Str hoisted__Str_self_builder_compile_lib_544 = Str_clone(c_path);
+    Array__Str_set(&_va_Array_48, hoisted__U32_543, &hoisted__Str_self_builder_compile_lib_544, &_va_Array_48_ek);
+    U32 hoisted__U32_545 = 10;
+    Array__Str_set(&_va_Array_48, hoisted__U32_545, &_til_str_lits.h00017c6f6981, &_va_Array_48_ek);
+    U32 hoisted__U32_547 = 11;
+    Str hoisted__Str_self_builder_compile_lib_548 = Str_clone(&obj_path);
+    Array__Str_set(&_va_Array_48, hoisted__U32_547, &hoisted__Str_self_builder_compile_lib_548, &_va_Array_48_ek);
+    Str cmd = format(&_va_Array_48);
     I32 result = system_cmd(&cmd);
-    I32 hoisted__I32_531 = 0;
-    Bool hoisted__Bool_532 = ((Bool)(result != hoisted__I32_531));
-    if (hoisted__Bool_532) {
+    I32 hoisted__I32_549 = 0;
+    Bool hoisted__Bool_550 = ((Bool)(result != hoisted__I32_549));
+    if (hoisted__Bool_550) {
         U32 hoisted__U32_8 = 1;
         Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_8);
         I64 _va_Array_1_ek = 0;
@@ -468570,6 +468742,7 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
         Array__Str_set(&_va_Array_1, hoisted__U32_9, &hoisted__Str_self_builder_compile_lib_10, &_va_Array_1_ek);
         println(&_va_Array_1);
         I32 hoisted__I32_11 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&asan_flags, 0);
         Str_delete(&cmd, 0);
         Str_delete(&compiler, 0);
@@ -468585,17 +468758,17 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
         Str_delete(&usize_flags, 0);
         return hoisted__I32_11;
     }
-    U32 hoisted__U32_533 = 3;
-    Array__Str _va_Array_46 = Array__Str_new(hoisted__U32_533);
-    I64 _va_Array_46_ek = 0;
-    U32 hoisted__U32_534 = 0;
-    Array__Str_set(&_va_Array_46, hoisted__U32_534, &_til_str_lits.he710ed10e1f4, &_va_Array_46_ek);
-    U32 hoisted__U32_536 = 1;
-    Str hoisted__Str_self_builder_compile_lib_537 = Str_clone(lib_name);
-    Array__Str_set(&_va_Array_46, hoisted__U32_536, &hoisted__Str_self_builder_compile_lib_537, &_va_Array_46_ek);
-    U32 hoisted__U32_538 = 2;
-    Array__Str_set(&_va_Array_46, hoisted__U32_538, &_til_str_lits.h0652ece084b2, &_va_Array_46_ek);
-    Str ext_obj = format(&_va_Array_46);
+    U32 hoisted__U32_551 = 3;
+    Array__Str _va_Array_49 = Array__Str_new(hoisted__U32_551);
+    I64 _va_Array_49_ek = 0;
+    U32 hoisted__U32_552 = 0;
+    Array__Str_set(&_va_Array_49, hoisted__U32_552, &_til_str_lits.he710ed10e1f4, &_va_Array_49_ek);
+    U32 hoisted__U32_554 = 1;
+    Str hoisted__Str_self_builder_compile_lib_555 = Str_clone(lib_name);
+    Array__Str_set(&_va_Array_49, hoisted__U32_554, &hoisted__Str_self_builder_compile_lib_555, &_va_Array_49_ek);
+    U32 hoisted__U32_556 = 2;
+    Array__Str_set(&_va_Array_49, hoisted__U32_556, &_til_str_lits.h0652ece084b2, &_va_Array_49_ek);
+    Str ext_obj = format(&_va_Array_49);
     Str runtime_shared_path = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     Str runtime_import_path = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     Str core_shared_path = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
@@ -468732,6 +468905,7 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
             Str_delete(&runtime_obj_tmp, 0);
             Str_delete(&runtime_shared_tmp, 0);
             Str_delete(&stage, 0);
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&asan_flags, 0);
             Str_delete(&cmd, 0);
             Str_delete(&compiler, 0);
@@ -468807,6 +468981,7 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
             Str_delete(&runtime_obj_tmp, 0);
             Str_delete(&runtime_shared_tmp, 0);
             Str_delete(&stage, 0);
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&asan_flags, 0);
             Str_delete(&cmd, 0);
             Str_delete(&compiler, 0);
@@ -468977,6 +469152,7 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
             Str_delete(&runtime_obj_tmp, 0);
             Str_delete(&runtime_shared_tmp, 0);
             Str_delete(&stage, 0);
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&asan_flags, 0);
             Str_delete(&cmd, 0);
             Str_delete(&compiler, 0);
@@ -469064,6 +469240,7 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
             Str_delete(&runtime_obj_tmp, 0);
             Str_delete(&runtime_shared_tmp, 0);
             Str_delete(&stage, 0);
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&asan_flags, 0);
             Str_delete(&cmd, 0);
             Str_delete(&compiler, 0);
@@ -469189,6 +469366,7 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
             Array__Str_set(&_va_Array_6, hoisted__U32_41, &hoisted__Str_self_builder_compile_lib_42, &_va_Array_6_ek);
             println(&_va_Array_6);
             I32 hoisted__I32_43 = 1;
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&asan_flags, 0);
             Str_delete(&cmd, 0);
             Str_delete(&compiler, 0);
@@ -469263,6 +469441,7 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
             Array__Str_set(&_va_Array_26, hoisted__U32_288, &hoisted__Str_self_builder_compile_lib_289, &_va_Array_26_ek);
             println(&_va_Array_26);
             I32 hoisted__I32_290 = 1;
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&asan_flags, 0);
             Str_delete(&cmd, 0);
             Str_delete(&compiler, 0);
@@ -469288,10 +469467,10 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
     Str_delete(&ext_c_arg, 0);
     Str_delete(&stamp_flag, 0);
     Str user_objs = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    U32 hoisted__U32_540 = (uc.count);
-    U32 hoisted__U32_541 = 0;
-    Bool hoisted__Bool_542 = ((Bool)(hoisted__U32_540 > hoisted__U32_541));
-    if (hoisted__Bool_542) {
+    U32 hoisted__U32_558 = (uc.count);
+    U32 hoisted__U32_559 = 0;
+    Bool hoisted__Bool_560 = ((Bool)(hoisted__U32_558 > hoisted__U32_559));
+    if (hoisted__Bool_560) {
         Vec__Str files = Str_split(&uc, &_til_str_lits.h00000002b5c5);
         {
             Vec__Str *_fc_Vec__Str_321 = &files;
@@ -469395,6 +469574,7 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
                     I32 hoisted__I32_331 = 1;
                     Str_delete(&user_obj, 0);
                     Vec__Str_delete(&files, 0);
+                    FileError_delete(&_err_FileError, 0);
                     Str_delete(&asan_flags, 0);
                     Str_delete(&cmd, 0);
                     Str_delete(&compiler, 0);
@@ -469435,27 +469615,27 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
     Str_delete(&ext_dir, 0);
     Str_delete(&fwd_path, 0);
     Str_delete(&usize_flags, 0);
-    U32 hoisted__U32_543 = 3;
-    Array__Str _va_Array_47 = Array__Str_new(hoisted__U32_543);
-    I64 _va_Array_47_ek = 0;
-    U32 hoisted__U32_544 = 0;
-    Array__Str_set(&_va_Array_47, hoisted__U32_544, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_47_ek);
-    U32 hoisted__U32_546 = 1;
-    Str hoisted__Str_self_builder_compile_lib_547 = Str_clone(lib_name);
-    Array__Str_set(&_va_Array_47, hoisted__U32_546, &hoisted__Str_self_builder_compile_lib_547, &_va_Array_47_ek);
-    U32 hoisted__U32_548 = 2;
-    Str hoisted__Str_self_builder_compile_lib_549 = shared_lib_extension(target);
-    Array__Str_set(&_va_Array_47, hoisted__U32_548, &hoisted__Str_self_builder_compile_lib_549, &_va_Array_47_ek);
-    Str so_path = format(&_va_Array_47);
-    U32 hoisted__U32_550 = 2;
-    Array__Str _va_Array_48 = Array__Str_new(hoisted__U32_550);
-    I64 _va_Array_48_ek = 0;
-    U32 hoisted__U32_551 = 0;
-    Array__Str_set(&_va_Array_48, hoisted__U32_551, &_til_str_lits.h00000002b5c5, &_va_Array_48_ek);
-    U32 hoisted__U32_553 = 1;
-    Str hoisted__Str_self_builder_compile_lib_554 = Str_clone(&ext_obj);
-    Array__Str_set(&_va_Array_48, hoisted__U32_553, &hoisted__Str_self_builder_compile_lib_554, &_va_Array_48_ek);
-    Str runtime_dependency = format(&_va_Array_48);
+    U32 hoisted__U32_561 = 3;
+    Array__Str _va_Array_50 = Array__Str_new(hoisted__U32_561);
+    I64 _va_Array_50_ek = 0;
+    U32 hoisted__U32_562 = 0;
+    Array__Str_set(&_va_Array_50, hoisted__U32_562, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_50_ek);
+    U32 hoisted__U32_564 = 1;
+    Str hoisted__Str_self_builder_compile_lib_565 = Str_clone(lib_name);
+    Array__Str_set(&_va_Array_50, hoisted__U32_564, &hoisted__Str_self_builder_compile_lib_565, &_va_Array_50_ek);
+    U32 hoisted__U32_566 = 2;
+    Str hoisted__Str_self_builder_compile_lib_567 = shared_lib_extension(target);
+    Array__Str_set(&_va_Array_50, hoisted__U32_566, &hoisted__Str_self_builder_compile_lib_567, &_va_Array_50_ek);
+    Str so_path = format(&_va_Array_50);
+    U32 hoisted__U32_568 = 2;
+    Array__Str _va_Array_51 = Array__Str_new(hoisted__U32_568);
+    I64 _va_Array_51_ek = 0;
+    U32 hoisted__U32_569 = 0;
+    Array__Str_set(&_va_Array_51, hoisted__U32_569, &_til_str_lits.h00000002b5c5, &_va_Array_51_ek);
+    U32 hoisted__U32_571 = 1;
+    Str hoisted__Str_self_builder_compile_lib_572 = Str_clone(&ext_obj);
+    Array__Str_set(&_va_Array_51, hoisted__U32_571, &hoisted__Str_self_builder_compile_lib_572, &_va_Array_51_ek);
+    Str runtime_dependency = format(&_va_Array_51);
     Str core_dependency = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     if (shared_runtime) {
         { Str _new = priv___src_self_builder_til__runtime_dependency_args(target, &runtime_shared_path, &runtime_import_path); Str_delete(&runtime_dependency, (Bool){0}); runtime_dependency = _new; }
@@ -469506,8 +469686,8 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
         { Str _new = priv___src_self_builder_til__runtime_link_identity_args(target, &hoisted__Str_self_builder_compile_lib_406, &_til_str_lits.h000000001505); Str_delete(&lib_identity, (Bool){0}); lib_identity = _new; }
         Str_delete(&hoisted__Str_self_builder_compile_lib_406, 0);
     }
-    Bool hoisted__Bool_555 = is_windows_target(target);
-    if (hoisted__Bool_555) {
+    Bool hoisted__Bool_573 = is_windows_target(target);
+    if (hoisted__Bool_573) {
         U32 hoisted__U32_408 = 3;
         Array__Str _va_Array_34 = Array__Str_new(hoisted__U32_408);
         I64 _va_Array_34_ek = 0;
@@ -469522,8 +469702,8 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
         { Str _new = priv___src_self_builder_til__runtime_link_identity_args(target, &_til_str_lits.h000000001505, &hoisted__Str_self_builder_compile_lib_416); Str_delete(&lib_identity, (Bool){0}); lib_identity = _new; }
         Str_delete(&hoisted__Str_self_builder_compile_lib_416, 0);
     }
-    Bool hoisted__Bool_556 = is_android_target(target);
-    if (hoisted__Bool_556) {
+    Bool hoisted__Bool_574 = is_android_target(target);
+    if (hoisted__Bool_574) {
         U32 hoisted__U32_417 = 3;
         Array__Str _va_Array_35 = Array__Str_new(hoisted__U32_417);
         I64 _va_Array_35_ek = 0;
@@ -469537,53 +469717,53 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
         Array__Str_set(&_va_Array_35, hoisted__U32_422, &hoisted__Str_self_builder_compile_lib_423, &_va_Array_35_ek);
         { Str _new = format(&_va_Array_35); Str_delete(&lf, (Bool){0}); lf = _new; }
     }
-    U32 hoisted__U32_557 = 13;
-    Array__Str _va_Array_49 = Array__Str_new(hoisted__U32_557);
-    I64 _va_Array_49_ek = 0;
-    U32 hoisted__U32_558 = 0;
-    Str hoisted__Str_self_builder_compile_lib_559 = Str_clone(&compiler);
-    Array__Str_set(&_va_Array_49, hoisted__U32_558, &hoisted__Str_self_builder_compile_lib_559, &_va_Array_49_ek);
-    U32 hoisted__U32_560 = 1;
-    Str hoisted__Str_self_builder_compile_lib_561 = Str_clone(&extra);
-    Array__Str_set(&_va_Array_49, hoisted__U32_560, &hoisted__Str_self_builder_compile_lib_561, &_va_Array_49_ek);
-    U32 hoisted__U32_562 = 2;
-    Str hoisted__Str_self_builder_compile_lib_563 = Str_clone(&asan_flags);
-    Array__Str_set(&_va_Array_49, hoisted__U32_562, &hoisted__Str_self_builder_compile_lib_563, &_va_Array_49_ek);
-    U32 hoisted__U32_564 = 3;
-    Str hoisted__Str_self_builder_compile_lib_565 = target_link_extra_args(target, &compiler);
-    Array__Str_set(&_va_Array_49, hoisted__U32_564, &hoisted__Str_self_builder_compile_lib_565, &_va_Array_49_ek);
-    U32 hoisted__U32_566 = 4;
-    Array__Str_set(&_va_Array_49, hoisted__U32_566, &_til_str_lits.h3651cac51265, &_va_Array_49_ek);
-    U32 hoisted__U32_568 = 5;
-    Str hoisted__Str_self_builder_compile_lib_569 = Str_clone(&so_path);
-    Array__Str_set(&_va_Array_49, hoisted__U32_568, &hoisted__Str_self_builder_compile_lib_569, &_va_Array_49_ek);
-    U32 hoisted__U32_570 = 6;
-    Str hoisted__Str_self_builder_compile_lib_571 = Str_clone(&lib_identity);
-    Array__Str_set(&_va_Array_49, hoisted__U32_570, &hoisted__Str_self_builder_compile_lib_571, &_va_Array_49_ek);
-    U32 hoisted__U32_572 = 7;
-    Array__Str_set(&_va_Array_49, hoisted__U32_572, &_til_str_lits.h00000002b5c5, &_va_Array_49_ek);
-    U32 hoisted__U32_574 = 8;
-    Str hoisted__Str_self_builder_compile_lib_575 = Str_clone(&shared_obj_path);
-    Array__Str_set(&_va_Array_49, hoisted__U32_574, &hoisted__Str_self_builder_compile_lib_575, &_va_Array_49_ek);
-    U32 hoisted__U32_576 = 9;
-    Str hoisted__Str_self_builder_compile_lib_577 = Str_clone(&core_dependency);
-    Array__Str_set(&_va_Array_49, hoisted__U32_576, &hoisted__Str_self_builder_compile_lib_577, &_va_Array_49_ek);
-    U32 hoisted__U32_578 = 10;
-    Str hoisted__Str_self_builder_compile_lib_579 = Str_clone(&runtime_dependency);
-    Array__Str_set(&_va_Array_49, hoisted__U32_578, &hoisted__Str_self_builder_compile_lib_579, &_va_Array_49_ek);
-    U32 hoisted__U32_580 = 11;
-    Str hoisted__Str_self_builder_compile_lib_581 = Str_clone(&user_objs);
-    Array__Str_set(&_va_Array_49, hoisted__U32_580, &hoisted__Str_self_builder_compile_lib_581, &_va_Array_49_ek);
-    U32 hoisted__U32_582 = 12;
-    Str hoisted__Str_self_builder_compile_lib_583 = Str_clone(&lf);
-    Array__Str_set(&_va_Array_49, hoisted__U32_582, &hoisted__Str_self_builder_compile_lib_583, &_va_Array_49_ek);
+    U32 hoisted__U32_575 = 13;
+    Array__Str _va_Array_52 = Array__Str_new(hoisted__U32_575);
+    I64 _va_Array_52_ek = 0;
+    U32 hoisted__U32_576 = 0;
+    Str hoisted__Str_self_builder_compile_lib_577 = Str_clone(&compiler);
+    Array__Str_set(&_va_Array_52, hoisted__U32_576, &hoisted__Str_self_builder_compile_lib_577, &_va_Array_52_ek);
+    U32 hoisted__U32_578 = 1;
+    Str hoisted__Str_self_builder_compile_lib_579 = Str_clone(&extra);
+    Array__Str_set(&_va_Array_52, hoisted__U32_578, &hoisted__Str_self_builder_compile_lib_579, &_va_Array_52_ek);
+    U32 hoisted__U32_580 = 2;
+    Str hoisted__Str_self_builder_compile_lib_581 = Str_clone(&asan_flags);
+    Array__Str_set(&_va_Array_52, hoisted__U32_580, &hoisted__Str_self_builder_compile_lib_581, &_va_Array_52_ek);
+    U32 hoisted__U32_582 = 3;
+    Str hoisted__Str_self_builder_compile_lib_583 = target_link_extra_args(target, &compiler);
+    Array__Str_set(&_va_Array_52, hoisted__U32_582, &hoisted__Str_self_builder_compile_lib_583, &_va_Array_52_ek);
+    U32 hoisted__U32_584 = 4;
+    Array__Str_set(&_va_Array_52, hoisted__U32_584, &_til_str_lits.h3651cac51265, &_va_Array_52_ek);
+    U32 hoisted__U32_586 = 5;
+    Str hoisted__Str_self_builder_compile_lib_587 = Str_clone(&so_path);
+    Array__Str_set(&_va_Array_52, hoisted__U32_586, &hoisted__Str_self_builder_compile_lib_587, &_va_Array_52_ek);
+    U32 hoisted__U32_588 = 6;
+    Str hoisted__Str_self_builder_compile_lib_589 = Str_clone(&lib_identity);
+    Array__Str_set(&_va_Array_52, hoisted__U32_588, &hoisted__Str_self_builder_compile_lib_589, &_va_Array_52_ek);
+    U32 hoisted__U32_590 = 7;
+    Array__Str_set(&_va_Array_52, hoisted__U32_590, &_til_str_lits.h00000002b5c5, &_va_Array_52_ek);
+    U32 hoisted__U32_592 = 8;
+    Str hoisted__Str_self_builder_compile_lib_593 = Str_clone(&shared_obj_path);
+    Array__Str_set(&_va_Array_52, hoisted__U32_592, &hoisted__Str_self_builder_compile_lib_593, &_va_Array_52_ek);
+    U32 hoisted__U32_594 = 9;
+    Str hoisted__Str_self_builder_compile_lib_595 = Str_clone(&core_dependency);
+    Array__Str_set(&_va_Array_52, hoisted__U32_594, &hoisted__Str_self_builder_compile_lib_595, &_va_Array_52_ek);
+    U32 hoisted__U32_596 = 10;
+    Str hoisted__Str_self_builder_compile_lib_597 = Str_clone(&runtime_dependency);
+    Array__Str_set(&_va_Array_52, hoisted__U32_596, &hoisted__Str_self_builder_compile_lib_597, &_va_Array_52_ek);
+    U32 hoisted__U32_598 = 11;
+    Str hoisted__Str_self_builder_compile_lib_599 = Str_clone(&user_objs);
+    Array__Str_set(&_va_Array_52, hoisted__U32_598, &hoisted__Str_self_builder_compile_lib_599, &_va_Array_52_ek);
+    U32 hoisted__U32_600 = 12;
+    Str hoisted__Str_self_builder_compile_lib_601 = Str_clone(&lf);
+    Array__Str_set(&_va_Array_52, hoisted__U32_600, &hoisted__Str_self_builder_compile_lib_601, &_va_Array_52_ek);
     Str_delete(&cmd, 0);
-    cmd = format(&_va_Array_49);
-    I32 hoisted__I32_584 = system_cmd(&cmd);
-    result = hoisted__I32_584;
-    I32 hoisted__I32_585 = 0;
-    Bool hoisted__Bool_586 = ((Bool)(result != hoisted__I32_585));
-    if (hoisted__Bool_586) {
+    cmd = format(&_va_Array_52);
+    I32 hoisted__I32_602 = system_cmd(&cmd);
+    result = hoisted__I32_602;
+    I32 hoisted__I32_603 = 0;
+    Bool hoisted__Bool_604 = ((Bool)(result != hoisted__I32_603));
+    if (hoisted__Bool_604) {
         U32 hoisted__U32_424 = 1;
         Array__Str _va_Array_36 = Array__Str_new(hoisted__U32_424);
         I64 _va_Array_36_ek = 0;
@@ -469592,6 +469772,7 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
         Array__Str_set(&_va_Array_36, hoisted__U32_425, &hoisted__Str_self_builder_compile_lib_426, &_va_Array_36_ek);
         println(&_va_Array_36);
         I32 hoisted__I32_427 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&asan_flags, 0);
         Str_delete(&cmd, 0);
         Str_delete(&compiler, 0);
@@ -469609,158 +469790,183 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
         Str_delete(&user_objs, 0);
         return hoisted__I32_427;
     }
-    U32 hoisted__U32_587 = 3;
-    Array__Str _va_Array_50 = Array__Str_new(hoisted__U32_587);
-    I64 _va_Array_50_ek = 0;
-    U32 hoisted__U32_588 = 0;
-    Array__Str_set(&_va_Array_50, hoisted__U32_588, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_50_ek);
-    U32 hoisted__U32_590 = 1;
-    Str hoisted__Str_self_builder_compile_lib_591 = Str_clone(lib_name);
-    Array__Str_set(&_va_Array_50, hoisted__U32_590, &hoisted__Str_self_builder_compile_lib_591, &_va_Array_50_ek);
-    U32 hoisted__U32_592 = 2;
-    Array__Str_set(&_va_Array_50, hoisted__U32_592, &_til_str_lits.h000000597094, &_va_Array_50_ek);
-    Str a_path = format(&_va_Array_50);
-    U32 hoisted__U32_594 = 3;
-    Array__Str _va_Array_51 = Array__Str_new(hoisted__U32_594);
-    I64 _va_Array_51_ek = 0;
-    U32 hoisted__U32_595 = 0;
-    Str hoisted__Str_self_builder_compile_lib_596 = Str_clone(&a_path);
-    Array__Str_set(&_va_Array_51, hoisted__U32_595, &hoisted__Str_self_builder_compile_lib_596, &_va_Array_51_ek);
-    U32 hoisted__U32_597 = 1;
-    Array__Str_set(&_va_Array_51, hoisted__U32_597, &_til_str_lits.h00310b80e192, &_va_Array_51_ek);
-    I32 hoisted__I32_599 = process_id();
-    U32 hoisted__U32_600 = 2;
-    Str hoisted__Str_self_builder_compile_lib_601 = I32_to_str(hoisted__I32_599);
-    Array__Str_set(&_va_Array_51, hoisted__U32_600, &hoisted__Str_self_builder_compile_lib_601, &_va_Array_51_ek);
-    Str a_tmp_path = format(&_va_Array_51);
-    File_remove(&a_tmp_path);
-    U32 hoisted__U32_602 = 2;
-    Array__Str _va_Array_52 = Array__Str_new(hoisted__U32_602);
-    I64 _va_Array_52_ek = 0;
-    U32 hoisted__U32_603 = 0;
-    Str hoisted__Str_self_builder_compile_lib_604 = (Str){.c_str = TIL_OWN_LIT("ar rcsD ", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_52, hoisted__U32_603, &hoisted__Str_self_builder_compile_lib_604, &_va_Array_52_ek);
-    U32 hoisted__U32_605 = 1;
-    Str hoisted__Str_self_builder_compile_lib_606 = Str_clone(&a_tmp_path);
-    Array__Str_set(&_va_Array_52, hoisted__U32_605, &hoisted__Str_self_builder_compile_lib_606, &_va_Array_52_ek);
-    Str archive = format(&_va_Array_52);
-    Str hoisted__Str_self_builder_compile_lib_607 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
-    Bool hoisted__Bool_609 = Str_eq(&hoisted__Str_self_builder_compile_lib_607, &_til_str_lits.h00310fea53b8);
-    Str_delete(&hoisted__Str_self_builder_compile_lib_607, 0);
-    if (hoisted__Bool_609) {
-        U32 hoisted__U32_428 = 2;
-        Array__Str _va_Array_37 = Array__Str_new(hoisted__U32_428);
+    U32 hoisted__U32_605 = 3;
+    Array__Str _va_Array_53 = Array__Str_new(hoisted__U32_605);
+    I64 _va_Array_53_ek = 0;
+    U32 hoisted__U32_606 = 0;
+    Array__Str_set(&_va_Array_53, hoisted__U32_606, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_53_ek);
+    U32 hoisted__U32_608 = 1;
+    Str hoisted__Str_self_builder_compile_lib_609 = Str_clone(lib_name);
+    Array__Str_set(&_va_Array_53, hoisted__U32_608, &hoisted__Str_self_builder_compile_lib_609, &_va_Array_53_ek);
+    U32 hoisted__U32_610 = 2;
+    Array__Str_set(&_va_Array_53, hoisted__U32_610, &_til_str_lits.h000000597094, &_va_Array_53_ek);
+    Str a_path = format(&_va_Array_53);
+    U32 hoisted__U32_612 = 3;
+    Array__Str _va_Array_54 = Array__Str_new(hoisted__U32_612);
+    I64 _va_Array_54_ek = 0;
+    U32 hoisted__U32_613 = 0;
+    Str hoisted__Str_self_builder_compile_lib_614 = Str_clone(&a_path);
+    Array__Str_set(&_va_Array_54, hoisted__U32_613, &hoisted__Str_self_builder_compile_lib_614, &_va_Array_54_ek);
+    U32 hoisted__U32_615 = 1;
+    Array__Str_set(&_va_Array_54, hoisted__U32_615, &_til_str_lits.h00310b80e192, &_va_Array_54_ek);
+    I32 hoisted__I32_617 = process_id();
+    U32 hoisted__U32_618 = 2;
+    Str hoisted__Str_self_builder_compile_lib_619 = I32_to_str(hoisted__I32_617);
+    Array__Str_set(&_va_Array_54, hoisted__U32_618, &hoisted__Str_self_builder_compile_lib_619, &_va_Array_54_ek);
+    Str a_tmp_path = format(&_va_Array_54);
+    File_remove(&a_tmp_path, &_err_kind, &_err_FileError);
+    I64 hoisted__I64_620 = 8499291112387292171;
+    Bool hoisted__Bool_621 = ((Bool)(_err_kind == hoisted__I64_620));
+    if (hoisted__Bool_621) {
+        I64 hoisted__I64_428 = 0;
+        _err_kind = hoisted__I64_428;
+        U32 hoisted__U32_429 = 1;
+        Array__Str _va_Array_37 = Array__Str_new(hoisted__U32_429);
         I64 _va_Array_37_ek = 0;
-        U32 hoisted__U32_429 = 0;
-        Str hoisted__Str_self_builder_compile_lib_430 = (Str){.c_str = TIL_OWN_LIT("ZERO_AR_DATE=1 ar rcs ", 22ULL), .count = 22ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_37, hoisted__U32_429, &hoisted__Str_self_builder_compile_lib_430, &_va_Array_37_ek);
-        U32 hoisted__U32_431 = 1;
-        Str hoisted__Str_self_builder_compile_lib_432 = Str_clone(&a_tmp_path);
-        Array__Str_set(&_va_Array_37, hoisted__U32_431, &hoisted__Str_self_builder_compile_lib_432, &_va_Array_37_ek);
-        { Str _new = format(&_va_Array_37); Str_delete(&archive, (Bool){0}); archive = _new; }
+        U32 hoisted__U32_430 = 0;
+        Array__Str_set(&_va_Array_37, hoisted__U32_430, &_til_str_lits.hb5a75a2f3b90, &_va_Array_37_ek);
+        panic(&_va_Array_37, &hoisted__Str_self_builder_compile_lib_432);
     }
-    Bool hoisted__Bool_610 = target_links_named_objects(target);
-    if (hoisted__Bool_610) {
+    U32 hoisted__U32_622 = 2;
+    Array__Str _va_Array_55 = Array__Str_new(hoisted__U32_622);
+    I64 _va_Array_55_ek = 0;
+    U32 hoisted__U32_623 = 0;
+    Str hoisted__Str_self_builder_compile_lib_624 = (Str){.c_str = TIL_OWN_LIT("ar rcsD ", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_55, hoisted__U32_623, &hoisted__Str_self_builder_compile_lib_624, &_va_Array_55_ek);
+    U32 hoisted__U32_625 = 1;
+    Str hoisted__Str_self_builder_compile_lib_626 = Str_clone(&a_tmp_path);
+    Array__Str_set(&_va_Array_55, hoisted__U32_625, &hoisted__Str_self_builder_compile_lib_626, &_va_Array_55_ek);
+    Str archive = format(&_va_Array_55);
+    Str hoisted__Str_self_builder_compile_lib_627 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
+    Bool hoisted__Bool_629 = Str_eq(&hoisted__Str_self_builder_compile_lib_627, &_til_str_lits.h00310fea53b8);
+    Str_delete(&hoisted__Str_self_builder_compile_lib_627, 0);
+    if (hoisted__Bool_629) {
         U32 hoisted__U32_433 = 2;
         Array__Str _va_Array_38 = Array__Str_new(hoisted__U32_433);
         I64 _va_Array_38_ek = 0;
         U32 hoisted__U32_434 = 0;
-        Array__Str_set(&_va_Array_38, hoisted__U32_434, &_til_str_lits.hd8cc5a26e10c, &_va_Array_38_ek);
+        Str hoisted__Str_self_builder_compile_lib_435 = (Str){.c_str = TIL_OWN_LIT("ZERO_AR_DATE=1 ar rcs ", 22ULL), .count = 22ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_38, hoisted__U32_434, &hoisted__Str_self_builder_compile_lib_435, &_va_Array_38_ek);
         U32 hoisted__U32_436 = 1;
         Str hoisted__Str_self_builder_compile_lib_437 = Str_clone(&a_tmp_path);
         Array__Str_set(&_va_Array_38, hoisted__U32_436, &hoisted__Str_self_builder_compile_lib_437, &_va_Array_38_ek);
         { Str _new = format(&_va_Array_38); Str_delete(&archive, (Bool){0}); archive = _new; }
     }
-    Bool _m_Bool_438 = 0;
-    {
-        Bool _sw_Bool_439 = is_android_target(target);
-        Bool hoisted__Bool_444 = 1;
-        Bool hoisted__Bool_445 = ((Bool)(_sw_Bool_439 == hoisted__Bool_444));
-        if (hoisted__Bool_445) {
-            Str hoisted__Str_self_builder_compile_lib_440 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
-            Bool hoisted__Bool_442 = Str_eq(&hoisted__Str_self_builder_compile_lib_440, &_til_str_lits.h00310fea53b8);
-            Str_delete(&hoisted__Str_self_builder_compile_lib_440, 0);
-            _m_Bool_438 = hoisted__Bool_442;
-        } else {
-            Bool hoisted__Bool_443 = 0;
-            _m_Bool_438 = hoisted__Bool_443;
-        }
-    }
-    if (_m_Bool_438) {
-        U32 hoisted__U32_446 = 2;
-        Array__Str _va_Array_39 = Array__Str_new(hoisted__U32_446);
+    Bool hoisted__Bool_630 = target_links_named_objects(target);
+    if (hoisted__Bool_630) {
+        U32 hoisted__U32_438 = 2;
+        Array__Str _va_Array_39 = Array__Str_new(hoisted__U32_438);
         I64 _va_Array_39_ek = 0;
-        U32 hoisted__U32_447 = 0;
-        Str hoisted__Str_self_builder_compile_lib_448 = (Str){.c_str = TIL_OWN_LIT("llvm-ar --format=gnu rcsD ", 26ULL), .count = 26ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_39, hoisted__U32_447, &hoisted__Str_self_builder_compile_lib_448, &_va_Array_39_ek);
-        U32 hoisted__U32_449 = 1;
-        Str hoisted__Str_self_builder_compile_lib_450 = Str_clone(&a_tmp_path);
-        Array__Str_set(&_va_Array_39, hoisted__U32_449, &hoisted__Str_self_builder_compile_lib_450, &_va_Array_39_ek);
+        U32 hoisted__U32_439 = 0;
+        Array__Str_set(&_va_Array_39, hoisted__U32_439, &_til_str_lits.hd8cc5a26e10c, &_va_Array_39_ek);
+        U32 hoisted__U32_441 = 1;
+        Str hoisted__Str_self_builder_compile_lib_442 = Str_clone(&a_tmp_path);
+        Array__Str_set(&_va_Array_39, hoisted__U32_441, &hoisted__Str_self_builder_compile_lib_442, &_va_Array_39_ek);
         { Str _new = format(&_va_Array_39); Str_delete(&archive, (Bool){0}); archive = _new; }
     }
-    Bool hoisted__Bool_611 = is_windows_target(target);
-    if (hoisted__Bool_611) {
-        U32 hoisted__U32_451 = 3;
+    Bool _m_Bool_443 = 0;
+    {
+        Bool _sw_Bool_444 = is_android_target(target);
+        Bool hoisted__Bool_449 = 1;
+        Bool hoisted__Bool_450 = ((Bool)(_sw_Bool_444 == hoisted__Bool_449));
+        if (hoisted__Bool_450) {
+            Str hoisted__Str_self_builder_compile_lib_445 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
+            Bool hoisted__Bool_447 = Str_eq(&hoisted__Str_self_builder_compile_lib_445, &_til_str_lits.h00310fea53b8);
+            Str_delete(&hoisted__Str_self_builder_compile_lib_445, 0);
+            _m_Bool_443 = hoisted__Bool_447;
+        } else {
+            Bool hoisted__Bool_448 = 0;
+            _m_Bool_443 = hoisted__Bool_448;
+        }
+    }
+    if (_m_Bool_443) {
+        U32 hoisted__U32_451 = 2;
         Array__Str _va_Array_40 = Array__Str_new(hoisted__U32_451);
         I64 _va_Array_40_ek = 0;
         U32 hoisted__U32_452 = 0;
-        Str hoisted__Str_self_builder_compile_lib_453 = windows_archiver(target);
+        Str hoisted__Str_self_builder_compile_lib_453 = (Str){.c_str = TIL_OWN_LIT("llvm-ar --format=gnu rcsD ", 26ULL), .count = 26ULL, .cap = TIL_CAP_LIT};
         Array__Str_set(&_va_Array_40, hoisted__U32_452, &hoisted__Str_self_builder_compile_lib_453, &_va_Array_40_ek);
         U32 hoisted__U32_454 = 1;
-        Str hoisted__Str_self_builder_compile_lib_455 = (Str){.c_str = TIL_OWN_LIT(" rcsD ", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+        Str hoisted__Str_self_builder_compile_lib_455 = Str_clone(&a_tmp_path);
         Array__Str_set(&_va_Array_40, hoisted__U32_454, &hoisted__Str_self_builder_compile_lib_455, &_va_Array_40_ek);
-        U32 hoisted__U32_456 = 2;
-        Str hoisted__Str_self_builder_compile_lib_457 = Str_clone(&a_tmp_path);
-        Array__Str_set(&_va_Array_40, hoisted__U32_456, &hoisted__Str_self_builder_compile_lib_457, &_va_Array_40_ek);
         { Str _new = format(&_va_Array_40); Str_delete(&archive, (Bool){0}); archive = _new; }
     }
-    Bool hoisted__Bool_612 = linux_pinned_with(target, &compiler);
-    if (hoisted__Bool_612) {
-        U32 hoisted__U32_458 = 2;
-        Array__Str _va_Array_41 = Array__Str_new(hoisted__U32_458);
+    Bool hoisted__Bool_631 = is_windows_target(target);
+    if (hoisted__Bool_631) {
+        U32 hoisted__U32_456 = 3;
+        Array__Str _va_Array_41 = Array__Str_new(hoisted__U32_456);
         I64 _va_Array_41_ek = 0;
-        U32 hoisted__U32_459 = 0;
-        Array__Str_set(&_va_Array_41, hoisted__U32_459, &_til_str_lits.hd8cc5a26e10c, &_va_Array_41_ek);
-        U32 hoisted__U32_461 = 1;
+        U32 hoisted__U32_457 = 0;
+        Str hoisted__Str_self_builder_compile_lib_458 = windows_archiver(target);
+        Array__Str_set(&_va_Array_41, hoisted__U32_457, &hoisted__Str_self_builder_compile_lib_458, &_va_Array_41_ek);
+        U32 hoisted__U32_459 = 1;
+        Str hoisted__Str_self_builder_compile_lib_460 = (Str){.c_str = TIL_OWN_LIT(" rcsD ", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_41, hoisted__U32_459, &hoisted__Str_self_builder_compile_lib_460, &_va_Array_41_ek);
+        U32 hoisted__U32_461 = 2;
         Str hoisted__Str_self_builder_compile_lib_462 = Str_clone(&a_tmp_path);
         Array__Str_set(&_va_Array_41, hoisted__U32_461, &hoisted__Str_self_builder_compile_lib_462, &_va_Array_41_ek);
         { Str _new = format(&_va_Array_41); Str_delete(&archive, (Bool){0}); archive = _new; }
     }
-    U32 hoisted__U32_613 = 6;
-    Array__Str _va_Array_53 = Array__Str_new(hoisted__U32_613);
-    I64 _va_Array_53_ek = 0;
-    U32 hoisted__U32_614 = 0;
-    Str hoisted__Str_self_builder_compile_lib_615 = Str_clone(&archive);
-    Array__Str_set(&_va_Array_53, hoisted__U32_614, &hoisted__Str_self_builder_compile_lib_615, &_va_Array_53_ek);
-    U32 hoisted__U32_616 = 1;
-    Array__Str_set(&_va_Array_53, hoisted__U32_616, &_til_str_lits.h00000002b5c5, &_va_Array_53_ek);
-    U32 hoisted__U32_618 = 2;
-    Str hoisted__Str_self_builder_compile_lib_619 = Str_clone(&obj_path);
-    Array__Str_set(&_va_Array_53, hoisted__U32_618, &hoisted__Str_self_builder_compile_lib_619, &_va_Array_53_ek);
-    U32 hoisted__U32_620 = 3;
-    Array__Str_set(&_va_Array_53, hoisted__U32_620, &_til_str_lits.h00000002b5c5, &_va_Array_53_ek);
-    U32 hoisted__U32_622 = 4;
-    Str hoisted__Str_self_builder_compile_lib_623 = Str_clone(&ext_obj);
-    Array__Str_set(&_va_Array_53, hoisted__U32_622, &hoisted__Str_self_builder_compile_lib_623, &_va_Array_53_ek);
-    U32 hoisted__U32_624 = 5;
-    Str hoisted__Str_self_builder_compile_lib_625 = Str_clone(&user_objs);
-    Array__Str_set(&_va_Array_53, hoisted__U32_624, &hoisted__Str_self_builder_compile_lib_625, &_va_Array_53_ek);
-    Str_delete(&cmd, 0);
-    cmd = format(&_va_Array_53);
-    I32 hoisted__I32_626 = system_cmd(&cmd);
-    result = hoisted__I32_626;
-    I32 hoisted__I32_627 = 0;
-    Bool hoisted__Bool_628 = ((Bool)(result != hoisted__I32_627));
-    if (hoisted__Bool_628) {
-        File_remove(&a_tmp_path);
-        U32 hoisted__U32_463 = 1;
+    Bool hoisted__Bool_632 = linux_pinned_with(target, &compiler);
+    if (hoisted__Bool_632) {
+        U32 hoisted__U32_463 = 2;
         Array__Str _va_Array_42 = Array__Str_new(hoisted__U32_463);
         I64 _va_Array_42_ek = 0;
         U32 hoisted__U32_464 = 0;
-        Str hoisted__Str_self_builder_compile_lib_465 = (Str){.c_str = TIL_OWN_LIT("error: static library creation failed", 37ULL), .count = 37ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_42, hoisted__U32_464, &hoisted__Str_self_builder_compile_lib_465, &_va_Array_42_ek);
-        println(&_va_Array_42);
-        I32 hoisted__I32_466 = 1;
+        Array__Str_set(&_va_Array_42, hoisted__U32_464, &_til_str_lits.hd8cc5a26e10c, &_va_Array_42_ek);
+        U32 hoisted__U32_466 = 1;
+        Str hoisted__Str_self_builder_compile_lib_467 = Str_clone(&a_tmp_path);
+        Array__Str_set(&_va_Array_42, hoisted__U32_466, &hoisted__Str_self_builder_compile_lib_467, &_va_Array_42_ek);
+        { Str _new = format(&_va_Array_42); Str_delete(&archive, (Bool){0}); archive = _new; }
+    }
+    U32 hoisted__U32_633 = 6;
+    Array__Str _va_Array_56 = Array__Str_new(hoisted__U32_633);
+    I64 _va_Array_56_ek = 0;
+    U32 hoisted__U32_634 = 0;
+    Str hoisted__Str_self_builder_compile_lib_635 = Str_clone(&archive);
+    Array__Str_set(&_va_Array_56, hoisted__U32_634, &hoisted__Str_self_builder_compile_lib_635, &_va_Array_56_ek);
+    U32 hoisted__U32_636 = 1;
+    Array__Str_set(&_va_Array_56, hoisted__U32_636, &_til_str_lits.h00000002b5c5, &_va_Array_56_ek);
+    U32 hoisted__U32_638 = 2;
+    Str hoisted__Str_self_builder_compile_lib_639 = Str_clone(&obj_path);
+    Array__Str_set(&_va_Array_56, hoisted__U32_638, &hoisted__Str_self_builder_compile_lib_639, &_va_Array_56_ek);
+    U32 hoisted__U32_640 = 3;
+    Array__Str_set(&_va_Array_56, hoisted__U32_640, &_til_str_lits.h00000002b5c5, &_va_Array_56_ek);
+    U32 hoisted__U32_642 = 4;
+    Str hoisted__Str_self_builder_compile_lib_643 = Str_clone(&ext_obj);
+    Array__Str_set(&_va_Array_56, hoisted__U32_642, &hoisted__Str_self_builder_compile_lib_643, &_va_Array_56_ek);
+    U32 hoisted__U32_644 = 5;
+    Str hoisted__Str_self_builder_compile_lib_645 = Str_clone(&user_objs);
+    Array__Str_set(&_va_Array_56, hoisted__U32_644, &hoisted__Str_self_builder_compile_lib_645, &_va_Array_56_ek);
+    Str_delete(&cmd, 0);
+    cmd = format(&_va_Array_56);
+    I32 hoisted__I32_646 = system_cmd(&cmd);
+    result = hoisted__I32_646;
+    I32 hoisted__I32_647 = 0;
+    Bool hoisted__Bool_648 = ((Bool)(result != hoisted__I32_647));
+    if (hoisted__Bool_648) {
+        File_remove(&a_tmp_path, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_473 = 8499291112387292171;
+        Bool hoisted__Bool_474 = ((Bool)(_err_kind == hoisted__I64_473));
+        if (hoisted__Bool_474) {
+            I64 hoisted__I64_468 = 0;
+            _err_kind = hoisted__I64_468;
+            U32 hoisted__U32_469 = 1;
+            Array__Str _va_Array_43 = Array__Str_new(hoisted__U32_469);
+            I64 _va_Array_43_ek = 0;
+            U32 hoisted__U32_470 = 0;
+            Array__Str_set(&_va_Array_43, hoisted__U32_470, &_til_str_lits.hb5a75a2f3b90, &_va_Array_43_ek);
+            panic(&_va_Array_43, &hoisted__Str_self_builder_compile_lib_472);
+        }
+        U32 hoisted__U32_475 = 1;
+        Array__Str _va_Array_44 = Array__Str_new(hoisted__U32_475);
+        I64 _va_Array_44_ek = 0;
+        U32 hoisted__U32_476 = 0;
+        Str hoisted__Str_self_builder_compile_lib_477 = (Str){.c_str = TIL_OWN_LIT("error: static library creation failed", 37ULL), .count = 37ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_44, hoisted__U32_476, &hoisted__Str_self_builder_compile_lib_477, &_va_Array_44_ek);
+        println(&_va_Array_44);
+        I32 hoisted__I32_478 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&a_path, 0);
         Str_delete(&a_tmp_path, 0);
         Str_delete(&archive, 0);
@@ -469779,11 +469985,24 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
         Str_delete(&so_path, 0);
         Str_delete(&uc, 0);
         Str_delete(&user_objs, 0);
-        return hoisted__I32_466;
+        return hoisted__I32_478;
     }
-    File_rename(&a_tmp_path, &a_path);
+    File_rename(&a_tmp_path, &a_path, &_err_kind, &_err_FileError);
+    FileError_delete(&_err_FileError, 0);
     Str_delete(&a_path, 0);
     Str_delete(&a_tmp_path, 0);
+    I64 hoisted__I64_649 = 8499291112387292171;
+    Bool hoisted__Bool_650 = ((Bool)(_err_kind == hoisted__I64_649));
+    if (hoisted__Bool_650) {
+        I64 hoisted__I64_479 = 0;
+        _err_kind = hoisted__I64_479;
+        U32 hoisted__U32_480 = 1;
+        Array__Str _va_Array_45 = Array__Str_new(hoisted__U32_480);
+        I64 _va_Array_45_ek = 0;
+        U32 hoisted__U32_481 = 0;
+        Array__Str_set(&_va_Array_45, hoisted__U32_481, &_til_str_lits.hb5a75a2f3b90, &_va_Array_45_ek);
+        panic(&_va_Array_45, &hoisted__Str_self_builder_compile_lib_483);
+    }
     Str_delete(&archive, 0);
     Str_delete(&asan_flags, 0);
     Str_delete(&cmd, 0);
@@ -469800,8 +470019,8 @@ static I32 priv___src_self_builder_til__compile_lib(Str * c_path, Str * lib_name
     Str_delete(&so_path, 0);
     Str_delete(&uc, 0);
     Str_delete(&user_objs, 0);
-    I32 hoisted__I32_629 = 0;
-    return hoisted__I32_629;
+    I32 hoisted__I32_651 = 0;
+    return hoisted__I32_651;
 }
 
 static Bool priv___src_self_builder_til__loads_gui_module(LoadedProgram * lp) {
@@ -473237,41 +473456,41 @@ static I32 priv___src_self_builder_til__report_missing_target_archives(LoadedPro
 
 static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___src_self_builder_til__BuildPaths * paths) {
     I64 _err_kind = 0;
-    I32 hoisted__I32_143 = 0;
+    I32 hoisted__I32_176 = 0;
     FileError _err_FileError = {0};
     _err_FileError.operation = _til_str_lits.h000000001505;
     _err_FileError.path = _til_str_lits.h000000001505;
-    _err_FileError.code = hoisted__I32_143;
+    _err_FileError.code = hoisted__I32_176;
     _err_FileError.message = _til_str_lits.h000000001505;
     Str destination = Str_clone(&paths->bin_path);
-    U32 hoisted__U32_144 = 3;
-    Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_144);
-    I64 _va_Array_16_ek = 0;
-    U32 hoisted__U32_145 = 0;
-    Array__Str_set(&_va_Array_16, hoisted__U32_145, &_til_str_lits.he710ed10e1f4, &_va_Array_16_ek);
-    U32 hoisted__U32_147 = 1;
-    Str hoisted__Str_self_builder_compile_mlir_148 = LoadedProgram_runtime_stem(lp);
-    Array__Str_set(&_va_Array_16, hoisted__U32_147, &hoisted__Str_self_builder_compile_mlir_148, &_va_Array_16_ek);
-    U32 hoisted__U32_149 = 2;
-    Array__Str_set(&_va_Array_16, hoisted__U32_149, &_til_str_lits.h0000005970a2, &_va_Array_16_ek);
-    Str runtime_obj = format(&_va_Array_16);
-    U32 hoisted__U32_151 = 3;
-    Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_151);
-    I64 _va_Array_17_ek = 0;
-    U32 hoisted__U32_152 = 0;
-    Array__Str_set(&_va_Array_17, hoisted__U32_152, &_til_str_lits.he710ed10e1f4, &_va_Array_17_ek);
-    U32 hoisted__U32_154 = 1;
-    Str hoisted__Str_self_builder_compile_mlir_155 = LoadedProgram_core_stem(lp);
-    Array__Str_set(&_va_Array_17, hoisted__U32_154, &hoisted__Str_self_builder_compile_mlir_155, &_va_Array_17_ek);
-    U32 hoisted__U32_156 = 2;
-    Array__Str_set(&_va_Array_17, hoisted__U32_156, &_til_str_lits.h0000005970a2, &_va_Array_17_ek);
-    Str core_obj = format(&_va_Array_17);
+    U32 hoisted__U32_177 = 3;
+    Array__Str _va_Array_21 = Array__Str_new(hoisted__U32_177);
+    I64 _va_Array_21_ek = 0;
+    U32 hoisted__U32_178 = 0;
+    Array__Str_set(&_va_Array_21, hoisted__U32_178, &_til_str_lits.he710ed10e1f4, &_va_Array_21_ek);
+    U32 hoisted__U32_180 = 1;
+    Str hoisted__Str_self_builder_compile_mlir_181 = LoadedProgram_runtime_stem(lp);
+    Array__Str_set(&_va_Array_21, hoisted__U32_180, &hoisted__Str_self_builder_compile_mlir_181, &_va_Array_21_ek);
+    U32 hoisted__U32_182 = 2;
+    Array__Str_set(&_va_Array_21, hoisted__U32_182, &_til_str_lits.h0000005970a2, &_va_Array_21_ek);
+    Str runtime_obj = format(&_va_Array_21);
+    U32 hoisted__U32_184 = 3;
+    Array__Str _va_Array_22 = Array__Str_new(hoisted__U32_184);
+    I64 _va_Array_22_ek = 0;
+    U32 hoisted__U32_185 = 0;
+    Array__Str_set(&_va_Array_22, hoisted__U32_185, &_til_str_lits.he710ed10e1f4, &_va_Array_22_ek);
+    U32 hoisted__U32_187 = 1;
+    Str hoisted__Str_self_builder_compile_mlir_188 = LoadedProgram_core_stem(lp);
+    Array__Str_set(&_va_Array_22, hoisted__U32_187, &hoisted__Str_self_builder_compile_mlir_188, &_va_Array_22_ek);
+    U32 hoisted__U32_189 = 2;
+    Array__Str_set(&_va_Array_22, hoisted__U32_189, &_til_str_lits.h0000005970a2, &_va_Array_22_ek);
+    Str core_obj = format(&_va_Array_22);
     mkdir_p(&_til_str_lits.hd0b2efe93d25);
     mkdir_p(&_til_str_lits.h00000b88aed6);
     Str temporary_directory = ({ Str *_hp = (Str *)realpath_str(&_til_str_lits.h00000b88aed6); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
     Str usize_flag = (Str){.c_str = TIL_OWN_LIT("-DTIL_USIZE32", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-    Bool hoisted__Bool_162 = Str_eq(&lp->ctx.target_usize_pname, &_til_str_lits.h00000b8823a4);
-    if (hoisted__Bool_162) {
+    Bool hoisted__Bool_195 = Str_eq(&lp->ctx.target_usize_pname, &_til_str_lits.h00000b8823a4);
+    if (hoisted__Bool_195) {
         { Str _new = (Str){.c_str = TIL_OWN_LIT("-DTIL_USIZE64", 13ULL), .count=13ULL, .cap=TIL_CAP_LIT}; Str_delete(&usize_flag, (Bool){0}); usize_flag = _new; }
     }
     if (lp->mlir_needs_core) {
@@ -473357,57 +473576,57 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
         }
         Cmd_delete(&core, 0);
     }
-    U32 hoisted__U32_163 = 12;
-    Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_163);
-    I64 _va_Array_18_ek = 0;
-    U32 hoisted__U32_164 = 0;
-    Array__Str_set(&_va_Array_18, hoisted__U32_164, &_til_str_lits.he6eb3cfe6be0, &_va_Array_18_ek);
-    U32 hoisted__U32_166 = 1;
-    Array__Str_set(&_va_Array_18, hoisted__U32_166, &_til_str_lits.h00310b669b74, &_va_Array_18_ek);
-    U32 hoisted__U32_168 = 2;
-    Str hoisted__Str_self_builder_compile_mlir_169 = Str_clone(&usize_flag);
-    Array__Str_set(&_va_Array_18, hoisted__U32_168, &hoisted__Str_self_builder_compile_mlir_169, &_va_Array_18_ek);
-    U32 hoisted__U32_170 = 3;
-    Array__Str_set(&_va_Array_18, hoisted__U32_170, &_til_str_lits.h00000059705b, &_va_Array_18_ek);
-    Str hoisted__Str_self_builder_compile_mlir_173 = Str_strip_suffix(&lp->ext_c_path, &_til_str_lits.h06527ce8e676);
-    U32 hoisted__U32_174 = 4;
-    Str hoisted__Str_self_builder_compile_mlir_175 = Str_clone(&hoisted__Str_self_builder_compile_mlir_173);
-    Str_delete(&hoisted__Str_self_builder_compile_mlir_173, 0);
-    Array__Str_set(&_va_Array_18, hoisted__U32_174, &hoisted__Str_self_builder_compile_mlir_175, &_va_Array_18_ek);
-    U32 hoisted__U32_176 = 5;
-    Str hoisted__Str_self_builder_compile_mlir_177 = (Str){.c_str = TIL_OWN_LIT("-DTIL_LIBRARY_BUILD", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_18, hoisted__U32_176, &hoisted__Str_self_builder_compile_mlir_177, &_va_Array_18_ek);
-    U32 hoisted__U32_178 = 6;
-    Str hoisted__Str_self_builder_compile_mlir_179 = (Str){.c_str = TIL_OWN_LIT("-include", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_18, hoisted__U32_178, &hoisted__Str_self_builder_compile_mlir_179, &_va_Array_18_ek);
-    U32 hoisted__U32_180 = 7;
-    Str hoisted__Str_self_builder_compile_mlir_181 = Str_clone(&paths->runtime_fwd_path);
-    Array__Str_set(&_va_Array_18, hoisted__U32_180, &hoisted__Str_self_builder_compile_mlir_181, &_va_Array_18_ek);
-    U32 hoisted__U32_182 = 8;
-    Array__Str_set(&_va_Array_18, hoisted__U32_182, &_til_str_lits.h000000597075, &_va_Array_18_ek);
-    U32 hoisted__U32_184 = 9;
-    Str hoisted__Str_self_builder_compile_mlir_185 = Str_clone(&lp->ext_c_path);
-    Array__Str_set(&_va_Array_18, hoisted__U32_184, &hoisted__Str_self_builder_compile_mlir_185, &_va_Array_18_ek);
-    U32 hoisted__U32_186 = 10;
-    Array__Str_set(&_va_Array_18, hoisted__U32_186, &_til_str_lits.h000000597081, &_va_Array_18_ek);
-    U32 hoisted__U32_188 = 11;
-    Str hoisted__Str_self_builder_compile_mlir_189 = Str_clone(&runtime_obj);
-    Array__Str_set(&_va_Array_18, hoisted__U32_188, &hoisted__Str_self_builder_compile_mlir_189, &_va_Array_18_ek);
-    Cmd runtime = Cmd_new(&_va_Array_18);
+    U32 hoisted__U32_196 = 12;
+    Array__Str _va_Array_23 = Array__Str_new(hoisted__U32_196);
+    I64 _va_Array_23_ek = 0;
+    U32 hoisted__U32_197 = 0;
+    Array__Str_set(&_va_Array_23, hoisted__U32_197, &_til_str_lits.he6eb3cfe6be0, &_va_Array_23_ek);
+    U32 hoisted__U32_199 = 1;
+    Array__Str_set(&_va_Array_23, hoisted__U32_199, &_til_str_lits.h00310b669b74, &_va_Array_23_ek);
+    U32 hoisted__U32_201 = 2;
+    Str hoisted__Str_self_builder_compile_mlir_202 = Str_clone(&usize_flag);
+    Array__Str_set(&_va_Array_23, hoisted__U32_201, &hoisted__Str_self_builder_compile_mlir_202, &_va_Array_23_ek);
+    U32 hoisted__U32_203 = 3;
+    Array__Str_set(&_va_Array_23, hoisted__U32_203, &_til_str_lits.h00000059705b, &_va_Array_23_ek);
+    Str hoisted__Str_self_builder_compile_mlir_206 = Str_strip_suffix(&lp->ext_c_path, &_til_str_lits.h06527ce8e676);
+    U32 hoisted__U32_207 = 4;
+    Str hoisted__Str_self_builder_compile_mlir_208 = Str_clone(&hoisted__Str_self_builder_compile_mlir_206);
+    Str_delete(&hoisted__Str_self_builder_compile_mlir_206, 0);
+    Array__Str_set(&_va_Array_23, hoisted__U32_207, &hoisted__Str_self_builder_compile_mlir_208, &_va_Array_23_ek);
+    U32 hoisted__U32_209 = 5;
+    Str hoisted__Str_self_builder_compile_mlir_210 = (Str){.c_str = TIL_OWN_LIT("-DTIL_LIBRARY_BUILD", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_209, &hoisted__Str_self_builder_compile_mlir_210, &_va_Array_23_ek);
+    U32 hoisted__U32_211 = 6;
+    Str hoisted__Str_self_builder_compile_mlir_212 = (Str){.c_str = TIL_OWN_LIT("-include", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_211, &hoisted__Str_self_builder_compile_mlir_212, &_va_Array_23_ek);
+    U32 hoisted__U32_213 = 7;
+    Str hoisted__Str_self_builder_compile_mlir_214 = Str_clone(&paths->runtime_fwd_path);
+    Array__Str_set(&_va_Array_23, hoisted__U32_213, &hoisted__Str_self_builder_compile_mlir_214, &_va_Array_23_ek);
+    U32 hoisted__U32_215 = 8;
+    Array__Str_set(&_va_Array_23, hoisted__U32_215, &_til_str_lits.h000000597075, &_va_Array_23_ek);
+    U32 hoisted__U32_217 = 9;
+    Str hoisted__Str_self_builder_compile_mlir_218 = Str_clone(&lp->ext_c_path);
+    Array__Str_set(&_va_Array_23, hoisted__U32_217, &hoisted__Str_self_builder_compile_mlir_218, &_va_Array_23_ek);
+    U32 hoisted__U32_219 = 10;
+    Array__Str_set(&_va_Array_23, hoisted__U32_219, &_til_str_lits.h000000597081, &_va_Array_23_ek);
+    U32 hoisted__U32_221 = 11;
+    Str hoisted__Str_self_builder_compile_mlir_222 = Str_clone(&runtime_obj);
+    Array__Str_set(&_va_Array_23, hoisted__U32_221, &hoisted__Str_self_builder_compile_mlir_222, &_va_Array_23_ek);
+    Cmd runtime = Cmd_new(&_va_Array_23);
     Str_delete(&usize_flag, 0);
-    U32 hoisted__U32_190 = 2;
-    Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_190);
-    I64 _va_Array_19_ek = 0;
-    U32 hoisted__U32_191 = 0;
-    Array__Str_set(&_va_Array_19, hoisted__U32_191, &_til_str_lits.h000000597061, &_va_Array_19_ek);
-    U32 hoisted__U32_193 = 1;
-    Str hoisted__Str_self_builder_compile_mlir_194 = U32_to_str(lp->opt_level);
-    Array__Str_set(&_va_Array_19, hoisted__U32_193, &hoisted__Str_self_builder_compile_mlir_194, &_va_Array_19_ek);
-    Str hoisted__Str_self_builder_compile_mlir_195 = format(&_va_Array_19);
-    Cmd *hoisted__Cmd_196 = Cmd_arg(&runtime, &hoisted__Str_self_builder_compile_mlir_195);
-    Cmd *hoisted__Cmd_198 = Cmd_arg(hoisted__Cmd_196, &_til_str_lits.h2160a89d0db1);
-    Cmd_env(hoisted__Cmd_198, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
-    Str_delete(&hoisted__Str_self_builder_compile_mlir_195, 0);
+    U32 hoisted__U32_223 = 2;
+    Array__Str _va_Array_24 = Array__Str_new(hoisted__U32_223);
+    I64 _va_Array_24_ek = 0;
+    U32 hoisted__U32_224 = 0;
+    Array__Str_set(&_va_Array_24, hoisted__U32_224, &_til_str_lits.h000000597061, &_va_Array_24_ek);
+    U32 hoisted__U32_226 = 1;
+    Str hoisted__Str_self_builder_compile_mlir_227 = U32_to_str(lp->opt_level);
+    Array__Str_set(&_va_Array_24, hoisted__U32_226, &hoisted__Str_self_builder_compile_mlir_227, &_va_Array_24_ek);
+    Str hoisted__Str_self_builder_compile_mlir_228 = format(&_va_Array_24);
+    Cmd *hoisted__Cmd_229 = Cmd_arg(&runtime, &hoisted__Str_self_builder_compile_mlir_228);
+    Cmd *hoisted__Cmd_231 = Cmd_arg(hoisted__Cmd_229, &_til_str_lits.h2160a89d0db1);
+    Cmd_env(hoisted__Cmd_231, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
+    Str_delete(&hoisted__Str_self_builder_compile_mlir_228, 0);
     {
         Vec__Str _fc_Vec__Str_46 = Str_split(&lp->cpu.c_flags, &_til_str_lits.h00000002b5c5);
         USize _fi_USize_46 = 0;
@@ -473430,10 +473649,10 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
         }
         Vec__Str_delete(&_fc_Vec__Str_46, 0);
     }
-    U32 hoisted__U32_200 = (lp->executable_stamp.count);
-    U32 hoisted__U32_201 = 0;
-    Bool hoisted__Bool_202 = ((Bool)(hoisted__U32_200 > hoisted__U32_201));
-    if (hoisted__Bool_202) {
+    U32 hoisted__U32_233 = (lp->executable_stamp.count);
+    U32 hoisted__U32_234 = 0;
+    Bool hoisted__Bool_235 = ((Bool)(hoisted__U32_233 > hoisted__U32_234));
+    if (hoisted__Bool_235) {
         U32 hoisted__U32_55 = 2;
         Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_55);
         I64 _va_Array_2_ek = 0;
@@ -473447,10 +473666,10 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
         Cmd_arg(&runtime, &hoisted__Str_self_builder_compile_mlir_60);
         Str_delete(&hoisted__Str_self_builder_compile_mlir_60, 0);
     }
-    I64 hoisted__I64_203 = Cmd_run(&runtime);
-    I64 hoisted__I64_204 = 0;
-    Bool hoisted__Bool_205 = ((Bool)(hoisted__I64_203 != hoisted__I64_204));
-    if (hoisted__Bool_205) {
+    I64 hoisted__I64_236 = Cmd_run(&runtime);
+    I64 hoisted__I64_237 = 0;
+    Bool hoisted__Bool_238 = ((Bool)(hoisted__I64_236 != hoisted__I64_237));
+    if (hoisted__Bool_238) {
         I32 hoisted__I32_61 = 1;
         FileError_delete(&_err_FileError, 0);
         Str_delete(&core_obj, 0);
@@ -473475,19 +473694,19 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
         Array__Str_set(&_va_Array_3, hoisted__U32_67, &hoisted__Str_self_builder_compile_mlir_68, &_va_Array_3_ek);
         { Str _new = format(&_va_Array_3); Str_delete(&support, (Bool){0}); support = _new; }
     }
-    U32 hoisted__U32_206 = 3;
-    Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_206);
-    I64 _va_Array_20_ek = 0;
-    U32 hoisted__U32_207 = 0;
-    Str hoisted__Str_self_builder_compile_mlir_208 = (Str){.c_str = TIL_OWN_LIT(" -x none ", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_20, hoisted__U32_207, &hoisted__Str_self_builder_compile_mlir_208, &_va_Array_20_ek);
-    U32 hoisted__U32_209 = 1;
-    Str hoisted__Str_self_builder_compile_mlir_210 = Str_clone(&support);
-    Array__Str_set(&_va_Array_20, hoisted__U32_209, &hoisted__Str_self_builder_compile_mlir_210, &_va_Array_20_ek);
-    U32 hoisted__U32_211 = 2;
-    Str hoisted__Str_self_builder_compile_mlir_212 = (Str){.c_str = TIL_OWN_LIT(" -lm", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_20, hoisted__U32_211, &hoisted__Str_self_builder_compile_mlir_212, &_va_Array_20_ek);
-    Str flags = format(&_va_Array_20);
+    U32 hoisted__U32_239 = 3;
+    Array__Str _va_Array_25 = Array__Str_new(hoisted__U32_239);
+    I64 _va_Array_25_ek = 0;
+    U32 hoisted__U32_240 = 0;
+    Str hoisted__Str_self_builder_compile_mlir_241 = (Str){.c_str = TIL_OWN_LIT(" -x none ", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_25, hoisted__U32_240, &hoisted__Str_self_builder_compile_mlir_241, &_va_Array_25_ek);
+    U32 hoisted__U32_242 = 1;
+    Str hoisted__Str_self_builder_compile_mlir_243 = Str_clone(&support);
+    Array__Str_set(&_va_Array_25, hoisted__U32_242, &hoisted__Str_self_builder_compile_mlir_243, &_va_Array_25_ek);
+    U32 hoisted__U32_244 = 2;
+    Str hoisted__Str_self_builder_compile_mlir_245 = (Str){.c_str = TIL_OWN_LIT(" -lm", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_25, hoisted__U32_244, &hoisted__Str_self_builder_compile_mlir_245, &_va_Array_25_ek);
+    Str flags = format(&_va_Array_25);
     Str_delete(&support, 0);
     if (paths->do_lib) {
         U32 hoisted__U32_69 = 3;
@@ -473503,72 +473722,96 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
         { Str _new = format(&_va_Array_4); Str_delete(&destination, (Bool){0}); destination = _new; }
         { Str _new = (Str){.c_str = TIL_OWN_LIT(" -c -fPIC", 9ULL), .count=9ULL, .cap=TIL_CAP_LIT}; Str_delete(&flags, (Bool){0}); flags = _new; }
     }
-    U32 hoisted__U32_213 = 3;
-    Array__Str _va_Array_21 = Array__Str_new(hoisted__U32_213);
-    I64 _va_Array_21_ek = 0;
-    U32 hoisted__U32_214 = 0;
-    Str hoisted__Str_self_builder_compile_mlir_215 = (Str){.c_str = TIL_OWN_LIT("tmp/mlir-", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_21, hoisted__U32_214, &hoisted__Str_self_builder_compile_mlir_215, &_va_Array_21_ek);
-    I32 hoisted__I32_216 = process_id();
-    U32 hoisted__U32_217 = 1;
-    Str hoisted__Str_self_builder_compile_mlir_218 = I32_to_str(hoisted__I32_216);
-    Array__Str_set(&_va_Array_21, hoisted__U32_217, &hoisted__Str_self_builder_compile_mlir_218, &_va_Array_21_ek);
-    U32 hoisted__U32_219 = 2;
-    Str hoisted__Str_self_builder_compile_mlir_220 = (Str){.c_str = TIL_OWN_LIT(".ll", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_21, hoisted__U32_219, &hoisted__Str_self_builder_compile_mlir_220, &_va_Array_21_ek);
-    Str llvm_path = format(&_va_Array_21);
-    U32 hoisted__U32_221 = 5;
-    Array__Str _va_Array_22 = Array__Str_new(hoisted__U32_221);
-    I64 _va_Array_22_ek = 0;
-    U32 hoisted__U32_222 = 0;
-    Str hoisted__Str_self_builder_compile_mlir_223 = (Str){.c_str = TIL_OWN_LIT("mlir-opt-18 ", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_222, &hoisted__Str_self_builder_compile_mlir_223, &_va_Array_22_ek);
-    U32 hoisted__U32_224 = 1;
-    Str hoisted__Str_self_builder_compile_mlir_225 = shell_path(&paths->c_path);
-    Array__Str_set(&_va_Array_22, hoisted__U32_224, &hoisted__Str_self_builder_compile_mlir_225, &_va_Array_22_ek);
-    U32 hoisted__U32_226 = 2;
-    Str hoisted__Str_self_builder_compile_mlir_227 = (Str){.c_str = TIL_OWN_LIT(" --convert-vector-to-llvm --convert-arith-to-llvm --reconcile-unrealized-casts", 78ULL), .count = 78ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_226, &hoisted__Str_self_builder_compile_mlir_227, &_va_Array_22_ek);
-    U32 hoisted__U32_228 = 3;
-    Str hoisted__Str_self_builder_compile_mlir_229 = (Str){.c_str = TIL_OWN_LIT(" | mlir-translate-18 --mlir-to-llvmir > ", 40ULL), .count = 40ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_228, &hoisted__Str_self_builder_compile_mlir_229, &_va_Array_22_ek);
-    U32 hoisted__U32_230 = 4;
-    Str hoisted__Str_self_builder_compile_mlir_231 = shell_path(&llvm_path);
-    Array__Str_set(&_va_Array_22, hoisted__U32_230, &hoisted__Str_self_builder_compile_mlir_231, &_va_Array_22_ek);
-    Str pipeline = format(&_va_Array_22);
-    U32 hoisted__U32_232 = 0;
-    Array__Str _va_Array_23 = Array__Str_new(hoisted__U32_232);
-    Cmd shell = Cmd_new(&_va_Array_23);
-    U32 hoisted__U32_233 = 5;
-    Array__Str _va_Array_24 = Array__Str_new(hoisted__U32_233);
-    I64 _va_Array_24_ek = 0;
-    U32 hoisted__U32_234 = 0;
-    Array__Str_set(&_va_Array_24, hoisted__U32_234, &_til_str_lits.h00017c947883, &_va_Array_24_ek);
-    U32 hoisted__U32_236 = 1;
-    Array__Str_set(&_va_Array_24, hoisted__U32_236, &_til_str_lits.h000000597081, &_va_Array_24_ek);
-    U32 hoisted__U32_238 = 2;
-    Array__Str_set(&_va_Array_24, hoisted__U32_238, &_til_str_lits.he76b77c2622f, &_va_Array_24_ek);
-    U32 hoisted__U32_240 = 3;
-    Array__Str_set(&_va_Array_24, hoisted__U32_240, &_til_str_lits.h000000597075, &_va_Array_24_ek);
-    U32 hoisted__U32_242 = 4;
-    Str hoisted__Str_self_builder_compile_mlir_243 = Str_clone(&pipeline);
-    Array__Str_set(&_va_Array_24, hoisted__U32_242, &hoisted__Str_self_builder_compile_mlir_243, &_va_Array_24_ek);
-    Cmd_args(&shell, &_va_Array_24);
+    U32 hoisted__U32_246 = 3;
+    Array__Str _va_Array_26 = Array__Str_new(hoisted__U32_246);
+    I64 _va_Array_26_ek = 0;
+    U32 hoisted__U32_247 = 0;
+    Str hoisted__Str_self_builder_compile_mlir_248 = (Str){.c_str = TIL_OWN_LIT("tmp/mlir-", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_26, hoisted__U32_247, &hoisted__Str_self_builder_compile_mlir_248, &_va_Array_26_ek);
+    I32 hoisted__I32_249 = process_id();
+    U32 hoisted__U32_250 = 1;
+    Str hoisted__Str_self_builder_compile_mlir_251 = I32_to_str(hoisted__I32_249);
+    Array__Str_set(&_va_Array_26, hoisted__U32_250, &hoisted__Str_self_builder_compile_mlir_251, &_va_Array_26_ek);
+    U32 hoisted__U32_252 = 2;
+    Str hoisted__Str_self_builder_compile_mlir_253 = (Str){.c_str = TIL_OWN_LIT(".ll", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_26, hoisted__U32_252, &hoisted__Str_self_builder_compile_mlir_253, &_va_Array_26_ek);
+    Str llvm_path = format(&_va_Array_26);
+    U32 hoisted__U32_254 = 5;
+    Array__Str _va_Array_27 = Array__Str_new(hoisted__U32_254);
+    I64 _va_Array_27_ek = 0;
+    U32 hoisted__U32_255 = 0;
+    Str hoisted__Str_self_builder_compile_mlir_256 = (Str){.c_str = TIL_OWN_LIT("mlir-opt-18 ", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_27, hoisted__U32_255, &hoisted__Str_self_builder_compile_mlir_256, &_va_Array_27_ek);
+    U32 hoisted__U32_257 = 1;
+    Str hoisted__Str_self_builder_compile_mlir_258 = shell_path(&paths->c_path);
+    Array__Str_set(&_va_Array_27, hoisted__U32_257, &hoisted__Str_self_builder_compile_mlir_258, &_va_Array_27_ek);
+    U32 hoisted__U32_259 = 2;
+    Str hoisted__Str_self_builder_compile_mlir_260 = (Str){.c_str = TIL_OWN_LIT(" --convert-vector-to-llvm --convert-arith-to-llvm --reconcile-unrealized-casts", 78ULL), .count = 78ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_27, hoisted__U32_259, &hoisted__Str_self_builder_compile_mlir_260, &_va_Array_27_ek);
+    U32 hoisted__U32_261 = 3;
+    Str hoisted__Str_self_builder_compile_mlir_262 = (Str){.c_str = TIL_OWN_LIT(" | mlir-translate-18 --mlir-to-llvmir > ", 40ULL), .count = 40ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_27, hoisted__U32_261, &hoisted__Str_self_builder_compile_mlir_262, &_va_Array_27_ek);
+    U32 hoisted__U32_263 = 4;
+    Str hoisted__Str_self_builder_compile_mlir_264 = shell_path(&llvm_path);
+    Array__Str_set(&_va_Array_27, hoisted__U32_263, &hoisted__Str_self_builder_compile_mlir_264, &_va_Array_27_ek);
+    Str pipeline = format(&_va_Array_27);
+    U32 hoisted__U32_265 = 0;
+    Array__Str _va_Array_28 = Array__Str_new(hoisted__U32_265);
+    Cmd shell = Cmd_new(&_va_Array_28);
+    U32 hoisted__U32_266 = 5;
+    Array__Str _va_Array_29 = Array__Str_new(hoisted__U32_266);
+    I64 _va_Array_29_ek = 0;
+    U32 hoisted__U32_267 = 0;
+    Array__Str_set(&_va_Array_29, hoisted__U32_267, &_til_str_lits.h00017c947883, &_va_Array_29_ek);
+    U32 hoisted__U32_269 = 1;
+    Array__Str_set(&_va_Array_29, hoisted__U32_269, &_til_str_lits.h000000597081, &_va_Array_29_ek);
+    U32 hoisted__U32_271 = 2;
+    Array__Str_set(&_va_Array_29, hoisted__U32_271, &_til_str_lits.he76b77c2622f, &_va_Array_29_ek);
+    U32 hoisted__U32_273 = 3;
+    Array__Str_set(&_va_Array_29, hoisted__U32_273, &_til_str_lits.h000000597075, &_va_Array_29_ek);
+    U32 hoisted__U32_275 = 4;
+    Str hoisted__Str_self_builder_compile_mlir_276 = Str_clone(&pipeline);
+    Array__Str_set(&_va_Array_29, hoisted__U32_275, &hoisted__Str_self_builder_compile_mlir_276, &_va_Array_29_ek);
+    Cmd_args(&shell, &_va_Array_29);
     Cmd_env(&shell, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
-    I64 hoisted__I64_245 = Cmd_run(&shell);
-    I64 hoisted__I64_246 = 0;
-    Bool hoisted__Bool_247 = ((Bool)(hoisted__I64_245 != hoisted__I64_246));
-    if (hoisted__Bool_247) {
-        File_remove(&llvm_path);
-        File_remove(&destination);
-        U32 hoisted__U32_76 = 1;
-        Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_76);
-        I64 _va_Array_5_ek = 0;
-        U32 hoisted__U32_77 = 0;
-        Str hoisted__Str_self_builder_compile_mlir_78 = (Str){.c_str = TIL_OWN_LIT("error: MLIR compilation failed (requires matching LLVM 18 tools)", 64ULL), .count = 64ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_5, hoisted__U32_77, &hoisted__Str_self_builder_compile_mlir_78, &_va_Array_5_ek);
-        println(&_va_Array_5);
-        I32 hoisted__I32_79 = 1;
+    I64 hoisted__I64_278 = Cmd_run(&shell);
+    I64 hoisted__I64_279 = 0;
+    Bool hoisted__Bool_280 = ((Bool)(hoisted__I64_278 != hoisted__I64_279));
+    if (hoisted__Bool_280) {
+        File_remove(&llvm_path, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_86 = 8499291112387292171;
+        Bool hoisted__Bool_87 = ((Bool)(_err_kind == hoisted__I64_86));
+        if (hoisted__Bool_87) {
+            I64 hoisted__I64_76 = 0;
+            _err_kind = hoisted__I64_76;
+            U32 hoisted__U32_77 = 1;
+            Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_77);
+            I64 _va_Array_5_ek = 0;
+            U32 hoisted__U32_78 = 0;
+            Array__Str_set(&_va_Array_5, hoisted__U32_78, &_til_str_lits.hb5a75a2f3b90, &_va_Array_5_ek);
+            panic(&_va_Array_5, &hoisted__Str_self_builder_compile_mlir_80);
+        }
+        File_remove(&destination, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_88 = 8499291112387292171;
+        Bool hoisted__Bool_89 = ((Bool)(_err_kind == hoisted__I64_88));
+        if (hoisted__Bool_89) {
+            I64 hoisted__I64_81 = 0;
+            _err_kind = hoisted__I64_81;
+            U32 hoisted__U32_82 = 1;
+            Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_82);
+            I64 _va_Array_6_ek = 0;
+            U32 hoisted__U32_83 = 0;
+            Array__Str_set(&_va_Array_6, hoisted__U32_83, &_til_str_lits.hb5a75a2f3b90, &_va_Array_6_ek);
+            panic(&_va_Array_6, &hoisted__Str_self_builder_compile_mlir_85);
+        }
+        U32 hoisted__U32_90 = 1;
+        Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_90);
+        I64 _va_Array_7_ek = 0;
+        U32 hoisted__U32_91 = 0;
+        Str hoisted__Str_self_builder_compile_mlir_92 = (Str){.c_str = TIL_OWN_LIT("error: MLIR compilation failed (requires matching LLVM 18 tools)", 64ULL), .count = 64ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_7, hoisted__U32_91, &hoisted__Str_self_builder_compile_mlir_92, &_va_Array_7_ek);
+        println(&_va_Array_7);
+        I32 hoisted__I32_93 = 1;
         FileError_delete(&_err_FileError, 0);
         Str_delete(&core_obj, 0);
         Str_delete(&destination, 0);
@@ -473579,98 +473822,122 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
         Str_delete(&runtime_obj, 0);
         Cmd_delete(&shell, 0);
         Str_delete(&temporary_directory, 0);
-        return hoisted__I32_79;
+        return hoisted__I32_93;
     }
     Str llvm_ir = File_readfile(&llvm_path, &_err_kind, &_err_FileError);
-    I64 hoisted__I64_248 = 8499291112387292171;
-    Bool hoisted__Bool_249 = ((Bool)(_err_kind == hoisted__I64_248));
-    if (hoisted__Bool_249) {
-        I64 hoisted__I64_80 = 0;
-        _err_kind = hoisted__I64_80;
-        U32 hoisted__U32_81 = 1;
-        Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_81);
-        I64 _va_Array_6_ek = 0;
-        U32 hoisted__U32_82 = 0;
-        Array__Str_set(&_va_Array_6, hoisted__U32_82, &_til_str_lits.hb5a75a2f3b90, &_va_Array_6_ek);
-        panic(&_va_Array_6, &hoisted__Str_self_builder_compile_mlir_84);
+    I64 hoisted__I64_281 = 8499291112387292171;
+    Bool hoisted__Bool_282 = ((Bool)(_err_kind == hoisted__I64_281));
+    if (hoisted__Bool_282) {
+        I64 hoisted__I64_94 = 0;
+        _err_kind = hoisted__I64_94;
+        U32 hoisted__U32_95 = 1;
+        Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_95);
+        I64 _va_Array_8_ek = 0;
+        U32 hoisted__U32_96 = 0;
+        Array__Str_set(&_va_Array_8, hoisted__U32_96, &_til_str_lits.hb5a75a2f3b90, &_va_Array_8_ek);
+        panic(&_va_Array_8, &hoisted__Str_self_builder_compile_mlir_98);
     }
-    Str hoisted__Str_self_builder_compile_mlir_250 = mlir_llvm_call_attributes(&llvm_ir);
-    File_writefile(&llvm_path, &hoisted__Str_self_builder_compile_mlir_250, &_err_kind, &_err_FileError);
-    Str_delete(&hoisted__Str_self_builder_compile_mlir_250, 0);
-    I64 hoisted__I64_251 = 8499291112387292171;
-    Bool hoisted__Bool_252 = ((Bool)(_err_kind == hoisted__I64_251));
-    if (hoisted__Bool_252) {
-        I64 hoisted__I64_85 = 0;
-        _err_kind = hoisted__I64_85;
-        U32 hoisted__U32_86 = 1;
-        Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_86);
-        I64 _va_Array_7_ek = 0;
-        U32 hoisted__U32_87 = 0;
-        Array__Str_set(&_va_Array_7, hoisted__U32_87, &_til_str_lits.hb5a75a2f3b90, &_va_Array_7_ek);
-        panic(&_va_Array_7, &hoisted__Str_self_builder_compile_mlir_89);
+    Str hoisted__Str_self_builder_compile_mlir_283 = mlir_llvm_call_attributes(&llvm_ir);
+    File_writefile(&llvm_path, &hoisted__Str_self_builder_compile_mlir_283, &_err_kind, &_err_FileError);
+    Str_delete(&hoisted__Str_self_builder_compile_mlir_283, 0);
+    I64 hoisted__I64_284 = 8499291112387292171;
+    Bool hoisted__Bool_285 = ((Bool)(_err_kind == hoisted__I64_284));
+    if (hoisted__Bool_285) {
+        I64 hoisted__I64_99 = 0;
+        _err_kind = hoisted__I64_99;
+        U32 hoisted__U32_100 = 1;
+        Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_100);
+        I64 _va_Array_9_ek = 0;
+        U32 hoisted__U32_101 = 0;
+        Array__Str_set(&_va_Array_9, hoisted__U32_101, &_til_str_lits.hb5a75a2f3b90, &_va_Array_9_ek);
+        panic(&_va_Array_9, &hoisted__Str_self_builder_compile_mlir_103);
     }
-    U32 hoisted__U32_253 = 10;
-    Array__Str _va_Array_25 = Array__Str_new(hoisted__U32_253);
-    I64 _va_Array_25_ek = 0;
-    U32 hoisted__U32_254 = 0;
-    Str hoisted__Str_self_builder_compile_mlir_255 = (Str){.c_str = TIL_OWN_LIT("clang-18 -x ir ", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_25, hoisted__U32_254, &hoisted__Str_self_builder_compile_mlir_255, &_va_Array_25_ek);
-    U32 hoisted__U32_256 = 1;
-    Str hoisted__Str_self_builder_compile_mlir_257 = shell_path(&llvm_path);
-    Array__Str_set(&_va_Array_25, hoisted__U32_256, &hoisted__Str_self_builder_compile_mlir_257, &_va_Array_25_ek);
-    U32 hoisted__U32_258 = 2;
-    Array__Str_set(&_va_Array_25, hoisted__U32_258, &_til_str_lits.h00000b874121, &_va_Array_25_ek);
-    U32 hoisted__U32_260 = 3;
-    Str hoisted__Str_self_builder_compile_mlir_261 = U32_to_str(lp->opt_level);
-    Array__Str_set(&_va_Array_25, hoisted__U32_260, &hoisted__Str_self_builder_compile_mlir_261, &_va_Array_25_ek);
-    U32 hoisted__U32_262 = 4;
-    Array__Str_set(&_va_Array_25, hoisted__U32_262, &_til_str_lits.h00000002b5c5, &_va_Array_25_ek);
-    U32 hoisted__U32_264 = 5;
-    Str hoisted__Str_self_builder_compile_mlir_265 = Str_clone(&lp->cpu.c_flags);
-    Array__Str_set(&_va_Array_25, hoisted__U32_264, &hoisted__Str_self_builder_compile_mlir_265, &_va_Array_25_ek);
-    U32 hoisted__U32_266 = 6;
-    Str hoisted__Str_self_builder_compile_mlir_267 = (Str){.c_str = TIL_OWN_LIT(" -ffp-contract=off", 18ULL), .count = 18ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_25, hoisted__U32_266, &hoisted__Str_self_builder_compile_mlir_267, &_va_Array_25_ek);
-    U32 hoisted__U32_268 = 7;
-    Str hoisted__Str_self_builder_compile_mlir_269 = Str_clone(&flags);
-    Array__Str_set(&_va_Array_25, hoisted__U32_268, &hoisted__Str_self_builder_compile_mlir_269, &_va_Array_25_ek);
-    U32 hoisted__U32_270 = 8;
-    Array__Str_set(&_va_Array_25, hoisted__U32_270, &_til_str_lits.h00017c6f6981, &_va_Array_25_ek);
-    U32 hoisted__U32_272 = 9;
-    Str hoisted__Str_self_builder_compile_mlir_273 = shell_path(&destination);
-    Array__Str_set(&_va_Array_25, hoisted__U32_272, &hoisted__Str_self_builder_compile_mlir_273, &_va_Array_25_ek);
-    U32 hoisted__U32_274 = 5;
-    Array__Str _va_Array_26 = Array__Str_new(hoisted__U32_274);
-    I64 _va_Array_26_ek = 0;
-    U32 hoisted__U32_275 = 0;
-    Array__Str_set(&_va_Array_26, hoisted__U32_275, &_til_str_lits.h00017c947883, &_va_Array_26_ek);
-    U32 hoisted__U32_277 = 1;
-    Array__Str_set(&_va_Array_26, hoisted__U32_277, &_til_str_lits.h000000597081, &_va_Array_26_ek);
-    U32 hoisted__U32_279 = 2;
-    Array__Str_set(&_va_Array_26, hoisted__U32_279, &_til_str_lits.he76b77c2622f, &_va_Array_26_ek);
-    U32 hoisted__U32_281 = 3;
-    Array__Str_set(&_va_Array_26, hoisted__U32_281, &_til_str_lits.h000000597075, &_va_Array_26_ek);
-    U32 hoisted__U32_283 = 4;
-    Str hoisted__Str_self_builder_compile_mlir_284 = format(&_va_Array_25);
+    U32 hoisted__U32_286 = 10;
+    Array__Str _va_Array_30 = Array__Str_new(hoisted__U32_286);
+    I64 _va_Array_30_ek = 0;
+    U32 hoisted__U32_287 = 0;
+    Str hoisted__Str_self_builder_compile_mlir_288 = (Str){.c_str = TIL_OWN_LIT("clang-18 -x ir ", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_30, hoisted__U32_287, &hoisted__Str_self_builder_compile_mlir_288, &_va_Array_30_ek);
+    U32 hoisted__U32_289 = 1;
+    Str hoisted__Str_self_builder_compile_mlir_290 = shell_path(&llvm_path);
+    Array__Str_set(&_va_Array_30, hoisted__U32_289, &hoisted__Str_self_builder_compile_mlir_290, &_va_Array_30_ek);
+    U32 hoisted__U32_291 = 2;
+    Array__Str_set(&_va_Array_30, hoisted__U32_291, &_til_str_lits.h00000b874121, &_va_Array_30_ek);
+    U32 hoisted__U32_293 = 3;
+    Str hoisted__Str_self_builder_compile_mlir_294 = U32_to_str(lp->opt_level);
+    Array__Str_set(&_va_Array_30, hoisted__U32_293, &hoisted__Str_self_builder_compile_mlir_294, &_va_Array_30_ek);
+    U32 hoisted__U32_295 = 4;
+    Array__Str_set(&_va_Array_30, hoisted__U32_295, &_til_str_lits.h00000002b5c5, &_va_Array_30_ek);
+    U32 hoisted__U32_297 = 5;
+    Str hoisted__Str_self_builder_compile_mlir_298 = Str_clone(&lp->cpu.c_flags);
+    Array__Str_set(&_va_Array_30, hoisted__U32_297, &hoisted__Str_self_builder_compile_mlir_298, &_va_Array_30_ek);
+    U32 hoisted__U32_299 = 6;
+    Str hoisted__Str_self_builder_compile_mlir_300 = (Str){.c_str = TIL_OWN_LIT(" -ffp-contract=off", 18ULL), .count = 18ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_30, hoisted__U32_299, &hoisted__Str_self_builder_compile_mlir_300, &_va_Array_30_ek);
+    U32 hoisted__U32_301 = 7;
+    Str hoisted__Str_self_builder_compile_mlir_302 = Str_clone(&flags);
+    Array__Str_set(&_va_Array_30, hoisted__U32_301, &hoisted__Str_self_builder_compile_mlir_302, &_va_Array_30_ek);
+    U32 hoisted__U32_303 = 8;
+    Array__Str_set(&_va_Array_30, hoisted__U32_303, &_til_str_lits.h00017c6f6981, &_va_Array_30_ek);
+    U32 hoisted__U32_305 = 9;
+    Str hoisted__Str_self_builder_compile_mlir_306 = shell_path(&destination);
+    Array__Str_set(&_va_Array_30, hoisted__U32_305, &hoisted__Str_self_builder_compile_mlir_306, &_va_Array_30_ek);
+    U32 hoisted__U32_307 = 5;
+    Array__Str _va_Array_31 = Array__Str_new(hoisted__U32_307);
+    I64 _va_Array_31_ek = 0;
+    U32 hoisted__U32_308 = 0;
+    Array__Str_set(&_va_Array_31, hoisted__U32_308, &_til_str_lits.h00017c947883, &_va_Array_31_ek);
+    U32 hoisted__U32_310 = 1;
+    Array__Str_set(&_va_Array_31, hoisted__U32_310, &_til_str_lits.h000000597081, &_va_Array_31_ek);
+    U32 hoisted__U32_312 = 2;
+    Array__Str_set(&_va_Array_31, hoisted__U32_312, &_til_str_lits.he76b77c2622f, &_va_Array_31_ek);
+    U32 hoisted__U32_314 = 3;
+    Array__Str_set(&_va_Array_31, hoisted__U32_314, &_til_str_lits.h000000597075, &_va_Array_31_ek);
+    U32 hoisted__U32_316 = 4;
+    Str hoisted__Str_self_builder_compile_mlir_317 = format(&_va_Array_30);
     Str_delete(&flags, 0);
-    Array__Str_set(&_va_Array_26, hoisted__U32_283, &hoisted__Str_self_builder_compile_mlir_284, &_va_Array_26_ek);
-    Cmd compile = Cmd_new(&_va_Array_26);
+    Array__Str_set(&_va_Array_31, hoisted__U32_316, &hoisted__Str_self_builder_compile_mlir_317, &_va_Array_31_ek);
+    Cmd compile = Cmd_new(&_va_Array_31);
     Cmd_env(&compile, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
     Str_delete(&temporary_directory, 0);
     I64 compile_status = Cmd_run(&compile);
-    File_remove(&llvm_path);
-    I64 hoisted__I64_286 = 0;
-    Bool hoisted__Bool_287 = ((Bool)(compile_status != hoisted__I64_286));
-    if (hoisted__Bool_287) {
-        File_remove(&destination);
-        U32 hoisted__U32_90 = 1;
-        Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_90);
-        I64 _va_Array_8_ek = 0;
-        U32 hoisted__U32_91 = 0;
-        Str hoisted__Str_self_builder_compile_mlir_92 = (Str){.c_str = TIL_OWN_LIT("error: MLIR LLVM compilation failed", 35ULL), .count = 35ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_8, hoisted__U32_91, &hoisted__Str_self_builder_compile_mlir_92, &_va_Array_8_ek);
-        println(&_va_Array_8);
-        I32 hoisted__I32_93 = 1;
+    File_remove(&llvm_path, &_err_kind, &_err_FileError);
+    I64 hoisted__I64_319 = 8499291112387292171;
+    Bool hoisted__Bool_320 = ((Bool)(_err_kind == hoisted__I64_319));
+    if (hoisted__Bool_320) {
+        I64 hoisted__I64_104 = 0;
+        _err_kind = hoisted__I64_104;
+        U32 hoisted__U32_105 = 1;
+        Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_105);
+        I64 _va_Array_10_ek = 0;
+        U32 hoisted__U32_106 = 0;
+        Array__Str_set(&_va_Array_10, hoisted__U32_106, &_til_str_lits.hb5a75a2f3b90, &_va_Array_10_ek);
+        panic(&_va_Array_10, &hoisted__Str_self_builder_compile_mlir_108);
+    }
+    I64 hoisted__I64_321 = 0;
+    Bool hoisted__Bool_322 = ((Bool)(compile_status != hoisted__I64_321));
+    if (hoisted__Bool_322) {
+        File_remove(&destination, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_114 = 8499291112387292171;
+        Bool hoisted__Bool_115 = ((Bool)(_err_kind == hoisted__I64_114));
+        if (hoisted__Bool_115) {
+            I64 hoisted__I64_109 = 0;
+            _err_kind = hoisted__I64_109;
+            U32 hoisted__U32_110 = 1;
+            Array__Str _va_Array_11 = Array__Str_new(hoisted__U32_110);
+            I64 _va_Array_11_ek = 0;
+            U32 hoisted__U32_111 = 0;
+            Array__Str_set(&_va_Array_11, hoisted__U32_111, &_til_str_lits.hb5a75a2f3b90, &_va_Array_11_ek);
+            panic(&_va_Array_11, &hoisted__Str_self_builder_compile_mlir_113);
+        }
+        U32 hoisted__U32_116 = 1;
+        Array__Str _va_Array_12 = Array__Str_new(hoisted__U32_116);
+        I64 _va_Array_12_ek = 0;
+        U32 hoisted__U32_117 = 0;
+        Str hoisted__Str_self_builder_compile_mlir_118 = (Str){.c_str = TIL_OWN_LIT("error: MLIR LLVM compilation failed", 35ULL), .count = 35ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_12, hoisted__U32_117, &hoisted__Str_self_builder_compile_mlir_118, &_va_Array_12_ek);
+        println(&_va_Array_12);
+        I32 hoisted__I32_119 = 1;
         FileError_delete(&_err_FileError, 0);
         Cmd_delete(&compile, 0);
         Str_delete(&core_obj, 0);
@@ -473681,69 +473948,69 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
         Cmd_delete(&runtime, 0);
         Str_delete(&runtime_obj, 0);
         Cmd_delete(&shell, 0);
-        return hoisted__I32_93;
+        return hoisted__I32_119;
     }
     if (paths->do_lib) {
-        U32 hoisted__U32_96 = 3;
-        Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_96);
-        I64 _va_Array_9_ek = 0;
-        U32 hoisted__U32_97 = 0;
-        Array__Str_set(&_va_Array_9, hoisted__U32_97, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_9_ek);
-        U32 hoisted__U32_99 = 1;
-        Str hoisted__Str_self_builder_compile_mlir_100 = Str_clone(&paths->name);
-        Array__Str_set(&_va_Array_9, hoisted__U32_99, &hoisted__Str_self_builder_compile_mlir_100, &_va_Array_9_ek);
-        U32 hoisted__U32_101 = 2;
-        Array__Str_set(&_va_Array_9, hoisted__U32_101, &_til_str_lits.h00000b8785d5, &_va_Array_9_ek);
-        Str shared = format(&_va_Array_9);
-        U32 hoisted__U32_103 = 3;
-        Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_103);
-        I64 _va_Array_10_ek = 0;
-        U32 hoisted__U32_104 = 0;
-        Array__Str_set(&_va_Array_10, hoisted__U32_104, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_10_ek);
-        U32 hoisted__U32_106 = 1;
-        Str hoisted__Str_self_builder_compile_mlir_107 = Str_clone(&paths->name);
-        Array__Str_set(&_va_Array_10, hoisted__U32_106, &hoisted__Str_self_builder_compile_mlir_107, &_va_Array_10_ek);
-        U32 hoisted__U32_108 = 2;
-        Array__Str_set(&_va_Array_10, hoisted__U32_108, &_til_str_lits.h000000597094, &_va_Array_10_ek);
-        Str archive = format(&_va_Array_10);
-        U32 hoisted__U32_110 = 0;
-        Array__Str _va_Array_11 = Array__Str_new(hoisted__U32_110);
-        Cmd linker = Cmd_new(&_va_Array_11);
-        U32 hoisted__U32_111 = 3;
-        Array__Str _va_Array_12 = Array__Str_new(hoisted__U32_111);
-        I64 _va_Array_12_ek = 0;
-        U32 hoisted__U32_112 = 0;
-        Array__Str_set(&_va_Array_12, hoisted__U32_112, &_til_str_lits.he6eb3cfe6be0, &_va_Array_12_ek);
-        U32 hoisted__U32_114 = 1;
-        Str hoisted__Str_self_builder_compile_mlir_115 = (Str){.c_str = TIL_OWN_LIT("-shared", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_12, hoisted__U32_114, &hoisted__Str_self_builder_compile_mlir_115, &_va_Array_12_ek);
-        U32 hoisted__U32_116 = 2;
-        Str hoisted__Str_self_builder_compile_mlir_117 = Str_clone(&destination);
-        Array__Str_set(&_va_Array_12, hoisted__U32_116, &hoisted__Str_self_builder_compile_mlir_117, &_va_Array_12_ek);
-        Cmd_args(&linker, &_va_Array_12);
+        U32 hoisted__U32_127 = 3;
+        Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_127);
+        I64 _va_Array_14_ek = 0;
+        U32 hoisted__U32_128 = 0;
+        Array__Str_set(&_va_Array_14, hoisted__U32_128, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_14_ek);
+        U32 hoisted__U32_130 = 1;
+        Str hoisted__Str_self_builder_compile_mlir_131 = Str_clone(&paths->name);
+        Array__Str_set(&_va_Array_14, hoisted__U32_130, &hoisted__Str_self_builder_compile_mlir_131, &_va_Array_14_ek);
+        U32 hoisted__U32_132 = 2;
+        Array__Str_set(&_va_Array_14, hoisted__U32_132, &_til_str_lits.h00000b8785d5, &_va_Array_14_ek);
+        Str shared = format(&_va_Array_14);
+        U32 hoisted__U32_134 = 3;
+        Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_134);
+        I64 _va_Array_15_ek = 0;
+        U32 hoisted__U32_135 = 0;
+        Array__Str_set(&_va_Array_15, hoisted__U32_135, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_15_ek);
+        U32 hoisted__U32_137 = 1;
+        Str hoisted__Str_self_builder_compile_mlir_138 = Str_clone(&paths->name);
+        Array__Str_set(&_va_Array_15, hoisted__U32_137, &hoisted__Str_self_builder_compile_mlir_138, &_va_Array_15_ek);
+        U32 hoisted__U32_139 = 2;
+        Array__Str_set(&_va_Array_15, hoisted__U32_139, &_til_str_lits.h000000597094, &_va_Array_15_ek);
+        Str archive = format(&_va_Array_15);
+        U32 hoisted__U32_141 = 0;
+        Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_141);
+        Cmd linker = Cmd_new(&_va_Array_16);
+        U32 hoisted__U32_142 = 3;
+        Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_142);
+        I64 _va_Array_17_ek = 0;
+        U32 hoisted__U32_143 = 0;
+        Array__Str_set(&_va_Array_17, hoisted__U32_143, &_til_str_lits.he6eb3cfe6be0, &_va_Array_17_ek);
+        U32 hoisted__U32_145 = 1;
+        Str hoisted__Str_self_builder_compile_mlir_146 = (Str){.c_str = TIL_OWN_LIT("-shared", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_17, hoisted__U32_145, &hoisted__Str_self_builder_compile_mlir_146, &_va_Array_17_ek);
+        U32 hoisted__U32_147 = 2;
+        Str hoisted__Str_self_builder_compile_mlir_148 = Str_clone(&destination);
+        Array__Str_set(&_va_Array_17, hoisted__U32_147, &hoisted__Str_self_builder_compile_mlir_148, &_va_Array_17_ek);
+        Cmd_args(&linker, &_va_Array_17);
         if (lp->mlir_needs_core) {
             Cmd_arg(&linker, &core_obj);
         }
-        U32 hoisted__U32_118 = 4;
-        Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_118);
-        I64 _va_Array_13_ek = 0;
-        U32 hoisted__U32_119 = 0;
-        Str hoisted__Str_self_builder_compile_mlir_120 = Str_clone(&runtime_obj);
-        Array__Str_set(&_va_Array_13, hoisted__U32_119, &hoisted__Str_self_builder_compile_mlir_120, &_va_Array_13_ek);
-        U32 hoisted__U32_121 = 1;
-        Array__Str_set(&_va_Array_13, hoisted__U32_121, &_til_str_lits.h000000597081, &_va_Array_13_ek);
-        U32 hoisted__U32_123 = 2;
-        Str hoisted__Str_self_builder_compile_mlir_124 = Str_clone(&shared);
-        Array__Str_set(&_va_Array_13, hoisted__U32_123, &hoisted__Str_self_builder_compile_mlir_124, &_va_Array_13_ek);
-        U32 hoisted__U32_125 = 3;
-        Array__Str_set(&_va_Array_13, hoisted__U32_125, &_til_str_lits.h00000b8780ab, &_va_Array_13_ek);
-        Cmd_args(&linker, &_va_Array_13);
-        I64 hoisted__I64_127 = Cmd_run(&linker);
+        U32 hoisted__U32_149 = 4;
+        Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_149);
+        I64 _va_Array_18_ek = 0;
+        U32 hoisted__U32_150 = 0;
+        Str hoisted__Str_self_builder_compile_mlir_151 = Str_clone(&runtime_obj);
+        Array__Str_set(&_va_Array_18, hoisted__U32_150, &hoisted__Str_self_builder_compile_mlir_151, &_va_Array_18_ek);
+        U32 hoisted__U32_152 = 1;
+        Array__Str_set(&_va_Array_18, hoisted__U32_152, &_til_str_lits.h000000597081, &_va_Array_18_ek);
+        U32 hoisted__U32_154 = 2;
+        Str hoisted__Str_self_builder_compile_mlir_155 = Str_clone(&shared);
+        Array__Str_set(&_va_Array_18, hoisted__U32_154, &hoisted__Str_self_builder_compile_mlir_155, &_va_Array_18_ek);
+        U32 hoisted__U32_156 = 3;
+        Array__Str_set(&_va_Array_18, hoisted__U32_156, &_til_str_lits.h00000b8780ab, &_va_Array_18_ek);
+        Cmd_args(&linker, &_va_Array_18);
+        I64 hoisted__I64_158 = Cmd_run(&linker);
         Str_delete(&shared, 0);
-        I64 hoisted__I64_128 = 0;
-        Bool hoisted__Bool_129 = ((Bool)(hoisted__I64_127 != hoisted__I64_128));
-        if (hoisted__Bool_129) {
-            I32 hoisted__I32_94 = 1;
+        I64 hoisted__I64_159 = 0;
+        Bool hoisted__Bool_160 = ((Bool)(hoisted__I64_158 != hoisted__I64_159));
+        if (hoisted__Bool_160) {
+            I32 hoisted__I32_120 = 1;
             Str_delete(&archive, 0);
             Cmd_delete(&linker, 0);
             FileError_delete(&_err_FileError, 0);
@@ -473756,39 +474023,51 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
             Cmd_delete(&runtime, 0);
             Str_delete(&runtime_obj, 0);
             Cmd_delete(&shell, 0);
-            return hoisted__I32_94;
+            return hoisted__I32_120;
         }
         Cmd_delete(&linker, 0);
-        File_remove(&archive);
-        U32 hoisted__U32_130 = 0;
-        Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_130);
-        Cmd archiver = Cmd_new(&_va_Array_14);
-        U32 hoisted__U32_131 = 4;
-        Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_131);
-        I64 _va_Array_15_ek = 0;
-        U32 hoisted__U32_132 = 0;
-        Str hoisted__Str_self_builder_compile_mlir_133 = (Str){.c_str = TIL_OWN_LIT("ar", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_15, hoisted__U32_132, &hoisted__Str_self_builder_compile_mlir_133, &_va_Array_15_ek);
-        U32 hoisted__U32_134 = 1;
-        Str hoisted__Str_self_builder_compile_mlir_135 = (Str){.c_str = TIL_OWN_LIT("rcs", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_15, hoisted__U32_134, &hoisted__Str_self_builder_compile_mlir_135, &_va_Array_15_ek);
-        U32 hoisted__U32_136 = 2;
-        Str hoisted__Str_self_builder_compile_mlir_137 = Str_clone(&archive);
-        Array__Str_set(&_va_Array_15, hoisted__U32_136, &hoisted__Str_self_builder_compile_mlir_137, &_va_Array_15_ek);
-        U32 hoisted__U32_138 = 3;
-        Str hoisted__Str_self_builder_compile_mlir_139 = Str_clone(&destination);
-        Array__Str_set(&_va_Array_15, hoisted__U32_138, &hoisted__Str_self_builder_compile_mlir_139, &_va_Array_15_ek);
-        Cmd_args(&archiver, &_va_Array_15);
+        File_remove(&archive, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_161 = 8499291112387292171;
+        Bool hoisted__Bool_162 = ((Bool)(_err_kind == hoisted__I64_161));
+        if (hoisted__Bool_162) {
+            I64 hoisted__I64_121 = 0;
+            _err_kind = hoisted__I64_121;
+            U32 hoisted__U32_122 = 1;
+            Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_122);
+            I64 _va_Array_13_ek = 0;
+            U32 hoisted__U32_123 = 0;
+            Array__Str_set(&_va_Array_13, hoisted__U32_123, &_til_str_lits.hb5a75a2f3b90, &_va_Array_13_ek);
+            panic(&_va_Array_13, &hoisted__Str_self_builder_compile_mlir_125);
+        }
+        U32 hoisted__U32_163 = 0;
+        Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_163);
+        Cmd archiver = Cmd_new(&_va_Array_19);
+        U32 hoisted__U32_164 = 4;
+        Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_164);
+        I64 _va_Array_20_ek = 0;
+        U32 hoisted__U32_165 = 0;
+        Str hoisted__Str_self_builder_compile_mlir_166 = (Str){.c_str = TIL_OWN_LIT("ar", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_20, hoisted__U32_165, &hoisted__Str_self_builder_compile_mlir_166, &_va_Array_20_ek);
+        U32 hoisted__U32_167 = 1;
+        Str hoisted__Str_self_builder_compile_mlir_168 = (Str){.c_str = TIL_OWN_LIT("rcs", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_20, hoisted__U32_167, &hoisted__Str_self_builder_compile_mlir_168, &_va_Array_20_ek);
+        U32 hoisted__U32_169 = 2;
+        Str hoisted__Str_self_builder_compile_mlir_170 = Str_clone(&archive);
+        Array__Str_set(&_va_Array_20, hoisted__U32_169, &hoisted__Str_self_builder_compile_mlir_170, &_va_Array_20_ek);
+        U32 hoisted__U32_171 = 3;
+        Str hoisted__Str_self_builder_compile_mlir_172 = Str_clone(&destination);
+        Array__Str_set(&_va_Array_20, hoisted__U32_171, &hoisted__Str_self_builder_compile_mlir_172, &_va_Array_20_ek);
+        Cmd_args(&archiver, &_va_Array_20);
         if (lp->mlir_needs_core) {
             Cmd_arg(&archiver, &core_obj);
         }
         Cmd_arg(&archiver, &runtime_obj);
-        I64 hoisted__I64_140 = Cmd_run(&archiver);
+        I64 hoisted__I64_173 = Cmd_run(&archiver);
         Str_delete(&archive, 0);
-        I64 hoisted__I64_141 = 0;
-        Bool hoisted__Bool_142 = ((Bool)(hoisted__I64_140 != hoisted__I64_141));
-        if (hoisted__Bool_142) {
-            I32 hoisted__I32_95 = 1;
+        I64 hoisted__I64_174 = 0;
+        Bool hoisted__Bool_175 = ((Bool)(hoisted__I64_173 != hoisted__I64_174));
+        if (hoisted__Bool_175) {
+            I32 hoisted__I32_126 = 1;
             Cmd_delete(&archiver, 0);
             FileError_delete(&_err_FileError, 0);
             Cmd_delete(&compile, 0);
@@ -473800,7 +474079,7 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
             Cmd_delete(&runtime, 0);
             Str_delete(&runtime_obj, 0);
             Cmd_delete(&shell, 0);
-            return hoisted__I32_95;
+            return hoisted__I32_126;
         }
         Cmd_delete(&archiver, 0);
     }
@@ -473814,30 +474093,38 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
     Cmd_delete(&runtime, 0);
     Str_delete(&runtime_obj, 0);
     Cmd_delete(&shell, 0);
-    I32 hoisted__I32_288 = 0;
-    return hoisted__I32_288;
+    I32 hoisted__I32_323 = 0;
+    return hoisted__I32_323;
 }
 
 static I32 fasm_prepare(Str * root, Bool required) {
-    Target hoisted__Target_86 = detect_current_target();
-    Bool hoisted__Bool_87 = ((Bool)((((Target *)(&hoisted__Target_86))->tag) == Target_TAG_LinuxX64));
-    Bool hoisted__Bool_88 = ((Bool)(!(hoisted__Bool_87)));
-    if (hoisted__Bool_88) {
+    I64 _err_kind = 0;
+    I32 hoisted__I32_105 = 0;
+    FileError _err_FileError = {0};
+    _err_FileError.operation = _til_str_lits.h000000001505;
+    _err_FileError.path = _til_str_lits.h000000001505;
+    _err_FileError.code = hoisted__I32_105;
+    _err_FileError.message = _til_str_lits.h000000001505;
+    Target hoisted__Target_106 = detect_current_target();
+    Bool hoisted__Bool_107 = ((Bool)((((Target *)(&hoisted__Target_106))->tag) == Target_TAG_LinuxX64));
+    Bool hoisted__Bool_108 = ((Bool)(!(hoisted__Bool_107)));
+    if (hoisted__Bool_108) {
         I32 hoisted__I32_0 = 0;
+        FileError_delete(&_err_FileError, 0);
         return hoisted__I32_0;
     }
-    U32 hoisted__U32_89 = 2;
-    Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_89);
-    I64 _va_Array_9_ek = 0;
-    U32 hoisted__U32_90 = 0;
-    Str hoisted__Str_fasm_prepare_91 = Str_clone(root);
-    Array__Str_set(&_va_Array_9, hoisted__U32_90, &hoisted__Str_fasm_prepare_91, &_va_Array_9_ek);
-    U32 hoisted__U32_92 = 1;
-    Array__Str_set(&_va_Array_9, hoisted__U32_92, &_til_str_lits.heb2ccf1f546e, &_va_Array_9_ek);
-    Str binary = format(&_va_Array_9);
-    Bool hoisted__Bool_94 = File_is_file(&binary);
-    Bool hoisted__Bool_95 = ((Bool)(!(hoisted__Bool_94)));
-    if (hoisted__Bool_95) {
+    U32 hoisted__U32_109 = 2;
+    Array__Str _va_Array_12 = Array__Str_new(hoisted__U32_109);
+    I64 _va_Array_12_ek = 0;
+    U32 hoisted__U32_110 = 0;
+    Str hoisted__Str_fasm_prepare_111 = Str_clone(root);
+    Array__Str_set(&_va_Array_12, hoisted__U32_110, &hoisted__Str_fasm_prepare_111, &_va_Array_12_ek);
+    U32 hoisted__U32_112 = 1;
+    Array__Str_set(&_va_Array_12, hoisted__U32_112, &_til_str_lits.heb2ccf1f546e, &_va_Array_12_ek);
+    Str binary = format(&_va_Array_12);
+    Bool hoisted__Bool_114 = File_is_file(&binary);
+    Bool hoisted__Bool_115 = ((Bool)(!(hoisted__Bool_114)));
+    if (hoisted__Bool_115) {
         if (required) {
             U32 hoisted__U32_1 = 1;
             Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_1);
@@ -473847,26 +474134,28 @@ static I32 fasm_prepare(Str * root, Bool required) {
             Array__Str_set(&_va_Array_0, hoisted__U32_2, &hoisted__Str_fasm_prepare_3, &_va_Array_0_ek);
             println(&_va_Array_0);
             I32 hoisted__I32_4 = 1;
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&binary, 0);
             return hoisted__I32_4;
         }
         I32 hoisted__I32_5 = 0;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&binary, 0);
         return hoisted__I32_5;
     }
-    U32 hoisted__U32_96 = 2;
-    Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_96);
-    I64 _va_Array_10_ek = 0;
-    U32 hoisted__U32_97 = 0;
-    Str hoisted__Str_fasm_prepare_98 = Str_clone(root);
-    Array__Str_set(&_va_Array_10, hoisted__U32_97, &hoisted__Str_fasm_prepare_98, &_va_Array_10_ek);
-    U32 hoisted__U32_99 = 1;
-    Str hoisted__Str_fasm_prepare_100 = (Str){.c_str = TIL_OWN_LIT("/vendor/fasm/source", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_10, hoisted__U32_99, &hoisted__Str_fasm_prepare_100, &_va_Array_10_ek);
-    Str source = format(&_va_Array_10);
-    Bool hoisted__Bool_101 = File_is_dir(&source);
-    Bool hoisted__Bool_102 = ((Bool)(!(hoisted__Bool_101)));
-    if (hoisted__Bool_102) {
+    U32 hoisted__U32_116 = 2;
+    Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_116);
+    I64 _va_Array_13_ek = 0;
+    U32 hoisted__U32_117 = 0;
+    Str hoisted__Str_fasm_prepare_118 = Str_clone(root);
+    Array__Str_set(&_va_Array_13, hoisted__U32_117, &hoisted__Str_fasm_prepare_118, &_va_Array_13_ek);
+    U32 hoisted__U32_119 = 1;
+    Str hoisted__Str_fasm_prepare_120 = (Str){.c_str = TIL_OWN_LIT("/vendor/fasm/source", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_13, hoisted__U32_119, &hoisted__Str_fasm_prepare_120, &_va_Array_13_ek);
+    Str source = format(&_va_Array_13);
+    Bool hoisted__Bool_121 = File_is_dir(&source);
+    Bool hoisted__Bool_122 = ((Bool)(!(hoisted__Bool_121)));
+    if (hoisted__Bool_122) {
         U32 hoisted__U32_12 = 2;
         Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_12);
         I64 _va_Array_2_ek = 0;
@@ -473890,28 +474179,30 @@ static I32 fasm_prepare(Str * root, Bool required) {
             Array__Str_set(&_va_Array_1, hoisted__U32_9, &hoisted__Str_fasm_prepare_10, &_va_Array_1_ek);
             println(&_va_Array_1);
             I32 hoisted__I32_11 = 1;
+            FileError_delete(&_err_FileError, 0);
             Str_delete(&binary, 0);
             Str_delete(&source, 0);
             return hoisted__I32_11;
         }
         I32 hoisted__I32_19 = 0;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&binary, 0);
         Str_delete(&source, 0);
         return hoisted__I32_19;
     }
-    U32 hoisted__U32_103 = 2;
-    Array__Str _va_Array_11 = Array__Str_new(hoisted__U32_103);
-    I64 _va_Array_11_ek = 0;
-    U32 hoisted__U32_104 = 0;
-    Str hoisted__Str_fasm_prepare_105 = Str_clone(&source);
-    Array__Str_set(&_va_Array_11, hoisted__U32_104, &hoisted__Str_fasm_prepare_105, &_va_Array_11_ek);
-    U32 hoisted__U32_106 = 1;
-    Str hoisted__Str_fasm_prepare_107 = (Str){.c_str = TIL_OWN_LIT("/linux/x64/fasm.asm", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_11, hoisted__U32_106, &hoisted__Str_fasm_prepare_107, &_va_Array_11_ek);
-    Str entry = format(&_va_Array_11);
-    Bool hoisted__Bool_108 = File_is_file(&entry);
-    Bool hoisted__Bool_109 = ((Bool)(!(hoisted__Bool_108)));
-    if (hoisted__Bool_109) {
+    U32 hoisted__U32_123 = 2;
+    Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_123);
+    I64 _va_Array_14_ek = 0;
+    U32 hoisted__U32_124 = 0;
+    Str hoisted__Str_fasm_prepare_125 = Str_clone(&source);
+    Array__Str_set(&_va_Array_14, hoisted__U32_124, &hoisted__Str_fasm_prepare_125, &_va_Array_14_ek);
+    U32 hoisted__U32_126 = 1;
+    Str hoisted__Str_fasm_prepare_127 = (Str){.c_str = TIL_OWN_LIT("/linux/x64/fasm.asm", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_14, hoisted__U32_126, &hoisted__Str_fasm_prepare_127, &_va_Array_14_ek);
+    Str entry = format(&_va_Array_14);
+    Bool hoisted__Bool_128 = File_is_file(&entry);
+    Bool hoisted__Bool_129 = ((Bool)(!(hoisted__Bool_128)));
+    if (hoisted__Bool_129) {
         U32 hoisted__U32_20 = 2;
         Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_20);
         I64 _va_Array_3_ek = 0;
@@ -473923,6 +474214,7 @@ static I32 fasm_prepare(Str * root, Bool required) {
         Array__Str_set(&_va_Array_3, hoisted__U32_23, &hoisted__Str_fasm_prepare_24, &_va_Array_3_ek);
         println(&_va_Array_3);
         I32 hoisted__I32_25 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&binary, 0);
         Str_delete(&entry, 0);
         Str_delete(&source, 0);
@@ -474025,6 +474317,7 @@ static I32 fasm_prepare(Str * root, Bool required) {
                             Str_delete(&path, 0);
                             Vec__Str_delete(&_fc_Vec__Str_29, 0);
                             Array__Str_delete(&_fc_Array__Str_26, 0);
+                            FileError_delete(&_err_FileError, 0);
                             Str_delete(&binary, 0);
                             Str_delete(&entry, 0);
                             Str_delete(&source, 0);
@@ -474043,29 +474336,30 @@ static I32 fasm_prepare(Str * root, Bool required) {
         }
         Array__Str_delete(&_fc_Array__Str_26, 0);
     }
-    Bool hoisted__Bool_110 = ((Bool)(!(stale)));
-    if (hoisted__Bool_110) {
+    Bool hoisted__Bool_130 = ((Bool)(!(stale)));
+    if (hoisted__Bool_130) {
         I32 hoisted__I32_74 = 0;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&binary, 0);
         Str_delete(&entry, 0);
         Str_delete(&source, 0);
         return hoisted__I32_74;
     }
-    U32 hoisted__U32_111 = 2;
-    Array__Str _va_Array_12 = Array__Str_new(hoisted__U32_111);
-    I64 _va_Array_12_ek = 0;
-    U32 hoisted__U32_112 = 0;
-    Str hoisted__Str_fasm_prepare_113 = Str_clone(root);
+    U32 hoisted__U32_131 = 2;
+    Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_131);
+    I64 _va_Array_15_ek = 0;
+    U32 hoisted__U32_132 = 0;
+    Str hoisted__Str_fasm_prepare_133 = Str_clone(root);
     Str_delete(&source, 0);
-    Array__Str_set(&_va_Array_12, hoisted__U32_112, &hoisted__Str_fasm_prepare_113, &_va_Array_12_ek);
-    U32 hoisted__U32_114 = 1;
-    Str hoisted__Str_fasm_prepare_115 = (Str){.c_str = TIL_OWN_LIT("/tmp", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_12, hoisted__U32_114, &hoisted__Str_fasm_prepare_115, &_va_Array_12_ek);
-    Str scratch = format(&_va_Array_12);
-    I32 hoisted__I32_116 = mkdir_p(&scratch);
-    I32 hoisted__I32_117 = 0;
-    Bool hoisted__Bool_118 = ((Bool)(hoisted__I32_116 != hoisted__I32_117));
-    if (hoisted__Bool_118) {
+    Array__Str_set(&_va_Array_15, hoisted__U32_132, &hoisted__Str_fasm_prepare_133, &_va_Array_15_ek);
+    U32 hoisted__U32_134 = 1;
+    Str hoisted__Str_fasm_prepare_135 = (Str){.c_str = TIL_OWN_LIT("/tmp", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_15, hoisted__U32_134, &hoisted__Str_fasm_prepare_135, &_va_Array_15_ek);
+    Str scratch = format(&_va_Array_15);
+    I32 hoisted__I32_136 = mkdir_p(&scratch);
+    I32 hoisted__I32_137 = 0;
+    Bool hoisted__Bool_138 = ((Bool)(hoisted__I32_136 != hoisted__I32_137));
+    if (hoisted__Bool_138) {
         U32 hoisted__U32_75 = 2;
         Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_75);
         I64 _va_Array_7_ek = 0;
@@ -474077,161 +474371,223 @@ static I32 fasm_prepare(Str * root, Bool required) {
         Array__Str_set(&_va_Array_7, hoisted__U32_78, &hoisted__Str_fasm_prepare_79, &_va_Array_7_ek);
         println(&_va_Array_7);
         I32 hoisted__I32_80 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&binary, 0);
         Str_delete(&entry, 0);
         Str_delete(&scratch, 0);
         return hoisted__I32_80;
     }
-    U32 hoisted__U32_119 = 3;
-    Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_119);
-    I64 _va_Array_13_ek = 0;
-    U32 hoisted__U32_120 = 0;
-    Str hoisted__Str_fasm_prepare_121 = Str_clone(&scratch);
-    Array__Str_set(&_va_Array_13, hoisted__U32_120, &hoisted__Str_fasm_prepare_121, &_va_Array_13_ek);
-    U32 hoisted__U32_122 = 1;
-    Str hoisted__Str_fasm_prepare_123 = (Str){.c_str = TIL_OWN_LIT("/fasm-", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_13, hoisted__U32_122, &hoisted__Str_fasm_prepare_123, &_va_Array_13_ek);
-    I32 hoisted__I32_124 = process_id();
-    U32 hoisted__U32_125 = 2;
-    Str hoisted__Str_fasm_prepare_126 = I32_to_str(hoisted__I32_124);
-    Array__Str_set(&_va_Array_13, hoisted__U32_125, &hoisted__Str_fasm_prepare_126, &_va_Array_13_ek);
-    Str temporary = format(&_va_Array_13);
+    U32 hoisted__U32_139 = 3;
+    Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_139);
+    I64 _va_Array_16_ek = 0;
+    U32 hoisted__U32_140 = 0;
+    Str hoisted__Str_fasm_prepare_141 = Str_clone(&scratch);
+    Array__Str_set(&_va_Array_16, hoisted__U32_140, &hoisted__Str_fasm_prepare_141, &_va_Array_16_ek);
+    U32 hoisted__U32_142 = 1;
+    Str hoisted__Str_fasm_prepare_143 = (Str){.c_str = TIL_OWN_LIT("/fasm-", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_16, hoisted__U32_142, &hoisted__Str_fasm_prepare_143, &_va_Array_16_ek);
+    I32 hoisted__I32_144 = process_id();
+    U32 hoisted__U32_145 = 2;
+    Str hoisted__Str_fasm_prepare_146 = I32_to_str(hoisted__I32_144);
+    Array__Str_set(&_va_Array_16, hoisted__U32_145, &hoisted__Str_fasm_prepare_146, &_va_Array_16_ek);
+    Str temporary = format(&_va_Array_16);
     Str_delete(&scratch, 0);
-    U32 hoisted__U32_127 = 3;
-    Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_127);
-    I64 _va_Array_14_ek = 0;
-    U32 hoisted__U32_128 = 0;
-    Str hoisted__Str_fasm_prepare_129 = Str_clone(&binary);
-    Array__Str_set(&_va_Array_14, hoisted__U32_128, &hoisted__Str_fasm_prepare_129, &_va_Array_14_ek);
-    U32 hoisted__U32_130 = 1;
-    Str hoisted__Str_fasm_prepare_131 = Str_clone(&entry);
-    Array__Str_set(&_va_Array_14, hoisted__U32_130, &hoisted__Str_fasm_prepare_131, &_va_Array_14_ek);
-    U32 hoisted__U32_132 = 2;
-    Str hoisted__Str_fasm_prepare_133 = Str_clone(&temporary);
-    Array__Str_set(&_va_Array_14, hoisted__U32_132, &hoisted__Str_fasm_prepare_133, &_va_Array_14_ek);
-    Cmd assemble = Cmd_new(&_va_Array_14);
+    U32 hoisted__U32_147 = 3;
+    Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_147);
+    I64 _va_Array_17_ek = 0;
+    U32 hoisted__U32_148 = 0;
+    Str hoisted__Str_fasm_prepare_149 = Str_clone(&binary);
+    Array__Str_set(&_va_Array_17, hoisted__U32_148, &hoisted__Str_fasm_prepare_149, &_va_Array_17_ek);
+    U32 hoisted__U32_150 = 1;
+    Str hoisted__Str_fasm_prepare_151 = Str_clone(&entry);
+    Array__Str_set(&_va_Array_17, hoisted__U32_150, &hoisted__Str_fasm_prepare_151, &_va_Array_17_ek);
+    U32 hoisted__U32_152 = 2;
+    Str hoisted__Str_fasm_prepare_153 = Str_clone(&temporary);
+    Array__Str_set(&_va_Array_17, hoisted__U32_152, &hoisted__Str_fasm_prepare_153, &_va_Array_17_ek);
+    Cmd assemble = Cmd_new(&_va_Array_17);
     Str_delete(&entry, 0);
-    I64 hoisted__I64_134 = Cmd_run(&assemble);
-    I64 hoisted__I64_135 = 0;
-    Bool hoisted__Bool_136 = ((Bool)(hoisted__I64_134 != hoisted__I64_135));
-    if (hoisted__Bool_136) {
-        File_remove(&temporary);
-        U32 hoisted__U32_81 = 1;
-        Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_81);
-        I64 _va_Array_8_ek = 0;
-        U32 hoisted__U32_82 = 0;
-        Str hoisted__Str_fasm_prepare_83 = (Str){.c_str = TIL_OWN_LIT("error: rebuilding vendored FASM failed", 38ULL), .count = 38ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_8, hoisted__U32_82, &hoisted__Str_fasm_prepare_83, &_va_Array_8_ek);
-        println(&_va_Array_8);
-        I32 hoisted__I32_84 = 1;
+    I64 hoisted__I64_154 = Cmd_run(&assemble);
+    I64 hoisted__I64_155 = 0;
+    Bool hoisted__Bool_156 = ((Bool)(hoisted__I64_154 != hoisted__I64_155));
+    if (hoisted__Bool_156) {
+        File_remove(&temporary, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_86 = 8499291112387292171;
+        Bool hoisted__Bool_87 = ((Bool)(_err_kind == hoisted__I64_86));
+        if (hoisted__Bool_87) {
+            I64 hoisted__I64_81 = 0;
+            _err_kind = hoisted__I64_81;
+            U32 hoisted__U32_82 = 1;
+            Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_82);
+            I64 _va_Array_8_ek = 0;
+            U32 hoisted__U32_83 = 0;
+            Array__Str_set(&_va_Array_8, hoisted__U32_83, &_til_str_lits.hb5a75a2f3b90, &_va_Array_8_ek);
+            panic(&_va_Array_8, &hoisted__Str_fasm_prepare_85);
+        }
+        U32 hoisted__U32_88 = 1;
+        Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_88);
+        I64 _va_Array_9_ek = 0;
+        U32 hoisted__U32_89 = 0;
+        Str hoisted__Str_fasm_prepare_90 = (Str){.c_str = TIL_OWN_LIT("error: rebuilding vendored FASM failed", 38ULL), .count = 38ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_9, hoisted__U32_89, &hoisted__Str_fasm_prepare_90, &_va_Array_9_ek);
+        println(&_va_Array_9);
+        I32 hoisted__I32_91 = 1;
+        FileError_delete(&_err_FileError, 0);
         Cmd_delete(&assemble, 0);
         Str_delete(&binary, 0);
         Str_delete(&temporary, 0);
-        return hoisted__I32_84;
+        return hoisted__I32_91;
     }
-    U32 hoisted__U32_137 = 3;
-    Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_137);
-    I64 _va_Array_15_ek = 0;
-    U32 hoisted__U32_138 = 0;
-    Array__Str_set(&_va_Array_15, hoisted__U32_138, &_til_str_lits.h00310f395fd0, &_va_Array_15_ek);
-    U32 hoisted__U32_140 = 1;
-    Array__Str_set(&_va_Array_15, hoisted__U32_140, &_til_str_lits.h000000597048, &_va_Array_15_ek);
-    U32 hoisted__U32_142 = 2;
-    Str hoisted__Str_fasm_prepare_143 = Str_clone(&temporary);
-    Array__Str_set(&_va_Array_15, hoisted__U32_142, &hoisted__Str_fasm_prepare_143, &_va_Array_15_ek);
-    Cmd permissions = Cmd_new(&_va_Array_15);
-    I64 hoisted__I64_144 = Cmd_run(&permissions);
-    I64 hoisted__I64_145 = 0;
-    Bool hoisted__Bool_146 = ((Bool)(hoisted__I64_144 != hoisted__I64_145));
-    if (hoisted__Bool_146) {
-        File_remove(&temporary);
-        I32 hoisted__I32_85 = 1;
+    U32 hoisted__U32_157 = 3;
+    Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_157);
+    I64 _va_Array_18_ek = 0;
+    U32 hoisted__U32_158 = 0;
+    Array__Str_set(&_va_Array_18, hoisted__U32_158, &_til_str_lits.h00310f395fd0, &_va_Array_18_ek);
+    U32 hoisted__U32_160 = 1;
+    Array__Str_set(&_va_Array_18, hoisted__U32_160, &_til_str_lits.h000000597048, &_va_Array_18_ek);
+    U32 hoisted__U32_162 = 2;
+    Str hoisted__Str_fasm_prepare_163 = Str_clone(&temporary);
+    Array__Str_set(&_va_Array_18, hoisted__U32_162, &hoisted__Str_fasm_prepare_163, &_va_Array_18_ek);
+    Cmd permissions = Cmd_new(&_va_Array_18);
+    I64 hoisted__I64_164 = Cmd_run(&permissions);
+    I64 hoisted__I64_165 = 0;
+    Bool hoisted__Bool_166 = ((Bool)(hoisted__I64_164 != hoisted__I64_165));
+    if (hoisted__Bool_166) {
+        File_remove(&temporary, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_97 = 8499291112387292171;
+        Bool hoisted__Bool_98 = ((Bool)(_err_kind == hoisted__I64_97));
+        if (hoisted__Bool_98) {
+            I64 hoisted__I64_92 = 0;
+            _err_kind = hoisted__I64_92;
+            U32 hoisted__U32_93 = 1;
+            Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_93);
+            I64 _va_Array_10_ek = 0;
+            U32 hoisted__U32_94 = 0;
+            Array__Str_set(&_va_Array_10, hoisted__U32_94, &_til_str_lits.hb5a75a2f3b90, &_va_Array_10_ek);
+            panic(&_va_Array_10, &hoisted__Str_fasm_prepare_96);
+        }
+        I32 hoisted__I32_99 = 1;
+        FileError_delete(&_err_FileError, 0);
         Cmd_delete(&assemble, 0);
         Str_delete(&binary, 0);
         Cmd_delete(&permissions, 0);
         Str_delete(&temporary, 0);
-        return hoisted__I32_85;
+        return hoisted__I32_99;
     }
-    File_rename(&temporary, &binary);
-    Cmd_delete(&assemble, 0);
+    File_rename(&temporary, &binary, &_err_kind, &_err_FileError);
+    FileError_delete(&_err_FileError, 0);
     Str_delete(&binary, 0);
-    Cmd_delete(&permissions, 0);
     Str_delete(&temporary, 0);
-    I32 hoisted__I32_147 = 0;
-    return hoisted__I32_147;
+    I64 hoisted__I64_167 = 8499291112387292171;
+    Bool hoisted__Bool_168 = ((Bool)(_err_kind == hoisted__I64_167));
+    if (hoisted__Bool_168) {
+        I64 hoisted__I64_100 = 0;
+        _err_kind = hoisted__I64_100;
+        U32 hoisted__U32_101 = 1;
+        Array__Str _va_Array_11 = Array__Str_new(hoisted__U32_101);
+        I64 _va_Array_11_ek = 0;
+        U32 hoisted__U32_102 = 0;
+        Array__Str_set(&_va_Array_11, hoisted__U32_102, &_til_str_lits.hb5a75a2f3b90, &_va_Array_11_ek);
+        panic(&_va_Array_11, &hoisted__Str_fasm_prepare_104);
+    }
+    Cmd_delete(&assemble, 0);
+    Cmd_delete(&permissions, 0);
+    I32 hoisted__I32_169 = 0;
+    return hoisted__I32_169;
 }
 
 static I32 priv___src_self_builder_til__compile_fasm(LoadedProgram * lp, priv___src_self_builder_til__BuildPaths * paths) {
-    U32 hoisted__U32_3 = 2;
-    Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_3);
-    I64 _va_Array_0_ek = 0;
-    U32 hoisted__U32_4 = 0;
-    Str hoisted__Str_self_builder_compile_fasm_5 = Str_clone(&lp->ctx.import_support_dir);
-    Array__Str_set(&_va_Array_0, hoisted__U32_4, &hoisted__Str_self_builder_compile_fasm_5, &_va_Array_0_ek);
-    U32 hoisted__U32_6 = 1;
-    Array__Str_set(&_va_Array_0, hoisted__U32_6, &_til_str_lits.heb2ccf1f546e, &_va_Array_0_ek);
-    Str assembler = format(&_va_Array_0);
-    Bool hoisted__Bool_8 = 1;
-    I32 hoisted__I32_9 = fasm_prepare(&lp->ctx.import_support_dir, hoisted__Bool_8);
+    I64 _err_kind = 0;
     I32 hoisted__I32_10 = 0;
-    Bool hoisted__Bool_11 = ((Bool)(hoisted__I32_9 != hoisted__I32_10));
-    if (hoisted__Bool_11) {
+    FileError _err_FileError = {0};
+    _err_FileError.operation = _til_str_lits.h000000001505;
+    _err_FileError.path = _til_str_lits.h000000001505;
+    _err_FileError.code = hoisted__I32_10;
+    _err_FileError.message = _til_str_lits.h000000001505;
+    U32 hoisted__U32_11 = 2;
+    Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_11);
+    I64 _va_Array_1_ek = 0;
+    U32 hoisted__U32_12 = 0;
+    Str hoisted__Str_self_builder_compile_fasm_13 = Str_clone(&lp->ctx.import_support_dir);
+    Array__Str_set(&_va_Array_1, hoisted__U32_12, &hoisted__Str_self_builder_compile_fasm_13, &_va_Array_1_ek);
+    U32 hoisted__U32_14 = 1;
+    Array__Str_set(&_va_Array_1, hoisted__U32_14, &_til_str_lits.heb2ccf1f546e, &_va_Array_1_ek);
+    Str assembler = format(&_va_Array_1);
+    Bool hoisted__Bool_16 = 1;
+    I32 hoisted__I32_17 = fasm_prepare(&lp->ctx.import_support_dir, hoisted__Bool_16);
+    I32 hoisted__I32_18 = 0;
+    Bool hoisted__Bool_19 = ((Bool)(hoisted__I32_17 != hoisted__I32_18));
+    if (hoisted__Bool_19) {
         I32 hoisted__I32_0 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&assembler, 0);
         return hoisted__I32_0;
     }
-    U32 hoisted__U32_12 = 5;
-    Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_12);
-    I64 _va_Array_1_ek = 0;
-    U32 hoisted__U32_13 = 0;
-    Str hoisted__Str_self_builder_compile_fasm_14 = Str_clone(&assembler);
-    Array__Str_set(&_va_Array_1, hoisted__U32_13, &hoisted__Str_self_builder_compile_fasm_14, &_va_Array_1_ek);
-    U32 hoisted__U32_15 = 1;
-    Str hoisted__Str_self_builder_compile_fasm_16 = (Str){.c_str = TIL_OWN_LIT("-m", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_1, hoisted__U32_15, &hoisted__Str_self_builder_compile_fasm_16, &_va_Array_1_ek);
-    U32 hoisted__U32_17 = 2;
-    Str hoisted__Str_self_builder_compile_fasm_18 = (Str){.c_str = TIL_OWN_LIT("32768", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_1, hoisted__U32_17, &hoisted__Str_self_builder_compile_fasm_18, &_va_Array_1_ek);
-    U32 hoisted__U32_19 = 3;
-    Str hoisted__Str_self_builder_compile_fasm_20 = Str_clone(&paths->c_path);
-    Array__Str_set(&_va_Array_1, hoisted__U32_19, &hoisted__Str_self_builder_compile_fasm_20, &_va_Array_1_ek);
-    U32 hoisted__U32_21 = 4;
-    Str hoisted__Str_self_builder_compile_fasm_22 = Str_clone(&paths->bin_path);
-    Array__Str_set(&_va_Array_1, hoisted__U32_21, &hoisted__Str_self_builder_compile_fasm_22, &_va_Array_1_ek);
-    Cmd assemble = Cmd_new(&_va_Array_1);
-    Str_delete(&assembler, 0);
-    I64 hoisted__I64_23 = Cmd_run(&assemble);
-    I64 hoisted__I64_24 = 0;
-    Bool hoisted__Bool_25 = ((Bool)(hoisted__I64_23 != hoisted__I64_24));
-    if (hoisted__Bool_25) {
-        File_remove(&paths->bin_path);
-        I32 hoisted__I32_1 = 1;
-        Cmd_delete(&assemble, 0);
-        return hoisted__I32_1;
-    }
-    U32 hoisted__U32_26 = 3;
-    Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_26);
+    U32 hoisted__U32_20 = 5;
+    Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_20);
     I64 _va_Array_2_ek = 0;
-    U32 hoisted__U32_27 = 0;
-    Array__Str_set(&_va_Array_2, hoisted__U32_27, &_til_str_lits.h00310f395fd0, &_va_Array_2_ek);
-    U32 hoisted__U32_29 = 1;
-    Array__Str_set(&_va_Array_2, hoisted__U32_29, &_til_str_lits.h000000597048, &_va_Array_2_ek);
-    U32 hoisted__U32_31 = 2;
-    Str hoisted__Str_self_builder_compile_fasm_32 = Str_clone(&paths->bin_path);
+    U32 hoisted__U32_21 = 0;
+    Str hoisted__Str_self_builder_compile_fasm_22 = Str_clone(&assembler);
+    Array__Str_set(&_va_Array_2, hoisted__U32_21, &hoisted__Str_self_builder_compile_fasm_22, &_va_Array_2_ek);
+    U32 hoisted__U32_23 = 1;
+    Str hoisted__Str_self_builder_compile_fasm_24 = (Str){.c_str = TIL_OWN_LIT("-m", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_2, hoisted__U32_23, &hoisted__Str_self_builder_compile_fasm_24, &_va_Array_2_ek);
+    U32 hoisted__U32_25 = 2;
+    Str hoisted__Str_self_builder_compile_fasm_26 = (Str){.c_str = TIL_OWN_LIT("32768", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_2, hoisted__U32_25, &hoisted__Str_self_builder_compile_fasm_26, &_va_Array_2_ek);
+    U32 hoisted__U32_27 = 3;
+    Str hoisted__Str_self_builder_compile_fasm_28 = Str_clone(&paths->c_path);
+    Array__Str_set(&_va_Array_2, hoisted__U32_27, &hoisted__Str_self_builder_compile_fasm_28, &_va_Array_2_ek);
+    U32 hoisted__U32_29 = 4;
+    Str hoisted__Str_self_builder_compile_fasm_30 = Str_clone(&paths->bin_path);
+    Array__Str_set(&_va_Array_2, hoisted__U32_29, &hoisted__Str_self_builder_compile_fasm_30, &_va_Array_2_ek);
+    Cmd assemble = Cmd_new(&_va_Array_2);
+    Str_delete(&assembler, 0);
+    I64 hoisted__I64_31 = Cmd_run(&assemble);
+    I64 hoisted__I64_32 = 0;
+    Bool hoisted__Bool_33 = ((Bool)(hoisted__I64_31 != hoisted__I64_32));
+    if (hoisted__Bool_33) {
+        File_remove(&paths->bin_path, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_6 = 8499291112387292171;
+        Bool hoisted__Bool_7 = ((Bool)(_err_kind == hoisted__I64_6));
+        if (hoisted__Bool_7) {
+            I64 hoisted__I64_1 = 0;
+            _err_kind = hoisted__I64_1;
+            U32 hoisted__U32_2 = 1;
+            Array__Str _va_Array_0 = Array__Str_new(hoisted__U32_2);
+            I64 _va_Array_0_ek = 0;
+            U32 hoisted__U32_3 = 0;
+            Array__Str_set(&_va_Array_0, hoisted__U32_3, &_til_str_lits.hb5a75a2f3b90, &_va_Array_0_ek);
+            panic(&_va_Array_0, &hoisted__Str_self_builder_compile_fasm_5);
+        }
+        I32 hoisted__I32_8 = 1;
+        FileError_delete(&_err_FileError, 0);
+        Cmd_delete(&assemble, 0);
+        return hoisted__I32_8;
+    }
+    FileError_delete(&_err_FileError, 0);
+    U32 hoisted__U32_34 = 3;
+    Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_34);
+    I64 _va_Array_3_ek = 0;
+    U32 hoisted__U32_35 = 0;
+    Array__Str_set(&_va_Array_3, hoisted__U32_35, &_til_str_lits.h00310f395fd0, &_va_Array_3_ek);
+    U32 hoisted__U32_37 = 1;
+    Array__Str_set(&_va_Array_3, hoisted__U32_37, &_til_str_lits.h000000597048, &_va_Array_3_ek);
+    U32 hoisted__U32_39 = 2;
+    Str hoisted__Str_self_builder_compile_fasm_40 = Str_clone(&paths->bin_path);
     Cmd_delete(&assemble, 0);
-    Array__Str_set(&_va_Array_2, hoisted__U32_31, &hoisted__Str_self_builder_compile_fasm_32, &_va_Array_2_ek);
-    Cmd permissions = Cmd_new(&_va_Array_2);
-    I64 hoisted__I64_33 = Cmd_run(&permissions);
-    I64 hoisted__I64_34 = 0;
-    Bool hoisted__Bool_35 = ((Bool)(hoisted__I64_33 != hoisted__I64_34));
-    if (hoisted__Bool_35) {
-        I32 hoisted__I32_2 = 1;
+    Array__Str_set(&_va_Array_3, hoisted__U32_39, &hoisted__Str_self_builder_compile_fasm_40, &_va_Array_3_ek);
+    Cmd permissions = Cmd_new(&_va_Array_3);
+    I64 hoisted__I64_41 = Cmd_run(&permissions);
+    I64 hoisted__I64_42 = 0;
+    Bool hoisted__Bool_43 = ((Bool)(hoisted__I64_41 != hoisted__I64_42));
+    if (hoisted__Bool_43) {
+        I32 hoisted__I32_9 = 1;
         Cmd_delete(&permissions, 0);
-        return hoisted__I32_2;
+        return hoisted__I32_9;
     }
     Cmd_delete(&permissions, 0);
-    I32 hoisted__I32_36 = 0;
-    return hoisted__I32_36;
+    I32 hoisted__I32_44 = 0;
+    return hoisted__I32_44;
 }
 
 static Str priv___src_self_builder_til__jni_java_home(void) {
@@ -474957,11 +475313,11 @@ static Str priv___src_self_builder_til__android_xml(Str * value) {
 
 static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, priv___src_self_builder_til__BuildPaths * paths, Target * target, Str * cc_override, Bool asan, Bool prof) {
     I64 _err_kind = 0;
-    I32 hoisted__I32_167 = 0;
+    I32 hoisted__I32_172 = 0;
     FileError _err_FileError = {0};
     _err_FileError.operation = _til_str_lits.h000000001505;
     _err_FileError.path = _til_str_lits.h000000001505;
-    _err_FileError.code = hoisted__I32_167;
+    _err_FileError.code = hoisted__I32_172;
     _err_FileError.message = _til_str_lits.h000000001505;
     Bool _m_Bool_0 = 0;
     {
@@ -475004,8 +475360,8 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
             _m_Bool_9 = hoisted__Bool_14;
         }
     }
-    Bool hoisted__Bool_168 = ((Bool)(!(_m_Bool_9)));
-    if (hoisted__Bool_168) {
+    Bool hoisted__Bool_173 = ((Bool)(!(_m_Bool_9)));
+    if (hoisted__Bool_173) {
         U32 hoisted__U32_19 = 1;
         Array__Str _va_Array_1 = Array__Str_new(hoisted__U32_19);
         I64 _va_Array_1_ek = 0;
@@ -475021,10 +475377,10 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
     Str tools = priv___src_self_builder_til__android_build_tools(&sdk);
     Str platform = priv___src_self_builder_til__android_platform_jar(&sdk);
     Str java_home = priv___src_self_builder_til__jni_java_home();
-    U32 hoisted__U32_169 = (java_home.count);
-    U32 hoisted__U32_170 = 0;
-    Bool hoisted__Bool_171 = ((Bool)(hoisted__U32_169 == hoisted__U32_170));
-    if (hoisted__Bool_171) {
+    U32 hoisted__U32_174 = (java_home.count);
+    U32 hoisted__U32_175 = 0;
+    Bool hoisted__Bool_176 = ((Bool)(hoisted__U32_174 == hoisted__U32_175));
+    if (hoisted__Bool_176) {
         U32 hoisted__U32_23 = 1;
         Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_23);
         I64 _va_Array_2_ek = 0;
@@ -475033,24 +475389,24 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         Array__Str_set(&_va_Array_2, hoisted__U32_24, &hoisted__Str_self_builder_compile_android_apk_25, &_va_Array_2_ek);
         panic(&_va_Array_2, &hoisted__Str_self_builder_compile_android_apk_26);
     }
-    U32 hoisted__U32_172 = 2;
-    Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_172);
-    I64 _va_Array_14_ek = 0;
-    U32 hoisted__U32_173 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_174 = Str_clone(&java_home);
-    Array__Str_set(&_va_Array_14, hoisted__U32_173, &hoisted__Str_self_builder_compile_android_apk_174, &_va_Array_14_ek);
-    U32 hoisted__U32_175 = 1;
-    Array__Str_set(&_va_Array_14, hoisted__U32_175, &_til_str_lits.he4e450646859, &_va_Array_14_ek);
-    Str jar = format(&_va_Array_14);
     U32 hoisted__U32_177 = 2;
     Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_177);
     I64 _va_Array_15_ek = 0;
     U32 hoisted__U32_178 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_179 = Str_clone(&jar);
+    Str hoisted__Str_self_builder_compile_android_apk_179 = Str_clone(&java_home);
     Array__Str_set(&_va_Array_15, hoisted__U32_178, &hoisted__Str_self_builder_compile_android_apk_179, &_va_Array_15_ek);
     U32 hoisted__U32_180 = 1;
-    Array__Str_set(&_va_Array_15, hoisted__U32_180, &_til_str_lits.h065274403b28, &_va_Array_15_ek);
-    Cmd jar_help = Cmd_new(&_va_Array_15);
+    Array__Str_set(&_va_Array_15, hoisted__U32_180, &_til_str_lits.he4e450646859, &_va_Array_15_ek);
+    Str jar = format(&_va_Array_15);
+    U32 hoisted__U32_182 = 2;
+    Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_182);
+    I64 _va_Array_16_ek = 0;
+    U32 hoisted__U32_183 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_184 = Str_clone(&jar);
+    Array__Str_set(&_va_Array_16, hoisted__U32_183, &hoisted__Str_self_builder_compile_android_apk_184, &_va_Array_16_ek);
+    U32 hoisted__U32_185 = 1;
+    Array__Str_set(&_va_Array_16, hoisted__U32_185, &_til_str_lits.h065274403b28, &_va_Array_16_ek);
+    Cmd jar_help = Cmd_new(&_va_Array_16);
     Cmd_capture(&jar_help);
     Bool _m_Bool_27 = 0;
     {
@@ -475083,33 +475439,33 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
     }
     Str key = priv___src_self_builder_til__android_debug_key(&java_home);
     Str root = priv___src_self_builder_til__builder_compiler_root(lp);
-    U32 hoisted__U32_182 = 3;
-    Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_182);
-    I64 _va_Array_16_ek = 0;
-    U32 hoisted__U32_183 = 0;
-    Array__Str_set(&_va_Array_16, hoisted__U32_183, &_til_str_lits.hc06dfb63b431, &_va_Array_16_ek);
-    U32 hoisted__U32_185 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_186 = target_to_str(target);
-    Array__Str_set(&_va_Array_16, hoisted__U32_185, &hoisted__Str_self_builder_compile_android_apk_186, &_va_Array_16_ek);
-    U32 hoisted__U32_187 = 2;
-    Array__Str_set(&_va_Array_16, hoisted__U32_187, &_til_str_lits.hc2835aa5c07d, &_va_Array_16_ek);
-    Str archive = format(&_va_Array_16);
-    U32 hoisted__U32_189 = 2;
-    Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_189);
+    U32 hoisted__U32_187 = 3;
+    Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_187);
     I64 _va_Array_17_ek = 0;
-    U32 hoisted__U32_190 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_191 = (Str){.c_str = TIL_OWN_LIT("make", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    U32 hoisted__U32_188 = 0;
+    Array__Str_set(&_va_Array_17, hoisted__U32_188, &_til_str_lits.hc06dfb63b431, &_va_Array_17_ek);
+    U32 hoisted__U32_190 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_191 = target_to_str(target);
     Array__Str_set(&_va_Array_17, hoisted__U32_190, &hoisted__Str_self_builder_compile_android_apk_191, &_va_Array_17_ek);
-    U32 hoisted__U32_192 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_193 = Str_clone(&archive);
-    Array__Str_set(&_va_Array_17, hoisted__U32_192, &hoisted__Str_self_builder_compile_android_apk_193, &_va_Array_17_ek);
-    Cmd build_vendor = Cmd_new(&_va_Array_17);
+    U32 hoisted__U32_192 = 2;
+    Array__Str_set(&_va_Array_17, hoisted__U32_192, &_til_str_lits.hc2835aa5c07d, &_va_Array_17_ek);
+    Str archive = format(&_va_Array_17);
+    U32 hoisted__U32_194 = 2;
+    Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_194);
+    I64 _va_Array_18_ek = 0;
+    U32 hoisted__U32_195 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_196 = (Str){.c_str = TIL_OWN_LIT("make", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_18, hoisted__U32_195, &hoisted__Str_self_builder_compile_android_apk_196, &_va_Array_18_ek);
+    U32 hoisted__U32_197 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_198 = Str_clone(&archive);
+    Array__Str_set(&_va_Array_18, hoisted__U32_197, &hoisted__Str_self_builder_compile_android_apk_198, &_va_Array_18_ek);
+    Cmd build_vendor = Cmd_new(&_va_Array_18);
     Str_delete(&archive, 0);
     Cmd_cwd(&build_vendor, &root);
-    I64 hoisted__I64_194 = Cmd_run(&build_vendor);
-    I64 hoisted__I64_195 = 0;
-    Bool hoisted__Bool_196 = ((Bool)(hoisted__I64_194 != hoisted__I64_195));
-    if (hoisted__Bool_196) {
+    I64 hoisted__I64_199 = Cmd_run(&build_vendor);
+    I64 hoisted__I64_200 = 0;
+    Bool hoisted__Bool_201 = ((Bool)(hoisted__I64_199 != hoisted__I64_200));
+    if (hoisted__Bool_201) {
         U32 hoisted__U32_42 = 1;
         Array__Str _va_Array_4 = Array__Str_new(hoisted__U32_42);
         I64 _va_Array_4_ek = 0;
@@ -475130,10 +475486,10 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         return hoisted__I32_45;
     }
     Cmd_delete(&build_vendor, 0);
-    I32 hoisted__I32_197 = priv___src_self_builder_til__report_missing_target_archives(lp);
-    I32 hoisted__I32_198 = 0;
-    Bool hoisted__Bool_199 = ((Bool)(hoisted__I32_197 != hoisted__I32_198));
-    if (hoisted__Bool_199) {
+    I32 hoisted__I32_202 = priv___src_self_builder_til__report_missing_target_archives(lp);
+    I32 hoisted__I32_203 = 0;
+    Bool hoisted__Bool_204 = ((Bool)(hoisted__I32_202 != hoisted__I32_203));
+    if (hoisted__Bool_204) {
         I32 hoisted__I32_46 = 1;
         FileError_delete(&_err_FileError, 0);
         Str_delete(&jar, 0);
@@ -475147,26 +475503,26 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
     }
     Str stage = Str_clone(&paths->android_dir);
     Str abi = (Str){.c_str = TIL_OWN_LIT("x86_64", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
-    Bool hoisted__Bool_200 = ((Bool)((((Target *)(target))->tag) == Target_TAG_AndroidArm64));
-    if (hoisted__Bool_200) {
+    Bool hoisted__Bool_205 = ((Bool)((((Target *)(target))->tag) == Target_TAG_AndroidArm64));
+    if (hoisted__Bool_205) {
         { Str _new = (Str){.c_str = TIL_OWN_LIT("arm64-v8a", 9ULL), .count=9ULL, .cap=TIL_CAP_LIT}; Str_delete(&abi, (Bool){0}); abi = _new; }
     }
-    U32 hoisted__U32_201 = 3;
-    Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_201);
-    I64 _va_Array_18_ek = 0;
-    U32 hoisted__U32_202 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_203 = Str_clone(&stage);
-    Array__Str_set(&_va_Array_18, hoisted__U32_202, &hoisted__Str_self_builder_compile_android_apk_203, &_va_Array_18_ek);
-    U32 hoisted__U32_204 = 1;
-    Array__Str_set(&_va_Array_18, hoisted__U32_204, &_til_str_lits.h00310b8e843a, &_va_Array_18_ek);
-    U32 hoisted__U32_206 = 2;
-    Str hoisted__Str_self_builder_compile_android_apk_207 = Str_clone(&abi);
-    Array__Str_set(&_va_Array_18, hoisted__U32_206, &hoisted__Str_self_builder_compile_android_apk_207, &_va_Array_18_ek);
-    Str lib_dir = format(&_va_Array_18);
-    I32 hoisted__I32_208 = mkdir_p(&lib_dir);
-    I32 hoisted__I32_209 = 0;
-    Bool hoisted__Bool_210 = ((Bool)(hoisted__I32_208 != hoisted__I32_209));
-    if (hoisted__Bool_210) {
+    U32 hoisted__U32_206 = 3;
+    Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_206);
+    I64 _va_Array_19_ek = 0;
+    U32 hoisted__U32_207 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_208 = Str_clone(&stage);
+    Array__Str_set(&_va_Array_19, hoisted__U32_207, &hoisted__Str_self_builder_compile_android_apk_208, &_va_Array_19_ek);
+    U32 hoisted__U32_209 = 1;
+    Array__Str_set(&_va_Array_19, hoisted__U32_209, &_til_str_lits.h00310b8e843a, &_va_Array_19_ek);
+    U32 hoisted__U32_211 = 2;
+    Str hoisted__Str_self_builder_compile_android_apk_212 = Str_clone(&abi);
+    Array__Str_set(&_va_Array_19, hoisted__U32_211, &hoisted__Str_self_builder_compile_android_apk_212, &_va_Array_19_ek);
+    Str lib_dir = format(&_va_Array_19);
+    I32 hoisted__I32_213 = mkdir_p(&lib_dir);
+    I32 hoisted__I32_214 = 0;
+    Bool hoisted__Bool_215 = ((Bool)(hoisted__I32_213 != hoisted__I32_214));
+    if (hoisted__Bool_215) {
         U32 hoisted__U32_47 = 2;
         Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_47);
         I64 _va_Array_5_ek = 0;
@@ -475179,10 +475535,10 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         panic(&_va_Array_5, &hoisted__Str_self_builder_compile_android_apk_52);
     }
     Str segment = jni_package_name(&paths->name);
-    U32 hoisted__U32_211 = (segment.count);
-    U32 hoisted__U32_212 = 0;
-    Bool hoisted__Bool_213 = ((Bool)(hoisted__U32_211 == hoisted__U32_212));
-    if (hoisted__Bool_213) {
+    U32 hoisted__U32_216 = (segment.count);
+    U32 hoisted__U32_217 = 0;
+    Bool hoisted__Bool_218 = ((Bool)(hoisted__U32_216 == hoisted__U32_217));
+    if (hoisted__Bool_218) {
         U32 hoisted__U32_53 = 1;
         Array__Str _va_Array_6 = Array__Str_new(hoisted__U32_53);
         I64 _va_Array_6_ek = 0;
@@ -475191,8 +475547,8 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         Array__Str_set(&_va_Array_6, hoisted__U32_54, &hoisted__Str_self_builder_compile_android_apk_55, &_va_Array_6_ek);
         panic(&_va_Array_6, &hoisted__Str_self_builder_compile_android_apk_56);
     }
-    U32 hoisted__U32_214 = 0;
-    I8 *first = Str_get(&segment, &hoisted__U32_214);
+    U32 hoisted__U32_219 = 0;
+    I8 *first = Str_get(&segment, &hoisted__U32_219);
     Bool _m_Bool_57 = 0;
     {
         {
@@ -475231,8 +475587,8 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
             }
         }
     }
-    Bool hoisted__Bool_215 = ((Bool)(!(_m_Bool_57)));
-    if (hoisted__Bool_215) {
+    Bool hoisted__Bool_220 = ((Bool)(!(_m_Bool_57)));
+    if (hoisted__Bool_220) {
         U32 hoisted__U32_75 = 2;
         Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_75);
         I64 _va_Array_7_ek = 0;
@@ -475244,98 +475600,97 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         Array__Str_set(&_va_Array_7, hoisted__U32_78, &hoisted__Str_self_builder_compile_android_apk_79, &_va_Array_7_ek);
         { Str _new = format(&_va_Array_7); Str_delete(&segment, (Bool){0}); segment = _new; }
     }
-    U32 hoisted__U32_216 = 3;
-    Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_216);
-    I64 _va_Array_19_ek = 0;
-    U32 hoisted__U32_217 = 0;
-    Array__Str_set(&_va_Array_19, hoisted__U32_217, &_til_str_lits.h00000b888c3c, &_va_Array_19_ek);
-    U32 hoisted__U32_219 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_220 = Str_clone(&segment);
-    Array__Str_set(&_va_Array_19, hoisted__U32_219, &hoisted__Str_self_builder_compile_android_apk_220, &_va_Array_19_ek);
-    U32 hoisted__U32_221 = 2;
-    Array__Str_set(&_va_Array_19, hoisted__U32_221, &_til_str_lits.h00000b8785d5, &_va_Array_19_ek);
-    Str lib_name = format(&_va_Array_19);
-    U32 hoisted__U32_223 = 3;
-    Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_223);
+    U32 hoisted__U32_221 = 3;
+    Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_221);
     I64 _va_Array_20_ek = 0;
-    U32 hoisted__U32_224 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_225 = Str_clone(&lib_dir);
+    U32 hoisted__U32_222 = 0;
+    Array__Str_set(&_va_Array_20, hoisted__U32_222, &_til_str_lits.h00000b888c3c, &_va_Array_20_ek);
+    U32 hoisted__U32_224 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_225 = Str_clone(&segment);
     Array__Str_set(&_va_Array_20, hoisted__U32_224, &hoisted__Str_self_builder_compile_android_apk_225, &_va_Array_20_ek);
-    U32 hoisted__U32_226 = 1;
-    Array__Str_set(&_va_Array_20, hoisted__U32_226, &_til_str_lits.h00000002b5d4, &_va_Array_20_ek);
-    U32 hoisted__U32_228 = 2;
-    Str hoisted__Str_self_builder_compile_android_apk_229 = Str_clone(&lib_name);
-    Array__Str_set(&_va_Array_20, hoisted__U32_228, &hoisted__Str_self_builder_compile_android_apk_229, &_va_Array_20_ek);
-    Str shared = format(&_va_Array_20);
-    Str_delete(&lib_dir, 0);
-    U32 hoisted__U32_230 = 2;
-    Array__Str _va_Array_21 = Array__Str_new(hoisted__U32_230);
+    U32 hoisted__U32_226 = 2;
+    Array__Str_set(&_va_Array_20, hoisted__U32_226, &_til_str_lits.h00000b8785d5, &_va_Array_20_ek);
+    Str lib_name = format(&_va_Array_20);
+    U32 hoisted__U32_228 = 3;
+    Array__Str _va_Array_21 = Array__Str_new(hoisted__U32_228);
     I64 _va_Array_21_ek = 0;
-    U32 hoisted__U32_231 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_232 = Str_clone(&stage);
-    Array__Str_set(&_va_Array_21, hoisted__U32_231, &hoisted__Str_self_builder_compile_android_apk_232, &_va_Array_21_ek);
-    U32 hoisted__U32_233 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_234 = (Str){.c_str = TIL_OWN_LIT("/AndroidManifest.xml", 20ULL), .count = 20ULL, .cap = TIL_CAP_LIT};
+    U32 hoisted__U32_229 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_230 = Str_clone(&lib_dir);
+    Array__Str_set(&_va_Array_21, hoisted__U32_229, &hoisted__Str_self_builder_compile_android_apk_230, &_va_Array_21_ek);
+    U32 hoisted__U32_231 = 1;
+    Array__Str_set(&_va_Array_21, hoisted__U32_231, &_til_str_lits.h00000002b5d4, &_va_Array_21_ek);
+    U32 hoisted__U32_233 = 2;
+    Str hoisted__Str_self_builder_compile_android_apk_234 = Str_clone(&lib_name);
     Array__Str_set(&_va_Array_21, hoisted__U32_233, &hoisted__Str_self_builder_compile_android_apk_234, &_va_Array_21_ek);
-    Str manifest = format(&_va_Array_21);
-    U32 hoisted__U32_235 = 15;
+    Str shared = format(&_va_Array_21);
+    Str_delete(&lib_dir, 0);
+    U32 hoisted__U32_235 = 2;
     Array__Str _va_Array_22 = Array__Str_new(hoisted__U32_235);
     I64 _va_Array_22_ek = 0;
     U32 hoisted__U32_236 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_237 = (Str){.c_str = TIL_OWN_LIT("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n", 39ULL), .count = 39ULL, .cap = TIL_CAP_LIT};
+    Str hoisted__Str_self_builder_compile_android_apk_237 = Str_clone(&stage);
     Array__Str_set(&_va_Array_22, hoisted__U32_236, &hoisted__Str_self_builder_compile_android_apk_237, &_va_Array_22_ek);
     U32 hoisted__U32_238 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_239 = (Str){.c_str = TIL_OWN_LIT("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"org.til.", 86ULL), .count = 86ULL, .cap = TIL_CAP_LIT};
+    Str hoisted__Str_self_builder_compile_android_apk_239 = (Str){.c_str = TIL_OWN_LIT("/AndroidManifest.xml", 20ULL), .count = 20ULL, .cap = TIL_CAP_LIT};
     Array__Str_set(&_va_Array_22, hoisted__U32_238, &hoisted__Str_self_builder_compile_android_apk_239, &_va_Array_22_ek);
-    U32 hoisted__U32_240 = 2;
-    Str hoisted__Str_self_builder_compile_android_apk_241 = Str_clone(&segment);
-    Array__Str_set(&_va_Array_22, hoisted__U32_240, &hoisted__Str_self_builder_compile_android_apk_241, &_va_Array_22_ek);
-    U32 hoisted__U32_242 = 3;
-    Str hoisted__Str_self_builder_compile_android_apk_243 = (Str){.c_str = TIL_OWN_LIT("\" android:versionCode=\"1\" android:versionName=\"0.1\">\n", 53ULL), .count = 53ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_242, &hoisted__Str_self_builder_compile_android_apk_243, &_va_Array_22_ek);
-    U32 hoisted__U32_244 = 4;
-    Str hoisted__Str_self_builder_compile_android_apk_245 = (Str){.c_str = TIL_OWN_LIT("<uses-sdk android:minSdkVersion=\"28\" android:targetSdkVersion=\"37\"/>\n", 69ULL), .count = 69ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_244, &hoisted__Str_self_builder_compile_android_apk_245, &_va_Array_22_ek);
-    U32 hoisted__U32_246 = 5;
-    Str hoisted__Str_self_builder_compile_android_apk_247 = (Str){.c_str = TIL_OWN_LIT("<uses-feature android:glEsVersion=\"0x00020000\" android:required=\"true\"/>\n", 73ULL), .count = 73ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_246, &hoisted__Str_self_builder_compile_android_apk_247, &_va_Array_22_ek);
-    U32 hoisted__U32_248 = 6;
-    Str hoisted__Str_self_builder_compile_android_apk_249 = (Str){.c_str = TIL_OWN_LIT("<application android:label=\"til ", 32ULL), .count = 32ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_248, &hoisted__Str_self_builder_compile_android_apk_249, &_va_Array_22_ek);
-    Str hoisted__Str_self_builder_compile_android_apk_250 = jni_class_name(&paths->name);
-    U32 hoisted__U32_251 = 7;
-    Str hoisted__Str_self_builder_compile_android_apk_252 = priv___src_self_builder_til__android_xml(&hoisted__Str_self_builder_compile_android_apk_250);
-    Str_delete(&hoisted__Str_self_builder_compile_android_apk_250, 0);
-    Array__Str_set(&_va_Array_22, hoisted__U32_251, &hoisted__Str_self_builder_compile_android_apk_252, &_va_Array_22_ek);
-    U32 hoisted__U32_253 = 8;
-    Str hoisted__Str_self_builder_compile_android_apk_254 = (Str){.c_str = TIL_OWN_LIT("\" android:hasCode=\"false\" android:extractNativeLibs=\"false\" android:theme=\"@android:style/Theme.NoTitleBar.Fullscreen\">\n", 120ULL), .count = 120ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_253, &hoisted__Str_self_builder_compile_android_apk_254, &_va_Array_22_ek);
-    U32 hoisted__U32_255 = 9;
-    Str hoisted__Str_self_builder_compile_android_apk_256 = (Str){.c_str = TIL_OWN_LIT("<activity android:name=\"android.app.NativeActivity\" android:exported=\"true\" android:screenOrientation=\"portrait\" android:configChanges=\"orientation|keyboardHidden|screenSize\">\n", 176ULL), .count = 176ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_255, &hoisted__Str_self_builder_compile_android_apk_256, &_va_Array_22_ek);
-    U32 hoisted__U32_257 = 10;
-    Str hoisted__Str_self_builder_compile_android_apk_258 = (Str){.c_str = TIL_OWN_LIT("<meta-data android:name=\"android.app.lib_name\" android:value=\"", 62ULL), .count = 62ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_257, &hoisted__Str_self_builder_compile_android_apk_258, &_va_Array_22_ek);
-    U32 hoisted__U32_259 = 11;
-    Str hoisted__Str_self_builder_compile_android_apk_260 = Str_clone(&segment);
-    Array__Str_set(&_va_Array_22, hoisted__U32_259, &hoisted__Str_self_builder_compile_android_apk_260, &_va_Array_22_ek);
-    U32 hoisted__U32_261 = 12;
-    Str hoisted__Str_self_builder_compile_android_apk_262 = (Str){.c_str = TIL_OWN_LIT("\"/>\n", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_261, &hoisted__Str_self_builder_compile_android_apk_262, &_va_Array_22_ek);
-    U32 hoisted__U32_263 = 13;
-    Str hoisted__Str_self_builder_compile_android_apk_264 = (Str){.c_str = TIL_OWN_LIT("<intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>\n", 142ULL), .count = 142ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_263, &hoisted__Str_self_builder_compile_android_apk_264, &_va_Array_22_ek);
-    U32 hoisted__U32_265 = 14;
-    Str hoisted__Str_self_builder_compile_android_apk_266 = (Str){.c_str = TIL_OWN_LIT("</activity></application></manifest>\n", 37ULL), .count = 37ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_265, &hoisted__Str_self_builder_compile_android_apk_266, &_va_Array_22_ek);
-    Str hoisted__Str_self_builder_compile_android_apk_267 = format(&_va_Array_22);
+    Str manifest = format(&_va_Array_22);
+    U32 hoisted__U32_240 = 15;
+    Array__Str _va_Array_23 = Array__Str_new(hoisted__U32_240);
+    I64 _va_Array_23_ek = 0;
+    U32 hoisted__U32_241 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_242 = (Str){.c_str = TIL_OWN_LIT("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n", 39ULL), .count = 39ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_241, &hoisted__Str_self_builder_compile_android_apk_242, &_va_Array_23_ek);
+    U32 hoisted__U32_243 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_244 = (Str){.c_str = TIL_OWN_LIT("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"org.til.", 86ULL), .count = 86ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_243, &hoisted__Str_self_builder_compile_android_apk_244, &_va_Array_23_ek);
+    U32 hoisted__U32_245 = 2;
+    Str hoisted__Str_self_builder_compile_android_apk_246 = Str_clone(&segment);
+    Array__Str_set(&_va_Array_23, hoisted__U32_245, &hoisted__Str_self_builder_compile_android_apk_246, &_va_Array_23_ek);
+    U32 hoisted__U32_247 = 3;
+    Str hoisted__Str_self_builder_compile_android_apk_248 = (Str){.c_str = TIL_OWN_LIT("\" android:versionCode=\"1\" android:versionName=\"0.1\">\n", 53ULL), .count = 53ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_247, &hoisted__Str_self_builder_compile_android_apk_248, &_va_Array_23_ek);
+    U32 hoisted__U32_249 = 4;
+    Str hoisted__Str_self_builder_compile_android_apk_250 = (Str){.c_str = TIL_OWN_LIT("<uses-sdk android:minSdkVersion=\"28\" android:targetSdkVersion=\"37\"/>\n", 69ULL), .count = 69ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_249, &hoisted__Str_self_builder_compile_android_apk_250, &_va_Array_23_ek);
+    U32 hoisted__U32_251 = 5;
+    Str hoisted__Str_self_builder_compile_android_apk_252 = (Str){.c_str = TIL_OWN_LIT("<uses-feature android:glEsVersion=\"0x00020000\" android:required=\"true\"/>\n", 73ULL), .count = 73ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_251, &hoisted__Str_self_builder_compile_android_apk_252, &_va_Array_23_ek);
+    U32 hoisted__U32_253 = 6;
+    Str hoisted__Str_self_builder_compile_android_apk_254 = (Str){.c_str = TIL_OWN_LIT("<application android:label=\"til ", 32ULL), .count = 32ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_253, &hoisted__Str_self_builder_compile_android_apk_254, &_va_Array_23_ek);
+    Str hoisted__Str_self_builder_compile_android_apk_255 = jni_class_name(&paths->name);
+    U32 hoisted__U32_256 = 7;
+    Str hoisted__Str_self_builder_compile_android_apk_257 = priv___src_self_builder_til__android_xml(&hoisted__Str_self_builder_compile_android_apk_255);
+    Str_delete(&hoisted__Str_self_builder_compile_android_apk_255, 0);
+    Array__Str_set(&_va_Array_23, hoisted__U32_256, &hoisted__Str_self_builder_compile_android_apk_257, &_va_Array_23_ek);
+    U32 hoisted__U32_258 = 8;
+    Str hoisted__Str_self_builder_compile_android_apk_259 = (Str){.c_str = TIL_OWN_LIT("\" android:hasCode=\"false\" android:extractNativeLibs=\"false\" android:theme=\"@android:style/Theme.NoTitleBar.Fullscreen\">\n", 120ULL), .count = 120ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_258, &hoisted__Str_self_builder_compile_android_apk_259, &_va_Array_23_ek);
+    U32 hoisted__U32_260 = 9;
+    Str hoisted__Str_self_builder_compile_android_apk_261 = (Str){.c_str = TIL_OWN_LIT("<activity android:name=\"android.app.NativeActivity\" android:exported=\"true\" android:screenOrientation=\"portrait\" android:configChanges=\"orientation|keyboardHidden|screenSize\">\n", 176ULL), .count = 176ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_260, &hoisted__Str_self_builder_compile_android_apk_261, &_va_Array_23_ek);
+    U32 hoisted__U32_262 = 10;
+    Str hoisted__Str_self_builder_compile_android_apk_263 = (Str){.c_str = TIL_OWN_LIT("<meta-data android:name=\"android.app.lib_name\" android:value=\"", 62ULL), .count = 62ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_262, &hoisted__Str_self_builder_compile_android_apk_263, &_va_Array_23_ek);
+    U32 hoisted__U32_264 = 11;
+    Str hoisted__Str_self_builder_compile_android_apk_265 = Str_clone(&segment);
+    Array__Str_set(&_va_Array_23, hoisted__U32_264, &hoisted__Str_self_builder_compile_android_apk_265, &_va_Array_23_ek);
+    U32 hoisted__U32_266 = 12;
+    Str hoisted__Str_self_builder_compile_android_apk_267 = (Str){.c_str = TIL_OWN_LIT("\"/>\n", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_266, &hoisted__Str_self_builder_compile_android_apk_267, &_va_Array_23_ek);
+    U32 hoisted__U32_268 = 13;
+    Str hoisted__Str_self_builder_compile_android_apk_269 = (Str){.c_str = TIL_OWN_LIT("<intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>\n", 142ULL), .count = 142ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_268, &hoisted__Str_self_builder_compile_android_apk_269, &_va_Array_23_ek);
+    U32 hoisted__U32_270 = 14;
+    Str hoisted__Str_self_builder_compile_android_apk_271 = (Str){.c_str = TIL_OWN_LIT("</activity></application></manifest>\n", 37ULL), .count = 37ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_23, hoisted__U32_270, &hoisted__Str_self_builder_compile_android_apk_271, &_va_Array_23_ek);
+    Str hoisted__Str_self_builder_compile_android_apk_272 = format(&_va_Array_23);
     Str_delete(&segment, 0);
-    File_writefile(&manifest, &hoisted__Str_self_builder_compile_android_apk_267, &_err_kind, &_err_FileError);
-    FileError_delete(&_err_FileError, 0);
-    Str_delete(&hoisted__Str_self_builder_compile_android_apk_267, 0);
-    I64 hoisted__I64_268 = 8499291112387292171;
-    Bool hoisted__Bool_269 = ((Bool)(_err_kind == hoisted__I64_268));
-    if (hoisted__Bool_269) {
+    File_writefile(&manifest, &hoisted__Str_self_builder_compile_android_apk_272, &_err_kind, &_err_FileError);
+    Str_delete(&hoisted__Str_self_builder_compile_android_apk_272, 0);
+    I64 hoisted__I64_273 = 8499291112387292171;
+    Bool hoisted__Bool_274 = ((Bool)(_err_kind == hoisted__I64_273));
+    if (hoisted__Bool_274) {
         I64 hoisted__I64_80 = 0;
         _err_kind = hoisted__I64_80;
         U32 hoisted__U32_81 = 1;
@@ -475346,64 +475701,64 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         panic(&_va_Array_8, &hoisted__Str_self_builder_compile_android_apk_84);
     }
     Str compiler = Str_clone(cc_override);
-    U32 hoisted__U32_270 = (compiler.count);
-    U32 hoisted__U32_271 = 0;
-    Bool hoisted__Bool_272 = ((Bool)(hoisted__U32_270 == hoisted__U32_271));
-    if (hoisted__Bool_272) {
+    U32 hoisted__U32_275 = (compiler.count);
+    U32 hoisted__U32_276 = 0;
+    Bool hoisted__Bool_277 = ((Bool)(hoisted__U32_275 == hoisted__U32_276));
+    if (hoisted__Bool_277) {
         { Str _new = toolchain_command(target, &(Lang){.tag = Lang_TAG_C}); Str_delete(&compiler, (Bool){0}); compiler = _new; }
     }
     Str width = (Str){.c_str = TIL_OWN_LIT(" -DTIL_USIZE32", 14ULL), .count = 14ULL, .cap = TIL_CAP_LIT};
-    Bool hoisted__Bool_274 = Str_eq(&lp->ctx.target_usize_pname, &_til_str_lits.h00000b8823a4);
-    if (hoisted__Bool_274) {
+    Bool hoisted__Bool_279 = Str_eq(&lp->ctx.target_usize_pname, &_til_str_lits.h00000b8823a4);
+    if (hoisted__Bool_279) {
         { Str _new = _til_str_lits.hb32fe9a2eab8; Str_delete(&width, (Bool){0}); width = _new; }
     }
-    U32 hoisted__U32_275 = 2;
-    Array__Str _va_Array_23 = Array__Str_new(hoisted__U32_275);
-    I64 _va_Array_23_ek = 0;
-    U32 hoisted__U32_276 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_277 = Str_clone(&root);
-    Array__Str_set(&_va_Array_23, hoisted__U32_276, &hoisted__Str_self_builder_compile_android_apk_277, &_va_Array_23_ek);
-    U32 hoisted__U32_278 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_279 = (Str){.c_str = TIL_OWN_LIT("/vendor/android/native_app_glue", 31ULL), .count = 31ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_23, hoisted__U32_278, &hoisted__Str_self_builder_compile_android_apk_279, &_va_Array_23_ek);
-    U32 hoisted__U32_280 = 7;
+    U32 hoisted__U32_280 = 2;
     Array__Str _va_Array_24 = Array__Str_new(hoisted__U32_280);
     I64 _va_Array_24_ek = 0;
     U32 hoisted__U32_281 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_282 = toolchain_extra_args(target, &compiler);
+    Str hoisted__Str_self_builder_compile_android_apk_282 = Str_clone(&root);
     Array__Str_set(&_va_Array_24, hoisted__U32_281, &hoisted__Str_self_builder_compile_android_apk_282, &_va_Array_24_ek);
     U32 hoisted__U32_283 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_284 = priv___src_self_builder_til__c_build_flags(lp);
+    Str hoisted__Str_self_builder_compile_android_apk_284 = (Str){.c_str = TIL_OWN_LIT("/vendor/android/native_app_glue", 31ULL), .count = 31ULL, .cap = TIL_CAP_LIT};
     Array__Str_set(&_va_Array_24, hoisted__U32_283, &hoisted__Str_self_builder_compile_android_apk_284, &_va_Array_24_ek);
-    U32 hoisted__U32_285 = 2;
-    Str hoisted__Str_self_builder_compile_android_apk_286 = Str_clone(&width);
-    Array__Str_set(&_va_Array_24, hoisted__U32_285, &hoisted__Str_self_builder_compile_android_apk_286, &_va_Array_24_ek);
-    Str hoisted__Str_self_builder_compile_android_apk_287 = priv___src_self_builder_til__ext_c_dir(&lp->ext_c_path);
-    Str hoisted__Str_self_builder_compile_android_apk_288 = priv___src_self_builder_til__ext_c_dir(&lp->ext_c_path);
-    Str hoisted__Str_self_builder_compile_android_apk_289 = priv___src_self_builder_til__ext_c_dir_mapped(&hoisted__Str_self_builder_compile_android_apk_287);
-    Str_delete(&hoisted__Str_self_builder_compile_android_apk_287, 0);
-    U32 hoisted__U32_290 = 3;
-    Str hoisted__Str_self_builder_compile_android_apk_291 = clang_resource_map_args(target, &compiler, &hoisted__Str_self_builder_compile_android_apk_288, &hoisted__Str_self_builder_compile_android_apk_289);
-    Str_delete(&hoisted__Str_self_builder_compile_android_apk_288, 0);
-    Str_delete(&hoisted__Str_self_builder_compile_android_apk_289, 0);
-    Array__Str_set(&_va_Array_24, hoisted__U32_290, &hoisted__Str_self_builder_compile_android_apk_291, &_va_Array_24_ek);
-    U32 hoisted__U32_292 = 4;
-    Str hoisted__Str_self_builder_compile_android_apk_293 = (Str){.c_str = TIL_OWN_LIT(" -fPIC -fvisibility=hidden -ffunction-sections -fdata-sections -Werror", 70ULL), .count = 70ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_24, hoisted__U32_292, &hoisted__Str_self_builder_compile_android_apk_293, &_va_Array_24_ek);
-    U32 hoisted__U32_294 = 5;
-    Str hoisted__Str_self_builder_compile_android_apk_295 = (Str){.c_str = TIL_OWN_LIT(" -DTIL_ANDROID_GUI -DInitWindow=til_android_init_window -I", 58ULL), .count = 58ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_24, hoisted__U32_294, &hoisted__Str_self_builder_compile_android_apk_295, &_va_Array_24_ek);
-    Str hoisted__Str_self_builder_compile_android_apk_296 = format(&_va_Array_23);
-    U32 hoisted__U32_297 = 6;
-    Str hoisted__Str_self_builder_compile_android_apk_298 = shell_path(&hoisted__Str_self_builder_compile_android_apk_296);
-    Str_delete(&hoisted__Str_self_builder_compile_android_apk_296, 0);
-    Array__Str_set(&_va_Array_24, hoisted__U32_297, &hoisted__Str_self_builder_compile_android_apk_298, &_va_Array_24_ek);
-    Str extra = format(&_va_Array_24);
+    U32 hoisted__U32_285 = 7;
+    Array__Str _va_Array_25 = Array__Str_new(hoisted__U32_285);
+    I64 _va_Array_25_ek = 0;
+    U32 hoisted__U32_286 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_287 = toolchain_extra_args(target, &compiler);
+    Array__Str_set(&_va_Array_25, hoisted__U32_286, &hoisted__Str_self_builder_compile_android_apk_287, &_va_Array_25_ek);
+    U32 hoisted__U32_288 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_289 = priv___src_self_builder_til__c_build_flags(lp);
+    Array__Str_set(&_va_Array_25, hoisted__U32_288, &hoisted__Str_self_builder_compile_android_apk_289, &_va_Array_25_ek);
+    U32 hoisted__U32_290 = 2;
+    Str hoisted__Str_self_builder_compile_android_apk_291 = Str_clone(&width);
+    Array__Str_set(&_va_Array_25, hoisted__U32_290, &hoisted__Str_self_builder_compile_android_apk_291, &_va_Array_25_ek);
+    Str hoisted__Str_self_builder_compile_android_apk_292 = priv___src_self_builder_til__ext_c_dir(&lp->ext_c_path);
+    Str hoisted__Str_self_builder_compile_android_apk_293 = priv___src_self_builder_til__ext_c_dir(&lp->ext_c_path);
+    Str hoisted__Str_self_builder_compile_android_apk_294 = priv___src_self_builder_til__ext_c_dir_mapped(&hoisted__Str_self_builder_compile_android_apk_292);
+    Str_delete(&hoisted__Str_self_builder_compile_android_apk_292, 0);
+    U32 hoisted__U32_295 = 3;
+    Str hoisted__Str_self_builder_compile_android_apk_296 = clang_resource_map_args(target, &compiler, &hoisted__Str_self_builder_compile_android_apk_293, &hoisted__Str_self_builder_compile_android_apk_294);
+    Str_delete(&hoisted__Str_self_builder_compile_android_apk_293, 0);
+    Str_delete(&hoisted__Str_self_builder_compile_android_apk_294, 0);
+    Array__Str_set(&_va_Array_25, hoisted__U32_295, &hoisted__Str_self_builder_compile_android_apk_296, &_va_Array_25_ek);
+    U32 hoisted__U32_297 = 4;
+    Str hoisted__Str_self_builder_compile_android_apk_298 = (Str){.c_str = TIL_OWN_LIT(" -fPIC -fvisibility=hidden -ffunction-sections -fdata-sections -Werror", 70ULL), .count = 70ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_25, hoisted__U32_297, &hoisted__Str_self_builder_compile_android_apk_298, &_va_Array_25_ek);
+    U32 hoisted__U32_299 = 5;
+    Str hoisted__Str_self_builder_compile_android_apk_300 = (Str){.c_str = TIL_OWN_LIT(" -DTIL_ANDROID_GUI -DInitWindow=til_android_init_window -I", 58ULL), .count = 58ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_25, hoisted__U32_299, &hoisted__Str_self_builder_compile_android_apk_300, &_va_Array_25_ek);
+    Str hoisted__Str_self_builder_compile_android_apk_301 = format(&_va_Array_24);
+    U32 hoisted__U32_302 = 6;
+    Str hoisted__Str_self_builder_compile_android_apk_303 = shell_path(&hoisted__Str_self_builder_compile_android_apk_301);
+    Str_delete(&hoisted__Str_self_builder_compile_android_apk_301, 0);
+    Array__Str_set(&_va_Array_25, hoisted__U32_302, &hoisted__Str_self_builder_compile_android_apk_303, &_va_Array_25_ek);
+    Str extra = format(&_va_Array_25);
     Str_delete(&width, 0);
-    I64 hoisted__I64_300 = Str_rfind(&lp->ext_c_path, &_til_str_lits.h00000002b5d4);
-    U32 hoisted__U32_301 = 0;
-    U32 hoisted__U32_302 = I64_to_usize(hoisted__I64_300);
-    Str ext_dir = Str_substr(&lp->ext_c_path, hoisted__U32_301, hoisted__U32_302);
+    I64 hoisted__I64_305 = Str_rfind(&lp->ext_c_path, &_til_str_lits.h00000002b5d4);
+    U32 hoisted__U32_306 = 0;
+    U32 hoisted__U32_307 = I64_to_usize(hoisted__I64_305);
+    Str ext_dir = Str_substr(&lp->ext_c_path, hoisted__U32_306, hoisted__U32_307);
     Str objects = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     USize index = 0;
     {
@@ -475490,6 +475845,7 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
                 Str_delete(&cmd, 0);
                 Str_delete(&object, 0);
                 Vec__Str_delete(&_fc_Vec__Str_85, 0);
+                FileError_delete(&_err_FileError, 0);
                 Str_delete(&abi, 0);
                 Str_delete(&compiler, 0);
                 Str_delete(&ext_dir, 0);
@@ -475565,66 +475921,66 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
     }
     Str_delete(&root, 0);
     Str links = shell_args(&kept, &_til_str_lits.h000000001505);
-    U32 hoisted__U32_304 = 17;
-    Array__Str _va_Array_25 = Array__Str_new(hoisted__U32_304);
-    I64 _va_Array_25_ek = 0;
-    U32 hoisted__U32_305 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_306 = Str_clone(&compiler);
-    Array__Str_set(&_va_Array_25, hoisted__U32_305, &hoisted__Str_self_builder_compile_android_apk_306, &_va_Array_25_ek);
-    U32 hoisted__U32_307 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_308 = Str_clone(&extra);
-    Array__Str_set(&_va_Array_25, hoisted__U32_307, &hoisted__Str_self_builder_compile_android_apk_308, &_va_Array_25_ek);
-    U32 hoisted__U32_309 = 2;
-    Array__Str_set(&_va_Array_25, hoisted__U32_309, &_til_str_lits.h065255eb70cf, &_va_Array_25_ek);
-    U32 hoisted__U32_311 = 3;
-    Str hoisted__Str_self_builder_compile_android_apk_312 = shell_path(&ext_dir);
-    Array__Str_set(&_va_Array_25, hoisted__U32_311, &hoisted__Str_self_builder_compile_android_apk_312, &_va_Array_25_ek);
-    U32 hoisted__U32_313 = 4;
-    Str hoisted__Str_self_builder_compile_android_apk_314 = (Str){.c_str = TIL_OWN_LIT(" -shared -Wl,--gc-sections,-z,defs -Wl,--wrap=eglChooseConfig,--wrap=ALooper_pollOnce -Wl,-u,ANativeActivity_onCreate -Wl,-soname,", 130ULL), .count = 130ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_25, hoisted__U32_313, &hoisted__Str_self_builder_compile_android_apk_314, &_va_Array_25_ek);
-    U32 hoisted__U32_315 = 5;
-    Str hoisted__Str_self_builder_compile_android_apk_316 = Str_clone(&lib_name);
-    Array__Str_set(&_va_Array_25, hoisted__U32_315, &hoisted__Str_self_builder_compile_android_apk_316, &_va_Array_25_ek);
-    U32 hoisted__U32_317 = 6;
-    Str hoisted__Str_self_builder_compile_android_apk_318 = target_link_extra_args(target, &compiler);
-    Array__Str_set(&_va_Array_25, hoisted__U32_317, &hoisted__Str_self_builder_compile_android_apk_318, &_va_Array_25_ek);
-    U32 hoisted__U32_319 = 7;
-    Array__Str_set(&_va_Array_25, hoisted__U32_319, &_til_str_lits.h00017c6f6981, &_va_Array_25_ek);
-    U32 hoisted__U32_321 = 8;
-    Str hoisted__Str_self_builder_compile_android_apk_322 = shell_path(&shared);
-    Array__Str_set(&_va_Array_25, hoisted__U32_321, &hoisted__Str_self_builder_compile_android_apk_322, &_va_Array_25_ek);
-    U32 hoisted__U32_323 = 9;
-    Array__Str_set(&_va_Array_25, hoisted__U32_323, &_til_str_lits.h00000002b5c5, &_va_Array_25_ek);
-    U32 hoisted__U32_325 = 10;
-    Str hoisted__Str_self_builder_compile_android_apk_326 = shell_path(&paths->c_path);
-    Array__Str_set(&_va_Array_25, hoisted__U32_325, &hoisted__Str_self_builder_compile_android_apk_326, &_va_Array_25_ek);
-    U32 hoisted__U32_327 = 11;
-    Array__Str_set(&_va_Array_25, hoisted__U32_327, &_til_str_lits.h00000002b5c5, &_va_Array_25_ek);
-    U32 hoisted__U32_329 = 12;
-    Str hoisted__Str_self_builder_compile_android_apk_330 = shell_path(&lp->ext_c_path);
-    Array__Str_set(&_va_Array_25, hoisted__U32_329, &hoisted__Str_self_builder_compile_android_apk_330, &_va_Array_25_ek);
-    U32 hoisted__U32_331 = 13;
-    Str hoisted__Str_self_builder_compile_android_apk_332 = Str_clone(&objects);
-    Array__Str_set(&_va_Array_25, hoisted__U32_331, &hoisted__Str_self_builder_compile_android_apk_332, &_va_Array_25_ek);
-    U32 hoisted__U32_333 = 14;
-    Str hoisted__Str_self_builder_compile_android_apk_334 = Str_clone(&links);
-    Array__Str_set(&_va_Array_25, hoisted__U32_333, &hoisted__Str_self_builder_compile_android_apk_334, &_va_Array_25_ek);
-    U32 hoisted__U32_335 = 15;
-    Array__Str_set(&_va_Array_25, hoisted__U32_335, &_til_str_lits.h00000002b5c5, &_va_Array_25_ek);
-    U32 hoisted__U32_337 = 16;
-    Str hoisted__Str_self_builder_compile_android_apk_338 = target_system_libs(target);
-    Array__Str_set(&_va_Array_25, hoisted__U32_337, &hoisted__Str_self_builder_compile_android_apk_338, &_va_Array_25_ek);
-    Str cmd = format(&_va_Array_25);
+    U32 hoisted__U32_309 = 17;
+    Array__Str _va_Array_26 = Array__Str_new(hoisted__U32_309);
+    I64 _va_Array_26_ek = 0;
+    U32 hoisted__U32_310 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_311 = Str_clone(&compiler);
+    Array__Str_set(&_va_Array_26, hoisted__U32_310, &hoisted__Str_self_builder_compile_android_apk_311, &_va_Array_26_ek);
+    U32 hoisted__U32_312 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_313 = Str_clone(&extra);
+    Array__Str_set(&_va_Array_26, hoisted__U32_312, &hoisted__Str_self_builder_compile_android_apk_313, &_va_Array_26_ek);
+    U32 hoisted__U32_314 = 2;
+    Array__Str_set(&_va_Array_26, hoisted__U32_314, &_til_str_lits.h065255eb70cf, &_va_Array_26_ek);
+    U32 hoisted__U32_316 = 3;
+    Str hoisted__Str_self_builder_compile_android_apk_317 = shell_path(&ext_dir);
+    Array__Str_set(&_va_Array_26, hoisted__U32_316, &hoisted__Str_self_builder_compile_android_apk_317, &_va_Array_26_ek);
+    U32 hoisted__U32_318 = 4;
+    Str hoisted__Str_self_builder_compile_android_apk_319 = (Str){.c_str = TIL_OWN_LIT(" -shared -Wl,--gc-sections,-z,defs -Wl,--wrap=eglChooseConfig,--wrap=ALooper_pollOnce -Wl,-u,ANativeActivity_onCreate -Wl,-soname,", 130ULL), .count = 130ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_26, hoisted__U32_318, &hoisted__Str_self_builder_compile_android_apk_319, &_va_Array_26_ek);
+    U32 hoisted__U32_320 = 5;
+    Str hoisted__Str_self_builder_compile_android_apk_321 = Str_clone(&lib_name);
+    Array__Str_set(&_va_Array_26, hoisted__U32_320, &hoisted__Str_self_builder_compile_android_apk_321, &_va_Array_26_ek);
+    U32 hoisted__U32_322 = 6;
+    Str hoisted__Str_self_builder_compile_android_apk_323 = target_link_extra_args(target, &compiler);
+    Array__Str_set(&_va_Array_26, hoisted__U32_322, &hoisted__Str_self_builder_compile_android_apk_323, &_va_Array_26_ek);
+    U32 hoisted__U32_324 = 7;
+    Array__Str_set(&_va_Array_26, hoisted__U32_324, &_til_str_lits.h00017c6f6981, &_va_Array_26_ek);
+    U32 hoisted__U32_326 = 8;
+    Str hoisted__Str_self_builder_compile_android_apk_327 = shell_path(&shared);
+    Array__Str_set(&_va_Array_26, hoisted__U32_326, &hoisted__Str_self_builder_compile_android_apk_327, &_va_Array_26_ek);
+    U32 hoisted__U32_328 = 9;
+    Array__Str_set(&_va_Array_26, hoisted__U32_328, &_til_str_lits.h00000002b5c5, &_va_Array_26_ek);
+    U32 hoisted__U32_330 = 10;
+    Str hoisted__Str_self_builder_compile_android_apk_331 = shell_path(&paths->c_path);
+    Array__Str_set(&_va_Array_26, hoisted__U32_330, &hoisted__Str_self_builder_compile_android_apk_331, &_va_Array_26_ek);
+    U32 hoisted__U32_332 = 11;
+    Array__Str_set(&_va_Array_26, hoisted__U32_332, &_til_str_lits.h00000002b5c5, &_va_Array_26_ek);
+    U32 hoisted__U32_334 = 12;
+    Str hoisted__Str_self_builder_compile_android_apk_335 = shell_path(&lp->ext_c_path);
+    Array__Str_set(&_va_Array_26, hoisted__U32_334, &hoisted__Str_self_builder_compile_android_apk_335, &_va_Array_26_ek);
+    U32 hoisted__U32_336 = 13;
+    Str hoisted__Str_self_builder_compile_android_apk_337 = Str_clone(&objects);
+    Array__Str_set(&_va_Array_26, hoisted__U32_336, &hoisted__Str_self_builder_compile_android_apk_337, &_va_Array_26_ek);
+    U32 hoisted__U32_338 = 14;
+    Str hoisted__Str_self_builder_compile_android_apk_339 = Str_clone(&links);
+    Array__Str_set(&_va_Array_26, hoisted__U32_338, &hoisted__Str_self_builder_compile_android_apk_339, &_va_Array_26_ek);
+    U32 hoisted__U32_340 = 15;
+    Array__Str_set(&_va_Array_26, hoisted__U32_340, &_til_str_lits.h00000002b5c5, &_va_Array_26_ek);
+    U32 hoisted__U32_342 = 16;
+    Str hoisted__Str_self_builder_compile_android_apk_343 = target_system_libs(target);
+    Array__Str_set(&_va_Array_26, hoisted__U32_342, &hoisted__Str_self_builder_compile_android_apk_343, &_va_Array_26_ek);
+    Str cmd = format(&_va_Array_26);
     Str_delete(&ext_dir, 0);
     Str_delete(&extra, 0);
     Vec__Str_delete(&kept, 0);
     Str_delete(&links, 0);
     Str_delete(&objects, 0);
     Str_delete(&shared, 0);
-    I32 hoisted__I32_339 = system_cmd(&cmd);
-    I32 hoisted__I32_340 = 0;
-    Bool hoisted__Bool_341 = ((Bool)(hoisted__I32_339 != hoisted__I32_340));
-    if (hoisted__Bool_341) {
+    I32 hoisted__I32_344 = system_cmd(&cmd);
+    I32 hoisted__I32_345 = 0;
+    Bool hoisted__Bool_346 = ((Bool)(hoisted__I32_344 != hoisted__I32_345));
+    if (hoisted__Bool_346) {
         U32 hoisted__U32_157 = 1;
         Array__Str _va_Array_13 = Array__Str_new(hoisted__U32_157);
         I64 _va_Array_13_ek = 0;
@@ -475633,6 +475989,7 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         Array__Str_set(&_va_Array_13, hoisted__U32_158, &hoisted__Str_self_builder_compile_android_apk_159, &_va_Array_13_ek);
         println(&_va_Array_13);
         I32 hoisted__I32_160 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&abi, 0);
         Str_delete(&cmd, 0);
         Str_delete(&compiler, 0);
@@ -475648,16 +476005,6 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         return hoisted__I32_160;
     }
     Str_delete(&cmd, 0);
-    U32 hoisted__U32_342 = 2;
-    Array__Str _va_Array_26 = Array__Str_new(hoisted__U32_342);
-    I64 _va_Array_26_ek = 0;
-    U32 hoisted__U32_343 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_344 = Str_clone(&stage);
-    Array__Str_set(&_va_Array_26, hoisted__U32_343, &hoisted__Str_self_builder_compile_android_apk_344, &_va_Array_26_ek);
-    U32 hoisted__U32_345 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_346 = (Str){.c_str = TIL_OWN_LIT("/unsigned.apk", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_26, hoisted__U32_345, &hoisted__Str_self_builder_compile_android_apk_346, &_va_Array_26_ek);
-    Str _cname_unsigned = format(&_va_Array_26);
     U32 hoisted__U32_347 = 2;
     Array__Str _va_Array_27 = Array__Str_new(hoisted__U32_347);
     I64 _va_Array_27_ek = 0;
@@ -475665,9 +476012,9 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
     Str hoisted__Str_self_builder_compile_android_apk_349 = Str_clone(&stage);
     Array__Str_set(&_va_Array_27, hoisted__U32_348, &hoisted__Str_self_builder_compile_android_apk_349, &_va_Array_27_ek);
     U32 hoisted__U32_350 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_351 = (Str){.c_str = TIL_OWN_LIT("/aligned.apk", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
+    Str hoisted__Str_self_builder_compile_android_apk_351 = (Str){.c_str = TIL_OWN_LIT("/unsigned.apk", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
     Array__Str_set(&_va_Array_27, hoisted__U32_350, &hoisted__Str_self_builder_compile_android_apk_351, &_va_Array_27_ek);
-    Str aligned = format(&_va_Array_27);
+    Str _cname_unsigned = format(&_va_Array_27);
     U32 hoisted__U32_352 = 2;
     Array__Str _va_Array_28 = Array__Str_new(hoisted__U32_352);
     I64 _va_Array_28_ek = 0;
@@ -475675,51 +476022,62 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
     Str hoisted__Str_self_builder_compile_android_apk_354 = Str_clone(&stage);
     Array__Str_set(&_va_Array_28, hoisted__U32_353, &hoisted__Str_self_builder_compile_android_apk_354, &_va_Array_28_ek);
     U32 hoisted__U32_355 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_356 = (Str){.c_str = TIL_OWN_LIT("/signed.apk", 11ULL), .count = 11ULL, .cap = TIL_CAP_LIT};
+    Str hoisted__Str_self_builder_compile_android_apk_356 = (Str){.c_str = TIL_OWN_LIT("/aligned.apk", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
     Array__Str_set(&_va_Array_28, hoisted__U32_355, &hoisted__Str_self_builder_compile_android_apk_356, &_va_Array_28_ek);
-    Str _cname_signed = format(&_va_Array_28);
+    Str aligned = format(&_va_Array_28);
     U32 hoisted__U32_357 = 2;
     Array__Str _va_Array_29 = Array__Str_new(hoisted__U32_357);
     I64 _va_Array_29_ek = 0;
     U32 hoisted__U32_358 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_359 = Str_clone(&tools);
+    Str hoisted__Str_self_builder_compile_android_apk_359 = Str_clone(&stage);
     Array__Str_set(&_va_Array_29, hoisted__U32_358, &hoisted__Str_self_builder_compile_android_apk_359, &_va_Array_29_ek);
     U32 hoisted__U32_360 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_361 = (Str){.c_str = TIL_OWN_LIT("/aapt2", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+    Str hoisted__Str_self_builder_compile_android_apk_361 = (Str){.c_str = TIL_OWN_LIT("/signed.apk", 11ULL), .count = 11ULL, .cap = TIL_CAP_LIT};
     Array__Str_set(&_va_Array_29, hoisted__U32_360, &hoisted__Str_self_builder_compile_android_apk_361, &_va_Array_29_ek);
-    U32 hoisted__U32_362 = 8;
+    Str _cname_signed = format(&_va_Array_29);
+    U32 hoisted__U32_362 = 2;
     Array__Str _va_Array_30 = Array__Str_new(hoisted__U32_362);
     I64 _va_Array_30_ek = 0;
     U32 hoisted__U32_363 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_364 = format(&_va_Array_29);
+    Str hoisted__Str_self_builder_compile_android_apk_364 = Str_clone(&tools);
     Array__Str_set(&_va_Array_30, hoisted__U32_363, &hoisted__Str_self_builder_compile_android_apk_364, &_va_Array_30_ek);
     U32 hoisted__U32_365 = 1;
-    Array__Str_set(&_va_Array_30, hoisted__U32_365, &_til_str_lits.h00017c9a15b3, &_va_Array_30_ek);
-    U32 hoisted__U32_367 = 2;
-    Str hoisted__Str_self_builder_compile_android_apk_368 = (Str){.c_str = TIL_OWN_LIT("--manifest", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_30, hoisted__U32_367, &hoisted__Str_self_builder_compile_android_apk_368, &_va_Array_30_ek);
-    U32 hoisted__U32_369 = 3;
-    Str hoisted__Str_self_builder_compile_android_apk_370 = Str_clone(&manifest);
-    Array__Str_set(&_va_Array_30, hoisted__U32_369, &hoisted__Str_self_builder_compile_android_apk_370, &_va_Array_30_ek);
-    U32 hoisted__U32_371 = 4;
-    Array__Str_set(&_va_Array_30, hoisted__U32_371, &_til_str_lits.h00000059705b, &_va_Array_30_ek);
-    U32 hoisted__U32_373 = 5;
-    Str hoisted__Str_self_builder_compile_android_apk_374 = Str_clone(&platform);
-    Array__Str_set(&_va_Array_30, hoisted__U32_373, &hoisted__Str_self_builder_compile_android_apk_374, &_va_Array_30_ek);
-    U32 hoisted__U32_375 = 6;
-    Array__Str_set(&_va_Array_30, hoisted__U32_375, &_til_str_lits.h000000597081, &_va_Array_30_ek);
-    U32 hoisted__U32_377 = 7;
-    Str hoisted__Str_self_builder_compile_android_apk_378 = Str_clone(&_cname_unsigned);
-    Array__Str_set(&_va_Array_30, hoisted__U32_377, &hoisted__Str_self_builder_compile_android_apk_378, &_va_Array_30_ek);
-    Cmd hoisted__Cmd_379 = Cmd_new(&_va_Array_30);
+    Str hoisted__Str_self_builder_compile_android_apk_366 = (Str){.c_str = TIL_OWN_LIT("/aapt2", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_30, hoisted__U32_365, &hoisted__Str_self_builder_compile_android_apk_366, &_va_Array_30_ek);
+    U32 hoisted__U32_367 = 8;
+    Array__Str _va_Array_31 = Array__Str_new(hoisted__U32_367);
+    I64 _va_Array_31_ek = 0;
+    U32 hoisted__U32_368 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_369 = format(&_va_Array_30);
+    Array__Str_set(&_va_Array_31, hoisted__U32_368, &hoisted__Str_self_builder_compile_android_apk_369, &_va_Array_31_ek);
+    U32 hoisted__U32_370 = 1;
+    Array__Str_set(&_va_Array_31, hoisted__U32_370, &_til_str_lits.h00017c9a15b3, &_va_Array_31_ek);
+    U32 hoisted__U32_372 = 2;
+    Str hoisted__Str_self_builder_compile_android_apk_373 = (Str){.c_str = TIL_OWN_LIT("--manifest", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_31, hoisted__U32_372, &hoisted__Str_self_builder_compile_android_apk_373, &_va_Array_31_ek);
+    U32 hoisted__U32_374 = 3;
+    Str hoisted__Str_self_builder_compile_android_apk_375 = Str_clone(&manifest);
+    Array__Str_set(&_va_Array_31, hoisted__U32_374, &hoisted__Str_self_builder_compile_android_apk_375, &_va_Array_31_ek);
+    U32 hoisted__U32_376 = 4;
+    Array__Str_set(&_va_Array_31, hoisted__U32_376, &_til_str_lits.h00000059705b, &_va_Array_31_ek);
+    U32 hoisted__U32_378 = 5;
+    Str hoisted__Str_self_builder_compile_android_apk_379 = Str_clone(&platform);
+    Array__Str_set(&_va_Array_31, hoisted__U32_378, &hoisted__Str_self_builder_compile_android_apk_379, &_va_Array_31_ek);
+    U32 hoisted__U32_380 = 6;
+    Array__Str_set(&_va_Array_31, hoisted__U32_380, &_til_str_lits.h000000597081, &_va_Array_31_ek);
+    U32 hoisted__U32_382 = 7;
+    Str hoisted__Str_self_builder_compile_android_apk_383 = Str_clone(&_cname_unsigned);
+    Array__Str_set(&_va_Array_31, hoisted__U32_382, &hoisted__Str_self_builder_compile_android_apk_383, &_va_Array_31_ek);
+    Cmd hoisted__Cmd_384 = Cmd_new(&_va_Array_31);
     Str_delete(&manifest, 0);
     Str_delete(&platform, 0);
-    I64 hoisted__I64_380 = Cmd_run(&hoisted__Cmd_379);
-    Cmd_delete(&hoisted__Cmd_379, 0);
-    I64 hoisted__I64_381 = 0;
-    Bool hoisted__Bool_382 = ((Bool)(hoisted__I64_380 != hoisted__I64_381));
-    if (hoisted__Bool_382) {
+    I64 hoisted__I64_385 = Cmd_run(&hoisted__Cmd_384);
+    Cmd_delete(&hoisted__Cmd_384, 0);
+    I64 hoisted__I64_386 = 0;
+    Bool hoisted__Bool_387 = ((Bool)(hoisted__I64_385 != hoisted__I64_386));
+    if (hoisted__Bool_387) {
         I32 hoisted__I32_161 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&abi, 0);
         Str_delete(&aligned, 0);
         Str_delete(&compiler, 0);
@@ -475734,72 +476092,73 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         Str_delete(&_cname_unsigned, 0);
         return hoisted__I32_161;
     }
-    U32 hoisted__U32_383 = 2;
-    Array__Str _va_Array_31 = Array__Str_new(hoisted__U32_383);
-    I64 _va_Array_31_ek = 0;
-    U32 hoisted__U32_384 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_385 = (Str){.c_str = TIL_OWN_LIT("--file=", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_31, hoisted__U32_384, &hoisted__Str_self_builder_compile_android_apk_385, &_va_Array_31_ek);
-    U32 hoisted__U32_386 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_387 = Str_clone(&_cname_unsigned);
-    Array__Str_set(&_va_Array_31, hoisted__U32_386, &hoisted__Str_self_builder_compile_android_apk_387, &_va_Array_31_ek);
-    U32 hoisted__U32_388 = 4;
+    U32 hoisted__U32_388 = 2;
     Array__Str _va_Array_32 = Array__Str_new(hoisted__U32_388);
     I64 _va_Array_32_ek = 0;
     U32 hoisted__U32_389 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_390 = (Str){.c_str = TIL_OWN_LIT("lib/", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    Str hoisted__Str_self_builder_compile_android_apk_390 = (Str){.c_str = TIL_OWN_LIT("--file=", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
     Array__Str_set(&_va_Array_32, hoisted__U32_389, &hoisted__Str_self_builder_compile_android_apk_390, &_va_Array_32_ek);
     U32 hoisted__U32_391 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_392 = Str_clone(&abi);
+    Str hoisted__Str_self_builder_compile_android_apk_392 = Str_clone(&_cname_unsigned);
     Array__Str_set(&_va_Array_32, hoisted__U32_391, &hoisted__Str_self_builder_compile_android_apk_392, &_va_Array_32_ek);
-    U32 hoisted__U32_393 = 2;
-    Array__Str_set(&_va_Array_32, hoisted__U32_393, &_til_str_lits.h00000002b5d4, &_va_Array_32_ek);
-    U32 hoisted__U32_395 = 3;
-    Str hoisted__Str_self_builder_compile_android_apk_396 = Str_clone(&lib_name);
-    Array__Str_set(&_va_Array_32, hoisted__U32_395, &hoisted__Str_self_builder_compile_android_apk_396, &_va_Array_32_ek);
-    U32 hoisted__U32_397 = 10;
-    Array__Str _va_Array_33 = Array__Str_new(hoisted__U32_397);
+    U32 hoisted__U32_393 = 4;
+    Array__Str _va_Array_33 = Array__Str_new(hoisted__U32_393);
     I64 _va_Array_33_ek = 0;
-    U32 hoisted__U32_398 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_399 = Str_clone(&jar);
-    Array__Str_set(&_va_Array_33, hoisted__U32_398, &hoisted__Str_self_builder_compile_android_apk_399, &_va_Array_33_ek);
-    U32 hoisted__U32_400 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_401 = (Str){.c_str = TIL_OWN_LIT("-J-Duser.timezone=UTC", 21ULL), .count = 21ULL, .cap = TIL_CAP_LIT};
+    U32 hoisted__U32_394 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_395 = (Str){.c_str = TIL_OWN_LIT("lib/", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_33, hoisted__U32_394, &hoisted__Str_self_builder_compile_android_apk_395, &_va_Array_33_ek);
+    U32 hoisted__U32_396 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_397 = Str_clone(&abi);
+    Array__Str_set(&_va_Array_33, hoisted__U32_396, &hoisted__Str_self_builder_compile_android_apk_397, &_va_Array_33_ek);
+    U32 hoisted__U32_398 = 2;
+    Array__Str_set(&_va_Array_33, hoisted__U32_398, &_til_str_lits.h00000002b5d4, &_va_Array_33_ek);
+    U32 hoisted__U32_400 = 3;
+    Str hoisted__Str_self_builder_compile_android_apk_401 = Str_clone(&lib_name);
     Array__Str_set(&_va_Array_33, hoisted__U32_400, &hoisted__Str_self_builder_compile_android_apk_401, &_va_Array_33_ek);
-    U32 hoisted__U32_402 = 2;
-    Str hoisted__Str_self_builder_compile_android_apk_403 = (Str){.c_str = TIL_OWN_LIT("--update", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_33, hoisted__U32_402, &hoisted__Str_self_builder_compile_android_apk_403, &_va_Array_33_ek);
-    U32 hoisted__U32_404 = 3;
-    Str hoisted__Str_self_builder_compile_android_apk_405 = (Str){.c_str = TIL_OWN_LIT("--no-manifest", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_33, hoisted__U32_404, &hoisted__Str_self_builder_compile_android_apk_405, &_va_Array_33_ek);
-    U32 hoisted__U32_406 = 4;
-    Str hoisted__Str_self_builder_compile_android_apk_407 = (Str){.c_str = TIL_OWN_LIT("--no-compress", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_33, hoisted__U32_406, &hoisted__Str_self_builder_compile_android_apk_407, &_va_Array_33_ek);
-    U32 hoisted__U32_408 = 5;
-    Str hoisted__Str_self_builder_compile_android_apk_409 = (Str){.c_str = TIL_OWN_LIT("--date=1980-01-01T00:00:02Z", 27ULL), .count = 27ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_33, hoisted__U32_408, &hoisted__Str_self_builder_compile_android_apk_409, &_va_Array_33_ek);
-    U32 hoisted__U32_410 = 6;
-    Str hoisted__Str_self_builder_compile_android_apk_411 = format(&_va_Array_31);
-    Array__Str_set(&_va_Array_33, hoisted__U32_410, &hoisted__Str_self_builder_compile_android_apk_411, &_va_Array_33_ek);
-    U32 hoisted__U32_412 = 7;
-    Array__Str_set(&_va_Array_33, hoisted__U32_412, &_til_str_lits.h000000597055, &_va_Array_33_ek);
-    U32 hoisted__U32_414 = 8;
-    Str hoisted__Str_self_builder_compile_android_apk_415 = Str_clone(&stage);
-    Array__Str_set(&_va_Array_33, hoisted__U32_414, &hoisted__Str_self_builder_compile_android_apk_415, &_va_Array_33_ek);
-    U32 hoisted__U32_416 = 9;
-    Str hoisted__Str_self_builder_compile_android_apk_417 = format(&_va_Array_32);
+    U32 hoisted__U32_402 = 10;
+    Array__Str _va_Array_34 = Array__Str_new(hoisted__U32_402);
+    I64 _va_Array_34_ek = 0;
+    U32 hoisted__U32_403 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_404 = Str_clone(&jar);
+    Array__Str_set(&_va_Array_34, hoisted__U32_403, &hoisted__Str_self_builder_compile_android_apk_404, &_va_Array_34_ek);
+    U32 hoisted__U32_405 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_406 = (Str){.c_str = TIL_OWN_LIT("-J-Duser.timezone=UTC", 21ULL), .count = 21ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_34, hoisted__U32_405, &hoisted__Str_self_builder_compile_android_apk_406, &_va_Array_34_ek);
+    U32 hoisted__U32_407 = 2;
+    Str hoisted__Str_self_builder_compile_android_apk_408 = (Str){.c_str = TIL_OWN_LIT("--update", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_34, hoisted__U32_407, &hoisted__Str_self_builder_compile_android_apk_408, &_va_Array_34_ek);
+    U32 hoisted__U32_409 = 3;
+    Str hoisted__Str_self_builder_compile_android_apk_410 = (Str){.c_str = TIL_OWN_LIT("--no-manifest", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_34, hoisted__U32_409, &hoisted__Str_self_builder_compile_android_apk_410, &_va_Array_34_ek);
+    U32 hoisted__U32_411 = 4;
+    Str hoisted__Str_self_builder_compile_android_apk_412 = (Str){.c_str = TIL_OWN_LIT("--no-compress", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_34, hoisted__U32_411, &hoisted__Str_self_builder_compile_android_apk_412, &_va_Array_34_ek);
+    U32 hoisted__U32_413 = 5;
+    Str hoisted__Str_self_builder_compile_android_apk_414 = (Str){.c_str = TIL_OWN_LIT("--date=1980-01-01T00:00:02Z", 27ULL), .count = 27ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_34, hoisted__U32_413, &hoisted__Str_self_builder_compile_android_apk_414, &_va_Array_34_ek);
+    U32 hoisted__U32_415 = 6;
+    Str hoisted__Str_self_builder_compile_android_apk_416 = format(&_va_Array_32);
+    Array__Str_set(&_va_Array_34, hoisted__U32_415, &hoisted__Str_self_builder_compile_android_apk_416, &_va_Array_34_ek);
+    U32 hoisted__U32_417 = 7;
+    Array__Str_set(&_va_Array_34, hoisted__U32_417, &_til_str_lits.h000000597055, &_va_Array_34_ek);
+    U32 hoisted__U32_419 = 8;
+    Str hoisted__Str_self_builder_compile_android_apk_420 = Str_clone(&stage);
+    Array__Str_set(&_va_Array_34, hoisted__U32_419, &hoisted__Str_self_builder_compile_android_apk_420, &_va_Array_34_ek);
+    U32 hoisted__U32_421 = 9;
+    Str hoisted__Str_self_builder_compile_android_apk_422 = format(&_va_Array_33);
     Str_delete(&abi, 0);
     Str_delete(&lib_name, 0);
-    Array__Str_set(&_va_Array_33, hoisted__U32_416, &hoisted__Str_self_builder_compile_android_apk_417, &_va_Array_33_ek);
-    Cmd hoisted__Cmd_418 = Cmd_new(&_va_Array_33);
+    Array__Str_set(&_va_Array_34, hoisted__U32_421, &hoisted__Str_self_builder_compile_android_apk_422, &_va_Array_34_ek);
+    Cmd hoisted__Cmd_423 = Cmd_new(&_va_Array_34);
     Str_delete(&jar, 0);
     Str_delete(&stage, 0);
-    I64 hoisted__I64_419 = Cmd_run(&hoisted__Cmd_418);
-    Cmd_delete(&hoisted__Cmd_418, 0);
-    I64 hoisted__I64_420 = 0;
-    Bool hoisted__Bool_421 = ((Bool)(hoisted__I64_419 != hoisted__I64_420));
-    if (hoisted__Bool_421) {
+    I64 hoisted__I64_424 = Cmd_run(&hoisted__Cmd_423);
+    Cmd_delete(&hoisted__Cmd_423, 0);
+    I64 hoisted__I64_425 = 0;
+    Bool hoisted__Bool_426 = ((Bool)(hoisted__I64_424 != hoisted__I64_425));
+    if (hoisted__Bool_426) {
         I32 hoisted__I32_162 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&aligned, 0);
         Str_delete(&compiler, 0);
         Str_delete(&java_home, 0);
@@ -475810,43 +476169,44 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         Str_delete(&_cname_unsigned, 0);
         return hoisted__I32_162;
     }
-    U32 hoisted__U32_422 = 2;
-    Array__Str _va_Array_34 = Array__Str_new(hoisted__U32_422);
-    I64 _va_Array_34_ek = 0;
-    U32 hoisted__U32_423 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_424 = Str_clone(&tools);
-    Array__Str_set(&_va_Array_34, hoisted__U32_423, &hoisted__Str_self_builder_compile_android_apk_424, &_va_Array_34_ek);
-    U32 hoisted__U32_425 = 1;
-    Array__Str_set(&_va_Array_34, hoisted__U32_425, &_til_str_lits.h825c8b51bcd2, &_va_Array_34_ek);
-    U32 hoisted__U32_427 = 7;
+    U32 hoisted__U32_427 = 2;
     Array__Str _va_Array_35 = Array__Str_new(hoisted__U32_427);
     I64 _va_Array_35_ek = 0;
     U32 hoisted__U32_428 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_429 = format(&_va_Array_34);
+    Str hoisted__Str_self_builder_compile_android_apk_429 = Str_clone(&tools);
     Array__Str_set(&_va_Array_35, hoisted__U32_428, &hoisted__Str_self_builder_compile_android_apk_429, &_va_Array_35_ek);
     U32 hoisted__U32_430 = 1;
-    Array__Str_set(&_va_Array_35, hoisted__U32_430, &_til_str_lits.h000000597062, &_va_Array_35_ek);
-    U32 hoisted__U32_432 = 2;
-    Array__Str_set(&_va_Array_35, hoisted__U32_432, &_til_str_lits.h0000005970cc, &_va_Array_35_ek);
-    U32 hoisted__U32_434 = 3;
-    Str hoisted__Str_self_builder_compile_android_apk_435 = (Str){.c_str = TIL_OWN_LIT("-f", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_35, hoisted__U32_434, &hoisted__Str_self_builder_compile_android_apk_435, &_va_Array_35_ek);
-    U32 hoisted__U32_436 = 4;
-    Array__Str_set(&_va_Array_35, hoisted__U32_436, &_til_str_lits.h00000002b5d9, &_va_Array_35_ek);
-    U32 hoisted__U32_438 = 5;
-    Str hoisted__Str_self_builder_compile_android_apk_439 = Str_clone(&_cname_unsigned);
-    Array__Str_set(&_va_Array_35, hoisted__U32_438, &hoisted__Str_self_builder_compile_android_apk_439, &_va_Array_35_ek);
-    U32 hoisted__U32_440 = 6;
-    Str hoisted__Str_self_builder_compile_android_apk_441 = Str_clone(&aligned);
-    Array__Str_set(&_va_Array_35, hoisted__U32_440, &hoisted__Str_self_builder_compile_android_apk_441, &_va_Array_35_ek);
-    Cmd hoisted__Cmd_442 = Cmd_new(&_va_Array_35);
+    Array__Str_set(&_va_Array_35, hoisted__U32_430, &_til_str_lits.h825c8b51bcd2, &_va_Array_35_ek);
+    U32 hoisted__U32_432 = 7;
+    Array__Str _va_Array_36 = Array__Str_new(hoisted__U32_432);
+    I64 _va_Array_36_ek = 0;
+    U32 hoisted__U32_433 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_434 = format(&_va_Array_35);
+    Array__Str_set(&_va_Array_36, hoisted__U32_433, &hoisted__Str_self_builder_compile_android_apk_434, &_va_Array_36_ek);
+    U32 hoisted__U32_435 = 1;
+    Array__Str_set(&_va_Array_36, hoisted__U32_435, &_til_str_lits.h000000597062, &_va_Array_36_ek);
+    U32 hoisted__U32_437 = 2;
+    Array__Str_set(&_va_Array_36, hoisted__U32_437, &_til_str_lits.h0000005970cc, &_va_Array_36_ek);
+    U32 hoisted__U32_439 = 3;
+    Str hoisted__Str_self_builder_compile_android_apk_440 = (Str){.c_str = TIL_OWN_LIT("-f", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_36, hoisted__U32_439, &hoisted__Str_self_builder_compile_android_apk_440, &_va_Array_36_ek);
+    U32 hoisted__U32_441 = 4;
+    Array__Str_set(&_va_Array_36, hoisted__U32_441, &_til_str_lits.h00000002b5d9, &_va_Array_36_ek);
+    U32 hoisted__U32_443 = 5;
+    Str hoisted__Str_self_builder_compile_android_apk_444 = Str_clone(&_cname_unsigned);
+    Array__Str_set(&_va_Array_36, hoisted__U32_443, &hoisted__Str_self_builder_compile_android_apk_444, &_va_Array_36_ek);
+    U32 hoisted__U32_445 = 6;
+    Str hoisted__Str_self_builder_compile_android_apk_446 = Str_clone(&aligned);
+    Array__Str_set(&_va_Array_36, hoisted__U32_445, &hoisted__Str_self_builder_compile_android_apk_446, &_va_Array_36_ek);
+    Cmd hoisted__Cmd_447 = Cmd_new(&_va_Array_36);
     Str_delete(&_cname_unsigned, 0);
-    I64 hoisted__I64_443 = Cmd_run(&hoisted__Cmd_442);
-    Cmd_delete(&hoisted__Cmd_442, 0);
-    I64 hoisted__I64_444 = 0;
-    Bool hoisted__Bool_445 = ((Bool)(hoisted__I64_443 != hoisted__I64_444));
-    if (hoisted__Bool_445) {
+    I64 hoisted__I64_448 = Cmd_run(&hoisted__Cmd_447);
+    Cmd_delete(&hoisted__Cmd_447, 0);
+    I64 hoisted__I64_449 = 0;
+    Bool hoisted__Bool_450 = ((Bool)(hoisted__I64_448 != hoisted__I64_449));
+    if (hoisted__Bool_450) {
         I32 hoisted__I32_163 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&aligned, 0);
         Str_delete(&compiler, 0);
         Str_delete(&java_home, 0);
@@ -475856,154 +476216,170 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         Str_delete(&tools, 0);
         return hoisted__I32_163;
     }
-    U32 hoisted__U32_446 = 2;
-    Array__Str _va_Array_36 = Array__Str_new(hoisted__U32_446);
-    I64 _va_Array_36_ek = 0;
-    U32 hoisted__U32_447 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_448 = Str_clone(&tools);
-    Array__Str_set(&_va_Array_36, hoisted__U32_447, &hoisted__Str_self_builder_compile_android_apk_448, &_va_Array_36_ek);
-    U32 hoisted__U32_449 = 1;
-    Array__Str_set(&_va_Array_36, hoisted__U32_449, &_til_str_lits.hae37b4118678, &_va_Array_36_ek);
-    U32 hoisted__U32_451 = 13;
+    U32 hoisted__U32_451 = 2;
     Array__Str _va_Array_37 = Array__Str_new(hoisted__U32_451);
     I64 _va_Array_37_ek = 0;
     U32 hoisted__U32_452 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_453 = format(&_va_Array_36);
+    Str hoisted__Str_self_builder_compile_android_apk_453 = Str_clone(&tools);
     Array__Str_set(&_va_Array_37, hoisted__U32_452, &hoisted__Str_self_builder_compile_android_apk_453, &_va_Array_37_ek);
     U32 hoisted__U32_454 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_455 = (Str){.c_str = TIL_OWN_LIT("sign", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_37, hoisted__U32_454, &hoisted__Str_self_builder_compile_android_apk_455, &_va_Array_37_ek);
-    U32 hoisted__U32_456 = 2;
-    Str hoisted__Str_self_builder_compile_android_apk_457 = (Str){.c_str = TIL_OWN_LIT("--ks", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_37, hoisted__U32_456, &hoisted__Str_self_builder_compile_android_apk_457, &_va_Array_37_ek);
-    U32 hoisted__U32_458 = 3;
-    Str hoisted__Str_self_builder_compile_android_apk_459 = Str_clone(&key);
-    Array__Str_set(&_va_Array_37, hoisted__U32_458, &hoisted__Str_self_builder_compile_android_apk_459, &_va_Array_37_ek);
-    U32 hoisted__U32_460 = 4;
-    Str hoisted__Str_self_builder_compile_android_apk_461 = (Str){.c_str = TIL_OWN_LIT("--ks-pass", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_37, hoisted__U32_460, &hoisted__Str_self_builder_compile_android_apk_461, &_va_Array_37_ek);
-    U32 hoisted__U32_462 = 5;
-    Array__Str_set(&_va_Array_37, hoisted__U32_462, &_til_str_lits.h232e2986f2d7, &_va_Array_37_ek);
-    U32 hoisted__U32_464 = 6;
-    Str hoisted__Str_self_builder_compile_android_apk_465 = (Str){.c_str = TIL_OWN_LIT("--key-pass", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_37, hoisted__U32_464, &hoisted__Str_self_builder_compile_android_apk_465, &_va_Array_37_ek);
-    U32 hoisted__U32_466 = 7;
-    Array__Str_set(&_va_Array_37, hoisted__U32_466, &_til_str_lits.h232e2986f2d7, &_va_Array_37_ek);
-    U32 hoisted__U32_468 = 8;
-    Str hoisted__Str_self_builder_compile_android_apk_469 = (Str){.c_str = TIL_OWN_LIT("--v4-signing-enabled", 20ULL), .count = 20ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_37, hoisted__U32_468, &hoisted__Str_self_builder_compile_android_apk_469, &_va_Array_37_ek);
-    U32 hoisted__U32_470 = 9;
-    Array__Str_set(&_va_Array_37, hoisted__U32_470, &_til_str_lits.h00310f6bcef0, &_va_Array_37_ek);
-    U32 hoisted__U32_472 = 10;
-    Str hoisted__Str_self_builder_compile_android_apk_473 = (Str){.c_str = TIL_OWN_LIT("--out", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_37, hoisted__U32_472, &hoisted__Str_self_builder_compile_android_apk_473, &_va_Array_37_ek);
-    U32 hoisted__U32_474 = 11;
-    Str hoisted__Str_self_builder_compile_android_apk_475 = Str_clone(&_cname_signed);
-    Array__Str_set(&_va_Array_37, hoisted__U32_474, &hoisted__Str_self_builder_compile_android_apk_475, &_va_Array_37_ek);
-    U32 hoisted__U32_476 = 12;
-    Str hoisted__Str_self_builder_compile_android_apk_477 = Str_clone(&aligned);
-    Array__Str_set(&_va_Array_37, hoisted__U32_476, &hoisted__Str_self_builder_compile_android_apk_477, &_va_Array_37_ek);
-    Cmd hoisted__Cmd_478 = Cmd_new(&_va_Array_37);
+    Array__Str_set(&_va_Array_37, hoisted__U32_454, &_til_str_lits.hae37b4118678, &_va_Array_37_ek);
+    U32 hoisted__U32_456 = 13;
+    Array__Str _va_Array_38 = Array__Str_new(hoisted__U32_456);
+    I64 _va_Array_38_ek = 0;
+    U32 hoisted__U32_457 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_458 = format(&_va_Array_37);
+    Array__Str_set(&_va_Array_38, hoisted__U32_457, &hoisted__Str_self_builder_compile_android_apk_458, &_va_Array_38_ek);
+    U32 hoisted__U32_459 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_460 = (Str){.c_str = TIL_OWN_LIT("sign", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_38, hoisted__U32_459, &hoisted__Str_self_builder_compile_android_apk_460, &_va_Array_38_ek);
+    U32 hoisted__U32_461 = 2;
+    Str hoisted__Str_self_builder_compile_android_apk_462 = (Str){.c_str = TIL_OWN_LIT("--ks", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_38, hoisted__U32_461, &hoisted__Str_self_builder_compile_android_apk_462, &_va_Array_38_ek);
+    U32 hoisted__U32_463 = 3;
+    Str hoisted__Str_self_builder_compile_android_apk_464 = Str_clone(&key);
+    Array__Str_set(&_va_Array_38, hoisted__U32_463, &hoisted__Str_self_builder_compile_android_apk_464, &_va_Array_38_ek);
+    U32 hoisted__U32_465 = 4;
+    Str hoisted__Str_self_builder_compile_android_apk_466 = (Str){.c_str = TIL_OWN_LIT("--ks-pass", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_38, hoisted__U32_465, &hoisted__Str_self_builder_compile_android_apk_466, &_va_Array_38_ek);
+    U32 hoisted__U32_467 = 5;
+    Array__Str_set(&_va_Array_38, hoisted__U32_467, &_til_str_lits.h232e2986f2d7, &_va_Array_38_ek);
+    U32 hoisted__U32_469 = 6;
+    Str hoisted__Str_self_builder_compile_android_apk_470 = (Str){.c_str = TIL_OWN_LIT("--key-pass", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_38, hoisted__U32_469, &hoisted__Str_self_builder_compile_android_apk_470, &_va_Array_38_ek);
+    U32 hoisted__U32_471 = 7;
+    Array__Str_set(&_va_Array_38, hoisted__U32_471, &_til_str_lits.h232e2986f2d7, &_va_Array_38_ek);
+    U32 hoisted__U32_473 = 8;
+    Str hoisted__Str_self_builder_compile_android_apk_474 = (Str){.c_str = TIL_OWN_LIT("--v4-signing-enabled", 20ULL), .count = 20ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_38, hoisted__U32_473, &hoisted__Str_self_builder_compile_android_apk_474, &_va_Array_38_ek);
+    U32 hoisted__U32_475 = 9;
+    Array__Str_set(&_va_Array_38, hoisted__U32_475, &_til_str_lits.h00310f6bcef0, &_va_Array_38_ek);
+    U32 hoisted__U32_477 = 10;
+    Str hoisted__Str_self_builder_compile_android_apk_478 = (Str){.c_str = TIL_OWN_LIT("--out", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_38, hoisted__U32_477, &hoisted__Str_self_builder_compile_android_apk_478, &_va_Array_38_ek);
+    U32 hoisted__U32_479 = 11;
+    Str hoisted__Str_self_builder_compile_android_apk_480 = Str_clone(&_cname_signed);
+    Array__Str_set(&_va_Array_38, hoisted__U32_479, &hoisted__Str_self_builder_compile_android_apk_480, &_va_Array_38_ek);
+    U32 hoisted__U32_481 = 12;
+    Str hoisted__Str_self_builder_compile_android_apk_482 = Str_clone(&aligned);
+    Array__Str_set(&_va_Array_38, hoisted__U32_481, &hoisted__Str_self_builder_compile_android_apk_482, &_va_Array_38_ek);
+    Cmd hoisted__Cmd_483 = Cmd_new(&_va_Array_38);
     Str_delete(&aligned, 0);
     Str_delete(&java_home, 0);
     Str_delete(&key, 0);
-    I64 hoisted__I64_479 = Cmd_run(&hoisted__Cmd_478);
-    Cmd_delete(&hoisted__Cmd_478, 0);
-    I64 hoisted__I64_480 = 0;
-    Bool hoisted__Bool_481 = ((Bool)(hoisted__I64_479 != hoisted__I64_480));
-    if (hoisted__Bool_481) {
+    I64 hoisted__I64_484 = Cmd_run(&hoisted__Cmd_483);
+    Cmd_delete(&hoisted__Cmd_483, 0);
+    I64 hoisted__I64_485 = 0;
+    Bool hoisted__Bool_486 = ((Bool)(hoisted__I64_484 != hoisted__I64_485));
+    if (hoisted__Bool_486) {
         I32 hoisted__I32_164 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&compiler, 0);
         Str_delete(&sdk, 0);
         Str_delete(&_cname_signed, 0);
         Str_delete(&tools, 0);
         return hoisted__I32_164;
     }
-    U32 hoisted__U32_482 = 2;
-    Array__Str _va_Array_38 = Array__Str_new(hoisted__U32_482);
-    I64 _va_Array_38_ek = 0;
-    U32 hoisted__U32_483 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_484 = Str_clone(&tools);
-    Array__Str_set(&_va_Array_38, hoisted__U32_483, &hoisted__Str_self_builder_compile_android_apk_484, &_va_Array_38_ek);
-    U32 hoisted__U32_485 = 1;
-    Array__Str_set(&_va_Array_38, hoisted__U32_485, &_til_str_lits.hae37b4118678, &_va_Array_38_ek);
-    U32 hoisted__U32_487 = 3;
+    U32 hoisted__U32_487 = 2;
     Array__Str _va_Array_39 = Array__Str_new(hoisted__U32_487);
     I64 _va_Array_39_ek = 0;
     U32 hoisted__U32_488 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_489 = format(&_va_Array_38);
+    Str hoisted__Str_self_builder_compile_android_apk_489 = Str_clone(&tools);
     Array__Str_set(&_va_Array_39, hoisted__U32_488, &hoisted__Str_self_builder_compile_android_apk_489, &_va_Array_39_ek);
     U32 hoisted__U32_490 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_491 = (Str){.c_str = TIL_OWN_LIT("verify", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_39, hoisted__U32_490, &hoisted__Str_self_builder_compile_android_apk_491, &_va_Array_39_ek);
-    U32 hoisted__U32_492 = 2;
-    Str hoisted__Str_self_builder_compile_android_apk_493 = Str_clone(&_cname_signed);
-    Array__Str_set(&_va_Array_39, hoisted__U32_492, &hoisted__Str_self_builder_compile_android_apk_493, &_va_Array_39_ek);
-    Cmd hoisted__Cmd_494 = Cmd_new(&_va_Array_39);
-    I64 hoisted__I64_495 = Cmd_run(&hoisted__Cmd_494);
-    Cmd_delete(&hoisted__Cmd_494, 0);
-    I64 hoisted__I64_496 = 0;
-    Bool hoisted__Bool_497 = ((Bool)(hoisted__I64_495 != hoisted__I64_496));
-    if (hoisted__Bool_497) {
+    Array__Str_set(&_va_Array_39, hoisted__U32_490, &_til_str_lits.hae37b4118678, &_va_Array_39_ek);
+    U32 hoisted__U32_492 = 3;
+    Array__Str _va_Array_40 = Array__Str_new(hoisted__U32_492);
+    I64 _va_Array_40_ek = 0;
+    U32 hoisted__U32_493 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_494 = format(&_va_Array_39);
+    Array__Str_set(&_va_Array_40, hoisted__U32_493, &hoisted__Str_self_builder_compile_android_apk_494, &_va_Array_40_ek);
+    U32 hoisted__U32_495 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_496 = (Str){.c_str = TIL_OWN_LIT("verify", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_40, hoisted__U32_495, &hoisted__Str_self_builder_compile_android_apk_496, &_va_Array_40_ek);
+    U32 hoisted__U32_497 = 2;
+    Str hoisted__Str_self_builder_compile_android_apk_498 = Str_clone(&_cname_signed);
+    Array__Str_set(&_va_Array_40, hoisted__U32_497, &hoisted__Str_self_builder_compile_android_apk_498, &_va_Array_40_ek);
+    Cmd hoisted__Cmd_499 = Cmd_new(&_va_Array_40);
+    I64 hoisted__I64_500 = Cmd_run(&hoisted__Cmd_499);
+    Cmd_delete(&hoisted__Cmd_499, 0);
+    I64 hoisted__I64_501 = 0;
+    Bool hoisted__Bool_502 = ((Bool)(hoisted__I64_500 != hoisted__I64_501));
+    if (hoisted__Bool_502) {
         I32 hoisted__I32_165 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&compiler, 0);
         Str_delete(&sdk, 0);
         Str_delete(&_cname_signed, 0);
         Str_delete(&tools, 0);
         return hoisted__I32_165;
     }
-    U32 hoisted__U32_498 = 2;
-    Array__Str _va_Array_40 = Array__Str_new(hoisted__U32_498);
-    I64 _va_Array_40_ek = 0;
-    U32 hoisted__U32_499 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_500 = Str_clone(&tools);
-    Array__Str_set(&_va_Array_40, hoisted__U32_499, &hoisted__Str_self_builder_compile_android_apk_500, &_va_Array_40_ek);
-    U32 hoisted__U32_501 = 1;
-    Array__Str_set(&_va_Array_40, hoisted__U32_501, &_til_str_lits.h825c8b51bcd2, &_va_Array_40_ek);
-    U32 hoisted__U32_503 = 6;
+    U32 hoisted__U32_503 = 2;
     Array__Str _va_Array_41 = Array__Str_new(hoisted__U32_503);
     I64 _va_Array_41_ek = 0;
     U32 hoisted__U32_504 = 0;
-    Str hoisted__Str_self_builder_compile_android_apk_505 = format(&_va_Array_40);
-    Str_delete(&sdk, 0);
-    Str_delete(&tools, 0);
+    Str hoisted__Str_self_builder_compile_android_apk_505 = Str_clone(&tools);
     Array__Str_set(&_va_Array_41, hoisted__U32_504, &hoisted__Str_self_builder_compile_android_apk_505, &_va_Array_41_ek);
     U32 hoisted__U32_506 = 1;
-    Array__Str_set(&_va_Array_41, hoisted__U32_506, &_til_str_lits.h000000597075, &_va_Array_41_ek);
-    U32 hoisted__U32_508 = 2;
-    Array__Str_set(&_va_Array_41, hoisted__U32_508, &_til_str_lits.h000000597062, &_va_Array_41_ek);
-    U32 hoisted__U32_510 = 3;
-    Array__Str_set(&_va_Array_41, hoisted__U32_510, &_til_str_lits.h0000005970cc, &_va_Array_41_ek);
-    U32 hoisted__U32_512 = 4;
-    Array__Str_set(&_va_Array_41, hoisted__U32_512, &_til_str_lits.h00000002b5d9, &_va_Array_41_ek);
-    U32 hoisted__U32_514 = 5;
-    Str hoisted__Str_self_builder_compile_android_apk_515 = Str_clone(&_cname_signed);
-    Array__Str_set(&_va_Array_41, hoisted__U32_514, &hoisted__Str_self_builder_compile_android_apk_515, &_va_Array_41_ek);
-    Cmd hoisted__Cmd_516 = Cmd_new(&_va_Array_41);
-    I64 hoisted__I64_517 = Cmd_run(&hoisted__Cmd_516);
-    Cmd_delete(&hoisted__Cmd_516, 0);
-    I64 hoisted__I64_518 = 0;
-    Bool hoisted__Bool_519 = ((Bool)(hoisted__I64_517 != hoisted__I64_518));
-    if (hoisted__Bool_519) {
+    Array__Str_set(&_va_Array_41, hoisted__U32_506, &_til_str_lits.h825c8b51bcd2, &_va_Array_41_ek);
+    U32 hoisted__U32_508 = 6;
+    Array__Str _va_Array_42 = Array__Str_new(hoisted__U32_508);
+    I64 _va_Array_42_ek = 0;
+    U32 hoisted__U32_509 = 0;
+    Str hoisted__Str_self_builder_compile_android_apk_510 = format(&_va_Array_41);
+    Str_delete(&sdk, 0);
+    Str_delete(&tools, 0);
+    Array__Str_set(&_va_Array_42, hoisted__U32_509, &hoisted__Str_self_builder_compile_android_apk_510, &_va_Array_42_ek);
+    U32 hoisted__U32_511 = 1;
+    Array__Str_set(&_va_Array_42, hoisted__U32_511, &_til_str_lits.h000000597075, &_va_Array_42_ek);
+    U32 hoisted__U32_513 = 2;
+    Array__Str_set(&_va_Array_42, hoisted__U32_513, &_til_str_lits.h000000597062, &_va_Array_42_ek);
+    U32 hoisted__U32_515 = 3;
+    Array__Str_set(&_va_Array_42, hoisted__U32_515, &_til_str_lits.h0000005970cc, &_va_Array_42_ek);
+    U32 hoisted__U32_517 = 4;
+    Array__Str_set(&_va_Array_42, hoisted__U32_517, &_til_str_lits.h00000002b5d9, &_va_Array_42_ek);
+    U32 hoisted__U32_519 = 5;
+    Str hoisted__Str_self_builder_compile_android_apk_520 = Str_clone(&_cname_signed);
+    Array__Str_set(&_va_Array_42, hoisted__U32_519, &hoisted__Str_self_builder_compile_android_apk_520, &_va_Array_42_ek);
+    Cmd hoisted__Cmd_521 = Cmd_new(&_va_Array_42);
+    I64 hoisted__I64_522 = Cmd_run(&hoisted__Cmd_521);
+    Cmd_delete(&hoisted__Cmd_521, 0);
+    I64 hoisted__I64_523 = 0;
+    Bool hoisted__Bool_524 = ((Bool)(hoisted__I64_522 != hoisted__I64_523));
+    if (hoisted__Bool_524) {
         I32 hoisted__I32_166 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&compiler, 0);
         Str_delete(&_cname_signed, 0);
         return hoisted__I32_166;
     }
-    File_rename(&_cname_signed, &paths->bin_path);
+    File_rename(&_cname_signed, &paths->bin_path, &_err_kind, &_err_FileError);
+    FileError_delete(&_err_FileError, 0);
     Str_delete(&_cname_signed, 0);
-    U32 hoisted__U32_520 = 2;
-    Array__Str _va_Array_42 = Array__Str_new(hoisted__U32_520);
-    I64 _va_Array_42_ek = 0;
-    U32 hoisted__U32_521 = 0;
-    Array__Str_set(&_va_Array_42, hoisted__U32_521, &_til_str_lits.hb257f5dc7ace, &_va_Array_42_ek);
-    U32 hoisted__U32_523 = 1;
-    Str hoisted__Str_self_builder_compile_android_apk_524 = Str_clone(&paths->bin_path);
+    I64 hoisted__I64_525 = 8499291112387292171;
+    Bool hoisted__Bool_526 = ((Bool)(_err_kind == hoisted__I64_525));
+    if (hoisted__Bool_526) {
+        I64 hoisted__I64_167 = 0;
+        _err_kind = hoisted__I64_167;
+        U32 hoisted__U32_168 = 1;
+        Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_168);
+        I64 _va_Array_14_ek = 0;
+        U32 hoisted__U32_169 = 0;
+        Array__Str_set(&_va_Array_14, hoisted__U32_169, &_til_str_lits.hb5a75a2f3b90, &_va_Array_14_ek);
+        panic(&_va_Array_14, &hoisted__Str_self_builder_compile_android_apk_171);
+    }
+    U32 hoisted__U32_527 = 2;
+    Array__Str _va_Array_43 = Array__Str_new(hoisted__U32_527);
+    I64 _va_Array_43_ek = 0;
+    U32 hoisted__U32_528 = 0;
+    Array__Str_set(&_va_Array_43, hoisted__U32_528, &_til_str_lits.hb257f5dc7ace, &_va_Array_43_ek);
+    U32 hoisted__U32_530 = 1;
+    Str hoisted__Str_self_builder_compile_android_apk_531 = Str_clone(&paths->bin_path);
     Str_delete(&compiler, 0);
-    Array__Str_set(&_va_Array_42, hoisted__U32_523, &hoisted__Str_self_builder_compile_android_apk_524, &_va_Array_42_ek);
-    println(&_va_Array_42);
-    I32 hoisted__I32_525 = 0;
-    return hoisted__I32_525;
+    Array__Str_set(&_va_Array_43, hoisted__U32_530, &hoisted__Str_self_builder_compile_android_apk_531, &_va_Array_43_ek);
+    println(&_va_Array_43);
+    I32 hoisted__I32_532 = 0;
+    return hoisted__I32_532;
 }
 
 static Str priv___src_self_builder_til__jni_bridge_path(priv___src_self_builder_til__BuildPaths * paths, Target * target) {
@@ -476042,12 +476418,19 @@ static Str priv___src_self_builder_til__jni_jar_path(priv___src_self_builder_til
 }
 
 static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src_self_builder_til__BuildPaths * paths, Target * target, Str * cc_override, Bool asan) {
+    I64 _err_kind = 0;
+    I32 hoisted__I32_133 = 0;
+    FileError _err_FileError = {0};
+    _err_FileError.operation = _til_str_lits.h000000001505;
+    _err_FileError.path = _til_str_lits.h000000001505;
+    _err_FileError.code = hoisted__I32_133;
+    _err_FileError.message = _til_str_lits.h000000001505;
     Str os_include = (Str){.c_str = TIL_OWN_LIT("linux", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
     Str origin = (Str){.c_str = TIL_OWN_LIT("$ORIGIN", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-    Str hoisted__Str_self_builder_build_jni_116 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
-    Bool hoisted__Bool_118 = Str_eq(&hoisted__Str_self_builder_build_jni_116, &_til_str_lits.h00310fea53b8);
-    Str_delete(&hoisted__Str_self_builder_build_jni_116, 0);
-    if (hoisted__Bool_118) {
+    Str hoisted__Str_self_builder_build_jni_134 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
+    Bool hoisted__Bool_136 = Str_eq(&hoisted__Str_self_builder_build_jni_134, &_til_str_lits.h00310fea53b8);
+    Str_delete(&hoisted__Str_self_builder_build_jni_134, 0);
+    if (hoisted__Bool_136) {
         { Str _new = (Str){.c_str = TIL_OWN_LIT("darwin", 6ULL), .count=6ULL, .cap=TIL_CAP_LIT}; Str_delete(&os_include, (Bool){0}); os_include = _new; }
         { Str _new = (Str){.c_str = TIL_OWN_LIT("@loader_path", 12ULL), .count=12ULL, .cap=TIL_CAP_LIT}; Str_delete(&origin, (Bool){0}); origin = _new; }
     } else {
@@ -476079,6 +476462,7 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
                 Array__Str_set(&_va_Array_1, hoisted__U32_6, &hoisted__Str_self_builder_build_jni_7, &_va_Array_1_ek);
                 println(&_va_Array_1);
                 I32 hoisted__I32_8 = 1;
+                FileError_delete(&_err_FileError, 0);
                 Str_delete(&origin, 0);
                 Str_delete(&os_include, 0);
                 return hoisted__I32_8;
@@ -476086,10 +476470,10 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         }
     }
     Str java_home = priv___src_self_builder_til__jni_java_home();
-    U32 hoisted__U32_119 = (java_home.count);
-    U32 hoisted__U32_120 = 0;
-    Bool hoisted__Bool_121 = ((Bool)(hoisted__U32_119 == hoisted__U32_120));
-    if (hoisted__Bool_121) {
+    U32 hoisted__U32_137 = (java_home.count);
+    U32 hoisted__U32_138 = 0;
+    Bool hoisted__Bool_139 = ((Bool)(hoisted__U32_137 == hoisted__U32_138));
+    if (hoisted__Bool_139) {
         U32 hoisted__U32_15 = 1;
         Array__Str _va_Array_2 = Array__Str_new(hoisted__U32_15);
         I64 _va_Array_2_ek = 0;
@@ -476098,16 +476482,17 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         Array__Str_set(&_va_Array_2, hoisted__U32_16, &hoisted__Str_self_builder_build_jni_17, &_va_Array_2_ek);
         println(&_va_Array_2);
         I32 hoisted__I32_18 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&java_home, 0);
         Str_delete(&origin, 0);
         Str_delete(&os_include, 0);
         return hoisted__I32_18;
     }
     Str compiler = Str_clone(cc_override);
-    U32 hoisted__U32_122 = (compiler.count);
-    U32 hoisted__U32_123 = 0;
-    Bool hoisted__Bool_124 = ((Bool)(hoisted__U32_122 == hoisted__U32_123));
-    if (hoisted__Bool_124) {
+    U32 hoisted__U32_140 = (compiler.count);
+    U32 hoisted__U32_141 = 0;
+    Bool hoisted__Bool_142 = ((Bool)(hoisted__U32_140 == hoisted__U32_141));
+    if (hoisted__Bool_142) {
         { Str _new = toolchain_command(target, &(Lang){.tag = Lang_TAG_C}); Str_delete(&compiler, (Bool){0}); compiler = _new; }
     }
     Str asan_flags = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
@@ -476115,68 +476500,68 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         { Str _new = _til_str_lits.h91f2da5f9b3e; Str_delete(&asan_flags, (Bool){0}); asan_flags = _new; }
     }
     Str usize_flags = (Str){.c_str = TIL_OWN_LIT(" -DTIL_USIZE32", 14ULL), .count = 14ULL, .cap = TIL_CAP_LIT};
-    Bool hoisted__Bool_126 = Str_eq(&lp->ctx.target_usize_pname, &_til_str_lits.h00000b8823a4);
-    if (hoisted__Bool_126) {
+    Bool hoisted__Bool_144 = Str_eq(&lp->ctx.target_usize_pname, &_til_str_lits.h00000b8823a4);
+    if (hoisted__Bool_144) {
         { Str _new = _til_str_lits.hb32fe9a2eab8; Str_delete(&usize_flags, (Bool){0}); usize_flags = _new; }
     }
-    I64 hoisted__I64_128 = Str_rfind(&lp->ext_c_path, &_til_str_lits.h00000002b5d4);
-    U32 hoisted__U32_129 = 0;
-    U32 hoisted__U32_130 = I64_to_usize(hoisted__I64_128);
-    Str ext_dir = Str_substr(&lp->ext_c_path, hoisted__U32_129, hoisted__U32_130);
-    I64 hoisted__I64_132 = Str_rfind(&paths->h_path, &_til_str_lits.h00000002b5d4);
-    U32 hoisted__U32_133 = 0;
-    U32 hoisted__U32_134 = I64_to_usize(hoisted__I64_132);
-    Str h_dir = Str_substr(&paths->h_path, hoisted__U32_133, hoisted__U32_134);
+    I64 hoisted__I64_146 = Str_rfind(&lp->ext_c_path, &_til_str_lits.h00000002b5d4);
+    U32 hoisted__U32_147 = 0;
+    U32 hoisted__U32_148 = I64_to_usize(hoisted__I64_146);
+    Str ext_dir = Str_substr(&lp->ext_c_path, hoisted__U32_147, hoisted__U32_148);
+    I64 hoisted__I64_150 = Str_rfind(&paths->h_path, &_til_str_lits.h00000002b5d4);
+    U32 hoisted__U32_151 = 0;
+    U32 hoisted__U32_152 = I64_to_usize(hoisted__I64_150);
+    Str h_dir = Str_substr(&paths->h_path, hoisted__U32_151, hoisted__U32_152);
     Str link_extra = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    Str hoisted__Str_self_builder_build_jni_135 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
-    Bool hoisted__Bool_137 = Str_eq(&hoisted__Str_self_builder_build_jni_135, &_til_str_lits.h00310fea53b8);
-    Str_delete(&hoisted__Str_self_builder_build_jni_135, 0);
-    if (hoisted__Bool_137) {
+    Str hoisted__Str_self_builder_build_jni_153 = ({ Str *_hp = (Str *)host_os(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
+    Bool hoisted__Bool_155 = Str_eq(&hoisted__Str_self_builder_build_jni_153, &_til_str_lits.h00310fea53b8);
+    Str_delete(&hoisted__Str_self_builder_build_jni_153, 0);
+    if (hoisted__Bool_155) {
         { Str _new = (Str){.c_str = TIL_OWN_LIT(" -Wl,-undefined,dynamic_lookup", 30ULL), .count=30ULL, .cap=TIL_CAP_LIT}; Str_delete(&link_extra, (Bool){0}); link_extra = _new; }
     }
-    U32 hoisted__U32_138 = 2;
-    Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_138);
-    I64 _va_Array_15_ek = 0;
-    U32 hoisted__U32_139 = 0;
-    Str hoisted__Str_self_builder_build_jni_140 = Str_clone(&java_home);
-    Array__Str_set(&_va_Array_15, hoisted__U32_139, &hoisted__Str_self_builder_build_jni_140, &_va_Array_15_ek);
-    U32 hoisted__U32_141 = 1;
-    Array__Str_set(&_va_Array_15, hoisted__U32_141, &_til_str_lits.he4e676407178, &_va_Array_15_ek);
-    U32 hoisted__U32_143 = 3;
-    Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_143);
-    I64 _va_Array_16_ek = 0;
-    U32 hoisted__U32_144 = 0;
-    Str hoisted__Str_self_builder_build_jni_145 = Str_clone(&java_home);
-    Array__Str_set(&_va_Array_16, hoisted__U32_144, &hoisted__Str_self_builder_build_jni_145, &_va_Array_16_ek);
-    U32 hoisted__U32_146 = 1;
-    Array__Str_set(&_va_Array_16, hoisted__U32_146, &_til_str_lits.h81b53e4ea0a7, &_va_Array_16_ek);
-    U32 hoisted__U32_148 = 2;
-    Str hoisted__Str_self_builder_build_jni_149 = Str_clone(&os_include);
-    Array__Str_set(&_va_Array_16, hoisted__U32_148, &hoisted__Str_self_builder_build_jni_149, &_va_Array_16_ek);
-    U32 hoisted__U32_150 = 4;
-    Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_150);
-    I64 _va_Array_17_ek = 0;
-    U32 hoisted__U32_151 = 0;
-    Array__Str_set(&_va_Array_17, hoisted__U32_151, &_til_str_lits.h00000b87411b, &_va_Array_17_ek);
-    Str hoisted__Str_self_builder_build_jni_153 = format(&_va_Array_15);
-    U32 hoisted__U32_154 = 1;
-    Str hoisted__Str_self_builder_build_jni_155 = shell_path(&hoisted__Str_self_builder_build_jni_153);
-    Str_delete(&hoisted__Str_self_builder_build_jni_153, 0);
-    Array__Str_set(&_va_Array_17, hoisted__U32_154, &hoisted__Str_self_builder_build_jni_155, &_va_Array_17_ek);
     U32 hoisted__U32_156 = 2;
-    Array__Str_set(&_va_Array_17, hoisted__U32_156, &_til_str_lits.h00000b87411b, &_va_Array_17_ek);
-    Str hoisted__Str_self_builder_build_jni_158 = format(&_va_Array_16);
-    Str_delete(&os_include, 0);
-    U32 hoisted__U32_159 = 3;
-    Str hoisted__Str_self_builder_build_jni_160 = shell_path(&hoisted__Str_self_builder_build_jni_158);
-    Str_delete(&hoisted__Str_self_builder_build_jni_158, 0);
-    Array__Str_set(&_va_Array_17, hoisted__U32_159, &hoisted__Str_self_builder_build_jni_160, &_va_Array_17_ek);
-    Str includes = format(&_va_Array_17);
-    Str rpath = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    U32 hoisted__U32_161 = (origin.count);
+    Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_156);
+    I64 _va_Array_18_ek = 0;
+    U32 hoisted__U32_157 = 0;
+    Str hoisted__Str_self_builder_build_jni_158 = Str_clone(&java_home);
+    Array__Str_set(&_va_Array_18, hoisted__U32_157, &hoisted__Str_self_builder_build_jni_158, &_va_Array_18_ek);
+    U32 hoisted__U32_159 = 1;
+    Array__Str_set(&_va_Array_18, hoisted__U32_159, &_til_str_lits.he4e676407178, &_va_Array_18_ek);
+    U32 hoisted__U32_161 = 3;
+    Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_161);
+    I64 _va_Array_19_ek = 0;
     U32 hoisted__U32_162 = 0;
-    Bool hoisted__Bool_163 = ((Bool)(hoisted__U32_161 > hoisted__U32_162));
-    if (hoisted__Bool_163) {
+    Str hoisted__Str_self_builder_build_jni_163 = Str_clone(&java_home);
+    Array__Str_set(&_va_Array_19, hoisted__U32_162, &hoisted__Str_self_builder_build_jni_163, &_va_Array_19_ek);
+    U32 hoisted__U32_164 = 1;
+    Array__Str_set(&_va_Array_19, hoisted__U32_164, &_til_str_lits.h81b53e4ea0a7, &_va_Array_19_ek);
+    U32 hoisted__U32_166 = 2;
+    Str hoisted__Str_self_builder_build_jni_167 = Str_clone(&os_include);
+    Array__Str_set(&_va_Array_19, hoisted__U32_166, &hoisted__Str_self_builder_build_jni_167, &_va_Array_19_ek);
+    U32 hoisted__U32_168 = 4;
+    Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_168);
+    I64 _va_Array_20_ek = 0;
+    U32 hoisted__U32_169 = 0;
+    Array__Str_set(&_va_Array_20, hoisted__U32_169, &_til_str_lits.h00000b87411b, &_va_Array_20_ek);
+    Str hoisted__Str_self_builder_build_jni_171 = format(&_va_Array_18);
+    U32 hoisted__U32_172 = 1;
+    Str hoisted__Str_self_builder_build_jni_173 = shell_path(&hoisted__Str_self_builder_build_jni_171);
+    Str_delete(&hoisted__Str_self_builder_build_jni_171, 0);
+    Array__Str_set(&_va_Array_20, hoisted__U32_172, &hoisted__Str_self_builder_build_jni_173, &_va_Array_20_ek);
+    U32 hoisted__U32_174 = 2;
+    Array__Str_set(&_va_Array_20, hoisted__U32_174, &_til_str_lits.h00000b87411b, &_va_Array_20_ek);
+    Str hoisted__Str_self_builder_build_jni_176 = format(&_va_Array_19);
+    Str_delete(&os_include, 0);
+    U32 hoisted__U32_177 = 3;
+    Str hoisted__Str_self_builder_build_jni_178 = shell_path(&hoisted__Str_self_builder_build_jni_176);
+    Str_delete(&hoisted__Str_self_builder_build_jni_176, 0);
+    Array__Str_set(&_va_Array_20, hoisted__U32_177, &hoisted__Str_self_builder_build_jni_178, &_va_Array_20_ek);
+    Str includes = format(&_va_Array_20);
+    Str rpath = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
+    U32 hoisted__U32_179 = (origin.count);
+    U32 hoisted__U32_180 = 0;
+    Bool hoisted__Bool_181 = ((Bool)(hoisted__U32_179 > hoisted__U32_180));
+    if (hoisted__Bool_181) {
         U32 hoisted__U32_19 = 2;
         Array__Str _va_Array_3 = Array__Str_new(hoisted__U32_19);
         I64 _va_Array_3_ek = 0;
@@ -476198,8 +476583,8 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         Array__Str_set(&_va_Array_4, hoisted__U32_28, &hoisted__Str_self_builder_build_jni_29, &_va_Array_4_ek);
         { Str _new = format(&_va_Array_4); Str_delete(&rpath, (Bool){0}); rpath = _new; }
     }
-    Bool hoisted__Bool_164 = is_windows_target(target);
-    if (hoisted__Bool_164) {
+    Bool hoisted__Bool_182 = is_windows_target(target);
+    if (hoisted__Bool_182) {
         U32 hoisted__U32_30 = 6;
         Array__Str _va_Array_5 = Array__Str_new(hoisted__U32_30);
         I64 _va_Array_5_ek = 0;
@@ -476222,8 +476607,8 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         Array__Str_set(&_va_Array_5, hoisted__U32_41, &_til_str_lits.h06527a7aeebe, &_va_Array_5_ek);
         { Str _new = format(&_va_Array_5); Str_delete(&link_extra, (Bool){0}); link_extra = _new; }
     }
-    Bool hoisted__Bool_165 = is_android_target(target);
-    if (hoisted__Bool_165) {
+    Bool hoisted__Bool_183 = is_android_target(target);
+    if (hoisted__Bool_183) {
         { Str _new = _til_str_lits.h000000001505; Str_delete(&includes, (Bool){0}); includes = _new; }
         { Str _new = _til_str_lits.h000000001505; Str_delete(&rpath, (Bool){0}); rpath = _new; }
         U32 hoisted__U32_43 = 10;
@@ -476258,78 +476643,78 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         Array__Str_set(&_va_Array_6, hoisted__U32_62, &hoisted__Str_self_builder_build_jni_63, &_va_Array_6_ek);
         { Str _new = format(&_va_Array_6); Str_delete(&link_extra, (Bool){0}); link_extra = _new; }
     }
-    U32 hoisted__U32_166 = 22;
-    Array__Str _va_Array_18 = Array__Str_new(hoisted__U32_166);
-    I64 _va_Array_18_ek = 0;
-    U32 hoisted__U32_167 = 0;
-    Str hoisted__Str_self_builder_build_jni_168 = Str_clone(&compiler);
-    Array__Str_set(&_va_Array_18, hoisted__U32_167, &hoisted__Str_self_builder_build_jni_168, &_va_Array_18_ek);
-    U32 hoisted__U32_169 = 1;
-    Str hoisted__Str_self_builder_build_jni_170 = toolchain_extra_args(target, &compiler);
-    Array__Str_set(&_va_Array_18, hoisted__U32_169, &hoisted__Str_self_builder_build_jni_170, &_va_Array_18_ek);
-    U32 hoisted__U32_171 = 2;
-    Str hoisted__Str_self_builder_build_jni_172 = priv___src_self_builder_til__c_build_flags(lp);
-    Array__Str_set(&_va_Array_18, hoisted__U32_171, &hoisted__Str_self_builder_build_jni_172, &_va_Array_18_ek);
-    U32 hoisted__U32_173 = 3;
-    Str hoisted__Str_self_builder_build_jni_174 = (Str){.c_str = TIL_OWN_LIT(" -Werror", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_18, hoisted__U32_173, &hoisted__Str_self_builder_build_jni_174, &_va_Array_18_ek);
-    U32 hoisted__U32_175 = 4;
-    Str hoisted__Str_self_builder_build_jni_176 = Str_clone(&asan_flags);
-    Array__Str_set(&_va_Array_18, hoisted__U32_175, &hoisted__Str_self_builder_build_jni_176, &_va_Array_18_ek);
-    U32 hoisted__U32_177 = 5;
-    Str hoisted__Str_self_builder_build_jni_178 = Str_clone(&usize_flags);
-    Array__Str_set(&_va_Array_18, hoisted__U32_177, &hoisted__Str_self_builder_build_jni_178, &_va_Array_18_ek);
-    Str hoisted__Str_self_builder_build_jni_179 = priv___src_self_builder_til__ext_c_dir(&lp->ext_c_path);
-    Str hoisted__Str_self_builder_build_jni_180 = priv___src_self_builder_til__ext_c_dir(&lp->ext_c_path);
-    Str hoisted__Str_self_builder_build_jni_181 = priv___src_self_builder_til__ext_c_dir_mapped(&hoisted__Str_self_builder_build_jni_179);
-    Str_delete(&hoisted__Str_self_builder_build_jni_179, 0);
-    U32 hoisted__U32_182 = 6;
-    Str hoisted__Str_self_builder_build_jni_183 = clang_resource_map_args(target, &compiler, &hoisted__Str_self_builder_build_jni_180, &hoisted__Str_self_builder_build_jni_181);
-    Str_delete(&hoisted__Str_self_builder_build_jni_180, 0);
-    Str_delete(&hoisted__Str_self_builder_build_jni_181, 0);
-    Array__Str_set(&_va_Array_18, hoisted__U32_182, &hoisted__Str_self_builder_build_jni_183, &_va_Array_18_ek);
-    U32 hoisted__U32_184 = 7;
-    Str hoisted__Str_self_builder_build_jni_185 = windows_toolchain_map_args(target, &compiler);
-    Array__Str_set(&_va_Array_18, hoisted__U32_184, &hoisted__Str_self_builder_build_jni_185, &_va_Array_18_ek);
-    U32 hoisted__U32_186 = 8;
-    Str hoisted__Str_self_builder_build_jni_187 = (Str){.c_str = TIL_OWN_LIT(" -shared -fPIC", 14ULL), .count = 14ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_18, hoisted__U32_186, &hoisted__Str_self_builder_build_jni_187, &_va_Array_18_ek);
-    U32 hoisted__U32_188 = 9;
-    Str hoisted__Str_self_builder_build_jni_189 = Str_clone(&includes);
-    Array__Str_set(&_va_Array_18, hoisted__U32_188, &hoisted__Str_self_builder_build_jni_189, &_va_Array_18_ek);
-    U32 hoisted__U32_190 = 10;
-    Array__Str_set(&_va_Array_18, hoisted__U32_190, &_til_str_lits.h00000b87411b, &_va_Array_18_ek);
-    U32 hoisted__U32_192 = 11;
-    Str hoisted__Str_self_builder_build_jni_193 = Str_clone(&h_dir);
-    Array__Str_set(&_va_Array_18, hoisted__U32_192, &hoisted__Str_self_builder_build_jni_193, &_va_Array_18_ek);
-    U32 hoisted__U32_194 = 12;
-    Array__Str_set(&_va_Array_18, hoisted__U32_194, &_til_str_lits.h00000b87411b, &_va_Array_18_ek);
-    U32 hoisted__U32_196 = 13;
-    Str hoisted__Str_self_builder_build_jni_197 = shell_path(&ext_dir);
-    Array__Str_set(&_va_Array_18, hoisted__U32_196, &hoisted__Str_self_builder_build_jni_197, &_va_Array_18_ek);
-    U32 hoisted__U32_198 = 14;
-    Array__Str_set(&_va_Array_18, hoisted__U32_198, &_til_str_lits.h00000002b5c5, &_va_Array_18_ek);
-    U32 hoisted__U32_200 = 15;
-    Str hoisted__Str_self_builder_build_jni_201 = Str_clone(&paths->jni_c_path);
-    Array__Str_set(&_va_Array_18, hoisted__U32_200, &hoisted__Str_self_builder_build_jni_201, &_va_Array_18_ek);
-    U32 hoisted__U32_202 = 16;
-    Str hoisted__Str_self_builder_build_jni_203 = (Str){.c_str = TIL_OWN_LIT(" -Lgen/lib -l", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_18, hoisted__U32_202, &hoisted__Str_self_builder_build_jni_203, &_va_Array_18_ek);
-    U32 hoisted__U32_204 = 17;
-    Str hoisted__Str_self_builder_build_jni_205 = Str_clone(&paths->name);
-    Array__Str_set(&_va_Array_18, hoisted__U32_204, &hoisted__Str_self_builder_build_jni_205, &_va_Array_18_ek);
-    U32 hoisted__U32_206 = 18;
-    Str hoisted__Str_self_builder_build_jni_207 = Str_clone(&rpath);
-    Array__Str_set(&_va_Array_18, hoisted__U32_206, &hoisted__Str_self_builder_build_jni_207, &_va_Array_18_ek);
-    U32 hoisted__U32_208 = 19;
-    Str hoisted__Str_self_builder_build_jni_209 = Str_clone(&link_extra);
-    Array__Str_set(&_va_Array_18, hoisted__U32_208, &hoisted__Str_self_builder_build_jni_209, &_va_Array_18_ek);
-    U32 hoisted__U32_210 = 20;
-    Array__Str_set(&_va_Array_18, hoisted__U32_210, &_til_str_lits.h00017c6f6981, &_va_Array_18_ek);
-    U32 hoisted__U32_212 = 21;
-    Str hoisted__Str_self_builder_build_jni_213 = priv___src_self_builder_til__jni_bridge_path(paths, target);
-    Array__Str_set(&_va_Array_18, hoisted__U32_212, &hoisted__Str_self_builder_build_jni_213, &_va_Array_18_ek);
-    Str cmd = format(&_va_Array_18);
+    U32 hoisted__U32_184 = 22;
+    Array__Str _va_Array_21 = Array__Str_new(hoisted__U32_184);
+    I64 _va_Array_21_ek = 0;
+    U32 hoisted__U32_185 = 0;
+    Str hoisted__Str_self_builder_build_jni_186 = Str_clone(&compiler);
+    Array__Str_set(&_va_Array_21, hoisted__U32_185, &hoisted__Str_self_builder_build_jni_186, &_va_Array_21_ek);
+    U32 hoisted__U32_187 = 1;
+    Str hoisted__Str_self_builder_build_jni_188 = toolchain_extra_args(target, &compiler);
+    Array__Str_set(&_va_Array_21, hoisted__U32_187, &hoisted__Str_self_builder_build_jni_188, &_va_Array_21_ek);
+    U32 hoisted__U32_189 = 2;
+    Str hoisted__Str_self_builder_build_jni_190 = priv___src_self_builder_til__c_build_flags(lp);
+    Array__Str_set(&_va_Array_21, hoisted__U32_189, &hoisted__Str_self_builder_build_jni_190, &_va_Array_21_ek);
+    U32 hoisted__U32_191 = 3;
+    Str hoisted__Str_self_builder_build_jni_192 = (Str){.c_str = TIL_OWN_LIT(" -Werror", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_21, hoisted__U32_191, &hoisted__Str_self_builder_build_jni_192, &_va_Array_21_ek);
+    U32 hoisted__U32_193 = 4;
+    Str hoisted__Str_self_builder_build_jni_194 = Str_clone(&asan_flags);
+    Array__Str_set(&_va_Array_21, hoisted__U32_193, &hoisted__Str_self_builder_build_jni_194, &_va_Array_21_ek);
+    U32 hoisted__U32_195 = 5;
+    Str hoisted__Str_self_builder_build_jni_196 = Str_clone(&usize_flags);
+    Array__Str_set(&_va_Array_21, hoisted__U32_195, &hoisted__Str_self_builder_build_jni_196, &_va_Array_21_ek);
+    Str hoisted__Str_self_builder_build_jni_197 = priv___src_self_builder_til__ext_c_dir(&lp->ext_c_path);
+    Str hoisted__Str_self_builder_build_jni_198 = priv___src_self_builder_til__ext_c_dir(&lp->ext_c_path);
+    Str hoisted__Str_self_builder_build_jni_199 = priv___src_self_builder_til__ext_c_dir_mapped(&hoisted__Str_self_builder_build_jni_197);
+    Str_delete(&hoisted__Str_self_builder_build_jni_197, 0);
+    U32 hoisted__U32_200 = 6;
+    Str hoisted__Str_self_builder_build_jni_201 = clang_resource_map_args(target, &compiler, &hoisted__Str_self_builder_build_jni_198, &hoisted__Str_self_builder_build_jni_199);
+    Str_delete(&hoisted__Str_self_builder_build_jni_198, 0);
+    Str_delete(&hoisted__Str_self_builder_build_jni_199, 0);
+    Array__Str_set(&_va_Array_21, hoisted__U32_200, &hoisted__Str_self_builder_build_jni_201, &_va_Array_21_ek);
+    U32 hoisted__U32_202 = 7;
+    Str hoisted__Str_self_builder_build_jni_203 = windows_toolchain_map_args(target, &compiler);
+    Array__Str_set(&_va_Array_21, hoisted__U32_202, &hoisted__Str_self_builder_build_jni_203, &_va_Array_21_ek);
+    U32 hoisted__U32_204 = 8;
+    Str hoisted__Str_self_builder_build_jni_205 = (Str){.c_str = TIL_OWN_LIT(" -shared -fPIC", 14ULL), .count = 14ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_21, hoisted__U32_204, &hoisted__Str_self_builder_build_jni_205, &_va_Array_21_ek);
+    U32 hoisted__U32_206 = 9;
+    Str hoisted__Str_self_builder_build_jni_207 = Str_clone(&includes);
+    Array__Str_set(&_va_Array_21, hoisted__U32_206, &hoisted__Str_self_builder_build_jni_207, &_va_Array_21_ek);
+    U32 hoisted__U32_208 = 10;
+    Array__Str_set(&_va_Array_21, hoisted__U32_208, &_til_str_lits.h00000b87411b, &_va_Array_21_ek);
+    U32 hoisted__U32_210 = 11;
+    Str hoisted__Str_self_builder_build_jni_211 = Str_clone(&h_dir);
+    Array__Str_set(&_va_Array_21, hoisted__U32_210, &hoisted__Str_self_builder_build_jni_211, &_va_Array_21_ek);
+    U32 hoisted__U32_212 = 12;
+    Array__Str_set(&_va_Array_21, hoisted__U32_212, &_til_str_lits.h00000b87411b, &_va_Array_21_ek);
+    U32 hoisted__U32_214 = 13;
+    Str hoisted__Str_self_builder_build_jni_215 = shell_path(&ext_dir);
+    Array__Str_set(&_va_Array_21, hoisted__U32_214, &hoisted__Str_self_builder_build_jni_215, &_va_Array_21_ek);
+    U32 hoisted__U32_216 = 14;
+    Array__Str_set(&_va_Array_21, hoisted__U32_216, &_til_str_lits.h00000002b5c5, &_va_Array_21_ek);
+    U32 hoisted__U32_218 = 15;
+    Str hoisted__Str_self_builder_build_jni_219 = Str_clone(&paths->jni_c_path);
+    Array__Str_set(&_va_Array_21, hoisted__U32_218, &hoisted__Str_self_builder_build_jni_219, &_va_Array_21_ek);
+    U32 hoisted__U32_220 = 16;
+    Str hoisted__Str_self_builder_build_jni_221 = (Str){.c_str = TIL_OWN_LIT(" -Lgen/lib -l", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_21, hoisted__U32_220, &hoisted__Str_self_builder_build_jni_221, &_va_Array_21_ek);
+    U32 hoisted__U32_222 = 17;
+    Str hoisted__Str_self_builder_build_jni_223 = Str_clone(&paths->name);
+    Array__Str_set(&_va_Array_21, hoisted__U32_222, &hoisted__Str_self_builder_build_jni_223, &_va_Array_21_ek);
+    U32 hoisted__U32_224 = 18;
+    Str hoisted__Str_self_builder_build_jni_225 = Str_clone(&rpath);
+    Array__Str_set(&_va_Array_21, hoisted__U32_224, &hoisted__Str_self_builder_build_jni_225, &_va_Array_21_ek);
+    U32 hoisted__U32_226 = 19;
+    Str hoisted__Str_self_builder_build_jni_227 = Str_clone(&link_extra);
+    Array__Str_set(&_va_Array_21, hoisted__U32_226, &hoisted__Str_self_builder_build_jni_227, &_va_Array_21_ek);
+    U32 hoisted__U32_228 = 20;
+    Array__Str_set(&_va_Array_21, hoisted__U32_228, &_til_str_lits.h00017c6f6981, &_va_Array_21_ek);
+    U32 hoisted__U32_230 = 21;
+    Str hoisted__Str_self_builder_build_jni_231 = priv___src_self_builder_til__jni_bridge_path(paths, target);
+    Array__Str_set(&_va_Array_21, hoisted__U32_230, &hoisted__Str_self_builder_build_jni_231, &_va_Array_21_ek);
+    Str cmd = format(&_va_Array_21);
     Str_delete(&asan_flags, 0);
     Str_delete(&ext_dir, 0);
     Str_delete(&h_dir, 0);
@@ -476337,10 +476722,10 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
     Str_delete(&link_extra, 0);
     Str_delete(&rpath, 0);
     Str_delete(&usize_flags, 0);
-    I32 hoisted__I32_214 = system_cmd(&cmd);
-    I32 hoisted__I32_215 = 0;
-    Bool hoisted__Bool_216 = ((Bool)(hoisted__I32_214 != hoisted__I32_215));
-    if (hoisted__Bool_216) {
+    I32 hoisted__I32_232 = system_cmd(&cmd);
+    I32 hoisted__I32_233 = 0;
+    Bool hoisted__Bool_234 = ((Bool)(hoisted__I32_232 != hoisted__I32_233));
+    if (hoisted__Bool_234) {
         U32 hoisted__U32_64 = 1;
         Array__Str _va_Array_7 = Array__Str_new(hoisted__U32_64);
         I64 _va_Array_7_ek = 0;
@@ -476349,6 +476734,7 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         Array__Str_set(&_va_Array_7, hoisted__U32_65, &hoisted__Str_self_builder_build_jni_66, &_va_Array_7_ek);
         println(&_va_Array_7);
         I32 hoisted__I32_67 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&cmd, 0);
         Str_delete(&compiler, 0);
         Str_delete(&java_home, 0);
@@ -476356,10 +476742,10 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         return hoisted__I32_67;
     }
     Str_delete(&cmd, 0);
-    I32 hoisted__I32_218 = mkdir_p(&_til_str_lits.h00000b88aed6);
-    I32 hoisted__I32_219 = 0;
-    Bool hoisted__Bool_220 = ((Bool)(hoisted__I32_218 != hoisted__I32_219));
-    if (hoisted__Bool_220) {
+    I32 hoisted__I32_236 = mkdir_p(&_til_str_lits.h00000b88aed6);
+    I32 hoisted__I32_237 = 0;
+    Bool hoisted__Bool_238 = ((Bool)(hoisted__I32_236 != hoisted__I32_237));
+    if (hoisted__Bool_238) {
         U32 hoisted__U32_68 = 1;
         Array__Str _va_Array_8 = Array__Str_new(hoisted__U32_68);
         I64 _va_Array_8_ek = 0;
@@ -476368,71 +476754,71 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         Array__Str_set(&_va_Array_8, hoisted__U32_69, &hoisted__Str_self_builder_build_jni_70, &_va_Array_8_ek);
         panic(&_va_Array_8, &hoisted__Str_self_builder_build_jni_71);
     }
-    U32 hoisted__U32_221 = 4;
-    Array__Str _va_Array_19 = Array__Str_new(hoisted__U32_221);
-    I64 _va_Array_19_ek = 0;
-    U32 hoisted__U32_222 = 0;
-    Str hoisted__Str_self_builder_build_jni_223 = (Str){.c_str = TIL_OWN_LIT("tmp/jni-", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_19, hoisted__U32_222, &hoisted__Str_self_builder_build_jni_223, &_va_Array_19_ek);
-    I32 hoisted__I32_224 = process_id();
-    U32 hoisted__U32_225 = 1;
-    Str hoisted__Str_self_builder_build_jni_226 = I32_to_str(hoisted__I32_224);
-    Array__Str_set(&_va_Array_19, hoisted__U32_225, &hoisted__Str_self_builder_build_jni_226, &_va_Array_19_ek);
-    U32 hoisted__U32_227 = 2;
-    Array__Str_set(&_va_Array_19, hoisted__U32_227, &_til_str_lits.h00000002b5d2, &_va_Array_19_ek);
-    U32 hoisted__U32_229 = 3;
-    Str hoisted__Str_self_builder_build_jni_230 = Str_clone(&paths->name);
-    Array__Str_set(&_va_Array_19, hoisted__U32_229, &hoisted__Str_self_builder_build_jni_230, &_va_Array_19_ek);
-    Str stage = format(&_va_Array_19);
+    U32 hoisted__U32_239 = 4;
+    Array__Str _va_Array_22 = Array__Str_new(hoisted__U32_239);
+    I64 _va_Array_22_ek = 0;
+    U32 hoisted__U32_240 = 0;
+    Str hoisted__Str_self_builder_build_jni_241 = (Str){.c_str = TIL_OWN_LIT("tmp/jni-", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_22, hoisted__U32_240, &hoisted__Str_self_builder_build_jni_241, &_va_Array_22_ek);
+    I32 hoisted__I32_242 = process_id();
+    U32 hoisted__U32_243 = 1;
+    Str hoisted__Str_self_builder_build_jni_244 = I32_to_str(hoisted__I32_242);
+    Array__Str_set(&_va_Array_22, hoisted__U32_243, &hoisted__Str_self_builder_build_jni_244, &_va_Array_22_ek);
+    U32 hoisted__U32_245 = 2;
+    Array__Str_set(&_va_Array_22, hoisted__U32_245, &_til_str_lits.h00000002b5d2, &_va_Array_22_ek);
+    U32 hoisted__U32_247 = 3;
+    Str hoisted__Str_self_builder_build_jni_248 = Str_clone(&paths->name);
+    Array__Str_set(&_va_Array_22, hoisted__U32_247, &hoisted__Str_self_builder_build_jni_248, &_va_Array_22_ek);
+    Str stage = format(&_va_Array_22);
     File_remove_tree(&stage);
-    U32 hoisted__U32_231 = 2;
-    Array__Str _va_Array_20 = Array__Str_new(hoisted__U32_231);
-    I64 _va_Array_20_ek = 0;
-    U32 hoisted__U32_232 = 0;
-    Str hoisted__Str_self_builder_build_jni_233 = Str_clone(&java_home);
-    Array__Str_set(&_va_Array_20, hoisted__U32_232, &hoisted__Str_self_builder_build_jni_233, &_va_Array_20_ek);
-    U32 hoisted__U32_234 = 1;
-    Array__Str_set(&_va_Array_20, hoisted__U32_234, &_til_str_lits.haf39fb200081, &_va_Array_20_ek);
-    U32 hoisted__U32_236 = 11;
-    Array__Str _va_Array_21 = Array__Str_new(hoisted__U32_236);
-    I64 _va_Array_21_ek = 0;
-    U32 hoisted__U32_237 = 0;
-    Str hoisted__Str_self_builder_build_jni_238 = format(&_va_Array_20);
-    Array__Str_set(&_va_Array_21, hoisted__U32_237, &hoisted__Str_self_builder_build_jni_238, &_va_Array_21_ek);
-    U32 hoisted__U32_239 = 1;
-    Str hoisted__Str_self_builder_build_jni_240 = (Str){.c_str = TIL_OWN_LIT("--release", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_21, hoisted__U32_239, &hoisted__Str_self_builder_build_jni_240, &_va_Array_21_ek);
-    U32 hoisted__U32_241 = 2;
-    Array__Str_set(&_va_Array_21, hoisted__U32_241, &_til_str_lits.h00000002b5dd, &_va_Array_21_ek);
-    U32 hoisted__U32_243 = 3;
-    Str hoisted__Str_self_builder_build_jni_244 = (Str){.c_str = TIL_OWN_LIT("-encoding", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_21, hoisted__U32_243, &hoisted__Str_self_builder_build_jni_244, &_va_Array_21_ek);
-    U32 hoisted__U32_245 = 4;
-    Str hoisted__Str_self_builder_build_jni_246 = (Str){.c_str = TIL_OWN_LIT("UTF-8", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_21, hoisted__U32_245, &hoisted__Str_self_builder_build_jni_246, &_va_Array_21_ek);
-    U32 hoisted__U32_247 = 5;
-    Str hoisted__Str_self_builder_build_jni_248 = (Str){.c_str = TIL_OWN_LIT("-Xlint:all", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_21, hoisted__U32_247, &hoisted__Str_self_builder_build_jni_248, &_va_Array_21_ek);
-    U32 hoisted__U32_249 = 6;
-    Str hoisted__Str_self_builder_build_jni_250 = (Str){.c_str = TIL_OWN_LIT("-Xlint:-options", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_21, hoisted__U32_249, &hoisted__Str_self_builder_build_jni_250, &_va_Array_21_ek);
-    U32 hoisted__U32_251 = 7;
-    Str hoisted__Str_self_builder_build_jni_252 = (Str){.c_str = TIL_OWN_LIT("-Werror", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_21, hoisted__U32_251, &hoisted__Str_self_builder_build_jni_252, &_va_Array_21_ek);
-    U32 hoisted__U32_253 = 8;
-    Str hoisted__Str_self_builder_build_jni_254 = (Str){.c_str = TIL_OWN_LIT("-d", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_21, hoisted__U32_253, &hoisted__Str_self_builder_build_jni_254, &_va_Array_21_ek);
-    U32 hoisted__U32_255 = 9;
-    Str hoisted__Str_self_builder_build_jni_256 = Str_clone(&stage);
-    Array__Str_set(&_va_Array_21, hoisted__U32_255, &hoisted__Str_self_builder_build_jni_256, &_va_Array_21_ek);
-    U32 hoisted__U32_257 = 10;
-    Str hoisted__Str_self_builder_build_jni_258 = Str_clone(&paths->java_path);
-    Array__Str_set(&_va_Array_21, hoisted__U32_257, &hoisted__Str_self_builder_build_jni_258, &_va_Array_21_ek);
-    Cmd javac = Cmd_new(&_va_Array_21);
-    I64 hoisted__I64_259 = Cmd_run(&javac);
-    I64 hoisted__I64_260 = 0;
-    Bool hoisted__Bool_261 = ((Bool)(hoisted__I64_259 != hoisted__I64_260));
-    if (hoisted__Bool_261) {
+    U32 hoisted__U32_249 = 2;
+    Array__Str _va_Array_23 = Array__Str_new(hoisted__U32_249);
+    I64 _va_Array_23_ek = 0;
+    U32 hoisted__U32_250 = 0;
+    Str hoisted__Str_self_builder_build_jni_251 = Str_clone(&java_home);
+    Array__Str_set(&_va_Array_23, hoisted__U32_250, &hoisted__Str_self_builder_build_jni_251, &_va_Array_23_ek);
+    U32 hoisted__U32_252 = 1;
+    Array__Str_set(&_va_Array_23, hoisted__U32_252, &_til_str_lits.haf39fb200081, &_va_Array_23_ek);
+    U32 hoisted__U32_254 = 11;
+    Array__Str _va_Array_24 = Array__Str_new(hoisted__U32_254);
+    I64 _va_Array_24_ek = 0;
+    U32 hoisted__U32_255 = 0;
+    Str hoisted__Str_self_builder_build_jni_256 = format(&_va_Array_23);
+    Array__Str_set(&_va_Array_24, hoisted__U32_255, &hoisted__Str_self_builder_build_jni_256, &_va_Array_24_ek);
+    U32 hoisted__U32_257 = 1;
+    Str hoisted__Str_self_builder_build_jni_258 = (Str){.c_str = TIL_OWN_LIT("--release", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_24, hoisted__U32_257, &hoisted__Str_self_builder_build_jni_258, &_va_Array_24_ek);
+    U32 hoisted__U32_259 = 2;
+    Array__Str_set(&_va_Array_24, hoisted__U32_259, &_til_str_lits.h00000002b5dd, &_va_Array_24_ek);
+    U32 hoisted__U32_261 = 3;
+    Str hoisted__Str_self_builder_build_jni_262 = (Str){.c_str = TIL_OWN_LIT("-encoding", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_24, hoisted__U32_261, &hoisted__Str_self_builder_build_jni_262, &_va_Array_24_ek);
+    U32 hoisted__U32_263 = 4;
+    Str hoisted__Str_self_builder_build_jni_264 = (Str){.c_str = TIL_OWN_LIT("UTF-8", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_24, hoisted__U32_263, &hoisted__Str_self_builder_build_jni_264, &_va_Array_24_ek);
+    U32 hoisted__U32_265 = 5;
+    Str hoisted__Str_self_builder_build_jni_266 = (Str){.c_str = TIL_OWN_LIT("-Xlint:all", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_24, hoisted__U32_265, &hoisted__Str_self_builder_build_jni_266, &_va_Array_24_ek);
+    U32 hoisted__U32_267 = 6;
+    Str hoisted__Str_self_builder_build_jni_268 = (Str){.c_str = TIL_OWN_LIT("-Xlint:-options", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_24, hoisted__U32_267, &hoisted__Str_self_builder_build_jni_268, &_va_Array_24_ek);
+    U32 hoisted__U32_269 = 7;
+    Str hoisted__Str_self_builder_build_jni_270 = (Str){.c_str = TIL_OWN_LIT("-Werror", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_24, hoisted__U32_269, &hoisted__Str_self_builder_build_jni_270, &_va_Array_24_ek);
+    U32 hoisted__U32_271 = 8;
+    Str hoisted__Str_self_builder_build_jni_272 = (Str){.c_str = TIL_OWN_LIT("-d", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_24, hoisted__U32_271, &hoisted__Str_self_builder_build_jni_272, &_va_Array_24_ek);
+    U32 hoisted__U32_273 = 9;
+    Str hoisted__Str_self_builder_build_jni_274 = Str_clone(&stage);
+    Array__Str_set(&_va_Array_24, hoisted__U32_273, &hoisted__Str_self_builder_build_jni_274, &_va_Array_24_ek);
+    U32 hoisted__U32_275 = 10;
+    Str hoisted__Str_self_builder_build_jni_276 = Str_clone(&paths->java_path);
+    Array__Str_set(&_va_Array_24, hoisted__U32_275, &hoisted__Str_self_builder_build_jni_276, &_va_Array_24_ek);
+    Cmd javac = Cmd_new(&_va_Array_24);
+    I64 hoisted__I64_277 = Cmd_run(&javac);
+    I64 hoisted__I64_278 = 0;
+    Bool hoisted__Bool_279 = ((Bool)(hoisted__I64_277 != hoisted__I64_278));
+    if (hoisted__Bool_279) {
         File_remove_tree(&stage);
         U32 hoisted__U32_72 = 1;
         Array__Str _va_Array_9 = Array__Str_new(hoisted__U32_72);
@@ -476442,6 +476828,7 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         Array__Str_set(&_va_Array_9, hoisted__U32_73, &hoisted__Str_self_builder_build_jni_74, &_va_Array_9_ek);
         println(&_va_Array_9);
         I32 hoisted__I32_75 = 1;
+        FileError_delete(&_err_FileError, 0);
         Str_delete(&compiler, 0);
         Str_delete(&java_home, 0);
         Cmd_delete(&javac, 0);
@@ -476450,34 +476837,34 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         return hoisted__I32_75;
     }
     Str java_rel = Str_strip_prefix(&paths->java_path, &_til_str_lits.hd94d564f7ad7);
-    I64 hoisted__I64_264 = Str_rfind(&java_rel, &_til_str_lits.h00000002b5d4);
-    U32 hoisted__U32_265 = 0;
-    U32 hoisted__U32_266 = I64_to_usize(hoisted__I64_264);
-    Str class_dir = Str_substr(&java_rel, hoisted__U32_265, hoisted__U32_266);
-    U32 hoisted__U32_267 = 5;
-    Array__Str _va_Array_22 = Array__Str_new(hoisted__U32_267);
-    I64 _va_Array_22_ek = 0;
-    U32 hoisted__U32_268 = 0;
-    Str hoisted__Str_self_builder_build_jni_269 = Str_clone(&stage);
-    Array__Str_set(&_va_Array_22, hoisted__U32_268, &hoisted__Str_self_builder_build_jni_269, &_va_Array_22_ek);
-    U32 hoisted__U32_270 = 1;
-    Array__Str_set(&_va_Array_22, hoisted__U32_270, &_til_str_lits.h00000002b5d4, &_va_Array_22_ek);
-    U32 hoisted__U32_272 = 2;
-    Str hoisted__Str_self_builder_build_jni_273 = Str_clone(&class_dir);
-    Array__Str_set(&_va_Array_22, hoisted__U32_272, &hoisted__Str_self_builder_build_jni_273, &_va_Array_22_ek);
-    U32 hoisted__U32_274 = 3;
-    Str hoisted__Str_self_builder_build_jni_275 = (Str){.c_str = TIL_OWN_LIT("/native/", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_22, hoisted__U32_274, &hoisted__Str_self_builder_build_jni_275, &_va_Array_22_ek);
-    U32 hoisted__U32_276 = 4;
-    Str hoisted__Str_self_builder_build_jni_277 = target_to_str(target);
-    Array__Str_set(&_va_Array_22, hoisted__U32_276, &hoisted__Str_self_builder_build_jni_277, &_va_Array_22_ek);
-    Str native_dir = format(&_va_Array_22);
+    I64 hoisted__I64_282 = Str_rfind(&java_rel, &_til_str_lits.h00000002b5d4);
+    U32 hoisted__U32_283 = 0;
+    U32 hoisted__U32_284 = I64_to_usize(hoisted__I64_282);
+    Str class_dir = Str_substr(&java_rel, hoisted__U32_283, hoisted__U32_284);
+    U32 hoisted__U32_285 = 5;
+    Array__Str _va_Array_25 = Array__Str_new(hoisted__U32_285);
+    I64 _va_Array_25_ek = 0;
+    U32 hoisted__U32_286 = 0;
+    Str hoisted__Str_self_builder_build_jni_287 = Str_clone(&stage);
+    Array__Str_set(&_va_Array_25, hoisted__U32_286, &hoisted__Str_self_builder_build_jni_287, &_va_Array_25_ek);
+    U32 hoisted__U32_288 = 1;
+    Array__Str_set(&_va_Array_25, hoisted__U32_288, &_til_str_lits.h00000002b5d4, &_va_Array_25_ek);
+    U32 hoisted__U32_290 = 2;
+    Str hoisted__Str_self_builder_build_jni_291 = Str_clone(&class_dir);
+    Array__Str_set(&_va_Array_25, hoisted__U32_290, &hoisted__Str_self_builder_build_jni_291, &_va_Array_25_ek);
+    U32 hoisted__U32_292 = 3;
+    Str hoisted__Str_self_builder_build_jni_293 = (Str){.c_str = TIL_OWN_LIT("/native/", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_25, hoisted__U32_292, &hoisted__Str_self_builder_build_jni_293, &_va_Array_25_ek);
+    U32 hoisted__U32_294 = 4;
+    Str hoisted__Str_self_builder_build_jni_295 = target_to_str(target);
+    Array__Str_set(&_va_Array_25, hoisted__U32_294, &hoisted__Str_self_builder_build_jni_295, &_va_Array_25_ek);
+    Str native_dir = format(&_va_Array_25);
     Str_delete(&class_dir, 0);
     Str_delete(&java_rel, 0);
-    I32 hoisted__I32_278 = mkdir_p(&native_dir);
-    I32 hoisted__I32_279 = 0;
-    Bool hoisted__Bool_280 = ((Bool)(hoisted__I32_278 != hoisted__I32_279));
-    if (hoisted__Bool_280) {
+    I32 hoisted__I32_296 = mkdir_p(&native_dir);
+    I32 hoisted__I32_297 = 0;
+    Bool hoisted__Bool_298 = ((Bool)(hoisted__I32_296 != hoisted__I32_297));
+    if (hoisted__Bool_298) {
         U32 hoisted__U32_76 = 3;
         Array__Str _va_Array_10 = Array__Str_new(hoisted__U32_76);
         I64 _va_Array_10_ek = 0;
@@ -476491,41 +476878,41 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         panic(&_va_Array_10, &hoisted__Str_self_builder_build_jni_83);
     }
     Vec__Str natives = Vec__Str_clone(_til_precomputed_sequence_1277_get());
-    U32 hoisted__U32_281 = 2;
-    Array__Str _va_Array_23 = Array__Str_new(hoisted__U32_281);
-    I64 _va_Array_23_ek = 0;
-    U32 hoisted__U32_282 = 0;
-    Array__Str_set(&_va_Array_23, hoisted__U32_282, &_til_str_lits.he710ed10e1f4, &_va_Array_23_ek);
-    U32 hoisted__U32_284 = 1;
-    Str hoisted__Str_self_builder_build_jni_285 = LoadedProgram_runtime_shared_basename(lp);
-    Array__Str_set(&_va_Array_23, hoisted__U32_284, &hoisted__Str_self_builder_build_jni_285, &_va_Array_23_ek);
-    Str hoisted__Str_self_builder_build_jni_286 = format(&_va_Array_23);
-    Vec__Str_push(&natives, &hoisted__Str_self_builder_build_jni_286);
-    U32 hoisted__U32_287 = 2;
-    Array__Str _va_Array_24 = Array__Str_new(hoisted__U32_287);
-    I64 _va_Array_24_ek = 0;
-    U32 hoisted__U32_288 = 0;
-    Array__Str_set(&_va_Array_24, hoisted__U32_288, &_til_str_lits.he710ed10e1f4, &_va_Array_24_ek);
-    U32 hoisted__U32_290 = 1;
-    Str hoisted__Str_self_builder_build_jni_291 = LoadedProgram_core_shared_basename(lp);
-    Array__Str_set(&_va_Array_24, hoisted__U32_290, &hoisted__Str_self_builder_build_jni_291, &_va_Array_24_ek);
-    Str hoisted__Str_self_builder_build_jni_292 = format(&_va_Array_24);
-    Vec__Str_push(&natives, &hoisted__Str_self_builder_build_jni_292);
-    U32 hoisted__U32_293 = 3;
-    Array__Str _va_Array_25 = Array__Str_new(hoisted__U32_293);
-    I64 _va_Array_25_ek = 0;
-    U32 hoisted__U32_294 = 0;
-    Array__Str_set(&_va_Array_25, hoisted__U32_294, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_25_ek);
-    U32 hoisted__U32_296 = 1;
-    Str hoisted__Str_self_builder_build_jni_297 = Str_clone(&paths->name);
-    Array__Str_set(&_va_Array_25, hoisted__U32_296, &hoisted__Str_self_builder_build_jni_297, &_va_Array_25_ek);
-    U32 hoisted__U32_298 = 2;
-    Str hoisted__Str_self_builder_build_jni_299 = shared_lib_extension(target);
-    Array__Str_set(&_va_Array_25, hoisted__U32_298, &hoisted__Str_self_builder_build_jni_299, &_va_Array_25_ek);
-    Str hoisted__Str_self_builder_build_jni_300 = format(&_va_Array_25);
-    Vec__Str_push(&natives, &hoisted__Str_self_builder_build_jni_300);
-    Str hoisted__Str_self_builder_build_jni_301 = priv___src_self_builder_til__jni_bridge_path(paths, target);
-    Vec__Str_push(&natives, &hoisted__Str_self_builder_build_jni_301);
+    U32 hoisted__U32_299 = 2;
+    Array__Str _va_Array_26 = Array__Str_new(hoisted__U32_299);
+    I64 _va_Array_26_ek = 0;
+    U32 hoisted__U32_300 = 0;
+    Array__Str_set(&_va_Array_26, hoisted__U32_300, &_til_str_lits.he710ed10e1f4, &_va_Array_26_ek);
+    U32 hoisted__U32_302 = 1;
+    Str hoisted__Str_self_builder_build_jni_303 = LoadedProgram_runtime_shared_basename(lp);
+    Array__Str_set(&_va_Array_26, hoisted__U32_302, &hoisted__Str_self_builder_build_jni_303, &_va_Array_26_ek);
+    Str hoisted__Str_self_builder_build_jni_304 = format(&_va_Array_26);
+    Vec__Str_push(&natives, &hoisted__Str_self_builder_build_jni_304);
+    U32 hoisted__U32_305 = 2;
+    Array__Str _va_Array_27 = Array__Str_new(hoisted__U32_305);
+    I64 _va_Array_27_ek = 0;
+    U32 hoisted__U32_306 = 0;
+    Array__Str_set(&_va_Array_27, hoisted__U32_306, &_til_str_lits.he710ed10e1f4, &_va_Array_27_ek);
+    U32 hoisted__U32_308 = 1;
+    Str hoisted__Str_self_builder_build_jni_309 = LoadedProgram_core_shared_basename(lp);
+    Array__Str_set(&_va_Array_27, hoisted__U32_308, &hoisted__Str_self_builder_build_jni_309, &_va_Array_27_ek);
+    Str hoisted__Str_self_builder_build_jni_310 = format(&_va_Array_27);
+    Vec__Str_push(&natives, &hoisted__Str_self_builder_build_jni_310);
+    U32 hoisted__U32_311 = 3;
+    Array__Str _va_Array_28 = Array__Str_new(hoisted__U32_311);
+    I64 _va_Array_28_ek = 0;
+    U32 hoisted__U32_312 = 0;
+    Array__Str_set(&_va_Array_28, hoisted__U32_312, &_til_str_lits.hcf0f0ef8e6cb, &_va_Array_28_ek);
+    U32 hoisted__U32_314 = 1;
+    Str hoisted__Str_self_builder_build_jni_315 = Str_clone(&paths->name);
+    Array__Str_set(&_va_Array_28, hoisted__U32_314, &hoisted__Str_self_builder_build_jni_315, &_va_Array_28_ek);
+    U32 hoisted__U32_316 = 2;
+    Str hoisted__Str_self_builder_build_jni_317 = shared_lib_extension(target);
+    Array__Str_set(&_va_Array_28, hoisted__U32_316, &hoisted__Str_self_builder_build_jni_317, &_va_Array_28_ek);
+    Str hoisted__Str_self_builder_build_jni_318 = format(&_va_Array_28);
+    Vec__Str_push(&natives, &hoisted__Str_self_builder_build_jni_318);
+    Str hoisted__Str_self_builder_build_jni_319 = priv___src_self_builder_til__jni_bridge_path(paths, target);
+    Vec__Str_push(&natives, &hoisted__Str_self_builder_build_jni_319);
     {
         Vec__Str *_fc_Vec__Str_84 = &natives;
         USize _fi_USize_84 = 0;
@@ -476579,6 +476966,7 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
                 println(&_va_Array_12);
                 I32 hoisted__I32_96 = 1;
                 Str_delete(&dst, 0);
+                FileError_delete(&_err_FileError, 0);
                 Str_delete(&compiler, 0);
                 Str_delete(&java_home, 0);
                 Cmd_delete(&javac, 0);
@@ -476595,77 +476983,115 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
     Str jar_path = priv___src_self_builder_til__jni_jar_path(paths);
     Str_delete(&compiler, 0);
     Str_delete(&origin, 0);
-    U32 hoisted__U32_302 = 3;
-    Array__Str _va_Array_26 = Array__Str_new(hoisted__U32_302);
-    I64 _va_Array_26_ek = 0;
-    U32 hoisted__U32_303 = 0;
-    Str hoisted__Str_self_builder_build_jni_304 = Str_clone(&jar_path);
-    Array__Str_set(&_va_Array_26, hoisted__U32_303, &hoisted__Str_self_builder_build_jni_304, &_va_Array_26_ek);
-    U32 hoisted__U32_305 = 1;
-    Array__Str_set(&_va_Array_26, hoisted__U32_305, &_til_str_lits.h00310b80e192, &_va_Array_26_ek);
-    I32 hoisted__I32_307 = process_id();
-    U32 hoisted__U32_308 = 2;
-    Str hoisted__Str_self_builder_build_jni_309 = I32_to_str(hoisted__I32_307);
-    Array__Str_set(&_va_Array_26, hoisted__U32_308, &hoisted__Str_self_builder_build_jni_309, &_va_Array_26_ek);
-    Str jar_tmp = format(&_va_Array_26);
-    File_remove(&jar_tmp);
-    U32 hoisted__U32_310 = 2;
-    Array__Str _va_Array_27 = Array__Str_new(hoisted__U32_310);
-    I64 _va_Array_27_ek = 0;
-    U32 hoisted__U32_311 = 0;
-    Str hoisted__Str_self_builder_build_jni_312 = Str_clone(&java_home);
-    Array__Str_set(&_va_Array_27, hoisted__U32_311, &hoisted__Str_self_builder_build_jni_312, &_va_Array_27_ek);
-    U32 hoisted__U32_313 = 1;
-    Array__Str_set(&_va_Array_27, hoisted__U32_313, &_til_str_lits.he4e450646859, &_va_Array_27_ek);
-    U32 hoisted__U32_315 = 6;
-    Array__Str _va_Array_28 = Array__Str_new(hoisted__U32_315);
-    I64 _va_Array_28_ek = 0;
-    U32 hoisted__U32_316 = 0;
-    Str hoisted__Str_self_builder_build_jni_317 = format(&_va_Array_27);
+    U32 hoisted__U32_320 = 3;
+    Array__Str _va_Array_29 = Array__Str_new(hoisted__U32_320);
+    I64 _va_Array_29_ek = 0;
+    U32 hoisted__U32_321 = 0;
+    Str hoisted__Str_self_builder_build_jni_322 = Str_clone(&jar_path);
+    Array__Str_set(&_va_Array_29, hoisted__U32_321, &hoisted__Str_self_builder_build_jni_322, &_va_Array_29_ek);
+    U32 hoisted__U32_323 = 1;
+    Array__Str_set(&_va_Array_29, hoisted__U32_323, &_til_str_lits.h00310b80e192, &_va_Array_29_ek);
+    I32 hoisted__I32_325 = process_id();
+    U32 hoisted__U32_326 = 2;
+    Str hoisted__Str_self_builder_build_jni_327 = I32_to_str(hoisted__I32_325);
+    Array__Str_set(&_va_Array_29, hoisted__U32_326, &hoisted__Str_self_builder_build_jni_327, &_va_Array_29_ek);
+    Str jar_tmp = format(&_va_Array_29);
+    File_remove(&jar_tmp, &_err_kind, &_err_FileError);
+    I64 hoisted__I64_328 = 8499291112387292171;
+    Bool hoisted__Bool_329 = ((Bool)(_err_kind == hoisted__I64_328));
+    if (hoisted__Bool_329) {
+        I64 hoisted__I64_112 = 0;
+        _err_kind = hoisted__I64_112;
+        U32 hoisted__U32_113 = 1;
+        Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_113);
+        I64 _va_Array_14_ek = 0;
+        U32 hoisted__U32_114 = 0;
+        Array__Str_set(&_va_Array_14, hoisted__U32_114, &_til_str_lits.hb5a75a2f3b90, &_va_Array_14_ek);
+        panic(&_va_Array_14, &hoisted__Str_self_builder_build_jni_116);
+    }
+    U32 hoisted__U32_330 = 2;
+    Array__Str _va_Array_30 = Array__Str_new(hoisted__U32_330);
+    I64 _va_Array_30_ek = 0;
+    U32 hoisted__U32_331 = 0;
+    Str hoisted__Str_self_builder_build_jni_332 = Str_clone(&java_home);
+    Array__Str_set(&_va_Array_30, hoisted__U32_331, &hoisted__Str_self_builder_build_jni_332, &_va_Array_30_ek);
+    U32 hoisted__U32_333 = 1;
+    Array__Str_set(&_va_Array_30, hoisted__U32_333, &_til_str_lits.he4e450646859, &_va_Array_30_ek);
+    U32 hoisted__U32_335 = 6;
+    Array__Str _va_Array_31 = Array__Str_new(hoisted__U32_335);
+    I64 _va_Array_31_ek = 0;
+    U32 hoisted__U32_336 = 0;
+    Str hoisted__Str_self_builder_build_jni_337 = format(&_va_Array_30);
     Str_delete(&java_home, 0);
-    Array__Str_set(&_va_Array_28, hoisted__U32_316, &hoisted__Str_self_builder_build_jni_317, &_va_Array_28_ek);
-    U32 hoisted__U32_318 = 1;
-    Str hoisted__Str_self_builder_build_jni_319 = (Str){.c_str = TIL_OWN_LIT("cf", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
-    Array__Str_set(&_va_Array_28, hoisted__U32_318, &hoisted__Str_self_builder_build_jni_319, &_va_Array_28_ek);
-    U32 hoisted__U32_320 = 2;
-    Str hoisted__Str_self_builder_build_jni_321 = Str_clone(&jar_tmp);
-    Array__Str_set(&_va_Array_28, hoisted__U32_320, &hoisted__Str_self_builder_build_jni_321, &_va_Array_28_ek);
-    U32 hoisted__U32_322 = 3;
-    Array__Str_set(&_va_Array_28, hoisted__U32_322, &_til_str_lits.h000000597055, &_va_Array_28_ek);
-    U32 hoisted__U32_324 = 4;
-    Str hoisted__Str_self_builder_build_jni_325 = Str_clone(&stage);
-    Array__Str_set(&_va_Array_28, hoisted__U32_324, &hoisted__Str_self_builder_build_jni_325, &_va_Array_28_ek);
-    U32 hoisted__U32_326 = 5;
-    Array__Str_set(&_va_Array_28, hoisted__U32_326, &_til_str_lits.h00000002b5d3, &_va_Array_28_ek);
-    Cmd jar = Cmd_new(&_va_Array_28);
+    Array__Str_set(&_va_Array_31, hoisted__U32_336, &hoisted__Str_self_builder_build_jni_337, &_va_Array_31_ek);
+    U32 hoisted__U32_338 = 1;
+    Str hoisted__Str_self_builder_build_jni_339 = (Str){.c_str = TIL_OWN_LIT("cf", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
+    Array__Str_set(&_va_Array_31, hoisted__U32_338, &hoisted__Str_self_builder_build_jni_339, &_va_Array_31_ek);
+    U32 hoisted__U32_340 = 2;
+    Str hoisted__Str_self_builder_build_jni_341 = Str_clone(&jar_tmp);
+    Array__Str_set(&_va_Array_31, hoisted__U32_340, &hoisted__Str_self_builder_build_jni_341, &_va_Array_31_ek);
+    U32 hoisted__U32_342 = 3;
+    Array__Str_set(&_va_Array_31, hoisted__U32_342, &_til_str_lits.h000000597055, &_va_Array_31_ek);
+    U32 hoisted__U32_344 = 4;
+    Str hoisted__Str_self_builder_build_jni_345 = Str_clone(&stage);
+    Array__Str_set(&_va_Array_31, hoisted__U32_344, &hoisted__Str_self_builder_build_jni_345, &_va_Array_31_ek);
+    U32 hoisted__U32_346 = 5;
+    Array__Str_set(&_va_Array_31, hoisted__U32_346, &_til_str_lits.h00000002b5d3, &_va_Array_31_ek);
+    Cmd jar = Cmd_new(&_va_Array_31);
     I64 jar_status = Cmd_run(&jar);
     File_remove_tree(&stage);
     Cmd_delete(&javac, 0);
     Str_delete(&native_dir, 0);
     Str_delete(&stage, 0);
-    I64 hoisted__I64_328 = 0;
-    Bool hoisted__Bool_329 = ((Bool)(jar_status != hoisted__I64_328));
-    if (hoisted__Bool_329) {
-        File_remove(&jar_tmp);
-        U32 hoisted__U32_112 = 1;
-        Array__Str _va_Array_14 = Array__Str_new(hoisted__U32_112);
-        I64 _va_Array_14_ek = 0;
-        U32 hoisted__U32_113 = 0;
-        Str hoisted__Str_self_builder_build_jni_114 = (Str){.c_str = TIL_OWN_LIT("error: creating the Java binding's jar failed", 45ULL), .count = 45ULL, .cap = TIL_CAP_LIT};
-        Array__Str_set(&_va_Array_14, hoisted__U32_113, &hoisted__Str_self_builder_build_jni_114, &_va_Array_14_ek);
-        println(&_va_Array_14);
-        I32 hoisted__I32_115 = 1;
+    I64 hoisted__I64_348 = 0;
+    Bool hoisted__Bool_349 = ((Bool)(jar_status != hoisted__I64_348));
+    if (hoisted__Bool_349) {
+        File_remove(&jar_tmp, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_122 = 8499291112387292171;
+        Bool hoisted__Bool_123 = ((Bool)(_err_kind == hoisted__I64_122));
+        if (hoisted__Bool_123) {
+            I64 hoisted__I64_117 = 0;
+            _err_kind = hoisted__I64_117;
+            U32 hoisted__U32_118 = 1;
+            Array__Str _va_Array_15 = Array__Str_new(hoisted__U32_118);
+            I64 _va_Array_15_ek = 0;
+            U32 hoisted__U32_119 = 0;
+            Array__Str_set(&_va_Array_15, hoisted__U32_119, &_til_str_lits.hb5a75a2f3b90, &_va_Array_15_ek);
+            panic(&_va_Array_15, &hoisted__Str_self_builder_build_jni_121);
+        }
+        U32 hoisted__U32_124 = 1;
+        Array__Str _va_Array_16 = Array__Str_new(hoisted__U32_124);
+        I64 _va_Array_16_ek = 0;
+        U32 hoisted__U32_125 = 0;
+        Str hoisted__Str_self_builder_build_jni_126 = (Str){.c_str = TIL_OWN_LIT("error: creating the Java binding's jar failed", 45ULL), .count = 45ULL, .cap = TIL_CAP_LIT};
+        Array__Str_set(&_va_Array_16, hoisted__U32_125, &hoisted__Str_self_builder_build_jni_126, &_va_Array_16_ek);
+        println(&_va_Array_16);
+        I32 hoisted__I32_127 = 1;
+        FileError_delete(&_err_FileError, 0);
         Cmd_delete(&jar, 0);
         Str_delete(&jar_path, 0);
         Str_delete(&jar_tmp, 0);
-        return hoisted__I32_115;
+        return hoisted__I32_127;
     }
-    File_rename(&jar_tmp, &jar_path);
-    Cmd_delete(&jar, 0);
+    File_rename(&jar_tmp, &jar_path, &_err_kind, &_err_FileError);
+    FileError_delete(&_err_FileError, 0);
     Str_delete(&jar_path, 0);
     Str_delete(&jar_tmp, 0);
-    I32 hoisted__I32_330 = 0;
-    return hoisted__I32_330;
+    I64 hoisted__I64_350 = 8499291112387292171;
+    Bool hoisted__Bool_351 = ((Bool)(_err_kind == hoisted__I64_350));
+    if (hoisted__Bool_351) {
+        I64 hoisted__I64_128 = 0;
+        _err_kind = hoisted__I64_128;
+        U32 hoisted__U32_129 = 1;
+        Array__Str _va_Array_17 = Array__Str_new(hoisted__U32_129);
+        I64 _va_Array_17_ek = 0;
+        U32 hoisted__U32_130 = 0;
+        Array__Str_set(&_va_Array_17, hoisted__U32_130, &_til_str_lits.hb5a75a2f3b90, &_va_Array_17_ek);
+        panic(&_va_Array_17, &hoisted__Str_self_builder_build_jni_132);
+    }
+    Cmd_delete(&jar, 0);
+    I32 hoisted__I32_352 = 0;
+    return hoisted__I32_352;
 }
 
 static I32 priv___src_self_builder_til__build_program(LoadedProgram * lp, Str * command, Str * custom_bin, Str * custom_c, Target * target, Str * cc_override, Bool asan, Bool prof, Str * backend, Set__Str * functions, Vec__Str * argv) {
@@ -500737,8 +501163,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-34beb1a57", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("34beb1a579fd178a67194d06dbd934ef52ffdaa0", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-e240c3718", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("e240c37183b3ca9a64cc0ce3e9b053789d328e24", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Array__Str _va_main_args = {0};

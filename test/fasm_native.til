@@ -188,7 +188,7 @@ check_test_command := proc(compiler: Str, work: Str) {
     check_shared(compiler,work,format(work,"/empty_tests.til"))
     check_shared(compiler,work,format(work,"/failing_tests.til"),1)
     artifact:=format(work,"/bin/interpreter-failure")
-    File.remove(artifact)
+    File.remove(artifact)!
     fail:=Cmd.new(compiler,"test","--backend=fasm","-o","bin/interpreter-failure","failing_tests.til")
     fail.cwd(work).capture()
     fail_status:=fail.run()

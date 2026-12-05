@@ -109,7 +109,7 @@ main := proc(compiler: Str) {
 
     for kind : Str in vec(Str, "missing", "invalid") {
         bad_library := format(kind, extension)
-        if kind == "missing" { File.remove(format(dir, "/", bad_library)) }
+        if kind == "missing" { File.remove(format(dir, "/", bad_library))! }
         if kind == "invalid" { File.writefile(format(dir, "/", bad_library), "not a native library\n")! }
         source := format(dir, "/project/", kind, ".til")
         File.writefile(source, format("mode script\nlink(\"../", bad_library, "\")\nprintln(\"SHOULD_NOT_RUN\")\n"))!

@@ -514,7 +514,7 @@ priv check_core_dependency := proc(compiler : Str, work : Str) {
         if need_core { body = "return value.to_str()" }
         File.writefile(format(directory, "/candidate.til"), format("mode lib\nrender := func(value : Bool) returns Str { ", body, " }\n"))!
         if need_core.not() {
-            File.remove(format(directory, "/gen/lib/", core_member))
+            File.remove(format(directory, "/gen/lib/", core_member))!
             expect(File.is_file(format(directory, "/gen/lib/", core_member)).not(), core_member)
         }
         build := Cmd.new(compiler, "build", "--backend=mlir", "--opt=2", "candidate.til")
@@ -546,7 +546,7 @@ priv check_core_dependency := proc(compiler : Str, work : Str) {
         mut body := "if value { println(\"true\") } else { println(\"false\") }"
         if need_core { body = "println(value.to_str())" }
         File.writefile(format(directory, "/candidate_exe.til"), format("mode cli\nmain := proc() { mut n : I64 = 0; n++; value := n > 0; ", body, " }\n"))!
-        if need_core.not() { File.remove(format(directory, "/gen/lib/", core_member)) }
+        if need_core.not() { File.remove(format(directory, "/gen/lib/", core_member))! }
         build := Cmd.new(compiler, "build", "--backend=mlir", "--opt=2", "-o", "candidate_exe", "candidate_exe.til")
         checked(build, directory)
         assert_eq(Bool, File.is_file(format(directory, "/gen/lib/", core_member)), need_core)

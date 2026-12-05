@@ -181,7 +181,7 @@ namespace:
     /// rows : Vec(Vec(Str)) = Csv.read(path)!
     /// ref entry : Vec(Str) = rows.get(1)!
     /// assert_eq(Str, entry.get(1)!, "Lima, Peru")
-    /// File.remove(path)
+    /// File.remove(path)!
     /// #+end_src
     write := proc(path: Str, rows: Vec(Vec(Str)), delimiter: Str = ",", line_ending: Str = "\r\n") throws FileError {
         separator := csv_delimiter_byte(delimiter)

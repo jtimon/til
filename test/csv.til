@@ -17,7 +17,7 @@ expect_read_error := proc(path: Str, input: Str, reason: Str) {
 path := File.temp_path()!
 other := File.temp_path()!
 assert(path != other)
-File.remove(other)
+File.remove(other)!
 mut rows := Vec(Vec(Str)).new()
 rows.push(own vec(Str, "name", "city", "note"))
 rows.push(own vec(Str, "Ana", "Lima, Peru", "a\"b\r\nc"))
@@ -119,4 +119,4 @@ assert_eq(Str, Csv.encode_row(lf_row), "\"left\r\nright\",tail\r\n")
 assert_eq(Str, Csv.encode_row(lf_row, line_ending = "\n"), "\"left\r\nright\",tail\n")
 Csv.write(path, vec(Vec(Str), lf_row), line_ending = "\n")!
 assert_eq(Str, File.readfile(path)!, "\"left\r\nright\",tail\n")
-File.remove(path)
+File.remove(path)!

@@ -415,7 +415,7 @@ File.writefile("tmp/aggregate_control_file", source)!
 File.appendfile("tmp/aggregate_control_file", "!")!
 contents := File.readfile("tmp/aggregate_control_file")!
 assert(contents.eq("alpha!"))
-File.remove("tmp/aggregate_control_file")
+File.remove("tmp/aggregate_control_file")!
 assert(File.exists("tmp/aggregate_control_file").not())
 check_enums(seed,counts)
 check_callables(seed,counts)

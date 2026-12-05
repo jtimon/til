@@ -210,7 +210,7 @@ priv reject_source := proc(source : Str, root : Str) {
     path := "tmp/fasm_jit/unsupported.til"
     assembly := "tmp/fasm_jit/unsupported.fasm"
     File.writefile(path, source)!
-    File.remove(assembly)
+    File.remove(assembly)!
     mut program := prepare_source(path, 32)
     expect(fasm_codegen_callable(program, root, assembly) != 0, "unsupported callable source was emitted")
     expect(File.exists(assembly).not(), "failed callable emission published a module")

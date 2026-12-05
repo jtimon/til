@@ -391,13 +391,13 @@ main := proc(args: ..Str) returns I64 {
     // Restore the fixture before asserting, including on an unexpected result.
     core_path := format(PREFIX, "/lib/", core_name)
     saved_core := format(WORK, "/saved_core", shared_ext)
-    File.rename(core_path, saved_core)
+    File.rename(core_path, saved_core)!
     missing_core := Cmd.new("python3", "-c",
         "import sys; sys.path.insert(0, '../install test/lib/til/lib'); import installed_lib")
     missing_core.cwd(WORK)
     missing_core.capture()
     missing_status := missing_core.run()
-    File.rename(saved_core, core_path)
+    File.rename(saved_core, core_path)!
     if missing_status == 0 { panic("binding loaded without its exact core dependency") }
     installed_forward := File.readfile(format(WORK, "/gen/til/installed_lib_forward.h"))!
     mut canonical_parser := false
@@ -529,7 +529,7 @@ main := proc(args: ..Str) returns I64 {
     // link() line (issue #422), resolved under the install root.
     host_name := target_to_str(detect_current_target())
     ffi_archive := format("vendor/libffi/build-", host_name, "/.libs/libffi.a")
-    File.remove(format(PREFIX, "/lib/til/", ffi_archive))
+    File.remove(format(PREFIX, "/lib/til/", ffi_archive))!
     File.writefile(format(WORK, "/installed_ffi.til"), format(
         "mode cli\n\n",
         "import(\"../install test/lib/til/vendor/bindings/libffi\")\n",

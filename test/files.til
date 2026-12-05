@@ -18,21 +18,38 @@ test_overlapping_process_temp_paths := test() {
     assert(removed.starts_with("tmp/") && removed != parent)
     assert(File.exists(removed).not())
     assert_eq(Str, File.readfile(parent)!, "parent")
-    File.remove(parent)
+    File.remove(parent)!
 }
 
 test_catch_missing_file := test() {
     reserved := File.temp_path()!
     missing := format(reserved, "-missing")
+    mut caught := false
     File.readfile(missing)?
     catch (err: FileError) {
         assert_eq(Str, err.operation, "open")
         assert_eq(Str, err.path, missing)
         assert(err.code != 0 && err.message.len() > 0)
-        File.remove(reserved)
-        return
+        caught = true
     }
-    panic("readfile succeeded for a missing file")
+    File.remove(reserved)!
+    assert(caught)
+}
+
+test_catch_path_errors := test() {
+    src := File.temp_path()!
+    File.writefile(src, "original")!
+    mut caught := false
+    File.rename(src, format(src, "/missing/destination"))?
+    catch (err: FileError) { caught = err.operation == "rename" && err.path == src && err.code != 0 }
+    assert(caught)
+    assert_eq(Str, File.readfile(src)!, "original")
+    File.remove(src)!
+    File.remove(src)!
+    caught = false
+    File.remove("tmp")?
+    catch (err: FileError) { caught = err.operation == "remove" && err.path == "tmp" && err.code != 0 }
+    assert(caught)
 }
 
 test_catch_buffered_close := test() {
@@ -156,8 +173,8 @@ test_nonseekable_cursor_errors := test() {
         caught++
     }
     file.close()!
-    File.remove(fifo)
-    File.remove(reserved)
+    File.remove(fifo)!
+    File.remove(reserved)!
     assert_eq(I64, caught, 2)
 }
 
@@ -233,7 +250,7 @@ test_file_remove := test() {
     File.writefile(path, "gone soon")!
     assert_eq(Str, File.readfile(path)!, "gone soon")
 
-    File.remove(path)
+    File.remove(path)!
     // Assert the entry is actually gone. Re-reading after a rewrite is
     // not enough: writefile truncates, so it passes either way -- which
     // is how a silently no-op cfile_remove went unnoticed.
@@ -242,9 +259,9 @@ test_file_remove := test() {
     File.writefile(path, "fresh")!
     assert_eq(Str, File.readfile(path)!, "fresh")
 
-    File.remove(path)
+    File.remove(path)!
     // Removing a path that is already gone is not an error.
-    File.remove(path)
+    File.remove(path)!
 }
 
 // A path that is a VIEW, not an owned Str or a literal. substr returns
@@ -261,7 +278,7 @@ test_file_c_boundary_takes_views := test() {
     path := backed.substr(0, 23)
     assert_eq(Str, path, "tmp/_test_view_path.txt")
 
-    File.remove(path)
+    File.remove(path)!
     assert(File.exists(path).not())
 
     File.writefile(path, "view-written")!
@@ -271,7 +288,7 @@ test_file_c_boundary_takes_views := test() {
     File.appendfile(path, "-more")!
     assert_eq(Str, File.readfile(path)!, "view-written-more")
 
-    File.remove(path)
+    File.remove(path)!
     assert(File.exists(path).not())
     // The backing buffer is untouched: nothing wrote through the view.
     assert_eq(Str, backed, "tmp/_test_view_path.txtZZZ")
@@ -279,13 +296,13 @@ test_file_c_boundary_takes_views := test() {
 
 test_file_exists := test() {
     path := "tmp/_test_file_exists.txt"
-    File.remove(path)
+    File.remove(path)!
     assert(File.exists(path).not())
 
     File.writefile(path, "here")!
     assert(File.exists(path))
 
-    File.remove(path)
+    File.remove(path)!
     assert(File.exists(path).not())
 
     // A directory is an existing entry too.
@@ -294,7 +311,7 @@ test_file_exists := test() {
 
 test_file_append := test() {
     path := "tmp/_test_file_append.txt"
-    File.remove(path)
+    File.remove(path)!
 
     // Appending to a missing path creates it.
     File.appendfile(path, "one")!
@@ -466,15 +483,15 @@ test_file_remove_tree := test() {
 test_file_rename := test() {
     old_path := "tmp/_test_rename_old.txt"
     new_path := "tmp/_test_rename_new.txt"
-    File.remove(old_path)
-    File.remove(new_path)
+    File.remove(old_path)!
+    File.remove(new_path)!
 
     File.writefile(new_path, "replacement")!
     File.writefile(old_path, "original")!
-    File.rename(new_path, old_path)
+    File.rename(new_path, old_path)!
 
     assert(File.exists(new_path).not())
     assert_eq(Str, File.readfile(old_path)!, "replacement")
 
-    File.remove(old_path)
+    File.remove(old_path)!
 }

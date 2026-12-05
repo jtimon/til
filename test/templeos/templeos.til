@@ -770,8 +770,7 @@ main := proc() {
             "cfile_write_str: size overflow\n", "")
         runtime_case(identity, bits, "missing_directory", "dir := Dir.open(\"MISSING\")\nprintln(dir.next())\n",
             "cdir_open: could not open 'MISSING'\n", "")
-        runtime_case(identity, bits, "remove_directory", "File.remove(\"C:/Home\")\n",
-            "cfile_remove: cannot remove a directory\n", "")
+        file_error_case(identity, bits, "remove_directory", "File.remove(\"C:/Home\")?", "remove", "C:/Home")
         runtime_case(identity, bits, "dyn_missing_method", format(
             "LookupTarget := struct { value := 1 namespace: read := func(self: LookupTarget) returns I64 { return self.value } }\n",
             "LookupGetter := func(LookupTarget) returns I64\n",

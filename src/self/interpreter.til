@@ -9318,7 +9318,7 @@ priv ffi_init_user_so := proc(fwd_path: Str, user_c_path: Str, ext_c_path: Str, 
             return 1
         }
         made := system_cmd(format(compiler.strip_suffix("gcc"), "dlltool -d ", definitions, " -l ", host_imports))
-        File.remove(definitions)
+        File.remove(definitions)!
         if made != 0 {
             eprint_single(format("error: dlltool could not make the import library '", host_imports, "' that '", user_c_path, "' links against\n"))
             return 1
@@ -9329,7 +9329,7 @@ priv ffi_init_user_so := proc(fwd_path: Str, user_c_path: Str, ext_c_path: Str, 
         " -o ", so_path_out,
         " ", user_c_path, lf, " ", host_imports)
     rc := system_cmd(cmd)
-    if host_imports.len() > 0 { File.remove(host_imports) }
+    if host_imports.len() > 0 { File.remove(host_imports)! }
     if rc != 0 {
         eprint_single(format("error: failed to compile FFI library '", user_c_path, "'\n"))
         return 1
@@ -13674,7 +13674,7 @@ priv ffi_init := proc(program: Expr, fwd_path: Str, user_c_path: Str, ext_c_path
         if ffi_init_link_libs(link_args, ctx) != 0 {
             if so_path.len() > 0 {
                 ffi_close_user_so()
-                File.remove(so_path)
+                File.remove(so_path)!
             }
             return 1
         }
@@ -13684,7 +13684,7 @@ priv ffi_init := proc(program: Expr, fwd_path: Str, user_c_path: Str, ext_c_path
     ctx.ffi.loaded = true
     // REM Windows keeps the file of a loaded module: there ffi_close_user_so
     // removes it (ext.c).
-    if so_path.len() > 0 && windows.not() { File.remove(so_path) }
+    if so_path.len() > 0 && windows.not() { File.remove(so_path)! }
     return 0
 }
 ffi_cleanup := proc(mut ctx: Context) {

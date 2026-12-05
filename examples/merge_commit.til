@@ -208,7 +208,7 @@ main := proc(args: ..Str) {
 
     // ---- Step 5: full test suite ----
     print("Running: make clean && ", test_target, "\n")
-    if test_timings { File.remove(timings.TEST_TIMINGS_PATH) }
+    if test_timings { File.remove(timings.TEST_TIMINGS_PATH)! }
     test_start := clock_ms()
     build_status := run(format(
         "bash -c 'make clean > tmp/build.log 2>&1 && ",

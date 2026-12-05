@@ -28,7 +28,7 @@ main := proc(compiler: Str) {
     first_bin := format(dir, "/first", exe)
     second_bin := format(dir, "/second", exe)
     // A stale B would hide a wrapper that never matched A's link command.
-    File.remove(second_bin)
+    File.remove(second_bin)!
     wrapper := format(dir, "/cc", exe)
     wrapper_source := format(dir, "/cc.til")
     compiler_literal := compiler.replace("\\", "\\\\").replace("\"", "\\\"")
