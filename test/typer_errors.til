@@ -1538,6 +1538,11 @@ terr342_vec_lit := vec(I64, ..terr342_strs)
 terr342_vec_src := vec(I64, 1, 2)
 terr342_vec_splat := array(I64, ..terr342_vec_src)
 
+// #330: nor a sized Array, until the literal's lowering stops needing concat.
+// Its error names the limit, not a made-up element type ('I64_n1_2').
+terr330_sized_src : [2]I64 = [1, 2]
+terr330_sized_splat := array(I64, ..terr330_sized_src)
+
 // A ..Dynamic variadic exempts every ELEMENT from the check, but not a splat:
 // converting one would mean converting each element over a runtime length. This
 // used to pass the typer and then split the backends -- the interpreter ran it
@@ -1864,7 +1869,7 @@ terr392_s := format("run", "time")
 terr392_wide_binding : Dynamic = terr392_s
 
 terr392_store := func(s: Str) {
-    mut a := Array(Dynamic).new(1)
+    mut a := Array(Dynamic, 1).new()
     a.set(0, own s.clone())!
 }
 

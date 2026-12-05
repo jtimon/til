@@ -44,7 +44,7 @@ constants := func() returns Array(Record) {
     return array(Record, Record(number=1, text="constant"), Record(number=2, text="second"))
 }
 show_constants := proc(values: Array(Record)) { println(values[0].text) }
-check_bounds := proc(values: Array(Record), index: USize) {
+check_bounds := proc(values: [2]Record, index: USize) {
     ref value : Record = values.get(index)?
     catch (e: OutOfBounds) { println("bounds"); return }
     println(value.text)
@@ -58,7 +58,7 @@ track_lifetimes := func(mut counts: Counts, source: Str) {
     assert(counts.drops == 2)
     replace_tracked(tracked, "again")
     assert(counts.drops == 3)
-    mut tracked_array := Array(Tracked).new(2)
+    mut tracked_array := Array(Tracked, 2).new()
     tracked_array[0] = tracked.clone()
     tracked_array[1] = tracked.clone()
     tracked_array[0] = tracked.clone()
@@ -388,7 +388,7 @@ assert(boxed_copy.record.text.eq("owned"))
 boxed = Owned(record=make_record(seed + 1, "new box"))
 assert(boxed.record.number == 8)
 
-mut records := Array(Record).new(2)
+mut records := Array(Record, 2).new()
 records[0] = copy.clone()
 records[1] = nested.record.clone()
 records_copy := records.clone()

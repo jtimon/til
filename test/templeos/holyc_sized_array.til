@@ -1,0 +1,21 @@
+mode script
+
+// #330: an Array whose length is in its type, on the TempleOS backend. The
+// class is the data/cap one every Array has; the length comes from the type.
+mut nums : [3]I64 = [1, 2, 3]
+nums[1] = 5
+mut total := 0
+for n : I64 in nums { total = total + n }
+println(total.to_str(), " ", nums.len().to_str())
+
+mut made := Array(I64, 2).new()
+made[0] = 7
+println(made[0].to_str(), " ", made[1].to_str())
+
+words : [2]Str = ["alpha", "beta"]
+for word : Str in words { println(word) }
+copy := words.clone()
+mut grown := words.to_vec()
+grown.push(own "gamma")
+println(copy[1], " ", grown.len().to_str(), " ", grown[2])
+println("<", ..words, ">")

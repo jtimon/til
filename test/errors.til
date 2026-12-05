@@ -18,7 +18,7 @@ test_throw_empty_enum_variant := test() {
 
 // #443: guard uses of a failed reference result and later operands, not
 // just statements following the enclosing expression.
-nested_pair := func(a: Array(F32), b: Array(F32)) returns F32 throws OutOfBounds {
+nested_pair := func(a: Vec(F32), b: Vec(F32)) returns F32 throws OutOfBounds {
     return a.get(0)? + b.get(0)?
 }
 
@@ -32,13 +32,13 @@ nested_consume := func(a: F32, b: F32, mut calls: I64) returns F32 {
     return a + b
 }
 
-nested_arguments := func(a: Array(F32), mut trace: I64, mut calls: I64) returns F32 throws OutOfBounds {
+nested_arguments := func(a: Vec(F32), mut trace: I64, mut calls: I64) returns F32 throws OutOfBounds {
     return nested_consume(nested_mark(trace, 1) + a.get(0)?, nested_mark(trace, 2), calls)
 }
 
 test_nested_question_returns_and_arguments := test() {
-    a := array(F32, 4)
-    empty := Array(F32).new(0)
+    a := vec(F32, 4)
+    empty := Vec(F32).new()
     assert_eq(F32, nested_pair(a, a)!, 8)
     mut caught := 0
     nested_pair(empty, a)? catch (err: OutOfBounds) { caught++ }
@@ -56,8 +56,8 @@ test_nested_question_returns_and_arguments := test() {
 }
 
 test_nested_question_initializers_and_stores := test() {
-    a := array(F32, 4)
-    empty := Array(F32).new(0)
+    a := vec(F32, 4)
+    empty := Vec(F32).new()
     mut caught := 0
     good := a.get(0)? + a.get(0)?
     assert_eq(F32, good, 8)
@@ -75,17 +75,17 @@ test_nested_question_initializers_and_stores := test() {
     assert_eq(I64, caught, 3)
 }
 
-NestedReader := func(values: Array(F32), index: USize) returns ref F32 throws OutOfBounds
+NestedReader := func(values: Vec(F32), index: USize) returns ref F32 throws OutOfBounds
 
-nested_read := func(values: Array(F32), index: USize) returns ref F32 throws OutOfBounds {
+nested_read := func(values: Vec(F32), index: USize) returns ref F32 throws OutOfBounds {
     return values.get(index)?
 }
 
-nested_callback_pair := func(reader: NestedReader, values: Array(F32)) returns F32 throws OutOfBounds {
+nested_callback_pair := func(reader: NestedReader, values: Vec(F32)) returns F32 throws OutOfBounds {
     return reader(values, 0)? + reader(values, 1)?
 }
 
-nested_conditions := func(values: Array(F32), mut branches: I64) throws OutOfBounds {
+nested_conditions := func(values: Vec(F32), mut branches: I64) throws OutOfBounds {
     if values.get(0)? > 0 { branches++ }
     while values.get(0)? > 0 {
         branches++
@@ -94,9 +94,9 @@ nested_conditions := func(values: Array(F32), mut branches: I64) throws OutOfBou
 }
 
 test_nested_question_callbacks_and_conditions := test() {
-    values := array(F32, 4, 5)
-    empty := Array(F32).new(0)
-    short_values := array(F32, 4)
+    values := vec(F32, 4, 5)
+    empty := Vec(F32).new()
+    short_values := vec(F32, 4)
     assert_eq(F32, nested_callback_pair(nested_read, values)!, 9)
     mut caught := 0
     nested_callback_pair(nested_read, empty)? catch (err: OutOfBounds) { caught++ }
@@ -109,44 +109,44 @@ test_nested_question_callbacks_and_conditions := test() {
     assert_eq(I64, caught, 3)
 }
 
-nested_change := func(mut values: Array(F32)) returns ref F32 throws OutOfBounds {
+nested_change := func(mut values: Vec(F32)) returns ref F32 throws OutOfBounds {
     ref mut v : F32 = values.get(0)?
     v = v + 10
     return v
 }
 
-nested_snapshot := func(mut values: Array(F32)) returns F32 throws OutOfBounds {
+nested_snapshot := func(mut values: Vec(F32)) returns F32 throws OutOfBounds {
     return values.get(0)? + nested_change(values)?
 }
 
 test_nested_question_value_snapshot := test() {
-    mut values := array(F32, 1)
+    mut values := vec(F32, 1)
     assert_eq(F32, nested_snapshot(values)!, 12)
     assert_eq(F32, values[0], 11)
 }
 
-nested_pick_ref := func(values: Array(F32), marker: F32) returns ref F32 throws OutOfBounds {
+nested_pick_ref := func(values: Vec(F32), marker: F32) returns ref F32 throws OutOfBounds {
     if marker < 0 { throw OutOfBounds() }
     return values.get(0)?
 }
 
-nested_ref_initializer := func(values: Array(F32)) returns F32 throws OutOfBounds {
+nested_ref_initializer := func(values: Vec(F32)) returns F32 throws OutOfBounds {
     ref selected : F32 = nested_pick_ref(values, values.get(0)?)?
     return selected.clone()
 }
 
-nested_ref_initializer_bang := func(values: Array(F32)) returns F32 throws OutOfBounds {
+nested_ref_initializer_bang := func(values: Vec(F32)) returns F32 throws OutOfBounds {
     ref selected : F32 = nested_pick_ref(values, values.get(0)?)!
     return selected.clone()
 }
 
-nested_ref_return_bang := func(values: Array(F32)) returns ref F32 throws OutOfBounds {
+nested_ref_return_bang := func(values: Vec(F32)) returns ref F32 throws OutOfBounds {
     return nested_pick_ref(values, values.get(0)?)!
 }
 
 test_nested_question_reference_lifetimes := test() {
-    values := array(F32, 4)
-    empty := Array(F32).new(0)
+    values := vec(F32, 4)
+    empty := Vec(F32).new()
     assert_eq(F32, nested_ref_initializer(values)!, 4)
     assert_eq(F32, nested_ref_initializer_bang(values)!, 4)
     ref selected : F32 = nested_ref_return_bang(values)!
@@ -160,7 +160,7 @@ test_nested_question_reference_lifetimes := test() {
 
 nested_owned := func(value: F32) returns Str { return format("value ", value) }
 
-nested_format := func(values: Array(F32)) returns Str throws OutOfBounds {
+nested_format := func(values: Vec(F32)) returns Str throws OutOfBounds {
     return format("value ", values.get(0)?)
 }
 
@@ -169,13 +169,13 @@ nested_outer_bang := func(value: F32) returns F32 throws OutOfBounds {
     return value
 }
 
-nested_question_inside_bang := func(values: Array(F32)) returns F32 throws OutOfBounds {
+nested_question_inside_bang := func(values: Vec(F32)) returns F32 throws OutOfBounds {
     return nested_outer_bang(values.get(0)?)!
 }
 
 test_nested_question_variadic_and_bang := test() {
-    values := array(F32, 4)
-    empty := Array(F32).new(0)
+    values := vec(F32, 4)
+    empty := Vec(F32).new()
     assert_eq(Str, nested_format(values)!, "value 4")
     assert_eq(F32, nested_question_inside_bang(values)!, 4)
     mut caught := 0
@@ -185,8 +185,8 @@ test_nested_question_variadic_and_bang := test() {
 }
 
 test_nested_question_owned_result := test() {
-    values := array(F32, 4)
-    empty := Array(F32).new(0)
+    values := vec(F32, 4)
+    empty := Vec(F32).new()
     good := nested_owned(values.get(0)?)
     assert_eq(Str, good, "value 4")
     catch (err: OutOfBounds) { assert(false) }
@@ -199,7 +199,7 @@ test_nested_question_owned_result := test() {
 
 // #444: an unhandled error exits before the loop condition/iterator is
 // evaluated again. A handled error still permits the next iteration.
-propagation_loop := func(values: Array(I64), mut attempts: I64, mut conditions: I64) throws OutOfBounds {
+propagation_loop := func(values: [0]I64, mut attempts: I64, mut conditions: I64) throws OutOfBounds {
     while propagation_condition(conditions) {
         attempts++
         label := format("iteration ", attempts)
@@ -214,7 +214,7 @@ propagation_condition := func(mut conditions: I64) returns Bool {
 }
 
 test_loop_propagation_stops_backedge := test() {
-    values := Array(I64).new(0)
+    values := Array(I64, 0).new()
     mut attempts : I64 = 0
     mut conditions : I64 = 0
     mut caught := false
@@ -224,7 +224,7 @@ test_loop_propagation_stops_backedge := test() {
     assert_eq(I64, conditions, 1)
 }
 
-propagation_nested_loop := func(values: Array(I64), mut attempts: I64) throws OutOfBounds {
+propagation_nested_loop := func(values: [0]I64, mut attempts: I64) throws OutOfBounds {
     for i in 0..3 {
         for j in 0..3 {
             assert(i >= 0 && j >= 0)
@@ -235,7 +235,7 @@ propagation_nested_loop := func(values: Array(I64), mut attempts: I64) throws Ou
 }
 
 test_nested_for_propagation := test() {
-    values := Array(I64).new(0)
+    values := Array(I64, 0).new()
     mut attempts : I64 = 0
     mut caught := false
     propagation_nested_loop(values, attempts)? catch (err: OutOfBounds) { caught = true }
@@ -244,7 +244,7 @@ test_nested_for_propagation := test() {
 }
 
 test_loop_local_catch_continues := test() {
-    values := Array(I64).new(0)
+    values := Array(I64, 0).new()
     mut attempts : I64 = 0
     mut caught : I64 = 0
     while attempts < 3 {

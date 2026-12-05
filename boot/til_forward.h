@@ -316,6 +316,7 @@ typedef struct EvalState EvalState;
 typedef struct TypeInstanceArg TypeInstanceArg;
 typedef struct Context Context;
 typedef struct priv___src_self_context_til__HostOwnPtrProbe priv___src_self_context_til__HostOwnPtrProbe;
+typedef struct Vec__TypeInstanceArg Vec__TypeInstanceArg;
 typedef struct Option__priv___src_self_context_til__HostOwnPtrProbe Option__priv___src_self_context_til__HostOwnPtrProbe;
 typedef struct Array__Str Array__Str;
 typedef struct Vec__ParameterPlace Vec__ParameterPlace;
@@ -375,7 +376,6 @@ typedef struct Vec__ForeignPlace Vec__ForeignPlace;
 typedef struct Vec__Mode Vec__Mode;
 typedef struct Vec__FuncType Vec__FuncType;
 typedef struct Vec__ImportUnit Vec__ImportUnit;
-typedef struct Vec__TypeInstanceArg Vec__TypeInstanceArg;
 typedef struct Vec__Vec__TypeInstanceArg Vec__Vec__TypeInstanceArg;
 typedef struct Vec__RootBits Vec__RootBits;
 typedef struct Vec__ParameterEffects Vec__ParameterEffects;
@@ -1128,6 +1128,13 @@ typedef struct priv___src_self_context_til__HostOwnPtrProbe {
 } priv___src_self_context_til__HostOwnPtrProbe;
 
 
+typedef struct Vec__TypeInstanceArg {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__TypeInstanceArg;
+
+
 struct Option__priv___src_self_context_til__HostOwnPtrProbe {
     TIL_OWN_PTR(priv___src_self_context_til__HostOwnPtrProbe) data;
 };
@@ -1366,13 +1373,6 @@ typedef struct Vec__ImportUnit {
     USize count;
     USize cap;
 } Vec__ImportUnit;
-
-
-typedef struct Vec__TypeInstanceArg {
-    TIL_OWN_PTR(U8) data;
-    USize count;
-    USize cap;
-} Vec__TypeInstanceArg;
 
 
 typedef struct Vec__Vec__TypeInstanceArg {
@@ -3237,6 +3237,7 @@ typedef struct priv___src_self_codegen_holyc_codegen_til__HolyCEmitState {
     Map__Str_Str niche_ref_types;
     Map__Str_Str collection_elements;
     Set__Str vec_names;
+    Map__Str_Str sized_array_lengths;
     Map__Str_Str set_elements;
     Map__Str_Str map_keys;
     Map__Str_Str map_values;

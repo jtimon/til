@@ -12,20 +12,20 @@ mode cli
 Word := struct { x: I64 = 0 }
 
 returns_moved := proc(seed: I64) returns I64 {
-    mut values := Array(I64).new(2)
+    mut values := Array(I64, 2).new()
     values[0] = seed
     println(values.len().to_str())
     return seed
 }
 
 folded_moved := func(seed: I64) returns I64 {
-    mut values := Array(I64).new(2)
+    mut values := Array(I64, 2).new()
     values[0] = seed
     return seed
 }
 
 sum_after_move := proc(mut total: I64, seed: I64) {
-    mut values := Array(I64).new(2)
+    mut values := Array(I64, 2).new()
     values[0] = seed
     values[1] = seed + 1
     total = values[0] + values[1]
@@ -33,7 +33,7 @@ sum_after_move := proc(mut total: I64, seed: I64) {
 }
 
 struct_moved := proc(p: Word) {
-    mut points := Array(Word).new(1)
+    mut points := Array(Word, 1).new()
     points[0] = p
     println(p.x.to_str())
 }

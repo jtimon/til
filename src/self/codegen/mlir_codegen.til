@@ -270,7 +270,12 @@ priv mlir_type := func(shallow t: Type, lp: LoadedProgram) returns Str {
 priv mlir_array_element := func(shallow t:Type,lp:LoadedProgram) returns Type {
     ref name:Str=type_name_ref(t,lp.ctx.symbols)
     if name.starts_with("Array__").not() {return Type.None}
-    element:=type_from_name_init_name(name.strip_prefix("Array__"),lp.ctx.scope,lp.ctx.symbols)
+    // #330: a sized Array (Array__F32_n1_4) has the same pointer/cap
+    // descriptor; its element is recorded, not readable from the name.
+    mut element_name:=name.strip_prefix("Array__").clone()
+    sized_element:=sized_array_elem_type(name,lp.ctx)
+    if sized_element.len()>0 {element_name=sized_element.clone()}
+    element:=type_from_name_init_name(element_name,lp.ctx.scope,lp.ctx.symbols)
     // A ref-element array has pointer slots, not densely stored values. Its
     // qualified element name does not resolve to a scalar/record here.
     if element.is(Type.Primitive).or(is_struct_type(element)) {return element}
@@ -1104,7 +1109,7 @@ priv mlir_string_vec_member := func(name:Str) returns Bool {
 
 priv mlir_string_array_member := func(name:Str) returns Bool {
     switch name {
-    case "new", "len", "unsafe_get", "get", "unsafe_set", "set", "delete", "clone", "concat", "to_vec": return true
+    case "new", "len", "unsafe_get", "get", "unsafe_set", "set", "delete", "clone", "concat", "to_vec", "from_array": return true
     case: return false
     }
 }

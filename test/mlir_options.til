@@ -235,6 +235,21 @@ main := proc(compiler_arg: Str) {
         array_ir:=File.readfile(format(work,"/gen/mlir/scalar_arrays.mlir"))!
         expect(array_ir.contains("-> f64") && array_ir.contains("-> i16") && array_ir.contains("arith.trunci") && array_ir.contains("arith.extui"),array_ir)
         expect(array_ir.contains("inbounds").or(array_ir.contains("noalias")).not(),array_ir)
+        // #330: an Array whose length is in its type has the same pointer/cap
+        // descriptor; its element is not readable from its name.
+        File.writefile(format(work,"/sized_arrays.til"),format("mode lib\n",
+            "read:=func(a:[4]F32,i:USize) returns F32 throws OutOfBounds{ref v:F32=a.get(i)?;return v.clone()}\n",
+            "write:=func(mut a:[4]I16,i:USize,v:I16) throws OutOfBounds{a.set(i,own v.clone())?}\ncount:=func(a:[4]I16) returns USize{return a.len()}\n",
+            "words:=func() returns [2]Str{\nout:[2]Str=[\"a\",\"b\"]\nreturn out}\nglue:=func(a:[2]Str) returns Str{return format(..a)}\n"))!
+        sized:=Cmd.new(compiler,"translate","--backend=mlir","sized_arrays.til")
+        sized.cwd(work).capture()
+        sized_status:=sized.run()
+        expect(sized_status==0,sized.out(),sized.err())
+        sized_ir:=File.readfile(format(work,"/gen/mlir/sized_arrays.mlir"))!
+        expect(sized_ir.contains("-> f32") && sized_ir.contains("llvm.func @\"count\""),sized_ir)
+        for method : Str in array(Str,"from_array","to_vec") {
+            expect(sized_ir.contains(format("llvm.func internal @\"til.mlir.core.Array__Str_n1_2.",method,"\"")),sized_ir)
+        }
         File.writefile(format(work,"/ref_array.til"),"mode lib\nlength:=func(a:Array(ref I8)) returns USize{return a.len()}\n")!
         ref_array:=Cmd.new(compiler,"translate","--backend=mlir","ref_array.til")
         ref_array.cwd(work).capture()

@@ -162,7 +162,7 @@ test_slice_field := test() {
 }
 
 test_slice_array_source := test() {
-    mut letters := Array(Str).new(4)
+    mut letters := Array(Str, 4).new()
     for i in 0..4 { letters[i.to_usize()] = slice_fresh("a", i) }
     middle := letters.slice(1, 3)!
     assert_eq(USize, middle.len(), 2)
@@ -231,7 +231,7 @@ test_slice_stored_while_owner_outlives := test() {
     holder.names = other.slice(2, 3)!
     mut by_name := Map(Str, Slice(Str)).new()
     by_name.set("tail", own other.slice(3, 5)!)
-    mut slots := Array(Slice(Str)).new(1)
+    mut slots := Array(Slice(Str), 1).new()
     slots[0] = names.slice(0, 1)!
     slots[0] = other.slice(4, 5)!
     text := slice_fresh("t", 7)
@@ -265,7 +265,7 @@ test_slice_stored_in_nested_body := test() {
     mut holder := SliceHolder(names = names.slice(0, 1)!)
     mut views := Vec(Slice(Str)).new()
     mut by_name := Map(Str, Slice(Str)).new()
-    mut slots := Array(Slice(Str)).new(1)
+    mut slots := Array(Slice(Str), 1).new()
     slots[0] = names.slice(0, 1)!
     {
         view = other.slice(1, 2)!

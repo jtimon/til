@@ -7,7 +7,7 @@ mode cli
 
 fill := proc(mut total: I64, seed: I64) {
     {
-        mut values := Array(I64).new(2)
+        mut values := Array(I64, 2).new()
         values[0] = seed
         total = values[0]
         println(total.to_str())
@@ -17,7 +17,7 @@ fill := proc(mut total: I64, seed: I64) {
 catch_inside := proc() returns Bool {
     mut caught := false
     {
-        values := Array(I64).new(1)
+        values := Array(I64, 1).new()
         text := values.get(5)?.to_str()
         catch (e: OutOfBounds) { caught = true; return caught }
         println(text)
@@ -27,7 +27,7 @@ catch_inside := proc() returns Bool {
 
 main := proc() {
     {
-        v := Array(I64).new(1)
+        v := Array(I64, 1).new()
         println(v[0].to_str())
     }
     {
@@ -42,7 +42,7 @@ main := proc() {
     }
     {
         {
-            w := Array(I64).new(1)
+            w := Array(I64, 1).new()
             assert(w[0] == 0)
         }
     }

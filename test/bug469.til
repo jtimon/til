@@ -8,34 +8,34 @@ mode cli
 Word := struct { x: I64 = 0 }
 
 returns_kept := proc(seed: I64) returns I64 {
-    mut values := Array(I64).new(2)
+    mut values := Array(I64, 2).new()
     values[0] = seed.clone()
     println(values.len().to_str())
     return seed
 }
 
 folded_kept := func(seed: I64) returns I64 {
-    mut values := Array(I64).new(2)
+    mut values := Array(I64, 2).new()
     values[0] = seed.clone()
     return seed + values[0]
 }
 
 sum_kept := func(mut total: I64, seed: I64) {
-    mut values := Array(I64).new(2)
+    mut values := Array(I64, 2).new()
     values[0] = seed.clone()
     values[1] = seed + 1
     total = values[0] + values[1]
 }
 
 struct_kept := proc(p: Word) returns I64 {
-    mut points := Array(Word).new(1)
+    mut points := Array(Word, 1).new()
     points[0] = p.clone()
     println(points[0].x.to_str())
     return p.x
 }
 
 moved_on_exit_path := func(seed: I64, early: Bool) returns I64 {
-    mut values := Array(I64).new(1)
+    mut values := Array(I64, 1).new()
     if early {
         values[0] = seed
         return I64.clone(values[0])
@@ -44,7 +44,7 @@ moved_on_exit_path := func(seed: I64, early: Bool) returns I64 {
 }
 
 last_use_move := proc(seed: I64) {
-    mut values := Array(I64).new(1)
+    mut values := Array(I64, 1).new()
     values[0] = seed
     println(values[0].to_str())
 }

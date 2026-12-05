@@ -1314,6 +1314,8 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " translate --target=templeos -c gen/c/templeos_struct_runtime.HC test/templeos/script_struct_runtime.til '&&' cat gen/c/templeos_struct_runtime.HC"))
     add_single(tests, "holyc_continue_translate", "build", 0, "test/templeos/holyc_continue.expected",
         format(til_bin, " translate --target=templeos -c gen/c/holyc_continue.HC test/templeos/holyc_continue.til '&&' cat gen/c/holyc_continue.HC"))
+    add_single(tests, "holyc_sized_array_translate", "build", 0, "test/templeos/holyc_sized_array.expected",
+        format(til_bin, " translate --target=templeos -c gen/c/holyc_sized_array.HC test/templeos/holyc_sized_array.til '&&' cat gen/c/holyc_sized_array.HC"))
     add_single(tests, "holyc_f64_translate", "build", 0, "test/templeos/holyc_f64.expected",
         format(til_bin, " translate --target=templeos -c gen/c/holyc_f64.HC test/templeos/holyc_f64.til '&&' cat gen/c/holyc_f64.HC"))
     add_single(tests, "holyc_percent_is_data", "build", 0, "test/templeos/holyc_percent.expected",
@@ -2848,7 +2850,7 @@ main := proc(args: ..Str) returns I64 {
     // Both backends used to accept it and then free the slot twice.
     add_counts(tests, "typer_errors_interp", "typer",
         format(til_bin, " interpret test/typer_errors.til"),
-        CountCheck(needle = "error:", expected_count = 342),
+        CountCheck(needle = "error:", expected_count = 343),
         CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
         CountCheck(needle = "borrows storage it does not own", expected_count = 2),
         CountCheck(needle = "cannot take a writable borrow:", expected_count = 4),
@@ -2868,7 +2870,8 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "conflicting evidence", expected_count = 2),
         CountCheck(needle = "cannot call method 'to_str' on Dynamic value", expected_count = 1),
         CountCheck(needle = "literal element", expected_count = 3),
-        CountCheck(needle = "splat of", expected_count = 8),
+        CountCheck(needle = "splat of", expected_count = 9),
+        CountCheck(needle = "cannot splat an Array whose length is in its type yet", expected_count = 1),
         CountCheck(needle = "memcpy duplicates", expected_count = 2),
         CountCheck(needle = "the result is a view sharing", expected_count = 5),
         CountCheck(needle = "of mut global 'TERR421_PRIV_MG'", expected_count = 1),
@@ -2895,7 +2898,7 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "cannot pass capture", expected_count = 3))
     add_counts(tests, "typer_errors_build", "typer",
         format(til_bin, " build", asan_flag, " test/typer_errors.til"),
-        CountCheck(needle = "error:", expected_count = 342),
+        CountCheck(needle = "error:", expected_count = 343),
         CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
         CountCheck(needle = "borrows storage it does not own", expected_count = 2),
         CountCheck(needle = "cannot take a writable borrow:", expected_count = 4),
@@ -2911,7 +2914,8 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "index binding type must match", expected_count = 1),
         CountCheck(needle = "error: numeric literal", expected_count = 11),
         CountCheck(needle = "literal element", expected_count = 3),
-        CountCheck(needle = "splat of", expected_count = 8),
+        CountCheck(needle = "splat of", expected_count = 9),
+        CountCheck(needle = "cannot splat an Array whose length is in its type yet", expected_count = 1),
         CountCheck(needle = "memcpy duplicates", expected_count = 2),
         CountCheck(needle = "the result is a view sharing", expected_count = 5),
         CountCheck(needle = "of mut global 'TERR421_PRIV_MG'", expected_count = 1),

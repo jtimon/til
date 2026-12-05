@@ -1760,8 +1760,18 @@ priv validate_splat_elem_type := proc(scope: TypeScope, arg: Expr, want_name: St
     src_name := type_to_name(at, ctx.symbols)
     if src_name.len() == 0 { return }
     ref want : Str = resolve_type_alias_for_name(scope, want_name, ctx.symbols)
-    elem := array_instance_elem_type_name(src_name)
+    // #330: a sized Array splats into a variadic run like any other (the
+    // lowering converts it with to_vec). A collection LITERAL folds with
+    // Array.concat, which only the form without a number has.
+    mut elem := array_instance_elem_type_name(src_name)
+    sized_elem := array_instance_elem_type(src_name, ctx)
+    if vec_source_ok { elem = sized_elem.clone() }
     if elem.eq(want) { return }
+    if elem.neq(sized_elem) {
+        arg.type_error(format("'..' splat of '", src_name,
+            "': a collection literal cannot splat an Array whose length is in its type yet (issue 330)"), ctx)
+        return
+    }
     vec_elem := vec_instance_elem_type_name(src_name)
     // #330: a variadic run is collected into a Vec, so a Vec splats into it
     // as readily as an Array. A collection LITERAL still folds with
@@ -2005,7 +2015,7 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
                 // backends agreeing on the wrong answer, with nothing
                 // reported. Tuple is the container that keeps each element's
                 // true size, so it is where a wide value belongs.
-                if name_is_raw_dynamic_container(fcall_namespace_name(e, ctx.symbols)) {
+                if name_is_raw_dynamic_container(fcall_namespace_name(e, ctx.symbols), ctx) {
                     mut arg_name := til_type_name_c(e.children[ci].til_type(), ctx.symbols)
                     arg_name_o := expr_type_name_ref(e.children[ci], ctx.symbols)
                     if arg_name_o.is_some() { arg_name = arg_name_o.unwrap().clone() }
@@ -4319,8 +4329,8 @@ priv generic_infer_subs := proc(mut scope: TypeScope, mut e: Expr, gfd: Function
                 // the variadic run, so nothing outside it is touched.
                 if pi.to_i32() == fvi {
                     if get_splat_arg(e, ci + k) {
-                        elem_spell := variadic_splat_elem_type_name(spell)
-                        elem_key := variadic_splat_elem_type_name(key)
+                        elem_spell := variadic_splat_elem_type_name(spell, ctx)
+                        elem_key := variadic_splat_elem_type_name(key, ctx)
                         if elem_spell.len().gt(0).and(elem_key.len().gt(0)) {
                             spell = elem_spell.clone()
                             key = elem_key.clone()
@@ -11839,10 +11849,21 @@ variadic_vec_type_name := func(scope: TypeScope, elem_type: Str, symbols: Symbol
 // name: an Array or a Vec instance. The lowering clones a Vec and converts an
 // Array (to_vec), so both end up as the Vec the collector appends. "" for
 // anything else, as array_instance_elem_type_name answers.
-priv variadic_splat_elem_type_name := func(container_name: Str) returns Str {
-    elem := array_instance_elem_type_name(container_name)
+priv variadic_splat_elem_type_name := func(container_name: Str, ctx: Context) returns Str {
+    elem := array_instance_elem_type(container_name, ctx)
     if elem.len() > 0 { return elem }
     return vec_instance_elem_type_name(container_name)
+}
+
+// #330: the element type of ANY Array instance, sized ones included. A sized
+// name (Array__Str_n1_2) cannot be split back into its arguments, so the
+// element comes from what the initer recorded when it built the instance
+// (#493); the form without a number keeps its name-derived answer, which is
+// also right for a name no instance was built for.
+priv array_instance_elem_type := func(container_name: Str, ctx: Context) returns Str {
+    sized := sized_array_elem_type(container_name, ctx)
+    if sized.len() > 0 { return sized }
+    return array_instance_elem_type_name(container_name)
 }
 
 // #342: the inverse of variadic_array_type_name -- the element spelling of a
@@ -12055,8 +12076,8 @@ priv dynamic_slot_overflow := func(type_name: Str, scope: TypeScope, ctx: Contex
 // deliberately NOT "any Dynamic parameter": most of those are ADDRESSES
 // (free, to_ptr, memcpy) where the word IS the value, and Tuple's takes a
 // wide value on purpose, keeping the element's true size beside it.
-priv name_is_raw_dynamic_container := func(container_name: Str) returns Bool {
-    if array_instance_elem_type_name(container_name) == "Dynamic" { return true }
+priv name_is_raw_dynamic_container := func(container_name: Str, ctx: Context) returns Bool {
+    if array_instance_elem_type(container_name, ctx) == "Dynamic" { return true }
     return vec_instance_elem_type_name(container_name) == "Dynamic"
 }
 

@@ -519,3 +519,14 @@ test_sized_array_length_spellings := test() {
     assert_eq(USize, plain.len(), 3)
 }
 
+// #330: to_vec clones the elements out; the Array keeps its own.
+test_sized_array_to_vec := test() {
+    words : [2]Str = ["one", "two"]
+    mut grown := words.to_vec()
+    grown.push(own "three")
+    assert_eq(USize, grown.len(), 3)
+    assert_eq(Str, grown[0], "one")
+    assert_eq(Str, words[1], "two")
+    assert_eq(USize, words.len(), 2)
+}
+

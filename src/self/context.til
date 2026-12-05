@@ -4251,3 +4251,29 @@ qname_in_set := func(s: Set(Str), a: Str, sep: Str, b: Str) returns Bool {
     }
     return false
 }
+
+// #330: the element type of an Array instance whose length is in its type
+// ("Array__Str_n1_2" -> "Str"). "" for anything else, the form without a
+// number included. Such a name cannot be split back into its arguments, so
+// this reads what the initer recorded when it built the instance (#493); a
+// name longer than "Array__" + the element is what tells the two forms apart.
+sized_array_elem_type := func(name: Str, ctx: Context) returns Str {
+    if name.starts_with("Array__").not() { return "" }
+    if ctx.type_instance_args.has(name).not() { return "" }
+    ref type_args : Vec(TypeInstanceArg) = ctx.type_instance_args[name]
+    if type_args.len() != 1 { return "" }
+    if type_args[0].is_ref { return "" }
+    if name == format("Array__", type_args[0].name) { return "" }
+    return type_args[0].name.clone()
+}
+
+// #330: the length of a sized Array instance, as decimal text: the default of
+// its `cap` field, which the template sets to N. Panics on any other struct.
+sized_array_length := func(name: Str, ctx: Context) returns Str {
+    ref sd : StructDef = structdef_of(ctx.scope.get_struct(name, ctx.symbols).unwrap())
+    ref cap : Declaration = sd.fields[sd.fields_index["cap"]]
+    switch cap.default_expr().node_type {
+    case .Literal(Literal.Num(num)): return num.literal_num_text().to_u64().to_str()
+    case: panic("sized Array '", name, "' has no literal length")
+    }
+}

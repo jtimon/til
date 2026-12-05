@@ -22,6 +22,8 @@ priv HolyCEmitState := struct {
     niche_ref_types := Map(Str, Str).new()
     collection_elements := Map(Str, Str).new()
     vec_names := Set(Str).new()
+    // #330: Array instances whose length is in their type -> that length.
+    sized_array_lengths := Map(Str, Str).new()
     set_elements := Map(Str, Str).new()
     map_keys := Map(Str, Str).new()
     map_values := Map(Str, Str).new()
@@ -1181,9 +1183,26 @@ priv holyc_collection_init := func(type_name: Str, dest: Str, e: Expr,
                     if e.children.len() != 1 { error = "invalid Vec.new call"; return "" }
                     return format(prefix, type_name, "_New(&", dest, ");\n")
                 }
+                if state.sized_array_lengths.has(type_name) {
+                    if e.children.len() != 1 { error = "invalid Array(T, N).new call"; return "" }
+                    return format(prefix, type_name, "_New(&", dest, ", ", state.sized_array_lengths[type_name], ");\n")
+                }
                 if e.children.len() != 2 { error = "invalid Array.new call"; return "" }
                 cap := holyc_expr(e.children[1], ctx, state, locals, error)
                 return format(prefix, type_name, "_New(&", dest, ", ", cap, ");\n")
+            }
+            // #330: a literal declared [N]T takes over the Array the literal
+            // built. Same data/cap layout, so the buffer changes hands.
+            if method.eq("from_array").and(state.sized_array_lengths.has(type_name)) {
+                if e.children.len() != 2 { error = "invalid Array(T, N).from_array call"; return "" }
+                mut src := ""
+                if type_name_ref(e.children[1].til_type(), ctx.symbols) == "Array__Str" {
+                    src = holyc_str_array_ref(e.children[1], ctx, locals, error)
+                } else { src = holyc_struct_ref(e.children[1], ctx, state, locals, error) }
+                return format(prefix, "if ((", src, ")->cap != ", state.sized_array_lengths[type_name],
+                    ") TilPanicZ(\"Array(T, N).from_array: not the declared length\n\");\n",
+                    prefix, dest, ".data = (", src, ")->data;\n",
+                    prefix, dest, ".cap = (", src, ")->cap;\n")
             }
             if method == "with_capacity" {
                 if state.vec_names.has(type_name).not().or(e.children.len() != 2) {
@@ -1642,7 +1661,14 @@ priv holyc_register_collection := func(name: Str, ctx: Context,
     }
     if prefix_len == 0 { return }
     if state.collection_elements.has(name) { return }
-    element := name.substr(prefix_len, name.len() - prefix_len)
+    mut element := name.substr(prefix_len, name.len() - prefix_len)
+    // #330: a sized Array is the same data/cap class; only its element and
+    // its length cannot be read off the name.
+    sized_element := sized_array_elem_type(name, ctx)
+    if sized_element.len() > 0 {
+        element = sized_element.clone()
+        state.sized_array_lengths.set(name, own sized_array_length(name, ctx))
+    }
     state.struct_names.add(own name.clone())
     state.collection_elements.set(name, own element.clone())
     if prefix_len == 5 { state.vec_names.add(own name.clone()) }
@@ -5230,6 +5256,8 @@ priv holyc_collection_definition := func(name: Str, mut state: HolyCEmitState,
             "      if (w != r) TilMemCpy(&", self_data, "[w], &", self_data, "[r], sizeof(", ctype, "));\n",
             "      w++;\n    }\n    r++;\n  }\n  self->count = w;\n}\n\n")
     } else {
+        // #330: a sized Array has no concat: N+M is not a length its type can name.
+        if state.sized_array_lengths.has(name).not() {
         out = format(out, "U0 ", name, "_Concat(", name, " *out, ", name, " *a, ", name, " *b)\n{\n",
             "  if (b->cap > ", max_cap, " - a->cap) TilPanicZ(\"Array.concat: size overflow\n\");\n",
             "  ", name, "_New(out, a->cap + b->cap);\n",
@@ -5238,6 +5266,7 @@ priv holyc_collection_definition := func(name: Str, mut state: HolyCEmitState,
             "    i++;\n  }\n  ", sz, " j = 0;\n  while (j < b->cap) {\n",
             holyc_collection_clone_element(elem, format(out_data, "[a->cap+j]"), format(holyc_buffer_view("b->data", ctype), "[j]"), "    ", state),
             "    j++;\n  }\n}\n\n")
+        }
         vec_name := format("Vec__", elem)
         if state.vec_names.has(vec_name) {
             out = format(out, "U0 ", name, "_ToVec(", vec_name, " *out, ", name, " *src)\n{\n",
