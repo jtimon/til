@@ -19736,9 +19736,9 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_get_2), "./src/core/str.til:141:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_2), "./src/core/str.til:217:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_5), "./src/core/str.til:221:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_to_i64_15), "./src/core/str.til:487:40", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_to_i64_4), "./src/core/str.til:483:44", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_to_u64_4), "./src/core/str.til:529:44", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_to_i64_15), "./src/core/str.til:519:40", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_to_i64_4), "./src/core/str.til:515:44", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_to_u64_4), "./src/core/str.til:561:44", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_SymMap__Dynamic_remove_4), "./src/self/context.til:597:19", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_SymMap__Dynamic_remove_8), "./src/self/context.til:598:21", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_SymMap__Option__ref_mut_Expr_remove_4), "./src/self/context.til:597:19", 29ULL},
@@ -19816,16 +19816,16 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_container_ref_slot_size_11), "./src/self/interpreter.til:4723:63", 34ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_context_set_mode_from_path_4), "./src/self/modes.til:13:9", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_context_set_mode_from_path_8), "./src/self/modes.til:15:30", 26ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_104), "./src/core/str.til:642:28", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_110), "./src/core/str.til:644:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_128), "./src/core/str.til:649:20", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_3), "./src/core/str.til:610:26", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_60), "./src/core/str.til:631:30", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_68), "./src/core/str.til:639:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_74), "./src/core/str.til:642:28", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_80), "./src/core/str.til:644:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_9), "./src/core/str.til:616:30", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_98), "./src/core/str.til:639:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_104), "./src/core/str.til:706:28", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_110), "./src/core/str.til:708:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_128), "./src/core/str.til:713:20", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_3), "./src/core/str.til:674:26", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_60), "./src/core/str.til:695:30", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_68), "./src/core/str.til:703:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_74), "./src/core/str.til:706:28", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_80), "./src/core/str.til:708:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_9), "./src/core/str.til:680:30", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_core_str_parse_integer_magnitude_98), "./src/core/str.til:703:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ctx_field_layout_13), "./src/self/initer.til:2369:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_ctx_total_size_5), "./src/self/initer.til:2346:30", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_dce_program_bodies_5), "./src/self/scavenger.til:1722:17", 32ULL},
@@ -470602,8 +470602,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-33f1df9d9", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("33f1df9d9dc89e6fdafa9da9d3118534cfc0271f", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-433bf4d34", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("433bf4d344dd0f80eceaa6c481eb3d3c893965b3", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Vec__Str _va_main_args = {0};

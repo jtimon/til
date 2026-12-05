@@ -1055,9 +1055,10 @@ DecompressData := ext_func(compData : U8, shallow compDataSize : I32, mut dataSi
 EncodeDataBase64 := ext_func(data : U8, shallow dataSize : I32, mut outputSize : I32) returns ref I8 {}
 DecodeDataBase64 := ext_func(text : I8, mut outputSize : I32) returns ref I8 {}
 ComputeCRC32 := ext_func(mut data : U8, shallow dataSize : I32) returns shallow I32 {}
-ComputeMD5 := ext_func(mut data : U8, shallow dataSize : I32) returns ref I32 {}
-ComputeSHA1 := ext_func(mut data : U8, shallow dataSize : I32) returns ref I32 {}
-ComputeSHA256 := ext_func(mut data : U8, shallow dataSize : I32) returns ref I32 {}
+// Each digest borrows a static array overwritten by the next call to the same routine.
+ComputeMD5 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref I32 {}
+ComputeSHA1 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref I32 {}
+ComputeSHA256 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref I32 {}
 
 // Automation events functionality
 LoadAutomationEventList := ext_proc(fileName : I8) returns shallow AutomationEventList {}
@@ -1392,14 +1393,16 @@ DrawTextCodepoints := ext_proc(shallow font : Font, codepoints : I32, shallow co
 // Text font info functions
 SetTextLineSpacing := ext_proc(shallow spacing : I32) {}
 MeasureText := ext_proc(text : I8, shallow fontSize : I32) returns shallow I32 {}
-MeasureTextEx := ext_func(shallow font : Font, text : I8, shallow fontSize : F32, shallow spacing : F32) returns shallow Vector2 {}
-MeasureTextCodepoints := ext_func(shallow font : Font, codepoints : I32, shallow length : I32, shallow fontSize : F32, shallow spacing : F32) returns shallow Vector2 {}
+// Multiline height depends on the global spacing set by SetTextLineSpacing.
+MeasureTextEx := ext_proc(shallow font : Font, text : I8, shallow fontSize : F32, shallow spacing : F32) returns shallow Vector2 {}
+MeasureTextCodepoints := ext_proc(shallow font : Font, codepoints : I32, shallow length : I32, shallow fontSize : F32, shallow spacing : F32) returns shallow Vector2 {}
 GetGlyphIndex := ext_func(shallow font : Font, shallow codepoint : I32) returns shallow I32 {}
 GetGlyphInfo := ext_func(shallow font : Font, shallow codepoint : I32) returns shallow GlyphInfo {}
 GetGlyphAtlasRec := ext_func(shallow font : Font, shallow codepoint : I32) returns shallow Rectangle {}
 
 // Text codepoints management functions (unicode characters)
-LoadUTF8 := ext_func(codepoints : I32, shallow length : I32) returns ref I8 {}
+// Encoding calls CodepointToUTF8 and overwrites its static buffer.
+LoadUTF8 := ext_proc(codepoints : I32, shallow length : I32) returns ref I8 {}
 UnloadUTF8 := ext_proc(mut text : I8) {}
 LoadCodepoints := ext_func(text : I8, mut count : I32) returns ref I32 {}
 UnloadCodepoints := ext_proc(mut codepoints : I32) {}
@@ -1418,21 +1421,23 @@ UnloadTextLines := ext_proc(mut text : Dynamic, shallow lineCount : I32) {}
 TextCopy := ext_func(mut dst : I8, src : I8) returns shallow I32 {}
 TextIsEqual := ext_func(text1 : I8, text2 : I8) returns shallow Bool {}
 TextLength := ext_func(text : I8) returns shallow I32 {}
-TextSubtext := ext_func(text : I8, shallow position : I32, shallow length : I32) returns ref I8 {}
-TextRemoveSpaces := ext_func(text : I8) returns ref I8 {}
-GetTextBetween := ext_func(text : I8, begin : I8, end : I8) returns ref I8 {}
+TextSubtext := ext_proc(text : I8, shallow position : I32, shallow length : I32) returns ref I8 {}
+TextRemoveSpaces := ext_proc(text : I8) returns ref I8 {}
+GetTextBetween := ext_proc(text : I8, begin : I8, end : I8) returns ref I8 {}
 TextReplace := ext_func(text : I8, search : I8, replacement : I8) returns ref I8 {}
 TextReplaceBetween := ext_func(text : I8, begin : I8, end : I8, replacement : I8) returns ref I8 {}
 TextInsert := ext_func(text : I8, insert : I8, shallow position : I32) returns ref I8 {}
-TextJoin := ext_func(mut textList : Dynamic, shallow count : I32, delimiter : I8) returns ref I8 {}
-TextSplit := ext_func(text : I8, shallow delimiter : I8, mut count : I32) returns Dynamic {}
+TextJoin := ext_proc(mut textList : Dynamic, shallow count : I32, delimiter : I8) returns ref I8 {}
+TextSplit := ext_proc(text : I8, shallow delimiter : I8, mut count : I32) returns Dynamic {}
 TextAppend := ext_func(mut text : I8, append : I8, mut position : I32) {}
 TextFindIndex := ext_func(text : I8, search : I8) returns shallow I32 {}
-TextToUpper := ext_func(text : I8) returns ref I8 {}
-TextToLower := ext_func(text : I8) returns ref I8 {}
-TextToPascal := ext_func(text : I8) returns ref I8 {}
-TextToSnake := ext_func(text : I8) returns ref I8 {}
-TextToCamel := ext_func(text : I8) returns ref I8 {}
+// Prefer Str.to_upper, to_lower, to_pascal, to_snake and to_camel. These
+// raylib procs overwrite static buffers; the Str funcs return owned results.
+TextToUpper := ext_proc(text : I8) returns ref I8 {}
+TextToLower := ext_proc(text : I8) returns ref I8 {}
+TextToPascal := ext_proc(text : I8) returns ref I8 {}
+TextToSnake := ext_proc(text : I8) returns ref I8 {}
+TextToCamel := ext_proc(text : I8) returns ref I8 {}
 TextToInteger := ext_func(text : I8) returns shallow I32 {}
 TextToFloat := ext_func(text : I8) returns shallow F32 {}
 
@@ -1515,7 +1520,7 @@ LoadMaterials := ext_proc(fileName : I8, mut materialCount : I32) returns ref Ma
 LoadMaterialDefault := ext_proc() returns shallow Material {}
 IsMaterialValid := ext_func(shallow material : Material) returns shallow Bool {}
 UnloadMaterial := ext_proc(shallow material : Material) {}
-SetMaterialTexture := ext_proc(mut material : Material, shallow mapType : I32, shallow texture : Texture2D) {}
+SetMaterialTexture := ext_func(mut material : Material, shallow mapType : I32, shallow texture : Texture2D) {}
 SetModelMeshMaterial := ext_proc(mut model : Model, shallow meshId : I32, shallow materialId : I32) {}
 
 // Model animations loading/unloading functions

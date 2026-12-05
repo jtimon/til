@@ -14,6 +14,14 @@ call that writes to a file instead needs ~ext_proc~.
   against the C API contract, not just the presence of a writable pointer.
 - ~CodepointToUTF8~ is ~ext_proc~: besides writing the caller's size,
   it overwrites the static buffer borrowed by previous callers.
+- The raylib text audit also found this effect in substring extraction,
+  space removal, join/split and all five case conversions. ~LoadUTF8~
+  has it indirectly through ~CodepointToUTF8~. ~TextCopy~ and ~TextAppend~
+  write only to their arguments and remain ~ext_func~.
+- ~MeasureTextEx~ and ~MeasureTextCodepoints~ read global line spacing for
+  multiline input. ~ComputeMD5~, ~ComputeSHA1~ and ~ComputeSHA256~ each
+  overwrite their own static digest array. All five are ~ext_proc~; the
+  digests remain borrowed, so comparing one does not require a copy.
 - The ~float_fold~ suite row checks both outputs of a runtime ~modf~ call
   and the emitted literal for a folded caller using a local output argument.
 - ~test_fold_local_mutation~ covers a direct increment and a caller that

@@ -37,6 +37,21 @@ test_concat := test() {
     assert_eq(Str, format("", ""), "")
 }
 
+test_case_conversion := test() {
+    a := "first_name".to_camel()
+    b := "__Second__name_".to_camel()
+    assert_eq(Str, a, "firstName")
+    assert_eq(Str, b, "secondName")
+    assert_eq(Str, "first_name2".to_pascal(), "FirstName2")
+    assert_eq(Str, "FirstName2".to_snake(), "first_name2")
+    assert_eq(Str, "A_B".to_snake(), "a_b")
+    assert_eq(Str, "".to_snake(), "")
+    assert_eq(Str, "___".to_camel(), "")
+    text := format("a\0", Str.from_codepoint(233), "Z")
+    assert_eq(Str, text.to_upper(), format("A\0", Str.from_codepoint(233), "Z"))
+    assert_eq(Str, text.to_lower(), format("a\0", Str.from_codepoint(233), "z"))
+}
+
 test_clone := test() {
     s := "hello"
     s2 := s.clone()
