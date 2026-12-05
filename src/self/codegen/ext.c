@@ -1,3 +1,11 @@
+// REM Before any header. On a 32-bit glibc target readdir, stat and the
+// file offsets are otherwise the 32-bit ones, and readdir then stops with
+// EOVERFLOW at the first entry whose inode or directory offset does not
+// fit, which is every entry on ext4 under qemu-user. File.remove_tree then
+// left the directory full and failed with "Directory not empty" (issue
+// #472, CI run 3341: til for linux-arm32 as a host). A 64-bit target and
+// the other C libraries ignore the macro.
+#define _FILE_OFFSET_BITS 64
 #ifndef TIL_LIBRARY_BUILD
 #include "../../../boot/til_forward.h"
 #endif
@@ -4324,6 +4332,8 @@ static int remove_tree_cstr(const char *path) {
     DIR *dir = opendir(path);
     if (!dir) { report_remove_failure(path); return 1; }
     struct dirent *ent = NULL;
+    // errno tells the end of the directory from a failed read.
+    errno = 0;
     while ((ent = readdir(dir)) != NULL) {
         if (path_is_dot_entry(ent->d_name)) continue;
         char *child = path_join(path, ent->d_name);
@@ -4331,7 +4341,9 @@ static int remove_tree_cstr(const char *path) {
         rc = remove_tree_cstr(child);
         free(child);
         if (rc != 0) break;
+        errno = 0;
     }
+    if (rc == 0 && errno != 0) { report_remove_failure(path); rc = 1; }
     closedir(dir);
     if (rc != 0) return rc;
     if (rmdir(path) == 0) return 0;
@@ -4350,6 +4362,36 @@ I32 cremove_tree(const Str *path) {
     free(p);
     return (I32)rc;
 }
+
+#ifdef _WIN32
+// The errno for a Win32 error, for the calls made through the Win32 API
+// and not the C library's. The C library has such a table (_dosmaperr)
+// and does not export it: the UCRT import library has no such symbol and
+// its headers no such declaration ("call to undeclared function
+// '_dosmaperr'", CI run 3343, the Windows host). A code not listed is
+// EINVAL, as it is there.
+static int til_win32_errno(DWORD code) {
+    switch (code) {
+    case ERROR_FILE_NOT_FOUND: case ERROR_PATH_NOT_FOUND: case ERROR_INVALID_DRIVE:
+    case ERROR_BAD_NETPATH: case ERROR_BAD_NET_NAME: case ERROR_BAD_PATHNAME:
+    case ERROR_INVALID_NAME:
+        return ENOENT;
+    case ERROR_ACCESS_DENIED: case ERROR_SHARING_VIOLATION: case ERROR_LOCK_VIOLATION:
+    case ERROR_CURRENT_DIRECTORY: case ERROR_WRITE_PROTECT: case ERROR_CANNOT_MAKE:
+        return EACCES;
+    case ERROR_ALREADY_EXISTS: case ERROR_FILE_EXISTS: return EEXIST;
+    case ERROR_DIR_NOT_EMPTY: return ENOTEMPTY;
+    case ERROR_NOT_SAME_DEVICE: return EXDEV;
+    case ERROR_DISK_FULL: case ERROR_HANDLE_DISK_FULL: return ENOSPC;
+    case ERROR_NOT_ENOUGH_MEMORY: case ERROR_OUTOFMEMORY: return ENOMEM;
+    case ERROR_TOO_MANY_OPEN_FILES: return EMFILE;
+    case ERROR_INVALID_HANDLE: return EBADF;
+    case ERROR_DIRECTORY: return ENOTDIR;
+    case ERROR_FILENAME_EXCED_RANGE: return ENAMETOOLONG;
+    default: return EINVAL;
+    }
+}
+#endif
 
 // Move `src` onto `dst`, replacing whatever `dst` was. This is the
 // self-rebuild primitive: on POSIX rename(2) is atomic, so a build
@@ -4374,7 +4416,7 @@ I32 crename_path(const Str *src, const Str *dst) {
     int rc = rename(s, d) == 0 ? 0 : errno;
 #endif
 #ifdef _WIN32
-    if (rc != 0) { _dosmaperr(GetLastError()); rc = errno; }
+    if (rc != 0) rc = til_win32_errno(GetLastError());
 #endif
     free(s);
     free(d);

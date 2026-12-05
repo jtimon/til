@@ -1643,7 +1643,12 @@ jobs:
       - name: til for x86 as a host, under qemu
         run: |
           test -e /proc/sys/fs/binfmt_misc/qemu-i386 || printf '%s' ':qemu-i386:M::\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x03\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-i386:' | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
-          echo "QEMU_LD_PREFIX=$LINUX_SYSROOT" >> "$GITHUB_ENV"
+          # No QEMU_LD_PREFIX here, unlike the other emulated hosts: this
+          # machine has an i386 C library of its own (gcc-multilib), the one
+          # the steps above run this target's programs with. The pinned
+          # tree's loader found that library through the machine's
+          # ld.so.cache and refused it (run 3341: "version GLIBC_2.35 not
+          # found (required by /usr/lib/i386-linux-gnu/libc.so.6)").
           ./bin/til build --target=linux-x86 -o bin/til_x86 src/til.til
           ./bin/til build -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til
           # The mac framework stubs now: that target builds bin/til, and
@@ -1652,7 +1657,7 @@ jobs:
           cp bin/til bin/til_x64
           cp bin/til_x86 bin/til
           file bin/til | grep -q -E "Intel (80386|i386)"
-          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til -v
+          ./bin/til -v
       - name: Write the hash lists from the x86 host
         run: |
           mkdir -p tmp/hashes
