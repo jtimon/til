@@ -12,13 +12,11 @@ WINDOW_HEIGHT : I32 = 1080
 FPS : I32 = 320
 PRACTICAL_MAX_FREQ : I64 = 4435
 
-SEVEN_NATURAL_COUNT : USize = 7
 SEVEN_ONCE_SCALE_NOTES : USize = 8
 SEVEN_FULL_SCALE_NOTES : USize = 15
 GLOBAL_SPANS := array(Str, "1 cycle", "2 cycles", "3 cycles")
 GREEK_SPANS := array(Str, "1 cycle", "2 cycles")
 MAX_SCALE_NOTES : USize = 16
-SEVEN_CYCLE : I32 = 12
 
 // -- Derived metrics --
 MARGIN : I32 = WINDOW_WIDTH / 48
@@ -61,30 +59,10 @@ WHITE_H : I32 = WINDOW_HEIGHT / 8
 BLACK_H : I32 = WHITE_H * 2 / 3
 HINT_Y : I32 = PIANO_Y + WHITE_H + GAP
 
-// Mode INTERVALS (7 modes x 7 steps = 49), brightest to darkest.
-SEVEN_MODE_INTERVALS := array(I32,
-    2, 2, 2, 1, 2, 2, 1,
-    2, 2, 1, 2, 2, 2, 1,
-    2, 2, 1, 2, 2, 1, 2,
-    2, 1, 2, 2, 2, 1, 2,
-    2, 1, 2, 2, 1, 2, 2,
-    1, 2, 2, 2, 1, 2, 2,
-    1, 2, 2, 1, 2, 2, 2,
-)
-
-// 5 Global mode rows, brightest to darkest:
-// America 2 2 1 2 1; Europe 2 1 2 2 1; Africa 2 1 2 1 2;
-// Asia 1 2 2 1 2; Oceania 1 2 1 2 2.
-// All-natural roots are ca Europe, de Asia, fi America, go Africa, lu Oceania.
-
 // Chord symbol suffixes for major, minor, diminished, augmented triads.
 TRIAD_SUFFIXES := array(Str, "", "m", "dim", "aug")
 
 LANG_NAMES := array(Str, "PT", "ES", "EN")
-LANG_PT := array(Str, "Lidio", "Jonio", "Mixolidio", "Dorico", "Eolio", "Frigio", "Locrio")
-LANG_ES := array(Str, "Lidio", "Jonico", "Mixolidio", "Dorico", "Eolico", "Frigio", "Locrio")
-LANG_EN := array(Str, "Lydian", "Ionian", "Mixolydian", "Dorian", "Aeolian", "Phrygian", "Locrian")
-LANGS : [3][7]Str = [LANG_PT, LANG_ES, LANG_EN]
 
 NOTE_LABELS := array(Str, "Nota", "Nota", "Note")
 TRIAD_LABELS := array(Str, "Triade", "Triada", "Triad")
@@ -150,15 +128,6 @@ active_note_name := func(use_five: Bool, use_letters: Bool, diat_idx: USize) ret
         return s
     }
     return seven_note_name(use_letters, diat_idx)
-}
-
-mode_options := func(five: Bool, lang: USize) returns []Str {
-    if !five {
-        ref names : [7]Str = LANGS[lang]
-        return names[..]
-    }
-    if lang == 2 { return FIVE_MODE_NAMES_EN[..] }
-    return FIVE_MODE_NAMES[..]
 }
 
 acc_text := func(acc: I64) returns Str {
@@ -235,6 +204,41 @@ mixed_sample := func(freqs: []F32, phase: F32) returns F32 {
 
 mode_key_hz := func(use_nathex: Bool, key: I32, root: I32, fine: I32, five_system: Bool) returns F32 {
     return written_key_hz(key, root, fine, use_nathex, !five_system)
+}
+
+priv hundredths_text := func(number: F32, signed: Bool = false) returns Str {
+    mut magnitude := number
+    if number < 0 { magnitude = number * -1 }
+    units := (magnitude * 100 + 0.5).to_i64()
+    mut sign := ""
+    if units > 0 {
+        if number < 0 { sign = "-" } else if signed { sign = "+" }
+    }
+    mut point := "."
+    if units % 100 < 10 { point = ".0" }
+    return format(sign, (units / 100).to_str(), point, (units % 100).to_str())
+}
+
+TARGET_WORDS := array(Str, "alvo", "objetivo", "target")
+HARMONIC_LABEL := array(Str, "Harmonica", "Armonica", "Harmonic")
+PLAYED_WORDS := array(Str, "tocado", "tocado", "played")
+PURE_FIFTH := array(Str, "Quinta pura 3:2", "Quinta justa 3:2", "Pure fifth 3:2")
+GRID_FIFTH := array(Str, "Quinta em ", "Quinta en ", "Fifth in ")
+priv pitch_readout := func(ratio: HarmonicRatio, tonic: F32, played: F32, lang: USize) returns Str {
+    target := tonic * ratio.value()
+    cents := log2f(played / target) * 1200
+    return format(ratio.numerator.to_str(), ":", ratio.denominator.to_str(), " | ", TARGET_WORDS[lang], " ", hundredths_text(target),
+        " Hz | ", PLAYED_WORDS[lang], " ", hundredths_text(played), " Hz | ", hundredths_text(cents, true), " cents")
+}
+
+priv degree_readout := func(five: Bool, eight: Bool, fine: I32, root: I32, key: I32, lang: USize) returns Str {
+    ratio := interval_target(key - root, five && eight)
+    return pitch_readout(ratio, mode_key_hz(eight, root, root, fine, five), mode_key_hz(eight, key, root, fine, five), lang)
+}
+
+priv fifth_hz := func(tonic: F32, divisions: I32) returns F32 {
+    if divisions == 0 { return tonic * 1.5 }
+    return tonic * grid_ratio(nearest_step(1.5, divisions), divisions)
 }
 
 play_keys := proc(use_nathex: Bool, keys: []I32, voice_count: USize, root: I32, fine: I32, five_system: Bool) {
@@ -454,7 +458,7 @@ recompute_seven_scale := func(sel_diatonic: USize, sel_accidental: I32, sel_mode
         if acc.lt(-6) { acc = acc + SEVEN_CYCLE }
         sc_acc[k] = acc
 
-        if fine > 0 { sc_freq[k] = (mode_key_hz(nathex, chrom_total, root_chromatic, fine, false) + 0.5).to_i64() }
+        if fine != 0 { sc_freq[k] = (mode_key_hz(nathex, chrom_total, root_chromatic, fine, false) + 0.5).to_i64() }
         else { sc_freq[k] = music_modes_key_freq(nathex, chrom_total.to_usize()).clone() }
 
         if (k + 1).lt(note_count) {
@@ -595,7 +599,10 @@ chord_description := func(five_system: Bool, use_nathex: Bool, use_letters: Bool
         mut delta := key - root
         if fine > 0 { delta = target_grid_key(key, sc_chrom[0], fine, !five_system) - target_grid_key(root, sc_chrom[0], fine, !five_system) }
         if v.gt(0) { offsets = format(offsets, ",") }
-        offsets = format(offsets, delta.to_str())
+        if fine == HARMONIC {
+            ratio := interval_target(key - sc_chrom[0], five_system && use_nathex)
+            offsets = format(offsets, ratio.numerator.to_str(), ":", ratio.denominator.to_str())
+        } else { offsets = format(offsets, delta.to_str()) }
         mut label := ""
         if five_system != cross_spelling {
             label = five_full_note_name(tone.name, tone.accidental, tone.register)
@@ -618,6 +625,7 @@ chord_description := func(five_system: Bool, use_nathex: Bool, use_letters: Bool
         quality = labels[sc_triad[degree % count].cast(USize)].clone()
     }
     mut tuning := "12-TET"
+    if fine == HARMONIC { return format(text, " | ", quality, " | ", HARMONIC_LABEL[lang], " ", offsets) }
     if use_nathex { tuning = "8-TET" }
     if fine > 0 { tuning = format(fine.to_str(), "-TET") }
     return format(text, " | ", quality, " | ", STEP_LABELS[lang], " ", offsets, " (", tuning, ")")
@@ -1129,6 +1137,10 @@ main := proc() {
     mut described_note : I32 = -1
     // A negative key means the last audition was the whole scale.
     mut auditioned_key : I32 = -1
+    // The fifth exercise keeps this tonic fixed even across tuning changes.
+    mut fifth_tonic: F32 = 0
+    mut fifth_grid: I32 = 0
+    mut harmonic_choices := array(Bool, false, false)
     mut clicked_timer : I32 = 0
 
     TICK_GRAY := GRAY_60
@@ -1145,6 +1157,7 @@ main := proc() {
         tabs := array(Str, "7 Greek modes", "5 Global modes", SERIES_TITLES[sel_lang], JUST_TITLES[sel_lang], CIRCLE_TITLE[sel_lang])
         if panel.row(fnt, tabs[..], active_tab, MARGIN, SYSTEM_ROW_Y, SYSTEM_BTN_W, FONT_SM, TEAL, GRAY_50, GRAY_220) {
             circle.next_key = -1
+            fifth_tonic = 0
             auditioned_key = -1
             need_recompute = true; playing = false; play_idx = 0; play_timer = 0
             clicked_note = -1; described_note = -1
@@ -1164,18 +1177,31 @@ main := proc() {
         ref mut tuning: USize = tunings[active_tab]
         map_x := MARGIN + BTN_W * 4 + GAP
         if panel.row(fnt, MAPPING_NAMES[..], mapping, map_x, PLAYBACK_ROW_Y, LANG_BTN_W) {
+            fifth_tonic = 0
             tuning = tuning_for_notation(mapping, tuning)
             auditioned_key = -1
             need_recompute = true; playing = false; stop_viewer_sound(); clicked_note = -1; described_note = -1
         }
         delian := mapping == 1
         grids : []Str = tuning_options(mapping)
-        tuning_changed := panel.row(fnt, grids[..], tuning, map_x + LANG_BTN_W * 2 + GAP, PLAYBACK_ROW_Y, LANG_BTN_W)
+        mut options := Array(Str).new(grids.len() + 1)
+        for i, label: Str in grids { options[i] = label.clone() }
+        options[grids.len()] = HARMONIC_LABEL[sel_lang].clone()
+        mut choice := tuning.clone()
+        if harmonic_choices[active_tab] { choice = grids.len() }
+        grid_x := map_x + LANG_BTN_W * 2 + GAP
+        grid_w := (WINDOW_WIDTH - MARGIN - grid_x) / options.len().to_i32()
+        tuning_changed := panel.row(fnt, options[..], choice, grid_x, PLAYBACK_ROW_Y, grid_w)
         if tuning_changed {
+            harmonic_choices[active_tab] = choice == grids.len()
+            if choice < grids.len() { tuning = choice }
             need_recompute = true; playing = false; stop_viewer_sound(); clicked_note = -1; described_note = -1
         }
         use_nathex := eight_step_tuning(tuning)
-        fine := target_divisions(mapping, tuning)
+        mut fine := target_divisions(mapping, tuning)
+        mut divisions := fine
+        if divisions == 0 { divisions = 12; if use_nathex { divisions = 8 } }
+        if harmonic_choices[active_tab] { fine = HARMONIC; divisions = 0 }
         ref mut span: USize = span_choices[active_tab]
         mut note_count := active_note_count(five_system, span + 1)
 
@@ -1191,7 +1217,10 @@ main := proc() {
 
         root_count := active_root_count(five_system)
         if tuning_changed {
-            if auditioned_key < 0 { start_scale(playing, play_idx, play_timer) }
+            if fifth_tonic > 0 {
+                fifth_grid = divisions
+                play_freqs(array(F32, fifth_tonic, fifth_hz(fifth_tonic, fifth_grid))[..])
+            } else if auditioned_key < 0 { start_scale(playing, play_idx, play_timer) }
             else { audition_key(auditioned_key, chord_mode, five_system, use_nathex, note_count, sc_chrom[..], clicked_note, clicked_timer, kind, fine) }
         }
         mut system_index: USize = 0
@@ -1200,9 +1229,20 @@ main := proc() {
         {
             mut voice := voice_count_for(chord_mode, kind) - 1
             if panel.row(fnt, voice_labels(sel_lang)[..], voice, MARGIN, PLAYBACK_ROW_Y, BTN_W, FONT, TEAL, GRAY_50, GRAY_220) {
+                fifth_tonic = 0
                 chord_mode = voice > 0; kind = -1
                 if voice == 1 { kind = DYAD_KIND }; if voice == 3 { kind = 0 }
                 playing = false; clicked_note = -1; described_note = -1; clicked_timer = 0; stop_viewer_sound()
+            }
+            if !chord_mode && fine != HARMONIC {
+                exact := panel.action(fnt, PURE_FIFTH[sel_lang], MARGIN, QUALITY_ROW_Y, BTN_W, fifth_tonic > 0 && fifth_grid == 0)
+                approx := panel.action(fnt, format(GRID_FIFTH[sel_lang], divisions.to_str(), "-TET"), MARGIN + BTN_W, QUALITY_ROW_Y, BTN_W, fifth_tonic > 0 && fifth_grid != 0)
+                if exact || approx {
+                    stop_viewer_sound(); playing = false; clicked_note = -1; described_note = -1; clicked_timer = 0
+                    if fifth_tonic == 0 { fifth_tonic = mode_key_hz(use_nathex, sc_chrom[0], sc_chrom[0], fine, five_system) }
+                    fifth_grid = divisions; if exact { fifth_grid = 0 }
+                    play_freqs(array(F32, fifth_tonic, fifth_hz(fifth_tonic, fifth_grid))[..])
+                }
             }
             if kind >= 0 {
                 mut qualities := FOUR_SYMBOLS.clone()
@@ -1309,6 +1349,7 @@ main := proc() {
         if need_recompute {
             need_recompute = false
             stop_viewer_sound()
+            fifth_tonic = 0
             clicked_note = -1
             described_note = -1
             clicked_timer = 0
@@ -1345,6 +1386,7 @@ main := proc() {
         }
 
         // Draw.
+        if clicked_note >= 0 || playing || (clicked_timer > 0 && auditioned_key >= 0) { fifth_tonic = 0 }
         if clicked_note.gte(0) { described_note = clicked_note }
         if chord_mode.and(described_note.gte(0)) {
             description := chord_description(five_system, use_nathex, use_letters, sel_lang,
@@ -1385,15 +1427,17 @@ main := proc() {
         if five_system { hint = "5 Global modes: select root and mode to hear the scale" }
         if use_nathex.and(five_system) { hint = "Delian 8-TET (Nathex): eight steps per doubling, ca4=Do4" }
         if use_nathex.and(!five_system) { hint = "Greek degrees: same Delian keys, 150 cents per step" }
+        if fine == HARMONIC { hint = HARMONIC_LABEL[sel_lang].clone() }
         if fine > 0 {
             hint = format(MAPPING_NAMES[mapping], " ", fine.to_str(), "-TET: nearest harmonic target relative to the selected root")
         }
         mut shown_key := auditioned_key
         if described_note >= 0 { shown_key = sc_chrom[described_note.to_usize()].clone() }
-        if shown_key >= 0 && !chord_mode {
-            hint = format(hint, " | ", mode_key_hz(use_nathex, shown_key, sc_chrom[0], fine, five_system).to_str(), " Hz")
+        if fifth_tonic > 0 {
+            hint = pitch_readout(HarmonicRatio(numerator=3, denominator=2), fifth_tonic, fifth_hz(fifth_tonic, fifth_grid), sel_lang)
+        } else if shown_key >= 0 {
+            hint = degree_readout(five_system, use_nathex, fine, sc_chrom[0], shown_key, sel_lang)
         }
-        if chord_mode { hint = CHORD_HINTS[sel_lang].clone() }
         if chord_mode {
             for lang : USize in 0..3 {
                 mut name := TRIAD_LABELS[lang].clone()
@@ -1410,6 +1454,7 @@ main := proc() {
                 legend := format(LANG_NAMES[lang], ": ", name)
                 DrawTextEx(fnt, legend.c_str, Vector2(x = (MARGIN + (WINDOW_WIDTH - MARGIN * 2) / 3 * lang.to_i32()).to_f32(), y = HINT_Y.to_f32()), FONT_SM.to_f32(), 1, BUTTON_LABEL)
             }
+            if shown_key >= 0 { series_text(fnt, hint, MARGIN, HINT_Y + FONT_SM) }
         } else {
             DrawTextEx(fnt, hint.c_str, Vector2(x = MARGIN.to_f32(), y = HINT_Y.to_f32()), FONT.to_f32(), 1, TICK_LABEL)
         }
@@ -1421,6 +1466,31 @@ main := proc() {
     stop_viewer_sound()
     CloseAudioDevice()
     CloseWindow()
+}
+
+test_exact_mode_targets := test() {
+    // Same written fifth, same tonic, including when leaving plain Delian
+    // 8-TET: use the target ratio, not the 8-TET numbered-key interval.
+    for eight: Bool in array(Bool, false, true) {
+        for root: I32 in 0..8 {
+            tonic := mode_key_hz(eight, root, root, HARMONIC, false)
+            assert_eq(F32, mode_key_hz(eight, root + 7, root, HARMONIC, false), tonic * 1.5)
+            assert_eq(F32, mode_key_hz(eight, root + 19, root, HARMONIC, false), tonic * 3)
+        }
+    }
+    assert_eq(F32, mode_key_hz(true, 5, 0, HARMONIC, true), SERIES_C4 * 1.5)
+    assert_eq(Str, degree_readout(false, true, HARMONIC, 0, 7, 2), "3:2 | target 392.44 Hz | played 392.44 Hz | 0.00 cents")
+}
+
+test_fixed_fifth_comparison := test() {
+    assert_eq(Str, degree_readout(false, false, 0, 0, 3, 2), "6:5 | target 313.95 Hz | played 311.13 Hz | -15.64 cents")
+    assert_eq(Str, degree_readout(false, false, 0, 0, 4, 2), "5:4 | target 327.03 Hz | played 329.63 Hz | +13.69 cents")
+    // Plain Greek-on-8 keeps the written positions: the actual seventh
+    // grid step is not the fifth exercise's nearest (fifth) grid step.
+    assert_eq(F32, mode_key_hz(true, 7, 0, 0, false), grid_hz(7, 8))
+    assert_eq(Str, hundredths_text(fifth_hz(SERIES_C4, 8)), hundredths_text(grid_hz(5, 8)))
+    assert_eq(Str, hundredths_text(fifth_hz(SERIES_C4, 16)), hundredths_text(grid_hz(9, 16)))
+    assert_eq(Str, hundredths_text(fifth_hz(SERIES_C4, 32)), hundredths_text(grid_hz(19, 32)))
 }
 
 test_ionian_fine_grid_matches_reference := test() {

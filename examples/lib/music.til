@@ -49,13 +49,17 @@ greek_numerators := macro() returns Array(I32) { return array(I32, 1, 16, 9, 6, 
 greek_denominators := macro() returns Array(I32) { return array(I32, 1, 15, 8, 5, 4, 3, 8, 2, 8, 3, 4, 8) }
 GREEK_NUM := greek_numerators()
 GREEK_DEN := greek_denominators()
+global_numerators := macro() returns Array(I32) { return array(I32, 1, 12, 6, 9, 7, 3, 7, 15) }
+global_denominators := macro() returns Array(I32) { return array(I32, 1, 11, 5, 7, 5, 2, 4, 8) }
+GLOBAL_NUM := global_numerators()
+GLOBAL_DEN := global_denominators()
 quantized_targets := macro(divisions: I32, global_targets: Bool) returns Array(I32) {
     mut nums := greek_numerators()
     mut dens := greek_denominators()
     if global_targets {
         // Eight Delian interval classes at 0,150,...,1050 cents.
-        nums = array(I32, 1, 12, 6, 9, 7, 3, 7, 15)
-        dens = array(I32, 1, 11, 5, 7, 5, 2, 4,  8)
+        nums = global_numerators()
+        dens = global_denominators()
     }
     mut steps := Array(I32).new(nums.len())
     for i, num: I32 in nums {
@@ -96,6 +100,38 @@ target_cycle := func(divisions: I32, greek: Bool = false) returns I32 {
 FAMILY_TARGETS := array(Str, "5 Global targets", "7 Greek targets")
 family_target_choice := func(fine: I32) returns Bool { return fine == 16 || fine == 32 }
 
+instrument_root_count := func(reference_tuning: USize, greek: Bool) returns I32 {
+    if eight_step_tuning(reference_tuning) && !greek { return 8 }
+    return 12
+}
+
+HarmonicRatio := struct {
+    numerator: I32 = 1
+    denominator: I32 = 1
+namespace:
+    value := func(self: HarmonicRatio) returns F32 { return self.numerator.to_f32() / self.denominator.to_f32() }
+}
+
+// The unquantized reference for a written interval, including its register.
+interval_target := func(offset: I32, global_eight: Bool) returns HarmonicRatio {
+    mut cycle: I32 = 12
+    if global_eight { cycle = 8 }
+    pc := ((offset % cycle) + cycle) % cycle
+    idx := pc.to_usize()
+    mut ratio := HarmonicRatio(numerator=GREEK_NUM[idx], denominator=GREEK_DEN[idx])
+    if global_eight { ratio = HarmonicRatio(numerator=GLOBAL_NUM[idx], denominator=GLOBAL_DEN[idx]) }
+    mut oct := (offset - pc) / cycle
+    while oct > 0 {
+        if ratio.denominator % 2 == 0 { ratio.denominator = ratio.denominator / 2 } else { ratio.numerator = ratio.numerator * 2 }
+        oct--
+    }
+    while oct < 0 {
+        if ratio.numerator % 2 == 0 { ratio.numerator = ratio.numerator / 2 } else { ratio.denominator = ratio.denominator * 2 }
+        oct++
+    }
+    return ratio
+}
+
 target_grid_key := func(key: I32, root: I32, divisions: I32, greek: Bool = false) returns I32 {
     cycle := target_cycle(divisions, greek)
     interval := key - root
@@ -119,7 +155,14 @@ target_grid_hz := func(key: I32, root: I32, divisions: I32, greek: Bool = false)
     return grid_hz(target_grid_key(key, root, divisions, greek), divisions)
 }
 
+// Exact playback keeps the tonic and interval family of the reference grid.
+HARMONIC : I32 = -1
 written_key_hz := func(key: I32, root: I32, fine: I32, eight_step: Bool, greek: Bool = false) returns F32 {
+    if fine == HARMONIC {
+        mut base: I32 = 12
+        if eight_step { base = 8 }
+        return grid_hz(root, base) * interval_target(key - root, eight_step && !greek).value()
+    }
     if fine > 0 { return target_grid_hz(key, root, fine, greek) }
     if eight_step { return grid_hz(key, 8) }
     return grid_hz(key, 12)
@@ -349,6 +392,23 @@ solfege_abs_note_name := func(chrom_idx: I32) returns Str {
     return format(nn, octave.to_str())
 }
 
+// Greek modes, brightest to darkest. Each row spans twelve written steps.
+SEVEN_NATURAL_COUNT : USize = 7
+SEVEN_CYCLE : I32 = 12
+SEVEN_MODE_INTERVALS := array(I32,
+    2, 2, 2, 1, 2, 2, 1,
+    2, 2, 1, 2, 2, 2, 1,
+    2, 2, 1, 2, 2, 1, 2,
+    2, 1, 2, 2, 2, 1, 2,
+    2, 1, 2, 2, 1, 2, 2,
+    1, 2, 2, 2, 1, 2, 2,
+    1, 2, 2, 1, 2, 2, 2,
+)
+SEVEN_MODE_NAMES_PT := array(Str, "Lidio", "Jonio", "Mixolidio", "Dorico", "Eolio", "Frigio", "Locrio")
+SEVEN_MODE_NAMES_ES := array(Str, "Lidio", "Jonico", "Mixolidio", "Dorico", "Eolico", "Frigio", "Locrio")
+SEVEN_MODE_NAMES_EN := array(Str, "Lydian", "Ionian", "Mixolydian", "Dorian", "Aeolian", "Phrygian", "Locrian")
+SEVEN_MODE_NAMES : [3][7]Str = [SEVEN_MODE_NAMES_PT, SEVEN_MODE_NAMES_ES, SEVEN_MODE_NAMES_EN]
+
 /// 5-name modes, brightest to darkest. Europe is the no-accidental baseline.
 ///
 /// Happy Birthday as movable-do Ionian degrees beside basic Europe/ca degrees:
@@ -376,6 +436,15 @@ FIVE_MODE_INTERVALS := array(I32,
 )
 FIVE_MODE_NAMES := array(Str, "America", "Europa", "Africa", "Asia", "Oceania")
 FIVE_MODE_NAMES_EN := array(Str, "America", "Europe", "Africa", "Asia", "Oceania")
+
+mode_options := func(five: Bool, lang: USize) returns []Str {
+    if !five {
+        ref names : [7]Str = SEVEN_MODE_NAMES[lang]
+        return names[..]
+    }
+    if lang == 2 { return FIVE_MODE_NAMES_EN[..] }
+    return FIVE_MODE_NAMES[..]
+}
 
 five_acc_text := func(acc: I64) returns Str {
     if acc.eq(1) { return "#" }
@@ -428,7 +497,7 @@ five_recompute_scale := func(sel_diatonic: USize, sel_accidental: I32, sel_mode:
         if acc.lt(-4) { acc = acc + FIVE_CYCLE.to_i32() }
         sc_acc[k] = acc
 
-        if divisions > 0 { sc_freq[k] = (target_grid_hz(chrom_total, root_chromatic, divisions) + 0.5).to_i64() }
+        if divisions != 0 { sc_freq[k] = (written_key_hz(chrom_total, root_chromatic, divisions, use_nathex) + 0.5).to_i64() }
         else { sc_freq[k] = music_modes_key_freq(use_nathex, chrom_total.to_usize()).clone() }
 
         if (k + 1).lt(note_count) {

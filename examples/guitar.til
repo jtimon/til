@@ -84,12 +84,12 @@ partial_board := func(nathex: Bool, micro: Bool) returns Bool { return !nathex &
 priv mut greek_targets := false
 
 named_frets := func(nathex: Bool, fine: I32) returns I32 {
-    if greek_targets && family_target_choice(fine) { return STANDARD_FRET_MAX }
+    if greek_targets && (family_target_choice(fine) || fine == HARMONIC) { return STANDARD_FRET_MAX }
     return active_fret_max(nathex)
 }
 
 board_steps := func(nathex: Bool, micro: Bool, fine: I32) returns I32 {
-    if fine > 0 {
+    if fine != 0 {
         if micro { return named_frets(nathex, fine) * fret_subdivisions(fine) }
         return named_frets(nathex, fine)
     }
@@ -339,6 +339,19 @@ test_guitar_ionian_target := test() {
     assert_eq(F32, fret_hz(true, false, 5, open, 32, 0), grid_hz(19, 32))
 }
 
+test_exact_guitar_fifth := test() {
+    greek_targets = true
+    open := guitar_rel_note(false, 0, 0)
+    low := fret_hz(true, false, 0, open, HARMONIC, 0)
+    high := fret_hz(true, false, 7, open, HARMONIC, 0)
+    assert_eq(F32, high, SERIES_C4 * 1.5)
+    length: F32 = 647.7
+    assert_eq(Str, mm_label(length * fret_fraction(low, high)), "215.90")
+    assert_eq(F32, fret_hz(true, true, 14, open, HARMONIC, 0), high)
+    greek_targets = false
+    assert_eq(F32, fret_hz(true, false, 5, open, HARMONIC, 0), high)
+}
+
 test_birthday_physical_reference := test() {
     // First "you", high E string, root C. Check that the ideal string
     // stopped at the displayed millimeter mark reproduces the modes pitch.
@@ -425,10 +438,12 @@ spacing_frame := proc(mut s: Spacing, fnt: Font, active: Color, inactive: Color,
         if s.partial { s.partial_button.label = "Partial 24-TET"; s.partial_button.fill = active }
         s.partial_button.text = text; s.partial_button.draw(fnt, FONT.cast(I32))
     }
-    if s.tet == s.target_tet {
+    if s.tet == s.target_tet || s.target_tet == HARMONIC {
         x := MARGIN + (BTN_W + BTN_GAP) * 6
         if click && GetMouseX() >= x && GetMouseX() < x + BTN_W { s.mapped = !s.mapped }
-        draw_toggle(fnt, x, row, "Target fretlets", s.mapped, active, inactive, text)
+        mut label := "Target fretlets"
+        if s.target_tet == HARMONIC { label = "Harmonic fretlets" }
+        draw_toggle(fnt, x, row, label, s.mapped, active, inactive, text)
     }
     sx := MARGIN + (BTN_W + BTN_GAP) * 7
     if click && GetMouseX() >= sx && GetMouseX() < sx + BTN_W { s.string_idx = (s.string_idx + 1) % STRING_COUNT }
@@ -444,16 +459,16 @@ spacing_frame := proc(mut s: Spacing, fnt: Font, active: Color, inactive: Color,
     mut slot : I32 = 0
     mut previous : F32 = 0
     mut last := s.tet * 2
-    if s.mapped { last = board_steps(s.eight_step, s.micro, s.tet) }
+    if s.mapped { last = board_steps(s.eight_step, s.micro, s.target_tet) }
     for i : USize in 1..(last + 1).to_usize() {
         mut step := i.to_i32()
         mut stopped := open * grid_ratio(step, s.tet)
         if s.mapped && !s.micro {
-            stopped = fret_hz(s.eight_step, false, step, rel, s.tet, s.tonic)
-            step = mapped_fret_step(rel, s.tonic, step, s.tet)
+            stopped = fret_hz(s.eight_step, false, step, rel, s.target_tet, s.tonic)
+            if s.target_tet != HARMONIC { step = mapped_fret_step(rel, s.tonic, step, s.tet) }
         } else {
             if !is_fret_step(s.tet == 24 && s.partial, step) { continue }
-            if s.mapped { stopped = fret_hz(s.eight_step, true, step, rel, s.tet, s.tonic) }
+            if s.mapped { stopped = fret_hz(s.eight_step, true, step, rel, s.target_tet, s.tonic) }
         }
         pos := length * fret_fraction(open, stopped)
         x := MARGIN + (slot / 16) * ((WINDOW_WIDTH - MARGIN * 2) / 4)
@@ -486,9 +501,13 @@ test_fret_layout := test() {
     assert_eq(I32, prev_fret_step(true, 32), 30)
 }
 
-priv choice_row := func(names: []Str, x: I32) returns RadioGroup {
+priv choice_row := func(names: []Str, x: I32, with_harmonic: Bool = false) returns RadioGroup {
     mut row := RadioGroup(value="0", x=x, y=TOP_Y, option_width=140, height=BTN_H, active=TEAL, inactive=GRAY_50, text=GRAY_220)
     for i, name: Str in names { row.add(own RadioButton(label=name.clone(), value=i.to_str())) }
+    if with_harmonic {
+        row.option_width = 115
+        row.add(own RadioButton(label="Harmonic", value="H"))
+    }
     return row
 }
 
@@ -531,8 +550,9 @@ main := proc() {
     mut maps := choice_row(MAPPING_NAMES[..], MARGIN)
     mut targets := choice_row(FAMILY_TARGETS[..], SONG_BTN_X + (BTN_W + BTN_GAP) * 4)
     targets.y = ROW2_Y
-    mut grids := choice_row(BACH_TUNINGS[..], MARGIN + 292)
-    mut spellings := choice_row(BACH_SPELLINGS[..], MARGIN + 584)
+    mut grids := choice_row(BACH_TUNINGS[..], MARGIN + 292, true)
+    mut tuning: USize = 0
+    mut spellings := choice_row(BACH_SPELLINGS[..], MARGIN + 650)
     mut all_fourths := false
     mut active_string : I32 = -1
     mut active_fret : I32 = -1
@@ -567,24 +587,28 @@ main := proc() {
         dt : I32 = (GetFrameTime() * 1000).to_i64().to_i32()
         if !show_spacing {
             if maps.update() {
-                previous := grids.value.to_i64().to_usize()
+                previous := tuning.clone()
+                harmonic := grids.value == "H"
                 notation := maps.value.to_i64().to_usize()
-                grids = choice_row(tuning_options(notation), MARGIN + 292)
-                grids.value = tuning_for_notation(notation, previous).to_str()
+                grids = choice_row(tuning_options(notation), MARGIN + 292, true)
+                tuning = tuning_for_notation(notation, previous)
+                grids.value = tuning.to_str(); if harmonic { grids.value = "H" }
                 if eight_step_tuning(previous) { tonic = 0 }
             }
             grids.update()
+            if grids.value != "H" { tuning = grids.value.to_i64().to_usize() }
             if maps.value == "0" { spellings.update() }
             else { spellings.focused = false }
         }
         mapping := maps.value.to_i64().to_usize()
-        tuning := grids.value.to_i64().to_usize()
         spelling := spellings.value.to_i64().to_usize()
         display_mode := instrument_display_mode(mapping, tuning, spelling)
         use_nathex := eight_step_tuning(tuning)
-        fine := target_divisions(mapping, tuning)
-        if family_target_choice(fine) && !show_spacing { targets.update() } else { targets.focused = false }
-        greek_targets = family_target_choice(fine) && targets.value == "1"
+        mut fine := target_divisions(mapping, tuning)
+        choose_targets := family_target_choice(fine) || (grids.value == "H" && use_nathex)
+        if choose_targets && !show_spacing { targets.update() } else { targets.focused = false }
+        greek_targets = choose_targets && targets.value == "1"
+        if grids.value == "H" { fine = HARMONIC }
         if use_nathex && !greek_targets { tonic = tonic % 8 }
         mut max_step := board_steps(use_nathex, use_microtones, fine)
         board_end := BOARD_X + BOARD_W
@@ -597,7 +621,7 @@ main := proc() {
                 if spacing.tet == 24 { order.push(spacing.partial_button.focused) }
             } else {
                 order.push(maps.focused); order.push(grids.focused)
-                if family_target_choice(fine) { order.push(targets.focused) }
+                if choose_targets { order.push(targets.focused) }
                 if mapping == 0 { order.push(spellings.focused) }
                 for mut button: Button in actions { order.push(button.focused) }
             }
@@ -614,7 +638,7 @@ main := proc() {
                 spacing.tet = active_step_max(use_nathex, use_microtones) / 2
                 spacing.target_tet = fine
                 spacing.eight_step = use_nathex
-                spacing.mapped = fine > 0
+                spacing.mapped = fine != 0
                 spacing.micro = use_microtones
                 spacing.tonic = tonic; spacing.fourths = all_fourths
                 if fine > 0 { spacing.tet = fine }
@@ -642,7 +666,7 @@ main := proc() {
 
             if my >= ROW2_Y && my < ROW2_Y + BTN_H {
                 root_x := SPACING_X + BTN_W + BTN_GAP
-                if fine > 0 && mx >= root_x && mx < root_x + BTN_W { tonic = (tonic + 1) % target_cycle(fine, greek_targets) }
+                if fine != 0 && mx >= root_x && mx < root_x + BTN_W { tonic = (tonic + 1) % instrument_root_count(tuning, greek_targets) }
                 tx := MARGIN
                 if mx >= tx && mx < tx + BTN_W { all_fourths = false }
                 fx := tx + BTN_W + BTN_GAP
@@ -712,7 +736,7 @@ main := proc() {
         draw_toggle(fnt, micro_x, TOP_Y, "Tones", !use_microtones, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         draw_toggle(fnt, micro_x + BTN_W + BTN_GAP, TOP_Y, "Microtones", use_microtones, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         navigation.label = "Fret spacing"; navigation.fill = BTN_INACTIVE; navigation.draw(fnt, FONT.cast(I32))
-        if fine > 0 {
+        if fine != 0 {
             mut name := LETTER_NOTE_NAMES[tonic.to_usize()].clone()
             if use_nathex { name = format(FIVE_NAMES[(tonic % 8).to_usize()], (tonic / 8 + 4).to_str()) }
             else if mapping == 1 { name = guitar_note_label(display_mode, tonic + PIANO_C4_FREQ_OFFSET.to_i32()) }
@@ -720,7 +744,7 @@ main := proc() {
         }
 
         tuning_x := MARGIN
-        if family_target_choice(fine) { targets.draw(fnt, 15) }
+        if choose_targets { targets.draw(fnt, 15) }
         draw_toggle(fnt, tuning_x, ROW2_Y, "Standard", !all_fourths, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         draw_toggle(fnt, tuning_x + BTN_W + BTN_GAP, ROW2_Y, "All-fourths", all_fourths, BTN_ACTIVE, BTN_INACTIVE, TEXT_COLOR)
         for i, mut button: Button in actions {
@@ -738,6 +762,7 @@ main := proc() {
             fret_hint = format(fine.to_str(), "-TET: string-specific fretlets at harmonic targets; open strings use the same root")
             if use_microtones { fret_hint = format(fine.to_str(), "-TET targets with equal-pitch subdivisions between tuned fretlets") }
         }
+        if fine == HARMONIC { fret_hint = "Harmonic: exact ratios relative to Root; fretlets follow each string's open pitch" }
         if song_id.eq(SONG_HAPPY_BIRTHDAY) { fret_hint = "Playing Happy Birthday" }
         if song_id.eq(SONG_FABIENK_CLIMB) { fret_hint = "Fabienk climb: Re Ret Re# Re#t Mi Mit Fa" }
         if song_id.eq(SONG_FABIENK_HOOK) { fret_hint = "Fabienk hook: Sol Lab Lap La Sib Sip Si" }
@@ -760,7 +785,7 @@ main := proc() {
 
         // Physical fret positions. Fretted note N is between frets N-1 and N.
         for step : USize in 0..(max_step + 1).to_usize() {
-            if fine > 0 { break }
+            if fine != 0 { break }
             step_i := step.to_i32()
             if is_fret_step(partial, step_i) {
                 x := string_fret_x(use_nathex, use_microtones, step_i, 0, fine, tonic)
@@ -774,7 +799,7 @@ main := proc() {
                 prev_step := prev_fret_step(partial, step_i)
                 mut left := fret_x(use_nathex, use_microtones, prev_step)
                 mut right := fret_x(use_nathex, use_microtones, step_i)
-                if fine > 0 {
+                if fine != 0 {
                     reference_open := guitar_rel_note(all_fourths, 0, 0)
                     left = string_fret_x(use_nathex, use_microtones, prev_step, reference_open, fine, tonic)
                     right = string_fret_x(use_nathex, use_microtones, step_i, reference_open, fine, tonic)
@@ -817,14 +842,15 @@ main := proc() {
                     prev_step := prev_fret_step(partial, step_i)
                     left := string_fret_x(use_nathex, use_microtones, prev_step, open_rel, fine, tonic)
                     right := string_fret_x(use_nathex, use_microtones, step_i, open_rel, fine, tonic)
-                    if fine > 0 { DrawRectangle(right, sy - STRING_H / 2, 2, STRING_H, FRET_COLOR) }
+                    if fine != 0 { DrawRectangle(right, sy - STRING_H / 2, 2, STRING_H, FRET_COLOR) }
                     cell_w := right - left
                     mut label := guitar_step_label(display_mode, all_fourths, use_microtones, string_idx, step_i)
                     if fine > 0 && !use_microtones { label = format(label, target_adjustment(guitar_key(open_rel + step_i, fine), tonic, fine, greek_targets)) }
-                    if fine > 0 && use_microtones {
+                    if fine != 0 && use_microtones {
                         divs := fret_subdivisions(fine)
                         nominal := open_rel + step_i / divs
-                        label = format(guitar_note_label(display_mode, nominal), target_adjustment(guitar_key(nominal, fine), tonic, fine, greek_targets))
+                        label = guitar_note_label(display_mode, nominal)
+                        if fine > 0 { label = format(label, target_adjustment(guitar_key(nominal, fine), tonic, fine, greek_targets)) }
                         if step_i % divs != 0 { label = format(label, "+", (step_i % divs).to_str(), "/", divs.to_str()) }
                     }
                     lx := left + 4
@@ -850,7 +876,8 @@ main := proc() {
 
         mut tuning_label := "Standard E A D G B E"
         if all_fourths { tuning_label = "All-fourths E A D G C F" }
-        if use_nathex { tuning_label = format(tuning_label, " on Delian ", DELIAN_TUNINGS[tuning], " frets") }
+        if fine == HARMONIC { tuning_label = format(tuning_label, " on harmonic fretlets") }
+        else if use_nathex { tuning_label = format(tuning_label, " on Delian ", DELIAN_TUNINGS[tuning], " frets") }
         if use_microtones { tuning_label = format(tuning_label, " with microtones") }
         DrawTextEx(fnt, tuning_label.c_str, Vector2(x = MARGIN.to_f32(), y = (BOARD_Y + BOARD_H + 35).to_f32()), FONT, 1, TEXT_COLOR)
 

@@ -562,7 +562,60 @@ Other exercises can use the same Listen / explore / Check interaction:
   both on demand. After Check show 750 vs 701.96 cents. Ask which the learner
   prefers separately: preference is not a graded answer.
 
-*** Next piano input: play a real MIDI keyboard
+*** Live inputs: open strings first, then piano keys, then fret checks
+
+**** 1. Guitar tuner: one open string, Bach 12-TET
+
+Keep raylib for the window and playback. Its public audio stream callback
+supplies samples for playback; its mixed processor sees the app's output.
+Neither reads the M2 input. In ~vendor/raylib/src/raudio.c~, ~InitAudioDevice~
+opens ~ma_device_type_playback~. That file already builds miniaudio 0.11.24;
+the local Linux guitar binary contains ~ma_context_get_devices~,
+~ma_device_start~ and ~ma_pcm_rb_init~ (check with ~nm -g bin/examples/guitar~).
+This verifies the backend is present, not that the hardware was tested.
+
+- First probe: enumerate capture devices and open the M2 for capture while
+  raylib playback is initialized. Use a small native adapter built against
+  the same miniaudio configuration; link the existing implementation once.
+  Verify linking in interpreted and compiled Til. This avoids introducing
+  another audio stack such as PortAudio solely to get the same PCM samples.
+- Choose the physical capture source and input channel independently of the
+  output device. Keep mic and guitar channels distinct; do not request a mono
+  mix or select a loopback/monitor source. Verify how the OS exposes them.
+  The native callback only copies frames into a bounded preallocated ring;
+  no allocations, locks, UI, or interpreted Til calls on the audio thread.
+  Til polls samples and their actual sample rate. On overflow discard the
+  broken analysis window. On disconnect clear the reading and allow reopen.
+  Capture only while tuning; no files or software monitoring are needed.
+- In Til, estimate the fundamental of one plucked string (try YIN's
+  normalized difference and interpolate the period). Use a window spanning
+  several low-E periods, reject weak/nonperiodic input, and show input level
+  so silence is distinguishable from an out-of-tune note. Select the string
+  explicitly. Compare measured Hz with ~fret_hz~ at fret zero; display both
+  and ~1200 * log2(measured / target)~ cents, positive when sharp.
+- First targets, bass to treble: Standard E2 A2 D3 G3 B3 E4; All-fourths
+  E2 A2 D3 G3 C4 F4. Both use the existing guitar mapping. Silent tests:
+  all six targets, known flat/sharp offsets, a decaying pluck with a louder
+  second harmonic, silence and noise. Aim for +/-2 cents on steady synthetic
+  notes at 44.1 and 48 kHz. Feed different tones to the two channels and
+  check the unselected channel cannot steer the result. Hardware acceptance:
+  leave the mic plugged in, select the guitar channel and compare sustained
+  open-string readings with a known tuner. Check unplug/reopen separately.
+
+Sources: [[https://www.raylib.com/cheatsheet/cheatsheet.html][raylib public audio API]],
+[[https://miniaud.io/docs/manual/index.html][miniaudio manual (capture, enumeration and ring buffers)]],
+[[https://doi.org/10.1121/1.1458024][de Cheveigne and Kawahara, YIN pitch estimator]].
+
+**** 2. Piano: live MIDI from the M2 DIN port or the keyboard's USB port
+
+Select a MIDI source port independently from the audio device. Linux-first
+candidate: poll the [[https://www.alsa-project.org/alsa-doc/alsa-lib/seq.html][ALSA sequencer]] in nonblocking mode. Both cables appear as
+OS MIDI ports when their drivers support them; no USB or DIN parser is
+needed in Til. If cross-platform support is needed for the first release,
+evaluate [[https://github.com/thestk/rtmidi][RtMidi]] and its C wrapper: it handles Linux ALSA, macOS CoreMIDI
+and Windows backends, at the cost of a new dependency and C++ build step.
+Choose the backend before introducing a binding. In either case Til handles
+musical events, while the OS/backend handles ports and transport.
 
 Receive live MIDI Note On/Off alongside the existing QWERTY and mouse
 inputs in ~examples/piano.til~. MIDI is the message protocol: a class-
@@ -572,6 +625,17 @@ or audio capture is needed. Start with MIDI notes 48..83 (C3..B5); middle
 C (60) should light C4, or ca4 in Nathex. Use velocity, handle Note On
 with zero velocity as release, and verify overlapping notes in the piano
 roll, including release/disconnection without stuck notes.
+Manually compare the same chord via piano MIDI OUT -> M2 MIDI IN and via
+direct USB-MIDI. Select just one port per trial to avoid duplicate notes.
+
+**** 3. Fret checks and additional tunings
+
+Reuse the same measured Hz. Extend the open-string targets to the selected
+TET or Harmonic, notation and root. Tune the open string first, select a
+fretlet, then compare the measured stopped Hz with the existing fretboard
+target and its nut-to-crown distance on the same scale length. Record the
+open Hz as well as stopped Hz: a mistuned open string alone can account for
+a stopped-pitch error. This is a physical check, not a second fret calculator.
 
 *** Later instrument design: virtual flute before printing
 
