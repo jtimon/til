@@ -1671,8 +1671,9 @@ register_function_def_for_stmt := func(mut ctx: Context, mut stmt: Expr, mut sco
         }
     }
 
-    // Issue #517: every imported file's public names share one scope (#518:
-    // a namespaced or selective import does not change that yet), so a
+    // Issue #517: every imported file's public names share one scope (#518
+    // gives colliding public funcs, procs and ext bindings file-keyed
+    // identities in the loader; macros and the rest still meet here), so a
     // second file's public function of the same name used to replace the
     // first one silently -- calls went to whichever registered last, in
     // the interpreter and compiled alike. Priv names are file-keyed and
@@ -1683,7 +1684,7 @@ register_function_def_for_stmt := func(mut ctx: Context, mut stmt: Expr, mut sco
         if existing.is_func_decl.and(existing.path.eq(ctx.path).not()) {
             message := format("public function '", sdecl.name,
                 "' is also declared at ", existing.path, ":", existing.line.to_str(), ":", existing.col.to_str(),
-                "; both files' public names share one scope, so rename one or make it priv (namespaced imports do not keep them apart yet, issue #518)")
+                "; a namespaced import keeps two files' public functions apart, but not this kind of declaration, so rename one or make it priv")
             // REM: the unit is registered by more than one pass (seed, then
             // init); report the collision once.
             mut already := false

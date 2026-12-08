@@ -2505,6 +2505,9 @@ main := proc(args: ..Str) returns I64 {
     // Its Windows twin: _putenv_s under a til name (ext_symbol, #506),
     // whose prototype compiles beside the C runtime's dllimport one.
     if host_os() == "windows" { add_both(tests, "test/ext_libc_windows.til", flags) }
+    // Issue #518: namespaced and selective imports tell two files' same
+    // public functions apart (abs bound by both keeps its C symbol).
+    add_both(tests, "test/import_collision.til", flags)
     // Issue #519: ext bindings declared inside function bodies, lifted
     // with their C symbols; abs and getenv exist on every host.
     add_both(tests, "test/ext_local.til", flags)
@@ -3481,13 +3484,13 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "builtin_type_name_error", "typer",
         "'Fn' is a builtin type name and cannot be declared", 1,
         format(til_bin, " build", asan_flag, " test/builtin_type_name_error.til"))
-    // Issue #517: two imported files' same public function is an error,
-    // reported once, in both modes.
+    // Issues #517 / #518: a bare use of a public function two imported
+    // files declare is an error naming both, reported once, in both modes.
     add_count(tests, "dup_public_error_interp", "typer",
-        "is also declared at", 1,
+        "is a public function of more than one file", 1,
         format(til_bin, " interpret test/dup_public_error.til"))
     add_count(tests, "dup_public_error_build", "typer",
-        "is also declared at", 1,
+        "is a public function of more than one file", 1,
         format(til_bin, " build", asan_flag, " test/dup_public_error.til"))
     add_count(tests, "priv_error_interp", "typer",
         "is private to", 4,

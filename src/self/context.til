@@ -2551,8 +2551,20 @@ scope_target_uptr_pname := func(scope: TypeScope) returns ref Str {
 }
 
 priv_c_name := func(path: Str, name: Str) returns Str {
+    return file_keyed_name("priv__", path, name)
+}
+
+// Issue #518: the identity a PUBLIC function gets when another file declares
+// a public function of the same name: `pub__<path>__<name>`, so the two
+// stay apart (resolve_public_collisions in the loader).
+pub_c_name := func(path: Str, name: Str) returns Str {
+    return file_keyed_name("pub__", path, name)
+}
+
+// `<prefix><path, non-alphanumerics folded to one '_'>__<name>`.
+priv file_keyed_name := func(prefix: Str, path: Str, name: Str) returns Str {
     mut buf := Str.with_capacity(path.len().add(name.len()) + 16)
-    buf.push_str("priv__")
+    buf.push_str(prefix)
     mut last_was_underscore := false
     mut i : USize = 0
     while i < path.len() {

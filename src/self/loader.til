@@ -2211,7 +2211,136 @@ priv ImportNames := struct {
     owners := Map(Str, Str).new()  // bare wildcard member -> namespace
     restricted := Set(Str).new()   // loaded for a limited import
     visible := Set(Str).new()      // own declarations and bare imports
+    // Issue #518: a public function another file also declares has a
+    // file-keyed identity (resolve_public_collisions). `public_names` maps
+    // its bare name to the identity this file means; `ambiguous` holds the
+    // message for a bare name two imports provide; `alias_publics` maps
+    // `alias|name` to the identity of that alias's own declaration.
+    public_names := Map(Str, Str).new()
+    ambiguous := Map(Str, Str).new()
+    alias_publics := Map(Str, Str).new()
 }
+
+// Issue #518: the names an import call selects (`import("x", a, b)`).
+priv import_edge_selections := func(call: Expr, mut edge: ImportEdge, symbols: SymbolPool) {
+    for i in 2..call.children.len() {
+        switch call.children[i].node_type {
+        case .Ident(id): edge.selections.add(own Str.clone(id.ident_name(symbols.names)))
+        case:
+        }
+    }
+}
+
+// Issue #518: one import edge of a unit, as resolve_public_names needs it.
+priv ImportEdge := struct {
+    dep := ""
+    alias := ""                   // "" for a bare import
+    selections := Set(Str).new()  // empty for every public name
+    implicit := false             // the mode import or a core unit
+}
+
+// Issue #518: a public function the collision pass gives a file-keyed
+// identity: a top-level, bodied func/proc or ext binding. Macros, FuncSig
+// types and lazy functions keep their names (and #517's error).
+priv is_collision_candidate := func(stmt: Expr, path: Str, symbols: SymbolPool) returns Bool {
+    if stmt.node_type.is(NodeType.Decl).not() { return false }
+    if stmt.children.len() == 0 { return false }
+    if import_path_for_stmt(stmt, path, symbols).len() > 0 { return false }
+    switch stmt.node_type {
+    case .Decl(dd): if dd.is_priv.or(dd.is_mut) { return false }
+    case:
+    }
+    ref rhs : Expr = stmt.children[0]
+    if rhs.children.len() == 0 { return false }
+    switch rhs.node_type {
+    case .FuncDef(fd): return fd.sig.func_type.is_plain().or(fd.sig.func_type.is_ext())
+    case: return false
+    }
+}
+
+// Issue #518: every imported file's public names shared one scope, so two
+// files' public `foo` collided (an error since #517) and a namespaced import
+// could not tell them apart. Before the namespace-import desugar, give each
+// such function, in the non-core units, a file-keyed identity
+// (pub_c_name); an ext binding keeps its C symbol through ext_symbol. The
+// result maps each colliding name to the units that declare it, for
+// desugar_namespace_imports to resolve every reference against what its
+// file imports. Core units are left alone: codegen and ext.c know their
+// functions by name, so a user function colliding with one keeps #517's
+// error.
+priv resolve_public_collisions := func(mut lp: LoadedProgram) returns Map(Str, Set(Str)) {
+    mut declarers := Map(Str, Set(Str)).new()
+    for u : ProgramUnit in lp.units {
+        for stmt : Expr in lp.ctx.imported[u.path].ast.children {
+            if is_collision_candidate(stmt, u.path, lp.ctx.symbols).not() { continue }
+            ref dd : Declaration = decl_of(stmt)
+            mut paths := Set(Str).new()
+            if declarers.has(dd.name) { paths = declarers[dd.name].clone() }
+            if paths.has(u.path).not() { paths.add(own u.path.clone()) }
+            declarers.set(dd.name, own paths)
+        }
+    }
+    mut collisions := Map(Str, Set(Str)).new()
+    for name, paths : Set(Str) in declarers {
+        if paths.len() > 1 { collisions.set(name, own paths.clone()) }
+    }
+    if collisions.len() == 0 { return collisions }
+    for u : ProgramUnit in lp.units {
+        for mut stmt : Expr in lp.ctx.imported[u.path].ast.children {
+            if is_collision_candidate(stmt, u.path, lp.ctx.symbols).not() { continue }
+            ref mut dd : Declaration = decl_of_mut(stmt)
+            if collisions.has(dd.name).not() { continue }
+            ref mut fd : FunctionDef = funcdef_of_mut(stmt.children[0])
+            if fd.sig.func_type.is_ext().and(fd.sig.ext_symbol.len() == 0) { fd.sig.ext_symbol = dd.name.clone() }
+            dd.orig_name = dd.name.clone()
+            dd.name = pub_c_name(u.path, dd.orig_name)
+        }
+    }
+    return collisions
+}
+
+// Issue #518: which identity each colliding name means in unit `path`: its
+// own declaration first, then the one explicit import (bare, or selective
+// naming it) that declares it, then the one implicit import (core, mode).
+// Two at the same level -- or none -- make a bare use ambiguous.
+priv resolve_public_names := func(path: Str, edges: Vec(ImportEdge), collisions: Map(Str, Set(Str)), mut names: ImportNames) {
+    for name, paths : Set(Str) in collisions {
+        for edge : ImportEdge in edges {
+            if edge.alias.len() > 0 { if paths.has(edge.dep) { names.alias_publics.set(format(edge.alias, "|", name), own pub_c_name(edge.dep, name)) } }
+        }
+        if paths.has(path) {
+            names.public_names.set(name, own pub_c_name(path, name))
+            continue
+        }
+        mut found := false
+        for implicit_level in 0..2 {
+            mut providers := Vec(Str).new()
+            for edge : ImportEdge in edges {
+                if edge.alias.len() > 0 { continue }
+                if edge.implicit != (implicit_level == 1) { continue }
+                if paths.has(edge.dep).not() { continue }
+                if edge.selections.len() > 0 { if edge.selections.has(name).not() { continue } }
+                providers.push(own edge.dep.clone())
+            }
+            if providers.len() == 1 {
+                names.public_names.set(name, own pub_c_name(providers[0], name))
+                found = true
+                break
+            }
+            if providers.len() > 1 { break }
+        }
+        if found { continue }
+        mut where_ := ""
+        for p : Str in paths {
+            if where_.len() > 0 { where_ = format(where_, ", ") }
+            where_ = format(where_, p)
+        }
+        names.ambiguous.set(name, own format("'", name, "' is a public function of more than one file (", where_,
+            "); name the one you mean with a namespaced import (A := import(\"...\"), then A.", name,
+            ") or a selective one (import(\"...\", ", name, "))"))
+    }
+}
+
 
 priv collect_import_names := proc(call: Expr, alias: Str, dep: Str, path: Str,
         implicit_bare: Bool, mut names: ImportNames, mut ctx: Context) {
@@ -2228,19 +2357,23 @@ priv collect_import_names := proc(call: Expr, alias: Str, dep: Str, path: Str,
         if stmt.node_type.is(NodeType.Decl).not() { continue }
         ref d : Declaration = decl_of(stmt)
         if d.is_priv { continue }
-        if implicit_bare { names.visible.add(own d.name.clone()) }
-        if all_names.or(selections.has(d.name)) {
+        // Issue #518: a colliding public function was renamed to its
+        // file-keyed identity; importers name it by its original name.
+        mut public := d.name.clone()
+        if d.name.starts_with("pub__").and(d.orig_name.len() > 0) { public = d.orig_name.clone() }
+        if implicit_bare { names.visible.add(own public.clone()) }
+        if all_names.or(selections.has(public)) {
             if alias.len() == 0 {
-                if names.owners.has(d.name) {
-                    type_error_at(path, call.line, call.col, format("import conflicts with wildcard member '", d.name, "'"), ctx)
+                if names.owners.has(public) {
+                    type_error_at(path, call.line, call.col, format("import conflicts with wildcard member '", public, "'"), ctx)
                 }
-                names.visible.add(own d.name.clone())
+                names.visible.add(own public.clone())
             }
-            else { names.members.add(own format(alias, "|", d.name)) }
-            selections.remove(d.name)
+            else { names.members.add(own format(alias, "|", public)) }
+            selections.remove(public)
         }
-        if alias.len() > 0 || !all_names { names.restricted.add(own d.name.clone()) }
-        wildcard := format(d.name, ".*")
+        if alias.len() > 0 || !all_names { names.restricted.add(own public.clone()) }
+        wildcard := format(public, ".*")
         if selections.has(wildcard).not() { continue }
         selections.remove(wildcard)
         if alias.len() > 0 || stmt.children.len() == 0 || !stmt.children[0].node_type.is(NodeType.StructDef) {
@@ -2298,6 +2431,11 @@ priv rewrite_ns_alias_uses := proc(mut c: Expr, names: ImportNames, path: Str, s
             owner := ctx.symbols.intern(names.owners[name])
             c.node_type = field_access_node(id.ident_sym())
             c.add_child(own Expr.new(own ident_node(owner), c.line, c.col))
+        } else if names.public_names.has(name) {
+            // Issue #518: the colliding public function this file means.
+            c.node_type = ident_node(ctx.symbols.intern(names.public_names[name]))
+        } else if names.ambiguous.has(name) {
+            type_error_at(path, c.line, c.col, names.ambiguous[name], ctx)
         } else { check_import_name(name, names, path, c, shadowed, ctx) }
         return
     case .Assign(ad):
@@ -2337,7 +2475,13 @@ priv rewrite_ns_alias_uses := proc(mut c: Expr, names: ImportNames, path: Str, s
                     alias_name, "' of '", names.aliases[alias_name], "'"), ctx)
             return
         }
-        c.node_type = ident_node(ctx.symbols.intern(member))
+        // Issue #518: a colliding public function is the alias's own one.
+        alias_member := format(alias_name, "|", member)
+        if names.alias_publics.has(alias_member) {
+            c.node_type = ident_node(ctx.symbols.intern(names.alias_publics[alias_member]))
+        } else {
+            c.node_type = ident_node(ctx.symbols.intern(member))
+        }
         c.children.clear()
         return
     }
@@ -2449,9 +2593,11 @@ priv rewrite_import_children := proc(mut e: Expr, names: ImportNames, path: Str,
     }
 }
 
-priv desugar_namespace_imports := proc(path: Str, mut iu: ImportUnit, core: Vec(ProgramUnit), mut ctx: Context) {
-    // Ordinary dependency calls need no name rewriting.
-    mut limited := false
+priv desugar_namespace_imports := proc(path: Str, mut iu: ImportUnit, core: Vec(ProgramUnit),
+        collisions: Map(Str, Set(Str)), mut ctx: Context) {
+    // Ordinary dependency calls need no name rewriting -- unless some public
+    // functions collide (#518), whose every reference is resolved here.
+    mut limited := collisions.len() > 0
     for stmt : Expr in iu.ast.children {
         if import_path_for_stmt(stmt, path, ctx.symbols).len() == 0 { continue }
         if stmt.node_type.is(NodeType.Decl).or(stmt.children.len() > 2) { limited = true; break }
@@ -2467,6 +2613,7 @@ priv desugar_namespace_imports := proc(path: Str, mut iu: ImportUnit, core: Vec(
         }
     }
 
+    mut edges := Vec(ImportEdge).new()
     for i in 0..old.len() {
         ref mut stmt : Expr = old[i]
 
@@ -2475,19 +2622,34 @@ priv desugar_namespace_imports := proc(path: Str, mut iu: ImportUnit, core: Vec(
         if resolved.len() == 0 { new_ch.push_take(old, i); continue }
         mut implicit := resolved == iu.mode_import
         for unit : ProgramUnit in core { if unit.path == resolved { implicit = true; break } }
+        mut edge := ImportEdge(dep = resolved.clone(), implicit = implicit)
+        mut call_index : I32 = -1
         switch stmt.node_type {
         case .Decl(dd):
             // `_ := import(...)` discards the binding; generated API layers
             // use it for an intentional bare re-export (#154).
             mut alias := dd.name.clone()
             if alias == "_" { alias = "" }
+            edge.alias = alias.clone()
+            call_index = 0
             collect_import_names(stmt.children[0], alias, resolved, path, implicit, names, ctx)
-            // Preserve the dependency call for init and typer recursion.
-            new_ch.push_take(stmt.children, 0)
         case:
             collect_import_names(stmt, "", resolved, path, implicit, names, ctx)
-            new_ch.push_take(old, i)
         }
+        if call_index == 0 { import_edge_selections(stmt.children[0], edge, ctx.symbols) }
+        else { import_edge_selections(stmt, edge, ctx.symbols) }
+        edges.push(own edge)
+        // Preserve the dependency call for init and typer recursion.
+        if call_index == 0 { new_ch.push_take(stmt.children, 0) }
+        else { new_ch.push_take(old, i) }
+    }
+    if collisions.len() > 0 {
+        // Issue #518: the implicit core units are edges too, below every
+        // explicit import.
+        for unit : ProgramUnit in core {
+            edges.push(own ImportEdge(dep = unit.path.clone(), implicit = true))
+        }
+        resolve_public_names(path, edges, collisions, names)
     }
 
     // Second pass: rewrite `alias.sym` uses in the kept statements into
@@ -4886,9 +5048,11 @@ type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) returns I32 
     }
 
     // Desugar namespace imports BEFORE init_file runs, so the initer
-    // only ever sees direct references to the original decls.
+    // only ever sees direct references to the original decls. Issue #518:
+    // colliding public functions get their file-keyed identities first.
+    collisions := resolve_public_collisions(lp)
     for upath : Str in lp.unit_paths() {
-        desugar_namespace_imports(upath, lp.ctx.imported[upath], lp.core_units, lp.ctx)
+        desugar_namespace_imports(upath, lp.ctx.imported[upath], lp.core_units, collisions, lp.ctx)
     }
     // An `alias.member` the alias does not export is left unrewritten, so the
     // initer would walk a FieldAccess whose base names no value. Stop here:

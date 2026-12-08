@@ -1,4 +1,12 @@
 mode lib
 
-// Issue #517: half of a public-name collision (see test/dup_public_error.til).
+// Issues #517 / #518: half of a public-name collision (see
+// test/dup_public_error.til and test/import_collision.til).
 shared_name := func() returns I64 { return 1 }
+
+// Its own calls mean its own shared_name, whatever its importers import.
+shared_twice := func() returns I64 { return shared_name() + shared_name() }
+
+// Both halves bind the same C function under the same public name: each
+// keeps calling abs once the two `abs` are told apart.
+abs := ext_func(shallow n: I32) returns shallow I32 {}
