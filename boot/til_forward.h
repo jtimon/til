@@ -68,7 +68,8 @@ enum {
     FuncType_TAG_LazyProc,
     FuncType_TAG_CoreFunc,
     FuncType_TAG_CoreProc,
-    FuncType_TAG_CoreLazyFunc
+    FuncType_TAG_CoreLazyFunc,
+    FuncType_TAG_TestError
 };
 typedef struct FuncType FuncType;
 enum {
@@ -233,6 +234,7 @@ enum {
     TokenType_TAG_KwFunc,
     TokenType_TAG_KwProc,
     TokenType_TAG_KwTest,
+    TokenType_TAG_KwTestError,
     TokenType_TAG_KwMacro,
     TokenType_TAG_KwExtFunc,
     TokenType_TAG_KwExtProc,
@@ -286,6 +288,7 @@ typedef struct Vec__Bool Vec__Bool;
 typedef struct EvalHeap EvalHeap;
 typedef struct Vec__I64 Vec__I64;
 typedef struct Vec__U64 Vec__U64;
+typedef struct TestErrorCase TestErrorCase;
 typedef struct RootBits RootBits;
 typedef struct ParameterPlace ParameterPlace;
 typedef struct ParameterEffects ParameterEffects;
@@ -347,6 +350,7 @@ typedef struct Option__I64 Option__I64;
 typedef struct Map__UPtr_Str Map__UPtr_Str;
 typedef struct Vec__InterpOutputEvent Vec__InterpOutputEvent;
 typedef struct Map__UPtr_ForeignPlace Map__UPtr_ForeignPlace;
+typedef struct Vec__TestErrorCase Vec__TestErrorCase;
 typedef struct Map__Str_Mode Map__Str_Mode;
 typedef struct Option__ComptimePreparation Option__ComptimePreparation;
 typedef struct Map__Str_FuncType Map__Str_FuncType;
@@ -464,6 +468,13 @@ typedef struct LoadedProgram LoadedProgram;
 typedef struct DocMeta DocMeta;
 typedef struct priv___src_self_loader_til__ImportNames priv___src_self_loader_til__ImportNames;
 typedef struct priv___src_self_loader_til__ImportCheckEntry priv___src_self_loader_til__ImportCheckEntry;
+enum {
+    priv___src_self_loader_til__TestErrorStage_TAG_Register,
+    priv___src_self_loader_til__TestErrorStage_TAG_SettleClaimed,
+    priv___src_self_loader_til__TestErrorStage_TAG_SettleAll
+};
+typedef struct priv___src_self_loader_til__TestErrorStage priv___src_self_loader_til__TestErrorStage;
+typedef struct priv___src_self_loader_til__TestErrorExpectation priv___src_self_loader_til__TestErrorExpectation;
 typedef struct Vec__TargetLink Vec__TargetLink;
 typedef struct Vec__ProgramUnit Vec__ProgramUnit;
 typedef struct Vec__priv___src_self_loader_til__ImportCheckEntry Vec__priv___src_self_loader_til__ImportCheckEntry;
@@ -1071,6 +1082,20 @@ typedef struct Vec__U64 {
 } Vec__U64;
 
 
+typedef struct TestErrorCase {
+    Str path;
+    U32 line;
+    U32 col;
+    U32 body_line;
+    U32 body_col;
+    U32 close_line;
+    U32 close_col;
+    Vec__Str expected;
+    Vec__SourceDiagnostic captured;
+    Bool settled;
+} TestErrorCase;
+
+
 typedef struct RootBits {
     U64 alias;
     U64 into;
@@ -1247,6 +1272,13 @@ typedef struct Vec__InterpOutputEvent {
     USize count;
     USize cap;
 } Vec__InterpOutputEvent;
+
+
+typedef struct Vec__TestErrorCase {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__TestErrorCase;
 
 
 struct Option__ComptimePreparation {
@@ -1745,6 +1777,17 @@ typedef struct priv___src_self_loader_til__ImportCheckEntry {
     Str dep;
     Str decl_name;
 } priv___src_self_loader_til__ImportCheckEntry;
+
+
+struct priv___src_self_loader_til__TestErrorStage {
+    U8 tag;
+};
+
+typedef struct priv___src_self_loader_til__TestErrorExpectation {
+    I64 line;
+    I64 col;
+    Str message;
+} priv___src_self_loader_til__TestErrorExpectation;
 
 
 typedef struct Vec__TargetLink {
@@ -3110,6 +3153,9 @@ typedef struct Context {
     Bool collect_diagnostics;
     Vec__SourceDiagnostic diagnostics;
     Vec__SourceDiagnostic deferred_errors;
+    Vec__TestErrorCase test_errors;
+    Bool test_error_claimed_last;
+    I32 test_error_pending_claims;
     Map__Str_Mode path_modes;
     Map__Str_Mode mode_registry;
     EvalHeap eval_heap;

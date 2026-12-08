@@ -65,7 +65,7 @@ TokenType := enum {
     // Keywords
     KwMut, KwConst, KwOwn, KwRef, KwShallow,
     KwStruct, KwEnum, KwNamespace, KwInterface, KwImplements,
-    KwFunc, KwProc, KwTest, KwMacro, KwExtFunc, KwExtProc, KwExtStruct,
+    KwFunc, KwProc, KwTest, KwTestError, KwMacro, KwExtFunc, KwExtProc, KwExtStruct,
     KwLazyFunc, KwLazyProc,
     // #288: core_func/core_proc -- primitive intrinsics (see FuncType).
     KwCoreFunc, KwCoreProc,
@@ -190,6 +190,7 @@ priv keyword_map := func() returns Map(Str, TokenType) {
     kw.set("func", own TokenType.KwFunc)
     kw.set("proc", own TokenType.KwProc)
     kw.set("test", own TokenType.KwTest)
+    kw.set("test_error", own TokenType.KwTestError)
     kw.set("macro", own TokenType.KwMacro)
     kw.set("ext_func", own TokenType.KwExtFunc)
     kw.set("ext_proc", own TokenType.KwExtProc)

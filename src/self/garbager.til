@@ -4750,7 +4750,7 @@ priv insert_free_calls := proc(mut ctx: Context, mut body: Expr, scope: TypeScop
         // under a loop back edge) is what #365's "transferred inside a
         // loop" error already rejects; a rejected unit is never emitted,
         // so only an ACCEPTED program reaching it is a garbager bug.
-        if cv.mixed.and(ctx.errors == 0) {
+        if cv.mixed.and(context_errors_seen(ctx) == 0) {
             panic(__LOC__, ": ", ctx.path, ":", cv.mixed_line.to_str(), ":", cv.mixed_col.to_str(),
                 ": reassignment of '", clocal.name, "' whose old value is moved on some paths only")
         }

@@ -1,0 +1,9 @@
+mode test
+
+# Issue #526, negative: a test_error whose body compiles is an error. It is
+# reported once every pass that could have rejected the body has run, so it
+# has a file of its own: a file with any other error stops before that.
+
+test_body_compiles := test_error("never reported") {
+    assert(1 + 1 == 2)
+}

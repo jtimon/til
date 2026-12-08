@@ -105,6 +105,12 @@ FuncType := enum {
     // compiler-known match expansion at parse-time call sites). Appended at
     // the END so existing tag values stay stable for til_boot's boot/.
     CoreLazyFunc,
+    // test_error (#526): a test whose body must be REJECTED by the compiler
+    // with the listed messages. It exists from the parser to the point its
+    // diagnostics are settled (loader.til settle_test_errors), which empties
+    // the body and turns the declaration into a Test; no backend sees it.
+    // Appended at the END for the same reason as the variants above.
+    TestError,
 namespace:
     // Enum-variant-name form (as written in the FuncType enum above), for
     // NodeType.head_str / Expr.to_str output. Distinct from func_type_name
@@ -122,6 +128,7 @@ namespace:
         case .CoreFunc: return "CoreFunc"
         case .CoreProc: return "CoreProc"
         case .CoreLazyFunc: return "CoreLazyFunc"
+        case .TestError: return "TestError"
         }
     }
     // ext_func / ext_proc: the FFI boundary. The body is user-written C, so
@@ -198,6 +205,7 @@ func_type_to_i64 := func(ft: FuncType) returns I64 {
     case .CoreFunc: return 8
     case .CoreProc: return 9
     case .CoreLazyFunc: return 10
+    case .TestError: return 11
     }
 }
 

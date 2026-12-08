@@ -1206,6 +1206,7 @@ priv parse_func_def := proc(mut p: Parser) returns Expr {
     case .KwFunc: ft = FuncType.Func
     case .KwProc: ft = FuncType.Proc
     case .KwTest: ft = FuncType.Test
+    case .KwTestError: ft = FuncType.TestError
     case .KwMacro: ft = FuncType.Macro
     case .KwExtFunc: ft = FuncType.ExtFunc
     case .KwExtProc: ft = FuncType.ExtProc
@@ -1251,6 +1252,25 @@ priv parse_func_def := proc(mut p: Parser) returns Expr {
     }
 
     expect_token(p, TokenType.LParen)
+
+    // #526: where an ordinary definition lists parameters, a test_error
+    // lists the messages its body must be rejected with. They are kept as
+    // Str literals under a Body node that becomes the definition's SECOND
+    // child once the body is parsed (see below); the parameter loop then
+    // finds the closing paren and adds nothing.
+    mut expected_errors := Expr.new(own NodeType.Body, kw_line, kw_col)
+    if ft.is(FuncType.TestError) {
+        while check(p, TokenType.RParen).or(check(p, TokenType.Eof)).not() {
+            msg_line := peek_line(p)
+            msg_col := peek_col(p)
+            ref msg_tok : Token = expect_token(p, TokenType.StringTok)
+            expected_errors.add_child(own Expr.new(own NodeType.Literal(Literal.Str(str_lit_decode(tok_text(p, msg_tok)))), msg_line, msg_col))
+            if check(p, TokenType.Comma) { advance(p) }
+        }
+        if expected_errors.children.len() == 0 {
+            parse_fail(p, kw_line, kw_col, "test_error needs the message of at least one expected error")
+        }
+    }
 
     // A hand-written type generator's own `Type` params are template
     // parameters of everything it spells, exactly like struct<T>'s: an
@@ -1479,6 +1499,17 @@ priv parse_func_def := proc(mut p: Parser) returns Expr {
                     "empty function body with declared return type; did you mean a FuncSig (omit '{}') or a function (add a return)?")
         }
         def.add_child(own body)
+        if ft.is(FuncType.TestError) {
+            // The expectations ride as a second child positioned at the
+            // body's closing brace, so the pair of children spans the body:
+            // children[0] starts at its first token, children[1] ends it.
+            // The loader reads both and detaches this child before any
+            // other pass walks the definition (register_test_errors).
+            ref close_tok : Token = p.tokens[p.pos - 1]
+            expected_errors.line = close_tok.line
+            expected_errors.col = close_tok.col
+            def.add_child(own expected_errors)
+        }
     } else if check(p, TokenType.Eq) {
         // FuncSig form continuation: bodyless `func(Types) returns T`
         // followed by `= (names) { body }`. Wires the names into the
@@ -2687,7 +2718,7 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
         }
     // Function literals and ext_struct return directly, bypassing the
     // postfix chain below.
-    case .KwFunc, .KwProc, .KwTest, .KwMacro,
+    case .KwFunc, .KwProc, .KwTest, .KwTestError, .KwMacro,
          .KwExtFunc, .KwExtProc, .KwCoreFunc,
          .KwCoreLazyFunc, .KwCoreProc, .KwLazyFunc,
          .KwLazyProc: return parse_func_def(p)
@@ -4114,5 +4145,6 @@ func_type_name := func(ft: FuncType) returns Str {
     case .CoreFunc: return "core_func"
     case .CoreProc: return "core_proc"
     case .CoreLazyFunc: return "core_lazy_func"
+    case .TestError: return "test_error"
     }
 }

@@ -274,13 +274,11 @@ priv CtorArg := enum {
 // Non-priv so the garbager module can report use-after-ownership-transfer
 // against the same diagnostic counter.
 type_error := proc(e: Expr, msg: Str, mut ctx: Context, phase: DiagnosticPhase = DiagnosticPhase.Type) {
-    context_diagnostic(ctx, phase, DiagnosticSeverity.Error, ctx.path, e.line, e.col, msg)
-    ctx.errors++
+    context_error(ctx, phase, ctx.path, e.line, e.col, msg)
 }
 
 type_error_at := proc(path: Str, line: U32, col: U32, msg: Str, mut ctx: Context) {
-    context_diagnostic(ctx, DiagnosticPhase.Type, DiagnosticSeverity.Error, path, line, col, msg)
-    ctx.errors++
+    context_error(ctx, DiagnosticPhase.Type, path, line, col, msg)
 }
 
 // #321 step 2: "this type has no such namespace function" is a real
@@ -2285,7 +2283,7 @@ priv resolve_fcall_return_type := proc(mut scope: TypeScope, mut e: Expr, name: 
             if debug_exempt.not() { e.type_error(format("func cannot call proc '", name, "'"), ctx) }
         }
     }
-    if callee_ft.is(FuncType.Test) {
+    if callee_ft.is(FuncType.Test).or(callee_ft.is(FuncType.TestError)) {
         e.type_error(format("test functions cannot be called ('", name, "')"), ctx)
     }
 }
@@ -5094,9 +5092,9 @@ infer_expr := proc(mut scope: TypeScope, mut expr: Expr, in_func: I32, mut ctx: 
     case .BodyValue:   infer_body_value_expr(scope, expr, ctx)
     case .StructDef, .EnumDef: infer_type_def_expr(scope, expr, scope.active_type_name(), ctx)
     case .FCall:
-        errors_before_call := ctx.errors
+        errors_before_call := context_errors_seen(ctx)
         infer_fcall_expr(scope, expr, in_func, ctx)
-        if ctx.errors.eq(errors_before_call).and(expr.node_type.is(NodeType.FCall)) { assert_fcall_callee_classified(expr) }
+        if context_errors_seen(ctx).eq(errors_before_call).and(expr.node_type.is(NodeType.FCall)) { assert_fcall_callee_classified(expr) }
     case .FieldAccess: infer_field_access_expr(scope, expr, in_func, ctx)
     case .Literal(Literal.MapLit):      infer_map_lit_expr(scope, expr, in_func, ctx)
     case .Literal(Literal.SetLit):      infer_set_lit_expr(scope, expr, in_func, ctx)
@@ -5439,11 +5437,11 @@ priv type_struct_fields := proc(mut expr: Expr, mut inner: TypeScope, infer_type
                         qualify_dotted_expr(fd.default_expr_mut(), type_from_name(decl_type_name_ref(fd, ctx.symbols), inner, ctx), ctx.symbols)
                         generic_expected_arm(ctx, inner, decl_type_name_ref(fd, ctx.symbols), fd.default_expr())
                     }
-                    errors_before_default := ctx.errors
+                    errors_before_default := context_errors_seen(ctx)
                     infer_expr(inner, fd.default_expr_mut(), 0, ctx)
                     ctx.generic_expected_type = saved_fld_expected_type.clone()
                     ctx.generic_expected_for = saved_fld_expected_for
-                    default_inference_failed = ctx.errors > errors_before_default
+                    default_inference_failed = context_errors_seen(ctx) > errors_before_default
                     check_ref_field_owned_default(tc_fname, fd, inner, ctx)
                 }
                 if fd.til_type.is(Type.Unknown).not() {
@@ -6520,12 +6518,22 @@ priv infer_func_def_expr := proc(mut scope: TypeScope, mut expr: Expr, top_func_
         // directly to a hand-written C signature (e.g. U64_clone takes a
         // 'const U64 *'), so their shallow-ness must be preserved exactly.
         auto_shallow_ok := fdef.sig.func_type.is_plain().or(fdef.sig.func_type.is_lazy())
-        if fdef.sig.func_type.is(FuncType.Test) {
+        if fdef.sig.func_type.is(FuncType.Test).or(fdef.sig.func_type.is(FuncType.TestError)) {
             // Allowed at root scope, or at the immediate namespace
             // level of a struct/enum (issue #51).  Tests in arbitrary
             // nested function bodies are still rejected.
+            // A test_error (#526) follows the same rule, and those are the
+            // two places the loader registers one from; it has no
+            // parameters or return type to check (the parser reads its
+            // parentheses as expected messages).
             if scope.parent.is_some().and(ifd_in_ns.not()) {
                 expr.type_error("test functions can only be declared at root scope or in a struct/enum namespace", ctx)
+            } else if expr.children.len() != 1 {
+                // Still carrying its expectations: the loader registers a
+                // test_error only from those two places, and only in the
+                // program's own source files (not core, a mode file, a
+                // function body or a REPL turn).
+                expr.type_error("test_error is only supported at root scope or in a struct/enum namespace of the program's own source files", ctx)
             }
             if fdef.sig.return_type.len() > 0 {
                 expr.type_error("test functions cannot have a return type", ctx)
@@ -6888,7 +6896,8 @@ priv check_all_paths_return := proc(expr: Expr, mut ctx: Context) {
               fdef.sig.func_type.is(FuncType.CoreProc),
               fdef.sig.func_type.is(FuncType.CoreLazyFunc),
               fdef.sig.func_type.is(FuncType.Macro),
-              fdef.sig.func_type.is(FuncType.Test)) { return }
+              fdef.sig.func_type.is(FuncType.Test),
+              fdef.sig.func_type.is(FuncType.TestError)) { return }
         if stmt_always_diverges(expr.children[0], ctx.scope, ctx.symbols).not() {
             expr.type_error(format("non-void function can reach its end without returning; every path must return a value (declared 'returns ", fdef.sig.return_type, "')"), ctx)
         }
@@ -9992,9 +10001,9 @@ priv validate_numeric_literal_ranges := proc(mut e: Expr, mut ctx: Context) {
 // #434: report the type errors a func parked in Context.deferred_errors
 // (the generic bound check inside generic_instantiate).
 priv flush_deferred_errors := proc(mut ctx: Context) {
+    // Always located errors (defer_generic_error is the one producer).
     for d : SourceDiagnostic in ctx.deferred_errors {
-        context_diagnostic(ctx, d.phase, d.severity, d.path, d.line, d.col, d.message, d.located)
-        ctx.errors++
+        context_error(ctx, d.phase, d.path, d.line, d.col, d.message)
     }
     ctx.deferred_errors.clear()
 }
