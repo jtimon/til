@@ -65,10 +65,15 @@ function formDefinition(source, name) {
             assert.match(name,/^[a-z][a-z0-9_]*$/); assert.ok(!inputs.some(f=>f.name===name));
             assert.equal(calc.kind,'LiteralStr'); inputs.push({name,label:calc.attrs.value,choices:[],rules:[]}); continue;
         }
-        if (method.attrs.name === 'validate') {
+        if (method.attrs.name === 'validate' || method.attrs.name === 'validate_with') {
             const input=inputs.find(f=>f.name===label.attrs.value); assert.ok(input);
-            assert.equal(calc.kind,'Ident'); assert.equal(bindings.length,1); assert.equal(bindings[0].kind,'LiteralStr');
-            input.rules.push({calc:calc.attrs.name,message:bindings[0].attrs.value}); continue;
+            const names=[input.name]; let predicate=calc;
+            if (method.attrs.name === 'validate_with') {
+                assert.equal(calc.kind,'LiteralStr'); assert.ok(inputs.some(f=>f.name===calc.attrs.value));
+                names.push(calc.attrs.value); predicate=bindings.shift();
+            }
+            assert.equal(predicate.kind,'Ident'); assert.equal(bindings.length,1); assert.equal(bindings[0].kind,'LiteralStr');
+            input.rules.push({calc:predicate.attrs.name,names,message:bindings[0].attrs.value}); continue;
         }
         if (method.attrs.name === 'option') {
             const input=inputs.find(f=>f.name===label.attrs.value); assert.ok(input);
@@ -140,7 +145,7 @@ function functionsJS(source, outputs, submit, inputs) {
     }
     const typed = declarations(source,'typed');
     const functions=new Map(outputs.map(o=>[o.calc,o]));
-    for (const f of inputs) for (const rule of f.rules) functions.set(rule.calc,{params:['F64'],type:'Bool'});
+    for (const f of inputs) for (const rule of f.rules) functions.set(rule.calc,{params:rule.names.map(()=>'F64'),type:'Bool'});
     if (submit) functions.set(submit.handler,{params:['CustomSym(Applied)','F64'],type:''});
     return [...functions].map(([name,output]) => {
         const decl = typed.find(d => d.attrs.name === name);
@@ -200,16 +205,22 @@ function checkedI32(n) {
 }
 function update() {
     const values = Object.fromEntries(fields.filter(f=>f.type!=='radio'||f.checked).map(f=>[f.name, f.type==='radio'?Number(f.value):f.valueAsNumber]));
+    const invalid = new Set();
     ${inputs.filter(f=>f.rules.length).map(f=>`{
         const field=document.getElementById('${id(f.name)}'), error=document.getElementById('error-${f.name}');
         let message='';
         if (field.value!=='' || field.validity.badInput) {
-            ${f.rules.map(r=>`if (field.validity.badInput || !til_${r.calc}(field.valueAsNumber)) message=${JSON.stringify(r.message).replaceAll('<','\\u003c')};`).join(' else ')}
+            ${f.rules.map(r=>{
+                const args=r.names.map(name=>`values[${JSON.stringify(name)}]`);
+                const missing=args.map(arg=>`!Number.isFinite(${arg})`).join(' || ');
+                return `if (field.validity.badInput || ${missing} || !til_${r.calc}(${args.join(', ')})) message=${JSON.stringify(r.message).replaceAll('<','\\u003c')};`;
+            }).join(' else ')}
         }
         error.hidden=!message; error.textContent=message;
         field.setAttribute('aria-invalid',String(!!message)); field.setCustomValidity(message);
-        if (message) values[field.name]=NaN;
+        if (message) invalid.add(field.name);
     }`).join('\n')}
+    for (const name of invalid) values[name]=NaN;
     ${outputs.map((o,i) => {
         const args=o.names.map(name=>`values[${JSON.stringify(name)}]`);
         const accepts = args.map((n,j)=>o.params[j] === 'I32' ? `whole(${n})` : `Number.isFinite(${n})`).join(' && ');
@@ -323,6 +334,18 @@ async function browserReadings(file, profile, saleOrder, raised=false) {
             assert.equal(await fieldError(),raised ? '' : 'Quantity exceeds the limit');
             assert.equal(await evaluate('r0.value'),raised ? '32.50' : '');
             await key('Enter','Enter',13); await receipt(raised ? '32.50' : '10.50',raised ? 4 : 3);
+            await evaluate(`document.querySelector('input[name="shipping"]:checked').focus()`);
+            await key('ArrowRight','ArrowRight',39);
+            assert.equal(await checked(),'Delivery'); assert.equal(await fieldError(),'');
+            assert.equal(await evaluate('document.getElementById("field-quantity").value'),'13');
+            assert.equal(await evaluate('r0.value'),'35.50');
+            await receipt(raised ? '32.50' : '10.50',raised ? 4 : 3);
+            await apply(); await receipt('35.50',raised ? 5 : 4);
+            await evaluate(`document.querySelector('input[name="shipping"]:checked').focus()`);
+            await key('ArrowLeft','ArrowLeft',37); assert.equal(await checked(),'Pickup');
+            assert.equal(await fieldError(),raised ? '' : 'Quantity exceeds the limit');
+            assert.equal(await evaluate('r0.value'),raised ? '32.50' : '');
+            await receipt('35.50',raised ? 5 : 4);
             return {labels,readings};
         }
         for (const text of ['0','-40','7','-7','2.5','-2.5','7.0']) {
@@ -374,6 +397,7 @@ async function main() {
                 assert.equal(log.includes('field error:quantity:Quantity exceeds the limit'),!relaxed);
                 assert.equal(log.match(/^limit total:(.*)$/m)[1],relaxed ? '32.50' : '');
                 assert.equal(log.match(/^limit receipt:(.*)$/m)[1],relaxed ? '32.50/4' : '10.50/3');
+                assert.equal(log.match(/^pickup again:(.*)$/m)[1],relaxed ? '32.50' : '');
                 const order=source===relabeled ? ['price','quantity'] : ['quantity','price'];
                 const saleLabels=[...order.map(name=>({quantity:'Quantity',price:'Unit price'})[name]),'Fulfillment','Pickup','Delivery'];
                 assert.deepEqual([...log.matchAll(/^sale label:(.*)$/gm)].map(m=>m[1]),saleLabels);

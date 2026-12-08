@@ -78,21 +78,37 @@ priv frame := proc(form: TemperatureForm, mut ui: Desktop) returns Str {
         switch field {
         case .Number(n):
             n.draw(form.inputs[i].label, 12, y, 150, 32, 18, limit)
-            ref input: FormInput = form.inputs[i]
-            if n.text.len() > 0 {
-                for rule: FieldRule in input.rules {
-                    if n.value().is_none() || !rule.accepts(n.text.replace(",", ".").to_f64()) {
-                        invalid.add(own i)
-                        DrawText(rule.message.c_str, MeasureText(input.label.c_str, 18) + 182, y + 6, 18, Colors.RED)
-                        println("field error:", input.name, ":", rule.message)
-                        break
-                    }
-                }
-            }
             if n.focused && IsKeyPressed(KEY_ENTER) { enter = true }
         case .Choice(r):
             DrawText(form.inputs[i].label.c_str, 12, y + 6, 18, Colors.WHITE)
             r.update(); r.draw(GetFontDefault(), 18)
+        }
+    }
+    // Every control has consumed this frame's events, including dependencies
+    // that come after their error's field in display order.
+    for i, input: FormInput in form.inputs {
+        if input.rules.len() == 0 || fields[i].text().is_empty() { continue }
+        value := fields[i].value()
+        for rule: FieldRule in input.rules {
+            mut accepted := false
+            switch value {
+            case .Some(n):
+                switch rule.predicate {
+                case .Single(check): accepted = check(n)
+                case .Related(pair):
+                    switch fields[pair.other].value() {
+                    case .Some(other): accepted = pair.accepts(n, other)
+                    case .None:
+                    }
+                }
+            case .None:
+            }
+            if !accepted {
+                invalid.add(own i)
+                DrawText(rule.message.c_str, MeasureText(input.label.c_str, 18) + 182, i.to_i32() * 40 + 18, 18, Colors.RED)
+                println("field error:", input.name, ":", rule.message)
+                break
+            }
         }
     }
     top := fields.len().to_i32() * 40 + 24
@@ -247,5 +263,18 @@ main := proc() {
     gui_keyboard_key(KEY_ENTER, 1); frame(sale, sale_fields)
     gui_keyboard_key(KEY_ENTER, 0); frame(sale, sale_fields)
     println("limit receipt:", fixed_amount(sale_fields.applied.amount), "/", sale_fields.applied.count.to_str())
+    snapshot := sale_fields.applied.clone()
+    focus_input(sale, sale_fields, sale.slot("shipping"))
+    gui_keyboard_key(KEY_RIGHT, 1); assert_eq(Str, frame(sale, sale_fields), "35.50")
+    gui_keyboard_key(KEY_RIGHT, 0); frame(sale, sale_fields)
+    assert_eq(Str, sale_fields.fields[sale.slot("quantity")].text(), "13")
+    assert_eq(F64, sale_fields.applied.amount, snapshot.amount); assert_eq(I32, sale_fields.applied.count, snapshot.count)
+    gui_mouse_move(30, 190); gui_mouse_button(0, 1); frame(sale, sale_fields)
+    gui_mouse_button(0, 0); frame(sale, sale_fields)
+    assert_eq(F64, sale_fields.applied.amount, 35.5); assert_eq(I32, sale_fields.applied.count, snapshot.count + 1)
+    focus_input(sale, sale_fields, sale.slot("shipping"))
+    gui_keyboard_key(KEY_LEFT, 1); println("pickup again:", frame(sale, sale_fields))
+    gui_keyboard_key(KEY_LEFT, 0); frame(sale, sale_fields)
+    assert_eq(F64, sale_fields.applied.amount, 35.5)
     CloseWindow()
 }

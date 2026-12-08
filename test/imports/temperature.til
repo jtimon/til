@@ -11,7 +11,10 @@ AmountReading := func(F64, I32, I32) returns F64
 Reading := enum { Decimal: DecimalReading, Integer: IntegerReading, Amount: AmountReading }
 FormChoice := struct { label: Str; value: I32 }
 NumericPredicate := func(F64) returns Bool
-FieldRule := struct { accepts: NumericPredicate; message: Str }
+PairPredicate := func(F64, F64) returns Bool
+RelatedRule := struct { other: USize; accepts: PairPredicate }
+Predicate := enum { Single: NumericPredicate, Related: RelatedRule }
+FieldRule := struct { predicate: Predicate; message: Str }
 FormInput := struct { name: Str; label: Str; choices := Vec(FormChoice).new(); rules := Vec(FieldRule).new() }
 
 whole_quantity := func(n: F64) returns Bool {
@@ -19,7 +22,10 @@ whole_quantity := func(n: F64) returns Bool {
     if n > 2147483647 { return false }
     return n.cast(I32).cast(F64) == n
 }
-within_limit := func(n: F64) returns Bool { return n <= 12 }
+within_limit := func(n: F64, shipping: F64) returns Bool {
+    if shipping == 0 { return n <= 12 }
+    return n <= 20
+}
 TemperatureOutput := struct { label: Str; reading: Reading; args: Vec(USize) }
 Applied := struct { amount: F64 = 0; count: I32 = 0 }
 SubmitHandler := func(mut state: Applied, amount: F64)
@@ -41,7 +47,12 @@ namespace:
     }
     validate := func(mut self: TemperatureForm, name: Str, accepts: NumericPredicate, message: Str) {
         ref mut field: FormInput = self.inputs[self.slot(name)]
-        field.rules.push(own FieldRule(accepts=accepts, message=message.clone()))
+        field.rules.push(own FieldRule(predicate=Predicate.Single(accepts), message=message.clone()))
+    }
+    validate_with := func(mut self: TemperatureForm, name: Str, other: Str, accepts: PairPredicate, message: Str) {
+        related := RelatedRule(other=self.slot(other), accepts=accepts)
+        ref mut field: FormInput = self.inputs[self.slot(name)]
+        field.rules.push(own FieldRule(predicate=Predicate.Related(own related), message=message.clone()))
     }
     slot := func(self: TemperatureForm, name: Str) returns USize {
         for i, field: FormInput in self.inputs { if field.name == name { return i } }
@@ -79,10 +90,10 @@ price_form := func() returns TemperatureForm {
     form.input("quantity", "Quantity")
     form.input("price", "Unit price")
     form.validate("quantity", whole_quantity, "Enter a whole number")
-    form.validate("quantity", within_limit, "Quantity exceeds the limit")
     form.input("shipping", "Fulfillment")
     form.option("shipping", "Pickup", 0)
     form.option("shipping", "Delivery", 3)
+    form.validate_with("quantity", "shipping", within_limit, "Quantity exceeds the limit")
     form.amount("Total", line_total, "price", "quantity", "shipping")
     form.on_submit("Apply", "Last applied", "Total", apply_total)
     return form

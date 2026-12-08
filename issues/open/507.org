@@ -178,10 +178,12 @@ supplies the error. With 7.50 applied, entering 3.5 in Quantity shows
 the message next to that field and blanks Total; Enter leaves the receipt
 at 7.50. Correcting Quantity to 4 clears the message and shows 10.00 before
 Apply. In HTML the message is associated with its input by ~aria-describedby~.
-A second predicate, ~within_limit~, accepts quantities up to 12. Entering
-13 reports the limit error and leaves Last applied unchanged. The probe
-changes only the predicate's limit to 20 in its scratch copy: both views
-then accept 13 and apply 32.50 at a unit price of 2.50.
+A second predicate, ~within_limit~, reads Quantity and the named shipping
+field. Pickup allows 12 items; Delivery allows 20. With 13 items at 2.50,
+changing only Pickup to Delivery clears the Quantity error and shows 35.50.
+Last applied changes only on Apply. Switching back restores the error and
+blanks Total without changing the receipt. The probe also raises just the
+Pickup limit to 20 in its scratch copy: both views then accept 13 for Pickup.
 
 **** Example: login
 
