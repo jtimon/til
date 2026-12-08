@@ -1295,11 +1295,11 @@ GetImageColor := ext_func(shallow image : Image, shallow x : I32, shallow y : I3
 // Image drawing functions
 // NOTE: Image software-rendering functions (CPU)
 ImageClearBackground := ext_proc(mut dst : Image, shallow color : Color) {}
-ImageDrawPixel := ext_proc(mut dst : Image, shallow posX : I32, shallow posY : I32, shallow color : Color) {}
-ImageDrawPixelV := ext_proc(mut dst : Image, shallow position : Vector2, shallow color : Color) {}
-ImageDrawLine := ext_proc(mut dst : Image, shallow startPosX : I32, shallow startPosY : I32, shallow endPosX : I32, shallow endPosY : I32, shallow color : Color) {}
-ImageDrawLineV := ext_proc(mut dst : Image, shallow start : Vector2, shallow end : Vector2, shallow color : Color) {}
-ImageDrawLineEx := ext_proc(mut dst : Image, shallow start : Vector2, shallow end : Vector2, shallow thick : I32, shallow color : Color) {}
+ImageDrawPixel := ext_func(mut dst : Image, shallow posX : I32, shallow posY : I32, shallow color : Color) {}
+ImageDrawPixelV := ext_func(mut dst : Image, shallow position : Vector2, shallow color : Color) {}
+ImageDrawLine := ext_func(mut dst : Image, shallow startPosX : I32, shallow startPosY : I32, shallow endPosX : I32, shallow endPosY : I32, shallow color : Color) {}
+ImageDrawLineV := ext_func(mut dst : Image, shallow start : Vector2, shallow end : Vector2, shallow color : Color) {}
+ImageDrawLineEx := ext_func(mut dst : Image, shallow start : Vector2, shallow end : Vector2, shallow thick : I32, shallow color : Color) {}
 ImageDrawCircle := ext_proc(mut dst : Image, shallow centerX : I32, shallow centerY : I32, shallow radius : I32, shallow color : Color) {}
 ImageDrawCircleV := ext_proc(mut dst : Image, shallow center : Vector2, shallow radius : I32, shallow color : Color) {}
 ImageDrawCircleLines := ext_proc(mut dst : Image, shallow centerX : I32, shallow centerY : I32, shallow radius : I32, shallow color : Color) {}

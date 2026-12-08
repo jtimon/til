@@ -42,6 +42,14 @@ priv near := func(got: F32, want: F32, slot: Str) {
     }
 }
 
+// #523: the software line routines can be called from a func; all three
+// write into the caller's image, on separate rows so each write is checked.
+priv paint_lines := func(mut dst: Image, color: Color) {
+    ImageDrawLine(dst, 1, 0, 5, 0, color)
+    ImageDrawLineV(dst, Vector2(x = 1.0, y = 1.0), Vector2(x = 5.0, y = 1.0), color)
+    ImageDrawLineEx(dst, Vector2(x = 1.0, y = 6.0), Vector2(x = 5.0, y = 6.0), 1, color)
+}
+
 main := proc() {
     // Plain scalar args and return. Before the fix this silently answered 0,
     // because an unresolved ext symbol fell through to a body-less function.
@@ -88,6 +96,11 @@ main := proc() {
     ImageDrawRectangle(canvas, 2, 2, 4, 4, red)
     inside := GetImageColor(canvas, 3, 3)
     outside := GetImageColor(canvas, 0, 0)
+    paint_lines(canvas, red)
+    assert_eq(I32, ColorToInt(GetImageColor(canvas, 2, 0)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(canvas, 2, 1)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(canvas, 2, 6)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(canvas, 2, 7)), ColorToInt(black))
     UnloadImage(canvas)
     if ColorToInt(inside) != ColorToInt(red) {
         panic("raylib ImageDrawRectangle did not receive the Color by value, got: ",
