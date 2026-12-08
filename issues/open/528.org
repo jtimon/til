@@ -1,0 +1,62 @@
+# priority: medium
+# category: bugs
+** OPEN #528 An error inside a generic instance names the instantiating file with the generic file's line and column
+
+*** Reproduction (master bd8cd10)
+
+~helper.til~:
+
+#+begin_src til
+mode lib
+
+double := func<T: Type>(v: T) returns T {
+    return v.add(v)
+}
+
+Pair := struct<T: Type> {
+    a : T
+namespace:
+    sum := func(self: Pair(T)) returns T { return self.a.add(self.a) }
+}
+#+end_src
+
+~main.til~:
+
+#+begin_src til
+mode script
+import("helper")
+
+Plain := struct {
+    n := 0
+}
+
+println(double(Plain()).n.to_str())
+q := Pair(Plain)(a = Plain())
+println(q.sum().n.to_str())
+#+end_src
+
+~til interpret main.til~ and ~til build main.til~ both print:
+
+: main.til:10:58: error: no method 'add' for type 'Plain'
+: main.til:4:14: error: no method 'add' for type 'Plain'
+
+Both errors are in ~helper.til~: ~10:58~ is ~self.a.add~ in ~Pair.sum~
+and ~4:14~ is ~v.add~ in ~double~. The line and column are the generic
+file's, the path is the file that instantiated it. ~main.til~ has ten
+lines; its line 10 has no column 58.
+
+*** Expected
+
+The location of the code that is wrong, ~helper.til:10:58~ and
+~helper.til:4:14~, and ideally a note at the instantiation in
+~main.til~ (~Pair(Plain)~, ~double(Plain())~) saying which type
+argument made it wrong.
+
+*** Notes
+
+- Found while adding file expectations to ~test_error~ (#526): an
+  expectation naming ~helper.til~ cannot claim these errors, and one
+  naming ~main.til~ has to spell a line that file does not have.
+- The instance is typed in the instantiating unit (ctx.path is that
+  unit), while its nodes keep the generic source's line/col; the
+  diagnostic takes the path from ctx.path.

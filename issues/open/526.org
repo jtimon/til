@@ -181,7 +181,7 @@ Open questions:
   ~pass: name~. Tests: ~test/test_error/passing.til~ (both backends),
   ~test/test_error/mismatch.til~, ~test/test_error/compiles.til~.
 - [X] Optional line and column: a message may start with ~line:col: ~
-  or ~line: ~, the line counted from the ~test_error~ keyword's line
+  or ~line: ~, the line counted from the body's opening brace
   (0), the column absolute. Located expectations are matched before
   unlocated ones, and an unexpected error is reported in the same
   ~line:col: message~ form so it can be copied into the declaration.
@@ -196,12 +196,29 @@ Open questions:
   An unmet file expectation is reported only when nothing else fails:
   an error at the wrong line is not claimed, so it stops the compile as
   an ordinary error first.
-- [ ] Several messages for one error, pointing at different places.
-- [ ] Notes and help lines: expected or ignored.
+- [X] Several messages for one error, pointing at different places: the
+  note and help lines after a claimed error are kept with it, and an
+  expectation with ~note: ~ or ~help: ~ after its location matches one
+  (~"1:5: note: 'x' declared here"~). A negative line is above the
+  body; a file path works as for errors. Unlisted notes are not
+  checked. Relative lines now count from the body's opening brace, not
+  the ~test_error~ keyword, so a header spanning several lines does not
+  shift them.
+- [X] Notes and help lines: listed ones are checked, the rest ignored.
 - [ ] Parse errors inside a body.
 - [ ] Root-scope-only errors.
 - [ ] Part 1: importing ~mode test~ files, ignoring them in real builds.
 - [ ] Migrating ~test/typer_errors.til~ and the ~*_error.til~ files.
+  First batch done: the first 28 cases of ~typer_errors.til~ (its
+  lines 3-135) are ~test/test_error/typer.til~, one ~test_error~ each
+  with line and column, and the file's ~error:~ count went from 342 to
+  312. Moving them revived one check: ~use of 'doomed' after ownership
+  transfer~ was never reported in ~typer_errors.til~, because the
+  ownership pass only runs on a program that typed cleanly. Each
+  remaining case there that the ownership pass reports is in the same
+  state. In a body, a local declaration that nothing uses adds its own
+  ~unused variable~ / ~unused local func~ error, which the expectations
+  list.
 
 How the first step works (~src/self/loader.til~ "#526: test_error"): the
 parser reads the parentheses as Str literals and leaves them as a second

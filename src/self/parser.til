@@ -1498,11 +1498,17 @@ priv parse_func_def := proc(mut p: Parser) returns Expr {
                 parse_fail(p, body_line, body_col,
                     "empty function body with declared return type; did you mean a FuncSig (omit '{}') or a function (add a return)?")
         }
+        if ft.is(FuncType.TestError) {
+            // The body starts at its opening brace: the line expectations
+            // count from (#526), whatever the header spans before it.
+            body.line = body_line
+            body.col = body_col
+        }
         def.add_child(own body)
         if ft.is(FuncType.TestError) {
             // The expectations ride as a second child positioned at the
             // body's closing brace, so the pair of children spans the body:
-            // children[0] starts at its first token, children[1] ends it.
+            // children[0] starts at its opening brace, children[1] ends it.
             // The loader reads both and detaches this child before any
             // other pass walks the definition (register_test_errors).
             ref close_tok : Token = p.tokens[p.pos - 1]

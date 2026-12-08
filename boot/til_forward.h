@@ -1087,8 +1087,10 @@ typedef struct TestErrorExpectation {
     Str text;
     Str path;
     Str real_path;
+    Bool has_line;
     I64 line;
     I64 col;
+    DiagnosticSeverity severity;
     Str message;
 } TestErrorExpectation;
 
@@ -2626,6 +2628,7 @@ typedef struct TestErrorCase {
     Vec__TestErrorExpectation expected;
     Vec__SourceDiagnostic captured;
     Vec__Str captured_real_paths;
+    Bool claimed_outside_body;
     Bool settled;
 } TestErrorCase;
 
@@ -3166,7 +3169,7 @@ typedef struct Context {
     Vec__SourceDiagnostic diagnostics;
     Vec__SourceDiagnostic deferred_errors;
     Vec__TestErrorCase test_errors;
-    Bool test_error_claimed_last;
+    I64 test_error_claimed_case;
     I32 test_error_pending_claims;
     Map__Str_Mode path_modes;
     Map__Str_Mode mode_registry;

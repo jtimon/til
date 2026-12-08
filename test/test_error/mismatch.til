@@ -28,3 +28,10 @@ test_wrong_line := test_error("2: undefined symbol 'missing_d'") {
 test_wrong_col := test_error("1:5: undefined symbol 'missing_e'") {
     println(missing_e)
 }
+
+# A listed note that the error does not have.
+test_wrong_note := test_error("cannot assign to immutable variable 'other'", "note: not this note") {
+    other := 1
+    other = 2
+    assert(other == 2)
+}

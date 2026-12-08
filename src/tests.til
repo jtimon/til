@@ -2545,6 +2545,8 @@ main := proc(args: ..Str) returns I64 {
     // #526: a test_error() declaration passes when the compiler rejects its
     // body as declared; both backends list each one as a passing test.
     add_both(tests, "test/test_error/passing.til", flags)
+    // The cases of test/typer_errors.til, moved a batch at a time (#526).
+    add_both(tests, "test/test_error/typer.til", flags)
     // ...and one whose body is NOT rejected that way is an error itself, on
     // both backends: an expectation nothing met (wrong message, line or
     // column), an error nothing expected.
@@ -2558,7 +2560,8 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "test_error: unexpected error: 1:13: undefined symbol 'missing_d'", expected_count = 1),
         CountCheck(needle = "test_error: expected error not reported: 1:5: undefined symbol 'missing_e'", expected_count = 1),
         CountCheck(needle = "test_error: unexpected error: 1:13: undefined symbol 'missing_e'", expected_count = 1),
-        CountCheck(needle = "8 type error(s) found", expected_count = 1))
+        CountCheck(needle = "test_error: expected error not reported: note: not this note", expected_count = 1),
+        CountCheck(needle = "9 type error(s) found", expected_count = 1))
     add_counts(tests, "test_error_mismatch_interp", "typer",
         format(til_bin, " interpret test/test_error/mismatch.til"), ..test_error_mismatch_checks)
     add_counts(tests, "test_error_mismatch_build", "typer",
@@ -2899,7 +2902,7 @@ main := proc(args: ..Str) returns I64 {
     // Both backends used to accept it and then free the slot twice.
     add_counts(tests, "typer_errors_interp", "typer",
         format(til_bin, " interpret test/typer_errors.til"),
-        CountCheck(needle = "error:", expected_count = 342),
+        CountCheck(needle = "error:", expected_count = 312),
         CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
         CountCheck(needle = "borrows storage it does not own", expected_count = 2),
         CountCheck(needle = "cannot take a writable borrow:", expected_count = 4),
@@ -2947,7 +2950,7 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "cannot pass capture", expected_count = 3))
     add_counts(tests, "typer_errors_build", "typer",
         format(til_bin, " build", asan_flag, " test/typer_errors.til"),
-        CountCheck(needle = "error:", expected_count = 342),
+        CountCheck(needle = "error:", expected_count = 312),
         CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
         CountCheck(needle = "borrows storage it does not own", expected_count = 2),
         CountCheck(needle = "cannot take a writable borrow:", expected_count = 4),

@@ -24,8 +24,15 @@ context_diagnostic := proc(mut ctx: Context, phase: DiagnosticPhase, severity: D
     path: Str, line: U32, col: U32, message: Str, located: Bool = true) {
     // #526: a note or help line belongs to the error before it. When a
     // test_error claimed that error (context_error), its follow-ups go with it.
-    if severity.is(DiagnosticSeverity.Error) { ctx.test_error_claimed_last = false }
-    else if ctx.test_error_claimed_last { return }
+    if severity.is(DiagnosticSeverity.Error) {
+        ctx.test_error_claimed_case = -1
+    } else if ctx.test_error_claimed_case >= 0 {
+        ref mut owner : TestErrorCase = ctx.test_errors[ctx.test_error_claimed_case.to_usize()]
+        owner.captured.push(own SourceDiagnostic(phase = phase, severity = severity, path = path.clone(),
+            line = line, col = col, message = message.clone(), located = located))
+        owner.captured_real_paths.push(own realpath_str(path))
+        return
+    }
     diagnostic := SourceDiagnostic(phase = phase, severity = severity, path = path.clone(),
         line = line, col = col, message = message.clone(), located = located)
     if ctx.collect_diagnostics { ctx.diagnostics.push(own diagnostic) }
@@ -33,21 +40,31 @@ context_diagnostic := proc(mut ctx: Context, phase: DiagnosticPhase, severity: D
 }
 
 // #526: one expectation of a test_error, as written: an optional location,
-// then the message. -1 is "not given".
+// an optional label, then the message. A line of -1 or a column of -1 is
+// "not given".
 //
 //   "msg"                  anywhere in the body
-//   "2: msg"               body line 2, counted from the test_error's line (0)
-//   "2:5: msg"             body line 2, column 5
+//   "2: msg"               line 2, counted from the line of the body's
+//                          opening brace (0); "-3: msg" is three lines
+//                          above that
+//   "2:5: msg"             line 2, column 5
 //   "file.til:40: msg"     line 40 of file.til (path relative to the file
 //   "file.til:40:5: msg"   declaring the test_error), which need not be
 //                          in the body at all
+//
+// After the location, "note: " or "help: " expects one of the note or help
+// lines that follow a claimed error instead of an error ("error: " may be
+// written too). An error and its notes can point at different places: where
+// a thing is used wrong and where it was declared.
 TestErrorExpectation := struct {
     text := ""
     path := ""
     // `path` resolved by the loader (register_test_errors); "" without one.
     real_path := ""
-    line : I64 = -1
+    has_line := false
+    line : I64 = 0
     col : I64 = -1
+    severity := DiagnosticSeverity.Error
     message := ""
 }
 
@@ -65,29 +82,55 @@ priv test_error_number_len := func(text: Str, pos: USize) returns USize {
     return end - pos
 }
 
+// A line number at `pos`, with an optional leading '-', and the ':' after
+// it, as the length of the whole run; 0 when there is none.
+priv test_error_line_len := func(text: Str, pos: USize) returns USize {
+    if pos.lt(text.len()).and(text.get(pos) == '-') {
+        digits := test_error_number_len(text, pos + 1)
+        if digits == 0 { return 0 }
+        return digits + 1
+    }
+    return test_error_number_len(text, pos)
+}
+
+priv test_error_take_label := func(mut out: TestErrorExpectation, mut pos: USize, label: Str, severity: DiagnosticSeverity) returns Bool {
+    rest := out.text.substr(pos, out.text.len() - pos)
+    if rest.starts_with(label).not() { return false }
+    out.severity = severity
+    pos = pos + label.len()
+    return true
+}
+
 parse_test_error_expectation := func(text: Str) returns TestErrorExpectation {
-    mut out := TestErrorExpectation(text = text.clone(), message = text.clone())
+    mut out := TestErrorExpectation(text = text.clone())
     mut pos : USize = 0
     // A path is everything before the first ':' when a line number follows
     // it; a bare number there is the line itself.
     colon := text.find(":")
     if colon > 0 {
         prefix_len := colon.to_usize()
-        if test_error_number_len(text, 0) == 0 && test_error_number_len(text, prefix_len + 1) > 0 {
+        if test_error_line_len(text, 0) == 0 && test_error_number_len(text, prefix_len + 1) > 0 {
             out.path = text.substr(0, prefix_len).clone()
             pos = prefix_len + 1
         }
     }
-    line_len := test_error_number_len(text, pos)
-    if line_len == 0 { return out }
-    out.line = text.substr(pos, line_len).to_i64()
-    pos = pos + line_len + 1
-    col_len := test_error_number_len(text, pos)
-    if col_len > 0 {
-        out.col = text.substr(pos, col_len).to_i64()
-        pos = pos + col_len + 1
+    line_len := test_error_line_len(text, pos)
+    if line_len > 0 {
+        out.has_line = true
+        out.line = text.substr(pos, line_len).to_i64()
+        pos = pos + line_len + 1
+        col_len := test_error_number_len(text, pos)
+        if col_len > 0 {
+            out.col = text.substr(pos, col_len).to_i64()
+            pos = pos + col_len + 1
+        }
+        if pos.lt(text.len()).and(text.get(pos) == ' ') { pos++ }
     }
-    if pos.lt(text.len()).and(text.get(pos) == ' ') { pos++ }
+    if test_error_take_label(out, pos, "note: ", DiagnosticSeverity.Note).not() {
+        if test_error_take_label(out, pos, "help: ", DiagnosticSeverity.Help).not() {
+            test_error_take_label(out, pos, "error: ", DiagnosticSeverity.Error)
+        }
+    }
     out.message = text.substr(pos, text.len() - pos).clone()
     return out
 }
@@ -103,21 +146,27 @@ TestErrorCase := struct {
     // failed expectation is reported.
     line : U32 = 0
     col : U32 = 0
-    // The body's first token and its closing brace, both inclusive.
+    // The body's opening and closing braces, both inclusive. Relative lines
+    // count from body_line.
     body_line : U32 = 0
     body_col : U32 = 0
     close_line : U32 = 0
     close_col : U32 = 0
     expected := Vec(TestErrorExpectation).new()
+    // The claimed errors, each followed by its note and help lines.
     captured := Vec(SourceDiagnostic).new()
-    // Per captured error: the resolved path of the file expectation that
-    // claimed it, "" for an error in the body.
+    // Per captured entry: the resolved path of the file it was reported in.
     captured_real_paths := Vec(Str).new()
+    // An expectation naming a file claimed an error outside the body.
+    claimed_outside_body := false
     settled := false
 namespace:
+    // An expected ERROR named by file: one that claims errors outside the
+    // body. A note named by file claims nothing; it only describes a line
+    // that follows an error claimed some other way.
     has_file_expectation := func(self: TestErrorCase) returns Bool {
         for want : TestErrorExpectation in self.expected {
-            if want.real_path.is_empty().not() { return true }
+            if want.real_path.is_empty().not().and(want.severity.is(DiagnosticSeverity.Error)) { return true }
         }
         return false
     }
@@ -133,8 +182,9 @@ namespace:
 // position, "" when none does.
 priv test_error_file_claim := func(tcase: TestErrorCase, real_path: Str, line: U32, col: U32) returns Str {
     for want : TestErrorExpectation in tcase.expected {
+        if want.severity.is(DiagnosticSeverity.Error).not() { continue }
         if want.real_path.is_empty().or(want.real_path != real_path) { continue }
-        if want.line != line.to_i64() { continue }
+        if want.has_line.not().or(want.line != line.to_i64()) { continue }
         if want.col >= 0 && want.col != col.to_i64() { continue }
         return want.real_path.clone()
     }
@@ -148,8 +198,9 @@ context_error := proc(mut ctx: Context, phase: DiagnosticPhase, path: Str, line:
     // Resolved on the first case with a file expectation, at most once.
     mut real_path := ""
     mut resolved := false
+    mut case_index : I64 = 0
     for mut tcase : TestErrorCase in ctx.test_errors {
-        if tcase.settled { continue }
+        if tcase.settled { case_index++; continue }
         mut claimed_by := ""
         mut claimed := tcase.spans(path, line, col)
         if claimed.not().and(tcase.has_file_expectation()) {
@@ -165,11 +216,13 @@ context_error := proc(mut ctx: Context, phase: DiagnosticPhase, path: Str, line:
         if claimed {
             tcase.captured.push(own SourceDiagnostic(phase = phase, path = path.clone(),
                 line = line, col = col, message = message.clone()))
+            if claimed_by.is_empty() { claimed_by = realpath_str(path) } else { tcase.claimed_outside_body = true }
             tcase.captured_real_paths.push(own claimed_by.clone())
-            ctx.test_error_claimed_last = true
+            ctx.test_error_claimed_case = case_index
             ctx.test_error_pending_claims++
             return
         }
+        case_index++
     }
     context_diagnostic(ctx, phase, DiagnosticSeverity.Error, path, line, col, message)
     ctx.errors++
@@ -1886,9 +1939,10 @@ Context := struct {
     // #526: the program's test_error declarations and the errors each has
     // claimed so far; see TestErrorCase.
     test_errors := Vec(TestErrorCase).new()
-    // True from an error a test_error claimed until the next error that is
-    // reported; context_diagnostic drops the notes and help lines between.
-    test_error_claimed_last := false
+    // The index in test_errors of the case that claimed the last error, until
+    // the next error is reported, -1 otherwise; context_diagnostic gives that
+    // case the note and help lines between.
+    test_error_claimed_case : I64 = -1
     // Errors claimed by test_errors that are not settled yet; see
     // context_errors_seen.
     test_error_pending_claims : I32 = 0

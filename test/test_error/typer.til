@@ -1,0 +1,190 @@
+mode test
+
+# Issue #526: the cases of test/typer_errors.til, one test_error each, moved
+# here a batch at a time. Each expectation names the error and where the
+# body reports it; the old file only counted messages across the whole file.
+
+test_undefined_symbol := test_error("1:13: undefined symbol 'missing_x'") {
+    println(missing_x)
+}
+
+test_undefined_function := test_error("1:5: undefined function 'foo'") {
+    foo(1)
+}
+
+test_undefined_type_in_declaration := test_error("1:5: undefined type 'Blah'", "1:5: unused variable 'y'") {
+    y : Blah = 35
+}
+
+test_declared_type_mismatch := test_error("1:5: 'z' declared as Str but value is I64") {
+    z : Str = 35
+    println(z)
+}
+
+test_if_condition_int := test_error("1:5: if condition must be Bool") {
+    if 69 {
+        println("FAIL")
+    }
+}
+
+test_if_condition_str := test_error("1:5: if condition must be Bool") {
+    if "hello" {
+        println("FAIL")
+    }
+}
+
+test_while_condition := test_error("1:5: while condition must be Bool, got I64") {
+    while 1 {
+        println("FAIL")
+    }
+}
+
+test_block_scope := test_error("2:9: unused variable 'inner'", "4:13: undefined symbol 'inner'") {
+    {
+        inner := "scoped"
+    }
+    println(inner)
+}
+
+test_func_calls_proc := test_error("2:9: func cannot call proc 'println'") {
+    bad_func := func(x: I64) returns I64 {
+        println("side effect!")
+        return x
+    }
+    println(bad_func(1).to_str())
+}
+
+test_assign_immutable := test_error("2:5: cannot assign to immutable variable 'immut'",
+    "1:5: note: 'immut' declared here, consider adding 'mut'") {
+    immut := 42
+    immut = 43
+    println(immut.to_str())
+}
+
+test_assign_parameter := test_error("2:9: cannot assign to immutable variable 'a'",
+    "1: note: 'a' is a function parameter",
+    "1:21: proc has no proc/ext_proc calls; should be a func") {
+    assign_param := proc(a: I64) {
+        a = 99
+    }
+    assign_param(1)
+}
+
+test_assignment_type_mismatch := test_error("2:5: 'm' assignment type mismatch") {
+    mut m := 42
+    m = "oops"
+    println(m.to_str())
+}
+
+ImmutStruct := struct {
+    const id := 0
+    name := "x"
+}
+
+test_assign_const_field := test_error("2:5: cannot assign to const field 'id'; remove the 'const' keyword from its declaration to make it mutable") {
+    mut immut_struct := ImmutStruct()
+    immut_struct.id = 5
+}
+
+test_ctor_unknown_field := test_error("1:25: struct 'ImmutStruct' has no field 'bogus'") {
+    bad1 := ImmutStruct(bogus=1)
+    println(bad1.name)
+}
+
+test_ctor_positional := test_error("1:25: struct instantiation requires named arguments") {
+    bad2 := ImmutStruct(42)
+    println(bad2.name)
+}
+
+# A local's name is prefixed with its test's in messages, hence "bad_fn'".
+test_func_declared_as_str := test_error("1:5: bad_fn' declared as Str but value is FunctionDef",
+    "1:5: unused local func 'bad_fn'") {
+    bad_fn : Str = func(n: I64) returns I64 { return n }
+}
+
+test_struct_declared_as_i64 := test_error("1:5: bad_st' declared as I64 but value is StructDef",
+    "1:5: unused local struct 'bad_st'") {
+    bad_st : I64 = struct { x := 0 }
+}
+
+NsStruct := struct {
+    x := 0
+    namespace:
+    mut count := 0
+    label := "fixed"
+}
+
+test_assign_immutable_namespace_field := test_error("1:5: cannot assign to immutable field 'label'") {
+    NsStruct.label = "oops"
+}
+
+test_ctor_namespace_field := test_error("1:24: struct 'NsStruct' has no field 'count'") {
+    bad_ns := NsStruct(count=5)
+    println(bad_ns.x.to_str())
+}
+
+test_no_method_on_i64 := test_error("2:7: no method 'nonexistent' for type 'I64'") {
+    x := 42
+    x.nonexistent()
+}
+
+test_no_method_on_str := test_error("2:7: no method 'nonexistent' for type 'Str'") {
+    s := "hello"
+    s.nonexistent()
+}
+
+test_no_method_on_literal := test_error("1:13: no method 'nonexistent' for type 'Str'") {
+    "hello".nonexistent()
+}
+
+test_assign_non_mut_parameter := test_error("3:9: cannot assign to immutable variable 'b'",
+    "1: note: 'b' is a function parameter",
+    "1:22: proc has no proc/ext_proc calls; should be a func") {
+    assign_nonmut := proc(mut a: I64, b: I64) {
+        a = 1
+        b = 2
+    }
+    mut first := 0
+    assign_nonmut(first, 0)
+}
+
+take := proc(own x: I64) {
+    println(x.to_str())
+}
+
+test_own_missing_at_call := test_error("1:10: argument for 'own' parameter 'x' must be marked 'own'") {
+    take(42)
+}
+
+regular := proc(x: I64) {
+    println(x.to_str())
+}
+
+test_own_on_borrowed_parameter := test_error("2:17: 'own' on argument but parameter 'x' is not 'own'") {
+    ov := 1
+    regular(own ov)
+}
+
+eat := proc(own v: I64) {
+    println(v.to_str())
+}
+
+test_use_after_transfer := test_error("3:20: use of 'doomed' after ownership transfer") {
+    doomed := 99
+    eat(own doomed)
+    println(doomed.to_str())
+}
+
+OwnTest := struct {
+    val := 0
+}
+
+test_own_missing_on_ufcs := test_error("2:5: argument for 'own' parameter 'self' must be marked 'own'") {
+    ot1 := OwnTest(val=1)
+    ot1.delete()
+}
+
+test_own_missing_on_namespace_call := test_error("2:20: argument for 'own' parameter 'self' must be marked 'own'") {
+    ot2 := OwnTest(val=2)
+    OwnTest.delete(ot2)
+}

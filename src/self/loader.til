@@ -4666,17 +4666,18 @@ priv collect_import_check_entries := proc(unit_path: Str, iu: ImportUnit,
 // uses are rewritten to direct references at desugar time, so they
 // produce ordinary cross-file use edges.
 priv check_unused_imports_collected := proc(entries: Vec(ImportCheckEntry), mut ctx: Context) returns I32 {
-    mut found : I32 = 0
+    // What the reports below added: a test_error (#526) can claim one,
+    // which then counts as nothing.
+    errors_before := ctx.errors
     for ent : ImportCheckEntry in entries {
         if ent.decl_name.starts_with("_") { continue }
         is_used := ctx.import_use_edges.has(format(ent.path, "|", ent.dep))
         if is_used.not() {
             type_error_at(ent.path, ent.line, ent.col,
                 format("unused import '", ent.label, "'"), ctx)
-            found++
         }
     }
-    return found
+    return ctx.errors - errors_before
 }
 
 // Stamp the target's USize/UPtr widths into the context. Typing does it
@@ -4693,7 +4694,7 @@ register_target_int_aliases := func(mut lp: LoadedProgram) {
 // is a substring of one error reported inside the body, and no other error
 // is reported there. A message may start with the location the error must be
 // reported at, in the printed `line:col: ` form or as `line: ` alone; the
-// line counts from the test_error keyword's line, which is 0, and the column
+// line counts from the line of the body's opening brace, which is 0, and the column
 // is the source column. With a file in front, `path:line: ` or
 // `path:line:col: `, the line is that file's own and the error need not be in
 // the body: the expectation claims whatever error is reported there (see
@@ -4710,18 +4711,35 @@ register_target_int_aliases := func(mut lp: LoadedProgram) {
 
 priv TestErrorStage := enum { Register, SettleClaimed, SettleAll }
 
-// A captured error's line, counted from the test_error keyword's line.
+// A captured error's line, counted from the body's opening brace.
 priv test_error_relative_line := func(tcase: TestErrorCase, got: SourceDiagnostic) returns I64 {
-    return got.line.to_i64() - tcase.line.to_i64()
+    return got.line.to_i64() - tcase.body_line.to_i64()
 }
 
 priv test_error_matches := func(tcase: TestErrorCase, want: TestErrorExpectation, got: SourceDiagnostic, got_real_path: Str) returns Bool {
-    if want.real_path != got_real_path { return false }
-    if want.real_path.is_empty() {
-        if want.line >= 0 && want.line != test_error_relative_line(tcase, got) { return false }
-    } else if want.line != got.line.to_i64() { return false }
+    if want.severity != got.severity { return false }
+    if want.real_path.is_empty().not() {
+        if want.real_path != got_real_path { return false }
+        if want.line != got.line.to_i64() { return false }
+    } else if want.has_line {
+        // Relative to the test_error, so only in its own file.
+        if got.path != tcase.path { return false }
+        if want.line != test_error_relative_line(tcase, got) { return false }
+    }
     if want.col >= 0 && want.col != got.col.to_i64() { return false }
     return got.message.contains(want.message)
+}
+
+// How a captured entry is spelled in a failure, the way an expectation
+// would name it.
+priv test_error_spelling := func(tcase: TestErrorCase, got: SourceDiagnostic) returns Str {
+    mut label := ""
+    if got.severity.is(DiagnosticSeverity.Note) { label = "note: " }
+    if got.severity.is(DiagnosticSeverity.Help) { label = "help: " }
+    if got.path == tcase.path {
+        return format(test_error_relative_line(tcase, got).to_str(), ":", got.col.to_str(), ": ", label, got.message)
+    }
+    return format(got.path, ":", got.line.to_str(), ":", got.col.to_str(), ": ", label, got.message)
 }
 
 // What is wrong with a settled case, one message per finding; empty when the
@@ -4738,8 +4756,7 @@ priv test_error_failures := func(tcase: TestErrorCase) returns Vec(Str) {
     // cannot take the error a located one names.
     for pass in 0..2 {
         for want : TestErrorExpectation in tcase.expected {
-            located := want.line >= 0
-            if located != (pass == 0) { continue }
+            if want.has_line != (pass == 0) { continue }
             mut found := false
             for i, got : SourceDiagnostic in tcase.captured {
                 if found.or(matched[i]).or(test_error_matches(tcase, want, got, tcase.captured_real_paths[i]).not()) { continue }
@@ -4750,15 +4767,10 @@ priv test_error_failures := func(tcase: TestErrorCase) returns Vec(Str) {
         }
     }
     // Spelled the way an expectation is written, so it can be copied in.
+    // Note and help lines nobody listed are not checked.
     for i, got : SourceDiagnostic in tcase.captured {
-        if matched[i] { continue }
-        if tcase.captured_real_paths[i].is_empty() {
-            failures.push(own format("test_error: unexpected error: ", test_error_relative_line(tcase, got).to_str(),
-                ":", got.col.to_str(), ": ", got.message))
-        } else {
-            failures.push(own format("test_error: unexpected error: ", got.path, ":", got.line.to_str(),
-                ":", got.col.to_str(), ": ", got.message))
-        }
+        if matched[i].or(got.severity.is(DiagnosticSeverity.Error).not()) { continue }
+        failures.push(own format("test_error: unexpected error: ", test_error_spelling(tcase, got)))
     }
     return failures
 }
@@ -4809,7 +4821,9 @@ priv visit_test_error := proc(mut def: Expr, path: Str, stage: TestErrorStage, m
     failures := test_error_failures(ctx.test_errors[index])
     ref mut tcase : TestErrorCase = ctx.test_errors[index]
     tcase.settled = true
-    ctx.test_error_pending_claims = ctx.test_error_pending_claims - tcase.captured.len().to_i32()
+    for got : SourceDiagnostic in tcase.captured {
+        if got.severity.is(DiagnosticSeverity.Error) { ctx.test_error_pending_claims-- }
+    }
     for failure : Str in failures {
         type_error_at(path, def.line, def.col, failure, ctx)
     }
@@ -5088,20 +5102,12 @@ init_and_type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) ret
 priv stop_after_claims_outside_bodies := proc(lp: LoadedProgram) {
     mut claimed_outside := false
     for tcase : TestErrorCase in lp.ctx.test_errors {
-        for real_path : Str in tcase.captured_real_paths {
-            if real_path.is_empty().not() { claimed_outside = true }
-        }
+        if tcase.claimed_outside_body.not() { continue }
+        claimed_outside = true
+        println(tcase.path, ":", tcase.line.to_str(), ":", tcase.col.to_str(),
+            ": test_error passed; it claimed an error outside its body, so the program is checked, not run")
     }
-    if claimed_outside.not() { return }
-    for tcase : TestErrorCase in lp.ctx.test_errors {
-        for real_path : Str in tcase.captured_real_paths {
-            if real_path.is_empty() { continue }
-            println(tcase.path, ":", tcase.line.to_str(), ":", tcase.col.to_str(),
-                ": test_error passed; it claimed an error outside its body, so the program is checked, not run")
-            break
-        }
-    }
-    exit(0)
+    if claimed_outside { exit(0) }
 }
 
 init_and_type_program := proc(mut lp: LoadedProgram, run_tests: Bool) {

@@ -7079,7 +7079,9 @@ priv propagate_priv_refs := func(mut scope: TypeScope, ctx: Context) {
 }
 
 check_unused_priv_top_level := proc(mut scope: TypeScope, mut ctx: Context) returns I32 {
-    mut found : I32 = 0
+    // What the reports below added: a test_error (#526) can claim one,
+    // which then counts as nothing.
+    errors_before := ctx.errors
     propagate_priv_refs(scope, ctx)
     for bi in 0..scope.bindings.keys.count {
         ref bsym : Sym = scope.bindings.keys.unsafe_get(bi)
@@ -7115,7 +7117,6 @@ check_unused_priv_top_level := proc(mut scope: TypeScope, mut ctx: Context) retu
         if b.name.starts_with("priv__").and(b.orig_name.len().gt(0)) {
             type_error_at(b.path, b.line, b.col,
                 format("unused priv ", kind, " '", b.orig_name, "'; remove 'priv' to expose it"), ctx)
-            found++
             continue
         }
         if b.orig_name.len() > 0 {
@@ -7125,14 +7126,12 @@ check_unused_priv_top_level := proc(mut scope: TypeScope, mut ctx: Context) retu
             parent_name := b.name.substr(0, parent_len)
             type_error_at(b.path, b.line, b.col,
                 format("unused local ", kind, " '", b.orig_name, "' in '", parent_name, "'; remove it or move it to file scope"), ctx)
-            found++
             continue
         }
         type_error_at(b.path, b.line, b.col,
             format("unused priv ", kind, " '", b.name, "'; remove 'priv' to expose it"), ctx)
-        found++
     }
-    return found
+    return ctx.errors - errors_before
 }
 
 // #187 steps 2-3: priv struct fields and namespace methods that no
@@ -7142,7 +7141,9 @@ check_unused_priv_top_level := proc(mut scope: TypeScope, mut ctx: Context) retu
 // unused decls). After type_check, walk every struct/enum decl in
 // each ImportUnit and flag the leftovers.
 check_unused_priv_members_in_program := proc(program: Expr, path: Str, mut ctx: Context) returns I32 {
-    mut found : I32 = 0
+    // What the reports below added: a test_error (#526) can claim one,
+    // which then counts as nothing.
+    errors_before := ctx.errors
     for stmt : Expr in program.children {
         if stmt.node_type.is(NodeType.Decl).not() { continue }
         if stmt.children.len() == 0 { continue }
@@ -7177,7 +7178,6 @@ check_unused_priv_members_in_program := proc(program: Expr, path: Str, mut ctx: 
                 }
                 type_error_at(path, fl_line, fl_col,
                     format("unused priv field '", owner_name, ".", wf_name, "'; remove 'priv' to expose it"), ctx)
-                found++
             }
         case:
         }
@@ -7201,10 +7201,9 @@ check_unused_priv_members_in_program := proc(program: Expr, path: Str, mut ctx: 
             }
             type_error_at(path, ns_line, ns_col,
                 format("unused priv ns member '", owner_name, ".", wn_name, "'; remove 'priv' to expose it"), ctx)
-            found++
         }
     }
-    return found
+    return ctx.errors - errors_before
 }
 
 
