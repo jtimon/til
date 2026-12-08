@@ -12,6 +12,18 @@
 ext_func exit(shallow code: I64)
 #+end_src
 
+* exit_msg
+:PROPERTIES:
+:CUSTOM_ID: til.src.core.exit.exit_msg
+:group: Core
+:END:
+
+Print a line to stdout, then terminate with the given exit code.
+
+#+begin_src til
+func exit_msg(code: I64, parts: ..Str)
+#+end_src
+
 * panic
 :PROPERTIES:
 :CUSTOM_ID: til.src.core.exit.panic

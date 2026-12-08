@@ -12,3 +12,27 @@
    source text. See [[file:../../test/first_class.til][test/first_class.til]]
    for existing reflection examples and macros that return ~StructDef~ and
    ~FuncDef~ values.
+
+*** Proposed argument and name resolution rules
+
+    Ordinary parameters take compile-time values, as in ~macro~. An ~Expr~
+    parameter instead takes the caller's unevaluated expression. A free use of
+    that parameter name in the returned source is replaced with the argument
+    AST. The argument keeps its original caller bindings even under a local
+    declaration in the expansion. Other names in the expansion resolve as
+    if the generated code had been written at the call site.
+
+    #+begin_src til
+    load_error := macro_str(code: I64, message: Expr) returns Str {
+        return format("println(\"LOAD ERROR: \", message)\nexit(", code.to_str(), ")")
+    }
+
+    load_error(2, err.to_str())
+    #+end_src
+
+    First regression: make ~err~ a runtime local and have ~err.to_str()~
+    print a marker when called. Require exactly one marker before the load
+    error line, empty stderr, and exit status 2 in interpreted and compiled
+    execution. The macro runs at compile time; the argument runs at runtime
+    because the expansion uses it once. Skipped uses do not evaluate it;
+    repeated uses evaluate it each time they are reached.

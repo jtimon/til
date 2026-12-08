@@ -38,13 +38,13 @@ v.push(own "beta")
 v.push(own "gamma")
 check("vec len", v.len(), 3)
 ref first : Str = v.unsafe_get(0)
-if first.eq("alpha").not() { println("FAIL: v[0]"); exit(1) }
+if first.eq("alpha").not() { exit_msg(1, "FAIL: v[0]") }
 ref third : Str = v.unsafe_get(2)
-if third.eq("gamma").not() { println("FAIL: v[2]"); exit(1) }
+if third.eq("gamma").not() { exit_msg(1, "FAIL: v[2]") }
 
 s := format("til", "-", "usize", "64")
 check("str len", s.len(), 11)
-if s.eq("til-usize64").not() { println(format("FAIL: str = ", s)); exit(1) }
+if s.eq("til-usize64").not() { exit_msg(1, "FAIL: str = ", s) }
 
 // #309: a `mut USize` parameter must WRITE BACK to the caller's variable. The
 // emitter boxes by-value USize args (USIZE_REF/UPTR_REF) whenever USize keeps
