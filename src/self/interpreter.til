@@ -2771,7 +2771,11 @@ priv eval_declaration := proc(mut scope: Scope, stmt: Expr, dd: Declaration, mut
             scope_set_heap_owned(scope, dd.name, source_raw, bind_type_w, dd.own_type, ctx, false, true, true)
             return
         }
-        if dd.name.starts_with("hoisted__").or(source_hb.is_borrowed).or(heap_slot_is_static_callable(hb_type(source_hb), source_raw)) {
+        // A shallow Dynamic assignment copies its pointer value in C. The
+        // interpreter gives the copy its own slot without moving the source.
+        copy_address := decl_type.is(Type.Dynamic).and(hb_type(source_hb).is(Type.Dynamic))
+            .and(dd.own_type.is(OwnType.Shallow)).and(source_hb.own_type.is(OwnType.Shallow))
+        if copy_address.or(dd.name.starts_with("hoisted__")).or(source_hb.is_borrowed).or(heap_slot_is_static_callable(hb_type(source_hb), source_raw)) {
             mut copied : Dynamic = source_raw
             if hb_type(source_hb).is(Type.Dynamic).and(heap_type_is_callable(decl_type)) {
                 copied = heap_clone_by_type(decl_type, source_raw, source_hb.ctx)
@@ -3148,9 +3152,12 @@ eval_body := proc(mut scope: Scope, body: Expr, mut ctx: Context) {
                 switch rhs.node_type {
                 case .Ident(rhs_ident):
                     ref src: HeapBinding = scope_lookup_heap_binding(scope, rhs_ident.ident_name(ctx.symbols.names)).unwrap()
-                    if src.is_erased_dynamic && src.is_borrowed {
+                    if src.is_borrowed && hb_type(src).is(Type.Dynamic) {
+                        // The assignment owns its slot, never the borrowed
+                        // source slot. Copy the pointer value in either form.
                         new_raw = EvalHeap.heap_alloc(Dynamic.size())
-                        write_ptr(new_raw, src.ptr)
+                        if src.is_erased_dynamic { write_ptr(new_raw, src.ptr) }
+                        else { write_ptr(new_raw, deref(src.ptr)) }
                     } else { new_raw = scope_move_bound_raw(scope, rhs_ident.ident_name(ctx.symbols.names), ctx) }
                 case:
                 }
@@ -3490,7 +3497,11 @@ eval_body := proc(mut scope: Scope, body: Expr, mut ctx: Context) {
                             return_raw = copied_word
                         }
                     }
-                    return_raw = raw_result_reframe(return_source_type, return_raw, return_source_is_ref, c.eval.interp_ret_is_ref, ctx)
+                    if return_source_is_ref && return_source_type.is(Type.Dynamic) && return_hb.is_erased_dynamic && c.eval.interp_ret_is_ref.not() {
+                        address: Dynamic = return_raw
+                        return_raw = EvalHeap.heap_alloc(Dynamic.size())
+                        write_ptr(return_raw, address)
+                    } else { return_raw = raw_result_reframe(return_source_type, return_raw, return_source_is_ref, c.eval.interp_ret_is_ref, ctx) }
                 case .FCall, .FieldAccess:
                     mut inner_info := raw_result_info_new()
                     // A `returns ref` function returning a stored closure
@@ -3505,7 +3516,13 @@ eval_body := proc(mut scope: Scope, body: Expr, mut ctx: Context) {
                     return_raw = eval_expr_raw_info(scope, ret_expr, ctx, inner_info, c.eval.interp_ret_dest)
                     ctx.eval.interp_callable_arg_borrow = false
                     return_source_type = raw_result_source_type(inner_info).clone()
-                    return_raw = raw_result_reframe(return_source_type, return_raw, inner_info.is_ref, c.eval.interp_ret_is_ref, ctx)
+                    if return_source_type.is(Type.Dynamic).and(inner_info.is_ref).and(c.eval.interp_ret_is_ref.not()) {
+                        // Returning a borrowed address as a Dynamic value copies
+                        // the address, not the first word of the pointee.
+                        address: Dynamic = raw_arg_pointer(return_raw, inner_info, ctx)
+                        return_raw = EvalHeap.heap_alloc(Dynamic.size())
+                        write_ptr(return_raw, address)
+                    } else { return_raw = raw_result_reframe(return_source_type, return_raw, inner_info.is_ref, c.eval.interp_ret_is_ref, ctx) }
                 case:
                     if ret_expr.node_type.is_literal_null().and(c.eval.interp_ret_is_ref) {
                         return_raw = 0
@@ -3599,7 +3616,7 @@ priv eval_user_func_call := proc(mut caller_scope: Scope, e: Expr, func_def: Exp
             source_hb_o := scope_lookup_heap_binding(caller_scope, arg_ident.ident_name(ctx.symbols.names))
             if source_hb_o.is_none() { panic("argument binding not found: ", arg_ident.ident_name(ctx.symbols.names)) }
             ref mut source_hb : HeapBinding = source_hb_o.unwrap()
-            if source_hb.moved_out { panic("argument from moved binding: ", arg_ident.ident_name(ctx.symbols.names)) }
+            if source_hb.moved_out { panic("argument from moved binding: ", arg_ident.ident_name(ctx.symbols.names), " at ", e.line.to_str(), ":", e.col.to_str(), " in ", func_def.line.to_str()) }
             ref source_raw : Dynamic = to_ptr(source_hb.ptr)
             if is_variadic_param.not().and(param.til_type.is(Type.Dynamic)).and(hb_type(source_hb).is(Type.Dynamic).not()) {
                 mut dynamic_data : Dynamic = source_raw
@@ -3642,9 +3659,11 @@ priv eval_user_func_call := proc(mut caller_scope: Scope, e: Expr, func_def: Exp
                 mut owned_raw : Dynamic = source_raw
                 bind_type_w : Dynamic = interp_param_bind_type(param, source_hb.til_type_p, is_variadic_param, ctx)
                 ref bind_type : Type = to_ptr(bind_type_w)
-                if source_hb.own_type.is(OwnType.Shallow).and(raw_type_is_prim(hb_type(source_hb), ctx)).and(source_hb.is_raw_alloc.not()) {
-                    // Like C's boxed argument for an own scalar parameter,
-                    // transfer a value copy; the source scalar stays live.
+                if raw_type_is_prim(hb_type(source_hb), ctx).and(raw_type_is_prim(bind_type, ctx)).and(source_hb.is_raw_alloc.not()) {
+                    // #223: a primitive parameter is auto-shallow -- a value
+                    // copy, like C. Copy the scalar even when the source is an
+                    // own generic parameter or itself a borrow; the caller's
+                    // scalar storage is never aliased by the callee.
                     owned_raw = heap_clone_by_type(hb_type(source_hb), source_raw, ctx)
                 } else if source_hb.is_borrowed {
                     scope_set_heap_owned(call_scope, param.name, owned_raw, bind_type_w, param.own_type, source_hb.ctx, false, true, source_hb.is_erased_dynamic)
@@ -4501,6 +4520,11 @@ priv eval_call_target := proc(mut scope: Scope, e: Expr, callee_expr: Expr, shal
                                     // built a view over a 1-byte copy and read
                                     // back "h\0\0\0\0" (#357).
                                     arg_raw = source_ptr
+                                    // A Dynamic argument may carry the address
+                                    // in a boxed word, rather than directly.
+                                    if hb_type(source_hb).is(Type.Dynamic).and(source_hb.is_erased_dynamic.not()) {
+                                        arg_raw = deref(source_ptr)
+                                    }
                                     arg_is_ref = true
                                     arg_is_place = true
                                 } else if preserve_outer {
@@ -4566,6 +4590,11 @@ priv eval_call_target := proc(mut scope: Scope, e: Expr, callee_expr: Expr, shal
                             } else if fdd.own_type.is(OwnType.Ref) {
                                 ref source_ptr : Dynamic = to_ptr(source_hb.ptr)
                                 arg_raw = source_ptr
+                                // A boxed Dynamic holds the address to borrow. Its
+                                // local slot is not the referent of the new field.
+                                if hb_type(source_hb).is(Type.Dynamic).and(source_hb.is_erased_dynamic.not()) {
+                                    arg_raw = deref(source_ptr)
+                                }
                                 arg_is_ref = true
                                 arg_is_place = true
                             } else if heap_type_is_callable(hb_type(source_hb)) {
@@ -10903,21 +10932,46 @@ priv h_free := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Context) return
     case .Ident(ident):
         hb_o := scope_lookup_heap_binding(s, ident.ident_name(ctx.symbols.names))
         if hb_o.is_none() { panic("free binding not found: ", ident.ident_name(ctx.symbols.names)) }
-        ref hb : HeapBinding = hb_o.unwrap()
+        ref mut hb : HeapBinding = hb_o.unwrap()
         if hb.moved_out { panic("free of moved binding: ", ident.ident_name(ctx.symbols.names)) }
-        heap_data : Dynamic = hb.ptr
+        mut heap_data : Dynamic = hb.ptr
         if hb_type(hb).is(Type.Dynamic).and(hb.is_erased_dynamic.not()) {
+            // Compiled `free(own x)` frees the pointer VALUE in x; the
+            // variable's own storage dies at scope exit. The boxed slot here
+            // is that storage: free the pointee, blank it so no other view of
+            // the slot drops the value again, and let scope teardown reclaim
+            // the slot itself.
             ref pointed : Dynamic = deref(heap_data)
             if pointed.is_null().not() {
                 mut owned_pointed : Dynamic = pointed
                 EvalHeap.heap_free(own owned_pointed)
             }
-            mut owned_slot : Dynamic = heap_data
-            EvalHeap.heap_free(own owned_slot)
-        } else {
+            write_ptr(heap_data, bits_word(0))
+            hb.payload_released = true
+            return true
+        }
+        if hb.is_raw_alloc.or(hb.is_erased_dynamic) {
+            // The binding's datum IS the heap pointer: a raw allocation, or
+            // an erased Dynamic address. Free the value and consume the
+            // binding so teardown reclaims nothing twice.
             mut owned_heap_data : Dynamic = heap_data
             EvalHeap.heap_free(own owned_heap_data)
+            hb.ptr = bits_word(0)
+            hb.payload_released = true
+            return true
         }
+        if raw_type_is_prim(hb_type(hb), ctx) {
+            // Compiled `free(own scalar)` frees only the boxing temporary
+            // the scalar->Dynamic coercion allocates; the variable's own
+            // storage is untouched and dies at scope exit. Nothing to free.
+            return true
+        }
+        // Aggregate value binding (a Str header, a struct block): the
+        // binding's storage is the value; free it once and consume it.
+        mut owned_heap_data : Dynamic = heap_data
+        EvalHeap.heap_free(own owned_heap_data)
+        hb.ptr = bits_word(0)
+        hb.payload_released = true
     case:
         ref arg : Expr = e.children[1]
         mut info := raw_result_info_new()

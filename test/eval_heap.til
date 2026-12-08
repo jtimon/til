@@ -9,6 +9,19 @@ mode test
 
 import("../src/self/eval_heap")
 
+priv AddressView := struct { ref byte: U8 }
+priv byte_after := func(buf: Dynamic) returns Dynamic { return ptr_add(buf, 1) }
+priv make_address_view := func(address: Dynamic) returns AddressView { return AddressView(byte = address) }
+
+test_raw_dynamic_address_identity := test() {
+    mut storage: Dynamic = EvalHeap.heap_alloc(8)
+    addr: Dynamic = byte_after(storage)
+    assert(addr.ptr_eq(ptr_add(storage, 1)))
+    view := make_address_view(addr)
+    assert(view.byte.ptr_eq(addr))
+    EvalHeap.heap_free(own storage)
+}
+
 test_raw_dynamic_address_reassignment := test() {
     mut first: I64 = 11
     mut second: I64 = 23
