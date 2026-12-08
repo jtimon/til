@@ -99,12 +99,12 @@ v.push(own "ccc")
 check("vec len", v.len(), 3)
 ref e0 : Str = v.unsafe_get(0)
 ref e2 : Str = v.unsafe_get(2)
-if e0.eq("a").and(e2.eq("ccc")).not() { println("FAIL: vec stride"); exit(1) }
+if e0.eq("a").and(e2.eq("ccc")).not() { exit_msg(1, "FAIL: vec stride") }
 
 // A view stores a pointer into the middle of its buffer: byte offsets, not
 // 16-byte units, are what make that representable.
 whole := format("abc", "defgh")
 mid := whole.substr(3, 4)
-if mid.eq("defg").not() { println("FAIL: substr view"); exit(1) }
+if mid.eq("defg").not() { exit_msg(1, "FAIL: substr view") }
 
 println("usize32 sizes OK")

@@ -32,7 +32,7 @@ h1,h2{line-height:1.2}pre{overflow:auto;background:#111;color:#eee;border-radius
 <li><a href="../../src/core/cast.html">src/core/cast.til</a></li>
 <li><a href="../../src/core/tuple.html">src/core/tuple.til</a></li>
 <li><a href="../../src/core/kwargs_map.html">src/core/kwargs_map.til</a></li>
-<li><a class="current" href="../../src/core/exit.html">src/core/exit.til</a><ul><li><a href="#til.src.core.exit.exit">exit</a></li><li><a href="#til.src.core.exit.panic">panic</a></li><li><a href="#til.src.core.exit.TODO">TODO</a></li><li><a href="#til.src.core.exit.UNREACHABLE">UNREACHABLE</a></li><li><a href="#til.src.core.exit.assert">assert</a></li><li><a href="#til.src.core.exit.expect">expect</a></li></ul></li>
+<li><a class="current" href="../../src/core/exit.html">src/core/exit.til</a><ul><li><a href="#til.src.core.exit.exit">exit</a></li><li><a href="#til.src.core.exit.exit_msg">exit_msg</a></li><li><a href="#til.src.core.exit.panic">panic</a></li><li><a href="#til.src.core.exit.TODO">TODO</a></li><li><a href="#til.src.core.exit.UNREACHABLE">UNREACHABLE</a></li><li><a href="#til.src.core.exit.assert">assert</a></li><li><a href="#til.src.core.exit.expect">expect</a></li></ul></li>
 <li><a href="../../src/core/io.html">src/core/io.til</a></li>
 <li><a href="../../src/core/mem.html">src/core/mem.til</a></li>
 <li><a href="../../src/core/range.html">src/core/range.til</a></li>
@@ -108,6 +108,15 @@ h1,h2{line-height:1.2}pre{overflow:auto;background:#111;color:#eee;border-radius
 <h2>exit</h2>
 <dl class="meta"><dt>Group</dt><dd>Core</dd></dl>
 <pre><code class="language-til">ext_func (shallow code: I64)
+</code></pre>
+</article>
+<article class="doc-entry" id="til.src.core.exit.exit_msg">
+<h2>exit_msg</h2>
+<dl class="meta"><dt>Group</dt><dd>Core</dd></dl>
+<div class="doc-body">
+<p>Print a line to stdout, then terminate with the given exit code.</p>
+</div>
+<pre><code class="language-til">func (code: I64, parts: ..Str)
 </code></pre>
 </article>
 <article class="doc-entry" id="til.src.core.exit.panic">

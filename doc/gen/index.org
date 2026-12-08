@@ -4467,6 +4467,11 @@ func adopt__Tuple(mut dest: Dynamic, own src: Tuple)
 ext_func exit(shallow code: I64)
 #+end_src
 
+** [[file:src/core/exit.org::#til.src.core.exit.exit_msg][exit_msg]]
+#+begin_src til
+func exit_msg(code: I64, parts: ..Str)
+#+end_src
+
 ** [[file:src/core/exit.org::#til.src.core.exit.panic][panic]]
 #+begin_src til
 func panic(parts: ..Str, loc: Str = __LOC__)

@@ -570,6 +570,7 @@ window.tilDocSearchEntries = [
   {name:"Vec__Tuple.clone",group:"Core",href:"src/core/kwargs_map.html#til.src.core.kwargs_map.Vec__Tuple.clone",body:"Deep-copy the Vec and all its elements via elem_clone.",info:"func Vec__Tuple.clone(self: Vec__Tuple) returns Vec__Tuple"},
   {name:"adopt__Tuple",group:"Core",href:"src/core/kwargs_map.html#til.src.core.kwargs_map.adopt__Tuple",body:"",info:"func adopt__Tuple(mut dest: Dynamic, own src: Tuple)"},
   {name:"exit",group:"Core",href:"src/core/exit.html#til.src.core.exit.exit",body:"",info:"ext_func exit(shallow code: I64)"},
+  {name:"exit_msg",group:"Core",href:"src/core/exit.html#til.src.core.exit.exit_msg",body:"Print a line to stdout, then terminate with the given exit code.",info:"func exit_msg(code: I64, parts: ..Str)"},
   {name:"panic",group:"Core",href:"src/core/exit.html#til.src.core.exit.panic",body:"",info:"func panic(parts: ..Str, loc: Str = __LOC__)"},
   {name:"TODO",group:"Core",href:"src/core/exit.html#til.src.core.exit.TODO",body:"",info:"func TODO(parts: ..Str, loc: Str = __LOC__)"},
   {name:"UNREACHABLE",group:"Core",href:"src/core/exit.html#til.src.core.exit.UNREACHABLE",body:"",info:"func UNREACHABLE(parts: ..Str, loc: Str = __LOC__)"},
