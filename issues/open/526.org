@@ -178,8 +178,8 @@ Open questions:
   ordinary error at the ~test_error~ keyword. Notes and help lines of a
   claimed error are dropped. A settled ~test_error~ becomes an empty
   ~test~, so ~til interpret~ / ~til build~ / ~til test~ list it as
-  ~pass: name~. Tests: ~test/test_error.til~ (both backends),
-  ~test/test_error_mismatch.til~, ~test/test_error_compiles.til~.
+  ~pass: name~. Tests: ~test/test_error/passing.til~ (both backends),
+  ~test/test_error/mismatch.til~, ~test/test_error/compiles.til~.
 - [X] Optional line and column: a message may start with ~line:col: ~
   or ~line: ~, the line counted from the ~test_error~ keyword's line
   (0), the column absolute. Located expectations are matched before
@@ -219,7 +219,7 @@ Known limits of the first step:
 - Closures and local definitions the compiler hoists out of a rejected
   body stay in the program, unreferenced, until the scavenger drops
   them; the garbager and the constfolder walk them first. The cases in
-  ~test/test_error.til~ (closure, local func, local struct) pass, ASAN
+  ~test/test_error/passing.til~ (closure, local func, local struct) pass, ASAN
   included, but nothing proves every rejected shape survives that walk.
 - ~ctx.errors~ does not count a claimed error. The walks that compare
   it before and after a step read ~context_errors_seen~ instead (two in
