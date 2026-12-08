@@ -162,9 +162,9 @@ test_delian_harmonic_targets := test() {
     }
 }
 
-tuning_options := func(mapping: USize) returns ref Array(Str) {
-    if mapping == 0 { return BACH_TUNINGS }
-    return DELIAN_TUNINGS
+tuning_options := func(mapping: USize) returns []Str {
+    if mapping == 0 { return BACH_TUNINGS[..] }
+    return DELIAN_TUNINGS[..]
 }
 
 instrument_display_mode := func(mapping: USize, tuning: USize, spelling: USize) returns I32 {

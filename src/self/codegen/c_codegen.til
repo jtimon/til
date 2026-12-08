@@ -8510,7 +8510,11 @@ priv binding_type_name := func(name: Str, ctx: Context) returns Str {
         case .Ident(an):
             arg_name := Str.clone(an.ident_name(ctx.symbols.names))
             out = format(out, binding_type_name(arg_name, ctx))
-        case: panic("generated binding type '", name, "' has a non-type argument")
+        // #330: a number argument, the N of Array(T, N), is written as its
+        // value.
+        case .Literal(Literal.Num(number)):
+            out = format(out, type_arg_number_text(number.literal_num_text()))
+        case: panic("generated binding type '", name, "' has an argument that is neither a type nor a number")
         }
     }
     return format(out, ")")

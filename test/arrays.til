@@ -282,8 +282,11 @@ test_str_vec_literal := test() {
 // lowering is built on it (fixed args become one Array, the splatted Array is
 // the other, and the call becomes the pure-splat form the desugar handles).
 test_concat := test() {
-    a := array(Str, "a", "b")
-    b := array(Str, "c")
+    mut a := Array(Str).new(2)
+    a.set(0, own "a")!
+    a.set(1, own "b")!
+    mut b := Array(Str).new(1)
+    b.set(0, own "c")!
     c := a.concat(b)
     assert_eq(USize, c.len(), 3)
     ref c0 : Str = c[0]
@@ -301,7 +304,9 @@ test_concat := test() {
 }
 
 test_concat_empty := test() {
-    a := array(I64, 1, 2)
+    mut a := Array(I64).new(2)
+    a[0] = 1
+    a[1] = 2
     e := Array(I64).new(0)
     c := a.concat(e)
     assert_eq(USize, c.len(), 2)
@@ -334,18 +339,25 @@ test_to_vec_empty := test() {
 // among the other elements. Before this the splatted Array was stored as ONE
 // element and the reader took its header bytes for an element -- no error, no
 // crash, garbage output.
-test_array_literal_splat := test() {
+// #330: the result has a length known only at run time, so it is a Vec; an
+// array() literal with a `..` element is rejected
+// (test/list_literal_error.til).
+test_scalar_vec_literal_splat := test() {
     inner := array(I64, 7, 8)
-    mixed := array(I64, 1, ..inner, 9)
+    mixed := vec(I64, 1, ..inner, 9)
     assert_eq(USize, mixed.len(), 4)
     assert_eq(I64, mixed[0], 1)
     assert_eq(I64, mixed[1], 7)
     assert_eq(I64, mixed[2], 8)
     assert_eq(I64, mixed[3], 9)
-    // a lone splat has no concat to clone for it, so it is clone-wrapped
-    pure := array(I64, ..inner)
+    // a lone splat is converted, not moved
+    pure := vec(I64, ..inner)
     assert_eq(USize, pure.len(), 2)
     assert_eq(I64, pure[0], 7)
+    // a Vec splats like an Array, and so does a declared Vec's literal
+    both : Vec(I64) = [0, ..mixed, ..inner]
+    assert_eq(USize, both.len(), 7)
+    assert_eq(I64, both[6], 8)
     // and the source survives both
     assert_eq(USize, inner.len(), 2)
     assert_eq(I64, inner[0], 7)
@@ -366,14 +378,12 @@ test_vec_literal_splat := test() {
     assert_eq(Str, i0, "b")
 }
 
-// The same literals away from a declaration's right-hand side: the decl fast
-// path binds the fold to the user's variable, the general path to a temp.
-priv arg_array_len := func(xs: Array(I64)) returns USize { return xs.len() }
+// The same literal away from a declaration's right-hand side: the decl fast
+// path fills the user's variable, the general path a temp.
 priv arg_vec_len := func(xs: Vec(I64)) returns USize { return xs.len() }
 
 test_collection_literal_splat_in_arg := test() {
     inner := array(I64, 7, 8)
-    assert_eq(USize, arg_array_len(array(I64, 1, ..inner, 9)), 4)
     assert_eq(USize, arg_vec_len(vec(I64, 1, ..inner, 9)), 4)
     assert_eq(USize, inner.len(), 2)
 }
@@ -490,16 +500,6 @@ test_sized_array_from_literal := test() {
     mut board := SizedBoard()
     board.cells[2] = 9
     assert_eq(U8, board.cells[2], 9)
-
-    // A splat's length is only known at run time, where from_array
-    // checks it.
-    rest := [4, 5]
-    spliced : [3]I64 = [3, ..rest]
-    assert_eq(I64, sized_sum(spliced), 12)
-
-    // Taking over a runtime-length array of the right length.
-    taken := Array(Str, 2).from_array(own array(Str, sized_fresh("x", 1), sized_fresh("y", 2)))
-    assert_eq(Str, taken[1], "y2")
 }
 
 // A length is a number, not a spelling: `03`, `0x3`, `0b11` and `0_3` all
@@ -517,5 +517,16 @@ test_sized_array_length_spellings := test() {
     assert_eq(I64, sized_sum(made), 6)
     plain : [3]I64 = made.clone()
     assert_eq(USize, plain.len(), 3)
+}
+
+// #330: to_vec clones the elements out; the Array keeps its own.
+test_sized_array_to_vec := test() {
+    words : [2]Str = ["one", "two"]
+    mut grown := words.to_vec()
+    grown.push(own "three")
+    assert_eq(USize, grown.len(), 3)
+    assert_eq(Str, grown[0], "one")
+    assert_eq(Str, words[1], "two")
+    assert_eq(USize, words.len(), 2)
 }
 

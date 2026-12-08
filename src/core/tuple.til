@@ -64,12 +64,13 @@ namespace:
     /// #392: append every element of a raw Dynamic array, each pushed AS
     /// "Dynamic" -- a word copied, never dereferenced, deleted as a no-op --
     /// so raw pointers keep raw semantics inside the tuple. The ..Dynamic
-    /// variadic lowering splats an Array(Dynamic) through this; written in
-    /// til (like Array.concat / Array.to_vec before it) because the desugar
-    /// runs inside infer_body and a hand-built loop there would carry
-    /// til_types and ownership no later pass re-checks. ~arr~ is borrowed:
-    /// a splatted array stays usable at the call site.
-    push_all_dynamic := func(mut self: Tuple, arr: Array(Dynamic)) {
+    /// variadic lowering splats an Array(Dynamic, N) or a Vec(Dynamic)
+    /// through this, as a slice of it; written in til (like Array.to_vec
+    /// before it) because the desugar runs inside infer_body and a
+    /// hand-built loop there would carry til_types and ownership no later
+    /// pass re-checks. ~arr~ is borrowed: a splatted collection stays
+    /// usable at the call site.
+    push_all_dynamic := func(mut self: Tuple, arr: Slice(Dynamic)) {
         for i in 0..arr.len() {
             mut val : U8 = malloc(Dynamic.size())
             memcpy(val, arr.unsafe_get(i), Dynamic.size())

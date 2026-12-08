@@ -72,6 +72,11 @@ class Vec__I64 {
   U64 cap;
 };
 
+class Array__Str_n2_39 {
+  U8 *data;
+  U64 cap;
+};
+
 class Set__F32 {
   U8 *data;
   U64 count;
@@ -108,6 +113,7 @@ extern U0 Dir_next(TilStr *return_out, Dir *self);
 extern U0 Dir_open(Dir *return_out, TilStr *path);
 extern U0 LanguageGuard_Delete(LanguageGuard *self, Bool call_free);
 extern I64 FloatPayload_Cmp(FloatPayload *a, FloatPayload *b);
+extern U0 Vec__Str_WithCapacity(Vec__Str *out,U64 cap);
 
 U0 Vec__Str_CopyValue(Vec__Str *out, Vec__Str *src)
 {
@@ -701,6 +707,85 @@ U0 Vec__I64_DeleteMarked(Vec__I64 *self, U8 *marks)
     r++;
   }
   self->count = w;
+}
+
+U0 Array__Str_n2_39_CopyValue(Array__Str_n2_39 *out, Array__Str_n2_39 *src)
+{
+  out->data = src->data;
+  out->cap = src->cap;
+}
+
+U0 Array__Str_n2_39_New(Array__Str_n2_39 *out, U64 cap)
+{
+  out->data = (TilCAlloc(cap, sizeof(TilStr)))(TilStr *);
+  out->cap = cap;
+}
+
+U0 Array__Str_n2_39_Clone(Array__Str_n2_39 *out, Array__Str_n2_39 *src)
+{
+  out->data = (TilCAlloc(src->cap, sizeof(TilStr)))(TilStr *);
+  out->cap = src->cap;
+  U64 i = 0;
+  while (i < src->cap) {
+    TilStrClone(&((out->data)(TilStr *))[i], &((src->data)(TilStr *))[i]);
+    i++;
+  }
+}
+
+TilStr *Array__Str_n2_39_UnsafeGet(Array__Str_n2_39 *self, U64 i)
+{
+  return &((self->data)(TilStr *))[i];
+}
+
+U0 Array__Str_n2_39_UnsafeSet(Array__Str_n2_39 *self, U64 i, TilStr *value)
+{
+  TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+  TilMemCpy(&((self->data)(TilStr *))[i], value, sizeof(TilStr));
+  TilMemSet(value, 0, sizeof(TilStr));
+}
+
+TilStr *Array__Str_n2_39_Get(Array__Str_n2_39 *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->cap) {
+    *err_kind = 1;
+    return NULL;
+  }
+  return Array__Str_n2_39_UnsafeGet(self, i);
+}
+
+U0 Array__Str_n2_39_Set(Array__Str_n2_39 *self, U64 i, TilStr *value, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->cap) {
+    *err_kind = 1;
+    return;
+  }
+  Array__Str_n2_39_UnsafeSet(self, i, value);
+}
+
+U0 Array__Str_n2_39_Delete(Array__Str_n2_39 *self, Bool call_free)
+{
+  U64 i = 0;
+  while (i < self->cap) {
+    TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+    i++;
+  }
+  TilFree(self->data);
+  self->data = NULL;
+  self->cap = 0;
+  if (call_free) TilFree(self);
+}
+
+U0 Array__Str_n2_39_ToVec(Vec__Str *out, Array__Str_n2_39 *src)
+{
+  Vec__Str_WithCapacity(out, src->cap);
+  U64 i = 0;
+  while (i < src->cap) {
+    TilStrClone(&((out->data)(TilStr *))[i], &((src->data)(TilStr *))[i]);
+    i++;
+  }
+  out->count = src->cap;
 }
 
 U0 Set__F32_CopyValue(Set__F32 *out, Set__F32 *src)
@@ -2239,11 +2324,11 @@ U0 assert_eq__Str(TilStr *a, TilStr *b, TilStr *loc)
 I64 TilMain()
 {
     I64 _err_kind_401 = 0;
-    I32 hoisted__I32_g959_402 = 0;
+    I32 hoisted__I32_g958_402 = 0;
     FileError _err_FileError_403;
     TilStrInitLit(&_err_FileError_403.operation, "", 0);
     TilStrInitLit(&_err_FileError_403.path, "", 0);
-    _err_FileError_403.code = hoisted__I32_g959_402;
+    _err_FileError_403.code = hoisted__I32_g958_402;
     TilStrInitLit(&_err_FileError_403.message, "", 0);
     LanguageError _err_LanguageError_404;
     TilStrInitLit(&_err_LanguageError_404.msg, "", 0);
@@ -2251,134 +2336,134 @@ I64 TilMain()
     TilStrInitLit(&literal_405, "  1234  ", 8);
     TilStr copy_406;
     TilStrClone(&copy_406, &literal_405);
-    U64 hoisted__U64_g960_407 = 2;
-    U64 hoisted__U64_g961_408 = 4;
+    U64 hoisted__U64_g959_407 = 2;
+    U64 hoisted__U64_g960_408 = 4;
     TilStr view_409;
-    TilStrSubstr(&view_409, &copy_406, hoisted__U64_g960_407, hoisted__U64_g961_408);
+    TilStrSubstr(&view_409, &copy_406, hoisted__U64_g959_407, hoisted__U64_g960_408);
     TilStr borrowed_410;
     TilStrBorrowedView(&borrowed_410, &view_409);
-    U64 hoisted__U64_g962_411 = 8;
+    U64 hoisted__U64_g961_411 = 8;
     TilStr out_412;
-    TilStrWithCapacity(&out_412, hoisted__U64_g962_411);
-    TilStr hoisted__Str_g963_413;
-    TilStrInitLit(&hoisted__Str_g963_413, "ab", 2);
-    TilStrPush(&out_412, &hoisted__Str_g963_413);
-    TilStrDelete(&hoisted__Str_g963_413, FALSE);
+    TilStrWithCapacity(&out_412, hoisted__U64_g961_411);
+    TilStr hoisted__Str_g962_413;
+    TilStrInitLit(&hoisted__Str_g962_413, "ab", 2);
+    TilStrPush(&out_412, &hoisted__Str_g962_413);
+    TilStrDelete(&hoisted__Str_g962_413, FALSE);
     TilStrPush(&out_412, &borrowed_410);
-    U64 hoisted__U64_g964_414 = 1;
+    U64 hoisted__U64_g963_414 = 1;
     Vec__Str _va_Vec_g142_415;
-    Vec__Str_WithCapacity(&_va_Vec_g142_415, hoisted__U64_g964_414);
-    TilStr hoisted__Str_g965_416;
-    TilStrClone(&hoisted__Str_g965_416, &out_412);
-    Vec__Str_Push(&_va_Vec_g142_415, &hoisted__Str_g965_416);
+    Vec__Str_WithCapacity(&_va_Vec_g142_415, hoisted__U64_g963_414);
+    TilStr hoisted__Str_g964_416;
+    TilStrClone(&hoisted__Str_g964_416, &out_412);
+    Vec__Str_Push(&_va_Vec_g142_415, &hoisted__Str_g964_416);
     TilPrintln(&_va_Vec_g142_415);
-    TilStr hoisted__Str_g966_417;
-    TilStrInitLit(&hoisted__Str_g966_417, "1234", 4);
-    I64 number_418 = TilStrToI64(&hoisted__Str_g966_417);
-    TilStrDelete(&hoisted__Str_g966_417, FALSE);
-    U64 hoisted__U64_g967_419 = 1;
+    TilStr hoisted__Str_g965_417;
+    TilStrInitLit(&hoisted__Str_g965_417, "1234", 4);
+    I64 number_418 = TilStrToI64(&hoisted__Str_g965_417);
+    TilStrDelete(&hoisted__Str_g965_417, FALSE);
+    U64 hoisted__U64_g966_419 = 1;
     Vec__Str _va_Vec_g143_420;
-    Vec__Str_WithCapacity(&_va_Vec_g143_420, hoisted__U64_g967_419);
-    TilStr hoisted__Str_g968_421;
-    TilStrFromI64(&hoisted__Str_g968_421, number_418);
-    Vec__Str_Push(&_va_Vec_g143_420, &hoisted__Str_g968_421);
+    Vec__Str_WithCapacity(&_va_Vec_g143_420, hoisted__U64_g966_419);
+    TilStr hoisted__Str_g967_421;
+    TilStrFromI64(&hoisted__Str_g967_421, number_418);
+    Vec__Str_Push(&_va_Vec_g143_420, &hoisted__Str_g967_421);
     TilPrintln(&_va_Vec_g143_420);
-    U64 hoisted__U64_g969_422 = 1;
+    U64 hoisted__U64_g968_422 = 1;
     Vec__Str _va_Vec_g144_423;
-    Vec__Str_WithCapacity(&_va_Vec_g144_423, hoisted__U64_g969_422);
-    U64 hoisted__U64_g970_424 = (&out_412)->count;
-    I64 hoisted__I64_g971_425 = ((hoisted__U64_g970_424) + 0)(I64);
-    TilStr hoisted__Str_g972_426;
-    TilStrFromI64(&hoisted__Str_g972_426, hoisted__I64_g971_425);
-    Vec__Str_Push(&_va_Vec_g144_423, &hoisted__Str_g972_426);
+    Vec__Str_WithCapacity(&_va_Vec_g144_423, hoisted__U64_g968_422);
+    U64 hoisted__U64_g969_424 = (&out_412)->count;
+    I64 hoisted__I64_g970_425 = ((hoisted__U64_g969_424) + 0)(I64);
+    TilStr hoisted__Str_g971_426;
+    TilStrFromI64(&hoisted__Str_g971_426, hoisted__I64_g970_425);
+    Vec__Str_Push(&_va_Vec_g144_423, &hoisted__Str_g971_426);
     TilPrintln(&_va_Vec_g144_423);
-    U64 hoisted__U64_g973_427 = 8;
+    U64 hoisted__U64_g972_427 = 8;
     TilStr reassigned_428;
-    TilStrWithCapacity(&reassigned_428, hoisted__U64_g973_427);
-    TilStr hoisted__Str_g974_429;
-    TilStrInitLit(&hoisted__Str_g974_429, "abcdef", 6);
-    TilStrPush(&reassigned_428, &hoisted__Str_g974_429);
-    TilStrDelete(&hoisted__Str_g974_429, FALSE);
-    U64 hoisted__U64_g975_430 = 1;
-    U64 hoisted__U64_g976_431 = 4;
-    TilStr hoisted__Str_g977_432;
-    TilStrSubstr(&hoisted__Str_g977_432, &reassigned_428, hoisted__U64_g975_430, hoisted__U64_g976_431);
+    TilStrWithCapacity(&reassigned_428, hoisted__U64_g972_427);
+    TilStr hoisted__Str_g973_429;
+    TilStrInitLit(&hoisted__Str_g973_429, "abcdef", 6);
+    TilStrPush(&reassigned_428, &hoisted__Str_g973_429);
+    TilStrDelete(&hoisted__Str_g973_429, FALSE);
+    U64 hoisted__U64_g974_430 = 1;
+    U64 hoisted__U64_g975_431 = 4;
+    TilStr hoisted__Str_g976_432;
+    TilStrSubstr(&hoisted__Str_g976_432, &reassigned_428, hoisted__U64_g974_430, hoisted__U64_g975_431);
     {
         TilStr replacement_433;
-        TilStrClone(&replacement_433, &hoisted__Str_g977_432);
+        TilStrClone(&replacement_433, &hoisted__Str_g976_432);
         TilStrDelete(&reassigned_428, FALSE);
         TilStrCopyValue(&reassigned_428, &replacement_433);
     }
-    TilStrDelete(&hoisted__Str_g977_432, FALSE);
+    TilStrDelete(&hoisted__Str_g976_432, FALSE);
     TilStr returned_434;
     str_runtime_middle(&returned_434, &reassigned_428);
-    U64 hoisted__U64_g978_435 = 1;
+    U64 hoisted__U64_g977_435 = 1;
     Vec__Str _va_Vec_g145_436;
-    Vec__Str_WithCapacity(&_va_Vec_g145_436, hoisted__U64_g978_435);
-    TilStr hoisted__Str_g979_437;
-    TilStrClone(&hoisted__Str_g979_437, &returned_434);
-    Vec__Str_Push(&_va_Vec_g145_436, &hoisted__Str_g979_437);
+    Vec__Str_WithCapacity(&_va_Vec_g145_436, hoisted__U64_g977_435);
+    TilStr hoisted__Str_g978_437;
+    TilStrClone(&hoisted__Str_g978_437, &returned_434);
+    Vec__Str_Push(&_va_Vec_g145_436, &hoisted__Str_g978_437);
     TilPrintln(&_va_Vec_g145_436);
-    U64 hoisted__U64_g980_438 = 1;
+    U64 hoisted__U64_g979_438 = 1;
     Vec__Str _va_Vec_g146_439;
-    Vec__Str_WithCapacity(&_va_Vec_g146_439, hoisted__U64_g980_438);
-    I64 hoisted__I64_g981_440 = str_runtime_len(&returned_434);
-    TilStr hoisted__Str_g982_441;
-    TilStrFromI64(&hoisted__Str_g982_441, hoisted__I64_g981_440);
-    Vec__Str_Push(&_va_Vec_g146_439, &hoisted__Str_g982_441);
+    Vec__Str_WithCapacity(&_va_Vec_g146_439, hoisted__U64_g979_438);
+    I64 hoisted__I64_g980_440 = str_runtime_len(&returned_434);
+    TilStr hoisted__Str_g981_441;
+    TilStrFromI64(&hoisted__Str_g981_441, hoisted__I64_g980_440);
+    Vec__Str_Push(&_va_Vec_g146_439, &hoisted__Str_g981_441);
     TilPrintln(&_va_Vec_g146_439);
-    U64 hoisted__U64_g983_442 = 4;
+    U64 hoisted__U64_g982_442 = 4;
     Vec__Str _va_Vec_g147_443;
-    Vec__Str_WithCapacity(&_va_Vec_g147_443, hoisted__U64_g983_442);
-    TilStr hoisted__Str_g984_444;
-    TilStrInitLit(&hoisted__Str_g984_444, "multi:", 6);
-    Vec__Str_Push(&_va_Vec_g147_443, &hoisted__Str_g984_444);
-    TilStr hoisted__Str_g985_445;
-    TilStrClone(&hoisted__Str_g985_445, &returned_434);
-    Vec__Str_Push(&_va_Vec_g147_443, &hoisted__Str_g985_445);
-    TilStr hoisted__Str_g986_446;
-    TilStrInitLit(&hoisted__Str_g986_446, ":", 1);
-    Vec__Str_Push(&_va_Vec_g147_443, &hoisted__Str_g986_446);
-    I64 hoisted__I64_g987_447 = str_runtime_len(&returned_434);
-    TilStr hoisted__Str_g988_448;
-    TilStrFromI64(&hoisted__Str_g988_448, hoisted__I64_g987_447);
-    Vec__Str_Push(&_va_Vec_g147_443, &hoisted__Str_g988_448);
+    Vec__Str_WithCapacity(&_va_Vec_g147_443, hoisted__U64_g982_442);
+    TilStr hoisted__Str_g983_444;
+    TilStrInitLit(&hoisted__Str_g983_444, "multi:", 6);
+    Vec__Str_Push(&_va_Vec_g147_443, &hoisted__Str_g983_444);
+    TilStr hoisted__Str_g984_445;
+    TilStrClone(&hoisted__Str_g984_445, &returned_434);
+    Vec__Str_Push(&_va_Vec_g147_443, &hoisted__Str_g984_445);
+    TilStr hoisted__Str_g985_446;
+    TilStrInitLit(&hoisted__Str_g985_446, ":", 1);
+    Vec__Str_Push(&_va_Vec_g147_443, &hoisted__Str_g985_446);
+    I64 hoisted__I64_g986_447 = str_runtime_len(&returned_434);
+    TilStr hoisted__Str_g987_448;
+    TilStrFromI64(&hoisted__Str_g987_448, hoisted__I64_g986_447);
+    Vec__Str_Push(&_va_Vec_g147_443, &hoisted__Str_g987_448);
     TilPrintln(&_va_Vec_g147_443);
-    U64 hoisted__U64_g989_449 = 4;
+    U64 hoisted__U64_g988_449 = 4;
     TilStr mutable_450;
-    TilStrWithCapacity(&mutable_450, hoisted__U64_g989_449);
-    TilStr hoisted__Str_g990_451;
-    TilStrInitLit(&hoisted__Str_g990_451, "xy", 2);
-    TilStrPush(&mutable_450, &hoisted__Str_g990_451);
-    TilStrDelete(&hoisted__Str_g990_451, FALSE);
+    TilStrWithCapacity(&mutable_450, hoisted__U64_g988_449);
+    TilStr hoisted__Str_g989_451;
+    TilStrInitLit(&hoisted__Str_g989_451, "xy", 2);
+    TilStrPush(&mutable_450, &hoisted__Str_g989_451);
+    TilStrDelete(&hoisted__Str_g989_451, FALSE);
     str_runtime_push(&mutable_450);
-    U64 hoisted__U64_g991_452 = 1;
+    U64 hoisted__U64_g990_452 = 1;
     Vec__Str _va_Vec_g148_453;
-    Vec__Str_WithCapacity(&_va_Vec_g148_453, hoisted__U64_g991_452);
-    TilStr hoisted__Str_g992_454;
-    TilStrClone(&hoisted__Str_g992_454, &mutable_450);
-    Vec__Str_Push(&_va_Vec_g148_453, &hoisted__Str_g992_454);
+    Vec__Str_WithCapacity(&_va_Vec_g148_453, hoisted__U64_g990_452);
+    TilStr hoisted__Str_g991_454;
+    TilStrClone(&hoisted__Str_g991_454, &mutable_450);
+    Vec__Str_Push(&_va_Vec_g148_453, &hoisted__Str_g991_454);
     TilPrintln(&_va_Vec_g148_453);
     TilStr owned_455;
     TilStrClone(&owned_455, &mutable_450);
-    U64 hoisted__U64_g993_456 = 1;
+    U64 hoisted__U64_g992_456 = 1;
     Vec__Str _va_Vec_g149_457;
-    Vec__Str_WithCapacity(&_va_Vec_g149_457, hoisted__U64_g993_456);
-    I64 hoisted__I64_g994_458 = str_runtime_consume(&owned_455);
-    TilStr hoisted__Str_g995_459;
-    TilStrFromI64(&hoisted__Str_g995_459, hoisted__I64_g994_458);
-    Vec__Str_Push(&_va_Vec_g149_457, &hoisted__Str_g995_459);
+    Vec__Str_WithCapacity(&_va_Vec_g149_457, hoisted__U64_g992_456);
+    I64 hoisted__I64_g993_458 = str_runtime_consume(&owned_455);
+    TilStr hoisted__Str_g994_459;
+    TilStrFromI64(&hoisted__Str_g994_459, hoisted__I64_g993_458);
+    Vec__Str_Push(&_va_Vec_g149_457, &hoisted__Str_g994_459);
     TilPrintln(&_va_Vec_g149_457);
     TilStrDelete(&out_412, FALSE);
     TilStrDelete(&copy_406, FALSE);
     TilStrDelete(&reassigned_428, FALSE);
     TilStrDelete(&returned_434, FALSE);
     TilStrDelete(&mutable_450, FALSE);
-    TilStr hoisted__Str_g996_460;
-    TilStrInitLit(&hoisted__Str_g996_460, "src/self/codegen/ext.HC", 23);
-    Bool hoisted__Bool_g997_461 = TilFileExists(&hoisted__Str_g996_460);
-    TilStrDelete(&hoisted__Str_g996_460, FALSE);
-    if (hoisted__Bool_g997_461) {
+    TilStr hoisted__Str_g995_460;
+    TilStrInitLit(&hoisted__Str_g995_460, "src/self/codegen/ext.HC", 23);
+    Bool hoisted__Bool_g996_461 = TilFileExists(&hoisted__Str_g995_460);
+    TilStrDelete(&hoisted__Str_g995_460, FALSE);
+    if (hoisted__Bool_g996_461) {
         U64 hoisted__U64_g41_462 = 1;
         Vec__Str _va_Vec_g8_463;
         Vec__Str_WithCapacity(&_va_Vec_g8_463, hoisted__U64_g41_462);
@@ -2697,12 +2782,12 @@ I64 TilMain()
         TilStrDelete(&guest_read_578, FALSE);
         TilStrDelete(&guest_fs_view_542, FALSE);
     }
-    TilStr hoisted__Str_g998_598;
-    TilStrInitLit(&hoisted__Str_g998_598, "missing.HC", 10);
-    Bool hoisted__Bool_g999_599 = TilFileExists(&hoisted__Str_g998_598);
-    TilStrDelete(&hoisted__Str_g998_598, FALSE);
-    Bool hoisted__Bool_g1000_600 = (!hoisted__Bool_g999_599);
-    if (hoisted__Bool_g1000_600) {
+    TilStr hoisted__Str_g997_598;
+    TilStrInitLit(&hoisted__Str_g997_598, "missing.HC", 10);
+    Bool hoisted__Bool_g998_599 = TilFileExists(&hoisted__Str_g997_598);
+    TilStrDelete(&hoisted__Str_g997_598, FALSE);
+    Bool hoisted__Bool_g999_600 = (!hoisted__Bool_g998_599);
+    if (hoisted__Bool_g999_600) {
         U64 hoisted__U64_g119_601 = 1;
         Vec__Str _va_Vec_g20_602;
         Vec__Str_WithCapacity(&_va_Vec_g20_602, hoisted__U64_g119_601);
@@ -2711,12 +2796,12 @@ I64 TilMain()
         Vec__Str_Push(&_va_Vec_g20_602, &hoisted__Str_g120_603);
         TilPrintln(&_va_Vec_g20_602);
     }
-    TilStr hoisted__Str_g1001_604;
-    TilStrInitLit(&hoisted__Str_g1001_604, "missing.HC", 10);
-    Bool hoisted__Bool_g1002_605 = TilFileExists(&hoisted__Str_g1001_604);
-    TilStrDelete(&hoisted__Str_g1001_604, FALSE);
-    Bool hoisted__Bool_g1003_606 = (!hoisted__Bool_g1002_605);
-    if (hoisted__Bool_g1003_606) {
+    TilStr hoisted__Str_g1000_604;
+    TilStrInitLit(&hoisted__Str_g1000_604, "missing.HC", 10);
+    Bool hoisted__Bool_g1001_605 = TilFileExists(&hoisted__Str_g1000_604);
+    TilStrDelete(&hoisted__Str_g1000_604, FALSE);
+    Bool hoisted__Bool_g1002_606 = (!hoisted__Bool_g1001_605);
+    if (hoisted__Bool_g1002_606) {
         U64 hoisted__U64_g121_607 = 1;
         Vec__Str _va_Vec_g21_608;
         Vec__Str_WithCapacity(&_va_Vec_g21_608, hoisted__U64_g121_607);
@@ -2785,17 +2870,17 @@ I64 TilMain()
         Vec__Str_Push(&_va_Vec_g23_634, &hoisted__Str_g146_635);
         TilPrintln(&_va_Vec_g23_634);
     }
-    TilStr hoisted__Str_g1004_636;
-    TilStrInitLit(&hoisted__Str_g1004_636, "TILWRITE.HC.trailing", 20);
-    U64 hoisted__U64_g1005_637 = 0;
-    U64 hoisted__U64_g1006_638 = 11;
+    TilStr hoisted__Str_g1003_636;
+    TilStrInitLit(&hoisted__Str_g1003_636, "TILWRITE.HC.trailing", 20);
+    U64 hoisted__U64_g1004_637 = 0;
+    U64 hoisted__U64_g1005_638 = 11;
     TilStr write_path_639;
-    TilStrSubstr(&write_path_639, &hoisted__Str_g1004_636, hoisted__U64_g1005_637, hoisted__U64_g1006_638);
-    TilStr hoisted__Str_g1007_640;
-    TilStrInitLit(&hoisted__Str_g1007_640, "src/self/codegen/ext.HC", 23);
-    Bool hoisted__Bool_g1008_641 = TilFileExists(&hoisted__Str_g1007_640);
-    TilStrDelete(&hoisted__Str_g1007_640, FALSE);
-    if (hoisted__Bool_g1008_641) {
+    TilStrSubstr(&write_path_639, &hoisted__Str_g1003_636, hoisted__U64_g1004_637, hoisted__U64_g1005_638);
+    TilStr hoisted__Str_g1006_640;
+    TilStrInitLit(&hoisted__Str_g1006_640, "src/self/codegen/ext.HC", 23);
+    Bool hoisted__Bool_g1007_641 = TilFileExists(&hoisted__Str_g1006_640);
+    TilStrDelete(&hoisted__Str_g1006_640, FALSE);
+    if (hoisted__Bool_g1007_641) {
         TilStr hoisted__Str_g147_642;
         TilStrInitLit(&hoisted__Str_g147_642, "tmp/TILWRITE.HC.trailing", 24);
         U64 hoisted__U64_g148_643 = 0;
@@ -2808,13 +2893,13 @@ I64 TilMain()
         }
         TilStrDelete(&hoisted__Str_g147_642, FALSE);
     }
-    TilStr hoisted__Str_g1009_646;
-    TilStrInitLit(&hoisted__Str_g1009_646, "longer content", 14);
-    File_writefile(&write_path_639, &hoisted__Str_g1009_646, &_err_kind_401, &_err_FileError_403);
-    TilStrDelete(&hoisted__Str_g1009_646, FALSE);
-    I64 hoisted__I64_g1010_647 = 8499291112387292171;
-    Bool hoisted__Bool_g1011_648 = (_err_kind_401 == hoisted__I64_g1010_647);
-    if (hoisted__Bool_g1011_648) {
+    TilStr hoisted__Str_g1008_646;
+    TilStrInitLit(&hoisted__Str_g1008_646, "longer content", 14);
+    File_writefile(&write_path_639, &hoisted__Str_g1008_646, &_err_kind_401, &_err_FileError_403);
+    TilStrDelete(&hoisted__Str_g1008_646, FALSE);
+    I64 hoisted__I64_g1009_647 = 8499291112387292171;
+    Bool hoisted__Bool_g1010_648 = (_err_kind_401 == hoisted__I64_g1009_647);
+    if (hoisted__Bool_g1010_648) {
         I64 hoisted__I64_g150_649 = 0;
         _err_kind_401 = hoisted__I64_g150_649;
         U64 hoisted__U64_g151_650 = 1;
@@ -2827,13 +2912,13 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g153_653, "test/templeos/script_str_runtime.til:106:6", 42);
         TilPanicParts(&_va_Vec_g24_651, &hoisted__Str_g153_653);
     }
-    TilStr hoisted__Str_g1012_654;
-    TilStrInitLit(&hoisted__Str_g1012_654, "A\x00Z", 3);
-    File_writefile(&write_path_639, &hoisted__Str_g1012_654, &_err_kind_401, &_err_FileError_403);
-    TilStrDelete(&hoisted__Str_g1012_654, FALSE);
-    I64 hoisted__I64_g1013_655 = 8499291112387292171;
-    Bool hoisted__Bool_g1014_656 = (_err_kind_401 == hoisted__I64_g1013_655);
-    if (hoisted__Bool_g1014_656) {
+    TilStr hoisted__Str_g1011_654;
+    TilStrInitLit(&hoisted__Str_g1011_654, "A\x00Z", 3);
+    File_writefile(&write_path_639, &hoisted__Str_g1011_654, &_err_kind_401, &_err_FileError_403);
+    TilStrDelete(&hoisted__Str_g1011_654, FALSE);
+    I64 hoisted__I64_g1012_655 = 8499291112387292171;
+    Bool hoisted__Bool_g1013_656 = (_err_kind_401 == hoisted__I64_g1012_655);
+    if (hoisted__Bool_g1013_656) {
         I64 hoisted__I64_g154_657 = 0;
         _err_kind_401 = hoisted__I64_g154_657;
         U64 hoisted__U64_g155_658 = 1;
@@ -2848,9 +2933,9 @@ I64 TilMain()
     }
     TilStr written_662;
     File_readfile(&written_662, &write_path_639, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1015_663 = 8499291112387292171;
-    Bool hoisted__Bool_g1016_664 = (_err_kind_401 == hoisted__I64_g1015_663);
-    if (hoisted__Bool_g1016_664) {
+    I64 hoisted__I64_g1014_663 = 8499291112387292171;
+    Bool hoisted__Bool_g1015_664 = (_err_kind_401 == hoisted__I64_g1014_663);
+    if (hoisted__Bool_g1015_664) {
         I64 hoisted__I64_g158_665 = 0;
         _err_kind_401 = hoisted__I64_g158_665;
         U64 hoisted__U64_g159_666 = 1;
@@ -2863,11 +2948,11 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g161_669, "test/templeos/script_str_runtime.til:108:1", 42);
         TilPanicParts(&_va_Vec_g26_667, &hoisted__Str_g161_669);
     }
-    TilStr hoisted__Str_g1017_670;
-    TilStrInitLit(&hoisted__Str_g1017_670, "A\x00Z", 3);
-    Bool hoisted__Bool_g1018_671 = TilStrEq(&written_662, &hoisted__Str_g1017_670);
-    TilStrDelete(&hoisted__Str_g1017_670, FALSE);
-    if (hoisted__Bool_g1018_671) {
+    TilStr hoisted__Str_g1016_670;
+    TilStrInitLit(&hoisted__Str_g1016_670, "A\x00Z", 3);
+    Bool hoisted__Bool_g1017_671 = TilStrEq(&written_662, &hoisted__Str_g1016_670);
+    TilStrDelete(&hoisted__Str_g1016_670, FALSE);
+    if (hoisted__Bool_g1017_671) {
         U64 hoisted__U64_g162_672 = 1;
         Vec__Str _va_Vec_g27_673;
         Vec__Str_WithCapacity(&_va_Vec_g27_673, hoisted__U64_g162_672);
@@ -2876,23 +2961,23 @@ I64 TilMain()
         Vec__Str_Push(&_va_Vec_g27_673, &hoisted__Str_g163_674);
         TilPrintln(&_va_Vec_g27_673);
     }
-    U64 hoisted__U64_g1019_675 = 1;
+    U64 hoisted__U64_g1018_675 = 1;
     Vec__Str _va_Vec_g150_676;
-    Vec__Str_WithCapacity(&_va_Vec_g150_676, hoisted__U64_g1019_675);
-    U64 hoisted__U64_g1020_677 = (&written_662)->count;
-    I64 hoisted__I64_g1021_678 = ((hoisted__U64_g1020_677) + 0)(I64);
-    TilStr hoisted__Str_g1022_679;
-    TilStrFromI64(&hoisted__Str_g1022_679, hoisted__I64_g1021_678);
-    Vec__Str_Push(&_va_Vec_g150_676, &hoisted__Str_g1022_679);
+    Vec__Str_WithCapacity(&_va_Vec_g150_676, hoisted__U64_g1018_675);
+    U64 hoisted__U64_g1019_677 = (&written_662)->count;
+    I64 hoisted__I64_g1020_678 = ((hoisted__U64_g1019_677) + 0)(I64);
+    TilStr hoisted__Str_g1021_679;
+    TilStrFromI64(&hoisted__Str_g1021_679, hoisted__I64_g1020_678);
+    Vec__Str_Push(&_va_Vec_g150_676, &hoisted__Str_g1021_679);
     TilPrintln(&_va_Vec_g150_676);
     TilStrDelete(&written_662, FALSE);
-    TilStr hoisted__Str_g1023_680;
-    TilStrInitLit(&hoisted__Str_g1023_680, "", 0);
-    File_writefile(&write_path_639, &hoisted__Str_g1023_680, &_err_kind_401, &_err_FileError_403);
-    TilStrDelete(&hoisted__Str_g1023_680, FALSE);
-    I64 hoisted__I64_g1024_681 = 8499291112387292171;
-    Bool hoisted__Bool_g1025_682 = (_err_kind_401 == hoisted__I64_g1024_681);
-    if (hoisted__Bool_g1025_682) {
+    TilStr hoisted__Str_g1022_680;
+    TilStrInitLit(&hoisted__Str_g1022_680, "", 0);
+    File_writefile(&write_path_639, &hoisted__Str_g1022_680, &_err_kind_401, &_err_FileError_403);
+    TilStrDelete(&hoisted__Str_g1022_680, FALSE);
+    I64 hoisted__I64_g1023_681 = 8499291112387292171;
+    Bool hoisted__Bool_g1024_682 = (_err_kind_401 == hoisted__I64_g1023_681);
+    if (hoisted__Bool_g1024_682) {
         I64 hoisted__I64_g164_683 = 0;
         _err_kind_401 = hoisted__I64_g164_683;
         U64 hoisted__U64_g165_684 = 1;
@@ -2907,9 +2992,9 @@ I64 TilMain()
     }
     TilStr empty_written_688;
     File_readfile(&empty_written_688, &write_path_639, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1026_689 = 8499291112387292171;
-    Bool hoisted__Bool_g1027_690 = (_err_kind_401 == hoisted__I64_g1026_689);
-    if (hoisted__Bool_g1027_690) {
+    I64 hoisted__I64_g1025_689 = 8499291112387292171;
+    Bool hoisted__Bool_g1026_690 = (_err_kind_401 == hoisted__I64_g1025_689);
+    if (hoisted__Bool_g1026_690) {
         I64 hoisted__I64_g168_691 = 0;
         _err_kind_401 = hoisted__I64_g168_691;
         U64 hoisted__U64_g169_692 = 1;
@@ -2922,8 +3007,8 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g171_695, "test/templeos/script_str_runtime.til:113:1", 42);
         TilPanicParts(&_va_Vec_g29_693, &hoisted__Str_g171_695);
     }
-    Bool hoisted__Bool_g1028_696 = ((&empty_written_688)->count == 0);
-    if (hoisted__Bool_g1028_696) {
+    Bool hoisted__Bool_g1027_696 = ((&empty_written_688)->count == 0);
+    if (hoisted__Bool_g1027_696) {
         U64 hoisted__U64_g172_697 = 1;
         Vec__Str _va_Vec_g30_698;
         Vec__Str_WithCapacity(&_va_Vec_g30_698, hoisted__U64_g172_697);
@@ -2939,11 +3024,11 @@ I64 TilMain()
     TilStrInitLit(&fs_data_701, "TILFS/DATA.HC", 13);
     TilStr fs_moved_702;
     TilStrInitLit(&fs_moved_702, "TILFS/MOVED.HC", 14);
-    TilStr hoisted__Str_g1029_703;
-    TilStrInitLit(&hoisted__Str_g1029_703, "src/self/codegen/ext.HC", 23);
-    Bool hoisted__Bool_g1030_704 = TilFileExists(&hoisted__Str_g1029_703);
-    TilStrDelete(&hoisted__Str_g1029_703, FALSE);
-    if (hoisted__Bool_g1030_704) {
+    TilStr hoisted__Str_g1028_703;
+    TilStrInitLit(&hoisted__Str_g1028_703, "src/self/codegen/ext.HC", 23);
+    Bool hoisted__Bool_g1029_704 = TilFileExists(&hoisted__Str_g1028_703);
+    TilStrDelete(&hoisted__Str_g1028_703, FALSE);
+    if (hoisted__Bool_g1029_704) {
         {
             TilStr replacement_705;
             TilStrInitLit(&replacement_705, "tmp/TILFS", 9);
@@ -2964,13 +3049,13 @@ I64 TilMain()
         }
     }
     File_remove_tree(&fs_dir_700);
-    TilStr hoisted__Str_g1031_708;
-    TilStrInitLit(&hoisted__Str_g1031_708, "tmp", 3);
-    I32 hoisted__I32_g1032_709 = TilMakeDirs(&hoisted__Str_g1031_708);
-    TilStrDelete(&hoisted__Str_g1031_708, FALSE);
-    I32 hoisted__I32_g1033_710 = 0;
-    Bool hoisted__Bool_g1034_711 = (hoisted__I32_g1032_709 != hoisted__I32_g1033_710);
-    if (hoisted__Bool_g1034_711) {
+    TilStr hoisted__Str_g1030_708;
+    TilStrInitLit(&hoisted__Str_g1030_708, "tmp", 3);
+    I32 hoisted__I32_g1031_709 = TilMakeDirs(&hoisted__Str_g1030_708);
+    TilStrDelete(&hoisted__Str_g1030_708, FALSE);
+    I32 hoisted__I32_g1032_710 = 0;
+    Bool hoisted__Bool_g1033_711 = (hoisted__I32_g1031_709 != hoisted__I32_g1032_710);
+    if (hoisted__Bool_g1033_711) {
         U64 hoisted__U64_g174_712 = 1;
         Vec__Str _va_Vec_g31_713;
         Vec__Str_WithCapacity(&_va_Vec_g31_713, hoisted__U64_g174_712);
@@ -3263,10 +3348,10 @@ I64 TilMain()
         assert(hoisted__Bool_g283_833, &hoisted__Str_g284_834);
         TilStrDelete(&hoisted__Str_g284_834, FALSE);
     }
-    I32 hoisted__I32_g1035_835 = TilMakeDirs(&fs_dir_700);
-    I32 hoisted__I32_g1036_836 = 0;
-    Bool hoisted__Bool_g1037_837 = (hoisted__I32_g1035_835 != hoisted__I32_g1036_836);
-    if (hoisted__Bool_g1037_837) {
+    I32 hoisted__I32_g1034_835 = TilMakeDirs(&fs_dir_700);
+    I32 hoisted__I32_g1035_836 = 0;
+    Bool hoisted__Bool_g1036_837 = (hoisted__I32_g1034_835 != hoisted__I32_g1035_836);
+    if (hoisted__Bool_g1036_837) {
         U64 hoisted__U64_g285_838 = 1;
         Vec__Str _va_Vec_g42_839;
         Vec__Str_WithCapacity(&_va_Vec_g42_839, hoisted__U64_g285_838);
@@ -3278,9 +3363,9 @@ I64 TilMain()
         TilPanicParts(&_va_Vec_g42_839, &hoisted__Str_g287_841);
     }
     File_remove(&fs_data_701, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1038_842 = 8499291112387292171;
-    Bool hoisted__Bool_g1039_843 = (_err_kind_401 == hoisted__I64_g1038_842);
-    if (hoisted__Bool_g1039_843) {
+    I64 hoisted__I64_g1037_842 = 8499291112387292171;
+    Bool hoisted__Bool_g1038_843 = (_err_kind_401 == hoisted__I64_g1037_842);
+    if (hoisted__Bool_g1038_843) {
         I64 hoisted__I64_g288_844 = 0;
         _err_kind_401 = hoisted__I64_g288_844;
         U64 hoisted__U64_g289_845 = 1;
@@ -3294,9 +3379,9 @@ I64 TilMain()
         TilPanicParts(&_va_Vec_g43_846, &hoisted__Str_g291_848);
     }
     File_remove(&fs_moved_702, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1040_849 = 8499291112387292171;
-    Bool hoisted__Bool_g1041_850 = (_err_kind_401 == hoisted__I64_g1040_849);
-    if (hoisted__Bool_g1041_850) {
+    I64 hoisted__I64_g1039_849 = 8499291112387292171;
+    Bool hoisted__Bool_g1040_850 = (_err_kind_401 == hoisted__I64_g1039_849);
+    if (hoisted__Bool_g1040_850) {
         I64 hoisted__I64_g292_851 = 0;
         _err_kind_401 = hoisted__I64_g292_851;
         U64 hoisted__U64_g293_852 = 1;
@@ -3705,9 +3790,9 @@ I64 TilMain()
     }
     TilStr updated_1037;
     File_readfile(&updated_1037, &fs_data_701, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1042_1038 = 8499291112387292171;
-    Bool hoisted__Bool_g1043_1039 = (_err_kind_401 == hoisted__I64_g1042_1038);
-    if (hoisted__Bool_g1043_1039) {
+    I64 hoisted__I64_g1041_1038 = 8499291112387292171;
+    Bool hoisted__Bool_g1042_1039 = (_err_kind_401 == hoisted__I64_g1041_1038);
+    if (hoisted__Bool_g1042_1039) {
         I64 hoisted__I64_g437_1040 = 0;
         _err_kind_401 = hoisted__I64_g437_1040;
         U64 hoisted__U64_g438_1041 = 1;
@@ -3720,28 +3805,28 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g440_1044, "test/templeos/script_str_runtime.til:173:1", 42);
         TilPanicParts(&_va_Vec_g71_1042, &hoisted__Str_g440_1044);
     }
-    U64 hoisted__U64_g1044_1045 = 1;
+    U64 hoisted__U64_g1043_1045 = 1;
     Vec__Str _va_Vec_g151_1046;
-    Vec__Str_WithCapacity(&_va_Vec_g151_1046, hoisted__U64_g1044_1045);
-    U64 hoisted__U64_g1045_1047 = 0;
-    U64 hoisted__U64_g1046_1048 = 11;
-    TilStr hoisted__Str_g1047_1049;
-    TilStrSubstr(&hoisted__Str_g1047_1049, &updated_1037, hoisted__U64_g1045_1047, hoisted__U64_g1046_1048);
-    TilStr hoisted__Str_g1048_1050;
-    TilStrClone(&hoisted__Str_g1048_1050, &hoisted__Str_g1047_1049);
-    TilStrDelete(&hoisted__Str_g1047_1049, FALSE);
-    Vec__Str_Push(&_va_Vec_g151_1046, &hoisted__Str_g1048_1050);
+    Vec__Str_WithCapacity(&_va_Vec_g151_1046, hoisted__U64_g1043_1045);
+    U64 hoisted__U64_g1044_1047 = 0;
+    U64 hoisted__U64_g1045_1048 = 11;
+    TilStr hoisted__Str_g1046_1049;
+    TilStrSubstr(&hoisted__Str_g1046_1049, &updated_1037, hoisted__U64_g1044_1047, hoisted__U64_g1045_1048);
+    TilStr hoisted__Str_g1047_1050;
+    TilStrClone(&hoisted__Str_g1047_1050, &hoisted__Str_g1046_1049);
+    TilStrDelete(&hoisted__Str_g1046_1049, FALSE);
+    Vec__Str_Push(&_va_Vec_g151_1046, &hoisted__Str_g1047_1050);
     TilPrintln(&_va_Vec_g151_1046);
-    U64 hoisted__U64_g1049_1051 = 11;
-    U64 hoisted__U64_g1050_1052 = 3;
-    TilStr hoisted__Str_g1051_1053;
-    TilStrSubstr(&hoisted__Str_g1051_1053, &updated_1037, hoisted__U64_g1049_1051, hoisted__U64_g1050_1052);
-    TilStr hoisted__Str_g1052_1054;
-    TilStrInitLit(&hoisted__Str_g1052_1054, "\x00\x00!", 3);
-    Bool hoisted__Bool_g1053_1055 = TilStrEq(&hoisted__Str_g1051_1053, &hoisted__Str_g1052_1054);
-    TilStrDelete(&hoisted__Str_g1051_1053, FALSE);
-    TilStrDelete(&hoisted__Str_g1052_1054, FALSE);
-    if (hoisted__Bool_g1053_1055) {
+    U64 hoisted__U64_g1048_1051 = 11;
+    U64 hoisted__U64_g1049_1052 = 3;
+    TilStr hoisted__Str_g1050_1053;
+    TilStrSubstr(&hoisted__Str_g1050_1053, &updated_1037, hoisted__U64_g1048_1051, hoisted__U64_g1049_1052);
+    TilStr hoisted__Str_g1051_1054;
+    TilStrInitLit(&hoisted__Str_g1051_1054, "\x00\x00!", 3);
+    Bool hoisted__Bool_g1052_1055 = TilStrEq(&hoisted__Str_g1050_1053, &hoisted__Str_g1051_1054);
+    TilStrDelete(&hoisted__Str_g1050_1053, FALSE);
+    TilStrDelete(&hoisted__Str_g1051_1054, FALSE);
+    if (hoisted__Bool_g1052_1055) {
         U64 hoisted__U64_g441_1056 = 1;
         Vec__Str _va_Vec_g72_1057;
         Vec__Str_WithCapacity(&_va_Vec_g72_1057, hoisted__U64_g441_1056);
@@ -3815,13 +3900,13 @@ I64 TilMain()
         TilPrintln(&_va_Vec_g76_1087);
         File_Delete(&appender_1059, FALSE);
     }
-    TilStr hoisted__Str_g1054_1089;
-    TilStrInitLit(&hoisted__Str_g1054_1089, "+", 1);
-    File_appendfile(&fs_data_701, &hoisted__Str_g1054_1089, &_err_kind_401, &_err_FileError_403);
-    TilStrDelete(&hoisted__Str_g1054_1089, FALSE);
-    I64 hoisted__I64_g1055_1090 = 8499291112387292171;
-    Bool hoisted__Bool_g1056_1091 = (_err_kind_401 == hoisted__I64_g1055_1090);
-    if (hoisted__Bool_g1056_1091) {
+    TilStr hoisted__Str_g1053_1089;
+    TilStrInitLit(&hoisted__Str_g1053_1089, "+", 1);
+    File_appendfile(&fs_data_701, &hoisted__Str_g1053_1089, &_err_kind_401, &_err_FileError_403);
+    TilStrDelete(&hoisted__Str_g1053_1089, FALSE);
+    I64 hoisted__I64_g1054_1090 = 8499291112387292171;
+    Bool hoisted__Bool_g1055_1091 = (_err_kind_401 == hoisted__I64_g1054_1090);
+    if (hoisted__Bool_g1055_1091) {
         I64 hoisted__I64_g466_1092 = 0;
         _err_kind_401 = hoisted__I64_g466_1092;
         U64 hoisted__U64_g467_1093 = 1;
@@ -3834,13 +3919,13 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g469_1096, "test/templeos/script_str_runtime.til:183:6", 42);
         TilPanicParts(&_va_Vec_g77_1094, &hoisted__Str_g469_1096);
     }
-    TilStr hoisted__Str_g1057_1097;
-    TilStrInitLit(&hoisted__Str_g1057_1097, "replaced", 8);
-    File_writefile(&fs_moved_702, &hoisted__Str_g1057_1097, &_err_kind_401, &_err_FileError_403);
-    TilStrDelete(&hoisted__Str_g1057_1097, FALSE);
-    I64 hoisted__I64_g1058_1098 = 8499291112387292171;
-    Bool hoisted__Bool_g1059_1099 = (_err_kind_401 == hoisted__I64_g1058_1098);
-    if (hoisted__Bool_g1059_1099) {
+    TilStr hoisted__Str_g1056_1097;
+    TilStrInitLit(&hoisted__Str_g1056_1097, "replaced", 8);
+    File_writefile(&fs_moved_702, &hoisted__Str_g1056_1097, &_err_kind_401, &_err_FileError_403);
+    TilStrDelete(&hoisted__Str_g1056_1097, FALSE);
+    I64 hoisted__I64_g1057_1098 = 8499291112387292171;
+    Bool hoisted__Bool_g1058_1099 = (_err_kind_401 == hoisted__I64_g1057_1098);
+    if (hoisted__Bool_g1058_1099) {
         I64 hoisted__I64_g470_1100 = 0;
         _err_kind_401 = hoisted__I64_g470_1100;
         U64 hoisted__U64_g471_1101 = 1;
@@ -3854,9 +3939,9 @@ I64 TilMain()
         TilPanicParts(&_va_Vec_g78_1102, &hoisted__Str_g473_1104);
     }
     File_rename(&fs_data_701, &fs_moved_702, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1060_1105 = 8499291112387292171;
-    Bool hoisted__Bool_g1061_1106 = (_err_kind_401 == hoisted__I64_g1060_1105);
-    if (hoisted__Bool_g1061_1106) {
+    I64 hoisted__I64_g1059_1105 = 8499291112387292171;
+    Bool hoisted__Bool_g1060_1106 = (_err_kind_401 == hoisted__I64_g1059_1105);
+    if (hoisted__Bool_g1060_1106) {
         I64 hoisted__I64_g474_1107 = 0;
         _err_kind_401 = hoisted__I64_g474_1107;
         U64 hoisted__U64_g475_1108 = 1;
@@ -3894,9 +3979,9 @@ I64 TilMain()
     }
     TilStr moved_1122;
     File_readfile(&moved_1122, &fs_moved_702, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1062_1123 = 8499291112387292171;
-    Bool hoisted__Bool_g1063_1124 = (_err_kind_401 == hoisted__I64_g1062_1123);
-    if (hoisted__Bool_g1063_1124) {
+    I64 hoisted__I64_g1061_1123 = 8499291112387292171;
+    Bool hoisted__Bool_g1062_1124 = (_err_kind_401 == hoisted__I64_g1061_1123);
+    if (hoisted__Bool_g1062_1124) {
         I64 hoisted__I64_g487_1125 = 0;
         _err_kind_401 = hoisted__I64_g487_1125;
         U64 hoisted__U64_g488_1126 = 1;
@@ -3909,16 +3994,16 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g490_1129, "test/templeos/script_str_runtime.til:187:1", 42);
         TilPanicParts(&_va_Vec_g81_1127, &hoisted__Str_g490_1129);
     }
-    U64 hoisted__U64_g1064_1130 = 14;
-    U64 hoisted__U64_g1065_1131 = 5;
-    TilStr hoisted__Str_g1066_1132;
-    TilStrSubstr(&hoisted__Str_g1066_1132, &moved_1122, hoisted__U64_g1064_1130, hoisted__U64_g1065_1131);
-    TilStr hoisted__Str_g1067_1133;
-    TilStrInitLit(&hoisted__Str_g1067_1133, "tail+", 5);
-    Bool hoisted__Bool_g1068_1134 = TilStrEq(&hoisted__Str_g1066_1132, &hoisted__Str_g1067_1133);
-    TilStrDelete(&hoisted__Str_g1066_1132, FALSE);
-    TilStrDelete(&hoisted__Str_g1067_1133, FALSE);
-    if (hoisted__Bool_g1068_1134) {
+    U64 hoisted__U64_g1063_1130 = 14;
+    U64 hoisted__U64_g1064_1131 = 5;
+    TilStr hoisted__Str_g1065_1132;
+    TilStrSubstr(&hoisted__Str_g1065_1132, &moved_1122, hoisted__U64_g1063_1130, hoisted__U64_g1064_1131);
+    TilStr hoisted__Str_g1066_1133;
+    TilStrInitLit(&hoisted__Str_g1066_1133, "tail+", 5);
+    Bool hoisted__Bool_g1067_1134 = TilStrEq(&hoisted__Str_g1065_1132, &hoisted__Str_g1066_1133);
+    TilStrDelete(&hoisted__Str_g1065_1132, FALSE);
+    TilStrDelete(&hoisted__Str_g1066_1133, FALSE);
+    if (hoisted__Bool_g1067_1134) {
         U64 hoisted__U64_g491_1135 = 1;
         Vec__Str _va_Vec_g82_1136;
         Vec__Str_WithCapacity(&_va_Vec_g82_1136, hoisted__U64_g491_1135);
@@ -3927,14 +4012,14 @@ I64 TilMain()
         Vec__Str_Push(&_va_Vec_g82_1136, &hoisted__Str_g492_1137);
         TilPrintln(&_va_Vec_g82_1136);
     }
-    U64 hoisted__U64_g1069_1138 = 1;
+    U64 hoisted__U64_g1068_1138 = 1;
     Vec__Str _va_Vec_g152_1139;
-    Vec__Str_WithCapacity(&_va_Vec_g152_1139, hoisted__U64_g1069_1138);
-    U64 hoisted__U64_g1070_1140 = (&moved_1122)->count;
-    I64 hoisted__I64_g1071_1141 = ((hoisted__U64_g1070_1140) + 0)(I64);
-    TilStr hoisted__Str_g1072_1142;
-    TilStrFromI64(&hoisted__Str_g1072_1142, hoisted__I64_g1071_1141);
-    Vec__Str_Push(&_va_Vec_g152_1139, &hoisted__Str_g1072_1142);
+    Vec__Str_WithCapacity(&_va_Vec_g152_1139, hoisted__U64_g1068_1138);
+    U64 hoisted__U64_g1069_1140 = (&moved_1122)->count;
+    I64 hoisted__I64_g1070_1141 = ((hoisted__U64_g1069_1140) + 0)(I64);
+    TilStr hoisted__Str_g1071_1142;
+    TilStrFromI64(&hoisted__Str_g1071_1142, hoisted__I64_g1070_1141);
+    Vec__Str_Push(&_va_Vec_g152_1139, &hoisted__Str_g1071_1142);
     TilPrintln(&_va_Vec_g152_1139);
     TilStrDelete(&moved_1122, FALSE);
     if (TRUE) {
@@ -3978,20 +4063,20 @@ I64 TilMain()
     }
     Vec__Str names_1156;
     Dir_list(&names_1156, &fs_dir_700);
-    U64 hoisted__U64_g1073_1157 = 1;
+    U64 hoisted__U64_g1072_1157 = 1;
     Vec__Str _va_Vec_g153_1158;
-    Vec__Str_WithCapacity(&_va_Vec_g153_1158, hoisted__U64_g1073_1157);
-    U64 hoisted__U64_g1074_1159 = (&names_1156)->count;
-    I64 hoisted__I64_g1075_1160 = ((hoisted__U64_g1074_1159) + 0)(I64);
-    TilStr hoisted__Str_g1076_1161;
-    TilStrFromI64(&hoisted__Str_g1076_1161, hoisted__I64_g1075_1160);
-    Vec__Str_Push(&_va_Vec_g153_1158, &hoisted__Str_g1076_1161);
+    Vec__Str_WithCapacity(&_va_Vec_g153_1158, hoisted__U64_g1072_1157);
+    U64 hoisted__U64_g1073_1159 = (&names_1156)->count;
+    I64 hoisted__I64_g1074_1160 = ((hoisted__U64_g1073_1159) + 0)(I64);
+    TilStr hoisted__Str_g1075_1161;
+    TilStrFromI64(&hoisted__Str_g1075_1161, hoisted__I64_g1074_1160);
+    Vec__Str_Push(&_va_Vec_g153_1158, &hoisted__Str_g1075_1161);
     TilPrintln(&_va_Vec_g153_1158);
     Vec__Str_Delete(&names_1156, FALSE);
     File_remove(&fs_moved_702, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1077_1162 = 8499291112387292171;
-    Bool hoisted__Bool_g1078_1163 = (_err_kind_401 == hoisted__I64_g1077_1162);
-    if (hoisted__Bool_g1078_1163) {
+    I64 hoisted__I64_g1076_1162 = 8499291112387292171;
+    Bool hoisted__Bool_g1077_1163 = (_err_kind_401 == hoisted__I64_g1076_1162);
+    if (hoisted__Bool_g1077_1163) {
         I64 hoisted__I64_g500_1164 = 0;
         _err_kind_401 = hoisted__I64_g500_1164;
         U64 hoisted__U64_g501_1165 = 1;
@@ -4005,9 +4090,9 @@ I64 TilMain()
         TilPanicParts(&_va_Vec_g85_1166, &hoisted__Str_g503_1168);
     }
     File_remove(&fs_moved_702, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1079_1169 = 8499291112387292171;
-    Bool hoisted__Bool_g1080_1170 = (_err_kind_401 == hoisted__I64_g1079_1169);
-    if (hoisted__Bool_g1080_1170) {
+    I64 hoisted__I64_g1078_1169 = 8499291112387292171;
+    Bool hoisted__Bool_g1079_1170 = (_err_kind_401 == hoisted__I64_g1078_1169);
+    if (hoisted__Bool_g1079_1170) {
         I64 hoisted__I64_g504_1171 = 0;
         _err_kind_401 = hoisted__I64_g504_1171;
         U64 hoisted__U64_g505_1172 = 1;
@@ -4020,9 +4105,9 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g507_1175, "test/templeos/script_str_runtime.til:207:6", 42);
         TilPanicParts(&_va_Vec_g86_1173, &hoisted__Str_g507_1175);
     }
-    Bool hoisted__Bool_g1081_1176 = TilFileExists(&fs_moved_702);
-    Bool hoisted__Bool_g1082_1177 = (!hoisted__Bool_g1081_1176);
-    if (hoisted__Bool_g1082_1177) {
+    Bool hoisted__Bool_g1080_1176 = TilFileExists(&fs_moved_702);
+    Bool hoisted__Bool_g1081_1177 = (!hoisted__Bool_g1080_1176);
+    if (hoisted__Bool_g1081_1177) {
         U64 hoisted__U64_g508_1178 = 1;
         Vec__Str _va_Vec_g87_1179;
         Vec__Str_WithCapacity(&_va_Vec_g87_1179, hoisted__U64_g508_1178);
@@ -4039,11 +4124,11 @@ I64 TilMain()
     TilStrInitLit(&tree_leaf_1183, "TILFS/TREE/LEAF.HC", 18);
     TilStr moved_leaf_1184;
     TilStrInitLit(&moved_leaf_1184, "TILFS/NEW/LEAF.HC", 17);
-    TilStr hoisted__Str_g1083_1185;
-    TilStrInitLit(&hoisted__Str_g1083_1185, "src/self/codegen/ext.HC", 23);
-    Bool hoisted__Bool_g1084_1186 = TilFileExists(&hoisted__Str_g1083_1185);
-    TilStrDelete(&hoisted__Str_g1083_1185, FALSE);
-    if (hoisted__Bool_g1084_1186) {
+    TilStr hoisted__Str_g1082_1185;
+    TilStrInitLit(&hoisted__Str_g1082_1185, "src/self/codegen/ext.HC", 23);
+    Bool hoisted__Bool_g1083_1186 = TilFileExists(&hoisted__Str_g1082_1185);
+    TilStrDelete(&hoisted__Str_g1082_1185, FALSE);
+    if (hoisted__Bool_g1083_1186) {
         {
             TilStr replacement_1187;
             TilStrInitLit(&replacement_1187, "tmp/TILFS/TREE", 14);
@@ -4069,10 +4154,10 @@ I64 TilMain()
             TilStrCopyValue(&moved_leaf_1184, &replacement_1190);
         }
     }
-    I32 hoisted__I32_g1085_1191 = TilMakeDirs(&tree_src_1181);
-    I32 hoisted__I32_g1086_1192 = 0;
-    Bool hoisted__Bool_g1087_1193 = (hoisted__I32_g1085_1191 != hoisted__I32_g1086_1192);
-    if (hoisted__Bool_g1087_1193) {
+    I32 hoisted__I32_g1084_1191 = TilMakeDirs(&tree_src_1181);
+    I32 hoisted__I32_g1085_1192 = 0;
+    Bool hoisted__Bool_g1086_1193 = (hoisted__I32_g1084_1191 != hoisted__I32_g1085_1192);
+    if (hoisted__Bool_g1086_1193) {
         U64 hoisted__U64_g510_1194 = 1;
         Vec__Str _va_Vec_g88_1195;
         Vec__Str_WithCapacity(&_va_Vec_g88_1195, hoisted__U64_g510_1194);
@@ -4083,10 +4168,10 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g512_1197, "test/templeos/script_str_runtime.til:220:29", 43);
         TilPanicParts(&_va_Vec_g88_1195, &hoisted__Str_g512_1197);
     }
-    I32 hoisted__I32_g1088_1198 = TilMakeDirs(&tree_dst_1182);
-    I32 hoisted__I32_g1089_1199 = 0;
-    Bool hoisted__Bool_g1090_1200 = (hoisted__I32_g1088_1198 != hoisted__I32_g1089_1199);
-    if (hoisted__Bool_g1090_1200) {
+    I32 hoisted__I32_g1087_1198 = TilMakeDirs(&tree_dst_1182);
+    I32 hoisted__I32_g1088_1199 = 0;
+    Bool hoisted__Bool_g1089_1200 = (hoisted__I32_g1087_1198 != hoisted__I32_g1088_1199);
+    if (hoisted__Bool_g1089_1200) {
         U64 hoisted__U64_g513_1201 = 1;
         Vec__Str _va_Vec_g89_1202;
         Vec__Str_WithCapacity(&_va_Vec_g89_1202, hoisted__U64_g513_1201);
@@ -4097,13 +4182,13 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g515_1204, "test/templeos/script_str_runtime.til:221:29", 43);
         TilPanicParts(&_va_Vec_g89_1202, &hoisted__Str_g515_1204);
     }
-    TilStr hoisted__Str_g1091_1205;
-    TilStrInitLit(&hoisted__Str_g1091_1205, "leaf", 4);
-    File_writefile(&tree_leaf_1183, &hoisted__Str_g1091_1205, &_err_kind_401, &_err_FileError_403);
-    TilStrDelete(&hoisted__Str_g1091_1205, FALSE);
-    I64 hoisted__I64_g1092_1206 = 8499291112387292171;
-    Bool hoisted__Bool_g1093_1207 = (_err_kind_401 == hoisted__I64_g1092_1206);
-    if (hoisted__Bool_g1093_1207) {
+    TilStr hoisted__Str_g1090_1205;
+    TilStrInitLit(&hoisted__Str_g1090_1205, "leaf", 4);
+    File_writefile(&tree_leaf_1183, &hoisted__Str_g1090_1205, &_err_kind_401, &_err_FileError_403);
+    TilStrDelete(&hoisted__Str_g1090_1205, FALSE);
+    I64 hoisted__I64_g1091_1206 = 8499291112387292171;
+    Bool hoisted__Bool_g1092_1207 = (_err_kind_401 == hoisted__I64_g1091_1206);
+    if (hoisted__Bool_g1092_1207) {
         I64 hoisted__I64_g516_1208 = 0;
         _err_kind_401 = hoisted__I64_g516_1208;
         U64 hoisted__U64_g517_1209 = 1;
@@ -4117,9 +4202,9 @@ I64 TilMain()
         TilPanicParts(&_va_Vec_g90_1210, &hoisted__Str_g519_1212);
     }
     File_rename(&tree_src_1181, &tree_dst_1182, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1094_1213 = 8499291112387292171;
-    Bool hoisted__Bool_g1095_1214 = (_err_kind_401 == hoisted__I64_g1094_1213);
-    if (hoisted__Bool_g1095_1214) {
+    I64 hoisted__I64_g1093_1213 = 8499291112387292171;
+    Bool hoisted__Bool_g1094_1214 = (_err_kind_401 == hoisted__I64_g1093_1213);
+    if (hoisted__Bool_g1094_1214) {
         I64 hoisted__I64_g520_1215 = 0;
         _err_kind_401 = hoisted__I64_g520_1215;
         U64 hoisted__U64_g521_1216 = 1;
@@ -4157,9 +4242,9 @@ I64 TilMain()
     }
     TilStr _bang_ret_g12_1230;
     File_readfile(&_bang_ret_g12_1230, &moved_leaf_1184, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1096_1231 = 8499291112387292171;
-    Bool hoisted__Bool_g1097_1232 = (_err_kind_401 == hoisted__I64_g1096_1231);
-    if (hoisted__Bool_g1097_1232) {
+    I64 hoisted__I64_g1095_1231 = 8499291112387292171;
+    Bool hoisted__Bool_g1096_1232 = (_err_kind_401 == hoisted__I64_g1095_1231);
+    if (hoisted__Bool_g1096_1232) {
         I64 hoisted__I64_g533_1233 = 0;
         _err_kind_401 = hoisted__I64_g533_1233;
         U64 hoisted__U64_g534_1234 = 1;
@@ -4172,17 +4257,17 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g536_1237, "test/templeos/script_str_runtime.til:225:14", 43);
         TilPanicParts(&_va_Vec_g93_1235, &hoisted__Str_g536_1237);
     }
-    U64 hoisted__U64_g1098_1238 = 1;
+    U64 hoisted__U64_g1097_1238 = 1;
     Vec__Str _va_Vec_g154_1239;
-    Vec__Str_WithCapacity(&_va_Vec_g154_1239, hoisted__U64_g1098_1238);
-    TilStr hoisted__Str_g1099_1240;
-    TilStrClone(&hoisted__Str_g1099_1240, &_bang_ret_g12_1230);
-    Vec__Str_Push(&_va_Vec_g154_1239, &hoisted__Str_g1099_1240);
+    Vec__Str_WithCapacity(&_va_Vec_g154_1239, hoisted__U64_g1097_1238);
+    TilStr hoisted__Str_g1098_1240;
+    TilStrClone(&hoisted__Str_g1098_1240, &_bang_ret_g12_1230);
+    Vec__Str_Push(&_va_Vec_g154_1239, &hoisted__Str_g1098_1240);
     TilPrintln(&_va_Vec_g154_1239);
     File_remove_tree(&fs_dir_700);
-    Bool hoisted__Bool_g1100_1241 = TilFileExists(&fs_dir_700);
-    Bool hoisted__Bool_g1101_1242 = (!hoisted__Bool_g1100_1241);
-    if (hoisted__Bool_g1101_1242) {
+    Bool hoisted__Bool_g1099_1241 = TilFileExists(&fs_dir_700);
+    Bool hoisted__Bool_g1100_1242 = (!hoisted__Bool_g1099_1241);
+    if (hoisted__Bool_g1100_1242) {
         U64 hoisted__U64_g537_1243 = 1;
         Vec__Str _va_Vec_g94_1244;
         Vec__Str_WithCapacity(&_va_Vec_g94_1244, hoisted__U64_g537_1243);
@@ -4191,9 +4276,9 @@ I64 TilMain()
         Vec__Str_Push(&_va_Vec_g94_1244, &hoisted__Str_g538_1245);
         TilPrintln(&_va_Vec_g94_1244);
     }
-    U64 hoisted__U64_g1102_1246 = 1030;
+    U64 hoisted__U64_g1101_1246 = 1030;
     TilStr sector_content_1247;
-    TilStrWithCapacity(&sector_content_1247, hoisted__U64_g1102_1246);
+    TilStrWithCapacity(&sector_content_1247, hoisted__U64_g1101_1246);
     {
         I64 _re_I64_g539_1248 = 1030;
         I64 _rc_I64_g539_1249 = 0;
@@ -4213,9 +4298,9 @@ I64 TilMain()
         }
     }
     File_writefile(&write_path_639, &sector_content_1247, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1103_1253 = 8499291112387292171;
-    Bool hoisted__Bool_g1104_1254 = (_err_kind_401 == hoisted__I64_g1103_1253);
-    if (hoisted__Bool_g1104_1254) {
+    I64 hoisted__I64_g1102_1253 = 8499291112387292171;
+    Bool hoisted__Bool_g1103_1254 = (_err_kind_401 == hoisted__I64_g1102_1253);
+    if (hoisted__Bool_g1103_1254) {
         I64 hoisted__I64_g542_1255 = 0;
         _err_kind_401 = hoisted__I64_g542_1255;
         U64 hoisted__U64_g543_1256 = 1;
@@ -4431,9 +4516,9 @@ I64 TilMain()
     }
     TilStr sparse_bytes_1354;
     File_readfile(&sparse_bytes_1354, &write_path_639, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1105_1355 = 8499291112387292171;
-    Bool hoisted__Bool_g1106_1356 = (_err_kind_401 == hoisted__I64_g1105_1355);
-    if (hoisted__Bool_g1106_1356) {
+    I64 hoisted__I64_g1104_1355 = 8499291112387292171;
+    Bool hoisted__Bool_g1105_1356 = (_err_kind_401 == hoisted__I64_g1104_1355);
+    if (hoisted__Bool_g1105_1356) {
         I64 hoisted__I64_g620_1357 = 0;
         _err_kind_401 = hoisted__I64_g620_1357;
         U64 hoisted__U64_g621_1358 = 1;
@@ -4446,9 +4531,9 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g623_1361, "test/templeos/script_str_runtime.til:250:1", 42);
         TilPanicParts(&_va_Vec_g108_1359, &hoisted__Str_g623_1361);
     }
-    U64 hoisted__U64_g1107_1362 = 770;
+    U64 hoisted__U64_g1106_1362 = 770;
     TilStr zero_span_1363;
-    TilStrWithCapacity(&zero_span_1363, hoisted__U64_g1107_1362);
+    TilStrWithCapacity(&zero_span_1363, hoisted__U64_g1106_1362);
     {
         I64 _re_I64_g624_1364 = 770;
         I64 _rc_I64_g624_1365 = 0;
@@ -4467,13 +4552,13 @@ I64 TilMain()
             ;
         }
     }
-    U64 hoisted__U64_g1108_1369 = 1030;
-    U64 hoisted__U64_g1109_1370 = 770;
-    TilStr hoisted__Str_g1110_1371;
-    TilStrSubstr(&hoisted__Str_g1110_1371, &sparse_bytes_1354, hoisted__U64_g1108_1369, hoisted__U64_g1109_1370);
-    Bool hoisted__Bool_g1111_1372 = TilStrEq(&hoisted__Str_g1110_1371, &zero_span_1363);
-    TilStrDelete(&hoisted__Str_g1110_1371, FALSE);
-    if (hoisted__Bool_g1111_1372) {
+    U64 hoisted__U64_g1107_1369 = 1030;
+    U64 hoisted__U64_g1108_1370 = 770;
+    TilStr hoisted__Str_g1109_1371;
+    TilStrSubstr(&hoisted__Str_g1109_1371, &sparse_bytes_1354, hoisted__U64_g1107_1369, hoisted__U64_g1108_1370);
+    Bool hoisted__Bool_g1110_1372 = TilStrEq(&hoisted__Str_g1109_1371, &zero_span_1363);
+    TilStrDelete(&hoisted__Str_g1109_1371, FALSE);
+    if (hoisted__Bool_g1110_1372) {
         U64 hoisted__U64_g627_1373 = 1;
         Vec__Str _va_Vec_g109_1374;
         Vec__Str_WithCapacity(&_va_Vec_g109_1374, hoisted__U64_g627_1373);
@@ -4482,22 +4567,22 @@ I64 TilMain()
         Vec__Str_Push(&_va_Vec_g109_1374, &hoisted__Str_g628_1375);
         TilPrintln(&_va_Vec_g109_1374);
     }
-    U64 hoisted__U64_g1112_1376 = 1;
+    U64 hoisted__U64_g1111_1376 = 1;
     Vec__Str _va_Vec_g155_1377;
-    Vec__Str_WithCapacity(&_va_Vec_g155_1377, hoisted__U64_g1112_1376);
-    U64 hoisted__U64_g1113_1378 = (&sparse_bytes_1354)->count;
-    I64 hoisted__I64_g1114_1379 = ((hoisted__U64_g1113_1378) + 0)(I64);
-    TilStr hoisted__Str_g1115_1380;
-    TilStrFromI64(&hoisted__Str_g1115_1380, hoisted__I64_g1114_1379);
-    Vec__Str_Push(&_va_Vec_g155_1377, &hoisted__Str_g1115_1380);
+    Vec__Str_WithCapacity(&_va_Vec_g155_1377, hoisted__U64_g1111_1376);
+    U64 hoisted__U64_g1112_1378 = (&sparse_bytes_1354)->count;
+    I64 hoisted__I64_g1113_1379 = ((hoisted__U64_g1112_1378) + 0)(I64);
+    TilStr hoisted__Str_g1114_1380;
+    TilStrFromI64(&hoisted__Str_g1114_1380, hoisted__I64_g1113_1379);
+    Vec__Str_Push(&_va_Vec_g155_1377, &hoisted__Str_g1114_1380);
     TilPrintln(&_va_Vec_g155_1377);
     TilStrDelete(&sparse_bytes_1354, FALSE);
     TilStrDelete(&zero_span_1363, FALSE);
     TilStrDelete(&sector_content_1247, FALSE);
     File_remove(&write_path_639, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1116_1381 = 8499291112387292171;
-    Bool hoisted__Bool_g1117_1382 = (_err_kind_401 == hoisted__I64_g1116_1381);
-    if (hoisted__Bool_g1117_1382) {
+    I64 hoisted__I64_g1115_1381 = 8499291112387292171;
+    Bool hoisted__Bool_g1116_1382 = (_err_kind_401 == hoisted__I64_g1115_1381);
+    if (hoisted__Bool_g1116_1382) {
         I64 hoisted__I64_g629_1383 = 0;
         _err_kind_401 = hoisted__I64_g629_1383;
         U64 hoisted__U64_g630_1384 = 1;
@@ -4512,22 +4597,22 @@ I64 TilMain()
     }
     TilStr language_result_1388;
     TilStrInitLit(&language_result_1388, "", 0);
-    I64 hoisted__I64_g1118_1389 = 0;
-    I64 hoisted__I64_g1119_1390 = 0;
+    I64 hoisted__I64_g1117_1389 = 0;
+    I64 hoisted__I64_g1118_1390 = 0;
     LanguageCounts language_closes_1391;
-    language_closes_1391.closed = hoisted__I64_g1118_1389;
-    language_closes_1391.entered = hoisted__I64_g1119_1390;
-    I64 hoisted__I64_g1120_1392 = -1;
+    language_closes_1391.closed = hoisted__I64_g1117_1389;
+    language_closes_1391.entered = hoisted__I64_g1118_1390;
+    I64 hoisted__I64_g1119_1392 = -1;
     TilStrDelete(&language_result_1388, FALSE);
     {
         TilStr replacement_1393;
-        language_forward(&replacement_1393, hoisted__I64_g1120_1392, &language_closes_1391, &_err_kind_401, &_err_LanguageError_404);
+        language_forward(&replacement_1393, hoisted__I64_g1119_1392, &language_closes_1391, &_err_kind_401, &_err_LanguageError_404);
         TilStrDelete(&language_result_1388, FALSE);
         TilStrCopyValue(&language_result_1388, &replacement_1393);
     }
-    I64 hoisted__I64_g1121_1394 = 8108222931882104611;
-    Bool hoisted__Bool_g1122_1395 = (_err_kind_401 == hoisted__I64_g1121_1394);
-    if (hoisted__Bool_g1122_1395) {
+    I64 hoisted__I64_g1120_1394 = 8108222931882104611;
+    Bool hoisted__Bool_g1121_1395 = (_err_kind_401 == hoisted__I64_g1120_1394);
+    if (hoisted__Bool_g1121_1395) {
         I64 hoisted__I64_g633_1396 = 0;
         _err_kind_401 = hoisted__I64_g633_1396;
         U64 hoisted__U64_g634_1397 = 1;
@@ -4544,31 +4629,31 @@ I64 TilMain()
             TilStrCopyValue(&language_result_1388, &replacement_1400);
         }
     }
-    U64 hoisted__U64_g1123_1401 = 1;
+    U64 hoisted__U64_g1122_1401 = 1;
     Vec__Str _va_Vec_g156_1402;
-    Vec__Str_WithCapacity(&_va_Vec_g156_1402, hoisted__U64_g1123_1401);
-    TilStr hoisted__Str_g1124_1403;
-    TilStrClone(&hoisted__Str_g1124_1403, &language_result_1388);
-    Vec__Str_Push(&_va_Vec_g156_1402, &hoisted__Str_g1124_1403);
+    Vec__Str_WithCapacity(&_va_Vec_g156_1402, hoisted__U64_g1122_1401);
+    TilStr hoisted__Str_g1123_1403;
+    TilStrClone(&hoisted__Str_g1123_1403, &language_result_1388);
+    Vec__Str_Push(&_va_Vec_g156_1402, &hoisted__Str_g1123_1403);
     TilPrintln(&_va_Vec_g156_1402);
-    U64 hoisted__U64_g1125_1404 = 1;
+    U64 hoisted__U64_g1124_1404 = 1;
     Vec__Str _va_Vec_g157_1405;
-    Vec__Str_WithCapacity(&_va_Vec_g157_1405, hoisted__U64_g1125_1404);
-    TilStr hoisted__Str_g1126_1406;
-    TilStrFromI64(&hoisted__Str_g1126_1406, language_closes_1391.closed);
-    Vec__Str_Push(&_va_Vec_g157_1405, &hoisted__Str_g1126_1406);
+    Vec__Str_WithCapacity(&_va_Vec_g157_1405, hoisted__U64_g1124_1404);
+    TilStr hoisted__Str_g1125_1406;
+    TilStrFromI64(&hoisted__Str_g1125_1406, language_closes_1391.closed);
+    Vec__Str_Push(&_va_Vec_g157_1405, &hoisted__Str_g1125_1406);
     TilPrintln(&_va_Vec_g157_1405);
-    I64 hoisted__I64_g1127_1407 = 1;
+    I64 hoisted__I64_g1126_1407 = 1;
     TilStrDelete(&language_result_1388, FALSE);
     {
         TilStr replacement_1408;
-        language_forward(&replacement_1408, hoisted__I64_g1127_1407, &language_closes_1391, &_err_kind_401, &_err_LanguageError_404);
+        language_forward(&replacement_1408, hoisted__I64_g1126_1407, &language_closes_1391, &_err_kind_401, &_err_LanguageError_404);
         TilStrDelete(&language_result_1388, FALSE);
         TilStrCopyValue(&language_result_1388, &replacement_1408);
     }
-    I64 hoisted__I64_g1128_1409 = 8108222931882104611;
-    Bool hoisted__Bool_g1129_1410 = (_err_kind_401 == hoisted__I64_g1128_1409);
-    if (hoisted__Bool_g1129_1410) {
+    I64 hoisted__I64_g1127_1409 = 8108222931882104611;
+    Bool hoisted__Bool_g1128_1410 = (_err_kind_401 == hoisted__I64_g1127_1409);
+    if (hoisted__Bool_g1128_1410) {
         I64 hoisted__I64_g636_1411 = 0;
         _err_kind_401 = hoisted__I64_g636_1411;
         U64 hoisted__U64_g637_1412 = 1;
@@ -4581,19 +4666,19 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g639_1415, "test/templeos/script_str_runtime.til:294:1", 42);
         TilPanicParts(&_va_Vec_g112_1413, &hoisted__Str_g639_1415);
     }
-    U64 hoisted__U64_g1130_1416 = 1;
+    U64 hoisted__U64_g1129_1416 = 1;
     Vec__Str _va_Vec_g158_1417;
-    Vec__Str_WithCapacity(&_va_Vec_g158_1417, hoisted__U64_g1130_1416);
-    TilStr hoisted__Str_g1131_1418;
-    TilStrClone(&hoisted__Str_g1131_1418, &language_result_1388);
-    Vec__Str_Push(&_va_Vec_g158_1417, &hoisted__Str_g1131_1418);
+    Vec__Str_WithCapacity(&_va_Vec_g158_1417, hoisted__U64_g1129_1416);
+    TilStr hoisted__Str_g1130_1418;
+    TilStrClone(&hoisted__Str_g1130_1418, &language_result_1388);
+    Vec__Str_Push(&_va_Vec_g158_1417, &hoisted__Str_g1130_1418);
     TilPrintln(&_va_Vec_g158_1417);
-    U64 hoisted__U64_g1132_1419 = 1;
+    U64 hoisted__U64_g1131_1419 = 1;
     Vec__Str _va_Vec_g159_1420;
-    Vec__Str_WithCapacity(&_va_Vec_g159_1420, hoisted__U64_g1132_1419);
-    TilStr hoisted__Str_g1133_1421;
-    TilStrFromI64(&hoisted__Str_g1133_1421, language_closes_1391.closed);
-    Vec__Str_Push(&_va_Vec_g159_1420, &hoisted__Str_g1133_1421);
+    Vec__Str_WithCapacity(&_va_Vec_g159_1420, hoisted__U64_g1131_1419);
+    TilStr hoisted__Str_g1132_1421;
+    TilStrFromI64(&hoisted__Str_g1132_1421, language_closes_1391.closed);
+    Vec__Str_Push(&_va_Vec_g159_1420, &hoisted__Str_g1132_1421);
     TilPrintln(&_va_Vec_g159_1420);
     TilStrDelete(&language_result_1388, FALSE);
     I64 continue_total_1422 = 0;
@@ -4619,12 +4704,12 @@ I64 TilMain()
             ;
         }
     }
-    U64 hoisted__U64_g1134_1431 = 1;
+    U64 hoisted__U64_g1133_1431 = 1;
     Vec__Str _va_Vec_g160_1432;
-    Vec__Str_WithCapacity(&_va_Vec_g160_1432, hoisted__U64_g1134_1431);
-    TilStr hoisted__Str_g1135_1433;
-    TilStrFromI64(&hoisted__Str_g1135_1433, continue_total_1422);
-    Vec__Str_Push(&_va_Vec_g160_1432, &hoisted__Str_g1135_1433);
+    Vec__Str_WithCapacity(&_va_Vec_g160_1432, hoisted__U64_g1133_1431);
+    TilStr hoisted__Str_g1134_1433;
+    TilStrFromI64(&hoisted__Str_g1134_1433, continue_total_1422);
+    Vec__Str_Push(&_va_Vec_g160_1432, &hoisted__Str_g1134_1433);
     TilPrintln(&_va_Vec_g160_1432);
     I64 nested_total_1434 = 0;
     {
@@ -4688,27 +4773,27 @@ I64 TilMain()
             ;
         }
     }
-    U64 hoisted__U64_g1136_1457 = 4;
+    U64 hoisted__U64_g1135_1457 = 4;
     Vec__Str _va_Vec_g161_1458;
-    Vec__Str_WithCapacity(&_va_Vec_g161_1458, hoisted__U64_g1136_1457);
-    TilStr hoisted__Str_g1137_1459;
-    TilStrInitLit(&hoisted__Str_g1137_1459, "nested continue:", 16);
-    Vec__Str_Push(&_va_Vec_g161_1458, &hoisted__Str_g1137_1459);
-    TilStr hoisted__Str_g1138_1460;
-    TilStrFromI64(&hoisted__Str_g1138_1460, nested_total_1434);
-    Vec__Str_Push(&_va_Vec_g161_1458, &hoisted__Str_g1138_1460);
-    TilStr hoisted__Str_g1139_1461;
-    TilStrInitLit(&hoisted__Str_g1139_1461, ":", 1);
-    Vec__Str_Push(&_va_Vec_g161_1458, &hoisted__Str_g1139_1461);
-    TilStr hoisted__Str_g1140_1462;
-    TilStrFromI64(&hoisted__Str_g1140_1462, language_closes_1391.closed);
-    Vec__Str_Push(&_va_Vec_g161_1458, &hoisted__Str_g1140_1462);
+    Vec__Str_WithCapacity(&_va_Vec_g161_1458, hoisted__U64_g1135_1457);
+    TilStr hoisted__Str_g1136_1459;
+    TilStrInitLit(&hoisted__Str_g1136_1459, "nested continue:", 16);
+    Vec__Str_Push(&_va_Vec_g161_1458, &hoisted__Str_g1136_1459);
+    TilStr hoisted__Str_g1137_1460;
+    TilStrFromI64(&hoisted__Str_g1137_1460, nested_total_1434);
+    Vec__Str_Push(&_va_Vec_g161_1458, &hoisted__Str_g1137_1460);
+    TilStr hoisted__Str_g1138_1461;
+    TilStrInitLit(&hoisted__Str_g1138_1461, ":", 1);
+    Vec__Str_Push(&_va_Vec_g161_1458, &hoisted__Str_g1138_1461);
+    TilStr hoisted__Str_g1139_1462;
+    TilStrFromI64(&hoisted__Str_g1139_1462, language_closes_1391.closed);
+    Vec__Str_Push(&_va_Vec_g161_1458, &hoisted__Str_g1139_1462);
     TilPrintln(&_va_Vec_g161_1458);
-    I64 hoisted__I64_g1141_1463 = 6;
-    I64 number_result_1464 = language_number(hoisted__I64_g1141_1463, &language_closes_1391, &_err_kind_401, &_err_LanguageError_404);
-    I64 hoisted__I64_g1142_1465 = 8108222931882104611;
-    Bool hoisted__Bool_g1143_1466 = (_err_kind_401 == hoisted__I64_g1142_1465);
-    if (hoisted__Bool_g1143_1466) {
+    I64 hoisted__I64_g1140_1463 = 6;
+    I64 number_result_1464 = language_number(hoisted__I64_g1140_1463, &language_closes_1391, &_err_kind_401, &_err_LanguageError_404);
+    I64 hoisted__I64_g1141_1465 = 8108222931882104611;
+    Bool hoisted__Bool_g1142_1466 = (_err_kind_401 == hoisted__I64_g1141_1465);
+    if (hoisted__Bool_g1142_1466) {
         I64 hoisted__I64_g659_1467 = 0;
         _err_kind_401 = hoisted__I64_g659_1467;
         U64 hoisted__U64_g660_1468 = 1;
@@ -4721,9 +4806,9 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g662_1471, "test/templeos/script_str_runtime.til:321:5", 42);
         TilPanicParts(&_va_Vec_g114_1469, &hoisted__Str_g662_1471);
     }
-    I64 hoisted__I64_g1144_1472 = 7;
-    Bool hoisted__Bool_g1145_1473 = (number_result_1464 != hoisted__I64_g1144_1472);
-    if (hoisted__Bool_g1145_1473) {
+    I64 hoisted__I64_g1143_1472 = 7;
+    Bool hoisted__Bool_g1144_1473 = (number_result_1464 != hoisted__I64_g1143_1472);
+    if (hoisted__Bool_g1144_1473) {
         U64 hoisted__U64_g663_1474 = 1;
         Vec__Str _va_Vec_g115_1475;
         Vec__Str_WithCapacity(&_va_Vec_g115_1475, hoisted__U64_g663_1474);
@@ -4734,14 +4819,14 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g665_1477, "test/templeos/script_str_runtime.til:322:25", 43);
         TilPanicParts(&_va_Vec_g115_1475, &hoisted__Str_g665_1477);
     }
-    I64 hoisted__I64_g1146_1478 = -1;
-    I64 hoisted__I64_g1147_1479 = language_number(hoisted__I64_g1146_1478, &language_closes_1391, &_err_kind_401, &_err_LanguageError_404);
+    I64 hoisted__I64_g1145_1478 = -1;
+    I64 hoisted__I64_g1146_1479 = language_number(hoisted__I64_g1145_1478, &language_closes_1391, &_err_kind_401, &_err_LanguageError_404);
     if ((_err_kind_401 == 0)) {
-        number_result_1464 = hoisted__I64_g1147_1479;
+        number_result_1464 = hoisted__I64_g1146_1479;
     }
-    I64 hoisted__I64_g1148_1480 = 8108222931882104611;
-    Bool hoisted__Bool_g1149_1481 = (_err_kind_401 == hoisted__I64_g1148_1480);
-    if (hoisted__Bool_g1149_1481) {
+    I64 hoisted__I64_g1147_1480 = 8108222931882104611;
+    Bool hoisted__Bool_g1148_1481 = (_err_kind_401 == hoisted__I64_g1147_1480);
+    if (hoisted__Bool_g1148_1481) {
         I64 hoisted__I64_g666_1482 = 0;
         _err_kind_401 = hoisted__I64_g666_1482;
         U64 hoisted__U64_g667_1483 = 1;
@@ -4752,27 +4837,27 @@ I64 TilMain()
         Vec__Str_Push(&_va_Vec_g116_1484, &hoisted__Str_g668_1485);
         TilPrintln(&_va_Vec_g116_1484);
     }
-    U64 hoisted__U64_g1150_1486 = 4;
+    U64 hoisted__U64_g1149_1486 = 4;
     Vec__Str _va_Vec_g162_1487;
-    Vec__Str_WithCapacity(&_va_Vec_g162_1487, hoisted__U64_g1150_1486);
-    TilStr hoisted__Str_g1151_1488;
-    TilStrInitLit(&hoisted__Str_g1151_1488, "scalar throw:", 13);
-    Vec__Str_Push(&_va_Vec_g162_1487, &hoisted__Str_g1151_1488);
-    TilStr hoisted__Str_g1152_1489;
-    TilStrFromI64(&hoisted__Str_g1152_1489, number_result_1464);
-    Vec__Str_Push(&_va_Vec_g162_1487, &hoisted__Str_g1152_1489);
-    TilStr hoisted__Str_g1153_1490;
-    TilStrInitLit(&hoisted__Str_g1153_1490, ":", 1);
-    Vec__Str_Push(&_va_Vec_g162_1487, &hoisted__Str_g1153_1490);
-    TilStr hoisted__Str_g1154_1491;
-    TilStrFromI64(&hoisted__Str_g1154_1491, language_closes_1391.closed);
-    Vec__Str_Push(&_va_Vec_g162_1487, &hoisted__Str_g1154_1491);
+    Vec__Str_WithCapacity(&_va_Vec_g162_1487, hoisted__U64_g1149_1486);
+    TilStr hoisted__Str_g1150_1488;
+    TilStrInitLit(&hoisted__Str_g1150_1488, "scalar throw:", 13);
+    Vec__Str_Push(&_va_Vec_g162_1487, &hoisted__Str_g1150_1488);
+    TilStr hoisted__Str_g1151_1489;
+    TilStrFromI64(&hoisted__Str_g1151_1489, number_result_1464);
+    Vec__Str_Push(&_va_Vec_g162_1487, &hoisted__Str_g1151_1489);
+    TilStr hoisted__Str_g1152_1490;
+    TilStrInitLit(&hoisted__Str_g1152_1490, ":", 1);
+    Vec__Str_Push(&_va_Vec_g162_1487, &hoisted__Str_g1152_1490);
+    TilStr hoisted__Str_g1153_1491;
+    TilStrFromI64(&hoisted__Str_g1153_1491, language_closes_1391.closed);
+    Vec__Str_Push(&_va_Vec_g162_1487, &hoisted__Str_g1153_1491);
     TilPrintln(&_va_Vec_g162_1487);
-    I64 hoisted__I64_g1155_1492 = 1;
-    LanguageCounts *ref_value_1494 = language_borrow(&language_closes_1391, &hoisted__I64_g1155_1492, &_err_kind_401, &_err_LanguageError_404);
-    I64 hoisted__I64_g1156_1495 = 8108222931882104611;
-    Bool hoisted__Bool_g1157_1496 = (_err_kind_401 == hoisted__I64_g1156_1495);
-    if (hoisted__Bool_g1157_1496) {
+    I64 hoisted__I64_g1154_1492 = 1;
+    LanguageCounts *ref_value_1494 = language_borrow(&language_closes_1391, &hoisted__I64_g1154_1492, &_err_kind_401, &_err_LanguageError_404);
+    I64 hoisted__I64_g1155_1495 = 8108222931882104611;
+    Bool hoisted__Bool_g1156_1496 = (_err_kind_401 == hoisted__I64_g1155_1495);
+    if (hoisted__Bool_g1156_1496) {
         I64 hoisted__I64_g669_1497 = 0;
         _err_kind_401 = hoisted__I64_g669_1497;
         U64 hoisted__U64_g670_1498 = 1;
@@ -4809,43 +4894,43 @@ I64 TilMain()
         Vec__Str_Push(&_va_Vec_g118_1511, &hoisted__Str_g682_1512);
         TilPrintln(&_va_Vec_g118_1511);
     }
-    U64 hoisted__U64_g1158_1513 = 3;
+    U64 hoisted__U64_g1157_1513 = 3;
     Vec__I64 _va_Vec_g163_1514;
-    Vec__I64_WithCapacity(&_va_Vec_g163_1514, hoisted__U64_g1158_1513);
-    I64 hoisted__I64_g1159_1515 = 1;
-    Vec__I64_Push(&_va_Vec_g163_1514, hoisted__I64_g1159_1515);
-    I64 hoisted__I64_g1160_1516 = 2;
-    Vec__I64_Push(&_va_Vec_g163_1514, hoisted__I64_g1160_1516);
-    I64 hoisted__I64_g1161_1517 = 3;
-    Vec__I64_Push(&_va_Vec_g163_1514, hoisted__I64_g1161_1517);
-    U64 hoisted__U64_g1162_1518 = 0;
+    Vec__I64_WithCapacity(&_va_Vec_g163_1514, hoisted__U64_g1157_1513);
+    I64 hoisted__I64_g1158_1515 = 1;
+    Vec__I64_Push(&_va_Vec_g163_1514, hoisted__I64_g1158_1515);
+    I64 hoisted__I64_g1159_1516 = 2;
+    Vec__I64_Push(&_va_Vec_g163_1514, hoisted__I64_g1159_1516);
+    I64 hoisted__I64_g1160_1517 = 3;
+    Vec__I64_Push(&_va_Vec_g163_1514, hoisted__I64_g1160_1517);
+    U64 hoisted__U64_g1161_1518 = 0;
     Vec__I64 _va_Vec_g164_1519;
-    Vec__I64_WithCapacity(&_va_Vec_g164_1519, hoisted__U64_g1162_1518);
-    U64 hoisted__U64_g1163_1520 = 4;
+    Vec__I64_WithCapacity(&_va_Vec_g164_1519, hoisted__U64_g1161_1518);
+    U64 hoisted__U64_g1162_1520 = 4;
     Vec__Str _va_Vec_g165_1521;
-    Vec__Str_WithCapacity(&_va_Vec_g165_1521, hoisted__U64_g1163_1520);
-    TilStr hoisted__Str_g1164_1522;
-    TilStrInitLit(&hoisted__Str_g1164_1522, "variadic:", 9);
-    Vec__Str_Push(&_va_Vec_g165_1521, &hoisted__Str_g1164_1522);
-    I64 hoisted__I64_g1165_1523 = 10;
-    I64 hoisted__I64_g1166_1524 = language_sum(hoisted__I64_g1165_1523, &_va_Vec_g163_1514);
-    TilStr hoisted__Str_g1167_1525;
-    TilStrFromI64(&hoisted__Str_g1167_1525, hoisted__I64_g1166_1524);
-    Vec__Str_Push(&_va_Vec_g165_1521, &hoisted__Str_g1167_1525);
-    TilStr hoisted__Str_g1168_1526;
-    TilStrInitLit(&hoisted__Str_g1168_1526, ":", 1);
-    Vec__Str_Push(&_va_Vec_g165_1521, &hoisted__Str_g1168_1526);
-    I64 hoisted__I64_g1169_1527 = 10;
-    I64 hoisted__I64_g1170_1528 = language_sum(hoisted__I64_g1169_1527, &_va_Vec_g164_1519);
-    TilStr hoisted__Str_g1171_1529;
-    TilStrFromI64(&hoisted__Str_g1171_1529, hoisted__I64_g1170_1528);
-    Vec__Str_Push(&_va_Vec_g165_1521, &hoisted__Str_g1171_1529);
+    Vec__Str_WithCapacity(&_va_Vec_g165_1521, hoisted__U64_g1162_1520);
+    TilStr hoisted__Str_g1163_1522;
+    TilStrInitLit(&hoisted__Str_g1163_1522, "variadic:", 9);
+    Vec__Str_Push(&_va_Vec_g165_1521, &hoisted__Str_g1163_1522);
+    I64 hoisted__I64_g1164_1523 = 10;
+    I64 hoisted__I64_g1165_1524 = language_sum(hoisted__I64_g1164_1523, &_va_Vec_g163_1514);
+    TilStr hoisted__Str_g1166_1525;
+    TilStrFromI64(&hoisted__Str_g1166_1525, hoisted__I64_g1165_1524);
+    Vec__Str_Push(&_va_Vec_g165_1521, &hoisted__Str_g1166_1525);
+    TilStr hoisted__Str_g1167_1526;
+    TilStrInitLit(&hoisted__Str_g1167_1526, ":", 1);
+    Vec__Str_Push(&_va_Vec_g165_1521, &hoisted__Str_g1167_1526);
+    I64 hoisted__I64_g1168_1527 = 10;
+    I64 hoisted__I64_g1169_1528 = language_sum(hoisted__I64_g1168_1527, &_va_Vec_g164_1519);
+    TilStr hoisted__Str_g1170_1529;
+    TilStrFromI64(&hoisted__Str_g1170_1529, hoisted__I64_g1169_1528);
+    Vec__Str_Push(&_va_Vec_g165_1521, &hoisted__Str_g1170_1529);
     TilPrintln(&_va_Vec_g165_1521);
     I64 swap_left_1530 = 3;
     I64 swap_right_1531 = 7;
-    U64 hoisted__U64_g1173_1532 = 8;
+    U64 hoisted__U64_g1172_1532 = 8;
     {
-        if (hoisted__U64_g1173_1532 != sizeof(I64)) TilPanicZ("partial value swap is not supported");
+        if (hoisted__U64_g1172_1532 != sizeof(I64)) TilPanicZ("partial value swap is not supported");
         I64 swap_value_1533;
         TilMemCpy(&swap_value_1533, &swap_left_1530, sizeof(I64));
         TilMemCpy(&swap_left_1530, &swap_right_1531, sizeof(I64));
@@ -4926,9 +5011,9 @@ I64 TilMain()
     }
     TilStr _bang_ret_g16_1566;
     File_readfile(&_bang_ret_g16_1566, &write_path_639, &_err_kind_401, &_err_FileError_403);
-    I64 hoisted__I64_g1174_1567 = 8499291112387292171;
-    Bool hoisted__Bool_g1175_1568 = (_err_kind_401 == hoisted__I64_g1174_1567);
-    if (hoisted__Bool_g1175_1568) {
+    I64 hoisted__I64_g1173_1567 = 8499291112387292171;
+    Bool hoisted__Bool_g1174_1568 = (_err_kind_401 == hoisted__I64_g1173_1567);
+    if (hoisted__Bool_g1174_1568) {
         I64 hoisted__I64_g710_1569 = 0;
         _err_kind_401 = hoisted__I64_g710_1569;
         U64 hoisted__U64_g711_1570 = 1;
@@ -4941,18 +5026,18 @@ I64 TilMain()
         TilStrInitLit(&hoisted__Str_g713_1573, "test/templeos/script_str_runtime.til:349:14", 43);
         TilPanicParts(&_va_Vec_g123_1571, &hoisted__Str_g713_1573);
     }
-    U64 hoisted__U64_g1176_1574 = 1;
+    U64 hoisted__U64_g1175_1574 = 1;
     Vec__Str _va_Vec_g166_1575;
-    Vec__Str_WithCapacity(&_va_Vec_g166_1575, hoisted__U64_g1176_1574);
-    TilStr hoisted__Str_g1177_1576;
-    TilStrClone(&hoisted__Str_g1177_1576, &_bang_ret_g16_1566);
-    Vec__Str_Push(&_va_Vec_g166_1575, &hoisted__Str_g1177_1576);
+    Vec__Str_WithCapacity(&_va_Vec_g166_1575, hoisted__U64_g1175_1574);
+    TilStr hoisted__Str_g1176_1576;
+    TilStrClone(&hoisted__Str_g1176_1576, &_bang_ret_g16_1566);
+    Vec__Str_Push(&_va_Vec_g166_1575, &hoisted__Str_g1176_1576);
     TilPrintln(&_va_Vec_g166_1575);
     File_remove(&write_path_639, &_err_kind_401, &_err_FileError_403);
-    TilStrDelete(&hoisted__Str_g1004_636, FALSE);
-    I64 hoisted__I64_g1178_1577 = 8499291112387292171;
-    Bool hoisted__Bool_g1179_1578 = (_err_kind_401 == hoisted__I64_g1178_1577);
-    if (hoisted__Bool_g1179_1578) {
+    TilStrDelete(&hoisted__Str_g1003_636, FALSE);
+    I64 hoisted__I64_g1177_1577 = 8499291112387292171;
+    Bool hoisted__Bool_g1178_1578 = (_err_kind_401 == hoisted__I64_g1177_1577);
+    if (hoisted__Bool_g1178_1578) {
         I64 hoisted__I64_g714_1579 = 0;
         _err_kind_401 = hoisted__I64_g714_1579;
         U64 hoisted__U64_g715_1580 = 1;
@@ -4967,12 +5052,12 @@ I64 TilMain()
     }
     F32 float_small_1584 = 1266679808;
     F64 float_large_1585 = TilF64Bits(4715268809856909312);
-    F32 hoisted__F32_g1180_1586 = 1065353216;
-    F32 hoisted__F32_g1181_1587 = TilF32Math(float_small_1584, hoisted__F32_g1180_1586, 0);
-    float_small_1584 = hoisted__F32_g1181_1587;
-    F64 hoisted__F64_g1182_1588 = TilF64Bits(4607182418800017408);
-    F64 hoisted__F64_g1183_1589 = (float_large_1585 + hoisted__F64_g1182_1588);
-    float_large_1585 = hoisted__F64_g1183_1589;
+    F32 hoisted__F32_g1179_1586 = 1065353216;
+    F32 hoisted__F32_g1180_1587 = TilF32Math(float_small_1584, hoisted__F32_g1179_1586, 0);
+    float_small_1584 = hoisted__F32_g1180_1587;
+    F64 hoisted__F64_g1181_1588 = TilF64Bits(4607182418800017408);
+    F64 hoisted__F64_g1182_1589 = (float_large_1585 + hoisted__F64_g1181_1588);
+    float_large_1585 = hoisted__F64_g1182_1589;
     Bool _m_Bool_g718_1590 = FALSE;
     {
         F32 hoisted__F32_g723_1591 = 1266679808;
@@ -4999,8 +5084,8 @@ I64 TilMain()
     }
     F64 float_zero_1601 = TilF64Bits(0);
     F64 float_nan_1602 = TilF64Div(float_zero_1601, float_zero_1601);
-    F64 hoisted__F64_g1184_1603 = TilF64Bits(4607182418800017408);
-    F64 float_inf_1604 = TilF64Div(hoisted__F64_g1184_1603, float_zero_1601);
+    F64 hoisted__F64_g1183_1603 = TilF64Bits(4607182418800017408);
+    F64 float_inf_1604 = TilF64Div(hoisted__F64_g1183_1603, float_zero_1601);
     Bool _m_Bool_g728_1605 = FALSE;
     {
         Bool hoisted__Bool_g732_1606 = TilF64Compare(float_nan_1602, float_nan_1602, 0);
@@ -5064,9 +5149,9 @@ I64 TilMain()
     }
     F32 small_zero_1633 = 0;
     F32 small_nan_1634 = TilF32Math(small_zero_1633, small_zero_1633, 3);
-    Bool hoisted__Bool_g1185_1635 = TilF64Compare(TilF32Load(small_nan_1634), TilF32Load(small_nan_1634), 0);
-    Bool hoisted__Bool_g1186_1636 = (!hoisted__Bool_g1185_1635);
-    if (hoisted__Bool_g1186_1636) {
+    Bool hoisted__Bool_g1184_1635 = TilF64Compare(TilF32Load(small_nan_1634), TilF32Load(small_nan_1634), 0);
+    Bool hoisted__Bool_g1185_1636 = (!hoisted__Bool_g1184_1635);
+    if (hoisted__Bool_g1185_1636) {
         U64 hoisted__U64_g754_1637 = 1;
         Vec__Str _va_Vec_g128_1638;
         Vec__Str_WithCapacity(&_va_Vec_g128_1638, hoisted__U64_g754_1637);
@@ -5076,15 +5161,15 @@ I64 TilMain()
         TilPrintln(&_va_Vec_g128_1638);
     }
     I64 float_as_i64_1640 = ToI64(float_large_1585);
-    U64 hoisted__U64_g1187_1641 = 1;
+    U64 hoisted__U64_g1186_1641 = 1;
     Vec__Str _va_Vec_g167_1642;
-    Vec__Str_WithCapacity(&_va_Vec_g167_1642, hoisted__U64_g1187_1641);
-    TilStr hoisted__Str_g1188_1643;
-    TilStrFromI64(&hoisted__Str_g1188_1643, float_as_i64_1640);
-    Vec__Str_Push(&_va_Vec_g167_1642, &hoisted__Str_g1188_1643);
+    Vec__Str_WithCapacity(&_va_Vec_g167_1642, hoisted__U64_g1186_1641);
+    TilStr hoisted__Str_g1187_1643;
+    TilStrFromI64(&hoisted__Str_g1187_1643, float_as_i64_1640);
+    Vec__Str_Push(&_va_Vec_g167_1642, &hoisted__Str_g1187_1643);
     TilPrintln(&_va_Vec_g167_1642);
-    I64 hoisted__I64_g1189_1644 = -1;
-    I64 conversion_number_1645 = (language_closes_1391.closed * hoisted__I64_g1189_1644);
+    I64 hoisted__I64_g1188_1644 = -1;
+    I64 conversion_number_1645 = (language_closes_1391.closed * hoisted__I64_g1188_1644);
     F32 converted_small_1646 = TilF32FromI64(conversion_number_1645);
     F64 converted_large_1647 = ToF64(conversion_number_1645);
     Bool _m_Bool_g756_1648 = FALSE;
@@ -5156,11 +5241,11 @@ I64 TilMain()
         Vec__Str_Push(&_va_Vec_g130_1680, &hoisted__Str_g785_1681);
         TilPrintln(&_va_Vec_g130_1680);
     }
-    F32 hoisted__F32_g1190_1682 = 3217031168;
-    F64 hoisted__F64_g1191_1683 = TilF64Bits(4612811918334230528);
+    F32 hoisted__F32_g1189_1682 = 3217031168;
+    F64 hoisted__F64_g1190_1683 = TilF64Bits(4612811918334230528);
     FloatPair float_pair_1684;
-    float_pair_1684.small = hoisted__F32_g1190_1682;
-    float_pair_1684.large = hoisted__F64_g1191_1683;
+    float_pair_1684.small = hoisted__F32_g1189_1682;
+    float_pair_1684.large = hoisted__F64_g1190_1683;
     FloatPair float_pair_copy_1685;
     FloatPair_Clone(&float_pair_copy_1685, &float_pair_1684);
     Bool _m_Bool_g786_1686 = FALSE;
@@ -5238,11 +5323,11 @@ I64 TilMain()
         TilPrintln(&_va_Vec_g132_1725);
     }
     F32 *heap_float_1727 = TilMAlloc(4);
-    U64 hoisted__U64_g1194_1728 = 4;
-    TilMemCpy(heap_float_1727, &float_pair_1684.small, hoisted__U64_g1194_1728);
-    F32 hoisted__F32_g1195_1729 = 3217031168;
-    Bool hoisted__Bool_g1196_1730 = TilF64Compare(TilF32Load((*((TilCheckPtr(heap_float_1727))(F32 *)))), TilF32Load(hoisted__F32_g1195_1729), 0);
-    if (hoisted__Bool_g1196_1730) {
+    U64 hoisted__U64_g1193_1728 = 4;
+    TilMemCpy(heap_float_1727, &float_pair_1684.small, hoisted__U64_g1193_1728);
+    F32 hoisted__F32_g1194_1729 = 3217031168;
+    Bool hoisted__Bool_g1195_1730 = TilF64Compare(TilF32Load((*((TilCheckPtr(heap_float_1727))(F32 *)))), TilF32Load(hoisted__F32_g1194_1729), 0);
+    if (hoisted__Bool_g1195_1730) {
         U64 hoisted__U64_g824_1731 = 1;
         Vec__Str _va_Vec_g133_1732;
         Vec__Str_WithCapacity(&_va_Vec_g133_1732, hoisted__U64_g824_1731);
@@ -5254,10 +5339,10 @@ I64 TilMain()
     TilFloatDelete(heap_float_1727, TRUE);
     Set__F32 float_keys_1734;
     Set__F32_New(&float_keys_1734);
-    F32 hoisted__F32_g1198_1735 = 1073741824;
-    Set__F32_Add(&float_keys_1734, hoisted__F32_g1198_1735);
-    F32 hoisted__F32_g1200_1736 = 3212836864;
-    Set__F32_Add(&float_keys_1734, hoisted__F32_g1200_1736);
+    F32 hoisted__F32_g1197_1735 = 1073741824;
+    Set__F32_Add(&float_keys_1734, hoisted__F32_g1197_1735);
+    F32 hoisted__F32_g1199_1736 = 3212836864;
+    Set__F32_Add(&float_keys_1734, hoisted__F32_g1199_1736);
     Bool _m_Bool_g826_1737 = FALSE;
     {
         F32 hoisted__F32_g833_1738 = 3212836864;
@@ -5289,10 +5374,10 @@ I64 TilMain()
     FloatPayload float_payload_high_1750;
     float_payload_high_1750.tag = 0;
     float_payload_high_1750.payload_Small = float_small_1584;
-    I64 hoisted__I64_g1201_1751 = FloatPayload_Cmp(&float_payload_low_1749, &float_payload_high_1750);
-    I64 hoisted__I64_g1202_1752 = 0;
-    Bool hoisted__Bool_g1203_1753 = (hoisted__I64_g1201_1751 < hoisted__I64_g1202_1752);
-    if (hoisted__Bool_g1203_1753) {
+    I64 hoisted__I64_g1200_1751 = FloatPayload_Cmp(&float_payload_low_1749, &float_payload_high_1750);
+    I64 hoisted__I64_g1201_1752 = 0;
+    Bool hoisted__Bool_g1202_1753 = (hoisted__I64_g1200_1751 < hoisted__I64_g1201_1752);
+    if (hoisted__Bool_g1202_1753) {
         U64 hoisted__U64_g838_1754 = 1;
         Vec__Str _va_Vec_g135_1755;
         Vec__Str_WithCapacity(&_va_Vec_g135_1755, hoisted__U64_g838_1754);
@@ -5302,13 +5387,13 @@ I64 TilMain()
         TilPrintln(&_va_Vec_g135_1755);
     }
     I64 started_1757 = TilClockMs();
-    I64 hoisted__I64_g1204_1758 = 20;
-    TilSleepMs(hoisted__I64_g1204_1758);
-    I64 hoisted__I64_g1205_1759 = TilClockMs();
-    I64 elapsed_1760 = (hoisted__I64_g1205_1759 - started_1757);
-    I64 hoisted__I64_g1206_1761 = 10;
-    Bool hoisted__Bool_g1207_1762 = (elapsed_1760 >= hoisted__I64_g1206_1761);
-    if (hoisted__Bool_g1207_1762) {
+    I64 hoisted__I64_g1203_1758 = 20;
+    TilSleepMs(hoisted__I64_g1203_1758);
+    I64 hoisted__I64_g1204_1759 = TilClockMs();
+    I64 elapsed_1760 = (hoisted__I64_g1204_1759 - started_1757);
+    I64 hoisted__I64_g1205_1761 = 10;
+    Bool hoisted__Bool_g1206_1762 = (elapsed_1760 >= hoisted__I64_g1205_1761);
+    if (hoisted__Bool_g1206_1762) {
         U64 hoisted__U64_g840_1763 = 1;
         Vec__Str _va_Vec_g136_1764;
         Vec__Str_WithCapacity(&_va_Vec_g136_1764, hoisted__U64_g840_1763);
@@ -5318,300 +5403,299 @@ I64 TilMain()
         TilPrintln(&_va_Vec_g136_1764);
     }
     {
-        U64 hoisted__U64_g876_1766 = 39;
-        TilStrArray _fc_Array__Str_g842_1767;
-        TilStrArrayNew(&_fc_Array__Str_g842_1767, hoisted__U64_g876_1766);
-        I64 _fc_Array__Str_g842_ek_1768 = 0;
-        U64 hoisted__U64_g877_1769 = 0;
-        TilStr hoisted__Str_g878_1770;
-        TilStrInitLit(&hoisted__Str_g878_1770, "0", 1);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g877_1769, &hoisted__Str_g878_1770);
-        U64 hoisted__U64_g879_1771 = 1;
-        TilStr hoisted__Str_g880_1772;
-        TilStrInitLit(&hoisted__Str_g880_1772, "-0", 2);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g879_1771, &hoisted__Str_g880_1772);
-        U64 hoisted__U64_g881_1773 = 2;
-        TilStr hoisted__Str_g882_1774;
-        TilStrInitLit(&hoisted__Str_g882_1774, "0.1", 3);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g881_1773, &hoisted__Str_g882_1774);
-        U64 hoisted__U64_g883_1775 = 3;
-        TilStr hoisted__Str_g884_1776;
-        TilStrInitLit(&hoisted__Str_g884_1776, "-1.5", 4);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g883_1775, &hoisted__Str_g884_1776);
-        U64 hoisted__U64_g885_1777 = 4;
-        TilStr hoisted__Str_g886_1778;
-        TilStrInitLit(&hoisted__Str_g886_1778, "1.2345678901234567", 18);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g885_1777, &hoisted__Str_g886_1778);
-        U64 hoisted__U64_g887_1779 = 5;
-        TilStr hoisted__Str_g888_1780;
-        TilStrInitLit(&hoisted__Str_g888_1780, "999999.5", 8);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g887_1779, &hoisted__Str_g888_1780);
-        U64 hoisted__U64_g889_1781 = 6;
-        TilStr hoisted__Str_g890_1782;
-        TilStrInitLit(&hoisted__Str_g890_1782, "128.0625", 8);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g889_1781, &hoisted__Str_g890_1782);
-        U64 hoisted__U64_g891_1783 = 7;
-        TilStr hoisted__Str_g892_1784;
-        TilStrInitLit(&hoisted__Str_g892_1784, "128.1875", 8);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g891_1783, &hoisted__Str_g892_1784);
-        U64 hoisted__U64_g893_1785 = 8;
-        TilStr hoisted__Str_g894_1786;
-        TilStrInitLit(&hoisted__Str_g894_1786, "1e-5", 4);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g893_1785, &hoisted__Str_g894_1786);
-        U64 hoisted__U64_g895_1787 = 9;
-        TilStr hoisted__Str_g896_1788;
-        TilStrInitLit(&hoisted__Str_g896_1788, "1e-4", 4);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g895_1787, &hoisted__Str_g896_1788);
-        U64 hoisted__U64_g897_1789 = 10;
-        TilStr hoisted__Str_g898_1790;
-        TilStrInitLit(&hoisted__Str_g898_1790, "1e6", 3);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g897_1789, &hoisted__Str_g898_1790);
-        U64 hoisted__U64_g899_1791 = 11;
-        TilStr hoisted__Str_g900_1792;
-        TilStrInitLit(&hoisted__Str_g900_1792, "1e-100", 6);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g899_1791, &hoisted__Str_g900_1792);
-        U64 hoisted__U64_g901_1793 = 12;
-        TilStr hoisted__Str_g902_1794;
-        TilStrInitLit(&hoisted__Str_g902_1794, "1e308", 5);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g901_1793, &hoisted__Str_g902_1794);
-        U64 hoisted__U64_g903_1795 = 13;
-        TilStr hoisted__Str_g904_1796;
-        TilStrInitLit(&hoisted__Str_g904_1796, "4.9406564584124654e-324", 23);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g903_1795, &hoisted__Str_g904_1796);
-        U64 hoisted__U64_g905_1797 = 14;
-        TilStr hoisted__Str_g906_1798;
-        TilStrInitLit(&hoisted__Str_g906_1798, "2.2250738585072014e-308", 23);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g905_1797, &hoisted__Str_g906_1798);
-        U64 hoisted__U64_g907_1799 = 15;
-        TilStr hoisted__Str_g908_1800;
-        TilStrInitLit(&hoisted__Str_g908_1800, "1.40129846e-45", 14);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g907_1799, &hoisted__Str_g908_1800);
-        U64 hoisted__U64_g909_1801 = 16;
-        TilStr hoisted__Str_g910_1802;
-        TilStrInitLit(&hoisted__Str_g910_1802, "1.17549435e-38", 14);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g909_1801, &hoisted__Str_g910_1802);
-        U64 hoisted__U64_g911_1803 = 17;
-        TilStr hoisted__Str_g912_1804;
-        TilStrInitLit(&hoisted__Str_g912_1804, "3.4028234663852886e38", 21);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g911_1803, &hoisted__Str_g912_1804);
-        U64 hoisted__U64_g913_1805 = 18;
-        TilStr hoisted__Str_g914_1806;
-        TilStrInitLit(&hoisted__Str_g914_1806, "1.7976931348623157e308", 22);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g913_1805, &hoisted__Str_g914_1806);
-        U64 hoisted__U64_g915_1807 = 19;
-        TilStr hoisted__Str_g916_1808;
-        TilStrInitLit(&hoisted__Str_g916_1808, "1e309", 5);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g915_1807, &hoisted__Str_g916_1808);
-        U64 hoisted__U64_g917_1809 = 20;
-        TilStr hoisted__Str_g918_1810;
-        TilStrInitLit(&hoisted__Str_g918_1810, "1e-9999", 7);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g917_1809, &hoisted__Str_g918_1810);
-        U64 hoisted__U64_g919_1811 = 21;
-        TilStr hoisted__Str_g920_1812;
-        TilStrInitLit(&hoisted__Str_g920_1812, "inf", 3);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g919_1811, &hoisted__Str_g920_1812);
-        U64 hoisted__U64_g921_1813 = 22;
-        TilStr hoisted__Str_g922_1814;
-        TilStrInitLit(&hoisted__Str_g922_1814, "-infinity", 9);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g921_1813, &hoisted__Str_g922_1814);
-        U64 hoisted__U64_g923_1815 = 23;
-        TilStr hoisted__Str_g924_1816;
-        TilStrInitLit(&hoisted__Str_g924_1816, "nan", 3);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g923_1815, &hoisted__Str_g924_1816);
-        U64 hoisted__U64_g925_1817 = 24;
-        TilStr hoisted__Str_g926_1818;
-        TilStrInitLit(&hoisted__Str_g926_1818, "-nan", 4);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g925_1817, &hoisted__Str_g926_1818);
-        U64 hoisted__U64_g927_1819 = 25;
-        TilStr hoisted__Str_g928_1820;
-        TilStrInitLit(&hoisted__Str_g928_1820, "  +1_2.5_0e-1tail", 17);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g927_1819, &hoisted__Str_g928_1820);
-        U64 hoisted__U64_g929_1821 = 26;
-        TilStr hoisted__Str_g930_1822;
-        TilStrInitLit(&hoisted__Str_g930_1822, "0x1.8p+1", 8);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g929_1821, &hoisted__Str_g930_1822);
-        U64 hoisted__U64_g931_1823 = 27;
-        TilStr hoisted__Str_g932_1824;
-        TilStrInitLit(&hoisted__Str_g932_1824, "-0x1p-1074", 10);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g931_1823, &hoisted__Str_g932_1824);
-        U64 hoisted__U64_g933_1825 = 28;
-        TilStr hoisted__Str_g934_1826;
-        TilStrInitLit(&hoisted__Str_g934_1826, "0x1.000001p0", 12);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g933_1825, &hoisted__Str_g934_1826);
-        U64 hoisted__U64_g935_1827 = 29;
-        TilStr hoisted__Str_g936_1828;
-        TilStrInitLit(&hoisted__Str_g936_1828, "0x1.000003p0", 12);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g935_1827, &hoisted__Str_g936_1828);
-        U64 hoisted__U64_g937_1829 = 30;
-        TilStr hoisted__Str_g938_1830;
-        TilStrInitLit(&hoisted__Str_g938_1830, "0x1p-150", 8);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g937_1829, &hoisted__Str_g938_1830);
-        U64 hoisted__U64_g939_1831 = 31;
-        TilStr hoisted__Str_g940_1832;
-        TilStrInitLit(&hoisted__Str_g940_1832, "1.000000059604644775390625", 26);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g939_1831, &hoisted__Str_g940_1832);
-        U64 hoisted__U64_g941_1833 = 32;
-        TilStr hoisted__Str_g942_1834;
-        TilStrInitLit(&hoisted__Str_g942_1834, "1.000000178813934326171875", 26);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g941_1833, &hoisted__Str_g942_1834);
-        U64 hoisted__U64_g943_1835 = 33;
-        TilStr hoisted__Str_g944_1836;
-        TilStrInitLit(&hoisted__Str_g944_1836, "1.00000000000000011102230246251565404236316680908203125", 55);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g943_1835, &hoisted__Str_g944_1836);
-        U64 hoisted__U64_g945_1837 = 34;
-        TilStr hoisted__Str_g946_1838;
-        TilStrInitLit(&hoisted__Str_g946_1838, "1.00000000000000011102230246251565404236316680908203126", 55);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g945_1837, &hoisted__Str_g946_1838);
-        U64 hoisted__U64_g947_1839 = 35;
-        TilStr hoisted__Str_g948_1840;
-        TilStrInitLit(&hoisted__Str_g948_1840, "2e+", 3);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g947_1839, &hoisted__Str_g948_1840);
-        U64 hoisted__U64_g949_1841 = 36;
-        TilStr hoisted__Str_g950_1842;
-        TilStrInitLit(&hoisted__Str_g950_1842, "not a float", 11);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g949_1841, &hoisted__Str_g950_1842);
-        U64 hoisted__U64_g951_1843 = 37;
-        TilStr hoisted__Str_g952_1844;
-        TilStrInitLit(&hoisted__Str_g952_1844, "+.5tail", 7);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g951_1843, &hoisted__Str_g952_1844);
-        U64 hoisted__U64_g953_1845 = 38;
-        TilStr hoisted__Str_g954_1846;
-        TilStrInitLit(&hoisted__Str_g954_1846, "", 0);
-        TilStrArraySet(&_fc_Array__Str_g842_1767, hoisted__U64_g953_1845, &hoisted__Str_g954_1846);
-        U64 _fi_USize_g842_1847 = 0;
+        Array__Str_n2_39 _fc_Array__Str_n2_39_g842_1766;
+        Array__Str_n2_39_New(&_fc_Array__Str_n2_39_g842_1766, 39);
+        I64 _fc_Array__Str_n2_39_g842_ek_1767 = 0;
+        U64 hoisted__U64_g876_1768 = 0;
+        TilStr hoisted__Str_g877_1769;
+        TilStrInitLit(&hoisted__Str_g877_1769, "0", 1);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g876_1768, &hoisted__Str_g877_1769, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g878_1770 = 1;
+        TilStr hoisted__Str_g879_1771;
+        TilStrInitLit(&hoisted__Str_g879_1771, "-0", 2);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g878_1770, &hoisted__Str_g879_1771, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g880_1772 = 2;
+        TilStr hoisted__Str_g881_1773;
+        TilStrInitLit(&hoisted__Str_g881_1773, "0.1", 3);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g880_1772, &hoisted__Str_g881_1773, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g882_1774 = 3;
+        TilStr hoisted__Str_g883_1775;
+        TilStrInitLit(&hoisted__Str_g883_1775, "-1.5", 4);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g882_1774, &hoisted__Str_g883_1775, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g884_1776 = 4;
+        TilStr hoisted__Str_g885_1777;
+        TilStrInitLit(&hoisted__Str_g885_1777, "1.2345678901234567", 18);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g884_1776, &hoisted__Str_g885_1777, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g886_1778 = 5;
+        TilStr hoisted__Str_g887_1779;
+        TilStrInitLit(&hoisted__Str_g887_1779, "999999.5", 8);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g886_1778, &hoisted__Str_g887_1779, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g888_1780 = 6;
+        TilStr hoisted__Str_g889_1781;
+        TilStrInitLit(&hoisted__Str_g889_1781, "128.0625", 8);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g888_1780, &hoisted__Str_g889_1781, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g890_1782 = 7;
+        TilStr hoisted__Str_g891_1783;
+        TilStrInitLit(&hoisted__Str_g891_1783, "128.1875", 8);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g890_1782, &hoisted__Str_g891_1783, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g892_1784 = 8;
+        TilStr hoisted__Str_g893_1785;
+        TilStrInitLit(&hoisted__Str_g893_1785, "1e-5", 4);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g892_1784, &hoisted__Str_g893_1785, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g894_1786 = 9;
+        TilStr hoisted__Str_g895_1787;
+        TilStrInitLit(&hoisted__Str_g895_1787, "1e-4", 4);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g894_1786, &hoisted__Str_g895_1787, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g896_1788 = 10;
+        TilStr hoisted__Str_g897_1789;
+        TilStrInitLit(&hoisted__Str_g897_1789, "1e6", 3);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g896_1788, &hoisted__Str_g897_1789, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g898_1790 = 11;
+        TilStr hoisted__Str_g899_1791;
+        TilStrInitLit(&hoisted__Str_g899_1791, "1e-100", 6);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g898_1790, &hoisted__Str_g899_1791, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g900_1792 = 12;
+        TilStr hoisted__Str_g901_1793;
+        TilStrInitLit(&hoisted__Str_g901_1793, "1e308", 5);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g900_1792, &hoisted__Str_g901_1793, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g902_1794 = 13;
+        TilStr hoisted__Str_g903_1795;
+        TilStrInitLit(&hoisted__Str_g903_1795, "4.9406564584124654e-324", 23);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g902_1794, &hoisted__Str_g903_1795, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g904_1796 = 14;
+        TilStr hoisted__Str_g905_1797;
+        TilStrInitLit(&hoisted__Str_g905_1797, "2.2250738585072014e-308", 23);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g904_1796, &hoisted__Str_g905_1797, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g906_1798 = 15;
+        TilStr hoisted__Str_g907_1799;
+        TilStrInitLit(&hoisted__Str_g907_1799, "1.40129846e-45", 14);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g906_1798, &hoisted__Str_g907_1799, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g908_1800 = 16;
+        TilStr hoisted__Str_g909_1801;
+        TilStrInitLit(&hoisted__Str_g909_1801, "1.17549435e-38", 14);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g908_1800, &hoisted__Str_g909_1801, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g910_1802 = 17;
+        TilStr hoisted__Str_g911_1803;
+        TilStrInitLit(&hoisted__Str_g911_1803, "3.4028234663852886e38", 21);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g910_1802, &hoisted__Str_g911_1803, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g912_1804 = 18;
+        TilStr hoisted__Str_g913_1805;
+        TilStrInitLit(&hoisted__Str_g913_1805, "1.7976931348623157e308", 22);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g912_1804, &hoisted__Str_g913_1805, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g914_1806 = 19;
+        TilStr hoisted__Str_g915_1807;
+        TilStrInitLit(&hoisted__Str_g915_1807, "1e309", 5);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g914_1806, &hoisted__Str_g915_1807, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g916_1808 = 20;
+        TilStr hoisted__Str_g917_1809;
+        TilStrInitLit(&hoisted__Str_g917_1809, "1e-9999", 7);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g916_1808, &hoisted__Str_g917_1809, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g918_1810 = 21;
+        TilStr hoisted__Str_g919_1811;
+        TilStrInitLit(&hoisted__Str_g919_1811, "inf", 3);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g918_1810, &hoisted__Str_g919_1811, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g920_1812 = 22;
+        TilStr hoisted__Str_g921_1813;
+        TilStrInitLit(&hoisted__Str_g921_1813, "-infinity", 9);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g920_1812, &hoisted__Str_g921_1813, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g922_1814 = 23;
+        TilStr hoisted__Str_g923_1815;
+        TilStrInitLit(&hoisted__Str_g923_1815, "nan", 3);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g922_1814, &hoisted__Str_g923_1815, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g924_1816 = 24;
+        TilStr hoisted__Str_g925_1817;
+        TilStrInitLit(&hoisted__Str_g925_1817, "-nan", 4);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g924_1816, &hoisted__Str_g925_1817, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g926_1818 = 25;
+        TilStr hoisted__Str_g927_1819;
+        TilStrInitLit(&hoisted__Str_g927_1819, "  +1_2.5_0e-1tail", 17);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g926_1818, &hoisted__Str_g927_1819, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g928_1820 = 26;
+        TilStr hoisted__Str_g929_1821;
+        TilStrInitLit(&hoisted__Str_g929_1821, "0x1.8p+1", 8);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g928_1820, &hoisted__Str_g929_1821, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g930_1822 = 27;
+        TilStr hoisted__Str_g931_1823;
+        TilStrInitLit(&hoisted__Str_g931_1823, "-0x1p-1074", 10);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g930_1822, &hoisted__Str_g931_1823, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g932_1824 = 28;
+        TilStr hoisted__Str_g933_1825;
+        TilStrInitLit(&hoisted__Str_g933_1825, "0x1.000001p0", 12);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g932_1824, &hoisted__Str_g933_1825, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g934_1826 = 29;
+        TilStr hoisted__Str_g935_1827;
+        TilStrInitLit(&hoisted__Str_g935_1827, "0x1.000003p0", 12);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g934_1826, &hoisted__Str_g935_1827, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g936_1828 = 30;
+        TilStr hoisted__Str_g937_1829;
+        TilStrInitLit(&hoisted__Str_g937_1829, "0x1p-150", 8);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g936_1828, &hoisted__Str_g937_1829, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g938_1830 = 31;
+        TilStr hoisted__Str_g939_1831;
+        TilStrInitLit(&hoisted__Str_g939_1831, "1.000000059604644775390625", 26);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g938_1830, &hoisted__Str_g939_1831, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g940_1832 = 32;
+        TilStr hoisted__Str_g941_1833;
+        TilStrInitLit(&hoisted__Str_g941_1833, "1.000000178813934326171875", 26);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g940_1832, &hoisted__Str_g941_1833, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g942_1834 = 33;
+        TilStr hoisted__Str_g943_1835;
+        TilStrInitLit(&hoisted__Str_g943_1835, "1.00000000000000011102230246251565404236316680908203125", 55);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g942_1834, &hoisted__Str_g943_1835, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g944_1836 = 34;
+        TilStr hoisted__Str_g945_1837;
+        TilStrInitLit(&hoisted__Str_g945_1837, "1.00000000000000011102230246251565404236316680908203126", 55);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g944_1836, &hoisted__Str_g945_1837, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g946_1838 = 35;
+        TilStr hoisted__Str_g947_1839;
+        TilStrInitLit(&hoisted__Str_g947_1839, "2e+", 3);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g946_1838, &hoisted__Str_g947_1839, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g948_1840 = 36;
+        TilStr hoisted__Str_g949_1841;
+        TilStrInitLit(&hoisted__Str_g949_1841, "not a float", 11);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g948_1840, &hoisted__Str_g949_1841, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g950_1842 = 37;
+        TilStr hoisted__Str_g951_1843;
+        TilStrInitLit(&hoisted__Str_g951_1843, "+.5tail", 7);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g950_1842, &hoisted__Str_g951_1843, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 hoisted__U64_g952_1844 = 38;
+        TilStr hoisted__Str_g953_1845;
+        TilStrInitLit(&hoisted__Str_g953_1845, "", 0);
+        Array__Str_n2_39_Set(&_fc_Array__Str_n2_39_g842_1766, hoisted__U64_g952_1844, &hoisted__Str_g953_1845, &_fc_Array__Str_n2_39_g842_ek_1767);
+        U64 _fi_USize_g842_1846 = 0;
         while (TRUE) {
-            U64 hoisted__U64_g864_1849 = (&_fc_Array__Str_g842_1767)->cap;
-            Bool _wcond_Bool_g843_1850 = (_fi_USize_g842_1847 < hoisted__U64_g864_1849);
-            if (_wcond_Bool_g843_1850) {
+            U64 hoisted__U64_g864_1848 = (&_fc_Array__Str_n2_39_g842_1766)->cap;
+            Bool _wcond_Bool_g843_1849 = (_fi_USize_g842_1846 < hoisted__U64_g864_1848);
+            if (_wcond_Bool_g843_1849) {
             } else {
                 break;
             }
-            TilStr *ref_value_1852 = &(&_fc_Array__Str_g842_1767)->data[_fi_USize_g842_1847];
-            U64 hoisted__U64_g865_1853 = 1;
-            U64 hoisted__U64_g866_1854 = (_fi_USize_g842_1847 + hoisted__U64_g865_1853);
-            _fi_USize_g842_1847 = hoisted__U64_g866_1854;
-            F32 small_1855 = TilFloatParse(ref_value_1852, 32, TRUE);
-            F64 large_1856 = TilF64Bits(TilFloatParse(ref_value_1852, 64, TRUE));
-            TilStr small_repr_1857;
-            TilStrFromFloat(&small_repr_1857, small_1855, 32, 9);
-            TilStr large_repr_1858;
-            TilStrFromFloat(&large_repr_1858, TilF64Word(large_1856), 64, 17);
-            U64 hoisted__U64_g867_1859 = 8;
-            Vec__Str _va_Vec_g139_1860;
-            Vec__Str_WithCapacity(&_va_Vec_g139_1860, hoisted__U64_g867_1859);
-            TilStr hoisted__Str_g868_1861;
-            TilStrInitLit(&hoisted__Str_g868_1861, "float text:", 11);
-            Vec__Str_Push(&_va_Vec_g139_1860, &hoisted__Str_g868_1861);
-            TilStr hoisted__Str_g869_1862;
-            TilStrFromFloat(&hoisted__Str_g869_1862, small_1855, 32, 6);
-            Vec__Str_Push(&_va_Vec_g139_1860, &hoisted__Str_g869_1862);
-            TilStr hoisted__Str_g870_1863;
-            TilStrInitLit(&hoisted__Str_g870_1863, "/", 1);
-            Vec__Str_Push(&_va_Vec_g139_1860, &hoisted__Str_g870_1863);
-            TilStr hoisted__Str_g871_1864;
-            TilStrClone(&hoisted__Str_g871_1864, &small_repr_1857);
-            Vec__Str_Push(&_va_Vec_g139_1860, &hoisted__Str_g871_1864);
-            TilStr hoisted__Str_g872_1865;
-            TilStrInitLit(&hoisted__Str_g872_1865, ":", 1);
-            Vec__Str_Push(&_va_Vec_g139_1860, &hoisted__Str_g872_1865);
-            TilStr hoisted__Str_g873_1866;
-            TilStrFromFloat(&hoisted__Str_g873_1866, TilF64Word(large_1856), 64, 6);
-            Vec__Str_Push(&_va_Vec_g139_1860, &hoisted__Str_g873_1866);
-            TilStr hoisted__Str_g874_1867;
-            TilStrInitLit(&hoisted__Str_g874_1867, "/", 1);
-            Vec__Str_Push(&_va_Vec_g139_1860, &hoisted__Str_g874_1867);
-            TilStr hoisted__Str_g875_1868;
-            TilStrClone(&hoisted__Str_g875_1868, &large_repr_1858);
-            Vec__Str_Push(&_va_Vec_g139_1860, &hoisted__Str_g875_1868);
-            TilPrintln(&_va_Vec_g139_1860);
-            Bool _m_Bool_g844_1869 = FALSE;
+            TilStr *ref_value_1851 = Array__Str_n2_39_UnsafeGet(&_fc_Array__Str_n2_39_g842_1766, _fi_USize_g842_1846);
+            U64 hoisted__U64_g865_1852 = 1;
+            U64 hoisted__U64_g866_1853 = (_fi_USize_g842_1846 + hoisted__U64_g865_1852);
+            _fi_USize_g842_1846 = hoisted__U64_g866_1853;
+            F32 small_1854 = TilFloatParse(ref_value_1851, 32, TRUE);
+            F64 large_1855 = TilF64Bits(TilFloatParse(ref_value_1851, 64, TRUE));
+            TilStr small_repr_1856;
+            TilStrFromFloat(&small_repr_1856, small_1854, 32, 9);
+            TilStr large_repr_1857;
+            TilStrFromFloat(&large_repr_1857, TilF64Word(large_1855), 64, 17);
+            U64 hoisted__U64_g867_1858 = 8;
+            Vec__Str _va_Vec_g139_1859;
+            Vec__Str_WithCapacity(&_va_Vec_g139_1859, hoisted__U64_g867_1858);
+            TilStr hoisted__Str_g868_1860;
+            TilStrInitLit(&hoisted__Str_g868_1860, "float text:", 11);
+            Vec__Str_Push(&_va_Vec_g139_1859, &hoisted__Str_g868_1860);
+            TilStr hoisted__Str_g869_1861;
+            TilStrFromFloat(&hoisted__Str_g869_1861, small_1854, 32, 6);
+            Vec__Str_Push(&_va_Vec_g139_1859, &hoisted__Str_g869_1861);
+            TilStr hoisted__Str_g870_1862;
+            TilStrInitLit(&hoisted__Str_g870_1862, "/", 1);
+            Vec__Str_Push(&_va_Vec_g139_1859, &hoisted__Str_g870_1862);
+            TilStr hoisted__Str_g871_1863;
+            TilStrClone(&hoisted__Str_g871_1863, &small_repr_1856);
+            Vec__Str_Push(&_va_Vec_g139_1859, &hoisted__Str_g871_1863);
+            TilStr hoisted__Str_g872_1864;
+            TilStrInitLit(&hoisted__Str_g872_1864, ":", 1);
+            Vec__Str_Push(&_va_Vec_g139_1859, &hoisted__Str_g872_1864);
+            TilStr hoisted__Str_g873_1865;
+            TilStrFromFloat(&hoisted__Str_g873_1865, TilF64Word(large_1855), 64, 6);
+            Vec__Str_Push(&_va_Vec_g139_1859, &hoisted__Str_g873_1865);
+            TilStr hoisted__Str_g874_1866;
+            TilStrInitLit(&hoisted__Str_g874_1866, "/", 1);
+            Vec__Str_Push(&_va_Vec_g139_1859, &hoisted__Str_g874_1866);
+            TilStr hoisted__Str_g875_1867;
+            TilStrClone(&hoisted__Str_g875_1867, &large_repr_1857);
+            Vec__Str_Push(&_va_Vec_g139_1859, &hoisted__Str_g875_1867);
+            TilPrintln(&_va_Vec_g139_1859);
+            Bool _m_Bool_g844_1868 = FALSE;
             {
-                Bool _sw_Bool_g845_1870 = TilF64Compare(TilF32Load(small_1855), TilF32Load(small_1855), 0);
-                Bool hoisted__Bool_g849_1871 = TRUE;
-                Bool hoisted__Bool_g850_1872 = (_sw_Bool_g845_1870 == hoisted__Bool_g849_1871);
-                if (hoisted__Bool_g850_1872) {
-                    F32 hoisted__F32_g846_1873 = TilFloatParse(&small_repr_1857, 32, TRUE);
-                    Bool hoisted__Bool_g847_1874 = TilF64Compare(TilF32Load(small_1855), TilF32Load(hoisted__F32_g846_1873), 1);
-                    _m_Bool_g844_1869 = hoisted__Bool_g847_1874;
+                Bool _sw_Bool_g845_1869 = TilF64Compare(TilF32Load(small_1854), TilF32Load(small_1854), 0);
+                Bool hoisted__Bool_g849_1870 = TRUE;
+                Bool hoisted__Bool_g850_1871 = (_sw_Bool_g845_1869 == hoisted__Bool_g849_1870);
+                if (hoisted__Bool_g850_1871) {
+                    F32 hoisted__F32_g846_1872 = TilFloatParse(&small_repr_1856, 32, TRUE);
+                    Bool hoisted__Bool_g847_1873 = TilF64Compare(TilF32Load(small_1854), TilF32Load(hoisted__F32_g846_1872), 1);
+                    _m_Bool_g844_1868 = hoisted__Bool_g847_1873;
                 } else {
-                    Bool hoisted__Bool_g848_1875 = FALSE;
-                    _m_Bool_g844_1869 = hoisted__Bool_g848_1875;
+                    Bool hoisted__Bool_g848_1874 = FALSE;
+                    _m_Bool_g844_1868 = hoisted__Bool_g848_1874;
                 }
             }
-            TilStrDelete(&small_repr_1857, FALSE);
-            if (_m_Bool_g844_1869) {
-                U64 hoisted__U64_g851_1876 = 1;
-                Vec__Str _va_Vec_g137_1877;
-                Vec__Str_WithCapacity(&_va_Vec_g137_1877, hoisted__U64_g851_1876);
-                TilStr hoisted__Str_g852_1878;
-                TilStrInitLit(&hoisted__Str_g852_1878, "F32 repr did not round-trip", 27);
-                Vec__Str_Push(&_va_Vec_g137_1877, &hoisted__Str_g852_1878);
-                TilStr hoisted__Str_g853_1879;
-                TilStrInitLit(&hoisted__Str_g853_1879, "test/templeos/script_str_runtime.til:426:62", 43);
-                TilPanicParts(&_va_Vec_g137_1877, &hoisted__Str_g853_1879);
+            TilStrDelete(&small_repr_1856, FALSE);
+            if (_m_Bool_g844_1868) {
+                U64 hoisted__U64_g851_1875 = 1;
+                Vec__Str _va_Vec_g137_1876;
+                Vec__Str_WithCapacity(&_va_Vec_g137_1876, hoisted__U64_g851_1875);
+                TilStr hoisted__Str_g852_1877;
+                TilStrInitLit(&hoisted__Str_g852_1877, "F32 repr did not round-trip", 27);
+                Vec__Str_Push(&_va_Vec_g137_1876, &hoisted__Str_g852_1877);
+                TilStr hoisted__Str_g853_1878;
+                TilStrInitLit(&hoisted__Str_g853_1878, "test/templeos/script_str_runtime.til:426:62", 43);
+                TilPanicParts(&_va_Vec_g137_1876, &hoisted__Str_g853_1878);
             }
-            Bool _m_Bool_g854_1880 = FALSE;
+            Bool _m_Bool_g854_1879 = FALSE;
             {
-                Bool _sw_Bool_g855_1881 = TilF64Compare(large_1856, large_1856, 0);
-                Bool hoisted__Bool_g859_1882 = TRUE;
-                Bool hoisted__Bool_g860_1883 = (_sw_Bool_g855_1881 == hoisted__Bool_g859_1882);
-                if (hoisted__Bool_g860_1883) {
-                    F64 hoisted__F64_g856_1884 = TilF64Bits(TilFloatParse(&large_repr_1858, 64, TRUE));
-                    Bool hoisted__Bool_g857_1885 = TilF64Compare(large_1856, hoisted__F64_g856_1884, 1);
-                    _m_Bool_g854_1880 = hoisted__Bool_g857_1885;
+                Bool _sw_Bool_g855_1880 = TilF64Compare(large_1855, large_1855, 0);
+                Bool hoisted__Bool_g859_1881 = TRUE;
+                Bool hoisted__Bool_g860_1882 = (_sw_Bool_g855_1880 == hoisted__Bool_g859_1881);
+                if (hoisted__Bool_g860_1882) {
+                    F64 hoisted__F64_g856_1883 = TilF64Bits(TilFloatParse(&large_repr_1857, 64, TRUE));
+                    Bool hoisted__Bool_g857_1884 = TilF64Compare(large_1855, hoisted__F64_g856_1883, 1);
+                    _m_Bool_g854_1879 = hoisted__Bool_g857_1884;
                 } else {
-                    Bool hoisted__Bool_g858_1886 = FALSE;
-                    _m_Bool_g854_1880 = hoisted__Bool_g858_1886;
+                    Bool hoisted__Bool_g858_1885 = FALSE;
+                    _m_Bool_g854_1879 = hoisted__Bool_g858_1885;
                 }
             }
-            TilStrDelete(&large_repr_1858, FALSE);
-            if (_m_Bool_g854_1880) {
-                U64 hoisted__U64_g861_1887 = 1;
-                Vec__Str _va_Vec_g138_1888;
-                Vec__Str_WithCapacity(&_va_Vec_g138_1888, hoisted__U64_g861_1887);
-                TilStr hoisted__Str_g862_1889;
-                TilStrInitLit(&hoisted__Str_g862_1889, "F64 repr did not round-trip", 27);
-                Vec__Str_Push(&_va_Vec_g138_1888, &hoisted__Str_g862_1889);
-                TilStr hoisted__Str_g863_1890;
-                TilStrInitLit(&hoisted__Str_g863_1890, "test/templeos/script_str_runtime.til:427:62", 43);
-                TilPanicParts(&_va_Vec_g138_1888, &hoisted__Str_g863_1890);
+            TilStrDelete(&large_repr_1857, FALSE);
+            if (_m_Bool_g854_1879) {
+                U64 hoisted__U64_g861_1886 = 1;
+                Vec__Str _va_Vec_g138_1887;
+                Vec__Str_WithCapacity(&_va_Vec_g138_1887, hoisted__U64_g861_1886);
+                TilStr hoisted__Str_g862_1888;
+                TilStrInitLit(&hoisted__Str_g862_1888, "F64 repr did not round-trip", 27);
+                Vec__Str_Push(&_va_Vec_g138_1887, &hoisted__Str_g862_1888);
+                TilStr hoisted__Str_g863_1889;
+                TilStrInitLit(&hoisted__Str_g863_1889, "test/templeos/script_str_runtime.til:427:62", 43);
+                TilPanicParts(&_va_Vec_g138_1887, &hoisted__Str_g863_1889);
             }
-        loop_continue_1848:
+        loop_continue_1847:
             ;
         }
-        TilStrArrayDelete(&_fc_Array__Str_g842_1767);
+        Array__Str_n2_39_Delete(&_fc_Array__Str_n2_39_g842_1766, FALSE);
     }
-    TilStr float_text_source_1891;
-    TilStrInitLit(&float_text_source_1891, "prefix-12.59", 12);
-    U64 hoisted__U64_g1208_1892 = 6;
-    U64 hoisted__U64_g1209_1893 = 5;
-    TilStr float_text_view_1894;
-    TilStrSubstr(&float_text_view_1894, &float_text_source_1891, hoisted__U64_g1208_1892, hoisted__U64_g1209_1893);
-    F64 hoisted__F64_g1210_1895 = TilF64Bits(TilFloatParse(&float_text_view_1894, 64, TRUE));
-    F64 hoisted__F64_g1211_1896 = TilF64Bits(13846598529327300608);
-    Bool hoisted__Bool_g1212_1897 = TilF64Compare(hoisted__F64_g1210_1895, hoisted__F64_g1211_1896, 0);
-    if (hoisted__Bool_g1212_1897) {
-        U64 hoisted__U64_g955_1898 = 1;
-        Vec__Str _va_Vec_g140_1899;
-        Vec__Str_WithCapacity(&_va_Vec_g140_1899, hoisted__U64_g955_1898);
-        TilStr hoisted__Str_g956_1900;
-        TilStrInitLit(&hoisted__Str_g956_1900, "float text view", 15);
-        Vec__Str_Push(&_va_Vec_g140_1899, &hoisted__Str_g956_1900);
-        TilPrintln(&_va_Vec_g140_1899);
+    TilStr float_text_source_1890;
+    TilStrInitLit(&float_text_source_1890, "prefix-12.59", 12);
+    U64 hoisted__U64_g1207_1891 = 6;
+    U64 hoisted__U64_g1208_1892 = 5;
+    TilStr float_text_view_1893;
+    TilStrSubstr(&float_text_view_1893, &float_text_source_1890, hoisted__U64_g1207_1891, hoisted__U64_g1208_1892);
+    F64 hoisted__F64_g1209_1894 = TilF64Bits(TilFloatParse(&float_text_view_1893, 64, TRUE));
+    F64 hoisted__F64_g1210_1895 = TilF64Bits(13846598529327300608);
+    Bool hoisted__Bool_g1211_1896 = TilF64Compare(hoisted__F64_g1209_1894, hoisted__F64_g1210_1895, 0);
+    if (hoisted__Bool_g1211_1896) {
+        U64 hoisted__U64_g954_1897 = 1;
+        Vec__Str _va_Vec_g140_1898;
+        Vec__Str_WithCapacity(&_va_Vec_g140_1898, hoisted__U64_g954_1897);
+        TilStr hoisted__Str_g955_1899;
+        TilStrInitLit(&hoisted__Str_g955_1899, "float text view", 15);
+        Vec__Str_Push(&_va_Vec_g140_1898, &hoisted__Str_g955_1899);
+        TilPrintln(&_va_Vec_g140_1898);
     }
-    TilStr float_text_nul_1901;
-    TilStrInitLit(&float_text_nul_1901, "3\x00ignored", 9);
-    F32 hoisted__F32_g1213_1902 = TilFloatParse(&float_text_nul_1901, 32, TRUE);
-    F32 hoisted__F32_g1214_1903 = 1077936128;
-    Bool hoisted__Bool_g1215_1904 = TilF64Compare(TilF32Load(hoisted__F32_g1213_1902), TilF32Load(hoisted__F32_g1214_1903), 0);
-    if (hoisted__Bool_g1215_1904) {
-        U64 hoisted__U64_g957_1905 = 1;
-        Vec__Str _va_Vec_g141_1906;
-        Vec__Str_WithCapacity(&_va_Vec_g141_1906, hoisted__U64_g957_1905);
-        TilStr hoisted__Str_g958_1907;
-        TilStrInitLit(&hoisted__Str_g958_1907, "float text NUL", 14);
-        Vec__Str_Push(&_va_Vec_g141_1906, &hoisted__Str_g958_1907);
-        TilPrintln(&_va_Vec_g141_1906);
+    TilStr float_text_nul_1900;
+    TilStrInitLit(&float_text_nul_1900, "3\x00ignored", 9);
+    F32 hoisted__F32_g1212_1901 = TilFloatParse(&float_text_nul_1900, 32, TRUE);
+    F32 hoisted__F32_g1213_1902 = 1077936128;
+    Bool hoisted__Bool_g1214_1903 = TilF64Compare(TilF32Load(hoisted__F32_g1212_1901), TilF32Load(hoisted__F32_g1213_1902), 0);
+    if (hoisted__Bool_g1214_1903) {
+        U64 hoisted__U64_g956_1904 = 1;
+        Vec__Str _va_Vec_g141_1905;
+        Vec__Str_WithCapacity(&_va_Vec_g141_1905, hoisted__U64_g956_1904);
+        TilStr hoisted__Str_g957_1906;
+        TilStrInitLit(&hoisted__Str_g957_1906, "float text NUL", 14);
+        Vec__Str_Push(&_va_Vec_g141_1905, &hoisted__Str_g957_1906);
+        TilPrintln(&_va_Vec_g141_1905);
     }
     return 0;
 }

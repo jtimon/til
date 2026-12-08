@@ -4,7 +4,7 @@ import("unicode_cases")
 // Independent byte offsets for a mixed document, rather than deriving the
 // navigation oracle from grapheme_next. Every byte, including scalar interiors
 // and CRLF, is checked against its enclosing cluster and previous boundary.
-check_unicode_navigation := proc(text: Str, boundaries: Array(USize)) {
+check_unicode_navigation := proc(text: Str, boundaries: [13]USize) {
     original := text.clone()
     assert(boundaries[0] == 0 && boundaries[boundaries.len() - 1] == text.len())
     for i in 1..boundaries.len() {

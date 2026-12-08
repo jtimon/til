@@ -11,7 +11,7 @@ AmountReading := func(F64, I32, I32) returns F64
 Reading := enum { Decimal: DecimalReading, Integer: IntegerReading, Amount: AmountReading }
 FormChoice := struct { label: Str; value: I32 }
 FormInput := struct { name: Str; label: Str; choices := Vec(FormChoice).new(); whole_error := "" }
-TemperatureOutput := struct { label: Str; reading: Reading; args: Array(USize) }
+TemperatureOutput := struct { label: Str; reading: Reading; args: Vec(USize) }
 Applied := struct { amount: F64 = 0; count: I32 = 0 }
 SubmitHandler := func(mut state: Applied, amount: F64)
 Submission := struct { button: Str; receipt: Str; output: USize; handle: SubmitHandler }
@@ -44,13 +44,13 @@ namespace:
         field.choices.push(own FormChoice(label=label.clone(), value=value))
     }
     decimal := func(mut self: TemperatureForm, label: Str, calc: DecimalReading, source: Str) {
-        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Decimal(calc), args=array(USize, self.slot(source))))
+        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Decimal(calc), args=vec(USize, self.slot(source))))
     }
     integer := func(mut self: TemperatureForm, label: Str, calc: IntegerReading, source: Str) {
-        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Integer(calc), args=array(USize, self.slot(source))))
+        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Integer(calc), args=vec(USize, self.slot(source))))
     }
     amount := func(mut self: TemperatureForm, label: Str, calc: AmountReading, price: Str, qty: Str, shipping: Str) {
-        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Amount(calc), args=array(USize, self.slot(price), self.slot(qty), self.slot(shipping))))
+        self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Amount(calc), args=vec(USize, self.slot(price), self.slot(qty), self.slot(shipping))))
     }
     on_submit := func(mut self: TemperatureForm, button: Str, receipt: Str, source: Str, handle: SubmitHandler) {
         assert(self.submission.is_none())

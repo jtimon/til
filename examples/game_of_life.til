@@ -23,8 +23,11 @@ main := proc() {
     mut next : Array(I64) = ca_new_grid(COLS.cast(I64), ROWS.cast(I64))
 
     // Conway rules: B3/S23
-    born := array(I64, 3)
-    survive := array(I64, 2, 3)
+    mut born := Array(I64).new(1)
+    born[0] = 3
+    mut survive := Array(I64).new(2)
+    survive[0] = 2
+    survive[1] = 3
 
     mut running := false
     mut frame := 0

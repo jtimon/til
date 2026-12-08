@@ -11,7 +11,7 @@ LIST_MASK := U8.[1, 2, 4]
 LIST_NAMES := ["ada", "grace"]
 mut list_users : Vec(Str) = ["alice", "bob"]
 
-list_total := func(values: Array(I64)) returns I64 {
+list_total := func(values: []I64) returns I64 {
     mut sum := 0
     for value : I64 in values { sum = sum + value }
     return sum
@@ -20,15 +20,15 @@ list_total := func(values: Array(I64)) returns I64 {
 list_count := func(values: Vec(Str)) returns USize { return values.len() }
 
 ListHolder := struct {
-    names : Array(Str) = ["x", "y"]
+    names : [2]Str = ["x", "y"]
     ids : Vec(U8) = [7, 8, 9]
 }
 
 test_list_literal_array := test() {
     // Bare: an Array, elements typed by the first one.
     plain := [1, 2, 3]
-    assert_eq(I64, list_total(plain), 6)
-    assert_eq(I64, list_total([10, 20]), 30)
+    assert_eq(I64, list_total(plain[..]), 6)
+    assert_eq(I64, list_total([10, 20][..]), 30)
     words := ["one", "two", "three"]
     assert_eq(Str, words[2], "three")
     flags := [true, false]
@@ -47,15 +47,16 @@ test_list_literal_array := test() {
     assert_eq(USize, none.len(), 0)
 
     // The declared type steers the element type of a bare literal.
-    small : Array(U8) = [1, 2, 3]
+    small : [3]U8 = [1, 2, 3]
     assert_eq(U8, small[0], 1)
 
     // A literal is an expression like any other.
     assert_eq(USize, [1, 2, 3].len(), 3)
     assert_eq(USize, [1, 2, 3][1..].len(), 2)
-    more := [0, ..plain]
+    // A `..` element gives a length known only at run time: a Vec.
+    more : Vec(I64) = [0, ..plain]
     assert_eq(USize, more.len(), 4)
-    assert_eq(I64, list_total(more), 6)
+    assert_eq(I64, list_total(more[..]), 6)
 }
 
 test_list_literal_vec := test() {
@@ -71,6 +72,18 @@ test_list_literal_vec := test() {
     assert_eq(USize, list_count(letters), 3)
     spelled : Vec(Str) = letters.clone()
     assert_eq(USize, spelled.len(), 3)
+}
+
+// `;` is optional and is whitespace to the lexer, so a statement after it
+// on the same line must not change what the declared type says about the
+// literal before it.
+list_semicolon_vec := func() returns Vec(Str) { out : Vec(Str) = ["a", "b"]; return out }
+list_semicolon_sized := func() returns [2]Str { out : [2]Str = ["a", "b"]; return out }
+
+test_list_literal_then_semicolon := test() {
+    assert_eq(USize, list_semicolon_vec().len(), 2)
+    pair := list_semicolon_sized(); assert_eq(Str, pair[1], "b")
+    n : USize = [1, 2, 3].len(); assert_eq(USize, n, 3)
 }
 
 test_list_literal_for_in := test() {
@@ -107,21 +120,21 @@ test_list_literal_globals_and_fields := test() {
     // a literal there is an Array of its first element's type; a Vec field
     // takes a typed local.
     one : Vec(U8) = [1]
-    other := ListHolder(names = ["p"], ids = one)
-    assert_eq(USize, other.names.len(), 1)
+    other := ListHolder(names = ["p", "q"], ids = one)
+    assert_eq(USize, other.names.len(), 2)
     assert_eq(USize, other.ids.len(), 1)
 }
 
 test_list_literal_nested := test() {
     // A nested literal takes its container and element type from the
     // outer one's element type.
-    grid : Array(Array(I64)) = [[1, 2, 3], [4, 5, 6]]
+    grid : [2][3]I64 = [[1, 2, 3], [4, 5, 6]]
     assert_eq(USize, grid.len(), 2)
     mut rows : Vec(Vec(U8)) = [[1], [2, 3]]
     rows.push(own vec(U8, 4))
     assert_eq(USize, rows.len(), 3)
     // The slice spelling composes with the named types.
-    parts : []Array(I64) = grid[..1]
+    parts : [][3]I64 = grid[..1]
     assert_eq(USize, parts.len(), 1)
     views : Vec([]I64) = Vec(Slice(I64)).new()
     assert_eq(USize, views.len(), 0)

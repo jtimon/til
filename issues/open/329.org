@@ -94,6 +94,13 @@
      method form can (~names.slice(1, 9)?~ with a catch).
    - ~a[low..high] = x~ is a parse error ("a slice cannot be assigned
      to").
+   - A slice of an element: ~rows[i][..]~ does not compile (found
+     2026-12-05, issue #330). The index's bang is lost when the receiver
+     of ~as_slice~ is itself a subscript: "missing argument for parameter
+     '_err_kind'" on an Array of Arrays, "function throws OutOfBounds,
+     missing '?' after the call" on a ~Vec(Vec(T))~. ~rows[i][1..]~ (with
+     a bound) works. Bind the element first: ~ref row : [7]Str =
+     rows[i]~, then ~row[..]~.
    - Only Vec, Array and Slice can be sliced: not Set, Map, Str (#478) or
      a user container, unless it defines the three methods itself.
 

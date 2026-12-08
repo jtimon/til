@@ -208,7 +208,7 @@ diverged_use := proc(n: I64) returns I64 {
 // down on non-aggregates and leak one box per non-transfer pass
 // (gc_live_solve's own fixpoint scratch hit it first: 3575 one-byte
 // leaks on a gc_audit translate under ASAN).
-scalar_cond_transfer := func(n: I64, mut outs: Array(U8)) {
+scalar_cond_transfer := func(n: I64, mut outs: [1]U8) {
     mut o : U8 = 0
     if n == 1 { o = 1 }
     if o.neq(outs[0]) {
@@ -285,7 +285,7 @@ test_gc_audit_shapes := test() {
     assert(diverged_use(2) == 8)
     assert(diverged_then_transfer(true) == 2)
     assert(diverged_then_transfer(false) == 2)
-    mut sco := Array(U8).new(1)
+    mut sco := Array(U8, 1).new()
     scalar_cond_transfer(1, sco)
     assert(sco[0] == 1)
     scalar_cond_transfer(0, sco)

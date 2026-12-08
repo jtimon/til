@@ -1526,17 +1526,14 @@ terr342_user := terr342_sum(1, ..terr342_strs)
 // block and the element type the literal NAMES is what a splat is measured
 // against instead. This folded an Array(Str) into an Array(I64) and printed
 // the pointers as numbers.
-terr342_array_lit := array(I64, 1, ..terr342_strs, 9)
+terr342_vec_mixed_lit := vec(I64, 1, ..terr342_strs, 9)
 terr342_vec_lit := vec(I64, ..terr342_strs)
 
-// A Vec is not a splat source for a collection LITERAL: its block is folded
-// with Array.concat, whose parameters are Arrays. This used to pass the typer
-// and then split the backends -- the interpreter ran it on the coincidence
-// that a Vec's data and count sit where an Array's data and cap do, while the
-// C backend rejected `Array__I64_concat(a, v)` outright. A variadic CALL
-// collects into a Vec and takes one (#330; test/variadic.til).
-terr342_vec_src := vec(I64, 1, 2)
-terr342_vec_splat := array(I64, ..terr342_vec_src)
+// #330: an Array's length is in its type, and a `..` element has one only at
+// run time, so an array() literal cannot hold one. A vec() literal can, from
+// an Array or a Vec alike (test/arrays.til).
+terr330_splat_src := vec(I64, 1, 2)
+terr330_array_splat := array(I64, ..terr330_splat_src)
 
 // A ..Dynamic variadic exempts every ELEMENT from the check, but not a splat:
 // converting one would mean converting each element over a runtime length. This
@@ -1864,7 +1861,7 @@ terr392_s := format("run", "time")
 terr392_wide_binding : Dynamic = terr392_s
 
 terr392_store := func(s: Str) {
-    mut a := Array(Dynamic).new(1)
+    mut a := Array(Dynamic, 1).new()
     a.set(0, own s.clone())!
 }
 

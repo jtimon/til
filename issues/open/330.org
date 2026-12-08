@@ -148,6 +148,8 @@
       notes". Whether the callee should see a borrowed ~[]T~ instead is
       [[./524.org][#524]].
    5. [ ] Remove the form without a number. ~Array(T, N)~ is the Array.
+      Started; see "Step 5 notes" for the order and what waits on a
+      decision.
 
    Step 2 notes (2026-12-04, on master e5e8d7c):
 
@@ -310,16 +312,156 @@
      that prints now carries the generated ~Vec__Str~ class and all of its
      helpers, about 250 lines (the backend emits a collection's whole
      helper set). ~TilStrArray~ stays for ~Array(Str)~ values.
-   - Limits, for step 5: a sized array cannot be splatted (the sized form
-     has no ~to_vec~; the error names its element type as ~Str_n1_2~,
-     which is wrong); ~Tuple.push_all_dynamic~ still takes an
+   - Limits, for step 5: ~Tuple.push_all_dynamic~ still takes an
      ~Array(Dynamic)~; the HolyC backend still hand-lowers ~Array(Str)~.
+     (A sized array could not be splatted at first; fixed in step 5a.)
    - Not run here: the TempleOS guest test (~test/templeos/templeos.til~,
      needs the VM; its variadic ~TilMain~ call was updated by hand), and
      the opt-in LLVM test (~test/mlir.til~) past its string-composition
      section, which passes: on master it already stops at
      ~str_queries.til~ and ~buffers.til~ (~ref mut~ locals), unrelated to
      this.
+
+   Step 5 notes (2026-12-05, on master 33f1df9). What still uses the form
+   without a number, counted with grep: examples 117 ~Array(T).new(n)~ and
+   192 ~array(...)~; test/ 90 and 459; src/ only ~array(...)~ literals
+   (41 in src/self, 116 in src/tests.til) and core itself.
+
+   The order, each part a commit that passes the suite:
+
+   - 5a [X] The sized form can stand in for the other one where no
+     decision is needed: ~to_vec~, and a sized Array splats into a
+     variadic call (~f(..pair)~). The typer reads a sized instance's
+     element type from the template arguments the initer recorded
+     (~ctx.type_instance_args~, #493), since ~Array__Str_n1_2~ cannot be
+     split back by name (~array_instance_elem_type~ in
+     ~src/self/typer.til~). Tests: ~test_sized_array_to_vec~ in
+     ~test/arrays.til~, ~test_sized_array_splat~ in ~test/variadic.til~,
+     ~terr330_sized_splat~ in ~test/typer_errors.til~.
+   - 5b [X] The backends that knew Arrays by name know the sized names
+     (2026-12-05, on master b9ae45e). ~sized_array_elem_type~ and
+     ~sized_array_length~ in ~src/self/context.til~ answer for an instance
+     from the recorded template arguments and the ~cap~ field's default.
+     - HolyC: a sized Array is the generic data/cap class
+       (~holyc_register_collection~). ~new()~ passes the length,
+       ~from_array~ moves the literal's buffer over inline, and no
+       ~_Concat~ helper is emitted for it. Test:
+       ~test/templeos/holyc_sized_array.til~ (golden, and added to the
+       guest corpus list, which was not run here).
+     - MLIR: ~mlir_array_element~ gives the element, so the pointer/cap
+       descriptor and the hand-lowered scalar ~len~/~get~/~set~ apply;
+       ~from_array~ joins the compiled core bodies. A sized-array program
+       was run through ~--backend=mlir~ here. Test: ~sized_arrays.til~ in
+       ~test/mlir_options.til~.
+     - FASM has no Array handling by name; the same program translates.
+       Not executed here (needs the vendored assembler).
+     - Found on the way, not sized-specific: the HolyC backend has no
+       Slice at all (~xs[..]~ is "unsupported initializer for struct
+       'Slice__I64'"), so 5c cannot give the TempleOS examples ~[]T~
+       parameters before it does. And a sized constant is built at start
+       (~NUMS = Array__I64_n1_3_from_array(...)~), where the other form is
+       a precomputed sequence; 5d should keep the precomputed path.
+   - 5c [ ] Tests and examples move, a few files at a time, to spellings
+     that mean the same before and after: a read-only parameter is ~[]T~
+     and takes ~xs[..]~; ~Array(T).new(n)~ is ~Array(T, N).new()~ when n
+     is a number and ~Vec(T).zeroed(n)~ when it is computed.
+     - Moved (2026-12-05, on master b9ae45e): ~test/bug468.til~,
+       ~bug469.til~, ~bug469_error.til~, ~bug471.til~, ~slices.til~,
+       ~reference_rebinding.til~, ~gc_audit.til~ and the ~new(n)~ sites
+       of ~aggregate_control.til~, ~variadic.til~ and
+       ~typer_errors.til~ to ~Array(T, N).new()~; ~test/errors.til~ to
+       ~[0]I64~ where every caller is empty and to ~Vec(F32)~ where
+       callers of several lengths share a function.
+     - Found by moving ~terr392_store~: the "a Dynamic element slot holds
+       one word" check knew its container by the name ~Array__Dynamic~
+       and said nothing for ~Array(Dynamic, 1)~. It reads the recorded
+       element type now (~name_is_raw_dynamic_container~).
+     - Not moved, with the part each waits on: functions that RETURN a
+       literal (~aggregate_control.til~, ~constfold.til~,
+       ~variadic.til~) wait on 5d, so that they stay precomputed
+       constants; ~test/arrays.til~ and
+       ~test/templeos/script_struct_runtime.til~ test the form itself
+       and ~concat~, so they change in 5e; ~simd.til~, ~mlir.til~ and
+       ~fasm_runtime.til~ wait on Simd (step 3); the examples wait on a
+       HolyC Slice and on the writable-parameter question.
+     - Two more places take the element from the instance NAME and are
+       wrong for a sized one; both are reached only by a precomputed
+       sequence, so 5d fixes them: ~scavenger.til~ (the
+       ~PrecomputedSequence~ case of the reference walk) and
+       ~shared_core_type~ (which today just answers "not shared").
+   - 5d [ ] A literal with no declared type builds ~Array(T, N)~ directly.
+     In progress (2026-12-05, on master b9ae45e), suite not green yet:
+     - ~[1, 2, 3]~ / ~array(I64, 1, 2, 3)~ is an ~Array(I64, 3)~
+       (~array_literal_instance_name~ in ~src/self/context.til~; the
+       initer synthesizes that instance, the typer and desugarer name it,
+       ~new()~ takes no length). A declared ~[N]T~ is the literal itself;
+       the parser no longer wraps it in ~from_array~.
+     - A literal with a ~..~ element: INTERIM, the human has not chosen.
+       It is a Vec when it says so (~vec(T, 0, ..xs)~, or a declared
+       ~Vec(T)~), and an error otherwise ("a literal with a '..' element
+       has no fixed length, so it cannot be an Array: write vec(T, ...) or
+       declare it as Vec(T)"). This is the smaller of the two choices:
+       everything it accepts stays valid if a bare ~[0, ..xs]~ is later
+       made to infer a Vec.
+     - The vec literal with a ~..~ is collected like a variadic run
+       (~desugar_splat_vec_literal~: ~with_capacity~, ~push~, ~append~),
+       so an Array of any length and a Vec both splat into it. The
+       ~concat~ fold is gone from the desugarer.
+     - ~Tuple.push_all_dynamic~ takes a ~Slice(Dynamic)~; the ~..Dynamic~
+       lowering passes ~src.as_slice()~.
+     - A library's generated interface writes the number of a sized
+       instance (~returns Array(I64, 2)~; ~binding_type_name~).
+     - ~from_array~ is unused by the new compiler but STAYS in core for
+       this commit: the previous compiler, which builds the first pass,
+       still emits it for ~[N]T~ literals in ~src/~. It goes with 5e.
+     - Found, not fixed (separate typer holes, now easy to hit because two
+       lengths are two types): a ~return~ value's type is not checked
+       against the declared return type (~returns [2]I64 { return [1, 2,
+       3] }~ runs interpreted, fails in the C compiler), and a struct
+       constructor argument is not checked against its field's type.
+     - Tests and examples: a read-only parameter that took literals of
+       several lengths is ~[]T~ with ~xs[..]~ at the call (music_modes:
+       13 functions, piano/guitar ~choice_row~, ~tuning_options~ /
+       ~mode_options~ / ~span_options~ return ~[]Str~); one that took a
+       single length is ~[N]T~; tables of rows are ~[3][7]Str~ and so on.
+       ~test/simd.til~ builds its data arrays through a local
+       ~simd_loose(T, vec(...))~, since Simd's ~load~ / ~store~ still take
+       the form without a number (step 3).
+     - Two compiler bugs found on the way and fixed here, each with a test:
+       - ~out[i] = f(xs[..])~ reported "function does not throw, remove
+         the '?'" at a column with no '?': lowering the store's own bang
+         marks every call under it, including the ~as_slice~ the parser
+         wrote. The synthesized mark is now dropped for a call that does
+         not throw, as it already was for the bang
+         (~test_slice_in_index_store~ in ~test/slices.til~).
+       - A method call on a call's result (~v[0].kids.get(i)~) had no
+         receiver type in the throws lowering, which then took the throw
+         list of whichever type's ~get~ came first in its registry. After
+         ~Tuple.push_all_dynamic~ changed, that was a Map's (KeyNotFound),
+         and test/parsing.til failed compiled. ~resolve_value_type~ now
+         follows a method's declared return type, and the fallback only
+         answers with a method that throws (~test_chained_receiver_throws~
+         in ~test/errors.til~).
+     - Found, not fixed: ~x[i][..]~ does not compile; recorded in #329's
+       "Known limits". music_modes binds the row to a ~ref~ first.
+   - 5e [ ] The form without a number is removed, with ~from_array~, the
+     ~cap~ field and ~concat~ (a result of length N+M cannot be named by
+     the template).
+
+   Waiting on the human:
+
+   - A literal with a ~..~ element has a length only known at run time
+     (~[0, ..xs]~). With the Array's length in its type it cannot be an
+     Array unless a type is declared. Is it a ~Vec(T)~, or an error asking
+     for a declared type?
+   - A parameter that WRITES into a caller's array of any length (Simd's
+     ~store~, the board examples) needs a writable slice, which #329 has
+     not decided, or becomes a Vec.
+   - ~Array(ref T, N)~. ~Array(ref T)~ is used by two tests and nothing
+     else (~test/type_arg_qualifiers.til~, ~test/mlir_options.til~).
+     Write the sized one, or drop arrays of refs and keep ~Vec(ref T)~?
+   - A collection literal cannot splat a sized Array yet (it folds with
+     ~concat~); it reports that. It follows from the first question.
 
    The scaffolding: one template, two forms, chosen by the branch the
    macro already supports.

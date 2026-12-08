@@ -3822,14 +3822,17 @@ priv init_normalize_direct_type_gen_aliases := func(mut program: Expr, macros: M
     }
 }
 
-priv init_synth_array_inst_decl := func(elem_type: Str, line: U32, col: U32, mut symbols: SymbolPool) returns Expr {
-    genname := format("Array__", elem_type)
+// `genname` is the instance an array(T, ...) literal builds
+// (array_literal_instance_name). #330: with every element written out that
+// is `Array(T, N)`, so the instantiation is given the count as well.
+priv init_synth_array_inst_decl := func(literal: Expr, elem_type: Str, genname: Str, line: U32, col: U32, mut symbols: SymbolPool) returns Expr {
     mut array_id := Expr.new(own ident_node(symbols.intern("Array")), line, col)
     mut elem_id := Expr.new(own ident_node(symbols.intern(elem_type)), line, col)
     mut call := Expr.new(own NodeType.FCall(FCallData()), line, col)
     call.add_child(own array_id)
     call.add_child(own elem_id)
-    mut decl := Expr.new(own NodeType.Decl(Declaration(name = genname)), line, col)
+    call.add_child(own Expr.new(own literal_num_node(literal.children.len().sub(2).to_str()), line, col))
+    mut decl := Expr.new(own NodeType.Decl(Declaration(name = genname.clone())), line, col)
     decl.add_child(own call)
     return decl
 }
@@ -3928,11 +3931,11 @@ priv init_collect_variadic_arrays := func(scope: TypeScope, local_types: Map(Str
                     if should_synth {
                         elem_type := init_synth_elem_type_name(scope, local_types, array_vec_elem_type_name(e, symbols), symbols)
                         if elem_type.len() > 0 {
-                            mut genname := format("Array__", elem_type)
+                            mut genname := array_literal_instance_name(e, elem_type)
                             if cn.ident_name(symbols.names) == "vec" { genname = format("Vec__", elem_type) }
                             if seen.has(genname).not() {
                                 if cn.ident_name(symbols.names) == "array" {
-                                    synthesized.push(own init_synth_array_inst_decl(elem_type, e.line, e.col, symbols))
+                                    synthesized.push(own init_synth_array_inst_decl(e, elem_type, genname, e.line, e.col, symbols))
                                 } else {
                                     synthesized.push(own init_synth_vec_inst_decl(elem_type, e.line, e.col, symbols))
                                 }

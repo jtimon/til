@@ -1,0 +1,735 @@
+extern U8 *TilMAlloc(U64 count);
+extern U8 *TilCAlloc(U64 nmemb,U64 size);
+extern U8 *TilReAlloc(U8 *ptr,U64 count);
+extern U0 TilFree(U8 *ptr);
+extern U8 *TilMemCpy(U8 *dst,U8 *src,U64 count);
+extern U8 *TilMemMove(U8 *dst,U8 *src,U64 count);
+extern U8 *TilMemSet(U8 *dst,I64 value,U64 count);
+extern U0 TilRawWrite(U8 *data,U64 count);
+extern U0 TilPanic(U8 *data,U64 count);
+extern U8 *TilCheckPtr(U8 *ptr);
+
+#define TIL_USIZE U64
+#define TIL_STR_CAP_LIT 0xFFFFFFFFFFFFFFFF
+#define TIL_STR_CAP_VIEW 0xFFFFFFFFFFFFFFFE
+#include "/Home/Ext.HC"
+
+class Vec__Str {
+  U8 *data;
+  U64 count;
+  U64 cap;
+};
+
+class Array__I64_n1_3 {
+  U8 *data;
+  U64 cap;
+};
+
+class Array__Str_n1_2 {
+  U8 *data;
+  U64 cap;
+};
+
+class Array__I64_n1_2 {
+  U8 *data;
+  U64 cap;
+};
+
+extern U0 Vec__Str_WithCapacity(Vec__Str *out,U64 cap);
+
+U0 Vec__Str_CopyValue(Vec__Str *out, Vec__Str *src)
+{
+  out->data = src->data;
+  out->count = src->count;
+  out->cap = src->cap;
+}
+
+U0 Vec__Str_New(Vec__Str *out)
+{
+  out->data = NULL;
+  out->count = 0;
+  out->cap = 0;
+}
+
+U0 Vec__Str_WithCapacity(Vec__Str *out, U64 cap)
+{
+  out->data = NULL;
+  if (cap && cap > I64_MAX / sizeof(TilStr)) TilPanicZ("til: allocation size overflow
+");
+  if (cap) out->data = (TilMAlloc(cap * sizeof(TilStr)))(TilStr *);
+  out->count = 0;
+  out->cap = cap;
+}
+
+U0 Vec__Str_Clone(Vec__Str *out, Vec__Str *src)
+{
+  out->data = (TilCAlloc(src->cap, sizeof(TilStr)))(TilStr *);
+  out->count = src->count;
+  out->cap = src->cap;
+  U64 i = 0;
+  while (i < src->count) {
+    TilStrClone(&((out->data)(TilStr *))[i], &((src->data)(TilStr *))[i]);
+    i++;
+  }
+}
+
+TilStr *Vec__Str_UnsafeGet(Vec__Str *self, U64 i)
+{
+  return &((self->data)(TilStr *))[i];
+}
+
+U0 Vec__Str_UnsafeSet(Vec__Str *self, U64 i, TilStr *value)
+{
+  TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+  TilMemCpy(&((self->data)(TilStr *))[i], value, sizeof(TilStr));
+  TilMemSet(value, 0, sizeof(TilStr));
+}
+
+TilStr *Vec__Str_Get(Vec__Str *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->count) {
+    *err_kind = 1;
+    return NULL;
+  }
+  return Vec__Str_UnsafeGet(self, i);
+}
+
+U0 Vec__Str_Set(Vec__Str *self, U64 i, TilStr *value, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->count) {
+    *err_kind = 1;
+    return;
+  }
+  Vec__Str_UnsafeSet(self, i, value);
+}
+
+U0 Vec__Str_Push(Vec__Str *self, TilStr *value)
+{
+  if (self->count == self->cap) {
+    if (self->cap > I64_MAX/2) TilPanicZ("Vec.push: capacity overflow
+");
+    U64 new_cap = self->cap * 2;
+    if (!new_cap) new_cap = 1;
+    if (new_cap > I64_MAX / sizeof(TilStr)) TilPanicZ("til: allocation size overflow
+");
+    self->data = (TilReAlloc(self->data, new_cap * sizeof(TilStr)))(TilStr *);
+    self->cap = new_cap;
+  }
+  TilMemCpy(&((self->data)(TilStr *))[self->count], value, sizeof(TilStr));
+  TilMemSet(value, 0, sizeof(TilStr));
+  self->count++;
+}
+
+U0 Vec__Str_Pop(TilStr *out, Vec__Str *self)
+{
+  if (!self->count) TilPanicZ("Vec.pop: empty vec
+");
+  self->count--;
+  TilMemCpy(out, &((self->data)(TilStr *))[self->count], sizeof(TilStr));
+  TilMemSet(&((self->data)(TilStr *))[self->count], 0, sizeof(TilStr));
+}
+
+U0 Vec__Str_Clear(Vec__Str *self)
+{
+  U64 i = 0;
+  while (i < self->count) {
+    TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+    i++;
+  }
+  self->count = 0;
+}
+
+U0 Vec__Str_Delete(Vec__Str *self, Bool call_free)
+{
+  Vec__Str_Clear(self);
+  TilFree(self->data);
+  self->data = NULL;
+  self->cap = 0;
+  self->count = 0;
+  if (call_free) TilFree(self);
+}
+
+U0 Vec__Str_Take(Vec__Str *out, Vec__Str *self)
+{
+  Vec__Str_CopyValue(out, self);
+  self->data = NULL;
+  self->count = 0;
+  self->cap = 0;
+}
+
+U0 Vec__Str_Append(Vec__Str *self, Vec__Str *other)
+{
+  if (!other->count) {
+    Vec__Str_Delete(other, FALSE);
+    return;
+  }
+  if (other->count > I64_MAX - self->count) TilPanicZ("Vec.append: size overflow
+");
+  U64 needed = self->count + other->count;
+  if (needed > self->cap) {
+    U64 next_cap = self->cap;
+    if (!next_cap) next_cap = 1;
+    while (next_cap < needed) {
+      if (next_cap > I64_MAX / 2) TilPanicZ("Vec.append: capacity overflow
+");
+      next_cap = next_cap * 2;
+    }
+    if (next_cap > I64_MAX / sizeof(TilStr)) TilPanicZ("Vec.append: allocation overflow
+");
+    self->data = (TilReAlloc(self->data, next_cap * sizeof(TilStr)))(TilStr *);
+    self->cap = next_cap;
+  }
+  TilMemCpy(&((self->data)(TilStr *))[self->count], other->data, other->count * sizeof(TilStr));
+  self->count = needed;
+  other->count = 0;
+  Vec__Str_Delete(other, FALSE);
+}
+
+U0 Vec__Str_MoveTo(Vec__Str *src, Vec__Str *dest)
+{
+  Vec__Str_Delete(dest, FALSE);
+  Vec__Str_Take(dest, src);
+}
+
+U0 Vec__Str_Truncate(Vec__Str *self, U64 n)
+{
+  if (n > self->count) TilPanicZ("Vec.truncate: out of bounds
+");
+  U64 i = n;
+  while (i < self->count) {
+    TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+    i++;
+  }
+  self->count = n;
+}
+
+U0 Vec__Str_RemoveAt(Vec__Str *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->count) { *err_kind = 1; return; }
+  TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+  U64 last = self->count - 1;
+  if (i < last) TilMemMove(&((self->data)(TilStr *))[i], &((self->data)(TilStr *))[i+1], (last-i)*sizeof(TilStr));
+  self->count = last;
+  TilMemSet(&((self->data)(TilStr *))[last], 0, sizeof(TilStr));
+}
+
+U0 Vec__Str_PushTake(Vec__Str *self, Vec__Str *src, U64 i)
+{
+  if (i >= src->count) TilPanicZ("Vec.push_take: out of bounds
+");
+  if (self->count == self->cap) {
+    if (self->cap > I64_MAX/2) TilPanicZ("Vec.push_take: capacity overflow
+");
+    U64 next_cap = self->cap * 2;
+    if (!next_cap) next_cap = 1;
+    if (next_cap > I64_MAX/sizeof(TilStr)) TilPanicZ("Vec.push_take: allocation overflow
+");
+    self->data = (TilReAlloc(self->data, next_cap*sizeof(TilStr)))(TilStr *);
+    self->cap = next_cap;
+  }
+  TilMemCpy(&((self->data)(TilStr *))[self->count], &((src->data)(TilStr *))[i], sizeof(TilStr));
+  TilMemSet(&((src->data)(TilStr *))[i], 0, sizeof(TilStr));
+  self->count++;
+}
+
+U0 Vec__Str_TakePrefix(Vec__Str *out, Vec__Str *self, U64 n)
+{
+  if (n > self->count) TilPanicZ("Vec.take_prefix: out of bounds
+");
+  U64 cap = n;
+  if (!cap) cap = 1;
+  if (cap > I64_MAX/sizeof(TilStr)) TilPanicZ("Vec.take_prefix: allocation overflow
+");
+  out->data = (TilMAlloc(cap*sizeof(TilStr)))(TilStr *);
+  out->count = n;
+  out->cap = cap;
+  if (n) TilMemCpy(out->data, self->data, n*sizeof(TilStr));
+  U64 tail = self->count - n;
+  if (tail) TilMemMove(self->data, &((self->data)(TilStr *))[n], tail*sizeof(TilStr));
+  if (n) TilMemSet(&((self->data)(TilStr *))[tail], 0, n*sizeof(TilStr));
+  self->count = tail;
+}
+
+U0 Vec__Str_DeleteMarked(Vec__Str *self, U8 *marks)
+{
+  U64 i = 0;
+  while (i < self->count) {
+    if (marks[i]) {
+      TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+      TilMemSet(&((self->data)(TilStr *))[i], 0, sizeof(TilStr));
+    }
+    i++;
+  }
+  U64 w = 0;
+  U64 r = 0;
+  while (r < self->count) {
+    if (!marks[r]) {
+      if (w != r) TilMemCpy(&((self->data)(TilStr *))[w], &((self->data)(TilStr *))[r], sizeof(TilStr));
+      w++;
+    }
+    r++;
+  }
+  self->count = w;
+}
+
+U0 Array__I64_n1_3_CopyValue(Array__I64_n1_3 *out, Array__I64_n1_3 *src)
+{
+  out->data = src->data;
+  out->cap = src->cap;
+}
+
+U0 Array__I64_n1_3_New(Array__I64_n1_3 *out, U64 cap)
+{
+  out->data = (TilCAlloc(cap, sizeof(I64)))(I64 *);
+  out->cap = cap;
+}
+
+U0 Array__I64_n1_3_Clone(Array__I64_n1_3 *out, Array__I64_n1_3 *src)
+{
+  out->data = (TilCAlloc(src->cap, sizeof(I64)))(I64 *);
+  out->cap = src->cap;
+  U64 i = 0;
+  while (i < src->cap) {
+    ((out->data)(I64 *))[i] = ((src->data)(I64 *))[i];
+    i++;
+  }
+}
+
+I64 *Array__I64_n1_3_UnsafeGet(Array__I64_n1_3 *self, U64 i)
+{
+  return &((self->data)(I64 *))[i];
+}
+
+U0 Array__I64_n1_3_UnsafeSet(Array__I64_n1_3 *self, U64 i, I64 value)
+{
+  ((self->data)(I64 *))[i] = value;
+}
+
+I64 *Array__I64_n1_3_Get(Array__I64_n1_3 *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->cap) {
+    *err_kind = 1;
+    return NULL;
+  }
+  return Array__I64_n1_3_UnsafeGet(self, i);
+}
+
+U0 Array__I64_n1_3_Set(Array__I64_n1_3 *self, U64 i, I64 value, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->cap) {
+    *err_kind = 1;
+    return;
+  }
+  Array__I64_n1_3_UnsafeSet(self, i, value);
+}
+
+U0 Array__I64_n1_3_Delete(Array__I64_n1_3 *self, Bool call_free)
+{
+  TilFree(self->data);
+  self->data = NULL;
+  self->cap = 0;
+  if (call_free) TilFree(self);
+}
+
+U0 Array__Str_n1_2_CopyValue(Array__Str_n1_2 *out, Array__Str_n1_2 *src)
+{
+  out->data = src->data;
+  out->cap = src->cap;
+}
+
+U0 Array__Str_n1_2_New(Array__Str_n1_2 *out, U64 cap)
+{
+  out->data = (TilCAlloc(cap, sizeof(TilStr)))(TilStr *);
+  out->cap = cap;
+}
+
+U0 Array__Str_n1_2_Clone(Array__Str_n1_2 *out, Array__Str_n1_2 *src)
+{
+  out->data = (TilCAlloc(src->cap, sizeof(TilStr)))(TilStr *);
+  out->cap = src->cap;
+  U64 i = 0;
+  while (i < src->cap) {
+    TilStrClone(&((out->data)(TilStr *))[i], &((src->data)(TilStr *))[i]);
+    i++;
+  }
+}
+
+TilStr *Array__Str_n1_2_UnsafeGet(Array__Str_n1_2 *self, U64 i)
+{
+  return &((self->data)(TilStr *))[i];
+}
+
+U0 Array__Str_n1_2_UnsafeSet(Array__Str_n1_2 *self, U64 i, TilStr *value)
+{
+  TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+  TilMemCpy(&((self->data)(TilStr *))[i], value, sizeof(TilStr));
+  TilMemSet(value, 0, sizeof(TilStr));
+}
+
+TilStr *Array__Str_n1_2_Get(Array__Str_n1_2 *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->cap) {
+    *err_kind = 1;
+    return NULL;
+  }
+  return Array__Str_n1_2_UnsafeGet(self, i);
+}
+
+U0 Array__Str_n1_2_Set(Array__Str_n1_2 *self, U64 i, TilStr *value, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->cap) {
+    *err_kind = 1;
+    return;
+  }
+  Array__Str_n1_2_UnsafeSet(self, i, value);
+}
+
+U0 Array__Str_n1_2_Delete(Array__Str_n1_2 *self, Bool call_free)
+{
+  U64 i = 0;
+  while (i < self->cap) {
+    TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+    i++;
+  }
+  TilFree(self->data);
+  self->data = NULL;
+  self->cap = 0;
+  if (call_free) TilFree(self);
+}
+
+U0 Array__Str_n1_2_ToVec(Vec__Str *out, Array__Str_n1_2 *src)
+{
+  Vec__Str_WithCapacity(out, src->cap);
+  U64 i = 0;
+  while (i < src->cap) {
+    TilStrClone(&((out->data)(TilStr *))[i], &((src->data)(TilStr *))[i]);
+    i++;
+  }
+  out->count = src->cap;
+}
+
+U0 Array__I64_n1_2_CopyValue(Array__I64_n1_2 *out, Array__I64_n1_2 *src)
+{
+  out->data = src->data;
+  out->cap = src->cap;
+}
+
+U0 Array__I64_n1_2_New(Array__I64_n1_2 *out, U64 cap)
+{
+  out->data = (TilCAlloc(cap, sizeof(I64)))(I64 *);
+  out->cap = cap;
+}
+
+U0 Array__I64_n1_2_Clone(Array__I64_n1_2 *out, Array__I64_n1_2 *src)
+{
+  out->data = (TilCAlloc(src->cap, sizeof(I64)))(I64 *);
+  out->cap = src->cap;
+  U64 i = 0;
+  while (i < src->cap) {
+    ((out->data)(I64 *))[i] = ((src->data)(I64 *))[i];
+    i++;
+  }
+}
+
+I64 *Array__I64_n1_2_UnsafeGet(Array__I64_n1_2 *self, U64 i)
+{
+  return &((self->data)(I64 *))[i];
+}
+
+U0 Array__I64_n1_2_UnsafeSet(Array__I64_n1_2 *self, U64 i, I64 value)
+{
+  ((self->data)(I64 *))[i] = value;
+}
+
+I64 *Array__I64_n1_2_Get(Array__I64_n1_2 *self, U64 i, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->cap) {
+    *err_kind = 1;
+    return NULL;
+  }
+  return Array__I64_n1_2_UnsafeGet(self, i);
+}
+
+U0 Array__I64_n1_2_Set(Array__I64_n1_2 *self, U64 i, I64 value, I64 *err_kind)
+{
+  *err_kind = 0;
+  if (i >= self->cap) {
+    *err_kind = 1;
+    return;
+  }
+  Array__I64_n1_2_UnsafeSet(self, i, value);
+}
+
+U0 Array__I64_n1_2_Delete(Array__I64_n1_2 *self, Bool call_free)
+{
+  TilFree(self->data);
+  self->data = NULL;
+  self->cap = 0;
+  if (call_free) TilFree(self);
+}
+
+U0 TilPanicParts(TilStrVec *parts, TilStr *loc)
+{
+  TilStrWrite(loc);
+  TilRawWrite(": ", 2);
+  TilPrintln(parts);
+  TilPanicZ("");
+}
+
+I64 TilMain()
+{
+    I64 _err_kind_0 = 0;
+    Array__I64_n1_3 nums_1;
+    Array__I64_n1_3_New(&nums_1, 3);
+    I64 _nums_ek_2 = 0;
+    U64 hoisted__U64_g44_3 = 0;
+    I64 hoisted__I64_g45_4 = 1;
+    Array__I64_n1_3_Set(&nums_1, hoisted__U64_g44_3, hoisted__I64_g45_4, &_nums_ek_2);
+    U64 hoisted__U64_g46_5 = 1;
+    I64 hoisted__I64_g47_6 = 2;
+    Array__I64_n1_3_Set(&nums_1, hoisted__U64_g46_5, hoisted__I64_g47_6, &_nums_ek_2);
+    U64 hoisted__U64_g48_7 = 2;
+    I64 hoisted__I64_g49_8 = 3;
+    Array__I64_n1_3_Set(&nums_1, hoisted__U64_g48_7, hoisted__I64_g49_8, &_nums_ek_2);
+    U64 hoisted__U64_g50_9 = 1;
+    I64 hoisted__I64_g51_10 = 5;
+    Array__I64_n1_3_Set(&nums_1, hoisted__U64_g50_9, hoisted__I64_g51_10, &_err_kind_0);
+    I64 hoisted__I64_g52_11 = 1;
+    Bool hoisted__Bool_g53_12 = (_err_kind_0 == hoisted__I64_g52_11);
+    if (hoisted__Bool_g53_12) {
+        I64 hoisted__I64_g7_13 = 0;
+        _err_kind_0 = hoisted__I64_g7_13;
+        U64 hoisted__U64_g8_14 = 1;
+        Vec__Str _va_Vec_g0_15;
+        Vec__Str_WithCapacity(&_va_Vec_g0_15, hoisted__U64_g8_14);
+        TilStr hoisted__Str_g9_16;
+        TilStrInitLit(&hoisted__Str_g9_16, "uncaught throw 'OutOfBounds'", 28);
+        Vec__Str_Push(&_va_Vec_g0_15, &hoisted__Str_g9_16);
+        TilStr hoisted__Str_g10_17;
+        TilStrInitLit(&hoisted__Str_g10_17, "test/templeos/holyc_sized_array.til:6:5", 39);
+        TilPanicParts(&_va_Vec_g0_15, &hoisted__Str_g10_17);
+    }
+    I64 total_18 = 0;
+    {
+        Array__I64_n1_3 *ref_value_20 = &nums_1;
+        U64 _fi_USize_g11_21 = 0;
+        while (TRUE) {
+            U64 hoisted__U64_g13_23 = (ref_value_20)->cap;
+            Bool _wcond_Bool_g12_24 = (_fi_USize_g11_21 < hoisted__U64_g13_23);
+            if (_wcond_Bool_g12_24) {
+            } else {
+                break;
+            }
+            I64 *ref_value_26 = Array__I64_n1_3_UnsafeGet(ref_value_20, _fi_USize_g11_21);
+            U64 hoisted__U64_g14_27 = 1;
+            U64 hoisted__U64_g15_28 = (_fi_USize_g11_21 + hoisted__U64_g14_27);
+            _fi_USize_g11_21 = hoisted__U64_g15_28;
+            I64 hoisted__I64_g16_29 = (total_18 + (*((TilCheckPtr(ref_value_26))(I64 *))));
+            total_18 = hoisted__I64_g16_29;
+        loop_continue_22:
+            ;
+        }
+    }
+    U64 hoisted__U64_g54_30 = 3;
+    Vec__Str _va_Vec_g7_31;
+    Vec__Str_WithCapacity(&_va_Vec_g7_31, hoisted__U64_g54_30);
+    TilStr hoisted__Str_g55_32;
+    TilStrFromI64(&hoisted__Str_g55_32, total_18);
+    Vec__Str_Push(&_va_Vec_g7_31, &hoisted__Str_g55_32);
+    TilStr hoisted__Str_g56_33;
+    TilStrInitLit(&hoisted__Str_g56_33, " ", 1);
+    Vec__Str_Push(&_va_Vec_g7_31, &hoisted__Str_g56_33);
+    U64 hoisted__U64_g57_34 = (&nums_1)->cap;
+    TilStr hoisted__Str_g58_35;
+    TilStrFromU64(&hoisted__Str_g58_35, hoisted__U64_g57_34);
+    Vec__Str_Push(&_va_Vec_g7_31, &hoisted__Str_g58_35);
+    TilPrintln(&_va_Vec_g7_31);
+    Array__I64_n1_2 made_36;
+    Array__I64_n1_2_New(&made_36, 2);
+    U64 hoisted__U64_g59_37 = 0;
+    I64 hoisted__I64_g60_38 = 7;
+    Array__I64_n1_2_Set(&made_36, hoisted__U64_g59_37, hoisted__I64_g60_38, &_err_kind_0);
+    I64 hoisted__I64_g61_39 = 1;
+    Bool hoisted__Bool_g62_40 = (_err_kind_0 == hoisted__I64_g61_39);
+    if (hoisted__Bool_g62_40) {
+        I64 hoisted__I64_g17_41 = 0;
+        _err_kind_0 = hoisted__I64_g17_41;
+        U64 hoisted__U64_g18_42 = 1;
+        Vec__Str _va_Vec_g1_43;
+        Vec__Str_WithCapacity(&_va_Vec_g1_43, hoisted__U64_g18_42);
+        TilStr hoisted__Str_g19_44;
+        TilStrInitLit(&hoisted__Str_g19_44, "uncaught throw 'OutOfBounds'", 28);
+        Vec__Str_Push(&_va_Vec_g1_43, &hoisted__Str_g19_44);
+        TilStr hoisted__Str_g20_45;
+        TilStrInitLit(&hoisted__Str_g20_45, "test/templeos/holyc_sized_array.til:12:5", 40);
+        TilPanicParts(&_va_Vec_g1_43, &hoisted__Str_g20_45);
+    }
+    U64 hoisted__U64_g63_46 = 0;
+    I64 *ref_value_48 = Array__I64_n1_2_Get(&made_36, hoisted__U64_g63_46, &_err_kind_0);
+    I64 hoisted__I64_g64_49 = 1;
+    Bool hoisted__Bool_g65_50 = (_err_kind_0 == hoisted__I64_g64_49);
+    if (hoisted__Bool_g65_50) {
+        I64 hoisted__I64_g21_51 = 0;
+        _err_kind_0 = hoisted__I64_g21_51;
+        U64 hoisted__U64_g22_52 = 1;
+        Vec__Str _va_Vec_g2_53;
+        Vec__Str_WithCapacity(&_va_Vec_g2_53, hoisted__U64_g22_52);
+        TilStr hoisted__Str_g23_54;
+        TilStrInitLit(&hoisted__Str_g23_54, "uncaught throw 'OutOfBounds'", 28);
+        Vec__Str_Push(&_va_Vec_g2_53, &hoisted__Str_g23_54);
+        TilStr hoisted__Str_g24_55;
+        TilStrInitLit(&hoisted__Str_g24_55, "test/templeos/holyc_sized_array.til:13:13", 41);
+        TilPanicParts(&_va_Vec_g2_53, &hoisted__Str_g24_55);
+    }
+    U64 hoisted__U64_g66_56 = 1;
+    I64 *ref_value_58 = Array__I64_n1_2_Get(&made_36, hoisted__U64_g66_56, &_err_kind_0);
+    I64 hoisted__I64_g67_59 = 1;
+    Bool hoisted__Bool_g68_60 = (_err_kind_0 == hoisted__I64_g67_59);
+    if (hoisted__Bool_g68_60) {
+        I64 hoisted__I64_g25_61 = 0;
+        _err_kind_0 = hoisted__I64_g25_61;
+        U64 hoisted__U64_g26_62 = 1;
+        Vec__Str _va_Vec_g3_63;
+        Vec__Str_WithCapacity(&_va_Vec_g3_63, hoisted__U64_g26_62);
+        TilStr hoisted__Str_g27_64;
+        TilStrInitLit(&hoisted__Str_g27_64, "uncaught throw 'OutOfBounds'", 28);
+        Vec__Str_Push(&_va_Vec_g3_63, &hoisted__Str_g27_64);
+        TilStr hoisted__Str_g28_65;
+        TilStrInitLit(&hoisted__Str_g28_65, "test/templeos/holyc_sized_array.til:13:36", 41);
+        TilPanicParts(&_va_Vec_g3_63, &hoisted__Str_g28_65);
+    }
+    U64 hoisted__U64_g69_66 = 3;
+    Vec__Str _va_Vec_g8_67;
+    Vec__Str_WithCapacity(&_va_Vec_g8_67, hoisted__U64_g69_66);
+    TilStr hoisted__Str_g70_68;
+    TilStrFromI64(&hoisted__Str_g70_68, (*((TilCheckPtr(ref_value_48))(I64 *))));
+    Vec__Str_Push(&_va_Vec_g8_67, &hoisted__Str_g70_68);
+    TilStr hoisted__Str_g71_69;
+    TilStrInitLit(&hoisted__Str_g71_69, " ", 1);
+    Vec__Str_Push(&_va_Vec_g8_67, &hoisted__Str_g71_69);
+    TilStr hoisted__Str_g72_70;
+    TilStrFromI64(&hoisted__Str_g72_70, (*((TilCheckPtr(ref_value_58))(I64 *))));
+    Vec__Str_Push(&_va_Vec_g8_67, &hoisted__Str_g72_70);
+    TilPrintln(&_va_Vec_g8_67);
+    Array__Str_n1_2 words_71;
+    Array__Str_n1_2_New(&words_71, 2);
+    I64 _words_ek_72 = 0;
+    U64 hoisted__U64_g73_73 = 0;
+    TilStr hoisted__Str_g74_74;
+    TilStrInitLit(&hoisted__Str_g74_74, "alpha", 5);
+    Array__Str_n1_2_Set(&words_71, hoisted__U64_g73_73, &hoisted__Str_g74_74, &_words_ek_72);
+    U64 hoisted__U64_g75_75 = 1;
+    TilStr hoisted__Str_g76_76;
+    TilStrInitLit(&hoisted__Str_g76_76, "beta", 4);
+    Array__Str_n1_2_Set(&words_71, hoisted__U64_g75_75, &hoisted__Str_g76_76, &_words_ek_72);
+    {
+        Array__Str_n1_2 *ref_value_78 = &words_71;
+        U64 _fi_USize_g29_79 = 0;
+        while (TRUE) {
+            U64 hoisted__U64_g31_81 = (ref_value_78)->cap;
+            Bool _wcond_Bool_g30_82 = (_fi_USize_g29_79 < hoisted__U64_g31_81);
+            if (_wcond_Bool_g30_82) {
+            } else {
+                break;
+            }
+            TilStr *ref_value_84 = Array__Str_n1_2_UnsafeGet(ref_value_78, _fi_USize_g29_79);
+            U64 hoisted__U64_g32_85 = 1;
+            U64 hoisted__U64_g33_86 = (_fi_USize_g29_79 + hoisted__U64_g32_85);
+            _fi_USize_g29_79 = hoisted__U64_g33_86;
+            U64 hoisted__U64_g34_87 = 1;
+            Vec__Str _va_Vec_g4_88;
+            Vec__Str_WithCapacity(&_va_Vec_g4_88, hoisted__U64_g34_87);
+            TilStr hoisted__Str_g35_89;
+            TilStrClone(&hoisted__Str_g35_89, ref_value_84);
+            Vec__Str_Push(&_va_Vec_g4_88, &hoisted__Str_g35_89);
+            TilPrintln(&_va_Vec_g4_88);
+        loop_continue_80:
+            ;
+        }
+    }
+    Array__Str_n1_2 copy_90;
+    Array__Str_n1_2_Clone(&copy_90, &words_71);
+    Vec__Str grown_91;
+    Array__Str_n1_2_ToVec(&grown_91, &words_71);
+    TilStr hoisted__Str_g77_92;
+    TilStrInitLit(&hoisted__Str_g77_92, "gamma", 5);
+    Vec__Str_Push(&grown_91, &hoisted__Str_g77_92);
+    U64 hoisted__U64_g78_93 = 1;
+    TilStr *ref_value_95 = Array__Str_n1_2_Get(&copy_90, hoisted__U64_g78_93, &_err_kind_0);
+    I64 hoisted__I64_g79_96 = 1;
+    Bool hoisted__Bool_g80_97 = (_err_kind_0 == hoisted__I64_g79_96);
+    if (hoisted__Bool_g80_97) {
+        I64 hoisted__I64_g36_98 = 0;
+        _err_kind_0 = hoisted__I64_g36_98;
+        U64 hoisted__U64_g37_99 = 1;
+        Vec__Str _va_Vec_g5_100;
+        Vec__Str_WithCapacity(&_va_Vec_g5_100, hoisted__U64_g37_99);
+        TilStr hoisted__Str_g38_101;
+        TilStrInitLit(&hoisted__Str_g38_101, "uncaught throw 'OutOfBounds'", 28);
+        Vec__Str_Push(&_va_Vec_g5_100, &hoisted__Str_g38_101);
+        TilStr hoisted__Str_g39_102;
+        TilStrInitLit(&hoisted__Str_g39_102, "test/templeos/holyc_sized_array.til:20:13", 41);
+        TilPanicParts(&_va_Vec_g5_100, &hoisted__Str_g39_102);
+    }
+    U64 hoisted__U64_g81_103 = 2;
+    TilStr *ref_value_105 = Vec__Str_Get(&grown_91, hoisted__U64_g81_103, &_err_kind_0);
+    I64 hoisted__I64_g82_106 = 1;
+    Bool hoisted__Bool_g83_107 = (_err_kind_0 == hoisted__I64_g82_106);
+    if (hoisted__Bool_g83_107) {
+        I64 hoisted__I64_g40_108 = 0;
+        _err_kind_0 = hoisted__I64_g40_108;
+        U64 hoisted__U64_g41_109 = 1;
+        Vec__Str _va_Vec_g6_110;
+        Vec__Str_WithCapacity(&_va_Vec_g6_110, hoisted__U64_g41_109);
+        TilStr hoisted__Str_g42_111;
+        TilStrInitLit(&hoisted__Str_g42_111, "uncaught throw 'OutOfBounds'", 28);
+        Vec__Str_Push(&_va_Vec_g6_110, &hoisted__Str_g42_111);
+        TilStr hoisted__Str_g43_112;
+        TilStrInitLit(&hoisted__Str_g43_112, "test/templeos/holyc_sized_array.til:20:55", 41);
+        TilPanicParts(&_va_Vec_g6_110, &hoisted__Str_g43_112);
+    }
+    U64 hoisted__U64_g84_113 = 5;
+    Vec__Str _va_Vec_g9_114;
+    Vec__Str_WithCapacity(&_va_Vec_g9_114, hoisted__U64_g84_113);
+    TilStr hoisted__Str_g85_115;
+    TilStrClone(&hoisted__Str_g85_115, ref_value_95);
+    Vec__Str_Push(&_va_Vec_g9_114, &hoisted__Str_g85_115);
+    TilStr hoisted__Str_g86_116;
+    TilStrInitLit(&hoisted__Str_g86_116, " ", 1);
+    Vec__Str_Push(&_va_Vec_g9_114, &hoisted__Str_g86_116);
+    U64 hoisted__U64_g87_117 = (&grown_91)->count;
+    TilStr hoisted__Str_g88_118;
+    TilStrFromU64(&hoisted__Str_g88_118, hoisted__U64_g87_117);
+    Vec__Str_Push(&_va_Vec_g9_114, &hoisted__Str_g88_118);
+    TilStr hoisted__Str_g89_119;
+    TilStrInitLit(&hoisted__Str_g89_119, " ", 1);
+    Vec__Str_Push(&_va_Vec_g9_114, &hoisted__Str_g89_119);
+    TilStr hoisted__Str_g90_120;
+    TilStrClone(&hoisted__Str_g90_120, ref_value_105);
+    Vec__Str_Push(&_va_Vec_g9_114, &hoisted__Str_g90_120);
+    TilPrintln(&_va_Vec_g9_114);
+    U64 hoisted__U64_g91_121 = 2;
+    Vec__Str _va_Vec_g10_122;
+    Vec__Str_WithCapacity(&_va_Vec_g10_122, hoisted__U64_g91_121);
+    TilStr hoisted__Str_g92_123;
+    TilStrInitLit(&hoisted__Str_g92_123, "<", 1);
+    Vec__Str_Push(&_va_Vec_g10_122, &hoisted__Str_g92_123);
+    Vec__Str hoisted__Vec__Str_g93_124;
+    Array__Str_n1_2_ToVec(&hoisted__Vec__Str_g93_124, &words_71);
+    Vec__Str_Append(&_va_Vec_g10_122, &hoisted__Vec__Str_g93_124);
+    TilStr hoisted__Str_g94_125;
+    TilStrInitLit(&hoisted__Str_g94_125, ">", 1);
+    Vec__Str_Push(&_va_Vec_g10_122, &hoisted__Str_g94_125);
+    TilPrintln(&_va_Vec_g10_122);
+    return 0;
+}
+
+TilMain;

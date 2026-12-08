@@ -522,7 +522,7 @@ priv guess_local_type := func(scope: TypeScope, e: Expr, var_name: Str, symbols:
                                 // spelling (resolve_type_alias_for_name).
                                 if rhsn.ident_name(symbols.names).eq("array").and(rhs.children.len().gte(2)) {
                                     et := resolve_type_alias_for_name(scope, array_vec_elem_type_name(rhs, symbols), symbols).clone()
-                                    if et.len() > 0 { return format("Array__", et) }
+                                    if et.len() > 0 { return array_literal_instance_name(rhs, et) }
                                 }
                                 if rhsn.ident_name(symbols.names).eq("vec").and(rhs.children.len().gte(2)) {
                                     et := resolve_type_alias_for_name(scope, array_vec_elem_type_name(rhs, symbols), symbols).clone()
@@ -613,7 +613,7 @@ priv local_decl_lowering_type := func(mut scope: TypeScope, ctx: Context, stmt: 
                             }
                         } else if rhsn.ident_name(ctx.symbols.names).eq("array").and(rhs.children.len().gte(2)) {
                             et := resolve_type_alias_for_name(ctx.scope, array_vec_elem_type_name(rhs, ctx.symbols), ctx.symbols).clone()
-                            if et.len() > 0 { tn = format("Array__", et) }
+                            if et.len() > 0 { tn = array_literal_instance_name(rhs, et) }
                         } else if rhsn.ident_name(ctx.symbols.names).eq("vec").and(rhs.children.len().gte(2)) {
                             et := resolve_type_alias_for_name(ctx.scope, array_vec_elem_type_name(rhs, ctx.symbols), ctx.symbols).clone()
                             if et.len() > 0 { tn = format("Vec__", et) }
@@ -1530,6 +1530,27 @@ priv resolve_value_type := func(mut scope: TypeScope, ctx: Context, e: Expr, bod
         recv_t := resolve_value_type(scope, ctx, e.children[0], body)
         if recv_t.len() == 0 { return "" }
         return struct_field_type(ctx, recv_t, fn.field_access_name(ctx.symbols.names))
+    case .FCall:
+        // #330: a method call's value has its method's declared return type,
+        // so a chain (`v[0].kids.get(0)`, `v.get(0).kids`) resolves link by
+        // link. Without it the receiver was unknown and the throws lookup
+        // took whichever type's `get` came first in the registry (a Map's,
+        // throwing KeyNotFound), leaving the real OutOfBounds unhandled.
+        owner := callee_owning_type(scope, ctx, e, body)
+        if owner.len() == 0 { return "" }
+        switch e.children[0].node_type {
+        case .FieldAccess(mfa):
+            sdef_o := ctx.scope.get_struct(owner, ctx.symbols)
+            if sdef_o.is_none() { return "" }
+            mdef_o := find_namespace_func(sdef_o.unwrap(), mfa.field_access_name(ctx.symbols.names), ctx.scope, ctx.symbols)
+            if mdef_o.is_none() { return "" }
+            switch mdef_o.unwrap().node_type {
+            case .FuncDef(mfd): return mfd.sig.return_type.clone()
+            case:
+            }
+        case:
+        }
+        return ""
     case .Literal(Literal.Num): return "I64"
     case .Literal(Literal.Str): return "Str"
     case .Literal(Literal.Bool): return "Bool"
@@ -1600,11 +1621,18 @@ priv register_method_throws_from_scope := func(mut ctx: Context, owner: Str, met
 // key is bare `method` or any `Type.method`. Conservative (treats the
 // call as throwing), preserving the pre-qualification behavior for
 // method-chain / literal receivers whose type we can't resolve here.
+// The receiver is unknown, so the question is whether SOME type's method by
+// this name throws. A key registered with no throw types does not answer it:
+// returning the first `.get` in map order made the answer depend on which
+// methods happened to be registered (a non-throwing one hid every throwing
+// one, and the subscript's bang was then dropped as redundant).
 priv registry_suffix_key := func(ctx: Context, method: Str) returns Str {
-    if ctx.throws_global.has(method) { return method.clone() }
+    if ctx.throws_global.has(method) {
+        if ctx.throws_global[method].len() > 0 { return method.clone() }
+    }
     dotted := format(".", method)
     for n : Str in ctx.throws_global.keys {
-        if n.ends_with(dotted) { return n.clone() }
+        if n.ends_with(dotted).and(ctx.throws_global[n].len() > 0) { return n.clone() }
     }
     return ""
 }
@@ -1793,6 +1821,25 @@ priv validate_one_fcall_consolidated := proc(
     }
     key := find_callee_throws_key(scope, ctx, e, body)
     callee_is_throwing := key.len() > 0
+    // #330: the same subscript bang, reached after clear_bang_flag turned it
+    // into a propagate-and-panic. That pass converts every bang under a
+    // statement whose own bang throws, so `out[i] = f(xs[..])` arrives with
+    // the `xs.as_slice()` the parser wrote marked as if the user had put a
+    // `?` there. Not a throwing call: drop the mark, as for the bang above.
+    mut synthesized_subscript := false
+    switch e.node_type {
+    case .FCall(fcd_sub_q): synthesized_subscript = fcd_sub_q.is_subscript.and(fcd_sub_q.panic_on_error)
+    case:
+    }
+    if does_throw.and(callee_is_throwing.not()).and(synthesized_subscript) {
+        switch e.node_type {
+        case .FCall(fcd_sub_q2):
+            fcd_sub_q2.does_throw = false
+            fcd_sub_q2.panic_on_error = false
+        case:
+        }
+        does_throw = false
+    }
     if does_throw {
         if callee_is_throwing.not() {
             type_error_at(path, e.line, e.col, "function does not throw, remove the '?' after the call", ctx)
@@ -4316,19 +4363,21 @@ priv build_kwargs_map_set := func(fcall: Expr, mut scope: TypeScope, kw_name: St
     return set_call
 }
 
-priv build_variadic_array_decl := func(fcall: Expr, mut scope: TypeScope, elem_type: Str, va_name: Str, vc: USize, mut ctx: Context) returns Expr {
-    array_type := variadic_array_type_name(scope, elem_type, ctx.symbols)
+// `array_type` is the instance the literal builds (array_literal_type_name).
+// #330: an `Array(T, N)` has its length in the type, so `new` takes none.
+priv build_variadic_array_decl := func(fcall: Expr, mut scope: TypeScope, elem_type: Str, array_type: Str, va_name: Str, vc: USize, mut ctx: Context) returns Expr {
     mut new_call := make_ns_call(array_type, "new", Type.StructSym(ctx.symbols.intern(array_type)), fcall, ctx.symbols)
 
     if array_type == "Array" {
+        // A struct named Array in scope instead of the template: its `new`
+        // is given the element type and the length.
         mut et := fcall.make_til_type_expr(type_from_name(elem_type, scope, ctx), ctx.symbols)
         new_call.add_child(own et)
+        mut cap := Expr.new(own literal_num_node(vc.to_str()), fcall.line, fcall.col)
+        cap.set_til_type(usize_type(scope, ctx))
+        new_call.add_child(own cap)
     }
 
-    cap_str := vc.to_str()
-    mut cap := Expr.new(own literal_num_node(cap_str), fcall.line, fcall.col)
-    cap.set_til_type(usize_type(scope, ctx))
-    new_call.add_child(own cap)
 
     mut va_decl := Expr.new(own NodeType.Decl(Declaration()), fcall.line, fcall.col)
     ref mut dd : Declaration = decl_of_mut(va_decl)
@@ -4446,8 +4495,7 @@ priv build_variadic_arg_value := func(val_in: Expr, scope: TypeScope, mut symbol
 // `src_idx` is the ABSOLUTE child index of the argument to store and `j` the
 // destination slot. They coincide only for a contiguous block; #342's mixed
 // splat fills a collector from a SUBSET of the block, so the two are separate.
-priv build_variadic_array_set := func(fcall: Expr, mut scope: TypeScope, elem_type: Str, va_name: Str, src_idx: USize, j: USize, mut ctx: Context) returns Expr {
-    array_type := variadic_array_type_name(scope, elem_type, ctx.symbols)
+priv build_variadic_array_set := func(fcall: Expr, mut scope: TypeScope, elem_type: Str, array_type: Str, va_name: Str, src_idx: USize, j: USize, mut ctx: Context) returns Expr {
     // Issue #225: the variadic-arg collector fills its temp Array with the
     // throwing `set`. This desugar runs after throws-lowering, so the call
     // is not lowered automatically -- wire its error out-args by hand here:
@@ -4640,8 +4688,8 @@ priv desugar_array_vec_fcall := func(mut ctx: Context, mut fcall: Expr, mut new_
             if cn_str == "vec" {
                 vec_name := format("_vec_", synth_suffix(ctx, ctx.coll_counter.to_str()))
                 ctx.coll_counter++
-                if desugar_splat_collection_literal(ctx, fcall, new_ch, scope, elem_type,
-                        vec_name, true, true, OwnType.Own) {
+                if desugar_splat_vec_literal(ctx, fcall, new_ch, scope, elem_type,
+                        vec_name, OwnType.Own) {
                     rewrite_collection_fcall_to_ident(fcall, vec_name, Type.StructSym(ctx.symbols.intern(format("Vec__", elem_type))), ctx.symbols)
                     return true
                 }
@@ -4658,21 +4706,14 @@ priv desugar_array_vec_fcall := func(mut ctx: Context, mut fcall: Expr, mut new_
             }
             arr_name := format("_array_", synth_suffix(ctx, ctx.coll_counter.to_str()))
             ctx.coll_counter++
-            array_type := variadic_array_type_name(scope, elem_type, ctx.symbols)
-            // ONE `Type.Struct(array_type)`, on one exit. Consuming array_type
-            // from two branches instead made the garbager emit a Str_delete for
-            // it on the branch that also handed it to Type.Struct, so an
-            // ordinary array literal double-freed the instance name.
-            if desugar_splat_collection_literal(ctx, fcall, new_ch, scope, elem_type,
-                    arr_name, false, false, OwnType.Own).not() {
-                mut arr_decl := build_variadic_array_decl(fcall, scope, elem_type, arr_name, count, ctx)
-                scope.set(arr_name, Type.StructSym(ctx.symbols.intern(array_type)), false, ctx.path, fcall.line, fcall.col, false, OwnType.Own, ctx.symbols)
-                new_ch.push(own arr_decl)
-                build_variadic_err_slots(arr_name, new_ch, scope, ctx, fcall.line, fcall.col)
-                for j in 0..count {
-                    mut setter := build_variadic_array_set(fcall, scope, elem_type, arr_name, j.add(2), j, ctx)
-                    new_ch.push(own setter)
-                }
+            array_type := array_literal_type_name(scope, fcall, elem_type, ctx.symbols)
+            mut arr_decl := build_variadic_array_decl(fcall, scope, elem_type, array_type, arr_name, count, ctx)
+            scope.set(arr_name, Type.StructSym(ctx.symbols.intern(array_type)), false, ctx.path, fcall.line, fcall.col, false, OwnType.Own, ctx.symbols)
+            new_ch.push(own arr_decl)
+            build_variadic_err_slots(arr_name, new_ch, scope, ctx, fcall.line, fcall.col)
+            for j in 0..count {
+                mut setter := build_variadic_array_set(fcall, scope, elem_type, array_type, arr_name, j.add(2), j, ctx)
+                new_ch.push(own setter)
             }
             rewrite_collection_fcall_to_ident(fcall, arr_name, Type.StructSym(ctx.symbols.intern(array_type)), ctx.symbols)
             return true
@@ -4702,8 +4743,8 @@ priv desugar_array_vec_decl := func(stmt: Expr, mut new_ch: Vec(Expr), mut scope
             elem_type := resolve_type_alias_for_name(scope, array_vec_elem_type_name(rhs, ctx.symbols), ctx.symbols).clone()
             if elem_type.len() == 0 { return false }
             count : USize = rhs.children.len() - 2
-            if desugar_splat_collection_literal(ctx, rhs, new_ch, scope, elem_type,
-                    var_name, true, true, OwnType.Shallow) {
+            if desugar_splat_vec_literal(ctx, rhs, new_ch, scope, elem_type,
+                    var_name, OwnType.Shallow) {
                 return true
             }
             mut vec_decl := rhs.build_builtin_vec_decl(elem_type, var_name, ctx.symbols)
@@ -4737,12 +4778,8 @@ priv desugar_array_vec_decl := func(stmt: Expr, mut new_ch: Vec(Expr), mut scope
             elem_type := resolve_type_alias_for_name(scope, array_vec_elem_type_name(rhs, ctx.symbols), ctx.symbols).clone()
             if elem_type.len() == 0 { return false }
             count : USize = rhs.children.len() - 2
-            array_type := variadic_array_type_name(scope, elem_type, ctx.symbols)
-            if desugar_splat_collection_literal(ctx, rhs, new_ch, scope, elem_type,
-                    var_name, false, true, OwnType.Shallow) {
-                return true
-            }
-            mut arr_decl := build_variadic_array_decl(rhs, scope, elem_type, var_name, count, ctx)
+            array_type := array_literal_type_name(scope, rhs, elem_type, ctx.symbols)
+            mut arr_decl := build_variadic_array_decl(rhs, scope, elem_type, array_type, var_name, count, ctx)
             arr_decl.set_til_type(Type.StructSym(ctx.symbols.intern(array_type)))
             switch arr_decl.node_type {
             case .Decl(dd):
@@ -4756,7 +4793,7 @@ priv desugar_array_vec_decl := func(stmt: Expr, mut new_ch: Vec(Expr), mut scope
             new_ch.push(own arr_decl)
             build_variadic_err_slots(var_name, new_ch, scope, ctx, rhs.line, rhs.col)
             for j in 0..count {
-                mut setter := build_variadic_array_set(rhs, scope, elem_type, var_name, j.add(2), j, ctx)
+                mut setter := build_variadic_array_set(rhs, scope, elem_type, array_type, var_name, j.add(2), j, ctx)
                 new_ch.push(own setter)
             }
             return true
@@ -5054,7 +5091,12 @@ priv desugar_dynamic_variadic_call := func(mut ctx: Context, mut e: Expr, mut ne
             mut pa_self := Expr.new(own ident_node(ctx.symbols.intern(va_name)), e.line, e.col)
             pa_self.set_til_type(Type.StructSym(ctx.symbols.intern("Tuple")))
             pa.add_child(own pa_self)
-            pa.add_child(own arg.clone())
+            // #330: the callee reads a slice, so an Array of any length and
+            // a Vec splat the same way.
+            mut whole := make_ns_call(type_to_name(arg.til_type(), ctx.symbols), "as_slice",
+                Type.StructSym(ctx.symbols.intern("Slice__Dynamic")), arg, ctx.symbols)
+            whole.add_child(own arg.clone())
+            pa.add_child(own whole)
             sync_own_args_from_callee(pa, scope, ctx.symbols)
             new_ch.push(own pa)
             continue
@@ -6324,168 +6366,48 @@ priv block_has_splat := func(fcall: Expr, start: USize, count: USize) returns Bo
     return false
 }
 
-// #342: fold a block holding at least one `..` splat into ONE Array
-// expression. The block is walked in source order; each run of consecutive
-// non-splat arguments becomes its own collector Array (the ordinary
-// machinery, just filled from a subset), and each splatted Array is taken as
-// is. The pieces are then folded left to right with Array.concat, which
-// clones every element so no source is moved out from under its owner.
+// #342 / #330: lower a `vec(T, ...)` literal whose element block holds a `..`
+// splat, binding the result to `name`. `vec` is declared variadic
+// (`elements: ..Dynamic`), so its element list is a variadic block like any
+// other and is collected the same way (desugar_one_variadic_fcall): the Vec
+// is made with room for the plain elements, then filled in source order --
+// a plain element is pushed, a splatted Array or Vec appended. Without this
+// the splatted collection was stored as ONE element and the reader took its
+// header bytes for an element.
 //
-// A block that is nothing but one splat (`array(I64, ..xs)`) yields a single
-// piece and so no concat to do the cloning; an Ident there is clone-wrapped
-// exactly as desugar_pure_splat_variadic_call wraps its argument, or the
-// caller's array would be moved out from under it.
-priv build_splat_folded_array := func(mut ctx: Context, e: Expr, mut new_ch: Vec(Expr),
-        mut scope: TypeScope, elem_type: Str, array_type: Str, start: USize,
-        count: USize) returns Expr {
-    mut pieces := Vec(Expr).new()
-    mut k : USize = 0
-    while k < count {
-        idx := start.add(k)
-        if get_splat_arg(e, idx) {
-            pieces.push(own e.children[idx].clone())
-            k++
-            continue
-        }
-        // A run of plain elements -> one collector Array.
-        mut run : USize = 0
-        while k.add(run) < count {
-            if get_splat_arg(e, start.add(k).add(run)) { break }
-            run++
-        }
-        grp_name := format("_va_Array_", synth_suffix(ctx, ctx.va_counter.to_str()))
-        ctx.va_counter++
-        mut grp_decl := build_variadic_array_decl(e, scope, elem_type, grp_name, run, ctx)
-        scope.set(grp_name, Type.StructSym(ctx.symbols.intern(array_type)), false, ctx.path, e.line, e.col, false, OwnType.Own, ctx.symbols)
-        new_ch.push(own grp_decl)
-        build_variadic_err_slots(grp_name, new_ch, scope, ctx, e.line, e.col)
-        for r in 0..run {
-            mut setter := build_variadic_array_set(e, scope, elem_type, grp_name, start.add(k).add(r), r, ctx)
-            new_ch.push(own setter)
-        }
-        mut grp_id := Expr.new(own ident_node(ctx.symbols.intern(grp_name)), e.line, e.col)
-        grp_id.set_til_type(Type.StructSym(ctx.symbols.intern(array_type)))
-        pieces.push(own grp_id)
-        k = k.add(run)
-    }
-
-    if pieces.len() == 1 {
-        ref only : Expr = pieces[0]
-        if only.node_type.is(NodeType.Ident) {
-            return make_clone_call(array_type, Type.StructSym(ctx.symbols.intern(array_type)), only, e, ctx.symbols)
-        }
-        return only.clone()
-    }
-
-    // Fold the pieces with concat.
-    mut combined := Expr.new(own NodeType.Literal(Literal.Null), e.line, e.col)
-    for pi, piece : Expr in pieces {
-        if pi == 0 {
-            combined = pieces[0].clone()
-            continue
-        }
-        mut cc := make_ns_call(array_type, "concat", Type.StructSym(ctx.symbols.intern(array_type)), e, ctx.symbols)
-        cc.add_child(own combined.clone())
-        cc.add_child(own piece.clone())
-        combined = cc.clone()
-    }
-    return combined
-}
-
-// #342: `<name> := <rhs>` for a collection the splat fold already built --
-// build_variadic_array_decl / build_builtin_vec_decl's declaration with the
-// collector construction swapped for the folded expression. Built fully
-// resolved for the same reason they are: this desugar runs inside infer_body,
-// so nodes emitted here are never re-inferred.
-// own_type is the CALLER's, not a hardcoded Own: every caller registers a
-// binding for this same name two lines later, and the two records feed
-// different consumers (the builder reads the Declaration, the garbager reads
-// the binding). Stamping Own here regardless left a source-level
-// `x := array(T, 1, ..xs, 9)` owned to codegen and shallow to the
-// destruction pass -- the splat twin of the mismatch fixed for the
-// contiguous path in b60ccb68.
-priv build_collection_alias_decl := func(src: Expr, type_name: Str, name: Str,
-        is_mut: Bool, own_type: OwnType, own rhs: Expr, mut symbols: SymbolPool) returns Expr {
-    mut decl := Expr.new(own NodeType.Decl(Declaration()), src.line, src.col)
-    ref mut dd : Declaration = decl_of_mut(decl)
-    dd.name = name.clone()
-    dd.own_type = own_type
-    dd.is_mut = is_mut
-    decl.set_til_type(Type.StructSym(symbols.intern(type_name)))
-    decl.add_child(own rhs)
-    return decl
-}
-
-// #342: `<name> := <folded>` -- the Array half of the literal lowering below.
-// The fold arrives as an `own` parameter rather than being bound in the
-// caller: a local moved on into the declaration is deleted again at the end of
-// the caller's body, so the transfer has to leave that body.
-priv bind_folded_array_literal := func(mut ctx: Context, fcall: Expr, mut new_ch: Vec(Expr),
-        mut scope: TypeScope, array_type: Str, name: Str, is_mut: Bool,
-        own_type: OwnType, own folded: Expr) returns Bool {
-    mut decl := build_collection_alias_decl(fcall, array_type, name, is_mut, own_type, own folded, ctx.symbols)
-    scope.set(name, Type.StructSym(ctx.symbols.intern(array_type)), is_mut, ctx.path, fcall.line, fcall.col, false, own_type, ctx.symbols)
-    new_ch.push(own decl)
-    return true
-}
-
-// #342: `<name> := <folded>.to_vec()` -- the Vec half of the literal lowering
-// below. `to_vec`'s self is a borrow, so the folded Array is bound to an owned
-// local the garbager frees rather than passed as an inline temporary.
-priv bind_folded_vec_literal := func(mut ctx: Context, fcall: Expr, mut new_ch: Vec(Expr),
-        mut scope: TypeScope, elem_type: Str, array_type: Str, name: Str,
-        own_type: OwnType, own folded: Expr) returns Bool {
-    // `_array_`, not `_va_Array_`: the constfolder reads the latter prefix as
-    // "an Array.new collector, interpret its build region" (is_va_array_decl),
-    // and this holds the folded concat chain instead -- interpreting it in the
-    // fold scope hit the hoisted temp of an inner concat, unbound there.
-    tmp_name := format("_array_", ctx.coll_counter.to_str())
-    ctx.coll_counter++
-    mut tmp_decl := build_collection_alias_decl(fcall, array_type, tmp_name, false, OwnType.Own, own folded, ctx.symbols)
-    scope.set(tmp_name, Type.StructSym(ctx.symbols.intern(array_type)), false, ctx.path, fcall.line, fcall.col, false, OwnType.Own, ctx.symbols)
-    new_ch.push(own tmp_decl)
-
-    vec_type := format("Vec__", elem_type)
-    mut to_vec := make_ns_call(array_type, "to_vec", Type.StructSym(ctx.symbols.intern(vec_type)), fcall, ctx.symbols)
-    mut src_id := Expr.new(own ident_node(ctx.symbols.intern(tmp_name)), fcall.line, fcall.col)
-    src_id.set_til_type(Type.StructSym(ctx.symbols.intern(array_type)))
-    to_vec.add_child(own src_id)
-    sync_own_args_from_callee(to_vec, scope, ctx.symbols)
-    mut vec_decl := build_collection_alias_decl(fcall, vec_type, name, true, own_type, own to_vec, ctx.symbols)
-    scope.set(name, Type.StructSym(ctx.symbols.intern(vec_type)), true, ctx.path, fcall.line, fcall.col, false, own_type, ctx.symbols)
-    new_ch.push(own vec_decl)
-    return true
-}
-
-// #342: lower an `array(T, ...)` / `vec(T, ...)` literal whose element block
-// holds a `..` splat, binding the result to `name`. `array` and `vec` are
-// declared variadic (`elements: ..Dynamic`), so their element list is a
-// variadic block like any other and the same fold applies -- without it the
-// splatted Array was stored as ONE element and the reader took its header
-// bytes for an element, the exact garbage this issue is about.
+// An `array(T, ...)` literal never gets here: a `..` element leaves it
+// without a length to put in its type, and the typer rejects it.
 //
-// A Vec literal folds to an Array first and converts, rather than pushing
-// element by element: the splat's length is a runtime value, and a push loop
-// built here would have to carry its own til_types and ownership because
-// emitted nodes are not re-inferred -- the reason the variadic lowering chose
-// a til-level helper over a hand-built loop.
+// own_type is the CALLER's, not a hardcoded Own: every caller's binding and
+// the Declaration feed different consumers (the garbager reads the binding,
+// the builder the Declaration), and they must agree.
 //
 // Returns false when the block holds no splat, leaving the contiguous fast
-// paths to it.
-priv desugar_splat_collection_literal := func(mut ctx: Context, fcall: Expr,
+// path to it.
+priv desugar_splat_vec_literal := func(mut ctx: Context, fcall: Expr,
         mut new_ch: Vec(Expr), mut scope: TypeScope, elem_type: Str, name: Str,
-        is_vec: Bool, is_mut: Bool, own_type: OwnType) returns Bool {
+        own_type: OwnType) returns Bool {
     count : USize = fcall.children.len() - 2
     if block_has_splat(fcall, 2, count).not() { return false }
-    array_type := variadic_array_type_name(scope, elem_type, ctx.symbols)
-    mut folded := build_splat_folded_array(ctx, fcall, new_ch, scope, elem_type,
-        array_type, 2, count)
-    if is_vec {
-        return bind_folded_vec_literal(ctx, fcall, new_ch, scope, elem_type,
-            array_type, name, own_type, own folded)
+    mut plain : USize = 0
+    for j in 0..count {
+        if get_splat_arg(fcall, j.add(2)).not() { plain++ }
     }
-    return bind_folded_array_literal(ctx, fcall, new_ch, scope, array_type, name,
-        is_mut, own_type, own folded)
+    vec_type := format("Vec__", elem_type)
+    mut decl := build_variadic_vec_decl(fcall, scope, elem_type, name, plain, ctx)
+    ref mut dd : Declaration = decl_of_mut(decl)
+    dd.own_type = own_type
+    dd.is_mut = true
+    scope.set(name, Type.StructSym(ctx.symbols.intern(vec_type)), true, ctx.path, fcall.line, fcall.col, false, own_type, ctx.symbols)
+    new_ch.push(own decl)
+    for j in 0..count {
+        if get_splat_arg(fcall, j.add(2)) {
+            new_ch.push(own build_variadic_vec_append(fcall, scope, elem_type, name, j.add(2), ctx))
+        } else {
+            new_ch.push(own build_variadic_vec_push(fcall, scope, elem_type, name, j.add(2), ctx))
+        }
+    }
+    return true
 }
 
 priv desugar_pure_splat_variadic_call := func(mut fcall: Expr, vec_type: Str, vi: I32, vc: USize, scope: TypeScope, mut symbols: SymbolPool) returns Bool {

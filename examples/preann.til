@@ -226,7 +226,7 @@ layer_packed4 := blocked_kernel(4, true)
 layer_blocked2 := blocked_kernel(2, true)
 layer_blocked8 := blocked_kernel(8, true)
 
-priv kernel_variants := func() returns Array(Variant) {
+priv kernel_variants := func() returns [5]Variant {
     return array(Variant, Variant(name = "reference", run = layer_reference),
         Variant(name = "blocked4_scalar", run = layer_blocked),
         Variant(name = "blocked4_packed", run = layer_packed4),

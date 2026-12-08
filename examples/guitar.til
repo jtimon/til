@@ -486,7 +486,7 @@ test_fret_layout := test() {
     assert_eq(I32, prev_fret_step(true, 32), 30)
 }
 
-priv choice_row := func(names: Array(Str), x: I32) returns RadioGroup {
+priv choice_row := func(names: []Str, x: I32) returns RadioGroup {
     mut row := RadioGroup(value="0", x=x, y=TOP_Y, option_width=140, height=BTN_H, active=TEAL, inactive=GRAY_50, text=GRAY_220)
     for i, name: Str in names { row.add(own RadioButton(label=name.clone(), value=i.to_str())) }
     return row
@@ -494,7 +494,7 @@ priv choice_row := func(names: Array(Str), x: I32) returns RadioGroup {
 
 test_microtone_fret_coverage := test() {
     for mapping, _: Str in MAPPING_NAMES {
-        ref tunings: Array(Str) = tuning_options(mapping)
+        tunings : []Str = tuning_options(mapping)
         for tuning, label: Str in tunings {
             nathex := eight_step_tuning(tuning)
             fine := target_divisions(mapping, tuning)
@@ -528,11 +528,11 @@ main := proc() {
     fnt := LoadFontEx("img/DejaVuSans.ttf".c_str, 48, Option(ref I32).None, 0)
 
     mut tonic : I32 = 0
-    mut maps := choice_row(MAPPING_NAMES, MARGIN)
-    mut targets := choice_row(FAMILY_TARGETS, SONG_BTN_X + (BTN_W + BTN_GAP) * 4)
+    mut maps := choice_row(MAPPING_NAMES[..], MARGIN)
+    mut targets := choice_row(FAMILY_TARGETS[..], SONG_BTN_X + (BTN_W + BTN_GAP) * 4)
     targets.y = ROW2_Y
-    mut grids := choice_row(BACH_TUNINGS, MARGIN + 292)
-    mut spellings := choice_row(BACH_SPELLINGS, MARGIN + 584)
+    mut grids := choice_row(BACH_TUNINGS[..], MARGIN + 292)
+    mut spellings := choice_row(BACH_SPELLINGS[..], MARGIN + 584)
     mut all_fourths := false
     mut active_string : I32 = -1
     mut active_fret : I32 = -1

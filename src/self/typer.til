@@ -1754,31 +1754,24 @@ priv coerce_size_reference_arg := proc(mut arg: Expr, param: Declaration, ptype:
 // I64 in to_str) deliberately does NOT extend here: coercing a splat would
 // mean mapping to_str over a runtime-length array, which is a lowering this
 // does not have. Saying so is better than the segfault that silence produced.
-priv validate_splat_elem_type := proc(scope: TypeScope, arg: Expr, want_name: Str, target: Str, vec_source_ok: Bool, mut ctx: Context) {
+priv validate_splat_elem_type := proc(scope: TypeScope, arg: Expr, want_name: Str, target: Str, mut ctx: Context) {
     ref at : Type = arg.til_type()
     if at.is(Type.Unknown).or(at.is(Type.Dynamic)) { return }
     src_name := type_to_name(at, ctx.symbols)
     if src_name.len() == 0 { return }
     ref want : Str = resolve_type_alias_for_name(scope, want_name, ctx.symbols)
-    elem := array_instance_elem_type_name(src_name)
+    // #330: every splat lands in a Vec (a variadic run's collector, or the
+    // Vec a `vec(T, ...)` literal builds), so an Array of any length and a
+    // Vec are both sources: the lowering converts an Array with to_vec.
+    elem := array_instance_elem_type(src_name, ctx)
     if elem.eq(want) { return }
     vec_elem := vec_instance_elem_type_name(src_name)
-    // #330: a variadic run is collected into a Vec, so a Vec splats into it
-    // as readily as an Array. A collection LITERAL still folds with
-    // Array.concat and takes Arrays only.
-    if vec_source_ok.and(vec_elem.eq(want)) { return }
-    if vec_elem.len().gt(0).and(vec_source_ok.not()) {
-        arg.type_error(format("'..' splat of '", src_name,
-            "': a splat source must be an Array, not a Vec (the block is folded with Array.concat)"), ctx)
-        return
-    }
+    if vec_elem.eq(want) { return }
     mut got := format("'", src_name, "'")
     if elem.len() > 0 { got = format("'", src_name, "', whose elements are '", elem, "'") }
     if vec_elem.len() > 0 { got = format("'", src_name, "', whose elements are '", vec_elem, "'") }
-    mut sources := "an Array"
-    if vec_source_ok { sources = "an Array or a Vec" }
     arg.type_error(format("'..' splat of ", got, " does not match ", target,
-        "; splat ", sources, " of '", want,
+        "; splat an Array or a Vec of '", want,
         "' (a splat is not coerced element by element the way a plain argument is)"), ctx)
 }
 
@@ -1935,7 +1928,7 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
                             // backend refused to compile.
                             if get_splat_arg(e, ci + vk) {
                                 validate_splat_elem_type(scope, e.children[ci + vk], vptype_name,
-                                    format("the variadic parameter '", vparam.name, ": ..", vptype_name, "'"), true, ctx)
+                                    format("the variadic parameter '", vparam.name, ": ..", vptype_name, "'"), ctx)
                                 continue
                             }
                             if is_dyn_va { continue }
@@ -2005,7 +1998,7 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
                 // backends agreeing on the wrong answer, with nothing
                 // reported. Tuple is the container that keeps each element's
                 // true size, so it is where a wide value belongs.
-                if name_is_raw_dynamic_container(fcall_namespace_name(e, ctx.symbols)) {
+                if name_is_raw_dynamic_container(fcall_namespace_name(e, ctx.symbols), ctx) {
                     mut arg_name := til_type_name_c(e.children[ci].til_type(), ctx.symbols)
                     arg_name_o := expr_type_name_ref(e.children[ci], ctx.symbols)
                     if arg_name_o.is_some() { arg_name = arg_name_o.unwrap().clone() }
@@ -2793,7 +2786,7 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
                 // says Vec, so the first sign of the wrong default is a
                 // growing method that an Array does not have.
                 if type_name.starts_with("Array__").and(array_lacks_vec_method(method)) {
-                    elem := type_name.substr(7, type_name.len().sub(7)).clone()
+                    elem := array_instance_elem_type(type_name, ctx)
                     context_diagnostic(ctx, DiagnosticPhase.Type, DiagnosticSeverity.Help, ctx.path, e.line, e.col,
                         format("an Array cannot change length; declare it as Vec(", elem, ")"), false)
                 }
@@ -3749,10 +3742,17 @@ priv infer_array_vec_fcall := proc(mut scope: TypeScope, mut e: Expr, name: Str,
     // whole Array's elements; every other argument contributes one value.
     // Dynamic remains the explicitly unconstrained element type. Unlike a
     // `..Str` parameter, a collection literal does not apply to_str coercion.
+    mut array_splat_reported := false
     for si in 2..e.children.len() {
         if get_splat_arg(e, si) {
+            // #330: an Array's length is in its type, and a `..` element has
+            // one only at run time. Reported once, at the first such element.
+            if name.eq("array").and(array_splat_reported.not()) {
+                array_splat_reported = true
+                e.children[si].type_error("a literal with a '..' element has no fixed length, so it cannot be an Array: write vec(T, ...) or declare it as Vec(T)", ctx)
+            }
             validate_splat_elem_type(scope, e.children[si], elem_type,
-                format("the '", elem_type, "' element type of this ", name, "() literal"), false, ctx)
+                format("the '", elem_type, "' element type of this ", name, "() literal"), ctx)
         } else if elem_t.is(Type.Dynamic).not() {
             validate_fcall_arg(e.children[si], elem_t, resolved_elem_type,
                 format(name, "() literal element"), OwnType.Shallow, ctx)
@@ -3791,7 +3791,7 @@ priv infer_array_vec_fcall := proc(mut scope: TypeScope, mut e: Expr, name: Str,
         }
     }
     if name == "array" {
-        e.set_til_type(Type.StructSym(ctx.symbols.intern(variadic_array_type_name(scope, elem_type, ctx.symbols))))
+        e.set_til_type(Type.StructSym(ctx.symbols.intern(array_literal_type_name(scope, e, elem_type, ctx.symbols))))
     } else {
         e.set_til_type(Type.StructSym(ctx.symbols.intern(variadic_vec_type_name(scope, elem_type, ctx.symbols))))
     }
@@ -4319,8 +4319,8 @@ priv generic_infer_subs := proc(mut scope: TypeScope, mut e: Expr, gfd: Function
                 // the variadic run, so nothing outside it is touched.
                 if pi.to_i32() == fvi {
                     if get_splat_arg(e, ci + k) {
-                        elem_spell := variadic_splat_elem_type_name(spell)
-                        elem_key := variadic_splat_elem_type_name(key)
+                        elem_spell := variadic_splat_elem_type_name(spell, ctx)
+                        elem_key := variadic_splat_elem_type_name(key, ctx)
                         if elem_spell.len().gt(0).and(elem_key.len().gt(0)) {
                             spell = elem_spell.clone()
                             key = elem_key.clone()
@@ -11813,6 +11813,13 @@ variadic_array_type_name := func(scope: TypeScope, elem_type: Str, symbols: Symb
     return format("Array__", resolve_type_alias_for_name(scope, elem_type, symbols))
 }
 
+// #330: the type of an `array(T, ...)` literal: `Array(T, N)` with N the
+// number of elements (array_literal_instance_name).
+array_literal_type_name := func(scope: TypeScope, fcall: Expr, elem_type: Str, symbols: SymbolPool) returns Str {
+    if scope.get_struct("Array", symbols).is_some() { return "Array" }
+    return array_literal_instance_name(fcall, resolve_type_alias_for_name(scope, elem_type, symbols))
+}
+
 // #392: the CARRIER a variadic parameter binds and travels as. For every
 // typed element it is the Vec instance below (#330; it was the Array instance
 // above); for `..Dynamic` it is Tuple,
@@ -11839,10 +11846,21 @@ variadic_vec_type_name := func(scope: TypeScope, elem_type: Str, symbols: Symbol
 // name: an Array or a Vec instance. The lowering clones a Vec and converts an
 // Array (to_vec), so both end up as the Vec the collector appends. "" for
 // anything else, as array_instance_elem_type_name answers.
-priv variadic_splat_elem_type_name := func(container_name: Str) returns Str {
-    elem := array_instance_elem_type_name(container_name)
+priv variadic_splat_elem_type_name := func(container_name: Str, ctx: Context) returns Str {
+    elem := array_instance_elem_type(container_name, ctx)
     if elem.len() > 0 { return elem }
     return vec_instance_elem_type_name(container_name)
+}
+
+// #330: the element type of ANY Array instance, sized ones included. A sized
+// name (Array__Str_n1_2) cannot be split back into its arguments, so the
+// element comes from what the initer recorded when it built the instance
+// (#493); the form without a number keeps its name-derived answer, which is
+// also right for a name no instance was built for.
+priv array_instance_elem_type := func(container_name: Str, ctx: Context) returns Str {
+    sized := sized_array_elem_type(container_name, ctx)
+    if sized.len() > 0 { return sized }
+    return array_instance_elem_type_name(container_name)
 }
 
 // #342: the inverse of variadic_array_type_name -- the element spelling of a
@@ -12055,8 +12073,8 @@ priv dynamic_slot_overflow := func(type_name: Str, scope: TypeScope, ctx: Contex
 // deliberately NOT "any Dynamic parameter": most of those are ADDRESSES
 // (free, to_ptr, memcpy) where the word IS the value, and Tuple's takes a
 // wide value on purpose, keeping the element's true size beside it.
-priv name_is_raw_dynamic_container := func(container_name: Str) returns Bool {
-    if array_instance_elem_type_name(container_name) == "Dynamic" { return true }
+priv name_is_raw_dynamic_container := func(container_name: Str, ctx: Context) returns Bool {
+    if array_instance_elem_type(container_name, ctx) == "Dynamic" { return true }
     return vec_instance_elem_type_name(container_name) == "Dynamic"
 }
 

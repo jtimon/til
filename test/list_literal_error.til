@@ -38,15 +38,23 @@ pass_four := proc() {
     println(want_three(four).to_str())
 }
 
-// 6. An undeclared literal is still the runtime-length Array, which a
-//    sized parameter does not accept.
+// 6. An undeclared literal has its own length in its type too.
 pass_undeclared := proc() {
-    println(want_three([1, 2, 3]).to_str())
+    println(want_three([1, 2]).to_str())
+}
+
+// 7. A `..` element has a length only at run time, so the literal cannot
+//    be an Array.
+splat_in_array := proc() {
+    tail := [2, 3]
+    all := [1, ..tail]
+    println(all.len().to_str())
 }
 
 main := proc() {
     pass_four()
     pass_undeclared()
+    splat_in_array()
     grow_an_array()
     prefix_against_declared()
     mixed_elements()

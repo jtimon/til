@@ -330,7 +330,7 @@ priv splat_sum := func(nums: ..I64) returns I64 {
 
 test_splat_elem_type_accepted := test() {
     a := array(I64, 1, 2)
-    mut b := Array(I64).new(2)
+    mut b := Array(I64, 2).new()
     b[0] = 10
     b[1] = 20
     assert_eq(I64, splat_sum(..a), 3)
@@ -357,11 +357,11 @@ priv splat_point_sum := func(ps: ..SplatPoint) returns I64 {
     return total
 }
 
-priv splat_make_points := func() returns Array(SplatPoint) {
+priv splat_make_points := func() returns [2]SplatPoint {
     return array(SplatPoint, SplatPoint(n = 2), SplatPoint(n = 3))
 }
 
-priv splat_make_ints := func() returns Array(I64) {
+priv splat_make_ints := func() returns [2]I64 {
     return array(I64, 3, 4)
 }
 
@@ -515,4 +515,18 @@ test_vec_splat := test() {
     assert_eq(I64, variadic_sum(10, ..numbers), 16)
     none := Vec(I64).new()
     assert_eq(I64, variadic_sum(..none), 0)
+}
+
+// #330: an Array whose length is in its type splats like any other; its
+// elements are cloned in, so it survives.
+test_sized_array_splat := test() {
+    pair : [2]Str = ["a", "b"]
+    assert_eq(Str, format(..pair), "ab")
+    assert_eq(Str, format("<", ..pair, "|", ..pair, ">"), "<ab|ab>")
+    assert_eq(Str, pair[1], "b")
+    kept := variadic_keep(..pair, "c")
+    assert_eq(USize, kept.len(), 3)
+    three : [3]I64 = [1, 2, 3]
+    assert_eq(I64, variadic_sum(..three), 6)
+    assert_eq(I64, variadic_sum(10, ..three), 16)
 }

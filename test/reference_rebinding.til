@@ -42,7 +42,7 @@ namespace_variant_through_reference := func() {
     // Each replaced payload is destroyed exactly once at the assignment;
     // replacing the enclosing owner destroys only payloads it still owns.
     mut niche_drops := Drops()
-    mut niches := Array(NicheChoice).new(2)
+    mut niches := Array(NicheChoice, 2).new()
     niches[0] = NicheChoice.Some(Tracked(drops=niche_drops, active=true, text=format("niche", " payload")))
     niches[1] = NicheChoice.Some(Tracked(drops=niche_drops, active=true, text=format("kept", " payload")))
     ref mut niche : NicheChoice = niches[0]
@@ -50,12 +50,12 @@ namespace_variant_through_reference := func() {
     assert(niche_drops.count == 1)
     assert(niches[0].is(NicheChoice.None))
     assert(niches[1].is(NicheChoice.Some))
-    niches = Array(NicheChoice).new(1)
+    niches = Array(NicheChoice, 2).new()
     assert(niche_drops.count == 2)
-    assert(niches.len() == 1)
+    assert(niches.len() == 2)
 
     mut tagged_drops := Drops()
-    mut tagged := Array(TaggedChoice).new(2)
+    mut tagged := Array(TaggedChoice, 2).new()
     tagged[0] = TaggedChoice.Value(Tracked(drops=tagged_drops, active=true, text=format("tagged", " payload")))
     tagged[1] = TaggedChoice.Count(7)
     ref mut slot : TaggedChoice = tagged[0]
@@ -63,9 +63,9 @@ namespace_variant_through_reference := func() {
     assert(tagged_drops.count == 1)
     assert(tagged[0].is(TaggedChoice.Empty))
     assert(tagged[1].is(TaggedChoice.Count))
-    tagged = Array(TaggedChoice).new(1)
+    tagged = Array(TaggedChoice, 2).new()
     assert(tagged_drops.count == 1)
-    assert(tagged.len() == 1)
+    assert(tagged.len() == 2)
 
     mut local_drops := Drops()
     mut single := TaggedChoice.Value(Tracked(drops=local_drops, active=true, text=format("local", " payload")))
@@ -80,7 +80,7 @@ namespace_variant_through_reference := func() {
     // An enum narrower than a word written through a ref into an Array
     // writes its own bytes only: the interpreter used to copy at least one
     // word, overwriting the next elements of a 1-byte tag-only enum.
-    mut colors := Array(PlainColor).new(4)
+    mut colors := Array(PlainColor, 4).new()
     colors[0] = PlainColor.Red
     colors[1] = PlainColor.Green
     colors[2] = PlainColor.Blue

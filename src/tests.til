@@ -1314,6 +1314,8 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " translate --target=templeos -c gen/c/templeos_struct_runtime.HC test/templeos/script_struct_runtime.til '&&' cat gen/c/templeos_struct_runtime.HC"))
     add_single(tests, "holyc_continue_translate", "build", 0, "test/templeos/holyc_continue.expected",
         format(til_bin, " translate --target=templeos -c gen/c/holyc_continue.HC test/templeos/holyc_continue.til '&&' cat gen/c/holyc_continue.HC"))
+    add_single(tests, "holyc_sized_array_translate", "build", 0, "test/templeos/holyc_sized_array.expected",
+        format(til_bin, " translate --target=templeos -c gen/c/holyc_sized_array.HC test/templeos/holyc_sized_array.til '&&' cat gen/c/holyc_sized_array.HC"))
     add_single(tests, "holyc_f64_translate", "build", 0, "test/templeos/holyc_f64.expected",
         format(til_bin, " translate --target=templeos -c gen/c/holyc_f64.HC test/templeos/holyc_f64.til '&&' cat gen/c/holyc_f64.HC"))
     add_single(tests, "holyc_percent_is_data", "build", 0, "test/templeos/holyc_percent.expected",
@@ -1455,24 +1457,24 @@ main := proc(args: ..Str) returns I64 {
     // Collect checks by fixture and output kind, then register one translation
     // per group below. Keep each regression's explanation beside its check.
     // Explicit-width and header checks have separate groups/commands.
-    mut dead_temps_checks := array(CountCheck)
-    mut fn_ptr_checks := array(CountCheck)
-    mut closures_checks := array(CountCheck)
-    mut structs_checks := array(CountCheck)
-    mut minimal_reach_checks := array(CountCheck)
-    mut cli_args_checks := array(CountCheck)
-    mut pure_checks := array(CountCheck)
-    mut dyn_vecs_checks := array(CountCheck)
-    mut enums_checks := array(CountCheck)
-    mut aliases_checks := array(CountCheck)
-    mut strings_checks := array(CountCheck)
-    mut hello_script_checks := array(CountCheck)
-    mut option_checks := array(CountCheck)
-    mut first_class_checks := array(CountCheck)
-    mut interfaces_checks := array(CountCheck)
-    mut vecs_checks := array(CountCheck)
-    mut errors_checks := array(CountCheck)
-    mut hello_cli_checks := array(CountCheck)
+    mut dead_temps_checks := Vec(CountCheck).new()
+    mut fn_ptr_checks := Vec(CountCheck).new()
+    mut closures_checks := Vec(CountCheck).new()
+    mut structs_checks := Vec(CountCheck).new()
+    mut minimal_reach_checks := Vec(CountCheck).new()
+    mut cli_args_checks := Vec(CountCheck).new()
+    mut pure_checks := Vec(CountCheck).new()
+    mut dyn_vecs_checks := Vec(CountCheck).new()
+    mut enums_checks := Vec(CountCheck).new()
+    mut aliases_checks := Vec(CountCheck).new()
+    mut strings_checks := Vec(CountCheck).new()
+    mut hello_script_checks := Vec(CountCheck).new()
+    mut option_checks := Vec(CountCheck).new()
+    mut first_class_checks := Vec(CountCheck).new()
+    mut interfaces_checks := Vec(CountCheck).new()
+    mut vecs_checks := Vec(CountCheck).new()
+    mut errors_checks := Vec(CountCheck).new()
+    mut hello_cli_checks := Vec(CountCheck).new()
 
     // Issue #326: the generated C must be honest about liveness. The fixture
     // (test/dead_temps.til, run interpreted + compiled by the `both` entry
@@ -1490,7 +1492,7 @@ main := proc(args: ..Str) returns I64 {
     // which is what made self_mem jump 11.8GB -> 15.1GB when they were first
     // registered here. Measured on identical input, the compiler's own
     // self-translate was 29.07s/262.8MB before #326 and 29.40s/261.7MB after.
-    dead_temps_checks = dead_temps_checks.concat(array(CountCheck,
+    dead_temps_checks.append(own vec(CountCheck,
         CountCheck(needle = "(void)hoisted__", expected_count = 0),
         CountCheck(needle = "__attribute__((unused))", expected_count = 0),
         CountCheck(needle = "(void)_b;", expected_count = 1)))
@@ -1498,19 +1500,19 @@ main := proc(args: ..Str) returns I64 {
     // ALLOWED where a binding is deliberately unread, not that one is
     // always needed: every other `_`-prefixed temp this fixture generates
     // is read, most of them on the very next line.
-    dead_temps_checks = dead_temps_checks.concat(array(CountCheck, CountCheck(needle = "(void)_", expected_count = 1)))
+    dead_temps_checks.append(own vec(CountCheck, CountCheck(needle = "(void)_", expected_count = 1)))
 
     // #346: ownership and C representation are separate. The ordinary
     // aggregate function, its closure wrapper and its FuncSig cast all return
     // ReturnBox346 by value; only the bodyless dyn_type_to_str boundary uses
     // the one pointer-to-value adapter.
-    fn_ptr_checks = fn_ptr_checks.concat(array(CountCheck,
+    fn_ptr_checks.append(own vec(CountCheck,
         CountCheck(needle = "static ReturnBox346 make_return_box346(Str * value)", expected_count = 2),
         CountCheck(needle = "static ReturnBox346 *make_return_box346", expected_count = 0),
         CountCheck(needle = "((ReturnBox346 (*)(void *, Str *))", expected_count = 2),
         CountCheck(needle = "Str *_hp = (Str *)dyn_type_to_str", expected_count = 3)))
-    closures_checks = closures_checks.concat(array(CountCheck, CountCheck(needle = "static ClosureBox346 closure_test_capturing_closure_owned_aggregate_return_0(void *til_env_raw)", expected_count = 1)))
-    structs_checks = structs_checks.concat(array(CountCheck,
+    closures_checks.append(own vec(CountCheck, CountCheck(needle = "static ClosureBox346 closure_test_capturing_closure_owned_aggregate_return_0(void *til_env_raw)", expected_count = 1)))
+    structs_checks.append(own vec(CountCheck,
         CountCheck(needle = "StackValue346 value = {0};", expected_count = 1),
         CountCheck(needle = "static StackValue346 priv__test_structs_til__move_stack_value346(StackValue346 * value)", expected_count = 2)))
     // #209: a HAND-WRITTEN destructor call on storage its callee does not own
@@ -1526,11 +1528,11 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "Shelf209_delete(&h, 0);", expected_count = 1),
         CountCheck(needle = "Shelf209_delete(&shelf209_global, 0);", expected_count = 1),
         CountCheck(needle = "Shelf209 *_oa = malloc", expected_count = 0))
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "StackValue346 *_oa = malloc(TIL_BOX(StackValue346))", expected_count = 1)))
-    fn_ptr_checks = fn_ptr_checks.concat(array(CountCheck,
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "StackValue346 *_oa = malloc(TIL_BOX(StackValue346))", expected_count = 1)))
+    fn_ptr_checks.append(own vec(CountCheck,
         CountCheck(needle = "static USize consume_owned_box346(ReturnBox346 * box)", expected_count = 2),
         CountCheck(needle = "static I64 consume_owned_i64(I64 value)", expected_count = 2)))
-    closures_checks = closures_checks.concat(array(CountCheck, CountCheck(needle = "static USize closure_make_closure_owned_box_consumer346_0(void *til_env_raw, ClosureBox346 * box)", expected_count = 1)))
+    closures_checks.append(own vec(CountCheck, CountCheck(needle = "static USize closure_make_closure_owned_box_consumer346_0(void *til_env_raw, ClosureBox346 * box)", expected_count = 1)))
     add_count(tests, "self_method_own_param_pointer_abi", "build",
         "static void Expr_add_child(Expr * self, Expr * child)", 2,
         "cat boot/til.c")
@@ -1605,12 +1607,12 @@ main := proc(args: ..Str) returns I64 {
     // field default reaches Expr, whose node_type reaches NodeType -- so one
     // needle guards the whole cluster. See test/minimal_reach.til; the
     // `both` entry below proves what survives still links and runs.
-    minimal_reach_checks = minimal_reach_checks.concat(array(CountCheck, CountCheck(needle = "NodeType", expected_count = 0)))
+    minimal_reach_checks.append(own vec(CountCheck, CountCheck(needle = "NodeType", expected_count = 0)))
     // A reached type no longer roots all five of delete/clone/size/cmp/hash:
     // only the ones a real call site asks for survive. `hash` is the clearest
     // witness -- nothing in this fixture hashes anything, so every `_hash`
     // the old blanket rule emitted (ten of them, one per scalar) is gone.
-    minimal_reach_checks = minimal_reach_checks.concat(array(CountCheck, CountCheck(needle = "_hash", expected_count = 0)))
+    minimal_reach_checks.append(own vec(CountCheck, CountCheck(needle = "_hash", expected_count = 0)))
     // A user-unit top-level value used to be a blanket root: unread or not,
     // its global, its initializer and everything the initializer referenced
     // were emitted. Effect-free initializers (literal/ident) are ordinary
@@ -1638,7 +1640,7 @@ main := proc(args: ..Str) returns I64 {
     // wildcard by construction. 3,130 -> 497 lines of C for this fixture.
     add_count(tests, "dyn_literal_no_ast_model", "build", "NodeType", 0,
         format(til_bin, " translate -c gen/c/dyn_literal.c test/dyn_literal.til '&&' cat gen/c/dyn_literal.c"))
-    minimal_reach_checks = minimal_reach_checks.concat(array(CountCheck,
+    minimal_reach_checks.append(own vec(CountCheck,
         CountCheck(needle = "Primitive_TAG", expected_count = 0),
         CountCheck(needle = "UNREAD_GLOBAL", expected_count = 0)))
     // No generated helper exists only because __attribute__((unused)) lets
@@ -1649,19 +1651,19 @@ main := proc(args: ..Str) returns I64 {
     // needs. cli_args takes `..Str`, which parses inline to a Str_clone, so
     // none of the Str.to_* family may appear -- the whole family used to be
     // seeded for every CLI or GUI program.
-    cli_args_checks = cli_args_checks.concat(array(CountCheck, CountCheck(needle = "Str_to_", expected_count = 0)))
+    cli_args_checks.append(own vec(CountCheck, CountCheck(needle = "Str_to_", expected_count = 0)))
     // An accessor the builder splices at every call site gets no
     // out-of-line definition and no prototype. cli_args' `for a : Str in
     // args` loop calls Vec.len and Vec.unsafe_get on every iteration (the
     // collector of a variadic is a Vec since #330), and both are inlined,
     // so neither name may appear at all.
-    cli_args_checks = cli_args_checks.concat(array(CountCheck, CountCheck(needle = "Vec__Str_unsafe_get", expected_count = 0)))
+    cli_args_checks.append(own vec(CountCheck, CountCheck(needle = "Vec__Str_unsafe_get", expected_count = 0)))
     // Issue #326: a library is scavenged like every other mode, with its
     // EXPORTED declarations as roots. test/pure.til is 43 lines and used to
     // emit 21,264 -- the whole of core and std, the compiler's own
     // Expr/NodeType model included -- because library mode skipped
     // scavenging outright.
-    pure_checks = pure_checks.concat(array(CountCheck, CountCheck(needle = "NodeType", expected_count = 0)))
+    pure_checks.append(own vec(CountCheck, CountCheck(needle = "NodeType", expected_count = 0)))
     // Issue #326: a variant's C constructor is emitted only where some
     // expression actually CONSTRUCTS it. Surviving the ns member sweep is not
     // enough -- an enum with any live value gets a generated
@@ -1671,7 +1673,7 @@ main := proc(args: ..Str) returns I64 {
     // whose definitions the scavenger had already dropped: declared, never
     // defined, never called. `Type.Unknown` is the witness -- test/pure.til
     // reaches core's `Type` enum but never builds that variant.
-    pure_checks = pure_checks.concat(array(CountCheck, CountCheck(needle = "Type_Unknown", expected_count = 0)))
+    pure_checks.append(own vec(CountCheck, CountCheck(needle = "Type_Unknown", expected_count = 0)))
     // The auto-generated `size` method is emitted from the namespace index,
     // which says the member exists -- not that any C calls it. At a matching
     // build width the constfolder folds every `T.size()` to a literal, so
@@ -1698,7 +1700,7 @@ main := proc(args: ..Str) returns I64 {
     // other half: core writes `size` by hand for the primitives, the
     // constfolder folds every call to a literal, and the definition is
     // reachable only through the interpreter's `*.size` root.
-    dyn_vecs_checks = dyn_vecs_checks.concat(array(CountCheck,
+    dyn_vecs_checks.append(own vec(CountCheck,
         CountCheck(needle = "Vec__Str_unsafe_get", expected_count = 0),
         CountCheck(needle = "U8_size", expected_count = 0)))
     add_count(tests, "match_no_uncalled_variant_ctor", "build", "Color_Red", 0,
@@ -1717,17 +1719,17 @@ main := proc(args: ..Str) returns I64 {
     // referenced (the tag field is typed by its explicit width), so the
     // old `typedef enum {...} E_tag;` left one never-used typedef name per
     // enum -- zero uses across the whole corpus.
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "_tag;", expected_count = 0)))
-    aliases_checks = aliases_checks.concat(array(CountCheck, CountCheck(needle = "static Point Point_clone(Point * self)", expected_count = 2)))
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "static CmpPoint CmpPoint_clone(CmpPoint * self)", expected_count = 2)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "_tag;", expected_count = 0)))
+    aliases_checks.append(own vec(CountCheck, CountCheck(needle = "static Point Point_clone(Point * self)", expected_count = 2)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "static CmpPoint CmpPoint_clone(CmpPoint * self)", expected_count = 2)))
     // A swap_replace on a Str target never calls swap_bytes -- the builder
     // writes the delete-copy-free sequence instead -- so the callee is not
     // a reachability root there and the definition goes with it. Safe to
     // sweep only because scavenge_imported erases swept names from the
     // scope registries; the first attempt left check_fcall_mut_args
     // resolving the swept name into a freed Expr (ASAN-caught here).
-    strings_checks = strings_checks.concat(array(CountCheck, CountCheck(needle = "swap_bytes", expected_count = 0)))
-    enums_checks = enums_checks.concat(array(CountCheck,
+    strings_checks.append(own vec(CountCheck, CountCheck(needle = "swap_bytes", expected_count = 0)))
+    enums_checks.append(own vec(CountCheck,
         CountCheck(needle = "TagU8_delete", expected_count = 0),
         CountCheck(needle = "static ColorG ColorG_clone(ColorG * self)", expected_count = 2)))
     // #302 stage 4 / #326: a drain-only delete must still be emitted --
@@ -1750,7 +1752,7 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "static void WcKept_delete(", expected_count = 2))
     add_single(tests, "scavenge_dyn_wildcard", "build", 0, "",
         format(til_bin, " run test/scavenge_dyn_wildcard.til"))
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "Color_is", expected_count = 0)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "Color_is", expected_count = 0)))
     // Clone calls now share the ordinary value-return ABI rather than a
     // POD-specific splice path.
     add_count(tests, "bug256_move_clone_value_abi", "build", "static Node Node_clone(Node * self)", 2,
@@ -1764,19 +1766,19 @@ main := proc(args: ..Str) returns I64 {
     // Every prototype used to be emitted twice: the monolithic header and
     // emit_all_forward_declarations were two drifted copies of the same
     // four walks. One prototype, one definition, one mention at the call.
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "void println(Vec__Str * parts)", expected_count = 2)))
+    hello_script_checks.append(own vec(CountCheck, CountCheck(needle = "void println(Vec__Str * parts)", expected_count = 2)))
     // The __builtin_unreachable terminator answers a GCC mis-fire that
     // needs a CFG it cannot follow. A body whose LAST statement is a plain
     // `return` has none: the marker there is a dead statement after an
     // unconditional return, and every function in this fixture ends that
     // way.
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "__builtin_unreachable", expected_count = 0)))
+    hello_script_checks.append(own vec(CountCheck, CountCheck(needle = "__builtin_unreachable", expected_count = 0)))
     // ...and the bodies that DO need it keep it: test/option.til's
     // Option arms return from every branch of an exhaustive switch, which
     // is exactly the CFG GCC stops following under -finstrument-functions.
     // Generated clones and the recursive/enum-valued payload specializations
     // also return from every switch arm.
-    option_checks = option_checks.concat(array(CountCheck, CountCheck(needle = "__builtin_unreachable", expected_count = 24)))
+    option_checks.append(own vec(CountCheck, CountCheck(needle = "__builtin_unreachable", expected_count = 24)))
     // dladdr sees exported symbols only. The profiler's Linux ELF fallback
     // must recover translation-unit-local generated functions such as
     // adopt__Str; TIL_PROF_TOP=0 puts every called function in both tables.
@@ -1795,7 +1797,7 @@ main := proc(args: ..Str) returns I64 {
     // hoisting it manufactured a dead `Bool hoisted__Bool_N` binding at
     // every overridden site, cast away with the `(void)hoisted__` this
     // issue's invariant forbids (structs.til had the corpus's last 5).
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "(void)hoisted__", expected_count = 0)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "(void)hoisted__", expected_count = 0)))
     // The reflection stubs opened with a blanket `(void)` on every
     // parameter -- casting names their own dispatch arms and error exits
     // READ, which is the Str_size mis-cast from the post-mortem all over
@@ -1806,30 +1808,30 @@ main := proc(args: ..Str) returns I64 {
     // argument, retaining the five indexed func_sig_* stubs alongside them.
     // Schema validation also retains private field-ownership, enum
     // callable-payload and field/payload referent-permission queries.
-    first_class_checks = first_class_checks.concat(array(CountCheck,
+    first_class_checks.append(own vec(CountCheck,
         CountCheck(needle = "(void)type_name", expected_count = 0),
         CountCheck(needle = "index %lld out of range", expected_count = 18)))
     // Abstract methods now have typed dispatch definitions. The signature
     // survives to the backend rather than becoming an untyped dyn_call.
-    interfaces_checks = interfaces_checks.concat(array(CountCheck, CountCheck(needle = "Drawable_draw(Drawable * self) {", expected_count = 1)))
+    interfaces_checks.append(own vec(CountCheck, CountCheck(needle = "Drawable_draw(Drawable * self) {", expected_count = 1)))
     // A generic template's body is not a reachability blob: methods root
     // per qualified name, so Array.to_vec's Vec reference must not keep
     // Vec -- nor Vec's adopt_from -- in a program that never builds one.
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "adopt_from", expected_count = 0)))
+    hello_script_checks.append(own vec(CountCheck, CountCheck(needle = "adopt_from", expected_count = 0)))
     // The literal pool is registered by the same rules the emitters spend
     // it by: dyn_type_to_str's 18 metadata strings pool only when that
     // declaration survives the scavenge, and a dyn_call/dyn_has_method
     // METHOD literal -- spliced into the C symbol name at every site --
     // never pools at all. interfaces.til exercises both (its pool held 20
     // entries nothing indexed).
-    interfaces_checks = interfaces_checks.concat(array(CountCheck, CountCheck(needle = "(void *)\"StructDef\"", expected_count = 0)))
+    interfaces_checks.append(own vec(CountCheck, CountCheck(needle = "(void *)\"StructDef\"", expected_count = 0)))
     // A typedef no emitted C mentions is not emitted: Dynamic's every
     // value position lowers to void*, so a program with no reflection
     // never spells the typedef out -- and one WITH reflection needs it
     // for the sizeof arms, both directions pinned here. The vendor
     // binding structs follow the same rule (a gui program that uses no
     // Vector4-taking function carries no Vector4 typedef).
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "} Dynamic;", expected_count = 0)))
+    hello_script_checks.append(own vec(CountCheck, CountCheck(needle = "} Dynamic;", expected_count = 0)))
     add_count(tests, "dynamic_keeps_dynamic_typedef", "build", "} Dynamic;", 1,
         format(til_bin, " translate -c gen/c/dyn_dy.c test/dynamic.til '&&' cat gen/c/dyn_dy.c"))
     add_count(tests, "gui_no_dead_vendor_typedef", "build", "} Vector4;", 0,
@@ -1837,7 +1839,7 @@ main := proc(args: ..Str) returns I64 {
     // A NICHE enum has no tag field -- the emitted code tests the pointer
     // against NULL -- so its E_TAG_* enumerators are constants nothing can
     // name; the block is not emitted (121 of them across the corpus).
-    option_checks = option_checks.concat(array(CountCheck, CountCheck(needle = "Option__ref_OptSrc_TAG_None", expected_count = 0)))
+    option_checks.append(own vec(CountCheck, CountCheck(needle = "Option__ref_OptSrc_TAG_None", expected_count = 0)))
     // A CORE top-level function whose every call site sits inside a
     // definition the emit gates drop is not called by the emitted C.
     // UNREACHABLE is the witness: the initer plants a call in every
@@ -1853,16 +1855,16 @@ main := proc(args: ..Str) returns I64 {
     // same predicate the emitter splices on, or the two disagree about
     // what exists and the definition is emitted with nothing calling it
     // (21 of them in til's own output the day the splice landed).
-    vecs_checks = vecs_checks.concat(array(CountCheck, CountCheck(needle = "Vec__I64_get(", expected_count = 0)))
+    vecs_checks.append(own vec(CountCheck, CountCheck(needle = "Vec__I64_get(", expected_count = 0)))
     // USize-to-UPtr widening in container byte arithmetic is a native cast,
     // not an out-of-line call at every generated Vec/Array/Map access.
-    vecs_checks = vecs_checks.concat(array(CountCheck, CountCheck(needle = "U64_to_uptr(", expected_count = 0)))
+    vecs_checks.append(own vec(CountCheck, CountCheck(needle = "U64_to_uptr(", expected_count = 0)))
     // The self-compiler's header pins the compact layout (U32 widths; ext.h
     // derives the cage from it, #313) so the flag-less boot compile builds
     // ext.c to match.
     add_count(tests, "self_compiler_usize32", "build", "#define TIL_USIZE32 1", 1,
         "cat boot/til_forward.h")
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "static void println(Vec__Str * parts)", expected_count = 2)))
+    hello_script_checks.append(own vec(CountCheck, CountCheck(needle = "static void println(Vec__Str * parts)", expected_count = 2)))
     // The GENERATED families join the audit too: a dyn wrapper exists
     // only to fill the closure value beside it, and the print prelude is
     // the program's own. Both bypassed emit_func_def, so both stayed
@@ -1885,12 +1887,12 @@ main := proc(args: ..Str) returns I64 {
     // 152 generated files have none. Its four sources are asked instead --
     // a value's type, a capture, the dyn dispatch inventory that emits
     // `static TilClosure` values, and dyn_size_of's Fn/Body sizeof arms.
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "struct TilClosure {", expected_count = 0)))
-    closures_checks = closures_checks.concat(array(CountCheck, CountCheck(needle = "struct TilClosure {", expected_count = 1)))
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "#define TIL_CSTR", expected_count = 0)))
+    hello_script_checks.append(own vec(CountCheck, CountCheck(needle = "struct TilClosure {", expected_count = 0)))
+    closures_checks.append(own vec(CountCheck, CountCheck(needle = "struct TilClosure {", expected_count = 1)))
+    hello_script_checks.append(own vec(CountCheck, CountCheck(needle = "#define TIL_CSTR", expected_count = 0)))
     add_count(tests, "cstr_view_keeps_cstr_macro", "build", "#define TIL_CSTR", 1,
         format(til_bin, " translate -c gen/c/cv_cs.c test/cstr_view.til '&&' cat gen/c/cv_cs.c"))
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "static U32 CAP_LIT;", expected_count = 0)))
+    hello_script_checks.append(own vec(CountCheck, CountCheck(needle = "static U32 CAP_LIT;", expected_count = 0)))
     // Counted against gen/til/til.c, which `make` ALREADY produced to
     // build bin/til -- the first version re-translated src/til.til here,
     // adding a second copy of the suite's single slowest job in a
@@ -1899,7 +1901,7 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "til_no_unneeded_reflect_family", "build", "static I64 enum_variant_count(", 0,
         "cat gen/til/til.c")
     // ...and a program that really does reflect still gets them.
-    first_class_checks = first_class_checks.concat(array(CountCheck, CountCheck(needle = "static I64 enum_variant_count(", expected_count = 2)))
+    first_class_checks.append(own vec(CountCheck, CountCheck(needle = "static I64 enum_variant_count(", expected_count = 2)))
     // The wrapper is anchored on a type the file DECLARES and really does
     // dispatch by name (its DynVec(WordBox) does `dyn_fn("WordBox", "clone")`).
     // It used to name std/mode_type's Mode, which the file never mentions: the
@@ -1908,16 +1910,16 @@ main := proc(args: ..Str) returns I64 {
     // reaches, a wrapper exists exactly where a dispatch can land.
     add_count(tests, "closures_dyn_wrapper_is_tu_local", "build", "static void *WordBox_clone_dyn(", 1,
         format(til_bin, " translate -c gen/c/ci_dw.c test/closures_interp.til '&&' cat gen/c/ci_dw.c"))
-    hello_script_checks = hello_script_checks.concat(array(CountCheck,
+    hello_script_checks.append(own vec(CountCheck,
         CountCheck(needle = "static void print_single(Str *s)", expected_count = 2),
         CountCheck(needle = "\nStr Str_clone(Str * val) {", expected_count = 1)))
     // A generated enum clone is an exhaustive switch and no longer ends in
     // an UNREACHABLE call, so nothing in aliases.til calls it and DCE drops
     // it. The keep-when-called rule is pinned by the enums check below.
-    aliases_checks = aliases_checks.concat(array(CountCheck, CountCheck(needle = "void UNREACHABLE(", expected_count = 0)))
+    aliases_checks.append(own vec(CountCheck, CountCheck(needle = "void UNREACHABLE(", expected_count = 0)))
     // ...and it stays wherever a surviving body does call it: enums.til's
     // switch has a `case:` wildcard arm whose body calls UNREACHABLE.
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "void UNREACHABLE(", expected_count = 2)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "void UNREACHABLE(", expected_count = 2)))
     // The literal exposed DCE's trivial-delete matcher to CONSUMING
     // deletes: Array.unsafe_set's `T.delete(own self.unsafe_get(i),
     // false)` hoists its receiver into a ref temp, and with call_free a
@@ -1934,70 +1936,70 @@ main := proc(args: ..Str) returns I64 {
     // consuming shape in Vec.clear's per-element loop.
     add_count(tests, "flow_keeps_consuming_deletes", "build", "Str_delete(hoisted__", 1,
         format(til_bin, " translate -c gen/c/flow_cd.c test/flow.til '&&' cat gen/c/flow_cd.c"))
-    errors_checks = errors_checks.concat(array(CountCheck, CountCheck(needle = "static ErrorWithMessage ErrorWithMessage_clone(ErrorWithMessage * self)", expected_count = 2)))
+    errors_checks.append(own vec(CountCheck, CountCheck(needle = "static ErrorWithMessage ErrorWithMessage_clone(ErrorWithMessage * self)", expected_count = 2)))
     // Keep the by-value owned-cell vector clone ABI covered independently
     // of tilminal, whose application and terminal tests now live in Tiled.
     add_count(tests, "owned_vec_clone_value_abi", "build", "static Vec__CloneCell Vec__CloneCell_clone(Vec__CloneCell * self)", 2,
         format(til_bin, " translate -c gen/c/owned_vec_clone.c test/vec_clone_abi.til '&&' cat gen/c/owned_vec_clone.c"))
-    hello_script_checks = hello_script_checks.concat(array(CountCheck, CountCheck(needle = "Str Str_clone(Str * val)", expected_count = 2)))
+    hello_script_checks.append(own vec(CountCheck, CountCheck(needle = "Str Str_clone(Str * val)", expected_count = 2)))
     // Issue #326: the same for an enum's INLINE primitive payload -- the
     // generated destructor drops the whole arm (a tag compare, a payload
     // pointer, the call). Vec(I64).clear's per-element drop used to be the
     // one survivor in this fixture; the dead loop around it went too, so
     // nothing here deletes an I64 any more.
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "I64_delete(hoisted__I64", expected_count = 0)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "I64_delete(hoisted__I64", expected_count = 0)))
     // ...and a Str payload keeps its arm: that one has real cleanup.
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "Str_delete(hoisted__Str_Token_delete", expected_count = 1)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "Str_delete(hoisted__Str_Token_delete", expected_count = 1)))
     // Issue #326: the initer asks init_delete_is_noop -- "does deleting
     // this do anything?" -- rather than POD-ness, so an enum arm whose
     // payload is itself a payload-less enum is not generated either.
     // core's `Type.Primitive(Primitive)` is that shape.
-    aliases_checks = aliases_checks.concat(array(CountCheck, CountCheck(needle = "Primitive_delete", expected_count = 0)))
+    aliases_checks.append(own vec(CountCheck, CountCheck(needle = "Primitive_delete", expected_count = 0)))
     // ...and a HAND-WRITTEN delete is never skipped, however POD-shaped
     // its type: DeleteCustom counts its own calls.
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "DeleteCustom_delete", expected_count = 10)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "DeleteCustom_delete", expected_count = 10)))
     // Issue #326: the no-op-delete gate reads the DESTRUCTOR BODY, so it
     // covers a POD struct field and a payload-less enum field too -- and
     // it is asked of the initer's `<place>.delete(false)` method shape,
     // not just the garbager's `T.delete(x, false)`. Once the last call
     // goes the definition goes with it: the site inventory asks the same
     // question. `DotShape` is a payload-less enum held as a field.
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "DotShape_delete", expected_count = 0)))
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "DerivedFieldInner_delete", expected_count = 0)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "DotShape_delete", expected_count = 0)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "DerivedFieldInner_delete", expected_count = 0)))
     // Issue #326: a generated destructor's per-field cleanup skips a
     // BORROWED primitive field -- its delete is core's `if call_free {
     // free(own self) }` reached with call_free false. The all-POD
     // shortcut said as much for a struct whose fields are ALL like this;
     // `Person { name := "unknown", age := 0 }` got the dead call anyway.
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "I64_delete(&self->age, 0);", expected_count = 0)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "I64_delete(&self->age, 0);", expected_count = 0)))
     // ...and a field whose type has real cleanup keeps its call.
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "Str_delete(&self->name, 0);", expected_count = 3)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "Str_delete(&self->name, 0);", expected_count = 3)))
     // Issue #326: a destructor whose whole body is the `if call_free {
     // free(own self) }` tail -- every POD struct, every payload-less enum,
     // every primitive -- does nothing when call_free is false, so the call
     // is not emitted. til.c: 2,181 such calls -> 363, 1,824 lines.
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "Point_delete(&a, 0);", expected_count = 0)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "Point_delete(&a, 0);", expected_count = 0)))
     // ...and where that call is the binding's ONLY reader, the binding
     // holds nothing to release either, so body DCE retires both together:
     // test_delete's `p := Point(x=3, y=7); Point.delete(own p)` and its
     // Line twin leave no declaration and no call behind.
-    structs_checks = structs_checks.concat(array(CountCheck,
+    structs_checks.append(own vec(CountCheck,
         CountCheck(needle = "Point_delete(&p, 0);", expected_count = 0),
         CountCheck(needle = "Line_delete(&l, 0);", expected_count = 0)))
     // The same for a value a lowered switch no longer reads
     // (test_rest_only's `case PointPat(..)` matches without looking)...
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "PointPat_delete(&p, 0);", expected_count = 0)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "PointPat_delete(&p, 0);", expected_count = 0)))
     // ...and for an effectful call's result: the call stays, as a bare
     // statement, with no holder whose only job was a delete that does
     // nothing. The (void) is what keeps clang's -Wunused-value quiet when
     // the discarded call is a statement expression (the SIMD load path).
-    errors_checks = errors_checks.concat(array(CountCheck,
+    errors_checks.append(own vec(CountCheck,
         CountCheck(needle = "    (void)make_fieldless_error(&calls);", expected_count = 1),
         CountCheck(needle = "_disc", expected_count = 0)))
     // Issue #326: a `_` binding the C never reads is dead weight, not a
     // place for an unused cast. A `_ := x.safe_add(y)` keeps only its call
     // (and the throw check after it)...
-    errors_checks = errors_checks.concat(array(CountCheck,
+    errors_checks.append(own vec(CountCheck,
         CountCheck(needle = "(void)_;", expected_count = 0),
         CountCheck(needle = "    U64_safe_add(max_u64, ", expected_count = 1)))
     // ...a `for _ in a..b` declares no per-step copy of its counter...
@@ -2005,28 +2007,28 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " translate -c gen/c/lazy_lb.c test/lazy.til '&&' cat gen/c/lazy_lb.c"))
     // ...and an unread pattern binder (`case PointPat(x = _nx, y = _ny)`,
     // `case Some(_n)`) declares no pointer into the payload.
-    enums_checks = enums_checks.concat(array(CountCheck,
+    enums_checks.append(own vec(CountCheck,
         CountCheck(needle = "(void)_ny;", expected_count = 0),
         CountCheck(needle = "(void)_n;", expected_count = 0)))
     // A destructor with real field work keeps every call.
-    errors_checks = errors_checks.concat(array(CountCheck, CountCheck(needle = "Str_delete(&self->msg, 0);", expected_count = 6)))
+    errors_checks.append(own vec(CountCheck, CountCheck(needle = "Str_delete(&self->msg, 0);", expected_count = 6)))
     // Issue #326: deleting an IMMUTABLE Str-literal local cannot do
     // anything. Both of Str.delete's branches test the cap, and such a
     // local IS the CAP_LIT wrapper -- its own file-scope static or a member
     // of the shared pool -- so the buffer is static and `call_free.and(cap
     // .neq(CAP_LIT))` is false whatever call_free says. 16,387 of the
     // corpus's 20,628 Str_delete calls were this; til.c lost 8,320 lines.
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "Str_delete(&_til_str_lits", expected_count = 0)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "Str_delete(&_til_str_lits", expected_count = 0)))
     // ...and a MUTABLE one keeps its delete: `mut out := "..."` is
     // reassigned, so by the delete the cap is whatever the last write left.
-    strings_checks = strings_checks.concat(array(CountCheck, CountCheck(needle = "\n    Str_delete(&out, 0);", expected_count = 2)))
+    strings_checks.append(own vec(CountCheck, CountCheck(needle = "\n    Str_delete(&out, 0);", expected_count = 2)))
     // A `ref` decl's deliberately-unused (void) guard was written twice --
     // once in the Ref arm and once by the shared tail that runs for both
     // arms (840 duplicated statements across the corpus). Pinned on the
     // `ref` bindings that still need one: test/errors.til's `_v`/`_x` keep
     // a bounds-checked access body DCE cannot drop (enums' pattern binders,
     // which this used to count, are dead and gone, #326).
-    errors_checks = errors_checks.concat(array(CountCheck,
+    errors_checks.append(own vec(CountCheck,
         CountCheck(needle = "(void)_v;", expected_count = 1),
         CountCheck(needle = "(void)_x;", expected_count = 1)))
     // Issue #326: an enum's auto-generated `eq` and its variant
@@ -2035,9 +2037,9 @@ main := proc(args: ..Str) returns I64 {
     // only for the enums whose members that walk SKIPS. It used to run
     // unconditionally -- 105 duplicate prototypes across the corpus, 38 in
     // this fixture alone. Two witnesses, one per family: the `eq`...
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "static Bool Color_eq(Color", expected_count = 2)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "static Bool Color_eq(Color", expected_count = 2)))
     // ...and a payload constructor (one prototype, one definition each).
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "static Token Token_Num(I64", expected_count = 2)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "static Token Token_Num(I64", expected_count = 2)))
     // The forward header is written BEFORE the .c, so it has to gate on
     // the same settled inventory -- it used to see an empty one and omit
     // every lifecycle method the .c then defined. ext.c compiles against
@@ -2073,23 +2075,23 @@ main := proc(args: ..Str) returns I64 {
     if usize_flag.len() > 0 { enums_size_width = usize_flag.clone() }
     add_count(tests, "enums_no_uncalled_size", "build", "Color_size", 0,
         format(til_bin, " translate", enums_size_width, " -c gen/c/enums_size.c test/enums.til '&&' cat gen/c/enums_size.c"))
-    first_class_checks = first_class_checks.concat(array(CountCheck,
+    first_class_checks.append(own vec(CountCheck,
         CountCheck(needle = "unused_default_op", expected_count = 0),
         CountCheck(needle = "__attribute__((unused))", expected_count = 0)))
     // Issue #326: the preamble's macro definitions are swept the same way its
     // functions and globals are. A program that never boxes a value on the
     // heap -- 128 of the corpus's 250 outputs -- got the TIL_BOX definition
     // anyway.
-    hello_cli_checks = hello_cli_checks.concat(array(CountCheck, CountCheck(needle = "#define TIL_BOX", expected_count = 0)))
+    hello_cli_checks.append(own vec(CountCheck, CountCheck(needle = "#define TIL_BOX", expected_count = 0)))
     // #330: hello_cli spelled DEREF only through Array.set's error slot, in
     // the collector of its one variadic call. The collector is a Vec filled
     // with push now, so DEREF is swept from this output too...
-    hello_cli_checks = hello_cli_checks.concat(array(CountCheck, CountCheck(needle = "#define DEREF", expected_count = 0)))
+    hello_cli_checks.append(own vec(CountCheck, CountCheck(needle = "#define DEREF", expected_count = 0)))
     // ...and a macro the program DOES spell stays defined: vecs.til reads
     // through checked gets, which spell DEREF.
-    vecs_checks = vecs_checks.concat(array(CountCheck, CountCheck(needle = "#define DEREF", expected_count = 1)))
+    vecs_checks.append(own vec(CountCheck, CountCheck(needle = "#define DEREF", expected_count = 1)))
     // A boxing program keeps both.
-    enums_checks = enums_checks.concat(array(CountCheck, CountCheck(needle = "#define TIL_BOX", expected_count = 1)))
+    enums_checks.append(own vec(CountCheck, CountCheck(needle = "#define TIL_BOX", expected_count = 1)))
     // Issue #326: `Vec(T).clear` walks its elements and deletes each one.
     // With an element whose destructor is the `if call_free { free(own
     // self) }` tail -- every primitive, every POD struct, every
@@ -2098,10 +2100,10 @@ main := proc(args: ..Str) returns I64 {
     // and 3,578 lines across the corpus, plus the O(n) they cost at
     // runtime. The block opener is the witness -- the body is the
     // `self.count = 0` tail alone.
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "Vec__I64_clear(Vec__I64 * self) {\n    {", expected_count = 0)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "Vec__I64_clear(Vec__I64 * self) {\n    {", expected_count = 0)))
     // ...and an element whose delete DOES something keeps its walk: Str's
     // frees the buffer whatever call_free says.
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "Vec__Str_clear(Vec__Str * self) {\n    {", expected_count = 1)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "Vec__Str_clear(Vec__Str * self) {\n    {", expected_count = 1)))
     // Issue #326: a wildcard `case:` arm carries no pattern, so its BODY is
     // child 0 -- and the liveness walk skipped child 0 of every Case, which
     // made every read inside one invisible. A binding the arm used on the
@@ -2122,14 +2124,14 @@ main := proc(args: ..Str) returns I64 {
     // after the return that hands it over, and a `!` propagation leaves its
     // own tail behind -- 34 such statements across the corpus, dead in the
     // C and dead in the interpreter alike.
-    errors_checks = errors_checks.concat(array(CountCheck, CountCheck(needle = "return caught_b;\n    Bool hoisted__Bool", expected_count = 0)))
+    errors_checks.append(own vec(CountCheck, CountCheck(needle = "return caught_b;\n    Bool hoisted__Bool", expected_count = 0)))
     // Issue #326: a `delete` that does nothing is not consuming either --
     // reached with call_free false a free-only destructor neither frees nor
     // touches a field, so there is nothing left for `own` to hand over.
     // `Vec(T).unsafe_set` drops the old element before adopting the new
     // one, which for a POD element is that call and a pointer temp that
     // exists only to be handed to it: 349 such pairs across the corpus.
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "I64_delete(hoisted__I64", expected_count = 0)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "I64_delete(hoisted__I64", expected_count = 0)))
     // ...and main's fallthrough exit status is not written when main
     // already returned one -- `return 0;` under `return <status>;`.
     add_count(tests, "main_return_no_dead_exit_status", "build", "return 0;", 0,
@@ -2137,7 +2139,7 @@ main := proc(args: ..Str) returns I64 {
     // ...and the guard macro follows every other generated helper family:
     // it is defined only when something spells it. The emitter cannot know
     // that when it writes the preamble, so the finished text decides.
-    structs_checks = structs_checks.concat(array(CountCheck, CountCheck(needle = "#define TIL_LIT_GUARD", expected_count = 0)))
+    structs_checks.append(own vec(CountCheck, CountCheck(needle = "#define TIL_LIT_GUARD", expected_count = 0)))
     // Issue #326: a switch arm's `break` is what stops C falling into the
     // next one, and an arm that already left cannot reach it. 794 of those
     // in til's own output; the value-return wrapper is the witness, since
@@ -2173,7 +2175,7 @@ main := proc(args: ..Str) returns I64 {
     // clones it, so its clone must not survive; Circle implements Drawable
     // and is a dispatch target, so its clone must.
     // These inspect the same output as interfaces_codegen below.
-    interfaces_checks = interfaces_checks.concat(array(CountCheck,
+    interfaces_checks.append(own vec(CountCheck,
         CountCheck(needle = "DefaultNumberCell_clone", expected_count = 0),
         CountCheck(needle = "DefaultNumberCell_delete", expected_count = 0),
         CountCheck(needle = "static Circle Circle_clone(", expected_count = 2)))
@@ -2868,7 +2870,8 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "conflicting evidence", expected_count = 2),
         CountCheck(needle = "cannot call method 'to_str' on Dynamic value", expected_count = 1),
         CountCheck(needle = "literal element", expected_count = 3),
-        CountCheck(needle = "splat of", expected_count = 8),
+        CountCheck(needle = "splat of", expected_count = 7),
+        CountCheck(needle = "a literal with a '..' element has no fixed length", expected_count = 1),
         CountCheck(needle = "memcpy duplicates", expected_count = 2),
         CountCheck(needle = "the result is a view sharing", expected_count = 5),
         CountCheck(needle = "of mut global 'TERR421_PRIV_MG'", expected_count = 1),
@@ -2911,7 +2914,8 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "index binding type must match", expected_count = 1),
         CountCheck(needle = "error: numeric literal", expected_count = 11),
         CountCheck(needle = "literal element", expected_count = 3),
-        CountCheck(needle = "splat of", expected_count = 8),
+        CountCheck(needle = "splat of", expected_count = 7),
+        CountCheck(needle = "a literal with a '..' element has no fixed length", expected_count = 1),
         CountCheck(needle = "memcpy duplicates", expected_count = 2),
         CountCheck(needle = "the result is a view sharing", expected_count = 5),
         CountCheck(needle = "of mut global 'TERR421_PRIV_MG'", expected_count = 1),
@@ -3143,26 +3147,29 @@ main := proc(args: ..Str) returns I64 {
     // #243 / #330: the typer on a literal that does not fit -- an Array
     // asked to grow (with the hint naming Vec), a prefix against the
     // declared type, mixed elements, an element out of range, a [4]T where
-    // a [3]T is expected, and an undeclared literal where a [3]T is
-    // expected (the second needle is a prefix of the first, hence 2).
+    // a [3]T is expected, an undeclared literal of two elements where a
+    // [3]T is expected, and a literal with a `..` element, which cannot be
+    // an Array.
     add_counts(tests, "list_literal_error_interp", "typer",
         format(til_bin, " interpret test/list_literal_error.til"),
-        CountCheck(needle = "no method 'push' for type 'Array__Str'", expected_count = 1),
+        CountCheck(needle = "no method 'push' for type 'Array__Str_n1_2'", expected_count = 1),
         CountCheck(needle = "an Array cannot change length; declare it as Vec(Str)", expected_count = 1),
         CountCheck(needle = "declared as Vec__U8 but value is Vec__I64", expected_count = 1),
         CountCheck(needle = "expected I64, got Str", expected_count = 1),
         CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1),
         CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_4", expected_count = 1),
-        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64", expected_count = 2))
+        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_2", expected_count = 1),
+        CountCheck(needle = "a literal with a '..' element has no fixed length", expected_count = 1))
     add_counts(tests, "list_literal_error_build", "typer",
         format(til_bin, " build", asan_flag, " test/list_literal_error.til"),
-        CountCheck(needle = "no method 'push' for type 'Array__Str'", expected_count = 1),
+        CountCheck(needle = "no method 'push' for type 'Array__Str_n1_2'", expected_count = 1),
         CountCheck(needle = "an Array cannot change length; declare it as Vec(Str)", expected_count = 1),
         CountCheck(needle = "declared as Vec__U8 but value is Vec__I64", expected_count = 1),
         CountCheck(needle = "expected I64, got Str", expected_count = 1),
         CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1),
         CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_4", expected_count = 1),
-        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64", expected_count = 2))
+        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_2", expected_count = 1),
+        CountCheck(needle = "a literal with a '..' element has no fixed length", expected_count = 1))
     // #329: the slicing subscript. `a[low..high] = x` is a parse error,
     // and a bad bound panics like a bad index.
     add_count(tests, "slice_assign_error_interp", "parser",

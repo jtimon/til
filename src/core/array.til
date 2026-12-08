@@ -360,6 +360,17 @@ namespace:
                 }
                 return Array(T, N)(data = new_data)
             }
+
+            /// A Vec holding a clone of every element. Splatting an Array
+            /// into a variadic call (~f(..arr)~) goes through this.
+            to_vec := func(self: Array(T, N)) returns Vec(T) {
+                mut out : Vec(T) = Vec(T).with_capacity(self.cap)
+                for i in 0..self.cap {
+                    ref src : T = ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
+                    out.push(own T.clone(src))
+                }
+                return out
+            }
         }
     }
     }

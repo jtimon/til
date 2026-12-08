@@ -213,7 +213,7 @@ test_dyn_size_of := test() {
 // field-less StructDef, where the til declaration's size() says a word. A
 // name read out of an array at a loop index is a spelling the folder cannot
 // reach, so this is the shape that exercises the emitted arms.
-priv runtime_size_list := func(names: Array(Str)) returns Str {
+priv runtime_size_list := func(names: [4]Str) returns Str {
     mut out := ""
     for i in 0..names.len() {
         ref n : Str = names.unsafe_get(i)

@@ -92,10 +92,12 @@ remember_puzzle_chord := func(mut saved: Array(I32), down: Array(I32), previous:
 }
 
 test_puzzle_release_before_check := test() {
-    mut saved := array(I32, 0, 0, 0)
-    silent := array(I32, 0, 0, 0)
-    chord := array(I32, 1, 1, 1)
-    tail := array(I32, 0, 1, 0)
+    mut saved := Array(I32).new(3)
+    silent := Array(I32).new(3)
+    mut chord := Array(I32).new(3)
+    for k : USize in 0..3 { chord[k] = 1 }
+    mut tail := Array(I32).new(3)
+    tail[1] = 1
     remember_puzzle_chord(saved, chord, silent)
     remember_puzzle_chord(saved, tail, chord)
     remember_puzzle_chord(saved, silent, tail)
@@ -162,7 +164,7 @@ test_janko_chords := test() {
 }
 
 // Keep the clue and its highlighted keys in the playable keyboard range.
-puzzle_clue_keys := func(root: USize, quality: PuzzleQuality, janko: Bool) returns Array(USize) {
+puzzle_clue_keys := func(root: USize, quality: PuzzleQuality, janko: Bool) returns [3]USize {
     mut bottom := root
     mut limit := NUM_KEYS
     if janko {
@@ -191,7 +193,7 @@ test_puzzle_clue_voicing := test() {
     }
 }
 
-priv choice_row := func(names: Array(Str), x: I32) returns RadioGroup {
+priv choice_row := func(names: []Str, x: I32) returns RadioGroup {
     mut width : I32 = 130
     if names.len() > 2 { width = 105 }
     mut row := RadioGroup(value="0", x=x, y=TOGGLE_Y, option_width=width, height=TOGGLE_H, active=TEAL, inactive=GRAY_50, text=GRAY_220)
@@ -226,11 +228,11 @@ main := proc() {
     mut ev_count : I64 = 0
     mut ev_head : I64 = 0
     mut tonic : I32 = 0
-    mut targets := choice_row(FAMILY_TARGETS, TOGGLE_X)
+    mut targets := choice_row(FAMILY_TARGETS[..], TOGGLE_X)
     targets.y = PUZZLE_Y
-    mut maps := choice_row(MAPPING_NAMES, TOGGLE_X)
-    mut grids := choice_row(BACH_TUNINGS, TOGGLE_X + 270)
-    mut spellings := choice_row(BACH_SPELLINGS, TOGGLE_X + 540)
+    mut maps := choice_row(MAPPING_NAMES[..], TOGGLE_X)
+    mut grids := choice_row(BACH_TUNINGS[..], TOGGLE_X + 270)
+    mut spellings := choice_row(BACH_SPELLINGS[..], TOGGLE_X + 540)
     mut song_playing := false
     mut song_idx : USize = 0
     mut song_timer : I64 = 0
@@ -340,7 +342,7 @@ main := proc() {
                     puzzle = !puzzle; puzzle_root = -1; feedback = ""; reveal = false; song_playing = false
                     if puzzle && eight_step_tuning(grids.value.to_i64().to_usize()) {
                         maps.value = "0"; spellings.value = "0"
-                        grids = choice_row(BACH_TUNINGS, TOGGLE_X + 270)
+                        grids = choice_row(BACH_TUNINGS[..], TOGGLE_X + 270)
                     }
                 }
                 if i == 3 { puzzle_root = -1; feedback = ""; reveal = false }

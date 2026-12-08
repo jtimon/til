@@ -975,14 +975,20 @@ priv bracket_starts_capture_list := func(p: Parser) returns Bool {
 // Is the literal whose `[` is at token `open` the WHOLE initializer? Only
 // then may a declared type steer it: in `n : USize = [1, 2].len()` the
 // declared type says nothing about the literal.
+// It is, unless the token after its `]` continues the expression. `;` is
+// whitespace to the lexer, so in `out : [2]Str = ["a", "b"]; return out`
+// the next token is `return`: asking instead whether that token ENDS the
+// initializer made the optional `;` change what the line means.
 priv literal_is_whole_initializer := func(p: Parser, open: USize) returns Bool {
     close := matching_rbracket(p, open)
     if close.add(1) >= p.tokens.len() { return true }
     ref after : Token = p.tokens[close.add(1)]
     if after.line != p.tokens[close].line { return true }
-    return after.type.eq(TokenType.RBrace).or(after.type == TokenType.RParen)
-        .or(after.type == TokenType.Comma).or(after.type == TokenType.LBrace)
-        .or(after.type == TokenType.Eof)
+    if binop_prec(after.type) > 0 { return false }
+    switch after.type {
+    case .Dot, .LBracket, .LParen, .Question, .Bang, .DotDot, .PlusPlus, .MinusMinus: return false
+    case: return true
+    }
 }
 
 // The element type a first element spells by itself, "" when it is not a
@@ -1107,10 +1113,9 @@ priv list_literal_hint := func(type_name: Str) returns ListLiteralHint {
 }
 
 // #330: a literal whose declared type is a sized Array. Its length is
-// checked against N here, where both are known (a `..` element has a
-// length only at run time, and from_array checks it then), and the
-// array(T, ...) call the literal became is handed to
-// `Array(T, N).from_array(own ...)`, which takes it over without copying.
+// checked against N here, where both are known. (With a `..` element there
+// is no count to check; the typer rejects that literal, since an Array's
+// length has to be in its type.)
 priv finish_list_literal := func(mut p: Parser, own literal: Expr, hint: ListLiteralHint, line: U32, col: U32) returns Expr {
     if hint.length.len() == 0 { return literal }
     mut counted := true
@@ -1120,17 +1125,7 @@ priv finish_list_literal := func(mut p: Parser, own literal: Expr, hint: ListLit
     if counted.and(literal.children.len().sub(2).to_str() != hint.length) {
         parse_fail(p, line, col, "this literal has ", literal.children.len().sub(2).to_str(), " elements, but its type says ", hint.length)
     }
-    mut sized := Expr.new(own NodeType.FCall(FCallData()), line, col)
-    sized.add_child(own Expr.new(own ident_node(p.symbols.intern("Array")), line, col))
-    sized.add_child(own Expr.new(own ident_node(p.symbols.intern(hint.elem_type)), line, col))
-    sized.add_child(own Expr.new(own literal_num_node(hint.length), line, col))
-    mut callee := Expr.new(own field_access_node(p.symbols.intern("from_array")), line, col)
-    callee.add_child(own sized)
-    mut call := Expr.new(own NodeType.FCall(FCallData()), line, col)
-    call.add_child(own callee)
-    set_own_arg(call, call.children.len())
-    call.add_child(own literal)
-    return call
+    return literal
 }
 
 priv parse_expr_for_decl_type := proc(mut p: Parser, type_name: Str) returns Expr {

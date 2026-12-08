@@ -237,7 +237,7 @@ main := proc(args: ..Str) {
     require_contains(til_a, "priv secret : U32 := 17")
     require_contains(til_a, "binding_layout_BindingPoint := func(self: BindingPoint)")
     require_contains(til_a, "shallow point: BindingPoint")
-    require_contains(til_a, "returns Array(I64)")
+    require_contains(til_a, "returns Array(I64, 2)")
     require_contains(til_a, "BindingWidthGetter := func() returns ref mut BindingWidths")
     require_contains(til_a, "BindingLinkedGetter := func(ref[a] BindingWidths) returns ref[a] BindingWidths")
     require_contains(til_a, "library_linked_widths := ext_func(ref[a] widths: BindingWidths) returns ref[a] BindingWidths")
