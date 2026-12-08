@@ -404,6 +404,16 @@ SEVEN_MODE_INTERVALS := array(I32,
     1, 2, 2, 2, 1, 2, 2,
     1, 2, 2, 1, 2, 2, 2,
 )
+
+// Global modes, brightest to darkest. Each row spans eight written steps.
+FIVE_MODE_INTERVALS := array(I32,
+    2, 2, 1, 2, 1,
+    2, 1, 2, 2, 1,
+    2, 1, 2, 1, 2,
+    1, 2, 2, 1, 2,
+    1, 2, 1, 2, 2,
+)
+
 SEVEN_MODE_NAMES_PT := array(Str, "Lidio", "Jonio", "Mixolidio", "Dorico", "Eolio", "Frigio", "Locrio")
 SEVEN_MODE_NAMES_ES := array(Str, "Lidio", "Jonico", "Mixolidio", "Dorico", "Eolico", "Frigio", "Locrio")
 SEVEN_MODE_NAMES_EN := array(Str, "Lydian", "Ionian", "Mixolydian", "Dorian", "Aeolian", "Phrygian", "Locrian")
@@ -427,13 +437,6 @@ SEVEN_MODE_NAMES : [3][7]Str = [SEVEN_MODE_NAMES_PT, SEVEN_MODE_NAMES_ES, SEVEN_
 ///
 /// This maps scale-degree names directly; it is not a 7-note-to-5-note
 /// pitch-preserving transcription.
-FIVE_MODE_INTERVALS := array(I32,
-    2, 2, 1, 2, 1,
-    2, 1, 2, 2, 1,
-    2, 1, 2, 1, 2,
-    1, 2, 2, 1, 2,
-    1, 2, 1, 2, 2,
-)
 FIVE_MODE_NAMES := array(Str, "America", "Europa", "Africa", "Asia", "Oceania")
 FIVE_MODE_NAMES_EN := array(Str, "America", "Europe", "Africa", "Asia", "Oceania")
 
