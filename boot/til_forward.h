@@ -288,6 +288,7 @@ typedef struct Vec__Bool Vec__Bool;
 typedef struct EvalHeap EvalHeap;
 typedef struct Vec__I64 Vec__I64;
 typedef struct Vec__U64 Vec__U64;
+typedef struct TestErrorExpectation TestErrorExpectation;
 typedef struct TestErrorCase TestErrorCase;
 typedef struct RootBits RootBits;
 typedef struct ParameterPlace ParameterPlace;
@@ -324,6 +325,7 @@ typedef struct Vec__TypeInstanceArg Vec__TypeInstanceArg;
 typedef struct Option__priv___src_self_context_til__HostOwnPtrProbe Option__priv___src_self_context_til__HostOwnPtrProbe;
 typedef struct Array__Str_n2_11 Array__Str_n2_11;
 typedef struct Array__Str_n1_2 Array__Str_n1_2;
+typedef struct Vec__TestErrorExpectation Vec__TestErrorExpectation;
 typedef struct Vec__ParameterPlace Vec__ParameterPlace;
 typedef struct Vec__BorrowRoot Vec__BorrowRoot;
 typedef struct SymMap__TypeBinding SymMap__TypeBinding;
@@ -474,7 +476,6 @@ enum {
     priv___src_self_loader_til__TestErrorStage_TAG_SettleAll
 };
 typedef struct priv___src_self_loader_til__TestErrorStage priv___src_self_loader_til__TestErrorStage;
-typedef struct priv___src_self_loader_til__TestErrorExpectation priv___src_self_loader_til__TestErrorExpectation;
 typedef struct Vec__TargetLink Vec__TargetLink;
 typedef struct Vec__ProgramUnit Vec__ProgramUnit;
 typedef struct Vec__priv___src_self_loader_til__ImportCheckEntry Vec__priv___src_self_loader_til__ImportCheckEntry;
@@ -1082,18 +1083,14 @@ typedef struct Vec__U64 {
 } Vec__U64;
 
 
-typedef struct TestErrorCase {
+typedef struct TestErrorExpectation {
+    Str text;
     Str path;
-    U32 line;
-    U32 col;
-    U32 body_line;
-    U32 body_col;
-    U32 close_line;
-    U32 close_col;
-    Vec__Str expected;
-    Vec__SourceDiagnostic captured;
-    Bool settled;
-} TestErrorCase;
+    Str real_path;
+    I64 line;
+    I64 col;
+    Str message;
+} TestErrorExpectation;
 
 
 typedef struct RootBits {
@@ -1190,6 +1187,13 @@ typedef struct Array__Str_n1_2 {
     TIL_OWN_PTR(U8) data;
     USize cap;
 } Array__Str_n1_2;
+
+
+typedef struct Vec__TestErrorExpectation {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__TestErrorExpectation;
 
 
 typedef struct Vec__ParameterPlace {
@@ -1782,13 +1786,6 @@ typedef struct priv___src_self_loader_til__ImportCheckEntry {
 struct priv___src_self_loader_til__TestErrorStage {
     U8 tag;
 };
-
-typedef struct priv___src_self_loader_til__TestErrorExpectation {
-    I64 line;
-    I64 col;
-    Str message;
-} priv___src_self_loader_til__TestErrorExpectation;
-
 
 typedef struct Vec__TargetLink {
     TIL_OWN_PTR(U8) data;
@@ -2616,6 +2613,21 @@ typedef struct priv___src_self_parser_til__Parser {
     Str source;
     SymbolPool *symbols;
 } priv___src_self_parser_til__Parser;
+
+
+typedef struct TestErrorCase {
+    Str path;
+    U32 line;
+    U32 col;
+    U32 body_line;
+    U32 body_col;
+    U32 close_line;
+    U32 close_col;
+    Vec__TestErrorExpectation expected;
+    Vec__SourceDiagnostic captured;
+    Vec__Str captured_real_paths;
+    Bool settled;
+} TestErrorCase;
 
 
 typedef struct ParameterEffects {

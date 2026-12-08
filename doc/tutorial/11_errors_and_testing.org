@@ -94,6 +94,13 @@ test_rejects_unknown_name_at := test_error("1:13: undefined symbol 'remainder'")
 }
 #+end_src
 
+With a file in front, as ~file.til:40: ~ or ~file.til:40:5: ~, the line is
+that file's own and the error need not be in the body: the expectation claims
+the error reported there, for instance one an import order causes in an
+imported file. The path is relative to the file declaring the ~test_error~,
+like an import. The rejected code is then still in the program, so the program
+is checked and not run.
+
 The body is never run. Like ~test~, a ~test_error~ belongs at the top level of
 a file or in a struct or enum namespace.
 

@@ -1,0 +1,20 @@
+mode test
+
+# Issue #526: an expectation that starts with a file claims the error
+# reported at that line (and column) of that file, which need not be in the
+# body. The path is relative to this file, like an import, and the line is
+# the file's own.
+#
+# The error here comes from the import order alone (the palette_*_first rows
+# in src/tests.til check the same error by needle): a wildcard import of
+# `palette` reaches palette_selective_hidden before its own selective import
+# does, so its bare BLACK is undefined. The body is empty; the expectation
+# is what claims the error.
+#
+# The rejected line stays in the program, so once the expectation is met the
+# program is checked and not run, by both backends alike.
+_ := import("../imports/palette_wildcard")
+_ := import("../imports/palette_selective_hidden")
+
+test_hidden_by_import_order := test_error("../imports/palette_selective_hidden.til:4:9: undefined symbol 'BLACK'") {
+}

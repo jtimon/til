@@ -8,6 +8,20 @@ self-narration. A few sentences beats paragraphs. When the user asks a
 question, answer it directly; never reply "I don't know X, want me to
 find out?" -- just find out.
 
+## Same Behaviour Everywhere
+
+EVERYTHING MUST WORK THE SAME COMPILED AND INTERPRETED, ON ALL
+PLATFORMS. A FEATURE, A RULE, A DIAGNOSTIC OR A LIMITATION THAT APPLIES
+TO ONE BACKEND APPLIES TO THE OTHER, AND TO EVERY TARGET. DO NOT PROPOSE
+OR BUILD "COMPILED ONLY", "INTERPRETER ONLY" OR ONE-PLATFORM BEHAVIOUR,
+AND DO NOT ASK WHETHER IT SHOULD BE THE SAME: IT SHOULD.
+
+IDEALLY THE ERRORS ARE THE SAME TOO: THE SAME MESSAGE AT THE SAME PLACE.
+The one expected difference is code using ~Dynamic~ / ~Any~, where a check
+the typer cannot make moves to runtime; both backends then still fail with
+the same runtime message, only later than a typed program would. That
+trade-off is documented for users of ~Dynamic~, not designed around.
+
 ## Decision Making
 
 Do not stall the user with questions. Default behavior: make the

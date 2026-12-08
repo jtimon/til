@@ -1,0 +1,8 @@
+mode test
+
+# Issue #526, negative: an expectation naming a file that does not exist is
+# an error at the expectation, on both backends.
+
+test_missing_file := test_error("no_such_file.til:3: undefined symbol") {
+    println(missing_x)
+}

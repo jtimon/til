@@ -2571,6 +2571,22 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "test_error_compiles_build", "typer",
         "test_error: the body compiled; expected: never reported", 1,
         format(til_bin, " build", asan_flag, " test/test_error/compiles.til"))
+    // An expectation naming a file claims an error outside the body; the
+    // rejected code stays, so both backends check the program and stop, 0.
+    test_error_file_msg := "file.til:19:32: test_error passed; it claimed an error outside its body, so the program is checked, not run"
+    add_single(tests, "test_error_file_interp_exit", "typer", 0, "",
+        format(til_bin, " interpret test/test_error/file.til"))
+    add_count(tests, "test_error_file_interp", "typer", test_error_file_msg, 1,
+        format(til_bin, " interpret test/test_error/file.til"))
+    add_count(tests, "test_error_file_build", "typer", test_error_file_msg, 1,
+        format(til_bin, " build", asan_flag, " test/test_error/file.til"))
+    // ...and a file that does not exist is an error at the expectation.
+    add_count(tests, "test_error_no_file_interp", "typer",
+        "no_file.til:6:33: error: test_error: no such file 'no_such_file.til'", 1,
+        format(til_bin, " interpret test/test_error/no_file.til"))
+    add_count(tests, "test_error_no_file_build", "typer",
+        "no_file.til:6:33: error: test_error: no such file 'no_such_file.til'", 1,
+        format(til_bin, " build", asan_flag, " test/test_error/no_file.til"))
     add_both(tests, "test/forward_refs.til", flags)
     add_both(tests, "test/functions.til", flags)
     // TODO: namespaces.til fails the typer: MyNamespace.set is a proc with no

@@ -4694,7 +4694,10 @@ register_target_int_aliases := func(mut lp: LoadedProgram) {
 // is reported there. A message may start with the location the error must be
 // reported at, in the printed `line:col: ` form or as `line: ` alone; the
 // line counts from the test_error keyword's line, which is 0, and the column
-// is the source column. Notes and help lines are ignored.
+// is the source column. With a file in front, `path:line: ` or
+// `path:line:col: `, the line is that file's own and the error need not be in
+// the body: the expectation claims whatever error is reported there (see
+// TestErrorExpectation). Notes and help lines are ignored.
 //
 // The parser leaves the expectations as a second child of the definition.
 // register_test_errors moves them into Context.test_errors before any pass
@@ -4707,52 +4710,16 @@ register_target_int_aliases := func(mut lp: LoadedProgram) {
 
 priv TestErrorStage := enum { Register, SettleClaimed, SettleAll }
 
-// One expectation as written: an optional location, then the message.
-// -1 is "not given".
-priv TestErrorExpectation := struct {
-    line : I64 = -1
-    col : I64 = -1
-    message := ""
-}
-
-// The digits starting at `pos` and the ':' right after them, as the length
-// of the digit run; 0 when there is no such run.
-priv test_error_number_len := func(text: Str, pos: USize) returns USize {
-    mut end := pos
-    while end < text.len() {
-        ref c : I8 = text.get(end)
-        if c.gte('0').and(c.lte('9')).not() { break }
-        end++
-    }
-    if end.eq(pos).or(end.eq(text.len())) { return 0 }
-    if text.get(end) != ':' { return 0 }
-    return end - pos
-}
-
-// "2:5: msg" -> line 2, col 5; "2: msg" -> line 2; anything else is all
-// message.
-priv parse_test_error_expectation := func(text: Str) returns TestErrorExpectation {
-    line_len := test_error_number_len(text, 0)
-    if line_len == 0 { return TestErrorExpectation(message = text.clone()) }
-    mut out := TestErrorExpectation(line = text.substr(0, line_len).to_i64())
-    mut pos := line_len + 1
-    col_len := test_error_number_len(text, pos)
-    if col_len > 0 {
-        out.col = text.substr(pos, col_len).to_i64()
-        pos = pos + col_len + 1
-    }
-    if pos.lt(text.len()).and(text.get(pos) == ' ') { pos++ }
-    out.message = text.substr(pos, text.len() - pos).clone()
-    return out
-}
-
 // A captured error's line, counted from the test_error keyword's line.
 priv test_error_relative_line := func(tcase: TestErrorCase, got: SourceDiagnostic) returns I64 {
     return got.line.to_i64() - tcase.line.to_i64()
 }
 
-priv test_error_matches := func(tcase: TestErrorCase, want: TestErrorExpectation, got: SourceDiagnostic) returns Bool {
-    if want.line >= 0 && want.line != test_error_relative_line(tcase, got) { return false }
+priv test_error_matches := func(tcase: TestErrorCase, want: TestErrorExpectation, got: SourceDiagnostic, got_real_path: Str) returns Bool {
+    if want.real_path != got_real_path { return false }
+    if want.real_path.is_empty() {
+        if want.line >= 0 && want.line != test_error_relative_line(tcase, got) { return false }
+    } else if want.line != got.line.to_i64() { return false }
     if want.col >= 0 && want.col != got.col.to_i64() { return false }
     return got.message.contains(want.message)
 }
@@ -4762,7 +4729,7 @@ priv test_error_matches := func(tcase: TestErrorCase, want: TestErrorExpectation
 priv test_error_failures := func(tcase: TestErrorCase) returns Vec(Str) {
     mut failures := Vec(Str).new()
     if tcase.captured.len() == 0 {
-        failures.push(own format("test_error: the body compiled; expected: ", tcase.expected[0]))
+        failures.push(own format("test_error: the body compiled; expected: ", tcase.expected[0].text))
         return failures
     }
     mut matched := Vec(Bool).new()
@@ -4770,24 +4737,28 @@ priv test_error_failures := func(tcase: TestErrorCase) returns Vec(Str) {
     // Expectations that give a location are matched first, so one without
     // cannot take the error a located one names.
     for pass in 0..2 {
-        for text : Str in tcase.expected {
-            want := parse_test_error_expectation(text)
+        for want : TestErrorExpectation in tcase.expected {
             located := want.line >= 0
             if located != (pass == 0) { continue }
             mut found := false
             for i, got : SourceDiagnostic in tcase.captured {
-                if found.or(matched[i]).or(test_error_matches(tcase, want, got).not()) { continue }
+                if found.or(matched[i]).or(test_error_matches(tcase, want, got, tcase.captured_real_paths[i]).not()) { continue }
                 matched[i] = true
                 found = true
             }
-            if found.not() { failures.push(own format("test_error: expected error not reported: ", text)) }
+            if found.not() { failures.push(own format("test_error: expected error not reported: ", want.text)) }
         }
     }
     // Spelled the way an expectation is written, so it can be copied in.
     for i, got : SourceDiagnostic in tcase.captured {
         if matched[i] { continue }
-        failures.push(own format("test_error: unexpected error: ", test_error_relative_line(tcase, got).to_str(),
-            ":", got.col.to_str(), ": ", got.message))
+        if tcase.captured_real_paths[i].is_empty() {
+            failures.push(own format("test_error: unexpected error: ", test_error_relative_line(tcase, got).to_str(),
+                ":", got.col.to_str(), ": ", got.message))
+        } else {
+            failures.push(own format("test_error: unexpected error: ", got.path, ":", got.line.to_str(),
+                ":", got.col.to_str(), ": ", got.message))
+        }
     }
     return failures
 }
@@ -4809,7 +4780,20 @@ priv visit_test_error := proc(mut def: Expr, path: Str, stage: TestErrorStage, m
             close_line = expected.line, close_col = expected.col)
         for message : Expr in expected.children {
             switch message.node_type {
-            case .Literal(Literal.Str(text)): tcase.expected.push(own text.clone())
+            case .Literal(Literal.Str(text)):
+                mut want := parse_test_error_expectation(text)
+                if want.path.is_empty().not() {
+                    // Relative to the declaring file, like an import.
+                    mut dir := "."
+                    slash := path.rfind("/")
+                    if slash >= 0 { dir = path.substr(0, slash.to_usize()).clone() }
+                    want.real_path = realpath_str(format(dir, "/", want.path))
+                    if want.real_path.is_empty() {
+                        type_error_at(path, message.line, message.col,
+                            format("test_error: no such file '", want.path, "'"), ctx)
+                    }
+                }
+                tcase.expected.push(own want)
             case: panic(__LOC__, "test_error expectation is not a Str literal")
             }
         }
@@ -5097,12 +5081,36 @@ init_and_type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) ret
     return finish_init_and_type_program(lp)
 }
 
+// #526: a test_error whose expectation named a file claimed an error outside
+// its body. The rejected code is still in the program -- there is no body of
+// its own to empty -- so the program is checked and goes no further: both
+// backends stop here, before running or emitting it, and succeed.
+priv stop_after_claims_outside_bodies := proc(lp: LoadedProgram) {
+    mut claimed_outside := false
+    for tcase : TestErrorCase in lp.ctx.test_errors {
+        for real_path : Str in tcase.captured_real_paths {
+            if real_path.is_empty().not() { claimed_outside = true }
+        }
+    }
+    if claimed_outside.not() { return }
+    for tcase : TestErrorCase in lp.ctx.test_errors {
+        for real_path : Str in tcase.captured_real_paths {
+            if real_path.is_empty() { continue }
+            println(tcase.path, ":", tcase.line.to_str(), ":", tcase.col.to_str(),
+                ": test_error passed; it claimed an error outside its body, so the program is checked, not run")
+            break
+        }
+    }
+    exit(0)
+}
+
 init_and_type_program := proc(mut lp: LoadedProgram, run_tests: Bool) {
     type_errors := init_and_type_program_errors(lp, run_tests)
     if type_errors > 0 {
         println(type_errors.to_str(), " type error(s) found")
         exit(1)
     }
+    stop_after_claims_outside_bodies(lp)
 }
 
 finish_prepare_program := proc(mut lp: LoadedProgram) {

@@ -185,9 +185,18 @@ Open questions:
   (0), the column absolute. Located expectations are matched before
   unlocated ones, and an unexpected error is reported in the same
   ~line:col: message~ form so it can be copied into the declaration.
-- [ ] A path in the expectation, for an error reported outside the
-  body. Several messages for one error, pointing at different places,
-  need a decision here too.
+- [X] A path in the expectation: ~file.til:40: msg~ or
+  ~file.til:40:5: msg~, the path relative to the declaring file, the line
+  that file's own. It claims the error reported there, which need not be
+  in the body. The rejected code then stays in the program, so once such
+  a claim is settled both backends check the program and stop with
+  status 0 (~stop_after_claims_outside_bodies~), printing that the
+  test_error passed. Tests: ~test/test_error/file.til~ (the import-order
+  error the ~palette_*_first~ rows check), ~test/test_error/no_file.til~.
+  An unmet file expectation is reported only when nothing else fails:
+  an error at the wrong line is not claimed, so it stops the compile as
+  an ordinary error first.
+- [ ] Several messages for one error, pointing at different places.
 - [ ] Notes and help lines: expected or ignored.
 - [ ] Parse errors inside a body.
 - [ ] Root-scope-only errors.

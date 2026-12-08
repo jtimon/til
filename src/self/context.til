@@ -32,10 +32,71 @@ context_diagnostic := proc(mut ctx: Context, phase: DiagnosticPhase, severity: D
     else { diagnostic.print() }
 }
 
+// #526: one expectation of a test_error, as written: an optional location,
+// then the message. -1 is "not given".
+//
+//   "msg"                  anywhere in the body
+//   "2: msg"               body line 2, counted from the test_error's line (0)
+//   "2:5: msg"             body line 2, column 5
+//   "file.til:40: msg"     line 40 of file.til (path relative to the file
+//   "file.til:40:5: msg"   declaring the test_error), which need not be
+//                          in the body at all
+TestErrorExpectation := struct {
+    text := ""
+    path := ""
+    // `path` resolved by the loader (register_test_errors); "" without one.
+    real_path := ""
+    line : I64 = -1
+    col : I64 = -1
+    message := ""
+}
+
+// The digits starting at `pos` and the ':' right after them, as the length
+// of the digit run; 0 when there is no such run.
+priv test_error_number_len := func(text: Str, pos: USize) returns USize {
+    mut end := pos
+    while end < text.len() {
+        ref c : I8 = text.get(end)
+        if c.gte('0').and(c.lte('9')).not() { break }
+        end++
+    }
+    if end.eq(pos).or(end.eq(text.len())) { return 0 }
+    if text.get(end) != ':' { return 0 }
+    return end - pos
+}
+
+parse_test_error_expectation := func(text: Str) returns TestErrorExpectation {
+    mut out := TestErrorExpectation(text = text.clone(), message = text.clone())
+    mut pos : USize = 0
+    // A path is everything before the first ':' when a line number follows
+    // it; a bare number there is the line itself.
+    colon := text.find(":")
+    if colon > 0 {
+        prefix_len := colon.to_usize()
+        if test_error_number_len(text, 0) == 0 && test_error_number_len(text, prefix_len + 1) > 0 {
+            out.path = text.substr(0, prefix_len).clone()
+            pos = prefix_len + 1
+        }
+    }
+    line_len := test_error_number_len(text, pos)
+    if line_len == 0 { return out }
+    out.line = text.substr(pos, line_len).to_i64()
+    pos = pos + line_len + 1
+    col_len := test_error_number_len(text, pos)
+    if col_len > 0 {
+        out.col = text.substr(pos, col_len).to_i64()
+        pos = pos + col_len + 1
+    }
+    if pos.lt(text.len()).and(text.get(pos) == ' ') { pos++ }
+    out.message = text.substr(pos, text.len() - pos).clone()
+    return out
+}
+
 // #526: one test_error declaration, from the moment the loader registers it
 // (register_test_errors) until its diagnostics are settled
 // (settle_test_errors). While it is unsettled, every error reported inside
-// its body is recorded here instead of being printed and counted.
+// its body, or at the location of an expectation that names a file, is
+// recorded here instead of being printed and counted.
 TestErrorCase := struct {
     path := ""
     // The test_error keyword: identifies the definition, and is where a
@@ -47,10 +108,19 @@ TestErrorCase := struct {
     body_col : U32 = 0
     close_line : U32 = 0
     close_col : U32 = 0
-    expected := Vec(Str).new()
+    expected := Vec(TestErrorExpectation).new()
     captured := Vec(SourceDiagnostic).new()
+    // Per captured error: the resolved path of the file expectation that
+    // claimed it, "" for an error in the body.
+    captured_real_paths := Vec(Str).new()
     settled := false
 namespace:
+    has_file_expectation := func(self: TestErrorCase) returns Bool {
+        for want : TestErrorExpectation in self.expected {
+            if want.real_path.is_empty().not() { return true }
+        }
+        return false
+    }
     // True when the position lies in the body.
     spans := func(self: TestErrorCase, path: Str, line: U32, col: U32) returns Bool {
         if self.path != path { return false }
@@ -59,13 +129,43 @@ namespace:
     }
 }
 
+// The resolved path of a file expectation of `tcase` naming this
+// position, "" when none does.
+priv test_error_file_claim := func(tcase: TestErrorCase, real_path: Str, line: U32, col: U32) returns Str {
+    for want : TestErrorExpectation in tcase.expected {
+        if want.real_path.is_empty().or(want.real_path != real_path) { continue }
+        if want.line != line.to_i64() { continue }
+        if want.col >= 0 && want.col != col.to_i64() { continue }
+        return want.real_path.clone()
+    }
+    return ""
+}
+
 // Report an error at a source position and count it -- unless the position
-// is inside the body of an unsettled test_error (#526), which claims it.
+// is inside the body of an unsettled test_error (#526), or is the location
+// one of its expectations names in a file, which claims it.
 context_error := proc(mut ctx: Context, phase: DiagnosticPhase, path: Str, line: U32, col: U32, message: Str) {
+    // Resolved on the first case with a file expectation, at most once.
+    mut real_path := ""
+    mut resolved := false
     for mut tcase : TestErrorCase in ctx.test_errors {
-        if tcase.settled.not().and(tcase.spans(path, line, col)) {
+        if tcase.settled { continue }
+        mut claimed_by := ""
+        mut claimed := tcase.spans(path, line, col)
+        if claimed.not().and(tcase.has_file_expectation()) {
+            if resolved.not() {
+                real_path = realpath_str(path)
+                resolved = true
+            }
+            if real_path.is_empty().not() {
+                claimed_by = test_error_file_claim(tcase, real_path, line, col)
+                claimed = claimed_by.is_empty().not()
+            }
+        }
+        if claimed {
             tcase.captured.push(own SourceDiagnostic(phase = phase, path = path.clone(),
                 line = line, col = col, message = message.clone()))
+            tcase.captured_real_paths.push(own claimed_by.clone())
             ctx.test_error_claimed_last = true
             ctx.test_error_pending_claims++
             return
