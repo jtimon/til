@@ -160,16 +160,29 @@ test_totals_failed_write_preserves_history := test() {
     worker := format(root, "/worker.til")
     executable := format(root, "/worker")
     File.writefile(worker, format("mode cli\nimport(\"../../src/test_scheduler\")\n",
-        "main := proc(path: Str) { mut data := Str.with_capacity(8192); for _ in 0..8192 { data.push_str(\"x\") }; ",
-        "replace_totals(path, vec(Str, \"commit\", \"time\"), vec(Str, \"new\", data))?; catch (msg: Str) { panic(msg) }; ",
-        "catch (err: FileError) { println(err.operation); return }; panic(\"expected write failure\") }\n"))!
+        "main := proc(path: Str, scenario: Str) { mut data := Str.with_capacity(8192); for _ in 0..8192 { data.push_str(\"x\") }; ",
+        "replace_totals(path, vec(Str, \"commit\", \"time\"), vec(Str, \"new\", data))?; ",
+        "catch (msg: Str) { assert(scenario == \"both\"); expected := format(path, \": record 2, field 2: unterminated quoted field; cleanup: close '\", path, \".\", process_id(), \".tmp': \"); assert(msg.starts_with(expected)); return }; ",
+        "catch (err: FileError) { assert(scenario == \"write\"); println(err.operation); return }; panic(\"expected write failure\") }\n"))!
     Cmd.new("bin/til", "build", "-o", executable, worker).run_checked()
-    limited := Cmd.new("sh", "-c", "trap '' XFSZ; ulimit -f 1 || exit 1; exec \"$0\" \"$1\"", executable, path)
+    limited := Cmd.new("sh", "-c", "trap '' XFSZ; ulimit -f 1 || exit 1; exec \"$0\" \"$1\" write", executable, path)
     limited.capture()
     status := limited.run()
     expect(status == 0, limited.out(), limited.err())
     assert(limited.out() == "write\n" || limited.out() == "close\n")
     assert_eq(Str, File.readfile(path)!, original)
+    for entry : Str in Dir.list(root) { assert(entry.starts_with("totals.csv.").not()) }
+
+    // The short header fits in stdio's buffer. Parsing fails first; the
+    // zero-byte limit makes flushing that header at close fail as well.
+    bad := "commit,time\nold,\"unfinished"
+    File.writefile(path, bad)!
+    double_failure := Cmd.new("sh", "-c", "trap '' XFSZ; ulimit -f 0 || exit 1; exec \"$0\" \"$1\" both", executable, path)
+    double_failure.capture()
+    // Capture files are themselves subject to RLIMIT_FSIZE. Check the
+    // actual diagnostic in the worker, using its exit status as the result.
+    expect(double_failure.run() == 0, "primary parse error and secondary close error were not preserved")
+    assert_eq(Str, File.readfile(path)!, bad)
     for entry : Str in Dir.list(root) { assert(entry.starts_with("totals.csv.").not()) }
 }
 
@@ -181,6 +194,41 @@ test_benchmark_csv := test() {
     suite.write_benchmark_csv(path, "abc", jobs)!
     assert_eq(Str, File.readfile(path)!, "commit,file,interp_ms,compile_ms,run_ms,interp_ok,compile_ok,run_ok\nabc,\"a,\"\"b\"\"\",9,8,7,1,1,1\n")
     File.remove(path)!
+}
+
+test_totals_failed_stage_removal := test() {
+    if host_os() != "linux" { return }
+    root := "tmp/test_totals_unlink"
+    File.remove_tree(root)
+    mkdir_p(root)
+    path := format(root, "/totals.csv")
+    bad := "commit,time\r\nold,7\r\nlast,\"unfinished"
+    File.writefile(path, bad)!
+    // Fail just the worker's unlink of its own stage. This also works for
+    // privileged test runners and needs no race against the cleanup call.
+    File.writefile(format(root, "/deny_stage.c"), format(
+        "#include <unistd.h>\n#include <fcntl.h>\n#include <errno.h>\n#include <stdio.h>\n#include <string.h>\n",
+        "int unlink(const char *p) { char stage[128]; snprintf(stage,sizeof(stage),\"", path, ".%ld.tmp\",(long)getpid()); ",
+        "if (!strcmp(p,stage)) { errno=EACCES; return -1; } return unlinkat(AT_FDCWD,p,0); }\n"))!
+    worker := format(root, "/worker.til")
+    executable := format(root, "/worker")
+    File.writefile(worker, format("mode cli\nimport(\"../../src/test_scheduler\")\nlink_c(\"deny_stage.c\")\n",
+        "main := proc(path: Str) { println(process_id().to_str()); replace_totals(path, vec(Str, \"commit\", \"time\"), vec(Str, \"new\", \"9\"))?; ",
+        "catch (err: FileError) { panic(err.to_str()) }; catch (msg: Str) { println(msg); return }; panic(\"expected parse failure\") }\n"))!
+    Cmd.new("bin/til", "build", "-o", executable, worker).run_checked()
+    child := Cmd.new(executable, path)
+    child.capture()
+    rc := child.run()
+    expect(rc == 0, child.out(), child.err())
+    output := child.out()
+    lines := output.trim().split("\n")
+    assert_eq(USize, lines.len(), 2)
+    stage := format(path, ".", lines[0], ".tmp")
+    expected := format(path, ": record 3, field 2: unterminated quoted field; staging file left behind: remove '", stage, "': ")
+    expect(lines[1].starts_with(expected), output)
+    assert_eq(Str, File.readfile(stage)!, "commit,time\nold,7\n")
+    assert_eq(Str, File.readfile(path)!, bad)
+    File.remove(stage)!
 }
 
 test_totals_existing_stage := test() {

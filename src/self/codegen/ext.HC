@@ -1212,9 +1212,9 @@ public I32 TilMakeDirs(TilStr *path)
   return 1;
 }
 
-extern I32 TilFileRename(TilStr *src,TilStr *dst);
+extern I32 TilCopyPath(TilStr *src,TilStr *dst);
 
-I32 TilDirectoryRename(U8 *src,U8 *dst)
+I32 TilCopyDirectory(U8 *src,U8 *dst)
 {
   CDirContext *dir;
   CDirEntry *entries,*entry;
@@ -1234,9 +1234,7 @@ I32 TilDirectoryRename(U8 *src,U8 *dst)
       entry=entry->next;
     }
     DirTreeDel(entries);
-    Del(dst,FALSE,TRUE,FALSE);
-  }
-  if (!DirMk(dst)) return 1;
+  } else if (!DirMk(dst)) return 1;
   dir=DirContextNew(src,TRUE);
   entries=FilesFind(dir->mask,0);
   DirContextDel(dir);
@@ -1246,7 +1244,7 @@ I32 TilDirectoryRename(U8 *src,U8 *dst)
       child_dst=MStrPrint("%s/%s",dst,entry->name);
       TilStrInitLit(&child_src_path,entry->full_name,StrLen(entry->full_name));
       TilStrInitLit(&child_dst_path,child_dst,StrLen(child_dst));
-      if (TilFileRename(&child_src_path,&child_dst_path)) {
+      if (TilCopyPath(&child_src_path,&child_dst_path)) {
         TilFree(child_dst);
         DirTreeDel(entries);
         return 1;
@@ -1256,12 +1254,10 @@ I32 TilDirectoryRename(U8 *src,U8 *dst)
     entry=entry->next;
   }
   DirTreeDel(entries);
-  Del(src,FALSE,TRUE,FALSE);
-  if (IsDir(src)) return 1;
   return 0;
 }
 
-public I32 TilFileRename(TilStr *src,TilStr *dst)
+I32 TilCopyPath(TilStr *src,TilStr *dst)
 {
   U8 *a=TilMAlloc(src->count+1),*b=TilMAlloc(dst->count+1);
   U8 *abs_a,*abs_b,*in_raw,*out_raw;
@@ -1269,7 +1265,6 @@ public I32 TilFileRename(TilStr *src,TilStr *dst)
   CFile *in_file,*out_file;
   TilFileHandle in_handle,out_handle;
   TilStr part;
-  I64 removed;
   Bool valid,is_dir;
   I32 result;
   TilMemCpy(a,src->c_str,src->count); a[src->count]=0;
@@ -1287,11 +1282,12 @@ public I32 TilFileRename(TilStr *src,TilStr *dst)
     DirContextDel(parent);
     if (!StrNCmp(abs_a,abs_b,StrLen(abs_a)) && abs_b[StrLen(abs_a)]=='/') valid=FALSE;
     result=1;
-    if (valid) result=TilDirectoryRename(a,b);
+    if (valid) result=TilCopyDirectory(a,b);
     TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b);
     return result;
   }
   in_file=FOpen(a,"r");
+  if (!in_file) { TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b); return 1; }
   parent=DirContextNew(b);
   if (!parent) { FClose(in_file); TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b); return 1; }
   valid=parent->dv==in_file->dv && FileNameChk(parent->mask);
@@ -1301,21 +1297,51 @@ public I32 TilFileRename(TilStr *src,TilStr *dst)
   }
   // TempleOS Move is copy-and-delete, not a POSIX atomic rename. Use the
   // counted raw stream path so .Z suffixes never transform the contents.
-  out_file=TilNativeFileOpen(b,1);
+  // FOpen("w+") does not truncate or publish a missing entry when cnt=0.
+  // Build a fresh chain. Only FClose with FF_NEW_FILE publishes it via
+  // DirNew(free_old_chain=TRUE), replacing any previous destination chain.
+  out_file=FOpen(b,"w+");
   if (!out_file) { FClose(in_file); TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b); return 1; }
+  out_file->de.clus=0;
+  out_file->de.size=0;
+  out_file->flags|=FF_NEW_FILE|FF_NEEDS_WRITE;
+  if (out_file->dv->fs_type==FSt_REDSEA) out_file->max_blk=-1;
   in_handle.file=in_file; in_handle.cursor=0; in_handle.mode=0;
   out_handle.file=out_file; out_handle.cursor=0; out_handle.mode=1;
   in_raw=&in_handle; out_raw=&out_handle;
+  result=0;
   while (in_handle.cursor<FSize(in_file)) {
-    TilFileReadN(&part,in_raw,65536);
-    TilFileWriteStr(out_raw,&part);
+    cfile_read_n_checked(&part,in_raw,65536,&result);
+    if (!result) result=cfile_write_checked(out_raw,&part);
     TilStrDelete(&part,FALSE);
+    if (result) break;
+  }
+  if (result) {
+    if (out_file->de.clus) {
+      if (out_file->dv->fs_type==FSt_REDSEA)
+        RedSeaFreeClus(out_file->dv,out_file->de.clus,out_file->max_blk+1);
+      else FAT32FreeClus(out_file->dv,out_file->de.clus);
+    }
+    out_file->flags&=~(FF_BUF_DIRTY|FF_NEEDS_WRITE);
   }
   FClose(out_file); FClose(in_file);
-  removed=Del(a,FALSE,FALSE,FALSE);
   TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b);
-  if (removed!=1) return 2;
-  return 0;
+  return result;
+}
+
+public I32 TilFileRename(TilStr *src,TilStr *dst)
+{
+  U8 *a=TilMAlloc(src->count+1),*b=TilMAlloc(dst->count+1),*abs_a,*abs_b;
+  Bool same;
+  I32 result;
+  TilMemCpy(a,src->c_str,src->count); a[src->count]=0;
+  TilMemCpy(b,dst->c_str,dst->count); b[dst->count]=0;
+  abs_a=FileNameAbs(a); abs_b=FileNameAbs(b);
+  same=!StrCmp(abs_a,abs_b);
+  TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b);
+  result=TilCopyPath(src,dst);
+  if (result || same) return result;
+  return TilRemoveTree(src);
 }
 
 public I64 TilStrDigit(U8 ch)

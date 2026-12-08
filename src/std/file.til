@@ -191,7 +191,11 @@ namespace:
     /// systems, where a rename cannot happen and a copy is the answer.
     rename := proc(src: Str, dst: Str) throws FileError {
         code := crename_path(src, dst)
-        if code != 0 { throw FileError.new("rename", src, code) }
+        if code != 0 {
+            mut err := FileError.new("rename", src, code)
+            err.message = format("destination '", dst, "': ", err.message)
+            throw err
+        }
     }
 
     /// Open a file at ~path~ for reading or writing.

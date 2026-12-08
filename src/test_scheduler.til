@@ -50,29 +50,34 @@ replace_totals := proc(path: Str, header: Vec(Str), current: Vec(Str)) throws Fi
     stage := format(path, ".", process_id(), ".tmp")
     mut failure := Option(FileError).None
     mut parse_failure := Option(Str).None
+    mut cleanup := ""
     mut out := File.create_exclusive(stage)?
     catch (open_err: FileError) { throw open_err }
     fill_totals(out, path, header, current)?
     catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
     catch (err: Str) { parse_failure = Option(Str).Some(err.clone()) }
     out.close()?
-    catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
-    if failure.is_some() {
-        err : FileError = failure.unwrap().clone()
-        File.remove(stage)?
-        throw err
-    }
-    if parse_failure.is_some() {
-        message : Str = parse_failure.unwrap().clone()
-        File.remove(stage)?
-        throw message
-    }
-    File.rename(stage, path)?
     catch (err: FileError) {
-        original : FileError = err.clone()
-        File.remove(stage)?
-        throw original
+        if failure.is_some().or(parse_failure.is_some()) {
+            cleanup = format("; cleanup: ", err.to_str())
+        } else { failure = Option(FileError).Some(err.clone()) }
     }
+    if failure.is_some().or(parse_failure.is_some()).not() {
+        File.rename(stage, path)?
+        catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
+        if failure.is_none() { return }
+    }
+    File.remove(stage)?
+    catch (err: FileError) {
+        cleanup = format(cleanup, "; staging file left behind: ", err.to_str())
+    }
+    if failure.is_some() {
+        mut primary : FileError = failure.unwrap().clone()
+        primary.message = format(primary.message, cleanup)
+        throw primary
+    }
+    message : Str = format(parse_failure.unwrap(), cleanup)
+    throw message
 }
 
 // How many scripts suite_spawn has written in this process (Windows only):

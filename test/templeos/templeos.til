@@ -771,6 +771,27 @@ main := proc() {
         runtime_case(identity, bits, "missing_directory", "dir := Dir.open(\"MISSING\")\nprintln(dir.next())\n",
             "cdir_open: could not open 'MISSING'\n", "")
         file_error_case(identity, bits, "remove_directory", "File.remove(\"C:/Home\")?", "remove", "C:/Home")
+        // Enable the write fault only after both originals are on disk.
+        runtime := File.readfile(format(WORK, "/Ext.HC"))!
+        hook := "if (!FBlkWrite(handle->file,sector,block,1))"
+        expect(runtime.contains(hook), "missing checked block-write hook")
+        // Seed the source before enabling the injected fault.
+        altered := runtime.replace(hook, "if ((TilTestFailWrite && ++TilTestWrites==TilTestFailWrite) || !FBlkWrite(handle->file,sector,block,1))")
+        File.writefile(format(WORK, "/Ext.HC"), format("I64 TilTestWrites=0,TilTestFailWrite=0;\n", altered))!
+        runtime_case(identity, bits, "rename_copy_write_error", format(
+            "File.rename(\"SRC.HC\",\"DST.HC\")?\n",
+            "catch (err: FileError) { assert(err.operation == \"rename\" && err.path == \"SRC.HC\" && err.code != 0); assert(err.to_str().contains(\"DST.HC\")); println(\"caught rename\") }\n",
+            "mut expected := Str.with_capacity(1024); for _ in 0..512 { expected.push_str(\"ab\") }\n",
+            "assert_eq(Str, File.readfile(\"SRC.HC\")!, expected)\n",
+            "assert_eq(Str, File.readfile(\"DST.HC\")!, \"old destination\")\n"), "caught rename\n",
+            "I64 i; TilStr p,s; TilStrInitLit(&p,\"SRC.HC\",6); s.c_str=CAlloc(1025); s.count=1024; s.cap=1024; for(i=0;i<1024;i+=2){s.c_str[i]='a';s.c_str[i+1]='b';} TilFileWrite(&p,&s); Free(s.c_str); TilStrInitLit(&p,\"DST.HC\",6); TilStrInitLit(&s,\"old destination\",15); TilFileWrite(&p,&s); TilTestFailWrite=2;", outcome = "pass")
+        runtime_case(identity, bits, "rename_directory_copy_error", format(
+            "File.rename(\"SRCDIR\",\"DSTDIR\")?\n",
+            "catch (err: FileError) { println(err.operation) }\n",
+            "assert_eq(Str, File.readfile(\"SRCDIR/A.HC\")!, \"alpha\")\n",
+            "assert_eq(Str, File.readfile(\"SRCDIR/B.HC\")!, \"beta\")\n"), "rename\n",
+            "DirMk(\"SRCDIR\"); TilStr p,s; TilStrInitLit(&p,\"SRCDIR/A.HC\",11); TilStrInitLit(&s,\"alpha\",5); TilFileWrite(&p,&s); TilStrInitLit(&p,\"SRCDIR/B.HC\",11); TilStrInitLit(&s,\"beta\",4); TilFileWrite(&p,&s); TilTestFailWrite=2;", outcome = "pass")
+        File.writefile(format(WORK, "/Ext.HC"), runtime)!
         runtime_case(identity, bits, "dyn_missing_method", format(
             "LookupTarget := struct { value := 1 namespace: read := func(self: LookupTarget) returns I64 { return self.value } }\n",
             "LookupGetter := func(LookupTarget) returns I64\n",

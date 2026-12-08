@@ -4194,6 +4194,7 @@ static void expect(Bool cond, Vec__Str * parts, Str * loc);
 static void println(Vec__Str * parts);
 static FileError FileError_new(Str * operation, Str * path, I32 code);
 static Str FileError_to_str(FileError * self);
+static FileError FileError_clone(FileError * self);
 static void FileError_delete(FileError * self, Bool call_free);
 static Str File_readfile(Str * path, I64 * _err_kind, FileError * _err_FileError);
 static void File_writefile(Str * path, Str * content, I64 * _err_kind, FileError * _err_FileError);
@@ -19656,12 +19657,12 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_til_type_38), "./src/core/ast.til:1419:33", 26ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_til_type_5), "./src/core/ast.til:1394:33", 26ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_to_str_2), "./src/core/ast.til:1482:9", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_close_2), "./src/std/file.til:314:33", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_2), "./src/std/file.til:249:33", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_5), "./src/std/file.til:251:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_close_2), "./src/std/file.til:318:33", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_2), "./src/std/file.til:253:33", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_5), "./src/std/file.til:255:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_remove_tree_4), "./src/std/file.til:183:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_2), "./src/std/file.til:237:33", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_9), "./src/std/file.til:239:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_2), "./src/std/file.til:241:33", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_write_9), "./src/std/file.til:243:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_FuncSig_eq_31), "./src/core/ast.til:461:43", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_FuncSig_eq_7), "./src/core/ast.til:448:17", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_LoadedProgram_runtime_abi_id_2), "./src/self/loader.til:414:48", 28ULL},
@@ -52036,6 +52037,15 @@ static Str FileError_to_str(FileError * self) {
     { Str _ret = hoisted__Str_FileError_to_str_9; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
+static FileError FileError_clone(FileError * self) {
+    FileError hoisted__FileError_0 = {0};
+    hoisted__FileError_0.operation = Str_clone(&self->operation);
+    hoisted__FileError_0.path = Str_clone(&self->path);
+    hoisted__FileError_0.code = self->code;
+    hoisted__FileError_0.message = Str_clone(&self->message);
+    return hoisted__FileError_0;
+}
+
 static void FileError_delete(FileError * self, Bool call_free) {
     Str_delete(&self->operation, 0);
     Str_delete(&self->path, 0);
@@ -52230,16 +52240,30 @@ static void File_remove_tree(Str * path) {
 
 static void File_rename(Str * src, Str * dst, I64 * _err_kind, FileError * _err_FileError) {
     I32 code = crename_path(src, dst);
-    I32 hoisted__I32_4 = 0;
-    Bool hoisted__Bool_5 = ((Bool)(code != hoisted__I32_4));
-    if (hoisted__Bool_5) {
+    I32 hoisted__I32_9 = 0;
+    Bool hoisted__Bool_10 = ((Bool)(code != hoisted__I32_9));
+    if (hoisted__Bool_10) {
         Str hoisted__Str_File_rename_0 = (Str){.c_str = TIL_OWN_LIT("rename", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
-        FileError hoisted__FileError_1 = FileError_new(&hoisted__Str_File_rename_0, src, code);
-        U32 hoisted__U32_2 = 40;
-        swap_bytes(_err_FileError, &hoisted__FileError_1, hoisted__U32_2);
-        FileError_delete(&hoisted__FileError_1, 0);
-        I64 hoisted__I64_3 = 8499291112387292171;
-        *_err_kind = hoisted__I64_3;
+        FileError err = FileError_new(&hoisted__Str_File_rename_0, src, code);
+        U32 hoisted__U32_1 = 4;
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_1);
+        Str hoisted__Str_File_rename_2 = (Str){.c_str = TIL_OWN_LIT("destination '", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_File_rename_2);
+        Str hoisted__Str_File_rename_3 = Str_clone(dst);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_File_rename_3);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h00000b876066);
+        Str hoisted__Str_File_rename_5 = Str_clone(&err.message);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_File_rename_5);
+        { Str _old = err.message;
+        err.message = format(&_va_Vec_0);
+        Str_delete(&_old, (Bool){0}); }
+        FileError hoisted__FileError_6 = FileError_clone(&err);
+        U32 hoisted__U32_7 = 40;
+        swap_bytes(_err_FileError, &hoisted__FileError_6, hoisted__U32_7);
+        FileError_delete(&err, 0);
+        FileError_delete(&hoisted__FileError_6, 0);
+        I64 hoisted__I64_8 = 8499291112387292171;
+        *_err_kind = hoisted__I64_8;
     }
 }
 
@@ -470602,8 +470626,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-9a6adb87c", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("9a6adb87c5381dc6ff2d0a3cb584ed8f662f3d27", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-0d08f5c4c", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("0d08f5c4ca96a25c79304e99797ae6d85ac506c5", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Vec__Str _va_main_args = {0};
