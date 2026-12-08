@@ -8,10 +8,7 @@ gui_keyboard_key := ext_proc(shallow key: I32, shallow action: I32) {}
 gui_keyboard_char := ext_proc(shallow ch: I32) {}
 
 priv whole := func(n: F64) returns Option(I32) {
-    if n >= -2147483648 && n <= 2147483647 {
-        value := n.cast(I32)
-        if value.cast(F64) == n { return Option(I32).Some(value) }
-    }
+    if whole_quantity(n) { return Option(I32).Some(n.cast(I32)) }
     return Option(I32).None
 }
 
@@ -75,18 +72,21 @@ priv frame := proc(form: TemperatureForm, mut ui: Desktop) returns Str {
     mut limit: USize = 12
     if fields.len() > 1 { limit = 6 }
     mut enter := false
-    mut valid := true
+    mut invalid := Set(USize).new()
     for i, mut field: Control in fields {
         y := i.to_i32() * 40 + 12
         switch field {
         case .Number(n):
             n.draw(form.inputs[i].label, 12, y, 150, 32, 18, limit)
             ref input: FormInput = form.inputs[i]
-            if input.whole_error.len() > 0 && n.text.len() > 0 {
-                if n.value().is_none() || whole(n.text.replace(",", ".").to_f64()).is_none() {
-                    valid = false
-                    DrawText(input.whole_error.c_str, MeasureText(input.label.c_str, 18) + 182, y + 6, 18, Colors.RED)
-                    println("field error:", input.name, ":", input.whole_error)
+            if n.text.len() > 0 {
+                for rule: FieldRule in input.rules {
+                    if n.value().is_none() || !rule.accepts(n.text.replace(",", ".").to_f64()) {
+                        invalid.add(own i)
+                        DrawText(rule.message.c_str, MeasureText(input.label.c_str, 18) + 182, y + 6, 18, Colors.RED)
+                        println("field error:", input.name, ":", rule.message)
+                        break
+                    }
                 }
             }
             if n.focused && IsKeyPressed(KEY_ENTER) { enter = true }
@@ -100,7 +100,9 @@ priv frame := proc(form: TemperatureForm, mut ui: Desktop) returns Str {
     mut pending := Option(F64).None
     for i, out: TemperatureOutput in form.outputs {
         mut text := ""
-        switch fields[out.args[0]].value() {
+        mut usable := true
+        for arg: USize in out.args { if invalid.has(arg) { usable = false; break } }
+        if usable { switch fields[out.args[0]].value() {
         case .Some(n):
             switch out.reading {
             case .Decimal(calc): text = calc(n).to_str()
@@ -129,12 +131,12 @@ priv frame := proc(form: TemperatureForm, mut ui: Desktop) returns Str {
             if i > 0 { reading = format(reading, "/") }
             reading = format(reading, text)
         case .None:
-        }
+        } }
         DrawText(format(out.label, ": ", text).c_str, 12, i.to_i32() * 24 + top, 18, Colors.WHITE)
     }
     switch form.submission {
     case .Some(s):
-        if (ui.apply.update() || enter) && valid {
+        if (ui.apply.update() || enter) && invalid.len() == 0 {
             switch pending { case .Some(total): s.handle(ui.applied, total); case .None: }
         }
         ui.apply.draw(GetFontDefault(), 18)
@@ -236,5 +238,14 @@ main := proc() {
     gui_keyboard_key(KEY_ENTER, 0); frame(sale, sale_fields)
     assert_eq(I32, sale_fields.applied.count, 3); assert_eq(F64, sale_fields.applied.amount, 10.5)
     gui_keyboard_char(48); println("total:", frame(sale, sale_fields))
+    gui_keyboard_key(KEY_BACKSPACE, 1); frame(sale, sale_fields)
+    gui_keyboard_key(KEY_BACKSPACE, 0); type_sample("2.50"); frame(sale, sale_fields)
+    focus_input(sale, sale_fields, sale.slot("quantity"))
+    gui_keyboard_key(KEY_BACKSPACE, 1); frame(sale, sale_fields)
+    gui_keyboard_key(KEY_BACKSPACE, 0); type_sample("13")
+    println("limit total:", frame(sale, sale_fields))
+    gui_keyboard_key(KEY_ENTER, 1); frame(sale, sale_fields)
+    gui_keyboard_key(KEY_ENTER, 0); frame(sale, sale_fields)
+    println("limit receipt:", fixed_amount(sale_fields.applied.amount), "/", sale_fields.applied.count.to_str())
     CloseWindow()
 }

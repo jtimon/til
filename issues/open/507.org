@@ -172,11 +172,16 @@ invoke the same Til handler as the HTML form's submit event. Apply at
 10.50. Enter in Quantity records 10.50 once. Submitting with a missing
 amount leaves both the previous receipt and the activation count unchanged.
 
-~form.whole_number("quantity", "Enter a whole number")~ declares the field
-rule and message in Til. With 7.50 applied, entering 3.5 in Quantity shows
+~form.validate("quantity", whole_quantity, "Enter a whole number")~ binds
+a Til predicate and its message to the field. The first failed predicate
+supplies the error. With 7.50 applied, entering 3.5 in Quantity shows
 the message next to that field and blanks Total; Enter leaves the receipt
 at 7.50. Correcting Quantity to 4 clears the message and shows 10.00 before
 Apply. In HTML the message is associated with its input by ~aria-describedby~.
+A second predicate, ~within_limit~, accepts quantities up to 12. Entering
+13 reports the limit error and leaves Last applied unchanged. The probe
+changes only the predicate's limit to 20 in its scratch copy: both views
+then accept 13 and apply 32.50 at a unit price of 2.50.
 
 **** Example: login
 
