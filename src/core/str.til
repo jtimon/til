@@ -257,9 +257,11 @@ namespace:
     /// an underscore before it unless it starts the name or follows an underscore.
     to_snake := func(self: Str) returns Str {
         mut size := self.len()
-        for i in 1..self.len() {
+        // REM: not 1..len(): a til range counts down when start > end, so
+        // for "" that would read byte 1 of an empty buffer.
+        for i in 0..self.len() {
             ref b : I8 = self.unsafe_get(i)
-            if b >= 'A' && b <= 'Z' && self.unsafe_get(i - 1) != '_' { size++ }
+            if b >= 'A' && b <= 'Z' && i > 0 && self.unsafe_get(i - 1) != '_' { size++ }
         }
         mut out := Str.with_capacity(size)
         for i in 0..self.len() {

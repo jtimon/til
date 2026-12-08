@@ -431,6 +431,11 @@ typedef struct PendingRefBinding PendingRefBinding;
 typedef struct priv___src_self_desugarer_til__StmtDesugarNeeds priv___src_self_desugarer_til__StmtDesugarNeeds;
 typedef struct Vec__I32 Vec__I32;
 typedef struct Vec__PendingRefBinding Vec__PendingRefBinding;
+enum {
+    Option__Str_TAG_None,
+    Option__Str_TAG_Some
+};
+typedef struct Option__Str Option__Str;
 typedef struct priv___src_self_garbager_til__LocalInfo priv___src_self_garbager_til__LocalInfo;
 typedef struct priv___src_self_garbager_til__GcCfgBlock priv___src_self_garbager_til__GcCfgBlock;
 typedef struct priv___src_self_garbager_til__GcFlowKills priv___src_self_garbager_til__GcFlowKills;
@@ -442,11 +447,6 @@ typedef struct priv___src_self_garbager_til__ReferenceNameChange priv___src_self
 typedef struct priv___src_self_garbager_til__ReferenceLoans priv___src_self_garbager_til__ReferenceLoans;
 typedef struct priv___src_self_garbager_til__GcDeposit priv___src_self_garbager_til__GcDeposit;
 typedef struct Vec__priv___src_self_garbager_til__ReferenceNameChange Vec__priv___src_self_garbager_til__ReferenceNameChange;
-enum {
-    Option__Str_TAG_None,
-    Option__Str_TAG_Some
-};
-typedef struct Option__Str Option__Str;
 typedef struct Vec__priv___src_self_garbager_til__GcBorrowEdge Vec__priv___src_self_garbager_til__GcBorrowEdge;
 typedef struct Vec__U8 Vec__U8;
 typedef struct Vec__priv___src_self_garbager_til__LocalInfo Vec__priv___src_self_garbager_til__LocalInfo;
@@ -1556,6 +1556,14 @@ typedef struct Vec__PendingRefBinding {
 } Vec__PendingRefBinding;
 
 
+struct Option__Str {
+    U8 tag;
+    union {
+        Str Some;
+        void *_til_payload_align;
+    } data;
+};
+
 typedef struct priv___src_self_garbager_til__LocalInfo {
     Str name;
     Type type;
@@ -1613,6 +1621,12 @@ typedef struct priv___src_self_garbager_til__GcBorrowEdge {
 } priv___src_self_garbager_til__GcBorrowEdge;
 
 
+typedef struct priv___src_self_garbager_til__ReferenceNameChange {
+    Str name;
+    Option__Str previous;
+} priv___src_self_garbager_til__ReferenceNameChange;
+
+
 typedef struct priv___src_self_garbager_til__GcDeposit {
     BorrowRoot sink;
     BorrowRoot source;
@@ -1625,14 +1639,6 @@ typedef struct Vec__priv___src_self_garbager_til__ReferenceNameChange {
     USize cap;
 } Vec__priv___src_self_garbager_til__ReferenceNameChange;
 
-
-struct Option__Str {
-    U8 tag;
-    union {
-        Str Some;
-        void *_til_payload_align;
-    } data;
-};
 
 typedef struct Vec__priv___src_self_garbager_til__GcBorrowEdge {
     TIL_OWN_PTR(U8) data;
@@ -2838,12 +2844,6 @@ typedef struct priv___src_self_garbager_til__GcAssignVerdicts {
     U32 mixed_line;
     U32 mixed_col;
 } priv___src_self_garbager_til__GcAssignVerdicts;
-
-
-typedef struct priv___src_self_garbager_til__ReferenceNameChange {
-    Str name;
-    Option__Str previous;
-} priv___src_self_garbager_til__ReferenceNameChange;
 
 
 typedef struct priv___src_self_garbager_til__ReferenceLoans {
