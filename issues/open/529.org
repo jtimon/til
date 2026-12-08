@@ -1,0 +1,50 @@
+# priority: low
+# category: bugs
+** OPEN #529 Same-named public declarations #518 does not tell apart
+
+#518 (fixed in 3f538e5b2) gives a public func, proc or ext binding that
+another non-core file also declares a file-keyed identity, so namespaced
+and selective imports tell the two apart. Three cases are left; each
+stops with an error rather than picking the wrong declaration, in both
+modes.
+
+*** Macros, FuncSig types and lazy functions
+
+#+begin_src til
+// a.til
+mode lib
+FnOf := macro(H: Type) returns FuncDef { return func(Dynamic, USize) returns H }
+
+// b.til
+mode lib
+FnOf := macro(H: Type) returns FuncDef { return func(Dynamic, USize) returns H }
+#+end_src
+
+Importing both, even as ~A := import("a")~ / ~B := import("b")~, stops on
+#517's "public function 'FnOf' is also declared at ..." (from
+~register_function_def_for_stmt~). ~is_collision_candidate~ in
+~src/self/loader.til~ takes only bodied func/proc/ext bindings: a macro is
+also used in type positions (~f: FnOf(G)~, spelled as type-name strings
+such as ~FnOf__G~), which the reference rewrite does not reach, and a
+FuncSig is a type name. test/bug423.til met this (its own ~FnOf~ renamed
+~FnLocal~ in #517).
+
+*** A user function with a core function's name
+
+The collision pass never renames core units: the C backend and ext.c
+know core functions by name. So a user file's public function named like
+a core one keeps #517's error, whatever the import form.
+
+*** Method-call syntax on a colliding function
+
+#+begin_src til
+A := import("a")   // a.til declares double := func(x: I64) returns I64
+B := import("b")   // so does b.til
+main := proc() { x := 21; println(x.double().to_str()) }
+#+end_src
+
+A colliding function's declaration is renamed ~pub__<path>__double~;
+~A.double(x)~ resolves, but the UFCS call ~x.double()~ looks for
+~double~ by name and finds none: "error: no method 'double' for type
+'I64'" (checked 2026-12-08 on master 3f538e5b2). Which of the two it should mean is part
+of the fix (the receiver gives no file).
