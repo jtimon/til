@@ -325,7 +325,7 @@ priv unit_is_native_api := func(path: Str, unit: ImportUnit, ctx: Context) retur
 // A link() restricted to some targets by its optional second argument
 // (issue #422): the link argument and include directory it contributes,
 // kept apart from LoadedProgram's unconditional ones until the build
-// target is known -- load_program runs before til.til sets lp.target.
+// target is known -- load_program runs before til.til sets lp.ctx.target.
 TargetLink := struct {
     // One argument: `-l<name>`, or a resolved path, unquoted.
     arg := ""
@@ -351,7 +351,6 @@ LoadedProgram := struct {
     own units := Vec(ProgramUnit).new()
     mode_files := Vec(Str).new()
 
-    target := Target.LinuxX64
     cpu := TargetCpu()
     opt_level : USize = 0
     cur_mode := Mode()
@@ -408,12 +407,12 @@ LoadedProgram := struct {
     cptr32 := false
 namespace:
     uses_shared_runtime := func(self: LoadedProgram) returns Bool {
-        return self.cur_mode.is_library.or(self.mlir_runtime).and(self.target.is(Target.Wasm32).not())
+        return self.cur_mode.is_library.or(self.mlir_runtime).and(self.ctx.target.is(Target.Wasm32).not())
     }
     runtime_abi_id := func(self: LoadedProgram) returns Str {
         if self.compiler_revision.len() == 0 { panic("library runtime ABI has no compiler revision") }
         mut target_name := ""
-        switch self.target {
+        switch self.ctx.target {
         case .LinuxX64: target_name = "linux-x64"
         case .LinuxArm64: target_name = "linux-arm64"
         case .LinuxRiscv64: target_name = "linux-riscv64"
@@ -447,13 +446,13 @@ namespace:
         return format("tilrt-", self.runtime_abi_id())
     }
     runtime_shared_basename := func(self: LoadedProgram) returns Str {
-        return format("lib", self.runtime_stem(), shared_lib_extension(self.target))
+        return format("lib", self.runtime_stem(), shared_lib_extension(self.ctx.target))
     }
     core_stem := func(self: LoadedProgram) returns Str {
         return format("tilcore-", self.runtime_abi_id())
     }
     core_shared_basename := func(self: LoadedProgram) returns Str {
-        return format("lib", self.core_stem(), shared_lib_extension(self.target))
+        return format("lib", self.core_stem(), shared_lib_extension(self.ctx.target))
     }
     // Every unit path a pass should walk: the core units first, unless this
     // program skips core, then the program's own units.
@@ -472,18 +471,18 @@ namespace:
         return paths
     }
     // Every link flag of the program for its target: the unconditional
-    // link()s plus the target-restricted ones naming self.target.
+    // link()s plus the target-restricted ones naming self.ctx.target.
     link_args_for_target := func(self: LoadedProgram) returns Vec(Str) {
         mut out := self.link_args.clone()
         for tl : TargetLink in self.target_links {
-            if target_list_has(tl.targets, self.target) { out.push(own tl.arg.clone()) }
+            if target_list_has(tl.targets, self.ctx.target) { out.push(own tl.arg.clone()) }
         }
         return out
     }
     include_dirs_for_target := func(self: LoadedProgram) returns Vec(Str) {
         mut out := self.include_dirs.clone()
         for tl : TargetLink in self.target_links {
-            if target_list_has(tl.targets, self.target).and(tl.include_dir.len().gt(0)) {
+            if target_list_has(tl.targets, self.ctx.target).and(tl.include_dir.len().gt(0)) {
                 out.push(own tl.include_dir.clone())
             }
         }
@@ -493,7 +492,6 @@ namespace:
         own self.core_units.delete(true)
         own self.units.delete(true)
         own self.mode_files.delete(false)
-        Target.delete(own self.target, false)
         TargetCpu.delete(own self.cpu, false)
         Mode.delete(own self.cur_mode, false)
         Context.delete(own self.ctx, false)
@@ -595,8 +593,8 @@ priv retarget_alias_binding := func(mut scope: TypeScope, alias_name: Str, targe
 }
 
 retarget_loaded_aliases := func(mut lp: LoadedProgram) {
-    retarget_alias_binding(lp.ctx.scope, "UPtr", target_int_alias_name(lp, "UPtr", target_uptr_name(lp.target)), lp.ctx.symbols)
-    retarget_alias_binding(lp.ctx.scope, "USize", target_int_alias_name(lp, "USize", target_usize_name(lp.target)), lp.ctx.symbols)
+    retarget_alias_binding(lp.ctx.scope, "UPtr", target_int_alias_name(lp, "UPtr", target_uptr_name(lp.ctx.target)), lp.ctx.symbols)
+    retarget_alias_binding(lp.ctx.scope, "USize", target_int_alias_name(lp, "USize", target_usize_name(lp.ctx.target)), lp.ctx.symbols)
 }
 
 // #472 (F2): mark the size queries written in core/std (FCallData
@@ -645,7 +643,7 @@ priv constfolder_imported := proc(mut lp: LoadedProgram) {
     // HolyC's aggregate layout differs from C's for payload enums and
     // pointer-bearing structs. Keep their sizes backend-resolved so malloc
     // and typed swaps use the emitted class's actual sizeof on every host.
-    if lp.target.is(Target.TempleosX86) {
+    if lp.ctx.target.is(Target.TempleosX86) {
         for unit : ProgramUnit in lp.units {
             ref program : Expr = lp.ctx.imported[unit.path].ast
             for stmt : Expr in program.children {
@@ -1041,7 +1039,7 @@ priv extract_link_info := proc(mut lp: LoadedProgram) {
                             }
                             if nargs == 2 {
                                 // link(path, "<targets>") (issue #422): only for the
-                                // listed targets, decided once lp.target is known.
+                                // listed targets, decided once lp.ctx.target is known.
                                 targets := link_targets_arg(stmt.children[2], u.path)
                                 lp.target_links.push(own TargetLink(arg = link_arg, include_dir = include_dir, targets = targets, written = arg.clone()))
                             } else {
@@ -1272,7 +1270,7 @@ load_program := proc(path: Str, bin_dir: Str, cwd: Str, extra_modes: Vec(Str), i
     lp.path = path.clone()
     // The C runtime lives beside the C backend under the compiler root.
     lp.ext_c_path = format(bin_dir, "/src/self/codegen/ext.c")
-    lp.target = detect_current_target()
+    lp.ctx.target = detect_current_target()
 
     core_path := format(bin_dir, "/src/core/core.til")
     core_disp := display_path(core_path, cwd)
@@ -4682,7 +4680,7 @@ priv check_unused_imports_collected := proc(entries: Vec(ImportCheckEntry), mut 
 // before any resolution; a build that compiles an existing translation
 // without typing it (#442) does it too, so its -DTIL_USIZE* flag matches.
 register_target_int_aliases := func(mut lp: LoadedProgram) {
-    context_register_target_int_alias_types(lp.ctx, target_int_alias_name(lp, "USize", target_usize_name(lp.target)), target_int_alias_name(lp, "UPtr", target_uptr_name(lp.target)))
+    context_register_target_int_alias_types(lp.ctx, target_int_alias_name(lp, "USize", target_usize_name(lp.ctx.target)), target_int_alias_name(lp, "UPtr", target_uptr_name(lp.ctx.target)))
 }
 
 type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) returns I32 {
@@ -4691,14 +4689,14 @@ type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) returns I32 
     // instantiated, so that every instance of a core/std generic inherits
     // the mark from its template whichever unit it ends up in.
     mark_storage_size_reads(lp)
-    lp.cpu = resolve_target_cpu(lp.target, lp.cpu.name)
+    lp.cpu = resolve_target_cpu(lp.ctx.target, lp.cpu.name)
     lp.ctx.target_simd_bits = lp.cpu.simd_bits
     lp.ctx.target_scalar64_align = 8
-    if lp.target.is(Target.LinuxX86) { lp.ctx.target_scalar64_align = 4 }
+    if lp.ctx.target.is(Target.LinuxX86) { lp.ctx.target_scalar64_align = 4 }
 
     // #192: register target-dependent USize/UPtr widths before any
     // init/typer resolution, so every position resolves them uniformly
-    // to the per-target primitive. lp.target is final here (after any
+    // to the per-target primitive. lp.ctx.target is final here (after any
     // --target override).
     register_target_int_aliases(lp)
 
@@ -4951,10 +4949,10 @@ repl_init_cached_program := proc(mut lp: LoadedProgram) returns I32 {
 
 repl_type_delta_program := proc(mut lp: LoadedProgram, mut delta: Expr) returns I32 {
     lp.run_tests = lp.cur_mode.run_tests
-    lp.cpu = resolve_target_cpu(lp.target, lp.cpu.name)
+    lp.cpu = resolve_target_cpu(lp.ctx.target, lp.cpu.name)
     lp.ctx.target_simd_bits = lp.cpu.simd_bits
     lp.ctx.target_scalar64_align = 8
-    if lp.target.is(Target.LinuxX86) { lp.ctx.target_scalar64_align = 4 }
+    if lp.ctx.target.is(Target.LinuxX86) { lp.ctx.target_scalar64_align = 4 }
     register_target_int_aliases(lp)
     ref root : ProgramUnit = lp.units[lp.units.len() - 1]
     ref iu : ImportUnit = lp.ctx.imported[root.path]

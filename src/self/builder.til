@@ -1169,7 +1169,7 @@ priv is_vendored_archive := proc(written: Str, root: Str) returns Bool {
 // system()).
 priv macos_framework_flags := proc(lp: LoadedProgram) returns Str {
     if lp.macos_frameworks.len() == 0 { return "" }
-    if lp.target.is(Target.MacosX64).or(lp.target.is(Target.MacosArm64)).not() { return "" }
+    if lp.ctx.target.is(Target.MacosX64).or(lp.ctx.target.is(Target.MacosArm64)).not() { return "" }
     if host_os() == "macos" {
         mut out := ""
         for name : Str in lp.macos_frameworks.split(" ") {
@@ -1198,22 +1198,22 @@ priv macos_framework_stubs_dir := proc(lp: LoadedProgram) returns Str {
 // macOS target built off a mac?
 priv links_framework_stubs := proc(lp: LoadedProgram) returns Bool {
     return lp.macos_frameworks.len().gt(0).and(host_os() != "macos")
-        .and(lp.target.is(Target.MacosX64).or(lp.target.is(Target.MacosArm64)))
+        .and(lp.ctx.target.is(Target.MacosX64).or(lp.ctx.target.is(Target.MacosArm64)))
 }
 
 priv report_missing_target_archives := proc(lp: LoadedProgram) returns I32 {
     if links_framework_stubs(lp).and(File.is_dir(macos_framework_stubs_dir(lp)).not()) {
         println(format("error: this program links macOS frameworks (link_macos) for --target=",
-            target_to_str(lp.target), ", and off a mac those link through stubs that are not built"))
+            target_to_str(lp.ctx.target), ", and off a mac those link through stubs that are not built"))
         println("  build them first, in the til source tree: bin/make vendor/macos/frameworks/.stamp")
         return 1
     }
     for tl : TargetLink in lp.target_links {
-        if target_list_has(tl.targets, lp.target).not() { continue }
+        if target_list_has(tl.targets, lp.ctx.target).not() { continue }
         if tl.arg.ends_with(".a").not() { continue }
         if realpath_str(resolve_target_archive(tl.arg, lp.ctx.import_support_dir)).len() > 0 { continue }
         println(format("error: this program links ", tl.written, " for --target=",
-            target_to_str(lp.target), ", and it is not built"))
+            target_to_str(lp.ctx.target), ", and it is not built"))
         if lp.cur_mode.build_hint.len() > 0 {
             println(format("  build it first: ", lp.cur_mode.build_hint.replace("{path}", tl.written)))
         } else if is_vendored_archive(tl.written, builder_compiler_root(lp)) {
@@ -1932,24 +1932,24 @@ priv executable_inputs := proc(lp: LoadedProgram, paths: BuildPaths) returns Vec
         inputs.push(own paths.runtime_fwd_path.clone())
     }
     mut include_dirs := Vec(Str).new()
-    if lp.target.is(Target.Wasm32).and(loads_gui_module(lp)) {
+    if lp.ctx.target.is(Target.Wasm32).and(loads_gui_module(lp)) {
         inputs.push(own gui_browser_shell(lp))
     }
     ext_slash := lp.ext_c_path.rfind("/")
     if ext_slash >= 0 { include_dirs.push(own lp.ext_c_path.substr(0, ext_slash.to_usize())) }
     for dir : Str in lp.include_dirs_for_target() { include_dirs.push(own dir.clone()) }
-    if is_android_target(lp.target) {
+    if is_android_target(lp.ctx.target) {
         // These are vendored build inputs, not untracked host system headers
         // and libraries. A sysroot upgrade must invalidate a reused executable.
         mut triple := "x86_64-linux-android"
-        if lp.target.is(Target.AndroidArm64) { triple = "aarch64-linux-android" }
+        if lp.ctx.target.is(Target.AndroidArm64) { triple = "aarch64-linux-android" }
         include_dirs.push(own format("vendor/android/sysroot/usr/include/", triple))
         include_dirs.push(own "vendor/android/sysroot/usr/include")
         for name : Str in array(Str, "libc.so", "libm.so", "libdl.so",
                 "crtbegin_dynamic.o", "crtend_android.o") {
             inputs.push(own format("vendor/android/sysroot/usr/lib/", triple, "/28/", name))
         }
-        for library : Str in target_system_libs(lp.target).split(" ") {
+        for library : Str in target_system_libs(lp.ctx.target).split(" ") {
             if library.ends_with(".a") { inputs.push(own library.clone()) }
         }
     }
@@ -2207,7 +2207,7 @@ priv executable_is_current := proc(lp: LoadedProgram, paths: BuildPaths) returns
     // Both of the library's own archives carry its stamp. The shared runtime
     // and core are named after everything that shapes their ABI and are
     // shared by every library of that ABI: they only have to be current.
-    for own_output : Str in array(Str, compiled_output_path(paths, lp.target), format("gen/lib/lib", paths.name, ".a")) {
+    for own_output : Str in array(Str, compiled_output_path(paths, lp.ctx.target), format("gen/lib/lib", paths.name, ".a")) {
         if output_outranks_inputs(own_output, inputs).not() { return false }
         if File.readfile(own_output)!.contains(marker).not() { return false }
     }
@@ -2215,7 +2215,7 @@ priv executable_is_current := proc(lp: LoadedProgram, paths: BuildPaths) returns
         mut shared := Vec(Str).new()
         shared.push(own format("gen/lib/", lp.runtime_shared_basename()))
         shared.push(own format("gen/lib/", lp.core_shared_basename()))
-        if is_windows_target(lp.target) {
+        if is_windows_target(lp.ctx.target) {
             shared.push(own format("gen/lib/lib", lp.runtime_stem(), ".dll.a"))
             shared.push(own format("gen/lib/lib", lp.core_stem(), ".dll.a"))
         }

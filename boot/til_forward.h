@@ -284,6 +284,30 @@ typedef struct Set__Str Set__Str;
 typedef struct Map__Str_Str Map__Str_Str;
 typedef struct Vec__Bool Vec__Bool;
 typedef struct EvalHeap EvalHeap;
+enum {
+    Lang_TAG_C,
+    Lang_TAG_HolyC,
+    Lang_TAG_TIL
+};
+typedef struct Lang Lang;
+enum {
+    Target_TAG_LinuxX64,
+    Target_TAG_LinuxArm64,
+    Target_TAG_LinuxRiscv64,
+    Target_TAG_LinuxX86,
+    Target_TAG_LinuxArm32,
+    Target_TAG_LinuxRiscv32,
+    Target_TAG_WindowsX64,
+    Target_TAG_WindowsX86,
+    Target_TAG_MacosX64,
+    Target_TAG_MacosArm64,
+    Target_TAG_AndroidX64,
+    Target_TAG_AndroidArm64,
+    Target_TAG_Wasm32,
+    Target_TAG_TempleosX86
+};
+typedef struct Target Target;
+typedef struct TargetCpu TargetCpu;
 typedef struct Vec__I64 Vec__I64;
 typedef struct Vec__U64 Vec__U64;
 typedef struct RootBits RootBits;
@@ -390,30 +414,6 @@ typedef struct Array__Str_n2_12 Array__Str_n2_12;
 typedef struct Array__Str_n1_3 Array__Str_n1_3;
 typedef struct Map__Str_GenericFuncSource Map__Str_GenericFuncSource;
 typedef struct Vec__GenericFuncSource Vec__GenericFuncSource;
-enum {
-    Lang_TAG_C,
-    Lang_TAG_HolyC,
-    Lang_TAG_TIL
-};
-typedef struct Lang Lang;
-enum {
-    Target_TAG_LinuxX64,
-    Target_TAG_LinuxArm64,
-    Target_TAG_LinuxRiscv64,
-    Target_TAG_LinuxX86,
-    Target_TAG_LinuxArm32,
-    Target_TAG_LinuxRiscv32,
-    Target_TAG_WindowsX64,
-    Target_TAG_WindowsX86,
-    Target_TAG_MacosX64,
-    Target_TAG_MacosArm64,
-    Target_TAG_AndroidX64,
-    Target_TAG_AndroidArm64,
-    Target_TAG_Wasm32,
-    Target_TAG_TempleosX86
-};
-typedef struct Target Target;
-typedef struct TargetCpu TargetCpu;
 typedef struct priv___src_self_typer_til__CtorArg priv___src_self_typer_til__CtorArg;
 typedef struct priv___src_self_typer_til__ReturnEscapeRoots priv___src_self_typer_til__ReturnEscapeRoots;
 typedef struct FactIndex FactIndex;
@@ -1057,6 +1057,21 @@ typedef struct EvalHeap {
 } EvalHeap;
 
 
+struct Lang {
+    U8 tag;
+};
+
+struct Target {
+    U8 tag;
+};
+
+typedef struct TargetCpu {
+    Str name;
+    USize simd_bits;
+    Str c_flags;
+} TargetCpu;
+
+
 typedef struct Vec__I64 {
     TIL_OWN_PTR(U8) data;
     USize count;
@@ -1459,21 +1474,6 @@ typedef struct Vec__GenericFuncSource {
     USize count;
     USize cap;
 } Vec__GenericFuncSource;
-
-
-struct Lang {
-    U8 tag;
-};
-
-struct Target {
-    U8 tag;
-};
-
-typedef struct TargetCpu {
-    Str name;
-    USize simd_bits;
-    Str c_flags;
-} TargetCpu;
 
 
 struct priv___src_self_typer_til__CtorArg {
@@ -3118,6 +3118,7 @@ typedef struct Context {
     USize target_usize_bytes;
     USize target_simd_bits;
     Bool target_cptr32;
+    Target target;
     Set__Str comptime_requests;
     Option__ComptimePreparation comptime_preparation;
     USize target_scalar64_align;
@@ -3231,7 +3232,6 @@ typedef struct LoadedProgram {
     TIL_OWN_PTR(Vec__ProgramUnit) core_units;
     TIL_OWN_PTR(Vec__ProgramUnit) units;
     Vec__Str mode_files;
-    Target target;
     TargetCpu cpu;
     USize opt_level;
     Mode cur_mode;

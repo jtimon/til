@@ -2,6 +2,7 @@ mode lib
 
 import("parser")
 import("eval_heap")
+import("targets")
 import("../std/hashmap")
 import("../std/file")
 
@@ -1748,6 +1749,12 @@ Context := struct {
     // offsets in the emitted C, so own-field loads/stores go through ext.h's
     // TIL_OWN_GET / TIL_OWN_SET and literals are copied into the cage.
     target_cptr32 := false
+    // The build target: --target for a build, the host for run, the REPL
+    // and a TilVm. load_program starts it at the host and src/til.til sets
+    // --target before typing, so std/sys's target_os() / target_arch()
+    // evaluated at compile time (in a macro) answer the target, not the
+    // machine running the compiler (issue #526).
+    target := Target.LinuxX64
     // Active compile-time dependencies only; entries leave on return. This
     // detects cycles without caching a second representation of definitions.
     comptime_requests := Set(Str).new()
