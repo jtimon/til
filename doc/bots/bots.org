@@ -738,15 +738,11 @@ when the body changes ~v~'s length.
   (`make doc` may also be relevant) and prefix the subject with
   "Doc: " (e.g. "Doc: Update issue #105 progress"). Otherwise do NOT
   use the "Doc: " prefix.
-- Always squash a feature branch into a single commit before pushing.
-  Multiple commits on one branch are only justified when squashing
-  isn't possible in self.org terms -- e.g. a preparation + use pair
-  where the preparation commit must land in master first so the next
-  commit's ~til_boot~ has the new emit logic baked in (see
-  ~doc/self.org~ "When a preparation commit is needed" and "Staged
-  migration across master merges"). Mixing a source commit and a
-  follow-up Doc commit on one branch is noise; fold the doc change
-  into the source commit.
+- Squash all unmerged work for a task, including follow-up docs, into
+  one commit before handing off a local worktree or pushing. Use a
+  two-pass build if it makes a single commit possible. Keep separate
+  commits only when a bootstrap preparation commit must land first;
+  see ~doc/self.org~ for the two-pass and staged migration workflows.
 - Do NOT start commit message subjects with `#` (e.g. "#167 Foo");
   lines beginning with `#` are comments in git's commit message
   buffer and get stripped by some tools. Lead with a word and

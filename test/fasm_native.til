@@ -2,7 +2,6 @@ mode cli
 import("../src/std/sys")
 import("../src/std/file")
 import("../src/self/builder")
-realpath_str := ext_proc(path: Str) returns Str {}
 
 // Optional native integration: bootstrap vendor/fasm/fasm first, then:
 // bin/til run test/fasm_native.til bin/til
@@ -237,15 +236,28 @@ main := proc(compiler_arg: Str) {
     mkdir_p(work)
     mkdir_p(format(work, "/tmp"))
     // Mutable input prevents compile-time evaluation of the arithmetic/calls.
-    File.writefile(format(work, "/main.til"), "mode cli\ncalc := func(a: I64, b: I64) returns I64 { return (a + b) * (a - b) }\nchoose := func(a: I64, b: I64) returns I64 { if a < b { return calc(a,b) } else { return calc(b,a) } }\nmain := proc() { mut x : I64 = 8; x = x + 1; exit(choose(x,5) + choose(2,x-1)) }\n")!
+    File.writefile(format(work, "/main.til"), format(
+        "mode cli\ncalc := func(a: I64, b: I64) returns I64 { return (a + b) * (a - b) }\n",
+        "choose := func(a: I64, b: I64) returns I64 { if a < b { return calc(a,b) } else { return calc(b,a) } }\n",
+        "main := proc() {\n    mut x : I64 = 8\n    x = x + 1\n",
+        "    exit_msg(choose(x,5) + choose(2,x-1), \"LOAD ERROR: \", x.to_str())\n}\n"))!
     // Independent execution paths must agree on the actual process result.
     for execution : Str in array(Str, "interpret", "c", "fasm") {
-        command := Cmd.new(compiler)
+        mut command := Cmd.new(compiler)
         if execution == "interpret" { command.args("interpret", "main.til") }
-        else { command.args("run", format("--backend=", execution), "main.til") }
+        else {
+            output := format("bin/exit-msg-", execution)
+            build := Cmd.new(compiler, "build", format("--backend=", execution), "-o", output, "main.til")
+            build.cwd(work).capture()
+            build_status := build.run()
+            expect(build_status == 0, execution, build.out(), build.err())
+            command = Cmd.new(format("./", output))
+        }
         command.cwd(work).capture()
         status := command.run()
         expect(status == 140, execution, status, command.out(), command.err())
+        expect(command.out() == "LOAD ERROR: 9\n", execution, "unexpected stdout: ", command.out())
+        expect(command.err() == "", execution, "unexpected stderr: ", command.err())
     }
     assembly := File.readfile(format(work, "/gen/fasm/main.fasm"))!
     expect(assembly.contains("imul rax, rcx") && assembly.contains("setl al"), "test arithmetic was folded away", assembly)

@@ -1,0 +1,14 @@
+# priority: medium
+# category: features
+** OPEN #527 Add call-site expansion macros
+
+   Add ~macro_str~, inspired by Jai. A ~macro_str~ must return a ~Str~
+   containing til source. The compiler parses that source and inserts it
+   inline at the call site. The expanded code need not be constant-folded.
+
+   A possible variant, ~macro_ast~, could construct and return the expansion
+   directly using the AST types already exposed by core for reflection. The
+   compiler would insert the resulting AST at the call site without parsing
+   source text. See [[file:../../test/first_class.til][test/first_class.til]]
+   for existing reflection examples and macros that return ~StructDef~ and
+   ~FuncDef~ values.

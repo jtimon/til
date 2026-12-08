@@ -6,6 +6,12 @@ import("str")
 
 exit := ext_func(shallow code: I64) {}
 
+/// Print a line to stdout, then terminate with the given exit code.
+exit_msg := func(code: I64, parts: ..Str) {
+    println(..parts)
+    exit(code)
+}
+
 // Issue #281: the source location is an optional trailing parameter that
 // defaults to __LOC__. Because it is a DEFAULT, __LOC__ resolves to the CALL
 // SITE (not this file) -- the C++ source_location::current() model. The common

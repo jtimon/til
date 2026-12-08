@@ -44,6 +44,7 @@
 *** [[./open/509.org][#509]] Add an opt-in default font for GUI text drawing and measurement
 *** [[./open/525.org][#525]] Add Any, an empty interface with implicit conformance
 *** [[./open/526.org][#526]] Restore test consistency: project-wide `til test` through imports, and `test_error` for expected diagnostics
+*** [[./open/527.org][#527]] Add call-site expansion macros
 ** Low
 *** [[./open/156.org][#156]] Improve til-mode indentation rules
 *** [[./open/201.org][#201]] More built-in error types and safe_* methods
