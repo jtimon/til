@@ -1,4 +1,6 @@
 * Bugs
+** High
+*** [[./open/528.org][#528]] DynVec transfers accept distinct element types with the same layout
 ** Medium
 *** [[./open/402.org][#402]] Coerce namespace constant refs to value arguments
 *** [[./open/431.org][#431]] til itself no longer builds for 32-bit targets (U64 -> UPtr narrowing casts)

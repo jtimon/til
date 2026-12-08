@@ -5522,6 +5522,7 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
     case:
     }
     mut inner := TypeScope(parent = safe_ref_mut(scope), current_type_name = type_name.clone())
+    mut invalid_field_constructor := false
     switch expr.node_type {
     case .StructDef:
         // #450: fields are bound in their OWN child scope. A field default
@@ -5532,7 +5533,9 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
         mut field_scope := TypeScope(
             bindings = SymMap(TypeBinding).with_capacity(binding_capacity),
             parent = safe_ref_mut(inner), current_type_name = type_name.clone())
+        before_fields := context_errors_seen(ctx)
         type_struct_fields(expr, field_scope, false, ctx)
+        invalid_field_constructor = context_errors_seen(ctx) > before_fields
     case .EnumDef(tc_edd):
         // Issue #57: see typer_resolve_enum_payload_types.
         typer_resolve_enum_payload_types(tc_edd, inner, ctx)
@@ -5736,6 +5739,9 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
         // A requested generated method may already have been checked by a
         // caller earlier in declaration order. Do not lower its body twice.
         if funcdef_of(tc_bd.default_expr()).typed_on_demand { continue }
+        // The implicit T() in new_like would expand and type the same
+        // erroneous field defaults again, as if the user had called T().
+        if invalid_field_constructor.and(tc_bname.eq("new_like")).and(funcdef_of(tc_bd.default_expr()).auto_generated) { continue }
         infer_namespace_method_body(inner, tc_bd.default_expr_mut(), inner.active_type_name(), tc_bname, ctx)
     }
     // Static check: a hand-written `delete` must free (or transfer) every
