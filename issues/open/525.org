@@ -1,0 +1,22 @@
+# priority: medium
+# category: features
+** OPEN #525 Add Any, an empty interface with implicit conformance
+
+Let any concrete value be passed as ~Any~ without declaring ~implements Any~.
+Like Odin's ~any~, it remembers the concrete type: a caller can check for a
+~Str~ and recover it on a match, without reinterpreting a different type's
+bytes. Leave the syntax for that check open.
+
+Use til's interface ownership rules. A ~ref Any~ borrows the payload and
+cannot outlive it. An ~own Any~ takes responsibility for the concrete value:
+moving it transfers that responsibility, dropping it runs its concrete cleanup
+exactly once, and copying it uses the concrete type's clone semantics. These
+are lifecycle operations, not methods every type must explicitly implement.
+
+For example, a ~Vec(own Any)~ should hold an ~I64~ and a heap-backed ~Str~
+together. Clearing it must release the string; clearing a ~Vec(ref Any)~
+borrowing the same kinds of values must leave both originals usable.
+
+Keep ~Dynamic~ separate. Its untagged, ~void*~-like representation may remain
+useful indefinitely. Changing it or migrating the ~Dyn*~ collections is outside
+this issue.
