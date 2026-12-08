@@ -1212,9 +1212,27 @@ public I32 TilMakeDirs(TilStr *path)
   return 1;
 }
 
-extern I32 TilCopyPath(TilStr *src,TilStr *dst);
+// Completed destination entries, newest first. Rolling back by name in this
+// order removes children before their directory and never sweeps a directory
+// we didn't create. A failed file copy has not published its fresh chain.
+class TilCopyEntry {
+  TilCopyEntry *next;
+  U8 *path;
+  Bool directory;
+};
 
-I32 TilCopyDirectory(U8 *src,U8 *dst)
+U0 TilRecordCopy(TilCopyEntry **entries,U8 *path,Bool directory)
+{
+  TilCopyEntry *entry=TilMAlloc(sizeof(TilCopyEntry));
+  entry->path=StrNew(path);
+  entry->directory=directory;
+  entry->next=*entries;
+  *entries=entry;
+}
+
+extern I32 TilCopyPath(TilStr *src,TilStr *dst,TilCopyEntry **created);
+
+I32 TilCopyDirectory(U8 *src,U8 *dst,TilCopyEntry **created)
 {
   CDirContext *dir;
   CDirEntry *entries,*entry;
@@ -1234,7 +1252,10 @@ I32 TilCopyDirectory(U8 *src,U8 *dst)
       entry=entry->next;
     }
     DirTreeDel(entries);
-  } else if (!DirMk(dst)) return 1;
+  } else {
+    if (!DirMk(dst)) return 1;
+    TilRecordCopy(created,dst,TRUE);
+  }
   dir=DirContextNew(src,TRUE);
   entries=FilesFind(dir->mask,0);
   DirContextDel(dir);
@@ -1244,7 +1265,7 @@ I32 TilCopyDirectory(U8 *src,U8 *dst)
       child_dst=MStrPrint("%s/%s",dst,entry->name);
       TilStrInitLit(&child_src_path,entry->full_name,StrLen(entry->full_name));
       TilStrInitLit(&child_dst_path,child_dst,StrLen(child_dst));
-      if (TilCopyPath(&child_src_path,&child_dst_path)) {
+      if (FileFind(child_dst) || TilCopyPath(&child_src_path,&child_dst_path,created)) {
         TilFree(child_dst);
         DirTreeDel(entries);
         return 1;
@@ -1257,7 +1278,7 @@ I32 TilCopyDirectory(U8 *src,U8 *dst)
   return 0;
 }
 
-I32 TilCopyPath(TilStr *src,TilStr *dst)
+I32 TilCopyPath(TilStr *src,TilStr *dst,TilCopyEntry **created)
 {
   U8 *a=TilMAlloc(src->count+1),*b=TilMAlloc(dst->count+1);
   U8 *abs_a,*abs_b,*in_raw,*out_raw;
@@ -1282,7 +1303,7 @@ I32 TilCopyPath(TilStr *src,TilStr *dst)
     DirContextDel(parent);
     if (!StrNCmp(abs_a,abs_b,StrLen(abs_a)) && abs_b[StrLen(abs_a)]=='/') valid=FALSE;
     result=1;
-    if (valid) result=TilCopyDirectory(a,b);
+    if (valid) result=TilCopyDirectory(a,b,created);
     TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b);
     return result;
   }
@@ -1325,6 +1346,7 @@ I32 TilCopyPath(TilStr *src,TilStr *dst)
     out_file->flags&=~(FF_BUF_DIRTY|FF_NEEDS_WRITE);
   }
   FClose(out_file); FClose(in_file);
+  if (!result && created) TilRecordCopy(created,b,FALSE);
   TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b);
   return result;
 }
@@ -1334,12 +1356,24 @@ public I32 TilFileRename(TilStr *src,TilStr *dst)
   U8 *a=TilMAlloc(src->count+1),*b=TilMAlloc(dst->count+1),*abs_a,*abs_b;
   Bool same;
   I32 result;
+  TilCopyEntry *created=NULL,*next;
   TilMemCpy(a,src->c_str,src->count); a[src->count]=0;
   TilMemCpy(b,dst->c_str,dst->count); b[dst->count]=0;
   abs_a=FileNameAbs(a); abs_b=FileNameAbs(b);
   same=!StrCmp(abs_a,abs_b);
+  if (IsDir(a)) result=TilCopyPath(src,dst,&created);
+  else result=TilCopyPath(src,dst,NULL);
   TilFree(abs_a); TilFree(abs_b); TilFree(a); TilFree(b);
-  result=TilCopyPath(src,dst);
+  while (created) {
+    next=created->next;
+    if (result) {
+      Del(created->path,FALSE,created->directory,FALSE);
+      if (FileFind(created->path)) result=2;
+    }
+    Free(created->path);
+    TilFree(created);
+    created=next;
+  }
   if (result || same) return result;
   return TilRemoveTree(src);
 }
