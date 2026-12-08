@@ -236,7 +236,7 @@ capture := proc(device: Device, stage: Str, name: Str) returns Image {
     return image
 }
 
-rgb := func(image: Image, x: I64, y: I64) returns I64 {
+rgb := proc(image: Image, x: I64, y: I64) returns I64 {
     color := GetImageColor(image, x.to_i32(), y.to_i32())
     return color.r.cast(U64).cast(I64) * 65536 + color.g.cast(U64).cast(I64) * 256 + color.b.cast(U64).cast(I64)
 }
@@ -247,10 +247,10 @@ BoardView := struct {
 namespace:
     px := func(self: BoardView, x: I64) returns I64 { return x * self.width / 720 }
     py := func(self: BoardView, y: I64) returns I64 { return self.top + self.px(y) }
-    pixel := func(self: BoardView, image: Image, x: I64, y: I64) returns I64 {
+    pixel := proc(self: BoardView, image: Image, x: I64, y: I64) returns I64 {
         return rgb(image, self.px(x), self.py(y))
     }
-    board := func(self: BoardView, image: Image) returns Vec(I64) {
+    board := proc(self: BoardView, image: Image) returns Vec(I64) {
         mut values := Vec(I64).new()
         for row in 0..8 {
             for col in 0..8 { values.push(own self.pixel(image, col * 80 + 40, row * 80 + 120)) }
@@ -266,7 +266,7 @@ namespace:
     }
 }
 
-board_view := func(image: Image) returns BoardView {
+board_view := proc(image: Image) returns BoardView {
     // The portrait display fits the 720x800 canvas by width. Find the
     // bottom row of red pieces to measure its vertical letterbox offset.
     mut bottom : I64 = -1

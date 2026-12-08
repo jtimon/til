@@ -937,7 +937,7 @@ BeginVrStereoMode := ext_proc(shallow config : VrStereoConfig) {}
 EndVrStereoMode := ext_proc() {}
 
 // VR stereo config functions for VR simulator
-LoadVrStereoConfig := ext_func(shallow device : VrDeviceInfo) returns shallow VrStereoConfig {}
+LoadVrStereoConfig := ext_proc(shallow device : VrDeviceInfo) returns shallow VrStereoConfig {}
 UnloadVrStereoConfig := ext_proc(shallow config : VrStereoConfig) {}
 
 // Shader management functions
@@ -945,8 +945,8 @@ UnloadVrStereoConfig := ext_proc(shallow config : VrStereoConfig) {}
 LoadShader := ext_proc(vsFileName : I8, fsFileName : I8) returns shallow Shader {}
 LoadShaderFromMemory := ext_proc(vsCode : I8, fsCode : I8) returns shallow Shader {}
 IsShaderValid := ext_func(shallow shader : Shader) returns shallow Bool {}
-GetShaderLocation := ext_func(shallow shader : Shader, uniformName : I8) returns shallow I32 {}
-GetShaderLocationAttrib := ext_func(shallow shader : Shader, attribName : I8) returns shallow I32 {}
+GetShaderLocation := ext_proc(shallow shader : Shader, uniformName : I8) returns shallow I32 {}
+GetShaderLocationAttrib := ext_proc(shallow shader : Shader, attribName : I8) returns shallow I32 {}
 SetShaderValue := ext_proc(shallow shader : Shader, shallow locIndex : I32, value : Dynamic, shallow uniformType : I32) {}
 SetShaderValueV := ext_proc(shallow shader : Shader, shallow locIndex : I32, value : Dynamic, shallow uniformType : I32, shallow count : I32) {}
 SetShaderValueMatrix := ext_proc(shallow shader : Shader, shallow locIndex : I32, shallow mat : Matrix) {}
@@ -958,8 +958,8 @@ GetScreenToWorldRay := ext_proc(shallow position : Vector2, shallow camera : Cam
 GetScreenToWorldRayEx := ext_proc(shallow position : Vector2, shallow camera : Camera, shallow width : I32, shallow height : I32) returns shallow Ray {}
 GetWorldToScreen := ext_proc(shallow position : Vector3, shallow camera : Camera) returns shallow Vector2 {}
 GetWorldToScreenEx := ext_proc(shallow position : Vector3, shallow camera : Camera, shallow width : I32, shallow height : I32) returns shallow Vector2 {}
-GetWorldToScreen2D := ext_proc(shallow position : Vector2, shallow camera : Camera2D) returns shallow Vector2 {}
-GetScreenToWorld2D := ext_proc(shallow position : Vector2, shallow camera : Camera2D) returns shallow Vector2 {}
+GetWorldToScreen2D := ext_func(shallow position : Vector2, shallow camera : Camera2D) returns shallow Vector2 {}
+GetScreenToWorld2D := ext_func(shallow position : Vector2, shallow camera : Camera2D) returns shallow Vector2 {}
 GetCameraMatrix := ext_func(shallow camera : Camera) returns shallow Matrix {}
 GetCameraMatrix2D := ext_func(shallow camera : Camera2D) returns shallow Matrix {}
 
@@ -1031,9 +1031,10 @@ GetFileLength := ext_proc(fileName : I8) returns shallow I32 {}
 GetFileModTime := ext_proc(fileName : I8) returns shallow I64 {}
 GetFileExtension := ext_func(fileName : I8) returns ref I8 {}
 GetFileName := ext_func(filePath : I8) returns ref I8 {}
-GetFileNameWithoutExt := ext_func(filePath : I8) returns ref I8 {}
-GetDirectoryPath := ext_func(filePath : I8) returns ref I8 {}
-GetPrevDirectoryPath := ext_func(dirPath : I8) returns ref I8 {}
+// Each borrows a static buffer overwritten by the next call to the same routine.
+GetFileNameWithoutExt := ext_proc(filePath : I8) returns ref I8 {}
+GetDirectoryPath := ext_proc(filePath : I8) returns ref I8 {}
+GetPrevDirectoryPath := ext_proc(dirPath : I8) returns ref I8 {}
 GetWorkingDirectory := ext_proc() returns ref I8 {}
 GetApplicationDirectory := ext_proc() returns ref I8 {}
 MakeDirectory := ext_proc(dirPath : I8) returns shallow I32 {}
@@ -1050,10 +1051,10 @@ GetDirectoryFileCount := ext_proc(dirPath : I8) returns shallow I32 {}
 GetDirectoryFileCountEx := ext_proc(basePath : I8, filter : I8, shallow scanSubdirs : Bool) returns shallow I32 {}
 
 // Compression/Encoding functionality
-CompressData := ext_func(data : U8, shallow dataSize : I32, mut compDataSize : I32) returns ref I8 {}
-DecompressData := ext_func(compData : U8, shallow compDataSize : I32, mut dataSize : I32) returns ref I8 {}
-EncodeDataBase64 := ext_func(data : U8, shallow dataSize : I32, mut outputSize : I32) returns ref I8 {}
-DecodeDataBase64 := ext_func(text : I8, mut outputSize : I32) returns ref I8 {}
+CompressData := ext_proc(data : U8, shallow dataSize : I32, mut compDataSize : I32) returns ref I8 {}
+DecompressData := ext_proc(compData : U8, shallow compDataSize : I32, mut dataSize : I32) returns ref I8 {}
+EncodeDataBase64 := ext_proc(data : U8, shallow dataSize : I32, mut outputSize : I32) returns ref I8 {}
+DecodeDataBase64 := ext_proc(text : I8, mut outputSize : I32) returns ref I8 {}
 ComputeCRC32 := ext_func(mut data : U8, shallow dataSize : I32) returns shallow I32 {}
 // Each digest borrows a static array overwritten by the next call to the same routine.
 ComputeMD5 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref I32 {}
@@ -1138,7 +1139,7 @@ GetGesturePinchAngle := ext_proc() returns shallow F32 {}
 // Camera System Functions (Module: rcamera)
 //------------------------------------------------------------------------------------
 UpdateCamera := ext_proc(mut camera : Camera, shallow mode : I32) {}
-UpdateCameraPro := ext_proc(mut camera : Camera, shallow movement : Vector3, shallow rotation : Vector3, shallow zoom : F32) {}
+UpdateCameraPro := ext_func(mut camera : Camera, shallow movement : Vector3, shallow rotation : Vector3, shallow zoom : F32) {}
 
 //------------------------------------------------------------------------------------
 // Basic Shapes Drawing Functions (Module: shapes)
@@ -1249,17 +1250,17 @@ GenImageGradientLinear := ext_func(shallow width : I32, shallow height : I32, sh
 GenImageGradientRadial := ext_func(shallow width : I32, shallow height : I32, shallow density : F32, shallow inner : Color, shallow outer : Color) returns shallow Image {}
 GenImageGradientSquare := ext_func(shallow width : I32, shallow height : I32, shallow density : F32, shallow inner : Color, shallow outer : Color) returns shallow Image {}
 GenImageChecked := ext_func(shallow width : I32, shallow height : I32, shallow checksX : I32, shallow checksY : I32, shallow col1 : Color, shallow col2 : Color) returns shallow Image {}
-GenImageWhiteNoise := ext_func(shallow width : I32, shallow height : I32, shallow factor : F32) returns shallow Image {}
+GenImageWhiteNoise := ext_proc(shallow width : I32, shallow height : I32, shallow factor : F32) returns shallow Image {}
 GenImagePerlinNoise := ext_func(shallow width : I32, shallow height : I32, shallow offsetX : I32, shallow offsetY : I32, shallow scale : F32) returns shallow Image {}
-GenImageCellular := ext_func(shallow width : I32, shallow height : I32, shallow tileSize : I32) returns shallow Image {}
+GenImageCellular := ext_proc(shallow width : I32, shallow height : I32, shallow tileSize : I32) returns shallow Image {}
 GenImageText := ext_func(shallow width : I32, shallow height : I32, text : I8) returns shallow Image {}
 
 // Image manipulation functions
 ImageCopy := ext_func(shallow image : Image) returns shallow Image {}
 ImageFromImage := ext_func(shallow image : Image, shallow rec : Rectangle) returns shallow Image {}
-ImageFromChannel := ext_func(shallow image : Image, shallow selectedChannel : I32) returns shallow Image {}
-ImageText := ext_func(text : I8, shallow fontSize : I32, shallow color : Color) returns shallow Image {}
-ImageTextEx := ext_func(shallow font : Font, text : I8, shallow fontSize : F32, shallow spacing : F32, shallow tint : Color) returns shallow Image {}
+ImageFromChannel := ext_proc(shallow image : Image, shallow selectedChannel : I32) returns shallow Image {}
+ImageText := ext_proc(text : I8, shallow fontSize : I32, shallow color : Color) returns shallow Image {}
+ImageTextEx := ext_proc(shallow font : Font, text : I8, shallow fontSize : F32, shallow spacing : F32, shallow tint : Color) returns shallow Image {}
 ImageFormat := ext_proc(mut image : Image, shallow newFormat : I32) {}
 ImageToPOT := ext_proc(mut image : Image, shallow fill : Color) {}
 ImageCrop := ext_proc(mut image : Image, shallow crop : Rectangle) {}
@@ -1285,34 +1286,35 @@ ImageColorGrayscale := ext_proc(mut image : Image) {}
 ImageColorContrast := ext_proc(mut image : Image, shallow contrast : F32) {}
 ImageColorBrightness := ext_proc(mut image : Image, shallow brightness : I32) {}
 ImageColorReplace := ext_proc(mut image : Image, shallow color : Color, shallow replace : Color) {}
-LoadImageColors := ext_func(shallow image : Image) returns ref Color {}
-LoadImagePalette := ext_func(shallow image : Image, shallow maxPaletteSize : I32, mut colorCount : I32) returns ref Color {}
+LoadImageColors := ext_proc(shallow image : Image) returns ref Color {}
+LoadImagePalette := ext_proc(shallow image : Image, shallow maxPaletteSize : I32, mut colorCount : I32) returns ref Color {}
 UnloadImageColors := ext_proc(mut colors : Color) {}
 UnloadImagePalette := ext_proc(mut colors : Color) {}
-GetImageAlphaBorder := ext_func(shallow image : Image, shallow threshold : F32) returns shallow Rectangle {}
-GetImageColor := ext_func(shallow image : Image, shallow x : I32, shallow y : I32) returns shallow Color {}
+GetImageAlphaBorder := ext_proc(shallow image : Image, shallow threshold : F32) returns shallow Rectangle {}
+// Even a pixel read can call TraceLog (out-of-bounds or unsupported format).
+GetImageColor := ext_proc(shallow image : Image, shallow x : I32, shallow y : I32) returns shallow Color {}
 
 // Image drawing functions
 // NOTE: Image software-rendering functions (CPU)
-ImageClearBackground := ext_proc(mut dst : Image, shallow color : Color) {}
+ImageClearBackground := ext_func(mut dst : Image, shallow color : Color) {}
 ImageDrawPixel := ext_func(mut dst : Image, shallow posX : I32, shallow posY : I32, shallow color : Color) {}
 ImageDrawPixelV := ext_func(mut dst : Image, shallow position : Vector2, shallow color : Color) {}
 ImageDrawLine := ext_func(mut dst : Image, shallow startPosX : I32, shallow startPosY : I32, shallow endPosX : I32, shallow endPosY : I32, shallow color : Color) {}
 ImageDrawLineV := ext_func(mut dst : Image, shallow start : Vector2, shallow end : Vector2, shallow color : Color) {}
 ImageDrawLineEx := ext_func(mut dst : Image, shallow start : Vector2, shallow end : Vector2, shallow thick : I32, shallow color : Color) {}
-ImageDrawCircle := ext_proc(mut dst : Image, shallow centerX : I32, shallow centerY : I32, shallow radius : I32, shallow color : Color) {}
-ImageDrawCircleV := ext_proc(mut dst : Image, shallow center : Vector2, shallow radius : I32, shallow color : Color) {}
-ImageDrawCircleLines := ext_proc(mut dst : Image, shallow centerX : I32, shallow centerY : I32, shallow radius : I32, shallow color : Color) {}
-ImageDrawCircleLinesV := ext_proc(mut dst : Image, shallow center : Vector2, shallow radius : I32, shallow color : Color) {}
-ImageDrawRectangle := ext_proc(mut dst : Image, shallow posX : I32, shallow posY : I32, shallow width : I32, shallow height : I32, shallow color : Color) {}
-ImageDrawRectangleV := ext_proc(mut dst : Image, shallow position : Vector2, shallow size : Vector2, shallow color : Color) {}
-ImageDrawRectangleRec := ext_proc(mut dst : Image, shallow rec : Rectangle, shallow color : Color) {}
-ImageDrawRectangleLines := ext_proc(mut dst : Image, shallow rec : Rectangle, shallow thick : I32, shallow color : Color) {}
-ImageDrawTriangle := ext_proc(mut dst : Image, shallow v1 : Vector2, shallow v2 : Vector2, shallow v3 : Vector2, shallow color : Color) {}
-ImageDrawTriangleEx := ext_proc(mut dst : Image, shallow v1 : Vector2, shallow v2 : Vector2, shallow v3 : Vector2, shallow c1 : Color, shallow c2 : Color, shallow c3 : Color) {}
-ImageDrawTriangleLines := ext_proc(mut dst : Image, shallow v1 : Vector2, shallow v2 : Vector2, shallow v3 : Vector2, shallow color : Color) {}
-ImageDrawTriangleFan := ext_proc(mut dst : Image, points : Vector2, shallow pointCount : I32, shallow color : Color) {}
-ImageDrawTriangleStrip := ext_proc(mut dst : Image, points : Vector2, shallow pointCount : I32, shallow color : Color) {}
+ImageDrawCircle := ext_func(mut dst : Image, shallow centerX : I32, shallow centerY : I32, shallow radius : I32, shallow color : Color) {}
+ImageDrawCircleV := ext_func(mut dst : Image, shallow center : Vector2, shallow radius : I32, shallow color : Color) {}
+ImageDrawCircleLines := ext_func(mut dst : Image, shallow centerX : I32, shallow centerY : I32, shallow radius : I32, shallow color : Color) {}
+ImageDrawCircleLinesV := ext_func(mut dst : Image, shallow center : Vector2, shallow radius : I32, shallow color : Color) {}
+ImageDrawRectangle := ext_func(mut dst : Image, shallow posX : I32, shallow posY : I32, shallow width : I32, shallow height : I32, shallow color : Color) {}
+ImageDrawRectangleV := ext_func(mut dst : Image, shallow position : Vector2, shallow size : Vector2, shallow color : Color) {}
+ImageDrawRectangleRec := ext_func(mut dst : Image, shallow rec : Rectangle, shallow color : Color) {}
+ImageDrawRectangleLines := ext_func(mut dst : Image, shallow rec : Rectangle, shallow thick : I32, shallow color : Color) {}
+ImageDrawTriangle := ext_func(mut dst : Image, shallow v1 : Vector2, shallow v2 : Vector2, shallow v3 : Vector2, shallow color : Color) {}
+ImageDrawTriangleEx := ext_func(mut dst : Image, shallow v1 : Vector2, shallow v2 : Vector2, shallow v3 : Vector2, shallow c1 : Color, shallow c2 : Color, shallow c3 : Color) {}
+ImageDrawTriangleLines := ext_func(mut dst : Image, shallow v1 : Vector2, shallow v2 : Vector2, shallow v3 : Vector2, shallow color : Color) {}
+ImageDrawTriangleFan := ext_func(mut dst : Image, points : Vector2, shallow pointCount : I32, shallow color : Color) {}
+ImageDrawTriangleStrip := ext_func(mut dst : Image, points : Vector2, shallow pointCount : I32, shallow color : Color) {}
 ImageDraw := ext_proc(mut dst : Image, shallow src : Image, shallow srcRec : Rectangle, shallow dstRec : Rectangle, shallow tint : Color) {}
 ImageDrawText := ext_proc(mut dst : Image, text : I8, shallow posX : I32, shallow posY : I32, shallow fontSize : I32, shallow color : Color) {}
 ImageDrawTextEx := ext_proc(mut dst : Image, shallow font : Font, text : I8, shallow position : Vector2, shallow fontSize : F32, shallow spacing : F32, shallow tint : Color) {}
@@ -1359,7 +1361,7 @@ ColorAlphaBlend := ext_func(shallow dst : Color, shallow src : Color, shallow ti
 ColorLerp := ext_func(shallow color1 : Color, shallow color2 : Color, shallow factor : F32) returns shallow Color {}
 GetColor := ext_func(shallow hexValue : U32) returns shallow Color {}
 GetPixelColor := ext_func(mut srcPtr : Dynamic, shallow format : I32) returns shallow Color {}
-SetPixelColor := ext_proc(mut dstPtr : Dynamic, shallow color : Color, shallow format : I32) {}
+SetPixelColor := ext_func(mut dstPtr : Dynamic, shallow color : Color, shallow format : I32) {}
 GetPixelDataSize := ext_func(shallow width : I32, shallow height : I32, shallow format : I32) returns shallow I32 {}
 
 //------------------------------------------------------------------------------------
@@ -1503,17 +1505,18 @@ ExportMesh := ext_proc(shallow mesh : Mesh, fileName : I8) returns shallow Bool 
 ExportMeshAsCode := ext_proc(shallow mesh : Mesh, fileName : I8) returns shallow Bool {}
 
 // Mesh generation functions
-GenMeshPoly := ext_func(shallow sides : I32, shallow radius : F32) returns shallow Mesh {}
-GenMeshPlane := ext_func(shallow width : F32, shallow length : F32, shallow resX : I32, shallow resZ : I32) returns shallow Mesh {}
-GenMeshCube := ext_func(shallow width : F32, shallow height : F32, shallow length : F32) returns shallow Mesh {}
-GenMeshSphere := ext_func(shallow radius : F32, shallow rings : I32, shallow slices : I32) returns shallow Mesh {}
-GenMeshHemiSphere := ext_func(shallow radius : F32, shallow rings : I32, shallow slices : I32) returns shallow Mesh {}
-GenMeshCylinder := ext_func(shallow radius : F32, shallow height : F32, shallow slices : I32) returns shallow Mesh {}
-GenMeshCone := ext_func(shallow radius : F32, shallow height : F32, shallow slices : I32) returns shallow Mesh {}
-GenMeshTorus := ext_func(shallow radius : F32, shallow size : F32, shallow radSeg : I32, shallow sides : I32) returns shallow Mesh {}
-GenMeshKnot := ext_func(shallow radius : F32, shallow size : F32, shallow radSeg : I32, shallow sides : I32) returns shallow Mesh {}
-GenMeshHeightmap := ext_func(shallow heightmap : Image, shallow size : Vector3) returns shallow Mesh {}
-GenMeshCubicmap := ext_func(shallow cubicmap : Image, shallow cubeSize : Vector3) returns shallow Mesh {}
+// These generators upload the finished mesh to the GPU before returning it.
+GenMeshPoly := ext_proc(shallow sides : I32, shallow radius : F32) returns shallow Mesh {}
+GenMeshPlane := ext_proc(shallow width : F32, shallow length : F32, shallow resX : I32, shallow resZ : I32) returns shallow Mesh {}
+GenMeshCube := ext_proc(shallow width : F32, shallow height : F32, shallow length : F32) returns shallow Mesh {}
+GenMeshSphere := ext_proc(shallow radius : F32, shallow rings : I32, shallow slices : I32) returns shallow Mesh {}
+GenMeshHemiSphere := ext_proc(shallow radius : F32, shallow rings : I32, shallow slices : I32) returns shallow Mesh {}
+GenMeshCylinder := ext_proc(shallow radius : F32, shallow height : F32, shallow slices : I32) returns shallow Mesh {}
+GenMeshCone := ext_proc(shallow radius : F32, shallow height : F32, shallow slices : I32) returns shallow Mesh {}
+GenMeshTorus := ext_proc(shallow radius : F32, shallow size : F32, shallow radSeg : I32, shallow sides : I32) returns shallow Mesh {}
+GenMeshKnot := ext_proc(shallow radius : F32, shallow size : F32, shallow radSeg : I32, shallow sides : I32) returns shallow Mesh {}
+GenMeshHeightmap := ext_proc(shallow heightmap : Image, shallow size : Vector3) returns shallow Mesh {}
+GenMeshCubicmap := ext_proc(shallow cubicmap : Image, shallow cubeSize : Vector3) returns shallow Mesh {}
 
 // Material loading/unloading functions
 LoadMaterials := ext_proc(fileName : I8, mut materialCount : I32) returns ref Material {}
@@ -1691,15 +1694,15 @@ GetCameraUp := ext_func(mut camera : Camera) returns shallow Vector3 {}
 GetCameraRight := ext_func(mut camera : Camera) returns shallow Vector3 {}
 
 // Camera movement
-CameraMoveForward := ext_proc(mut camera : Camera, shallow distance : F32, shallow moveInWorldPlane : Bool) {}
-CameraMoveUp := ext_proc(mut camera : Camera, shallow distance : F32) {}
-CameraMoveRight := ext_proc(mut camera : Camera, shallow distance : F32, shallow moveInWorldPlane : Bool) {}
-CameraMoveToTarget := ext_proc(mut camera : Camera, shallow delta : F32) {}
+CameraMoveForward := ext_func(mut camera : Camera, shallow distance : F32, shallow moveInWorldPlane : Bool) {}
+CameraMoveUp := ext_func(mut camera : Camera, shallow distance : F32) {}
+CameraMoveRight := ext_func(mut camera : Camera, shallow distance : F32, shallow moveInWorldPlane : Bool) {}
+CameraMoveToTarget := ext_func(mut camera : Camera, shallow delta : F32) {}
 
 // Camera rotation
-CameraYaw := ext_proc(mut camera : Camera, shallow angle : F32, shallow rotateAroundTarget : Bool) {}
-CameraPitch := ext_proc(mut camera : Camera, shallow angle : F32, shallow lockView : Bool, shallow rotateAroundTarget : Bool, shallow rotateUp : Bool) {}
-CameraRoll := ext_proc(mut camera : Camera, shallow angle : F32) {}
+CameraYaw := ext_func(mut camera : Camera, shallow angle : F32, shallow rotateAroundTarget : Bool) {}
+CameraPitch := ext_func(mut camera : Camera, shallow angle : F32, shallow lockView : Bool, shallow rotateAroundTarget : Bool, shallow rotateUp : Bool) {}
+CameraRoll := ext_func(mut camera : Camera, shallow angle : F32) {}
 
 GetCameraViewMatrix := ext_func(mut camera : Camera) returns shallow Matrix {}
 GetCameraProjectionMatrix := ext_func(mut camera : Camera, shallow aspect : F32) returns shallow Matrix {}

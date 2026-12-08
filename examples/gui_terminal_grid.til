@@ -12,12 +12,12 @@ grid_paper := func(row: I64) returns Color {
     return BLACK
 }
 
-grid_check_pixel := func(image: Image, x: I32, y: I32, expected: Color) {
+grid_check_pixel := proc(image: Image, x: I32, y: I32, expected: Color) {
     actual := GetImageColor(image, x, y)
     if grid_colors_equal(actual, expected).not() { panic("terminal grid pixel mismatch") }
 }
 
-grid_check_glyph := func(image: Image, x: I32, y: I32, ink: Color) {
+grid_check_glyph := proc(image: Image, x: I32, y: I32, ink: Color) {
     mut pixels := 0
     for gy in 0..16 {
         for gx in 0..16 {

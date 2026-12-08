@@ -2266,6 +2266,10 @@ main := proc(args: ..Str) returns I64 {
         // context and keeps leak detection on, unlike an InitWindow test.
         add_single(tests, "interp_gui_ffi", "build", 0, "",
             format(til_bin, " test/gui_interp.til"))
+        add_counts(tests, "raylib_effects_error", "typer",
+            format(til_bin, " translate test/raylib_effects_error.til"),
+            CountCheck(needle = "func cannot call proc 'GenMeshCube'", expected_count = 1),
+            CountCheck(needle = "func cannot call proc 'GenImageWhiteNoise'", expected_count = 1))
         // A finite pixel-checked GUI run, using an ordinary child binary:
         // closing a GL context under LSan reports Mesa/LLVM driver allocations.
         add_count(tests, "gui_rectangle_pixels", "build", "GUI rectangle passed", 1,

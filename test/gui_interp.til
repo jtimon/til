@@ -50,7 +50,41 @@ priv paint_lines := func(mut dst: Image, color: Color) {
     ImageDrawLineEx(dst, Vector2(x = 1.0, y = 6.0), Vector2(x = 5.0, y = 6.0), 1, color)
 }
 
+// Each shape gets its own 5x5 tile: circles above, rectangles below.
+priv paint_shapes := func(mut dst: Image, color: Color) {
+    ImageDrawCircle(dst, 2, 2, 2, color)
+    ImageDrawCircleV(dst, Vector2(x = 7.0, y = 2.0), 2, color)
+    ImageDrawCircleLines(dst, 12, 2, 2, color)
+    ImageDrawCircleLinesV(dst, Vector2(x = 17.0, y = 2.0), 2, color)
+    ImageDrawRectangle(dst, 0, 5, 5, 5, color)
+    ImageDrawRectangleV(dst, Vector2(x = 5.0, y = 5.0), Vector2(x = 5.0, y = 5.0), color)
+    ImageDrawRectangleRec(dst, Rectangle(x = 10.0, y = 5.0, width = 5.0, height = 5.0), color)
+    ImageDrawRectangleLines(dst, Rectangle(x = 15.0, y = 5.0, width = 5.0, height = 5.0), 1, color)
+}
+
+// Explicit movement updates both camera and target without sampling input.
+priv raise_camera := func(mut camera: Camera) {
+    CameraMoveUp(camera, 1.0)
+    UpdateCameraPro(camera, Vector3(x = 0.0, y = 0.0, z = 2.0), Vector3(), 0.0)
+}
+
+priv check_camera_2d := func(world: Vector2, camera: Camera2D) {
+    screen := GetWorldToScreen2D(world, camera)
+    near(screen.x, 14.0, "screen.x")
+    near(screen.y, 26.0, "screen.y")
+    back := GetScreenToWorld2D(screen, camera)
+    near(back.x, world.x, "world.x")
+    near(back.y, world.y, "world.y")
+}
+
+priv paint_triangle := func(mut dst: Image, paper: Color, ink: Color) {
+    ImageClearBackground(dst, paper)
+    ImageDrawTriangle(dst, Vector2(x = 0.0, y = 0.0), Vector2(x = 4.0, y = 0.0), Vector2(x = 0.0, y = 4.0), ink)
+}
+
 main := proc() {
+    check_camera_2d(Vector2(x = 4.0, y = 6.0), Camera2D(offset = Vector2(x = 10.0, y = 20.0),
+        target = Vector2(x = 2.0, y = 3.0), rotation = 0.0, zoom = 2.0))
     // Plain scalar args and return. Before the fix this silently answered 0,
     // because an unresolved ext symbol fell through to a body-less function.
     SetRandomSeed(12345)
@@ -111,6 +145,24 @@ main := proc() {
               outside.r.to_str(), ",", outside.g.to_str(), ",", outside.b.to_str())
     }
 
+    mut shapes := GenImageColor(20, 10, black)
+    paint_shapes(shapes, red)
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 2, 2)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 7, 2)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 12, 0)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 12, 2)), ColorToInt(black))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 17, 0)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 17, 2)), ColorToInt(black))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 2, 7)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 7, 7)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 12, 7)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 17, 5)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 17, 7)), ColorToInt(black))
+    paint_triangle(shapes, black, red)
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 1, 1)), ColorToInt(red))
+    assert_eq(I32, ColorToInt(GetImageColor(shapes, 2, 7)), ColorToInt(black))
+    UnloadImage(shapes)
+
     // A 64-byte struct BOTH ways, still windowless: GetCameraMatrix takes a
     // Camera3D by value and returns a Matrix by value.
     //
@@ -125,7 +177,7 @@ main := proc() {
     //
     // A camera at the origin looking down -Z with +Y up has the identity as
     // its view matrix, which pins all 16 slots to exact values.
-    cam := Camera3D(
+    mut cam := Camera3D(
         position = Vector3(x = 0.0, y = 0.0, z = 0.0),
         target = Vector3(x = 0.0, y = 0.0, z = -1.0),
         up = Vector3(x = 0.0, y = 1.0, z = 0.0),
@@ -149,4 +201,7 @@ main := proc() {
     near(view.m7, 0.0, "m7")
     near(view.m11, 0.0, "m11")
     near(view.m15, 1.0, "m15")
+    raise_camera(cam)
+    near(cam.position.y, 3.0, "camera position.y")
+    near(cam.target.y, 3.0, "camera target.y")
 }

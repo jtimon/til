@@ -3,7 +3,7 @@ import("../src/modes/gui", Colors.*)
 
 // Finite two-pane clipping proof for raylib and TempleOS. All drawing uses
 // screen coordinates. BeginScissorMode replaces the clip; End disables it.
-scissor_check_pixel := func(image: Image, x: I64, y: I64, expected: Color) {
+scissor_check_pixel := proc(image: Image, x: I64, y: I64, expected: Color) {
     actual := GetImageColor(image, x.to_i32(), y.to_i32())
     if actual.r != expected.r || actual.g != expected.g || actual.b != expected.b || actual.a != expected.a {
         panic("scissor pixel mismatch at ", x.to_str(), ",", y.to_str(), ": ",
@@ -11,13 +11,13 @@ scissor_check_pixel := func(image: Image, x: I64, y: I64, expected: Color) {
     }
 }
 
-scissor_check_box := func(image: Image, x: I64, y: I64, width: I64, height: I64, expected: Color) {
+scissor_check_box := proc(image: Image, x: I64, y: I64, width: I64, height: I64, expected: Color) {
     for dy in 0..height {
         for dx in 0..width { scissor_check_pixel(image, x + dx, y + dy, expected) }
     }
 }
 
-scissor_check_glyph := func(image: Image, x: I64, y: I64) {
+scissor_check_glyph := proc(image: Image, x: I64, y: I64) {
     mut pixels := 0
     for dy in 0..16 {
         for dx in 0..16 {
@@ -42,7 +42,7 @@ scissor_pane := proc(left: I64, paper: Color) {
     EndScissorMode()
 }
 
-scissor_check_pane := func(image: Image, left: I64, paper: Color) {
+scissor_check_pane := proc(image: Image, left: I64, paper: Color) {
     // Check whole strips, rather than assuming matching host/native glyph shapes.
     scissor_check_box(image, left - 16, 24, 272, 16, BLACK)
     scissor_check_box(image, left - 16, 220, 272, 16, BLACK)
@@ -102,7 +102,7 @@ scissor_edges := proc() {
     DrawRectangle(116, 340, 8, 8, WHITE)
 }
 
-scissor_check_edges := func(image: Image) {
+scissor_check_edges := proc(image: Image) {
     scissor_check_box(image, 0, 260, 8, 8, VGA_RED)
     scissor_check_pixel(image, 8, 264, BLACK)
     scissor_check_pixel(image, 0, 259, BLACK)

@@ -1,0 +1,7 @@
+mode gui
+
+// A mesh generator uploads to the GPU; the noise generator advances the RNG.
+bad_mesh := func(size: F32) returns Mesh { return GenMeshCube(size, size, size) }
+bad_noise := func(size: I32) returns Image { return GenImageWhiteNoise(size, size, 0.5) }
+
+main := proc() { print_flush() }

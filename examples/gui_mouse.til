@@ -142,7 +142,7 @@ mouse_draw := proc(state: MouseDemo) {
     EndDrawing()
 }
 
-mouse_count_pixels := func(image: Image, x: I32, y: I32, width: I32, height: I32, expected: Color) returns I64 {
+mouse_count_pixels := proc(image: Image, x: I32, y: I32, width: I32, height: I32, expected: Color) returns I64 {
     mut pixels := 0
     mut row: I32 = 0
     while row < height {

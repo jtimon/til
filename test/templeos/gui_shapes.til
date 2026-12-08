@@ -6,7 +6,7 @@ same_color := func(a: Color, b: Color) returns Bool {
 check_gray := func(color: Color) {
     if color.r != color.g || color.r != color.b || color.r == 0 || color.r == 255 { panic("GUI alpha blending") }
 }
-check_glyph := func(image: Image, x: I32, y: I32, size: I64) {
+check_glyph := proc(image: Image, x: I32, y: I32, size: I64) {
     mut ink := 0
     for gy in 0..size {
         for gx in 0..size {
