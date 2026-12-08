@@ -268,8 +268,11 @@ build_command := proc(compiler: Str, target: Str) returns Cmd {
 toolchain_identity := proc(target: Str) returns Str {
     if target.starts_with("android-") {
         mut archiver := "ar"
-        if host_os() == "macos" { archiver = "llvm-ar" }
-        return format(version_line("clang"), "\n", version_line("ld.lld"), "\n",
+        if host_os() == "macos" || host_os() == "windows" { archiver = "llvm-ar" }
+        // REM A Windows host finds "ld.lld" only with its extension (CI run 3361).
+        mut lld := "ld.lld"
+        if host_os() == "windows" { lld = "ld.lld.exe" }
+        return format(version_line("clang"), "\n", version_line(lld), "\n",
             version_line(archiver), "\n", version_line("llvm-objcopy"), "\n",
             "sysroot: vendor/android (NDK r30, API 28)\n")
     }

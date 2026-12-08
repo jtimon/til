@@ -309,8 +309,10 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
     // archives of the same objects (CI run 3138). llvm-ar takes the format
     // from the Mach-O members, not from the host.
     if target_links_named_objects(target) { archive = format("llvm-ar rcsD ", a_tmp_path) }
-    // Android archives are GNU ELF archives on every host, including macOS.
-    if is_android_target(target).and(host_os() == "macos") { archive = format("llvm-ar --format=gnu rcsD ", a_tmp_path) }
+    // Android archives are GNU ELF archives on every host, including macOS
+    // and Windows, whose pinned LLVM's llvm-ar writes GNU ar's bytes (as
+    // make.til's raylib archive for android, #472).
+    if is_android_target(target).and(host_os() == "macos" || host_os() == "windows") { archive = format("llvm-ar --format=gnu rcsD ", a_tmp_path) }
     if is_windows_target(target) { archive = format(windows_archiver(target), " rcsD ", a_tmp_path) }
     // #504: a linux target built against the pinned C library, too: a
     // Mac's ar wrote another archive of the same object (CI run 3205,

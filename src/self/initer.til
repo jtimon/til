@@ -416,6 +416,13 @@ gen_struct_clone_delete_for_stmt := func(mut stmt: Expr, scope: TypeScope, mut c
                     pass_directly = true
                 } else if fd.own_type.is(OwnType.Own).not().and(type_is_callable_storage(declaration_resolved_type(fd, scope, ctx.symbols))) {
                     pass_directly = true
+                } else if fd.own_type.is(OwnType.Own).not().and(declaration_resolved_type(fd, scope, ctx.symbols).is(Type.Dynamic)) {
+                    // A plain Dynamic field is a word the struct does not
+                    // own (the generated delete leaves it alone), so the
+                    // word is its clone. `self.p.clone()` named no method
+                    // of Dynamic, and the call was typed as the struct
+                    // (#330's constructor check reported it).
+                    pass_directly = true
                 } else if fd.own_type.is(OwnType.Own).not().and(is_pod_type_for_clone(decl_type_name_ref(fd, ctx.symbols), scope, ctx.symbols)) {
                     // POD field: value-copy is the clone, so pass
                     // directly and skip the wasteful `.clone()` wrap.

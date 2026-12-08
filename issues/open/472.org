@@ -4191,3 +4191,11 @@ only: the step runs without ~ANDROID_HOME~, so no APK is packaged on a
 Windows host yet. Its android raylib archive is made with ~llvm-ar
 --format=gnu~, like the arm64 Mac's, whose android lists equal the Linux
 hosts'. Strict once a run shows the list equal.
+
+Run 3361: the raylib archives built, then the collector stopped at its
+android toolchain line:
+: cmd: cannot execute 'ld.lld' (CreateProcess failed, error 2)
+The same dotted-name rule as the mac and linux lines: it now names
+~ld.lld.exe~ on a Windows host, and ~llvm-ar~ as the archiver. The
+builder archived an android library with the host's ~ar~ on Windows;
+it now uses ~llvm-ar --format=gnu~ there, as on a Mac.

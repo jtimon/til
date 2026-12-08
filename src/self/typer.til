@@ -1179,8 +1179,12 @@ priv infer_struct_constructor_fcall_impl := proc(mut scope: TypeScope, mut sdef:
     nfields := ctor_sdd.fields.len()
     rewrite_ctor_field_shorthand(ctor_sdd, e, ctx.symbols)
     mut field_vals := Vec(CtorArg).new()
+    // #330: which slots the caller wrote; the rest are the struct's own
+    // defaults, typed with the struct.
+    mut written := Vec(Bool).new()
     for _ in 0..nfields {
         field_vals.push(own CtorArg.Unfilled())
+        written.push(own false)
     }
     for i in 1..e.children.len() {
         ref mut arg : Expr = e.children[i]
@@ -1218,6 +1222,7 @@ priv infer_struct_constructor_fcall_impl := proc(mut scope: TypeScope, mut sdef:
                     msg := format("duplicate argument for field '", aname, "'")
                     arg.type_error(msg, ctx)
                 }
+                written[slot.to_usize()] = true
                 if slot_arg.is(CtorArg.Filled).not() {
                     // #251 follow-up: a conforming concrete given for an
                     // interface-typed field coerces to an OWNED box -- the
@@ -1366,6 +1371,13 @@ priv infer_struct_constructor_fcall_impl := proc(mut scope: TypeScope, mut sdef:
             e.children[ai].type_error(format("field '", ctor_sdd.field_name_at(fi),
                 "': function does not match ", decl_type_name_ref(fld_decl, ctx.symbols),
                 " (", ctor_sig_diff, ")"), ctx)
+        } else if written[fi] {
+            // #330: the value the caller gives must be of the field's type,
+            // as a typed Decl's must. `Holder(xs = array(I64, n))` for an
+            // Array(I64) field (an Array(I64, 1)) ran interpreted and failed
+            // in the C compiler; `P(s = 5)` for a Str field crashed the
+            // interpreter.
+            check_ctor_arg_type(e.children[ai], ctor_sdd.field_name_at(fi), fld_decl, fld_slot_type, scope, ctx)
         }
         if slot_takes_address(fld_decl.own_type, fld_slot_type).not() {
             ref carg : Expr = e.children[ai]
@@ -1401,6 +1413,18 @@ priv infer_struct_constructor_fcall_impl := proc(mut scope: TypeScope, mut sdef:
     }
     e.set_til_type(Type.StructSym(ctx.symbols.intern(resolve_type_alias(scope, name, ctx.symbols))))
     return true
+}
+
+// #330: a constructor argument against its field's type. A field written
+// without a type (`n := 7`) has its default's.
+priv check_ctor_arg_type := proc(arg: Expr, field_name: Str, fld_decl: Declaration, fld_slot_type: Type, scope: TypeScope, mut ctx: Context) {
+    ref declared_name : Str = decl_type_name_ref(fld_decl, ctx.symbols)
+    if declared_name.len() > 0 {
+        check_declared_value_type(arg, field_name, arg, fld_slot_type, declared_name, fld_decl.own_type, scope, ctx)
+        return
+    }
+    ref default_type : Type = fld_decl.default_expr().til_type()
+    check_declared_value_type(arg, field_name, arg, default_type, type_to_name(default_type, ctx.symbols), fld_decl.own_type, scope, ctx)
 }
 
 // A constructor field takes its value over: it is `own` without the keyword
@@ -7341,6 +7365,24 @@ priv check_writable_payload_return := proc(mut scope: TypeScope, stmt: Expr, mut
     }
 }
 
+// #330: a returned aggregate must be the declared one, as for a typed Decl
+// (check_declared_value_type) and an argument (validate_fcall_arg). Two
+// lengths are two Array types, so `returns Array(I64)` with `return
+// array(I64, x)` (an Array(I64, 1)) passed here, ran interpreted, and
+// failed in the C compiler on two struct types.
+priv check_return_aggregate_type := proc(stmt: Expr, return_type_name: Str, mut scope: TypeScope, mut ctx: Context) {
+    declared := type_from_name(return_type_name, scope, ctx)
+    if is_aggregate(declared).not() { return }
+    ref val : Expr = stmt.children[0]
+    if is_aggregate(val.til_type()).not() { return }
+    val_name_o := expr_type_name_ref(val, ctx.symbols)
+    if val_name_o.is_none() { return }
+    ref val_name : Str = val_name_o.unwrap()
+    ref want : Str = resolve_type_alias(scope, return_type_name, ctx.symbols)
+    if want.eq(resolve_type_alias(scope, val_name, ctx.symbols)) { return }
+    stmt.type_error(format("return type mismatch: declared ", return_type_name, " but value is ", val_name), ctx)
+}
+
 priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I32, returns_ref: I32, mut ctx: Context) {
     ref func_state : TyperFuncState = scope.typer_func_state()
     if stmt.children.len() > 0 {
@@ -7366,6 +7408,9 @@ priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
         } else {
             infer_expr(scope, stmt.children[0], in_func, ctx)
             narrow_return_literal(scope, stmt.children[0], ctx)
+            if return_type_name.len() > 0 {
+                check_return_aggregate_type(stmt, return_type_name, scope, ctx)
+            }
         }
         ctx.generic_expected_type = saved_ret_expected_type.clone()
         ctx.generic_expected_for = saved_ret_expected_for

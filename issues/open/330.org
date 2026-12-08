@@ -419,6 +419,16 @@
        against the declared return type (~returns [2]I64 { return [1, 2,
        3] }~ runs interpreted, fails in the C compiler), and a struct
        constructor argument is not checked against its field's type.
+       The return half is fixed since: a returned aggregate must be the
+       declared one (~check_return_aggregate_type~; it broke the linux-x86
+       job's ~dynamic_fit~ fixture first), test
+       ~test_return_literal_of_other_length~ in ~test/arrays.til~. So is
+       the constructor half: an argument the caller writes must be of its
+       field's type (~check_ctor_arg_type~; a field written without a type
+       has its default's), tests ~test_ctor_literal_of_other_length~ and
+       ~test_ctor_arg_of_other_type~. It found the generated clone of a
+       plain ~Dynamic~ field calling ~self.p.clone()~, typed as the struct;
+       that field's clone is now the word (~test_dynamic_field_clone_copies_word~).
      - Tests and examples: a read-only parameter that took literals of
        several lengths is ~[]T~ with ~xs[..]~ at the call (music_modes:
        13 functions, piano/guitar ~choice_row~, ~tuning_options~ /

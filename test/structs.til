@@ -830,3 +830,31 @@ test_subscript_non_throwing_get := test() {
     assert_eq(I64, s[0], 10)
     assert_eq(Str, s.label, "shelf")
 }
+
+// #330: a constructor argument is checked against its field's type: this
+// crashed the interpreter, writing an I64 into a Str field. A field written
+// without a type has its default's.
+TypedFieldHolder := struct {
+    text : Str = ""
+    count := 0
+}
+
+test_ctor_arg_of_other_type := test_error("1: 'text' declared as Str but value is I64", "2: 'count' declared as I64 but value is Str") {
+    bad_text := TypedFieldHolder(text = 5)
+    bad_count := TypedFieldHolder(count = "five")
+    println(bad_text.text, bad_count.text)
+}
+
+// A plain Dynamic field is a word the struct does not own: its generated
+// clone copies the word.
+DynamicWordHolder := struct {
+    p : Dynamic = 0
+}
+
+test_dynamic_field_clone_copies_word := test() {
+    mut held := DynamicWordHolder()
+    held.p = malloc(8)
+    copy := held.clone()
+    assert(copy.p.ptr_eq(held.p))
+    free(own held.p)
+}
