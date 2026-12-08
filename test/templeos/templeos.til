@@ -776,8 +776,13 @@ main := proc() {
         hook := "if (!FBlkWrite(handle->file,sector,block,1))"
         expect(runtime.contains(hook), "missing checked block-write hook")
         // Seed the source before enabling the injected fault.
-        altered := runtime.replace(hook, "if ((TilTestFailWrite && ++TilTestWrites==TilTestFailWrite) || !FBlkWrite(handle->file,sector,block,1))")
-        File.writefile(format(WORK, "/Ext.HC"), format("I64 TilTestWrites=0,TilTestFailWrite=0;\n", altered))!
+        mut altered := runtime.replace(hook, "if ((TilTestFailWrite && ++TilTestWrites==TilTestFailWrite) || !FBlkWrite(handle->file,sector,block,1))")
+        rollback_hook := "Del(created->path,FALSE,created->directory,FALSE);"
+        source_hook := "removed=Del(name,FALSE,FALSE,FALSE);"
+        expect(altered.contains(rollback_hook) && altered.contains(source_hook), "missing checked removal hook")
+        altered = altered.replace(rollback_hook, format("if (!TilTestRefuseRollback) ", rollback_hook))
+        altered = altered.replace(source_hook, format("if (TilTestFailRemove && ++TilTestRemoves==TilTestFailRemove) removed=0; else ", source_hook))
+        File.writefile(format(WORK, "/Ext.HC"), format("I64 TilTestWrites=0,TilTestFailWrite=0,TilTestRemoves=0,TilTestFailRemove=0; Bool TilTestRefuseRollback=FALSE;\n", altered))!
         runtime_case(identity, bits, "rename_copy_write_error", format(
             "File.rename(\"SRC.HC\",\"DST.HC\")?\n",
             "catch (err: FileError) { assert(err.operation == \"rename\" && err.path == \"SRC.HC\" && err.code != 0); assert(err.to_str().contains(\"DST.HC\")); println(\"caught rename\") }\n",
@@ -802,6 +807,23 @@ main := proc() {
                 "assert_eq(Str, File.readfile(\"DSTDIR/SUB/B.HC\")!, \"beta\")\n"), "rename\n",
                 format(setup, "DirMk(\"SRCDIR\"); DirMk(\"SRCDIR/SUB\"); TilStr p,s; TilStrInitLit(&p,\"SRCDIR/SUB/A.HC\",15); TilStrInitLit(&s,\"alpha\",5); TilFileWrite(&p,&s); TilStrInitLit(&p,\"SRCDIR/SUB/B.HC\",15); TilStrInitLit(&s,\"beta\",4); TilFileWrite(&p,&s); TilTestFailWrite=2;"), outcome = "pass")
         }
+        seed_children := "DirMk(\"SRCDIR\"); TilStr p,s; TilStrInitLit(&p,\"SRCDIR/A.HC\",11); TilStrInitLit(&s,\"alpha\",5); TilFileWrite(&p,&s); TilStrInitLit(&p,\"SRCDIR/B.HC\",11); TilStrInitLit(&s,\"beta\",4); TilFileWrite(&p,&s);"
+        runtime_case(identity, bits, "rename_rollback_refused", format(
+            "mut diagnostic := \"\"\nFile.rename(\"SRCDIR\",\"DSTDIR\")?\n",
+            "catch (err: FileError) { assert(err.code == 2 && err.path == \"SRCDIR\"); diagnostic = err.to_str() }\n",
+            "a := File.exists(\"DSTDIR/A.HC\"); b := File.exists(\"DSTDIR/B.HC\"); assert(a != b)\n",
+            "mut leftover := \"DSTDIR/B.HC\"; if a { leftover = \"DSTDIR/A.HC\" }\n",
+            "assert(diagnostic.contains(format(\"file I/O failed; rollback could not remove '\", leftover, \"'\")))\n",
+            "assert_eq(Str, File.readfile(\"SRCDIR/A.HC\")!, \"alpha\"); assert_eq(Str, File.readfile(\"SRCDIR/B.HC\")!, \"beta\")\n"), "",
+            format(seed_children, "DirMk(\"DSTDIR\"); TilTestFailWrite=2; TilTestRefuseRollback=TRUE;"), outcome = "pass")
+        runtime_case(identity, bits, "rename_source_cleanup_refused", format(
+            "mut diagnostic := \"\"\nFile.rename(\"SRCDIR\",\"DSTDIR\")?\n",
+            "catch (err: FileError) { assert(err.operation == \"rename\" && err.code != 0); diagnostic = err.to_str() }\n",
+            "a := File.exists(\"SRCDIR/A.HC\"); b := File.exists(\"SRCDIR/B.HC\"); assert(a != b)\n",
+            "mut remaining := \"SRCDIR/B.HC\"; if a { remaining = \"SRCDIR/A.HC\" }\n",
+            "assert(diagnostic.contains(\"copy complete; source cleanup failed at '\")); assert(diagnostic.contains(format(remaining, \"'\")))\n",
+            "assert_eq(Str, File.readfile(\"DSTDIR/A.HC\")!, \"alpha\"); assert_eq(Str, File.readfile(\"DSTDIR/B.HC\")!, \"beta\")\n"), "",
+            format(seed_children, "TilTestFailRemove=2;"), outcome = "pass")
         File.writefile(format(WORK, "/Ext.HC"), runtime)!
         runtime_case(identity, bits, "dyn_missing_method", format(
             "LookupTarget := struct { value := 1 namespace: read := func(self: LookupTarget) returns I64 { return self.value } }\n",

@@ -59,6 +59,7 @@ cpath_is_dir := ext_proc(path: Str) returns shallow Bool {}
 cpath_is_file := ext_proc(path: Str) returns shallow Bool {}
 cremove_tree := ext_proc(path: Str) returns shallow I32 {}
 crename_path := ext_proc(src: Str, dst: Str) returns shallow I32 {}
+crename_path_detail := ext_proc(src: Str, dst: Str, mut detail: Str) returns shallow I32 {}
 
 /// A failed file operation, with the original OS error code and message.
 FileError := struct {
@@ -190,10 +191,11 @@ namespace:
     /// failure -- notably when the two paths are on different file
     /// systems, where a rename cannot happen and a copy is the answer.
     rename := proc(src: Str, dst: Str) throws FileError {
-        code := crename_path(src, dst)
+        mut detail := ""
+        code := crename_path_detail(src, dst, detail)
         if code != 0 {
             mut err := FileError.new("rename", src, code)
-            err.message = format("destination '", dst, "': ", err.message)
+            err.message = format("destination '", dst, "': ", err.message, detail)
             throw err
         }
     }

@@ -2117,6 +2117,7 @@ priv fasm_runtime_call := proc(e: Expr, name: Str, mut state: FasmState, mut lp:
 
 priv fasm_runtime_name := func(name: Str) returns Str {
     switch name {
+    case "crename_path_detail": return "rt_crename_path"
     case "exit", "print_single", "eprint_single", "print_flush", "print", "println", "panic", "format", "assert", "expect",
         "malloc", "calloc", "realloc", "free", "memcpy", "memmove", "memset", "memcmp", "c_str_len", "ptr_eq", "str_parse_f32", "str_parse_f64",
         "cfile_open", "cfile_open_update", "cfile_open_append", "cfile_close", "cfile_write_str", "cfile_read_n", "cfile_read_all",

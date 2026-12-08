@@ -4424,6 +4424,13 @@ I32 crename_path(const Str *src, const Str *dst) {
 }
 
 // --- Argv-based process execution (issue #345) ---
+// Host rename has one failure, reported by errno; the copy-and-delete guest
+// can additionally report rollback or source cleanup in detail.
+I32 crename_path_detail(const Str *src, const Str *dst, Str *detail) {
+    (void)detail;
+    return crename_path(src, dst);
+}
+
 //
 // system_cmd/spawn_cmd above hand a STRING to /bin/sh (or cmd.exe /c):
 // the shell re-splits it on whitespace, expands $VAR, globs, and the

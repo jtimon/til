@@ -1163,7 +1163,19 @@ public U0 TilFileRemove(TilStr *path)
   if (cfile_remove_checked(path)) TilPanicZ("cfile_remove: removal failed\n");
 }
 
-public I32 TilRemoveTree(TilStr *path)
+// Optional detail belongs to this rename call (never a global last error).
+U0 TilRenameNote(TilStr *detail,U8 *phase,U8 *path)
+{
+  if (detail) {
+    U8 *text=MStrPrint("%s; %s '%s'",detail->c_str,phase,path);
+    TilStrDelete(detail,FALSE);
+    detail->c_str=text;
+    detail->count=StrLen(text);
+    detail->cap=detail->count;
+  }
+}
+
+I32 TilRemoveTreeDetail(TilStr *path,TilStr *detail)
 {
   U8 *name=TilMAlloc(path->count+1);
   CDirContext *dir;
@@ -1179,21 +1191,29 @@ public I32 TilRemoveTree(TilStr *path)
     while (entry) {
       if (StrCmp(entry->name,".") && StrCmp(entry->name,"..")) {
         TilStrInitLit(&child,entry->full_name,StrLen(entry->full_name));
-        if (TilRemoveTree(&child)) { DirTreeDel(entries); TilFree(name); return 1; }
+        if (TilRemoveTreeDetail(&child,detail)) { DirTreeDel(entries); TilFree(name); return 2; }
       }
       entry=entry->next;
     }
     DirTreeDel(entries);
     Del(name,FALSE,TRUE,FALSE);
     removed=IsDir(name);
+    if (removed) TilRenameNote(detail,"copy complete; source cleanup failed at",name);
     TilFree(name);
-    return removed;
+    if (removed) return 2;
+    return 0;
   }
   if (!FileFind(name,NULL,FUF_JUST_FILES)) { TilFree(name); return 0; }
   removed=Del(name,FALSE,FALSE,FALSE);
+  if (removed!=1) TilRenameNote(detail,"copy complete; source cleanup failed at",name);
   TilFree(name);
   if (removed==1) return 0;
-  return 1;
+  return 2;
+}
+
+public I32 TilRemoveTree(TilStr *path)
+{
+  return TilRemoveTreeDetail(path,NULL);
 }
 
 public I32 TilMakeDirs(TilStr *path)
@@ -1238,6 +1258,7 @@ I32 TilCopyDirectory(U8 *src,U8 *dst,TilCopyEntry **created)
   CDirEntry *entries,*entry;
   U8 *child_dst;
   TilStr child_src_path,child_dst_path;
+  I32 result;
   if (FileFind(dst,NULL,FUF_JUST_FILES)) return 1;
   if (IsDir(dst)) {
     dir=DirContextNew(dst,TRUE);
@@ -1265,10 +1286,12 @@ I32 TilCopyDirectory(U8 *src,U8 *dst,TilCopyEntry **created)
       child_dst=MStrPrint("%s/%s",dst,entry->name);
       TilStrInitLit(&child_src_path,entry->full_name,StrLen(entry->full_name));
       TilStrInitLit(&child_dst_path,child_dst,StrLen(child_dst));
-      if (FileFind(child_dst) || TilCopyPath(&child_src_path,&child_dst_path,created)) {
+      result=1;
+      if (!FileFind(child_dst)) result=TilCopyPath(&child_src_path,&child_dst_path,created);
+      if (result) {
         TilFree(child_dst);
         DirTreeDel(entries);
-        return 1;
+        return result;
       }
       TilFree(child_dst);
     }
@@ -1351,7 +1374,7 @@ I32 TilCopyPath(TilStr *src,TilStr *dst,TilCopyEntry **created)
   return result;
 }
 
-public I32 TilFileRename(TilStr *src,TilStr *dst)
+public I32 crename_path_detail(TilStr *src,TilStr *dst,TilStr *detail)
 {
   U8 *a=TilMAlloc(src->count+1),*b=TilMAlloc(dst->count+1),*abs_a,*abs_b;
   Bool same;
@@ -1368,14 +1391,19 @@ public I32 TilFileRename(TilStr *src,TilStr *dst)
     next=created->next;
     if (result) {
       Del(created->path,FALSE,created->directory,FALSE);
-      if (FileFind(created->path)) result=2;
+      if (FileFind(created->path)) TilRenameNote(detail,"rollback could not remove",created->path);
     }
     Free(created->path);
     TilFree(created);
     created=next;
   }
   if (result || same) return result;
-  return TilRemoveTree(src);
+  return TilRemoveTreeDetail(src,detail);
+}
+
+public I32 TilFileRename(TilStr *src,TilStr *dst)
+{
+  return crename_path_detail(src,dst,NULL);
 }
 
 public I64 TilStrDigit(U8 ch)
