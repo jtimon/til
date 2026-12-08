@@ -10,15 +10,29 @@ IntegerReading := func(I32) returns I32
 AmountReading := func(F64, I32, I32) returns F64
 Reading := enum { Decimal: DecimalReading, Integer: IntegerReading, Amount: AmountReading }
 FormChoice := struct { label: Str; value: I32 }
-FormInput := struct { name: Str; label: Str; choices := Vec(FormChoice).new() }
+FormInput := struct { name: Str; label: Str; choices := Vec(FormChoice).new(); whole_error := "" }
 TemperatureOutput := struct { label: Str; reading: Reading; args: Array(USize) }
+Applied := struct { amount: F64 = 0; count: I32 = 0 }
+SubmitHandler := func(mut state: Applied, amount: F64)
+Submission := struct { button: Str; receipt: Str; output: USize; handle: SubmitHandler }
+
+apply_total := func(mut state: Applied, amount: F64) {
+    state.amount = amount
+    state.count = state.count + 1
+}
+
 TemperatureForm := struct {
     inputs := Vec(FormInput).new()
     outputs := Vec(TemperatureOutput).new()
+    submission := Option(Submission).None
 namespace:
     input := func(mut self: TemperatureForm, name: Str, label: Str) {
         for field: FormInput in self.inputs { if field.name == name { panic("duplicate input: ", name) } }
         self.inputs.push(own FormInput(name=name.clone(), label=label.clone()))
+    }
+    whole_number := func(mut self: TemperatureForm, name: Str, message: Str) {
+        ref mut field: FormInput = self.inputs[self.slot(name)]
+        field.whole_error = message.clone()
     }
     slot := func(self: TemperatureForm, name: Str) returns USize {
         for i, field: FormInput in self.inputs { if field.name == name { return i } }
@@ -38,16 +52,29 @@ namespace:
     amount := func(mut self: TemperatureForm, label: Str, calc: AmountReading, price: Str, qty: Str, shipping: Str) {
         self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Amount(calc), args=array(USize, self.slot(price), self.slot(qty), self.slot(shipping))))
     }
+    on_submit := func(mut self: TemperatureForm, button: Str, receipt: Str, source: Str, handle: SubmitHandler) {
+        assert(self.submission.is_none())
+        for i, out: TemperatureOutput in self.outputs {
+            if out.label == source {
+                assert(out.reading.is(Reading.Amount))
+                self.submission = Option(Submission).Some(Submission(button=button.clone(), receipt=receipt.clone(), output=i, handle=handle))
+                return
+            }
+        }
+        panic("unknown submit source: ", source)
+    }
 }
 
 price_form := func() returns TemperatureForm {
     mut form := TemperatureForm()
     form.input("quantity", "Quantity")
     form.input("price", "Unit price")
+    form.whole_number("quantity", "Enter a whole number")
     form.input("shipping", "Fulfillment")
     form.option("shipping", "Pickup", 0)
     form.option("shipping", "Delivery", 3)
     form.amount("Total", line_total, "price", "quantity", "shipping")
+    form.on_submit("Apply", "Last applied", "Total", apply_total)
     return form
 }
 

@@ -45,16 +45,29 @@ function formDefinition(source, name) {
     const [ctor] = local.children[0].children;
     assert.equal(ctor.attrs.name,'TemperatureForm');
     const inputs = [], outputs = [];
+    let submit;
     const ret = rest.pop(); assert.equal(ret.kind,'Return'); assert.equal(ret.children[0].attrs.name,local.attrs.name);
     for (const call of rest) {
         assert.equal(call.kind,'FCall');
         const [method,label,calc,...bindings] = call.children;
         assert.equal(method.kind,'FieldAccess'); assert.equal(method.children[0].attrs.name,local.attrs.name);
         assert.equal(label.kind,'LiteralStr');
+        if (method.attrs.name === 'on_submit') {
+            assert.equal(submit,undefined); assert.equal(bindings.length,2);
+            const [source,handler]=bindings;
+            assert.equal(calc.kind,'LiteralStr'); assert.equal(source.kind,'LiteralStr'); assert.equal(handler.kind,'Ident');
+            const index=outputs.findIndex(o=>o.label===source.attrs.value);
+            assert.ok(outputs[index]?.amount,'submit source must be an amount output');
+            submit={button:label.attrs.value,receipt:calc.attrs.value,index,handler:handler.attrs.name}; continue;
+        }
         if (method.attrs.name === 'input') {
             const name=label.attrs.value;
             assert.match(name,/^[a-z][a-z0-9_]*$/); assert.ok(!inputs.some(f=>f.name===name));
             assert.equal(calc.kind,'LiteralStr'); inputs.push({name,label:calc.attrs.value,choices:[]}); continue;
+        }
+        if (method.attrs.name === 'whole_number') {
+            const input=inputs.find(f=>f.name===label.attrs.value); assert.ok(input);
+            assert.equal(calc.kind,'LiteralStr'); input.wholeError=calc.attrs.value; continue;
         }
         if (method.attrs.name === 'option') {
             const input=inputs.find(f=>f.name===label.attrs.value); assert.ok(input);
@@ -74,10 +87,10 @@ function formDefinition(source, name) {
         });
         outputs.push({label:label.attrs.value, calc:calc.attrs.name, type, params, names, amount});
     }
-    return {inputs,outputs};
+    return {inputs,outputs,submit};
 }
 
-function functionsJS(source, outputs) {
+function functionsJS(source, outputs, submit) {
     function identifier(name) {
         assert.match(name, /^[A-Za-z][A-Za-z0-9_]*$/);
         return 'til_' + name;
@@ -85,11 +98,21 @@ function functionsJS(source, outputs) {
     function expression(node, type) {
         assert.equal(node.type, type);
         if (node.kind === 'Ident') return identifier(node.attrs.name);
+        if (node.kind === 'FieldAccess') {
+            const [base]=node.children;
+            assert.equal(base.kind,'Ident'); assert.equal(base.type,'StructSym(Applied)');
+            return `${identifier(base.attrs.name)}.${identifier(node.attrs.name)}`;
+        }
         if (node.kind === 'LiteralNum') {
             assert.match(node.attrs.text, /^\d+$/); return node.attrs.text;
         }
-        assert.equal(node.kind, 'FCall'); assert.equal(node.children.length, 3);
+        assert.equal(node.kind, 'FCall');
         const [member, lhs, rhs] = node.children;
+        if (member.kind==='FieldAccess' && member.attrs.name==='clone') {
+            assert.ok(['I32','F64'].includes(type)); assert.equal(node.children.length,2);
+            return expression(lhs,type);
+        }
+        assert.equal(node.children.length, 3);
         if (member.kind === 'Ident' && member.attrs.name === 'cast') {
             assert.equal(type,'F64'); assert.equal(rhs.attrs.name,'F64');
             return expression(lhs,'I32'); // Every I32 is exactly representable in JS Number.
@@ -106,7 +129,9 @@ function functionsJS(source, outputs) {
         return type === 'I32' ? `(${arithmetic} | 0)` : arithmetic;
     }
     const typed = declarations(source,'typed');
-    return [...new Map(outputs.map(o => [o.calc,o]))].map(([name,output]) => {
+    const functions=new Map(outputs.map(o=>[o.calc,o]));
+    if (submit) functions.set(submit.handler,{params:['CustomSym(Applied)','F64'],type:''});
+    return [...functions].map(([name,output]) => {
         const decl = typed.find(d => d.attrs.name === name);
         assert.equal(decl.kind, 'Decl'); const [fn] = decl.children;
         assert.equal(fn.kind, 'FuncDef');
@@ -114,7 +139,12 @@ function functionsJS(source, outputs) {
         assert.equal(type,output.type); assert.deepEqual(params.map(p=>p.attrs.til_type),output.params);
         assert.equal(body.kind, 'Body');
         const lines = body.children.map(stmt => {
-            const rhs = expression(stmt.children[0], type);
+            if (stmt.kind==='FieldAssign') {
+                const [state,rhs]=stmt.children;
+                assert.equal(type,''); assert.equal(state.kind,'Ident'); assert.equal(state.attrs.name,params[0].attrs.name);
+                return `${identifier(state.attrs.name)}.${identifier(stmt.attrs.name)} = ${expression(rhs,rhs.type)};`;
+            }
+            const rhs = expression(stmt.children[0],stmt.kind==='Return'?type:stmt.type);
             if (stmt.kind === 'Return') return `return ${rhs};`;
             assert.equal(stmt.kind, 'Decl'); return `const ${identifier(stmt.attrs.name)} = ${rhs};`;
         });
@@ -123,12 +153,15 @@ function functionsJS(source, outputs) {
 }
 
 function page(source, name) {
-    const {inputs,outputs} = formDefinition(source,name);
+    const {inputs,outputs,submit} = formDefinition(source,name);
     const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
     const id=name=>`field-${name}`;
     const optionId=(f,i)=>`${id(f.name)}-${i}`;
     function renderInput(f) {
-        if (!f.choices.length) return `<label for="${id(f.name)}">${escape(f.label)}</label> <input id="${id(f.name)}" name="${f.name}" type="number" step="any">`;
+        if (!f.choices.length) {
+            const errorId=`error-${f.name}`;
+            return `<label for="${id(f.name)}">${escape(f.label)}</label> <input id="${id(f.name)}" name="${f.name}" type="number" step="any"${f.wholeError ? ` aria-describedby="${errorId}" aria-invalid="false"> <span id="${errorId}" hidden>${escape(f.wholeError)}</span>` : '>'}`;
+        }
         return `<fieldset><legend>${escape(f.label)}</legend>${f.choices.map((c,i)=>
             `<label for="${optionId(f,i)}">${escape(c.label)}</label><input id="${optionId(f,i)}" type="radio" name="${f.name}" value="${c.value}"${i===0?' checked':''}>`).join('\n')}</fieldset>`;
     }
@@ -137,20 +170,38 @@ function page(source, name) {
         return f.choices.length ? f.choices.map((_,i)=>optionId(f,i)) : [id(name)];
     }
     return `<!doctype html><meta charset="utf-8"><title>${escape(inputs[0].label)}</title>
+${submit ? '<form>' : ''}
 ${inputs.map(renderInput).join('\n')}
 ${outputs.map((o,i) => `<div><label for="r${i}">${escape(o.label)}</label> <output id="r${i}" for="${o.names.flatMap(relatedIds).join(' ')}"></output></div>`).join('\n')}
-<script>${functionsJS(source,outputs)}
+${submit ? `<button type="submit">${escape(submit.button)}</button><label for="receipt">${escape(submit.receipt)}</label> <output id="receipt" data-count="0"></output></form>` : ''}
+<script>${functionsJS(source,outputs,submit)}
 const fields = [...document.querySelectorAll('input')];
+const whole = n => n === (n | 0);
 function update() {
     const values = Object.fromEntries(fields.filter(f=>f.type!=='radio'||f.checked).map(f=>[f.name, f.type==='radio'?Number(f.value):f.valueAsNumber]));
+    ${inputs.filter(f=>f.wholeError).map(f=>`{
+        const field=document.getElementById('${id(f.name)}'), error=document.getElementById('error-${f.name}');
+        const invalid=field.validity.badInput || (field.value!=='' && !whole(field.valueAsNumber));
+        error.hidden=!invalid; field.setAttribute('aria-invalid',String(invalid));
+        field.setCustomValidity(invalid ? error.textContent : '');
+    }`).join('\n')}
     ${outputs.map((o,i) => {
         const args=o.names.map(name=>`values[${JSON.stringify(name)}]`);
-        const accepts = args.map((n,j)=>o.params[j] === 'I32' ? `${n} === (${n} | 0)` : `Number.isFinite(${n})`).join(' && ');
+        const accepts = args.map((n,j)=>o.params[j] === 'I32' ? `whole(${n})` : `Number.isFinite(${n})`).join(' && ');
         const call=`til_${o.calc}(${args.join(', ')})`;
-        return `document.getElementById('r${i}').value = ${accepts} ? ${call}${o.amount ? '.toFixed(2)' : ''} : '';`;
+        return `const result${i} = ${accepts} ? ${call} : null;\n    document.getElementById('r${i}').value = result${i} === null ? '' : result${i}${o.amount ? '.toFixed(2)' : ''};`;
     }).join('\n    ')}
+    ${submit ? `return result${submit.index};` : ''}
 }
-for (const field of fields) field.addEventListener('input',update);</script>`;
+for (const field of fields) field.addEventListener('input',update);
+${submit ? `const state = {til_amount:0,til_count:0};
+document.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const amount=update(); if (amount === null) return;
+    til_${submit.handler}(state,amount);
+    const receipt=document.getElementById('receipt');
+    receipt.value=state.til_amount.toFixed(2); receipt.dataset.count=state.til_count;
+});` : ''}</script>`;
 }
 
 // Drive real input and observe the DOM before blur. Keep the child alive
@@ -182,7 +233,8 @@ async function browserReadings(file, profile, saleOrder) {
         });
     }
     async function key(key, code, windowsVirtualKeyCode) {
-        for (const type of ['keyDown','keyUp']) await cmd('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode});
+        for (const type of ['keyDown','keyUp']) await cmd('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode,
+            ...(type==='keyDown' && key==='Enter' ? {text:'\r'} : {})});
     }
     const timer=setTimeout(()=>child.kill('SIGKILL'),30000);
     try {
@@ -206,18 +258,40 @@ async function browserReadings(file, profile, saleOrder) {
             await insert(sample[saleOrder[0]]); await read(); await key('Tab','Tab',9);
             assert.equal(await focused(),'field-'+saleOrder[1]);
             await insert(sample[saleOrder[1]]); await read();
+            const receipt=async(value,count)=>assert.deepEqual(JSON.parse(await evaluate(`JSON.stringify([document.getElementById('receipt').value,Number(document.getElementById('receipt').dataset.count)])`)),[value,count]);
+            await receipt('',0);
+            const pos=JSON.parse(await evaluate(`JSON.stringify((()=>{const r=document.querySelector('button').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})())`));
+            async function apply() {
+                for (const type of ['mousePressed','mouseReleased']) await cmd('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...pos});
+            }
+            await apply();
+            await receipt('7.50',1);
+            await evaluate(`document.getElementById('field-quantity').focus()`);
+            await key('End','End',35); await insert('.5');
+            const fieldError=()=>evaluate(`(()=>{const q=document.getElementById('field-quantity'), e=document.getElementById(q.getAttribute('aria-describedby')); return e.hidden ? '' : e.textContent})()`);
+            assert.equal(await fieldError(),'Enter a whole number'); assert.equal(await evaluate('r0.value'),'');
+            await key('Enter','Enter',13); await receipt('7.50',1);
+            for(let i=0;i<3;i++) await key('Backspace','Backspace',8);
+            await insert('4'); assert.equal(await fieldError(),''); assert.equal(await evaluate('r0.value'),'10.00');
+            await apply(); await receipt('10.00',2);
+            await evaluate(`document.getElementById('field-quantity').focus()`);
+            await key('Backspace','Backspace',8); await insert('3');
             assert.equal(await evaluate(`document.querySelector('output').getAttribute('for')`),'field-price field-quantity field-shipping-0 field-shipping-1');
-            await key('Tab','Tab',9);
+            await evaluate(`document.getElementById('field-${saleOrder[1]}').focus()`); await key('Tab','Tab',9);
             const checked=()=>evaluate(`Array.from(document.querySelectorAll('input[name="shipping"]:checked'),r=>r.labels[0].textContent).join('/')`);
             assert.equal(await focused(),'field-shipping-0'); assert.equal(await checked(),'Pickup');
             await key('ArrowRight','ArrowRight',39); assert.equal(await checked(),'Delivery'); await read();
+            await receipt('10.00',2);
+            await evaluate(`document.getElementById('field-quantity').focus()`); await key('Enter','Enter',13);
+            await receipt('10.50',3);
+            await evaluate(`document.querySelector('input[name="shipping"]:checked').focus()`);
             await key('ArrowLeft','ArrowLeft',37); assert.equal(await checked(),'Pickup'); await read();
             for (const [name,text] of Object.entries(sample)) assert.equal(await evaluate(`document.getElementById('field-${name}').value`),text);
             await evaluate(`document.getElementById('field-quantity').focus()`);
             await key('Backspace','Backspace',8); await read();
             await insert('4'); await read(); await evaluate(`document.getElementById('field-price').focus()`);
             for (let i=0;i<4;i++) await key('Backspace','Backspace',8);
-            await read(); await insert('0'); await read();
+            await read(); await key('Enter','Enter',13); await receipt('10.50',3); await insert('0'); await read();
             return {labels,readings};
         }
         for (const text of ['0','-40','7','-7','2.5','-2.5','7.0']) {
@@ -236,7 +310,7 @@ async function main() {
         const formula=`${dir}/imports/temperature.til`, desktop=`${dir}/desktop.til`;
         const original=fs.readFileSync('test/imports/temperature.til','utf8');
         fs.writeFileSync(desktop,fs.readFileSync('test/gui_temperature.til','utf8')
-            .replace('link_c("templeos/', 'link_c("../../test/templeos/'));
+            .replaceAll('link_c("templeos/', 'link_c("../../test/templeos/'));
         const changed=original.replace('c * 9 / 5 + 32','(c + 10) * 2'); assert.notEqual(changed,original);
         const relabeled=original.replace('"Celsius"','"Temperature (\u00b0C)"')
             .replace(/(    form\.integer\([^\n]+)\n(    form\.decimal\("Decimal half"[^\n]+)/,'$2\n$1')
@@ -255,6 +329,7 @@ async function main() {
             assert.deepEqual(await browserReadings(`${dir}/temperature.html`,`${dir}/profile`),native);
             console.log('Desktop and Chromium:',native.labels.join(' / '),native.readings.join(', '));
             if (source!==changed) {
+                assert.match(log,/^field error:quantity:Enter a whole number$/m);
                 const totals=[...log.matchAll(/^total:(.*)$/gm)].map(m=>m[1]);
                 assert.deepEqual(totals,['','7.50','10.50','7.50','','10.00','','0.00']);
                 const order=source===original ? ['quantity','price'] : ['price','quantity'];
@@ -262,7 +337,7 @@ async function main() {
                 assert.deepEqual([...log.matchAll(/^sale label:(.*)$/gm)].map(m=>m[1]),saleLabels);
                 fs.writeFileSync(`${dir}/temperature.html`,page(formula,'price_form'));
                 assert.deepEqual(await browserReadings(`${dir}/temperature.html`,`${dir}/profile`,order),
-                    {labels:[...saleLabels,'Total'],readings:totals});
+                    {labels:[...saleLabels,'Total','Last applied'],readings:totals});
                 console.log('Desktop and Chromium totals:', JSON.stringify(totals));
             }
         }

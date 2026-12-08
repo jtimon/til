@@ -165,6 +165,19 @@ once. It renders as a RadioGroup on desktop and a labeled fieldset with
 native radio inputs on the web. At 3 units of 2.50, arrowing to Delivery
 and back changes Total from 7.50 to 10.50 and back without submission.
 
+Only the price form declares ~form.on_submit("Apply", "Last applied",
+"Total", apply_total)~. The desktop button and Enter in a numeric field
+invoke the same Til handler as the HTML form's submit event. Apply at
+7.50, switch to Delivery and Last applied stays 7.50 while Total shows
+10.50. Enter in Quantity records 10.50 once. Submitting with a missing
+amount leaves both the previous receipt and the activation count unchanged.
+
+~form.whole_number("quantity", "Enter a whole number")~ declares the field
+rule and message in Til. With 7.50 applied, entering 3.5 in Quantity shows
+the message next to that field and blanks Total; Enter leaves the receipt
+at 7.50. Correcting Quantity to 4 clears the message and shows 10.00 before
+Apply. In HTML the message is associated with its input by ~aria-describedby~.
+
 **** Example: login
 
 Elm's [[https://package.elm-lang.org/packages/elm/html/latest/][elm/html]] uses element and attribute functions such as ~form [ onSubmit
