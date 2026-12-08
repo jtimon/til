@@ -7341,6 +7341,24 @@ priv check_writable_payload_return := proc(mut scope: TypeScope, stmt: Expr, mut
     }
 }
 
+// #330: a returned aggregate must be the declared one, as for a typed Decl
+// (check_declared_value_type) and an argument (validate_fcall_arg). Two
+// lengths are two Array types, so `returns Array(I64)` with `return
+// array(I64, x)` (an Array(I64, 1)) passed here, ran interpreted, and
+// failed in the C compiler on two struct types.
+priv check_return_aggregate_type := proc(stmt: Expr, return_type_name: Str, mut scope: TypeScope, mut ctx: Context) {
+    declared := type_from_name(return_type_name, scope, ctx)
+    if is_aggregate(declared).not() { return }
+    ref val : Expr = stmt.children[0]
+    if is_aggregate(val.til_type()).not() { return }
+    val_name_o := expr_type_name_ref(val, ctx.symbols)
+    if val_name_o.is_none() { return }
+    ref val_name : Str = val_name_o.unwrap()
+    ref want : Str = resolve_type_alias(scope, return_type_name, ctx.symbols)
+    if want.eq(resolve_type_alias(scope, val_name, ctx.symbols)) { return }
+    stmt.type_error(format("return type mismatch: declared ", return_type_name, " but value is ", val_name), ctx)
+}
+
 priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I32, returns_ref: I32, mut ctx: Context) {
     ref func_state : TyperFuncState = scope.typer_func_state()
     if stmt.children.len() > 0 {
@@ -7366,6 +7384,9 @@ priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
         } else {
             infer_expr(scope, stmt.children[0], in_func, ctx)
             narrow_return_literal(scope, stmt.children[0], ctx)
+            if return_type_name.len() > 0 {
+                check_return_aggregate_type(stmt, return_type_name, scope, ctx)
+            }
         }
         ctx.generic_expected_type = saved_ret_expected_type.clone()
         ctx.generic_expected_for = saved_ret_expected_for

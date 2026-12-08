@@ -530,3 +530,21 @@ test_sized_array_to_vec := test() {
     assert_eq(USize, words.len(), 2)
 }
 
+
+// #330: a returned value is checked against the declared return type. An
+// array literal of one element is an Array(I64, 1), not the Array(I64)
+// declared, and this used to pass the typer, run interpreted and fail in
+// the C compiler on two struct types.
+test_return_literal_of_other_length := test_error("2: return type mismatch: declared Array__I64 but value is Array__I64_n1_1") {
+    one := func(x: I64) returns Array(I64) {
+        return array(I64, x)
+    }
+    assert_eq(USize, one(7).len(), 1)
+}
+
+// The declared length is the literal's: it returns.
+test_return_literal_of_declared_length := test() {
+    one := func(x: I64) returns [1]I64 { return array(I64, x) }
+    got := one(7)
+    assert_eq(I64, got[0], 7)
+}
