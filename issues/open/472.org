@@ -4135,3 +4135,59 @@ Macs and the Windows host did:
   cwd, where nng's build gives ~:STRING~ and is equal from every host;
   libsecp256k1's does the same now. The members of the trial archives
   are listed too, to tell an archiver's difference from a compiler's.
+
+*** Runs 3318-3344: every Linux job is a producer, the emulated ones included
+
+Every CI job that can build is now a producer in the hash lists. Each
+emulated Linux job (linux-riscv64, linux-arm64-qemu, linux-x86,
+linux-arm32, linux-riscv32) builds its own ~bin/til_<arch>~, checks
+with ~cmp~ that it is the file the host built, registers it with
+binfmt_misc and makes the frontend, source and binary lists with it
+under qemu-user, so the producer is til running on that architecture.
+The ~--usize=64~ job lists with its own 64-bit-width til. 11 producers
+in all.
+
+What it took, from the jobs' failures:
+
+- 32-bit glibc ~readdir~ fails with EOVERFLOW on the 64-bit inodes qemu
+  passes through, and ~File.remove_tree~ reported "Directory not empty"
+  (linux-arm32, run 3341). ~src/self/codegen/ext.c~ is built with
+  ~_FILE_OFFSET_BITS 64~, and ~remove_tree~ now reports a ~readdir~
+  failure instead of stopping as if at the end of the directory.
+- linux-x86 runs with the runner's own i386 libc (gcc-multilib), not
+  the pinned sysroot: the pinned one needs GLIBC_2.35 from the runner's
+  ~libc.so.6~ (run 3341).
+- UCRT does not export ~_dosmaperr~; ~crename_path~ maps Win32 errors
+  with its own table (run 3343).
+- wasm32 needs ~sys/mman.h~ for the word-cell code (run 3340).
+- The ~--usize=64~ job: FASM cannot call ~modf~ (translate_layouts now
+  compares ~test/float_literals.til~), and ~timing_csv_row~ kept views
+  of rows freed before the CSV was written (9a6adb8).
+
+**** Run 3344, the collect report (master e24dc01)
+
+3272 equal, 0 different, 0 missing, 0 not compared; collect was red
+only because the ~--usize=64~ job failed before its lists (its fix is
+9a6adb8). Ten producers in the source and frontend lists for every
+target: linux-arm32, linux-arm64, linux-arm64-qemu, linux-riscv32,
+linux-riscv64, linux-x64, linux-x86, macos-arm64, macos-x64,
+windows-x64. The binary lists for the linux, mac and windows targets
+are equal from nine or ten of them.
+
+The 6 differences on trial are one item, ~toolchain~, in the android
+and mac binary lists: the native linux-arm64 host and the arm64 Mac
+list another android toolchain than the rest, and the Intel Mac another
+mac one. The binaries built with them are equal.
+
+Still not producers for some targets: the android targets from the
+Windows host, and the linux and android targets from the Intel Mac
+([[./511.org][#511]]).
+
+**** The android targets from the Windows host, on trial
+
+The Windows host now lists android-x64 and android-arm64 with the pinned
+LLVM (~produce-binary-trial~, ~continue-on-error~), the native artifacts
+only: the step runs without ~ANDROID_HOME~, so no APK is packaged on a
+Windows host yet. Its android raylib archive is made with ~llvm-ar
+--format=gnu~, like the arm64 Mac's, whose android lists equal the Linux
+hosts'. Strict once a run shows the list equal.

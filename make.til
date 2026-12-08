@@ -1518,7 +1518,10 @@ build_android_raylib := proc(mut b: Build, name: Str) {
     temporary := format(output, ".tmp.", process_id().to_str())
     File.remove(temporary)!
     mut archive := Cmd.new("ar", "rcsD", temporary)
-    if b.host.is_mac() {
+    // REM llvm-ar in GNU format writes GNU ar's bytes (the arm64 Mac's
+    // android lists equal the Linux hosts'), so the Windows host uses the
+    // pinned LLVM's, as for its mac and linux archives (#472).
+    if b.host.is_mac().or(b.host.os == "windows") {
         archive = Cmd.new("llvm-ar", "--format=gnu", "rcsD", temporary)
     }
     for object : Str in objects { archive.arg(object) }
