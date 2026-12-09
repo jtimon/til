@@ -37,6 +37,12 @@
 
 *** Goal
 
+  For the native HTML (non-raylib) GUI experiment, see the [[file:507.org][#507]]
+  Clang/wasm-ld comparison. The same form passed without emsdk using
+  system LLVM and a small target libc sysroot; the resulting static page
+  was larger than the emcc version. This is evidence for that renderer's
+  packaging decision, not an offline build of raylib's web platform.
+
   Make the browser WASM toolchain a real vendored dependency, like the rest
   of ~vendor/~: source or explicitly chosen artifacts live in-tree, the
   build program installs/activates from those files, and ~make build_wasm~

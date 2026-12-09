@@ -1,5 +1,6 @@
-// Optional #507 comparison. From the checkout root with bin/til and the
-// vendored emsdk installed: node test/gui_price_wasm.js
+// Optional #507 comparison. From the checkout root with bin/til:
+//   node test/gui_price_wasm.js          (vendored emsdk)
+//   node test/gui_price_wasm.js SYSROOT  (system clang + wasm-ld, wasi-libc)
 'use strict';
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
@@ -48,20 +49,81 @@ receipt_count := func() returns I32 { return wasm_receipt.count }
 `};
 }
 
-function wasmPage(dir,source) {
-    const form=formDefinition(source,'price_form'), {rules,code}=adapter(form);
-    const cwd=path.resolve(dir);
-    fs.writeFileSync(path.join(cwd,'price.til'),fs.readFileSync(source,'utf8')+code);
-    execFileSync(path.resolve('bin/til'),['translate','--target=wasm32','-c','price.c','price.til'],{cwd,encoding:'utf8'});
-    const exports=['form_event','live_amount','receipt_amount','receipt_count'].map(s=>'_til_price__'+s);
+// This same host runs the checked-cast test in Node and the embedded
+// reactor in Chromium. Only stdout/stderr are open; neither is seekable.
+async function loadReactor(bytes, write=(fd,text)=>console[fd===2?'error':'log'](text)) {
+    let memory;
+    const streams=new Set([1,2]);
+    const wasi={
+        fd_close(fd) { return streams.delete(fd) ? 0 : 8; }, // BADF
+        fd_seek(fd) { return streams.has(fd) ? 70 : 8; }, // SPIPE
+        fd_fdstat_get(fd,out) {
+            if (!streams.has(fd)) return 8;
+            new Uint8Array(memory.buffer,out,24).fill(0);
+            const v=new DataView(memory.buffer);
+            v.setUint8(out,2); v.setBigUint64(out+8,64n,true); // character device; FD_WRITE
+            return 0;
+        },
+        fd_write(fd,iovs,n,written) {
+            if (!streams.has(fd)) return 8;
+            const v=new DataView(memory.buffer), decode=new TextDecoder(); let size=0,text='';
+            for (let i=0;i<n;i++) {
+                const ptr=v.getUint32(iovs+i*8,true), len=v.getUint32(iovs+i*8+4,true);
+                text+=decode.decode(new Uint8Array(memory.buffer,ptr,len),{stream:true}); size+=len;
+            }
+            write(fd,text+decode.decode()); v.setUint32(written,size,true); return 0;
+        },
+        proc_exit(status) { throw Object.assign(new Error(`Til exit ${status}`),{status}); }
+    };
+    const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:wasi});
+    memory=instance.exports.memory; instance.exports._initialize(); return instance.exports;
+}
+
+async function clangRuntime(cwd,sysroot,names,castLocation) {
+    const lib=path.join(sysroot,'lib/wasm32-wasi');
+    execFileSync('clang',['--target=wasm32-wasi','--sysroot='+sysroot,'-Oz','-flto',
+        '-I'+path.resolve('src/self/codegen'),'-c','price.c','-o','price.o'],{cwd});
+    function link(exports) {
+        execFileSync('wasm-ld',['--no-entry','--strip-all','--export=_initialize',...exports.map(s=>'--export='+s),
+            path.join(lib,'crt1-reactor.o'),'price.o',path.join(lib,'libc.a'),'-o','price.wasm'],{cwd});
+        return fs.readFileSync(path.join(cwd,'price.wasm'));
+    }
+    // Export only the deliberately invoked cast for the failure check; the
+    // linker drops it from the separately linked, measured form module.
+    let diagnostic='';
+    const cast=await loadReactor(link(['til_price__probe_cast']),(fd,text)=>{assert.equal(fd,1);diagnostic+=text;});
+    assert.equal(cast.til_price__probe_cast(7.5),7);
+    assert.throws(()=>cast.til_price__probe_cast(2147483648),{status:1});
+    assert.equal(diagnostic.trimEnd(),`${castLocation}: panic: invalid numeric cast`);
+    console.log(`Checked cast: ${diagnostic.trimEnd()} (exit 1)`);
+    const bytes=link(names);
+    return `${loadReactor.toString()}\nasync function createPrice() {
+        const e=await loadReactor(Uint8Array.from(atob('${bytes.toString('base64')}'),c=>c.charCodeAt(0)));
+        return {${names.map(n=>`_${n}:e.${n}`).join(',')}};
+    }`;
+}
+
+function emccRuntime(cwd,names) {
     const emcc=path.resolve('vendor/emscripten/upstream/emscripten/emcc');
     execFileSync(emcc,['-Oz','-flto','--no-entry','-I'+path.resolve('src/self/codegen'),'price.c',
-        '-sEXPORTED_FUNCTIONS='+JSON.stringify(exports),'-sMODULARIZE','-sEXPORT_NAME=createPrice',
+        '-sEXPORTED_FUNCTIONS='+JSON.stringify(names.map(n=>'_'+n)),'-sMODULARIZE','-sEXPORT_NAME=createPrice',
         '-sENVIRONMENT=web','-sSINGLE_FILE','-sSINGLE_FILE_BINARY_ENCODE=0','-o','price.js'],{cwd});
+    return fs.readFileSync(path.join(cwd,'price.js'),'utf8');
+}
+
+async function wasmPage(dir,source,sysroot) {
+    const form=formDefinition(source,'price_form'), {rules,code}=adapter(form);
+    const cwd=path.resolve(dir);
+    const til=fs.readFileSync(source,'utf8')+code;
+    const cast='probe_cast := func(n: F64) returns I32 { return n.cast(I32) }';
+    fs.writeFileSync(path.join(cwd,'price.til'),til+cast+'\n');
+    execFileSync(path.resolve('bin/til'),['translate','--target=wasm32','-c','price.c','price.til'],{cwd,encoding:'utf8'});
+    const names=['form_event','live_amount','receipt_amount','receipt_count'].map(s=>'til_price__'+s);
+    const runtime=sysroot ? await clangRuntime(cwd,sysroot,names,
+        `price.til:${til.split('\n').length}:${cast.indexOf('.cast')+2}`) : emccRuntime(cwd,names);
 
     const json=data=>JSON.stringify(data).replaceAll('<','\\u003c');
-    const runtime=fs.readFileSync(path.join(cwd,'price.js'),'utf8').replace(/<\/script/gi,'<\\/script');
-    return markup(form).replace('<form>','<form inert>')+`\n<script>${runtime}</script>
+    return markup(form).replace('<form>','<form inert>')+`\n<script>${runtime.replace(/<\/script/gi,'<\\/script')}</script>
 <script>
 createPrice().then(wasm => {
     const form=document.querySelector('form'), output=document.getElementById('r0'), receipt=document.getElementById('receipt');
@@ -92,6 +154,8 @@ createPrice().then(wasm => {
 }
 
 async function main() {
+    assert.ok(process.argv.length<=3,'usage: node test/gui_price_wasm.js [wasi-libc-sysroot]');
+    const sysroot=process.argv.length===3 ? fs.realpathSync(process.argv[2]) : null;
     const dir=fs.mkdtempSync('tmp/gui-price-wasm-');
     try {
         const source='test/imports/temperature.til';
@@ -102,7 +166,7 @@ async function main() {
             return result;
         };
         const js=await run(page(source,'price_form'),'js');
-        const wasm=await run(wasmPage(dir,source),'wasm');
+        const wasm=await run(await wasmPage(dir,source,sysroot),sysroot?'clang':'emcc');
         assert.deepEqual(wasm,js);
         assert.deepEqual(wasm.readings,['','7.50','10.50','7.50','','10.00','','0.00']);
         console.log('JS and WASM price forms passed');

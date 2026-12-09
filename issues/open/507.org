@@ -213,6 +213,53 @@ Til without reimplementing its arithmetic and validator bodies in the JS
 emitter. This comparison does not establish a size crossover for larger
 applications or settle which toolchain to distribute.
 
+**** Same C, linked without Emscripten
+
+From a clean Linux checkout, build ~bin/til~ with ~make~, then run
+~node test/gui_price_wasm.js "$SYSROOT"~ with Node, Chromium, Clang and
+wasm-ld on PATH. Supply the directory containing ~include/wasm32-wasi~
+and ~lib/wasm32-wasi/{crt1-reactor.o,libc.a}~ (e.g. ~/usr~ with Ubuntu's
+~wasi-libc~ installed, or the ~usr~ directory of an unpacked package).
+The test checks the cast diagnostic and exit status, drives the JS and
+Clang-built pages in Chromium, and prints their sizes. Running the same
+test without the sysroot argument compares JS with the emcc build instead.
+
+The native HTML price form also passed the same Chromium input, validation
+and receipt checks with system Clang and wasm-ld 18.1.3. Both WASM builds
+consumed the same translated ~price.c~. For the Clang build, ~SYSROOT~ was
+the ~usr~ directory from Ubuntu's unpacked ~wasi-libc~ package. The link
+used its reactor startup object and libc archive:
+
+#+begin_src sh
+clang --target=wasm32-wasi --sysroot="$SYSROOT" -Oz -flto -I"$TIL_ROOT/src/self/codegen" -c price.c -o price.o
+lib="$SYSROOT/lib/wasm32-wasi"
+wasm-ld --no-entry --strip-all --export=_initialize \
+  --export=til_price__form_event --export=til_price__live_amount \
+  --export=til_price__receipt_amount --export=til_price__receipt_count \
+  "$lib/crt1-reactor.o" price.o "$lib/libc.a" -o price.wasm
+#+end_src
+
+The bare link needed ~stdout~, ~fprintf~ and ~exit~ for a checked cast.
+Linking the real libc retained five WASI preview1 imports: ~fd_write~,
+~fd_fdstat_get~, ~fd_seek~, ~fd_close~ and ~proc_exit~. A small JS host
+provided console streams for the module, called ~_initialize~ once and
+passed the same four exports to the existing DOM glue. A separate link
+exported a test cast: 7.5 converted to I32 7, while 2147483648 printed
+~price.til:131:50: panic: invalid numeric cast~ and exited with status 1.
+
+| Complete single-file price page (original local probe) | Bytes | Gzipped bytes |
+|-------------------------------------+-------+---------------|
+| Generated JS                        |  4504 |          1456 |
+| Emscripten + embedded WASM          | 18743 |          8397 |
+| System Clang/lld + embedded WASM    | 29062 |         12771 |
+
+The Clang module alone was 18744 bytes. This path can reuse an existing
+LLVM installation; the additional wasi-libc sysroot measured 3.9 MiB on
+disk (960 KiB package), versus about 1.6 GiB for the installed emsdk here.
+The smaller build prerequisite did not give a smaller page. This was a
+local scalar-form experiment, not a WASI dependency for Til or a replacement
+for the Emscripten-specific raylib web platform in [[file:378.org][#378]].
+
 **** Example: login
 
 Elm's [[https://package.elm-lang.org/packages/elm/html/latest/][elm/html]] uses element and attribute functions such as ~form [ onSubmit
