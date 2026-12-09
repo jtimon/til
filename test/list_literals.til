@@ -176,6 +176,40 @@ test_list_bracket_types := test() {
     assert_eq(USize, views.len(), 0)
 }
 
+// #330: the bracket types are the same types in value position, where a
+// written application stands: a constructor's receiver, a type argument,
+// an alias. The element name touches the `]`; otherwise `[3]` is a literal.
+BracketRow := [3]I64
+BracketNames := []Str
+
+test_list_bracket_types_in_value_position := test() {
+    blank := [3]I64.new()
+    assert_eq(USize, blank.len(), 3)
+    table := [2][3]I64.new()
+    assert_eq(USize, table.len(), 2)
+    mut words := [..]Str.new()
+    words.push(own "w")
+    assert_eq(USize, words.len(), 1)
+    mut rows := Vec([3]I64).new()
+    rows.push(own [7, 8, 9])
+    assert_eq(I64, rows[0][2], 9)
+    nested := [..]Vec(Str).new()
+    assert_eq(USize, nested.len(), 0)
+
+    row : BracketRow = [1, 2, 3]
+    spelled_row : Array(I64, 3) = row.clone()
+    assert_eq(I64, spelled_row[1], 2)
+    letters : [2]Str = ["a", "b"]
+    names : BracketNames = letters[..]
+    assert_eq(USize, names.len(), 2)
+
+    // A literal followed by a name on its line is still a literal: `;` is
+    // whitespace, so only a name written against the `]` makes a type.
+    one := [3]; two := 2
+    assert_eq(USize, one.len(), 1)
+    assert_eq(I64, two, 2)
+}
+
 test_list_literal_capture_lists_still_parse := test() {
     k := 5
     mut ran := 0

@@ -45,8 +45,11 @@ assert_eq(U8, bytes[2], 4)
 The three list types also have bracket spellings, which read better when
 nested: ~[]T~ is ~Slice(T)~ (a borrowed view, made with ~fixed[1..]~),
 ~[..]T~ is ~Vec(T)~ and ~[N]T~ is ~Array(T, N)~, so ~[..][..]Str~ is
-~Vec(Vec(Str))~. An empty literal and one whose first element is a name
-need the prefix: ~Str.[]~, ~Str.[first, second]~.
+~Vec(Vec(Str))~. They name the same types where a value is written too:
+~[3]I64.new()~, ~Vec([]Str).new()~, ~Row := [3]I64~. There the element name
+touches the ~]~; ~[3] I64~ is a literal followed by a name. An empty literal
+and one whose first element is a name need the prefix: ~Str.[]~,
+~Str.[first, second]~.
 
 The number in ~[N]T~ is part of the type: ~Array(T, 3)~ and ~Array(T, 4)~
 are different types, ~new()~ takes no length, and a literal declared that

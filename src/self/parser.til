@@ -972,6 +972,72 @@ priv bracket_starts_capture_list := func(p: Parser) returns Bool {
     return p.tokens[close.add(1)].type == TokenType.LBrace
 }
 
+// #330: is the `[` at the cursor a bracket TYPE in value position --
+// `[]Str`, `[..]Str`, `[3]I64`, `[2][3]I64` -- rather than a list literal?
+// It is when a chain of `[]`, `[..]` and `[N]` groups ends in a name
+// written against the last `]`. The name must touch the bracket: `;` is
+// whitespace to the lexer, so `xs := [3]; y := 1` has a name after the `]`
+// on the same line, and a literal indexed by a literal (`[3][0]`) ends in
+// no name at all. The token list ends in Eof, which matches none of the
+// kinds tested here, so every index read stays inside it.
+priv bracket_starts_type := func(p: Parser) returns Bool {
+    mut open := p.pos
+    while p.tokens[open].type == TokenType.LBracket {
+        mut close := open.add(1)
+        switch p.tokens[close].type {
+        case .DotDot, .Number: close = close.add(1)
+        case:
+        }
+        if p.tokens[close].type != TokenType.RBracket { return false }
+        ref rb : Token = p.tokens[close]
+        ref after : Token = p.tokens[close.add(1)]
+        if after.line != rb.line { return false }
+        if after.col != rb.col + 1 { return false }
+        if after.type == TokenType.Ident { return true }
+        open = close.add(1)
+    }
+    return false
+}
+
+// #330: the bracket type at the cursor (bracket_starts_type) as the
+// application it spells: `[]T` is `Slice(T)`, `[..]T` is `Vec(T)` and
+// `[N]T` is `Array(T, N)`. So `[3]I64.new()`, `Vec([]Str).new()` and
+// `Names := []Str` are their written forms, as parse_slice_type makes the
+// annotations, and no later pass knows the brackets existed.
+priv parse_bracket_type_value := proc(mut p: Parser) returns Expr {
+    line := peek_line(p)
+    col := peek_col(p)
+    advance(p) // consume '['
+    mut template := "Slice"
+    mut length := ""
+    if check(p, TokenType.DotDot) {
+        advance(p)
+        template = "Vec"
+    } else if check(p, TokenType.Number) {
+        length = expect_text(p, TokenType.Number)
+        template = "Array"
+    }
+    expect_token(p, TokenType.RBracket)
+    mut call := Expr.new(own NodeType.FCall(FCallData()), line, col)
+    call.add_child(own Expr.new(own ident_node(p.symbols.intern(template)), line, col))
+    call.add_child(own parse_bracket_type_value_elem(p))
+    if length.len() > 0 {
+        call.add_child(own Expr.new(own literal_num_node(length), line, col))
+    }
+    return call
+}
+
+// The element of a value-position bracket type: another bracket type, a
+// name, or an application of one (`[]Vec(Str)`).
+priv parse_bracket_type_value_elem := proc(mut p: Parser) returns Expr {
+    if check(p, TokenType.LBracket) { return parse_bracket_type_value(p) }
+    line := peek_line(p)
+    col := peek_col(p)
+    name := Expr.new(own ident_node(p.symbols.intern(expect_text(p, TokenType.Ident))), line, col)
+    if check(p, TokenType.LParen) { return parse_call(p, own name, line, col) }
+    return name
+}
+
 // Is the literal whose `[` is at token `open` the WHOLE initializer? Only
 // then may a declared type steer it: in `n : USize = [1, 2].len()` the
 // declared type says nothing about the literal.
@@ -2803,10 +2869,15 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
         expect_token(p, TokenType.RParen)
         e_set = true
     case .LBracket:
-        // #243: `[caps] { body }` is a body value; any other leading `[`
-        // is a list literal, which may be followed by `.method()` etc.
+        // #243: `[caps] { body }` is a body value; #330: `[]T`, `[..]T` and
+        // `[N]T` are types; any other leading `[` is a list literal. Either
+        // may be followed by `.method()` etc.
         if bracket_starts_capture_list(p) { return parse_body_value(p) }
-        e = parse_list_literal(p, "array", "", t_line, t_col)
+        if bracket_starts_type(p) {
+            e = parse_bracket_type_value(p)
+        } else {
+            e = parse_list_literal(p, "array", "", t_line, t_col)
+        }
         e_set = true
     case .KwMatch:
         // Issue #244: `match` is the value-producing selection form. Same arm

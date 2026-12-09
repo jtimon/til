@@ -53,10 +53,18 @@
    literal. Since step 2 of the next section it is ~Array(T, N)~, with the
    length in the type.
 
-   Still open in this issue: the Array length in its template (below, the
-   main piece of work left), and the bracket types in VALUE position
-   (~Vec([]Str).new()~, an alias ~Names := []Str~), which the acceptance's
-   "aliases" item needs.
+   The Array length in its template is the next section. The bracket types
+   in VALUE position landed 2026-12-09 (on master e7eb23f): where a
+   written application stands -- a constructor's receiver
+   (~[3]I64.new()~, ~[..]Str.new()~), a type argument (~Vec([]Str)~,
+   ~Vec([3]I64)~), an alias (~Names := []Str~, ~Row := [3]I64~) -- the
+   parser builds that application (~bracket_starts_type~ /
+   ~parse_bracket_type_value~ in src/self/parser.til). A chain of ~[]~,
+   ~[..]~ and ~[N]~ groups is a type when a name is written against its
+   last ~]~; anything else stays a list literal. "Against" because ~;~ is
+   whitespace to the lexer: in ~xs := [3]; y := 1~ a name follows the ~]~
+   on its line. Test: ~test_list_bracket_types_in_value_position~ in
+   ~test/list_literals.til~.
 
 *** Open: the Array length in the template, not in ~new~ (2026-12-04)
 
