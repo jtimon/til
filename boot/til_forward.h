@@ -95,8 +95,6 @@ typedef struct FieldAccessData FieldAccessData;
 typedef struct StructDef StructDef;
 typedef struct VariantDef VariantDef;
 typedef struct EnumDef EnumDef;
-typedef struct FieldLayout FieldLayout;
-typedef struct StructLayout StructLayout;
 typedef struct AssignData AssignData;
 typedef struct FieldAssignData FieldAssignData;
 typedef struct ForInData ForInData;
@@ -151,7 +149,6 @@ typedef struct Option__ref_Declaration Option__ref_Declaration;
 typedef struct Option__ref_Str Option__ref_Str;
 typedef struct Map__Str_USize Map__Str_USize;
 typedef struct Vec__VariantDef Vec__VariantDef;
-typedef struct Vec__FieldLayout Vec__FieldLayout;
 typedef struct Vec__Declaration Vec__Declaration;
 typedef struct Vec__Expr Vec__Expr;
 typedef struct Vec__USize Vec__USize;
@@ -320,6 +317,8 @@ typedef struct ComptimeDefinition ComptimeDefinition;
 typedef struct ComptimePreparation ComptimePreparation;
 typedef struct EvalState EvalState;
 typedef struct TypeInstanceArg TypeInstanceArg;
+typedef struct FieldLayout FieldLayout;
+typedef struct StructLayout StructLayout;
 typedef struct Context Context;
 typedef struct priv___src_self_context_til__HostOwnPtrProbe priv___src_self_context_til__HostOwnPtrProbe;
 typedef struct Vec__TypeInstanceArg Vec__TypeInstanceArg;
@@ -353,6 +352,7 @@ typedef struct Option__I64 Option__I64;
 typedef struct Map__UPtr_Str Map__UPtr_Str;
 typedef struct Vec__InterpOutputEvent Vec__InterpOutputEvent;
 typedef struct Map__UPtr_ForeignPlace Map__UPtr_ForeignPlace;
+typedef struct Vec__FieldLayout Vec__FieldLayout;
 typedef struct Vec__TestErrorCase Vec__TestErrorCase;
 typedef struct Map__Str_Mode Map__Str_Mode;
 typedef struct Option__ComptimePreparation Option__ComptimePreparation;
@@ -804,19 +804,6 @@ typedef struct VariantDef {
 } VariantDef;
 
 
-typedef struct FieldLayout {
-    USize offset;
-    USize size;
-    Str struct_name;
-    OwnType own_type;
-    Bool is_str;
-    Bool is_enum;
-    Bool is_funcptr;
-    Bool is_cptr;
-    USize owned_scalar_size;
-} FieldLayout;
-
-
 typedef struct AssignData {
     Str name;
     Bool save_old_delete;
@@ -887,13 +874,6 @@ typedef struct Vec__VariantDef {
     USize count;
     USize cap;
 } Vec__VariantDef;
-
-
-typedef struct Vec__FieldLayout {
-    TIL_OWN_PTR(U8) data;
-    USize count;
-    USize cap;
-} Vec__FieldLayout;
 
 
 typedef struct Vec__Declaration {
@@ -1171,6 +1151,19 @@ typedef struct TypeInstanceArg {
 } TypeInstanceArg;
 
 
+typedef struct FieldLayout {
+    USize offset;
+    USize size;
+    Str struct_name;
+    OwnType own_type;
+    Bool is_str;
+    Bool is_enum;
+    Bool is_funcptr;
+    Bool is_cptr;
+    USize owned_scalar_size;
+} FieldLayout;
+
+
 typedef struct priv___src_self_context_til__HostOwnPtrProbe {
     TIL_OWN_PTR(U8) p;
 } priv___src_self_context_til__HostOwnPtrProbe;
@@ -1284,6 +1277,13 @@ typedef struct Vec__InterpOutputEvent {
     USize count;
     USize cap;
 } Vec__InterpOutputEvent;
+
+
+typedef struct Vec__FieldLayout {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__FieldLayout;
 
 
 typedef struct Vec__TestErrorCase {
@@ -2536,14 +2536,6 @@ typedef struct EnumDef {
 } EnumDef;
 
 
-typedef struct StructLayout {
-    USize total_size;
-    USize align;
-    Vec__FieldLayout fields;
-    Bool is_interface;
-} StructLayout;
-
-
 typedef struct CaptureBlockData {
     Vec__Declaration captures;
     Str closure_name;
@@ -2764,6 +2756,14 @@ typedef struct ComptimePreparation {
     Set__Str active;
     Vec__Str globals;
 } ComptimePreparation;
+
+
+typedef struct StructLayout {
+    USize total_size;
+    USize align;
+    Vec__FieldLayout fields;
+    Bool is_interface;
+} StructLayout;
 
 
 typedef struct SymMap__TypeBinding {

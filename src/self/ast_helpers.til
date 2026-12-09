@@ -1,0 +1,235 @@
+mode lib
+
+// --- Payload accessors (issue #253) ---
+
+// Borrow the payload of an Expr whose NodeType variant the caller ALREADY
+// knows, so a site that means "extract this payload" reads as one binding:
+//
+//     ref fd : FunctionDef = funcdef_of(e)
+//
+// instead of a whole switch whose default can never run. The borrow aliases
+// the node, so writes through it land in the AST (the parser builds struct
+// and enum bodies exactly this way).
+//
+// A mismatch is a broken invariant, not a case to handle, so these die
+// loudly. `loc` defaults to the CALL SITE -- see the __LOC__ note at the top
+// of core/exit.til -- so the panic points at the code that made the wrong
+// assumption rather than at this file. Where the variant is genuinely in
+// question, switch on it (or use an Option-returning lookup) instead: an
+// accessor is for "extract or die", never for "check whether".
+//
+// No trailing `return` after UNREACHABLE: it is noreturn, so the body
+// diverges on that path and the builder closes it with
+// __builtin_unreachable() (see stmt_always_diverges in self/context.til).
+
+ident_of := func(e: Expr, loc: Str = __LOC__) returns ref IdentData {
+    switch e.node_type {
+    case .Ident(d):
+        return d
+    case:
+        UNREACHABLE("expected Ident", loc = loc)
+    }
+}
+
+decl_of := func(e: Expr, loc: Str = __LOC__) returns ref Declaration {
+    switch e.node_type {
+    case .Decl(d):
+        return d
+    case:
+        UNREACHABLE("expected Decl", loc = loc)
+    }
+}
+
+/// Writable payload views borrow the original node, retaining the readers'
+/// exact-variant and call-site-location panic contracts.
+decl_of_mut := func(mut e: Expr, loc: Str = __LOC__) returns ref mut Declaration {
+    switch e.node_type {
+    case .Decl(d): return d
+    case: UNREACHABLE("expected Decl", loc = loc)
+    }
+}
+
+fcall_of := func(e: Expr, loc: Str = __LOC__) returns ref FCallData {
+    switch e.node_type {
+    case .FCall(d):
+        return d
+    case:
+        UNREACHABLE("expected FCall", loc = loc)
+    }
+}
+
+fcall_of_mut := func(mut e: Expr, loc: Str = __LOC__) returns ref mut FCallData {
+    switch e.node_type {
+    case .FCall(d): return d
+    case: UNREACHABLE("expected FCall", loc = loc)
+    }
+}
+
+funcdef_of := func(e: Expr, loc: Str = __LOC__) returns ref FunctionDef {
+    switch e.node_type {
+    case .FuncDef(d):
+        return d
+    case:
+        UNREACHABLE("expected FuncDef", loc = loc)
+    }
+}
+
+funcdef_of_mut := func(mut e: Expr, loc: Str = __LOC__) returns ref mut FunctionDef {
+    switch e.node_type {
+    case .FuncDef(d): return d
+    case: UNREACHABLE("expected FuncDef", loc = loc)
+    }
+}
+
+fieldaccess_of := func(e: Expr, loc: Str = __LOC__) returns ref FieldAccessData {
+    switch e.node_type {
+    case .FieldAccess(d):
+        return d
+    case:
+        UNREACHABLE("expected FieldAccess", loc = loc)
+    }
+}
+
+structdef_of := func(e: Expr, loc: Str = __LOC__) returns ref StructDef {
+    switch e.node_type {
+    case .StructDef(d):
+        return d
+    case:
+        UNREACHABLE("expected StructDef", loc = loc)
+    }
+}
+
+structdef_of_mut := func(mut e: Expr, loc: Str = __LOC__) returns ref mut StructDef {
+    switch e.node_type {
+    case .StructDef(d): return d
+    case: UNREACHABLE("expected StructDef", loc = loc)
+    }
+}
+
+enumdef_of := func(e: Expr, loc: Str = __LOC__) returns ref EnumDef {
+    switch e.node_type {
+    case .EnumDef(d):
+        return d
+    case:
+        UNREACHABLE("expected EnumDef", loc = loc)
+    }
+}
+
+enumdef_of_mut := func(mut e: Expr, loc: Str = __LOC__) returns ref mut EnumDef {
+    switch e.node_type {
+    case .EnumDef(d): return d
+    case: UNREACHABLE("expected EnumDef", loc = loc)
+    }
+}
+
+case_of := func(e: Expr, loc: Str = __LOC__) returns ref CaseData {
+    switch e.node_type {
+    case .Case(d):
+        return d
+    case:
+        UNREACHABLE("expected Case", loc = loc)
+    }
+}
+
+// --- Case-node shape readers (issue #334) ---
+// A Case's children are [pattern x N, guard?, body]; the payload records N.
+// Every reader must go through these instead of doing arithmetic on
+// children.len(): the count alone cannot tell a second pattern from a guard.
+// (The body needs no helper -- it is always the LAST child.)
+
+case_pattern_count := func(cn: Expr) returns USize {
+    return case_of(cn).pattern_count
+}
+
+case_has_guard := func(cn: Expr) returns Bool {
+    return cn.children.len() > case_pattern_count(cn) + 1
+}
+
+// Render the node's variant and inline payload, resolving interned names
+// against the same table as the rest of the tree.
+head_str := func(self: NodeType, names: Vec(Str)) returns Str {
+    switch self {
+    case .Body:           return "Body"
+    case .Literal(Literal.Str(s)):  return format("LiteralStr \"", s, "\"")
+    case .Literal(Literal.Num(s)):  return format("LiteralNum ", Str.clone(s.literal_num_text()))
+    case .Literal(Literal.Bool(b)):
+        if b { return "LiteralBool true" }
+        return "LiteralBool false"
+    case .Literal(Literal.Null):    return "LiteralNull"
+    case .Ident(s):       return format("Ident ", Str.clone(s.ident_name(names)))
+    case .Decl(d):
+        if d.is_mut { return format("Decl mut ", d.name) }
+        return format("Decl ", d.name)
+    case .Assign(a):      return format("Assign ", a.name)
+    case .FCall:          return "FCall"
+    case .FuncDef(f):     return format("FuncDef ", f.sig.func_type.variant_name())
+    case .StructDef:      return "StructDef"
+    case .EnumDef:        return "EnumDef"
+    case .FieldAccess(s): return format("FieldAccess ", s.field_access_name(names))
+    case .FieldAssign(fad): return format("FieldAssign ", fad.name)
+    case .Return:         return "Return"
+    case .If:             return "If"
+    case .While:          return "While"
+    case .ForIn(fi):
+        mut head := "ForIn "
+        if fi.is_mut { head = "ForIn mut " }
+        if fi.name2.len() > 0 {
+            mut tail := format(", ", fi.name2)
+            if fi.is_mut2 { tail = format(", mut ", fi.name2) }
+            return format(head, fi.name, tail)
+        }
+        return format(head, fi.name)
+    case .NamedArg(s):    return format("NamedArg ", s)
+    case .Break:          return "Break"
+    case .Continue:       return "Continue"
+    case .Literal(Literal.MapLit):         return "MapLit"
+    case .Literal(Literal.SetLit):         return "SetLit"
+    case .Switch:         return "Switch"
+    case .Match:          return "Match"
+    case .Case:           return "Case"
+    case .NoDefaultArg:   return "NoDefaultArg"
+    case .Loc:            return "Loc"
+    case .Throw:          return "Throw"
+    case .Catch:          return "Catch"
+    case .CaptureBlock:   return "CaptureBlock"
+    case .BodyValue:      return "BodyValue"
+    case .RestPattern:    return "RestPattern"
+    case .ListPattern:    return "ListPattern"
+    case .PrecomputedSequence: return "PrecomputedSequence"
+    }
+}
+
+// A leaf prints as (Head); a parent prints as ((Head)\n  c1\n  c2 ...).
+priv to_str_indent_with_symbols := func(self: Expr, names: Vec(Str), indent: U32) returns Str {
+    mut out := ""
+    for _ in 0..indent {
+        out = format(out, "  ")
+    }
+    head := self.node_type.head_str(names)
+    if self.children.len() == 0 {
+        return format(out, "(", head, ")")
+    }
+    out = format(out, "((", head, ")")
+    for c : Expr in self.children {
+        out = format(out, "\n", to_str_indent_with_symbols(c, names, indent + 1))
+    }
+    return format(out, ")")
+}
+
+to_str_with_symbols := func(self: Expr, names: Vec(Str)) returns Str {
+    return to_str_indent_with_symbols(self, names, 0)
+}
+
+expr_error := proc(self: Expr, path: Str, msg: Str) {
+    println(path, ":", self.line.to_str(), ":", self.col.to_str(), ": error: ", msg)
+}
+
+todo_error := proc(self: Expr, path: Str, msg: Str) {
+    expr_error(self, path, msg)
+    println("  note: this language feature is not implemented yet")
+}
+
+lang_error := proc(self: Expr, path: Str, msg: Str) {
+    expr_error(self, path, msg)
+    println("  note: this is a bug in the language, please report it")
+}

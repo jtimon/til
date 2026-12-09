@@ -1,0 +1,22 @@
+# priority: medium
+# category: cleanups
+** WIP #530 Separate compiler AST helpers from core reflection
+
+Every program loads ~src/core/ast.til~. Keep the data and operations that
+programs use for reflection there: for example, ~first_class.til~ can inspect
+~Type~, ~StructDef~ and ~EnumDef~ without importing the compiler. Helpers
+that work on the compiler's parse tree should not add to that load cost.
+
+- [X] Move exact-variant Expr payload accessors and Case shape readers to
+  ~src/self/ast_helpers.til~, reachable from the parser.
+- [X] Move the symbol-aware AST printer and Expr diagnostics to the helper
+  module, and the FieldLayout/StructLayout records next to Context.
+- [ ] Audit remaining AST methods against core/dyn and user programs.
+- [ ] Then review shared AST helpers in ~src/self~ for consolidation. Keep
+  helpers that depend on a particular compiler pass with that pass.
+
+Uncached C translation on Linux x64, master b8cb012ab vs the smaller core:
+same compiler binary, same inputs, only core/ast.til varied. Median wall
+time of 12 runs per input and version after one warm-up, alternating order
+and writing a fresh output each time. Empty CLI main: 552 ms -> 475 ms
+(baseline ranged from 436 to 856 ms). test/first_class.til: 998 ms -> 968 ms.

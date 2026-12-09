@@ -825,7 +825,7 @@ wrong_mutable_view_checks := proc(compiler: Str, root: Str, asan: Bool) {
     // compile the five arms into one executable instead of five separate builds.
     wrong := format(root, "/wrong_mutable_view.til")
     binary := format(root, "/wrong_mutable_view")
-    File.writefile(wrong, format("mode cli\nmain := proc(args: ..Str) {\n",
+    File.writefile(wrong, format("mode cli\nimport(\"../../src/self/ast_helpers\")\nmain := proc(args: ..Str) {\n",
         "mut node := Expr.new(own NodeType.Body, 0, 0)\nswitch args[0] {\n",
         "case \"Decl\": decl_of_mut(node, loc = \"mutable-view-site\")\n",
         "case \"FCall\": fcall_of_mut(node, loc = \"mutable-view-site\")\n",

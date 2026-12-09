@@ -1,6 +1,7 @@
 mode lib
 
 import("lexer")
+import("ast_helpers")
 import("../std/hash")
 
 SymbolPool := struct {
