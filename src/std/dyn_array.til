@@ -8,6 +8,7 @@ DynArray := struct {
     const cap : USize = 0
     const elem_size : USize = 0
     const elem_kind : USize = ELEM_POD
+    const elem_type : Str = ""
     const elem_clone : CloneFn = default_clone
     const elem_delete : DeleteFn = default_delete
 
@@ -15,15 +16,15 @@ namespace:
     priv new_type_name_kind := func(elem_type: Str, elem_kind: USize, cap: USize) returns DynArray {
         if elem_kind == ELEM_FN {
             return DynArray(data = calloc(cap.to_uptr(), 8), cap = cap,
-                         elem_size = 8, elem_kind = ELEM_FN)
+                         elem_type = elem_type.clone(), elem_size = 8, elem_kind = ELEM_FN)
         }
         elem_size : USize = dyn_size_of(elem_type)
         if elem_kind == ELEM_POD {
             return DynArray(data = calloc(cap.to_uptr(), elem_size.to_uptr()), cap = cap,
-                         elem_size = elem_size, elem_kind = ELEM_POD)
+                         elem_type = elem_type.clone(), elem_size = elem_size, elem_kind = ELEM_POD)
         }
         return DynArray(data = calloc(cap.to_uptr(), elem_size.to_uptr()), cap = cap,
-                     elem_size = elem_size, elem_kind = ELEM_BOXED,
+                     elem_type = elem_type.clone(), elem_size = elem_size, elem_kind = ELEM_BOXED,
                      elem_clone = dyn_fn(elem_type, "clone"),
                      elem_delete = dyn_fn(elem_type, "delete"))
     }
@@ -35,6 +36,7 @@ namespace:
     }
 
     new := func(T: Type, cap: USize) returns DynArray {
+        if T.is(Type.FuncPtrSig) { return DynArray.new_type_name_kind(til_type_name(T), ELEM_FN, cap) }
         elem_type := dyn_type_to_str(T)
         return DynArray.new_type_name_kind(elem_type, type_storage_kind(T), cap)
     }
@@ -102,6 +104,7 @@ namespace:
                 til_closure_slot_delete(ptr_add(self.data, i.to_uptr().mul(self.elem_size.to_uptr())))
             }
         }
+        Str.delete(own self.elem_type, false)
         free(own self.data)
         if call_free { free(own self) }
     }
@@ -134,7 +137,7 @@ namespace:
     /// runtime data here, so mismatched operands panic instead of being
     /// rejected by the typer.
     concat := func(self: DynArray, other: DynArray) returns DynArray {
-        if self.elem_size.eq(other.elem_size).and(self.elem_kind.eq(other.elem_kind)).not() {
+        if self.elem_type.eq(other.elem_type).and(self.elem_size == other.elem_size).and(self.elem_kind == other.elem_kind).not() {
             panic("DynArray.concat: incompatible arrays")
         }
         total : USize = self.cap.add(other.cap)
@@ -142,14 +145,14 @@ namespace:
         self.clone_into(new_data, 0)
         other.clone_into(new_data, self.cap)
         return DynArray(data = new_data, cap = total,
-                     elem_size = self.elem_size, elem_kind = self.elem_kind,
+                     elem_type = self.elem_type.clone(), elem_size = self.elem_size, elem_kind = self.elem_kind,
                      elem_clone = self.elem_clone, elem_delete = self.elem_delete)
     }
 
     /// A fresh DynVec holding a clone of every element, ~self~ intact.
     /// Array.to_vec's counterpart.
     to_vec := func(self: DynArray) returns DynVec {
-        mut out := DynVec.new_like(self.elem_size, self.elem_kind,
+        mut out := DynVec.new_like(self.elem_type, self.elem_size, self.elem_kind,
                                    self.elem_clone, self.elem_delete, self.cap)
         self.clone_into(out.data, 0)
         out.count = self.cap
@@ -174,7 +177,7 @@ namespace:
             memcpy(new_data, self.data, self.cap.to_uptr().mul(self.elem_size.to_uptr()))
         }
         return DynArray(data = new_data, cap = self.cap,
-                     elem_size = self.elem_size, elem_kind = self.elem_kind,
+                     elem_type = self.elem_type.clone(), elem_size = self.elem_size, elem_kind = self.elem_kind,
                      elem_clone = self.elem_clone, elem_delete = self.elem_delete)
     }
 }

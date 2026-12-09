@@ -360,6 +360,48 @@ priv generate_struct_to_str_method := func(mut struct_def: Expr, sname: Str, lin
     sdd2.push_member(own Declaration(name = "to_str", default_value = Option(Expr).Some(own fdef)))
 }
 
+priv gen_struct_new_like := func(mut sdd: StructDef, name: Str, line: U32, col: U32, scope: TypeScope, mut ctx: Context) {
+    if sdd.is_interface.or(sdd.ns_index.has("new_like")) { return }
+    mut decl := FunctionDef(auto_generated = true)
+    decl.sig.func_type = FuncType.Func
+    decl.sig.return_type = name.clone()
+    decl.sig.params.push(own decl_typed(ctx.symbols, name = "_self", type_name = name, own_type = OwnType.Ref))
+    mut call := Expr.new(own NodeType.FCall(FCallData()), line, col)
+    if sdd.ns_index.has("new") {
+        ref ctor : Declaration = sdd.ns_decls[sdd.ns_index["new"]]
+        if ctor.is_priv.or(ctor.default_value.is_none()) { return }
+        ref rhs : Expr = ctor.default_expr()
+        if rhs.node_type.is(NodeType.FuncDef).not() { return }
+        ref sig : FuncSig = funcdef_of(rhs).sig
+        if resolve_type_alias(scope, sig.return_type, ctx.symbols) != name || sig.return_own_type != OwnType.Own { return }
+        for i, p : Declaration in sig.params {
+            // Throw lowering may already have inserted its out-parameters.
+            if sig.throw_types.len() > 0 && p.name.starts_with("_err_") { continue }
+            if p.default_value.is_none().and(i.to_i32() != sig.variadic_index).and(i.to_i32() != sig.kwargs_index) { return }
+        }
+        if sig.func_type.is_proc() { decl.sig.func_type = FuncType.Proc }
+        decl.sig.throw_types = sig.throw_types.clone()
+        mut member := Expr.new(own field_access_node(ctx.symbols.intern("new")), line, col)
+        member.add_child(own Expr.new(own ident_node(ctx.symbols.intern(name)), line, col))
+        call.add_child(own member)
+    } else {
+        if is_scalar_type_name(name) { return }
+        for field : Declaration in sdd.fields {
+            if field.default_value.is_none() { return }
+        }
+        call.add_child(own Expr.new(own ident_node(ctx.symbols.intern(name)), line, col))
+    }
+    ref mut cd : FCallData = fcall_of_mut(call)
+    cd.does_throw = decl.sig.throw_types.len() > 0
+    mut ret := Expr.new(own NodeType.Return, line, col)
+    ret.add_child(own call)
+    mut body := Expr.new(own NodeType.Body, line, col)
+    body.add_child(own ret)
+    mut def := Expr.new(own NodeType.FuncDef(decl), line, col)
+    def.add_child(own body)
+    sdd.push_member(own Declaration(name = "new_like", default_value = Option(Expr).Some(own def)))
+}
+
 gen_struct_clone_delete_for_stmt := func(mut stmt: Expr, scope: TypeScope, mut ctx: Context) {
     if stmt.node_type.is(NodeType.Decl).not() { return }
     if stmt.children[0].node_type.is(NodeType.StructDef).not() { return }
@@ -376,6 +418,7 @@ gen_struct_clone_delete_for_stmt := func(mut stmt: Expr, scope: TypeScope, mut c
     for fd : Declaration in sdd.fields {
         if fd.til_type.is(Type.Unknown) { return }
     }
+    gen_struct_new_like(sdd, sname, stmt.line, stmt.col, scope, ctx)
     has_clone := sdd.ns_index.has("clone")
     if has_clone {
         // Declaring a private clone is meaningful even without a call: it
@@ -4510,6 +4553,17 @@ priv generic_materialize_type_deps := func(src: GenericFuncSource, concrete_func
         }
         if concrete_dep.children.len() == 0 { panic(ctx.path, ": generic type dependency has no definition") }
         init_substitute_type_params(concrete_dep.children[0], subs, ref_params, ctx.symbols)
+        // This path specializes an already-expanded definition instead of
+        // calling the generator. Specialize its recorded arguments too.
+        if ctx.type_instance_args.has(placeholder) {
+            mut args := ctx.type_instance_args[placeholder].clone()
+            for mut arg : TypeInstanceArg in args {
+                arg.is_ref = arg.is_ref.or(ref_params.has(arg.name))
+                arg.name = init_subst_ident_name(subs, ref_params, arg.name, ctx.symbols)
+            }
+            ctx.type_instance_args.set(concrete_name, own args)
+            ctx.type_instance_integers.set(concrete_name, own ctx.type_instance_integers[placeholder].clone())
+        }
         destination.add_child(own concrete_dep)
         ctx.type_gen_synths.add(own concrete_name.clone())
 

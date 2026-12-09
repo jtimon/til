@@ -1,0 +1,19 @@
+mode cli
+
+import("../src/std/dyn_array")
+
+Left := struct { n := 0 }
+Right := struct { n := 0 }
+
+main := proc(operation: Str) {
+    a := DynArray.new(Left, 1)
+    b := DynArray.new(Right, 1)
+    if operation == "concat" { a.concat(b); return }
+    mut dest := a.to_vec()
+    mut src := b.to_vec()
+    switch operation {
+    case "append": dest.append(own src)
+    case "move_from": dest.move_from(src)
+    case "push_take": dest.push_take(src, 0)
+    }
+}

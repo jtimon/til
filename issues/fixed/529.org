@@ -1,0 +1,26 @@
+# priority: high
+# category: bugs
+** FIXED #529 DynVec transfers accept distinct element types with the same layout
+
+Size and storage kind describe the bytes, not the type that owns them. DynVec
+and DynArray now carry their element type name across construction, cloning,
+splitting, and conversion. Transfers and concat compare it before modifying
+either collection. ~test/dyn_transfer_type.til~ exercises each mismatch in
+both backends; ~test_dyn_vec_same_type_transfer~ counts drops on success.
+
+In ~src/std/dyn_vec.til~, ~append~, ~move_from~ (also used by ~move_to~),
+and ~push_take~ compare only ~elem_size~ and ~elem_kind~ before moving
+elements. Two distinct struct types can satisfy both checks. The destination
+then treats the transferred bytes as its own element type and can run the
+wrong destructor on them.
+
+Check exact element type identity before dropping destination elements,
+moving bytes, or changing either vector's count. Preserve that identity on
+paths that derive a vector from existing storage metadata, including
+~DynArray.to_vec~ via ~DynVec.new_like~. This only needs identity per
+collection and does not depend on ~Any~ (#525).
+
+Regression coverage: use two distinct same-sized boxed types with different
+cleanup behavior. Each transfer must reject the mismatch at the call rather
+than fail later during cleanup. Independently constructed vectors of the same
+element type must still transfer successfully and drop each moved value once.

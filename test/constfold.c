@@ -722,7 +722,7 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_test_variadic_fold_3 (_til_loc_lits_cage->hoisted__Str_test_variadic_fold_3)
 #define hoisted__Str_test_variadic_fold_8 (_til_loc_lits_cage->hoisted__Str_test_variadic_fold_8)
 
-static TilCPtr _til_precomputed_sequence_23_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_48_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         I64 *a = calloc(4ULL, sizeof(I64));
@@ -732,16 +732,16 @@ static TilCPtr _til_precomputed_sequence_23_data_cptr(void) {
     }
     return built;
 }
-static Vec__I64 *_til_precomputed_sequence_23_get(void) {
+static Vec__I64 *_til_precomputed_sequence_48_get(void) {
     static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = _til_precomputed_sequence_23_data_cptr(), .count = 2ULL, .cap = 4ULL};
+        t = (Vec__I64){.data = _til_precomputed_sequence_48_data_cptr(), .count = 2ULL, .cap = 4ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_24_get(void) {
+static Vec__I64 *_til_precomputed_sequence_49_get(void) {
     static Vec__I64 t;
     static Bool built;
     if (built == 0) {
@@ -750,7 +750,7 @@ static Vec__I64 *_til_precomputed_sequence_24_get(void) {
     }
     return &t;
 }
-static TilCPtr _til_precomputed_sequence_25_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_50_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         I64 *a = calloc(3ULL, sizeof(I64));
@@ -761,16 +761,16 @@ static TilCPtr _til_precomputed_sequence_25_data_cptr(void) {
     }
     return built;
 }
-static Array__I64_n1_3 *_til_precomputed_sequence_25_get(void) {
+static Array__I64_n1_3 *_til_precomputed_sequence_50_get(void) {
     static Array__I64_n1_3 t;
     static Bool built;
     if (built == 0) {
-        t = (Array__I64_n1_3){.data = _til_precomputed_sequence_25_data_cptr()};
+        t = (Array__I64_n1_3){.data = _til_precomputed_sequence_50_data_cptr()};
         built = 1;
     }
     return &t;
 }
-static TilCPtr _til_precomputed_sequence_26_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_51_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         Str *a = calloc(4ULL, sizeof(Str));
@@ -780,16 +780,16 @@ static TilCPtr _til_precomputed_sequence_26_data_cptr(void) {
     }
     return built;
 }
-static Vec__Str *_til_precomputed_sequence_26_get(void) {
+static Vec__Str *_til_precomputed_sequence_51_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = _til_precomputed_sequence_26_data_cptr(), .count = 2ULL, .cap = 4ULL};
+        t = (Vec__Str){.data = _til_precomputed_sequence_51_data_cptr(), .count = 2ULL, .cap = 4ULL};
         built = 1;
     }
     return &t;
 }
-static TilCPtr _til_precomputed_sequence_27_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_52_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         I64 *a = calloc(4ULL, sizeof(I64));
@@ -799,16 +799,16 @@ static TilCPtr _til_precomputed_sequence_27_data_cptr(void) {
     }
     return built;
 }
-static Vec__I64 *_til_precomputed_sequence_27_get(void) {
+static Vec__I64 *_til_precomputed_sequence_52_get(void) {
     static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = _til_precomputed_sequence_27_data_cptr(), .count = 2ULL, .cap = 4ULL};
+        t = (Vec__I64){.data = _til_precomputed_sequence_52_data_cptr(), .count = 2ULL, .cap = 4ULL};
         built = 1;
     }
     return &t;
 }
-static TilCPtr _til_precomputed_sequence_28_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_53_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         I64 *a = calloc(2ULL, sizeof(I64));
@@ -818,7 +818,7 @@ static TilCPtr _til_precomputed_sequence_28_data_cptr(void) {
     }
     return built;
 }
-static TilCPtr _til_precomputed_sequence_29_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_54_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         I64 *a = calloc(1ULL, sizeof(I64));
@@ -827,26 +827,26 @@ static TilCPtr _til_precomputed_sequence_29_data_cptr(void) {
     }
     return built;
 }
-static TilCPtr _til_precomputed_sequence_30_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_55_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         CfNestedValues *a = calloc(2ULL, sizeof(CfNestedValues));
-        a[0] = (CfNestedValues){.values = {.data = _til_precomputed_sequence_28_data_cptr(), .count = 2ULL, .cap = 2ULL}};
-        a[1] = (CfNestedValues){.values = {.data = _til_precomputed_sequence_29_data_cptr(), .count = 1ULL, .cap = 1ULL}};
+        a[0] = (CfNestedValues){.values = {.data = _til_precomputed_sequence_53_data_cptr(), .count = 2ULL, .cap = 2ULL}};
+        a[1] = (CfNestedValues){.values = {.data = _til_precomputed_sequence_54_data_cptr(), .count = 1ULL, .cap = 1ULL}};
         built = TIL_OWN_ENC(a);
     }
     return built;
 }
-static Vec__CfNestedValues *_til_precomputed_sequence_30_get(void) {
+static Vec__CfNestedValues *_til_precomputed_sequence_55_get(void) {
     static Vec__CfNestedValues t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__CfNestedValues){.data = _til_precomputed_sequence_30_data_cptr(), .count = 2ULL, .cap = 2ULL};
+        t = (Vec__CfNestedValues){.data = _til_precomputed_sequence_55_data_cptr(), .count = 2ULL, .cap = 2ULL};
         built = 1;
     }
     return &t;
 }
-static TilCPtr _til_precomputed_sequence_31_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_56_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         Str *a = calloc(2ULL, sizeof(Str));
@@ -856,16 +856,16 @@ static TilCPtr _til_precomputed_sequence_31_data_cptr(void) {
     }
     return built;
 }
-static Vec__Str *_til_precomputed_sequence_31_get(void) {
+static Vec__Str *_til_precomputed_sequence_56_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = _til_precomputed_sequence_31_data_cptr(), .count = 2ULL, .cap = 2ULL};
+        t = (Vec__Str){.data = _til_precomputed_sequence_56_data_cptr(), .count = 2ULL, .cap = 2ULL};
         built = 1;
     }
     return &t;
 }
-static TilCPtr _til_precomputed_sequence_32_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_57_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         Str *a = calloc(2ULL, sizeof(Str));
@@ -875,16 +875,16 @@ static TilCPtr _til_precomputed_sequence_32_data_cptr(void) {
     }
     return built;
 }
-static Vec__Str *_til_precomputed_sequence_32_get(void) {
+static Vec__Str *_til_precomputed_sequence_57_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = _til_precomputed_sequence_32_data_cptr(), .count = 2ULL, .cap = 2ULL};
+        t = (Vec__Str){.data = _til_precomputed_sequence_57_data_cptr(), .count = 2ULL, .cap = 2ULL};
         built = 1;
     }
     return &t;
 }
-static TilCPtr _til_precomputed_sequence_33_data_cptr(void) {
+static TilCPtr _til_precomputed_sequence_58_data_cptr(void) {
     static TilCPtr built;
     if (built.off == 0) {
         I64 *a = calloc(4ULL, sizeof(I64));
@@ -894,11 +894,11 @@ static TilCPtr _til_precomputed_sequence_33_data_cptr(void) {
     }
     return built;
 }
-static Vec__I64 *_til_precomputed_sequence_33_get(void) {
+static Vec__I64 *_til_precomputed_sequence_58_get(void) {
     static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = _til_precomputed_sequence_33_data_cptr(), .count = 2ULL, .cap = 4ULL};
+        t = (Vec__I64){.data = _til_precomputed_sequence_58_data_cptr(), .count = 2ULL, .cap = 4ULL};
         built = 1;
     }
     return &t;
@@ -1798,7 +1798,7 @@ static void CfNestedValues_delete(CfNestedValues * self, Bool call_free) {
 
 static void test_collection_return_fold(void) {
     I64 _err_kind = 0;
-    Vec__I64 values = Vec__I64_clone(_til_precomputed_sequence_23_get());
+    Vec__I64 values = Vec__I64_clone(_til_precomputed_sequence_48_get());
     U32 hoisted__U32_56 = 2;
     U32 hoisted__U32_57 = 2;
     assert_eq__USize(hoisted__U32_56, hoisted__U32_57, &hoisted__Str_test_collection_return_fold_58);
@@ -1833,14 +1833,14 @@ static void test_collection_return_fold(void) {
     I64 hoisted__I64_69 = 22;
     assert_eq__I64(DEREF(_bang_ret_1), hoisted__I64_69, &hoisted__Str_test_collection_return_fold_70);
     Vec__I64_delete(&values, 0);
-    Vec__I64 empty = Vec__I64_clone(_til_precomputed_sequence_24_get());
+    Vec__I64 empty = Vec__I64_clone(_til_precomputed_sequence_49_get());
     U32 hoisted__U32_71 = 0;
     U32 hoisted__U32_72 = 0;
     assert_eq__USize(hoisted__U32_71, hoisted__U32_72, &hoisted__Str_test_collection_return_fold_73);
     U32 hoisted__U32_74 = 0;
     assert_eq__USize(empty.cap, hoisted__U32_74, &hoisted__Str_test_collection_return_fold_75);
     Vec__I64_delete(&empty, 0);
-    Array__I64_n1_3 fixed = Array__I64_n1_3_clone(_til_precomputed_sequence_25_get());
+    Array__I64_n1_3 fixed = Array__I64_n1_3_clone(_til_precomputed_sequence_50_get());
     U32 hoisted__U32_76 = 3;
     U32 hoisted__U32_77 = 3;
     assert_eq__USize(hoisted__U32_76, hoisted__U32_77, &hoisted__Str_test_collection_return_fold_78);
@@ -1874,8 +1874,8 @@ static void test_collection_return_fold(void) {
     assert_eq__I64(DEREF(_bang_ret_3), hoisted__I64_87, &hoisted__Str_test_collection_return_fold_88);
     Array__I64_n1_3_delete(&fixed, 0);
     Map__Str_I64 table = {0};
-    table.keys = Vec__Str_clone(_til_precomputed_sequence_26_get());
-    table.values = Vec__I64_clone(_til_precomputed_sequence_27_get());
+    table.keys = Vec__Str_clone(_til_precomputed_sequence_51_get());
+    table.values = Vec__I64_clone(_til_precomputed_sequence_52_get());
     U32 hoisted__U32_89 = 2;
     U32 hoisted__U32_90 = 2;
     assert_eq__USize(hoisted__U32_89, hoisted__U32_90, &hoisted__Str_test_collection_return_fold_91);
@@ -1906,7 +1906,7 @@ static void test_collection_return_fold(void) {
     I64 hoisted__I64_100 = 20;
     assert_eq__I64(DEREF(_bang_ret_5), hoisted__I64_100, &hoisted__Str_test_collection_return_fold_101);
     Map__Str_I64_delete(&table, 0);
-    Vec__CfNestedValues nested = Vec__CfNestedValues_clone(_til_precomputed_sequence_30_get());
+    Vec__CfNestedValues nested = Vec__CfNestedValues_clone(_til_precomputed_sequence_55_get());
     U32 hoisted__U32_102 = 2;
     U32 hoisted__U32_103 = 2;
     assert_eq__USize(hoisted__U32_102, hoisted__U32_103, &hoisted__Str_test_collection_return_fold_104);
@@ -1962,8 +1962,8 @@ static void test_collection_return_fold(void) {
     }
     I64 hoisted__I64_119 = 3;
     assert_eq__I64(DEREF(_bang_ret_7), hoisted__I64_119, &hoisted__Str_test_collection_return_fold_120);
-    Vec__Str left = Vec__Str_clone(_til_precomputed_sequence_31_get());
-    Vec__Str right = Vec__Str_clone(_til_precomputed_sequence_32_get());
+    Vec__Str left = Vec__Str_clone(_til_precomputed_sequence_56_get());
+    Vec__Str right = Vec__Str_clone(_til_precomputed_sequence_57_get());
     U32 hoisted__U32_121 = 0;
     Vec__Str_set(&left, hoisted__U32_121, &_til_str_lits.hd0b1c236fb8f, &_err_kind);
     I64 hoisted__I64_123 = 1;
@@ -2004,7 +2004,7 @@ static void test_collection_return_fold(void) {
     }
     assert_eq__Str(_bang_ret_9, &_til_str_lits.h00310f176c2b, &hoisted__Str_test_collection_return_fold_134);
     Vec__Str_delete(&right, 0);
-    Vec__I64 macro_values = Vec__I64_clone(_til_precomputed_sequence_33_get());
+    Vec__I64 macro_values = Vec__I64_clone(_til_precomputed_sequence_58_get());
     U32 hoisted__U32_135 = 4;
     assert_eq__USize(macro_values.cap, hoisted__U32_135, &hoisted__Str_test_collection_return_fold_136);
     U32 hoisted__U32_137 = 1;

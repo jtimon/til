@@ -142,8 +142,33 @@ DynVecShape := struct {
     cap : USize = 0
     elem_size : USize = 0
     elem_kind : USize = 0
+    elem_type := ""
     elem_clone : CloneFn = default_clone
     elem_delete : DeleteFn = default_delete
+}
+
+TransferTracked := struct {
+    live := true
+namespace:
+    mut drops := 0
+    delete := func(own self: TransferTracked, call_free: Bool = true) {
+        if self.live { TransferTracked.drops++ }
+        if call_free { free(own self) }
+    }
+}
+
+test_dyn_vec_same_type_transfer := test() {
+    TransferTracked.drops = 0
+    mut src := DynVec.new(TransferTracked)
+    src.push(own TransferTracked())
+    mut dest := DynVec.new_type_name("TransferTracked")
+    mut prefix := src.take_prefix(1)
+    dest.push_take(prefix, 0)
+    src.append(own dest)
+    prefix.move_from(src)
+    assert_eq(I64, TransferTracked.drops, 0)
+    prefix.clear()
+    assert_eq(I64, TransferTracked.drops, 1)
 }
 
 test_dyn_vec_dynamic := test() {

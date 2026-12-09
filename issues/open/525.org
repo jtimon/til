@@ -5,7 +5,15 @@
 Let any concrete value be passed as ~Any~ without declaring ~implements Any~.
 Like Odin's ~any~, it remembers the concrete type: a caller can check for a
 ~Str~ and recover it on a match, without reinterpreting a different type's
-bytes. Leave the syntax for that check open.
+bytes. When taking an owned payload, check the type before moving it. If an
+~own Any~ holds an ~I64~, trying to take a ~Str~ leaves the ~Any~ intact;
+the caller can still take the ~I64~. Only a successful take transfers
+ownership. Leave the syntax for that check open.
+
+Preserve the concrete type when converting from an interface. If a ~Drawable~
+holds a ~Circle~, checking the resulting ~Any~ for ~Circle~ must succeed just
+as if the circle had been passed directly. A borrow through ~Drawable~ is
+still a borrow; recovering the concrete type does not grant ownership.
 
 Use til's interface ownership rules. A ~ref Any~ borrows the payload and
 cannot outlive it. An ~own Any~ takes responsibility for the concrete value:

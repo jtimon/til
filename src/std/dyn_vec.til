@@ -7,6 +7,7 @@ DynVec := struct {
     cap : USize = 0
     const elem_size : USize = 0
     const elem_kind : USize = ELEM_POD
+    const elem_type : Str = ""
     const elem_clone : CloneFn = default_clone
     const elem_delete : DeleteFn = default_delete
 
@@ -14,15 +15,15 @@ namespace:
     priv new_type_name_kind := func(elem_type: Str, elem_kind: USize) returns DynVec {
         if elem_kind == ELEM_FN {
             return DynVec(data = malloc(8), cap = 1,
-                        elem_size = 8, elem_kind = ELEM_FN)
+                        elem_type = elem_type.clone(), elem_size = 8, elem_kind = ELEM_FN)
         }
         sz : USize = dyn_size_of(elem_type)
         if elem_kind == ELEM_POD {
             return DynVec(data = malloc(sz.to_uptr()), cap = 1,
-                       elem_size = sz, elem_kind = ELEM_POD)
+                       elem_type = elem_type.clone(), elem_size = sz, elem_kind = ELEM_POD)
         }
         return DynVec(data = malloc(sz.to_uptr()), cap = 1,
-                    elem_size = sz, elem_kind = ELEM_BOXED,
+                    elem_type = elem_type.clone(), elem_size = sz, elem_kind = ELEM_BOXED,
                     elem_clone = dyn_fn(elem_type, "clone"),
                     elem_delete = dyn_fn(elem_type, "delete"))
     }
@@ -36,6 +37,7 @@ namespace:
     }
 
     new := func(T: Type) returns DynVec {
+        if T.is(Type.FuncPtrSig) { return DynVec.new_type_name_kind(til_type_name(T), ELEM_FN) }
         elem_type := dyn_type_to_str(T)
         return DynVec.new_type_name_kind(elem_type, type_storage_kind(T))
     }
@@ -55,15 +57,13 @@ namespace:
     /// Create an empty DynVec with room for ~n~ elements, taking its
     /// element metadata from a container that already has it instead of
     /// from a Type or a type name. DynArray.to_vec is why this exists: a
-    /// DynArray carries the element size / kind / clone / delete fns but
-    /// not the type name ~new_type_name~ wants, and a DynVec record can
-    /// only be built directly inside this file.
-    new_like := func(elem_size: USize, elem_kind: USize, elem_clone: CloneFn,
+    /// DynArray already has the identity, stride and operations for its slots.
+    new_like := func(elem_type: Str, elem_size: USize, elem_kind: USize, elem_clone: CloneFn,
                      elem_delete: DeleteFn, n: USize) returns DynVec {
         mut c : USize = 1
         if n > 0 { c = n }
         return DynVec(data = malloc(c.to_uptr().mul(elem_size.to_uptr())), cap = c,
-                    elem_size = elem_size, elem_kind = elem_kind,
+                    elem_type = elem_type.clone(), elem_size = elem_size, elem_kind = elem_kind,
                     elem_clone = elem_clone, elem_delete = elem_delete)
     }
 
@@ -143,7 +143,7 @@ namespace:
     /// Consume the contents of ~other~ by appending them to ~self~.
     /// ~other~ is taken by ownership and will be empty after the call.
     append := func(mut self: DynVec, own other: DynVec) {
-        if self.elem_size.eq(other.elem_size).and(self.elem_kind.eq(other.elem_kind)).not() {
+        if self.same_element_type(other).not() {
             panic("DynVec.append: incompatible vecs")
         }
         if other.count == 0 {
@@ -170,7 +170,7 @@ namespace:
     /// prevents that auto-delete from re-running elem_delete on items whose
     /// bytes were moved into self.
     move_from := func(mut self: DynVec, mut other: DynVec) {
-        if self.elem_size.eq(other.elem_size).and(self.elem_kind.eq(other.elem_kind)).not() {
+        if self.same_element_type(other).not() {
             panic("DynVec.move_from: incompatible vecs")
         }
         if self.elem_kind == ELEM_BOXED {
@@ -300,7 +300,7 @@ namespace:
         }
         self.count = tail_count
         return DynVec(data = prefix_data, count = n, cap = prefix_cap,
-                   elem_size = self.elem_size, elem_kind = self.elem_kind,
+                   elem_type = self.elem_type.clone(), elem_size = self.elem_size, elem_kind = self.elem_kind,
                    elem_clone = self.elem_clone, elem_delete = self.elem_delete)
     }
 
@@ -359,7 +359,7 @@ namespace:
         if i >= src.count {
             panic("DynVec.push_take: index ", i.to_str(), " out of bounds (len ", src.count.to_str(), ")")
         }
-        if self.elem_size.eq(src.elem_size).and(self.elem_kind.eq(src.elem_kind)).not() {
+        if self.same_element_type(src).not() {
             panic("DynVec.push_take: incompatible vecs")
         }
         if self.count == self.cap {
@@ -372,10 +372,15 @@ namespace:
         self.count = self.count + 1
     }
 
+    priv same_element_type := func(self: DynVec, other: DynVec) returns Bool {
+        return self.elem_type.eq(other.elem_type).and(self.elem_size == other.elem_size).and(self.elem_kind == other.elem_kind)
+    }
+
     /// Drop each element via elem_delete, free storage, then free self
     /// unless ~call_free~ is false.
     delete := func(own self: DynVec, call_free: Bool = true) {
         DynVec.clear(self)
+        Str.delete(own self.elem_type, false)
         free(own self.data)
         if call_free { free(own self) }
     }
@@ -399,7 +404,7 @@ namespace:
             memcpy(new_data, self.data, self.count.to_uptr().mul(self.elem_size.to_uptr()))
         }
         return DynVec(data = new_data, count = self.count, cap = self.cap,
-                   elem_size = self.elem_size, elem_kind = self.elem_kind,
+                   elem_type = self.elem_type.clone(), elem_size = self.elem_size, elem_kind = self.elem_kind,
                    elem_clone = self.elem_clone, elem_delete = self.elem_delete)
     }
 }

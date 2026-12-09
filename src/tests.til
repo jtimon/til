@@ -1583,7 +1583,7 @@ main := proc(args: ..Str) returns I64 {
         "r.data.FCall = *val;\n    return r;", 1,
         "cat boot/til.c")
     add_count(tests, "niche_enum_ctor_keeps_heap_payload", "build",
-        "Option__Expr_Some(({ Expr *_oa = malloc(TIL_BOX(Expr))", 81,
+        "Option__Expr_Some(({ Expr *_oa = malloc(TIL_BOX(Expr))", 82,
         "cat boot/til.c")
     add_count(tests, "stack_delete_no_outer_box", "build",
         "Expr_delete(({ Expr *_oa = malloc(TIL_BOX(Expr))", 0,
@@ -3235,6 +3235,15 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "slice_subscript_bounds_panic_interp", "interp",
         "panic: uncaught throw 'OutOfBounds'", 1,
         format(til_bin, " interpret test/slice_subscript_bounds_panic.til"))
+    for op : Str in vec(Str, "append", "move_from", "push_take", "concat") {
+        mut diagnostic := format("DynVec.", op, ": incompatible vecs")
+        if op == "concat" { diagnostic = "DynArray.concat: incompatible arrays" }
+        stem := format("dyn_transfer_", op)
+        add_count(tests, format(stem, "_interp"), "interp", diagnostic, 1,
+            format(til_bin, " interpret test/dyn_transfer_type.til ", op))
+        add_count(tests, format(stem, "_run"), "build", diagnostic, 1,
+            format(til_bin, " run", asan_flag, " -o bin/c/", stem, " -c gen/c/", stem, ".c test/dyn_transfer_type.til ", op))
+    }
     add_count(tests, "slice_subscript_bounds_panic_run", "build",
         "panic: uncaught throw 'OutOfBounds'", 1,
         format(til_bin, " run", asan_flag, " test/slice_subscript_bounds_panic.til"))
