@@ -3282,11 +3282,17 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " build", asan_flag, " test/bug469_error.til"))
     // #330: an Array length that is not a compile-time constant.
     add_count(tests, "array_length_error_interp", "typer",
-        "requires a compile-time integer constant", 2,
+        "requires a compile-time integer constant", 4,
         format(til_bin, " interpret test/array_length_error.til"))
     add_count(tests, "array_length_error_build", "typer",
-        "requires a compile-time integer constant", 2,
+        "requires a compile-time integer constant", 4,
         format(til_bin, " build", asan_flag, " test/array_length_error.til"))
+    add_count(tests, "bracket_length_negative_error_interp", "parser",
+        "the length in '[N]T' cannot be negative", 1,
+        format(til_bin, " interpret test/bracket_length_negative_error.til"))
+    add_count(tests, "bracket_length_negative_error_build", "parser",
+        "the length in '[N]T' cannot be negative", 1,
+        format(til_bin, " build", asan_flag, " test/bracket_length_negative_error.til"))
     // #370 / Tiled #5: stored proc effects and mutable argument provenance
     // must survive named, field, returned and cast callback calls.
     add_cli_pair(tests, "stored_callbacks", "test/stored_callbacks.til",

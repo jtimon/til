@@ -45,9 +45,10 @@
    is the same type as its written application. They compose (~[2][3]I64~,
    ~[][3]I64~, ~[..][]I64~, ~[..][..][..]Str~), pinned by
    ~test_list_bracket_types~ in ~test/list_literals.til~. Anything else
-   between the brackets, Odin's ~[dynamic]T~ included, is "the bracket
-   types are '[]T', '[..]T' and '[N]T'", pinned by
-   ~test/slice_type_bracket_form_error.til~.
+   between the brackets is "the bracket types are '[]T', '[..]T' and
+   '[N]T'", pinned by ~test/slice_type_bracket_form_error.til~ (Zig's
+   ~[*]T~). Since N may name a constant (2026-12-09), Odin's ~[dynamic]T~
+   is rejected as a length that names none.
 
    ~[N]T~ at first was ~Array(T)~ with a number checked only against a
    literal. Since step 2 of the next section it is ~Array(T, N)~, with the
@@ -65,6 +66,24 @@
    whitespace to the lexer: in ~xs := [3]; y := 1~ a name follows the ~]~
    on its line. Test: ~test_list_bracket_types_in_value_position~ in
    ~test/list_literals.til~.
+
+   Followed by (2026-12-09, on master 315fc1a):
+   - ~[SIZE]T~: a constant's name is a length, as in ~Array(T, SIZE)~,
+     in both positions; a variable is the same "requires a compile-time
+     integer constant" error (~test/array_length_error.til~), and
+     ~[-1]T~ is "the length in '[N]T' cannot be negative"
+     (~test/bracket_length_negative_error.til~). Parser plan step 6.
+     Odin's ~[dynamic]T~ is still rejected, now as a length that names
+     no constant (~test/array_length_error.til~);
+     ~test/slice_type_bracket_form_error.til~ pins Zig's ~[*]T~.
+   - ~returns ref []T~ / ~returns ref [N]T~ parse: after ~returns ref~,
+     ~[name]~ is an origin label only when an input declared that label or
+     the type after it does not touch the ~]~ (~returns_origin_label~).
+   - A declared initializer that is a bracket type (~x : [3]I64 =
+     [3]I64.new()~) is no longer taken for a list literal.
+   - Found, not #330: a local ~Fn(...)~ annotation rejects a func literal
+     (~g : Fn(I64) returns I64 = func(x: I64) ...~ is "declared as
+     _Fn_I64_ret_I64 but value is FunctionDef"), brackets or not.
 
 *** Open: the Array length in the template, not in ~new~ (2026-12-04)
 

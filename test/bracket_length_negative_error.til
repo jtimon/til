@@ -1,0 +1,4 @@
+mode script
+
+// #330: the length in [N]T is a number of elements, so it cannot be negative.
+bad : [-1]I64 = Array(I64, 1).new()

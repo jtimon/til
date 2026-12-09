@@ -1,7 +1,8 @@
 mode script
 
-// #329 / #330: the bracket types are []T, [..]T and [N]T with N a number.
-// Odin's [dynamic]T is not one of them.
-bad := func(items: [dynamic]Str) returns USize {
+// #329 / #330: the bracket types are []T, [..]T and [N]T with N a number or
+// a constant's name. Zig's many-item pointer [*]T is not one of them (nor is
+// Odin's [dynamic]T, which names no constant: test/array_length_error.til).
+bad := func(items: [*]Str) returns USize {
     return items.len()
 }

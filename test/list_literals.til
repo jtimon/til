@@ -181,6 +181,9 @@ test_list_bracket_types := test() {
 // an alias. The element name touches the `]`; otherwise `[3]` is a literal.
 BracketRow := [3]I64
 BracketNames := []Str
+BRACKET_LEN : I64 = 2
+bracket_row_of := func(row: [3]I64) returns ref [3]I64 { return row }
+bracket_view_of := func(view: []Str) returns ref []Str { return view }
 
 test_list_bracket_types_in_value_position := test() {
     blank := [3]I64.new()
@@ -202,6 +205,20 @@ test_list_bracket_types_in_value_position := test() {
     letters : [2]Str = ["a", "b"]
     names : BracketNames = letters[..]
     assert_eq(USize, names.len(), 2)
+
+    // A bracket type as a declared initializer is not a literal either.
+    declared : [3]I64 = [3]I64.new()
+    assert_eq(USize, declared.len(), 3)
+
+    // The length may be a constant's name, as in Array(T, BRACKET_LEN).
+    by_name : [BRACKET_LEN]I64 = [BRACKET_LEN]I64.new()
+    spelled_by_number : [2]I64 = by_name.clone()
+    assert_eq(USize, spelled_by_number.len(), 2)
+
+    // `returns ref` takes a bracket type; `ref[a]` stays an origin label.
+    ref row_ref : BracketRow = bracket_row_of(row)
+    assert_eq(I64, row_ref[2], 3)
+    assert_eq(USize, bracket_view_of(names).len(), 2)
 
     // A literal followed by a name on its line is still a literal: `;` is
     // whitespace, so only a name written against the `]` makes a type.
