@@ -9530,13 +9530,13 @@ U0 til_type_name(TilStr *return_out, Type *t)
             Vec__Str _va_Vec_0_230;
             Vec__Str_WithCapacity(&_va_Vec_0_230, hoisted__U64_4_229);
             TilStr hoisted__Str_til_type_name_5_231;
-            TilStrInitLit(&hoisted__Str_til_type_name_5_231, "./src/core/dyn.til:118:15", 25);
+            TilStrInitLit(&hoisted__Str_til_type_name_5_231, "./src/core/dyn.til:120:15", 25);
             Vec__Str_Push(&_va_Vec_0_230, &hoisted__Str_til_type_name_5_231);
             TilStr hoisted__Str_til_type_name_6_232;
             TilStrInitLit(&hoisted__Str_til_type_name_6_232, "til_type_name: Sym-carrying Type reached a pool-less accessor", 61);
             Vec__Str_Push(&_va_Vec_0_230, &hoisted__Str_til_type_name_6_232);
             TilStr hoisted__Str_til_type_name_7_233;
-            TilStrInitLit(&hoisted__Str_til_type_name_7_233, "./src/core/dyn.til:118:9", 24);
+            TilStrInitLit(&hoisted__Str_til_type_name_7_233, "./src/core/dyn.til:120:9", 24);
             TilPanicParts(&_va_Vec_0_230, &hoisted__Str_til_type_name_7_233);
             break;
         }

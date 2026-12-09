@@ -1,5 +1,45 @@
 mode test
 
+KeepReading := func(I64) returns Bool
+
+// Filter into the same kind of collection without knowing its constructor.
+filter_readings := func(C: Type, input: C, keep: KeepReading) returns C {
+    mut result := input.new_like()
+    for reading : I64 in input {
+        if keep(reading) { result.push(own reading.clone()) }
+    }
+    return result
+}
+
+Readings := struct {
+    unit: Str
+    values := Vec(I64).new()
+namespace:
+    new_like := func(self: Readings) returns Readings { return Readings(unit = self.unit.clone()) }
+    len := func(self: Readings) returns USize { return self.values.len() }
+    get := func(self: Readings, i: USize) returns ref I64 throws OutOfBounds { return self.values.get(i)? }
+    push := func(mut self: Readings, own value: I64) { self.values.push(own value) }
+}
+
+test_filter_with_new_like := test() {
+    positive : KeepReading = (n) { return n > 0 }
+    numbers := vec(I64, 4, -1, 2, 0)
+    kept := filter_readings(Vec(I64), numbers, positive)
+    assert_eq(USize, kept.len(), 2)
+    assert_eq(I64, kept[0], 4)
+    assert_eq(I64, kept[1], 2)
+    assert_eq(USize, numbers.len(), 4)
+
+    // Nothing matches, but the result is still a usable series in Celsius.
+    mut cold := Readings(unit = "Celsius")
+    cold.push(own -3)
+    mut warm := filter_readings(Readings, cold, positive)
+    assert_eq(Str, warm.unit, "Celsius")
+    assert_eq(USize, warm.len(), 0)
+    warm.push(own 8)
+    assert_eq(I64, cold[0], -3)
+}
+
 test_vec_push_get := test() {
     mut v := Vec(I64).new()
     v.push(own 42)

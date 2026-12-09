@@ -4,6 +4,8 @@ import("bool")
 import("numbers")
 import("str")
 
+Any := interface {}
+
 Dynamic : StructDef = struct {
 namespace:
     size := func() returns USize { return UPtr.size() }

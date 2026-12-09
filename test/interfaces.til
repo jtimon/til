@@ -1,5 +1,26 @@
 mode test
 
+// #525: exercise the representation before choosing public recovery syntax.
+priv probe_any_borrow := func(T: Type, box: Any) returns Option(ref T) {
+    if box.iface_type_name != dyn_type_to_str(T) { return Option(ref T).None }
+    ref value: T = to_ptr(box.iface_val)
+    return Option(ref T).Some(value)
+}
+
+test_any_borrowed_string := test() {
+    mut source := format("borrowed ", "string")
+    {
+        ref box: Any = source
+        assert(probe_any_borrow(I64, box).is_none())
+        hit := probe_any_borrow(Str, box)
+        ref recovered: Str = hit.unwrap()
+        assert_eq(Str, recovered, "borrowed string")
+        assert(ptr_eq(recovered, source))
+    }
+    source = "still usable"
+    assert_eq(Str, source, "still usable")
+}
+
 // Calls can be typed before the interface's declaration is visited.
 forward_interface_value := func(view: CounterContract) returns I64 { return view.value() }
 

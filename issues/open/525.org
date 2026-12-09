@@ -1,6 +1,6 @@
 # priority: medium
 # category: features
-** OPEN #525 Add Any, an empty interface with implicit conformance
+** WIP #525 Add Any, an empty interface with implicit conformance
 
 Let any concrete value be passed as ~Any~ without declaring ~implements Any~.
 Like Odin's ~any~, it remembers the concrete type: a caller can check for a
@@ -28,3 +28,11 @@ borrowing the same kinds of values must leave both originals usable.
 Keep ~Dynamic~ separate. Its untagged, ~void*~-like representation may remain
 useful indefinitely. Changing it or migrating the ~Dyn*~ collections is outside
 this issue.
+
+*** Progress
+    ~ref box: Any = source~ can lend a named concrete value to an explicit
+    read-only local. ~test_any_borrowed_string~ checks a heap-backed ~Str~:
+    a check for ~I64~ misses, then a check for ~Str~ recovers the original
+    address, and the owner remains usable. The checked lookup is a private
+    test helper pending the public spelling and its borrow-lifetime checks.
+    Interface-to-Any conversion and owning conversions are still open.

@@ -20,6 +20,7 @@ typedef struct OutOfBounds OutOfBounds;
 typedef struct KeyNotFound KeyNotFound;
 typedef struct Vec__Str Vec__Str;
 typedef struct Slice__Str Slice__Str;
+typedef struct Any Any;
 typedef struct Dynamic Dynamic;
 typedef struct DivideByZero DivideByZero;
 typedef struct IntegerOverflow IntegerOverflow;
@@ -652,6 +653,12 @@ typedef struct Slice__Str {
     U8 *data;
     USize count;
 } Slice__Str;
+
+
+typedef struct Any {
+    Str iface_type_name;
+    void * *iface_val;
+} Any;
 
 
 typedef struct Dynamic {
