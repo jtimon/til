@@ -4199,3 +4199,16 @@ The same dotted-name rule as the mac and linux lines: it now names
 ~ld.lld.exe~ on a Windows host, and ~llvm-ar~ as the archiver. The
 builder archived an android library with the host's ~ar~ on Windows;
 it now uses ~llvm-ar --format=gnu~ there, as on a Mac.
+
+Run 3372: the Windows host lists android-x64 and android-arm64 (516
+lines, the Linux hosts' count). Every item equal except, from Windows
+only: the two executables' ~.debug_line~, and the five raylib members
+that include raylib's ~external/~ headers (rshapes.o and the glue,
+which include none, were equal). The same separator as for the pinned
+linux targets (#504, run 3206): clang on Windows joins a header's
+directory and its name with a backslash. Android executables now get
+the maps the pinned linux targets have (clang's resource headers, the
+sysroot's include and arch directories, the C runtime's directory),
+and the android raylib objects a map of ~vendor/raylib/src/~ and its
+~external/~ to themselves. On a Linux host the 40 differing items are
+the bytes run 3372 listed there.

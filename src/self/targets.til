@@ -414,7 +414,19 @@ clang_resource_map_args := proc(target: Target, compiler: Str, ext_dir: Str, ext
     if probe.run() != 0 { panic("cannot locate clang's builtin headers for ", target_to_str(target), ": ", probe.err()) }
     resource := probe.out().trim()
     if resource.len() == 0 { panic("clang reported an empty resource directory for ", target_to_str(target)) }
-    if is_android_target(target) { return format(" -ffile-prefix-map=", shell_path(resource), "=clang-resource") }
+    if is_android_target(target) {
+        // #472: the same respelling as for a pinned linux target below:
+        // from the Windows host an android executable's .debug_line was
+        // the only part that differed from the other hosts' (CI run 3372).
+        // The arch directory's map comes last, so that it wins over the
+        // sysroot's for a header found there.
+        sysroot_include := "vendor/android/sysroot/usr/include/"
+        arch_include := format(sysroot_include, android_triple(target), "/")
+        return format(" -ffile-prefix-map=", shell_path(format(resource, "/include")), "=clang-resource/include",
+            " -ffile-prefix-map=", sysroot_include, "=", sysroot_include,
+            " -ffile-prefix-map=", arch_include, "=", arch_include,
+            " -ffile-prefix-map=", shell_path(format(ext_dir, "/")), "=", shell_path(format(ext_dir_mapped, "/")))
+    }
     // #504: on a Windows host clang joins the directory it found a header
     // in and the name the #include gave with a backslash, and an ELF's
     // .debug_line then read "sysroot/usr/include\bits",

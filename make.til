@@ -1505,6 +1505,17 @@ build_android_raylib := proc(mut b: Build, name: Str) {
             // Use raylib's -Wall policy; -Wextra is for our generated C.
             if flag.len() > 0 && flag != "-Wextra" { cmd.arg(flag) }
         }
+        // REM The five objects that include raylib's external/ headers keep
+        // their paths through asserts' __FILE__, joined with a backslash by
+        // clang on the Windows host: those five differed from the other
+        // hosts' (CI run 3372; rshapes.o and the glue, which include none,
+        // were equal). A map whose prefix ends at the join respells it, as
+        // for a pinned linux target (targets.til, clang_resource_map_args);
+        // on the other hosts it maps a prefix to itself.
+        for flag : Str in vec(Str, "-ffile-prefix-map=vendor/raylib/src/=vendor/raylib/src/",
+            "-ffile-prefix-map=vendor/raylib/src/external/=vendor/raylib/src/external/") {
+            cmd.arg(flag)
+        }
         for flag : Str in vec(Str, "-O1", "-std=c99", "-D_GNU_SOURCE", "-DPLATFORM_ANDROID",
             "-DGRAPHICS_API_OPENGL_ES2", "-fPIC", "-fvisibility=hidden",
             "-ffunction-sections", "-fdata-sections", "-fno-strict-aliasing",

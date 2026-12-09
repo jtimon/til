@@ -10152,6 +10152,7 @@ static struct {
     Str h000000597250;
     Str h00000059725f;
     Str h082259c2de83;
+    Str hb30c893c8caf;
     Str h00000002b5e3;
     Str h000000597280;
     Str h00000002b5e4;
@@ -12316,6 +12317,7 @@ static void til_str_lits_init(void) {
         {offsetof(__typeof__(*_til_str_lits_cage), h000000597250), "=.", 2ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000059725f), "==", 2ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h082259c2de83), "=TilMAlloc(sizeof(", 18ULL},
+        {offsetof(__typeof__(*_til_str_lits_cage), hb30c893c8caf), "=clang-resource/include", 23ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000002b5e3), ">", 1ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h000000597280), ">=", 2ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000002b5e4), "?", 1ULL},
@@ -26195,7 +26197,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_51), "./src/self/codegen/theme_codegen.til:318:9", 42ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_55), "./src/self/codegen/theme_codegen.til:319:41", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_87), "./src/self/codegen/theme_codegen.til:338:61", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_toolchain_extra_args_2), "./src/self/targets.til:496:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_toolchain_extra_args_2), "./src/self/targets.til:508:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_10), "./src/self/typer.til:11753:41", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_17), "./src/self/typer.til:11770:74", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_4), "./src/self/typer.til:11735:34", 29ULL},
@@ -26231,7 +26233,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_unsigned_prim_width_for_name_16), "./src/self/context.til:2687:5", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_view_return_base_local_35), "./src/self/typer.til:12374:29", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_view_return_base_local_40), "./src/self/typer.til:12377:56", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_windows_archiver_5), "./src/self/targets.til:446:11", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_windows_archiver_5), "./src/self/targets.til:458:11", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_windows_toolchain_map_args_6), "./src/self/targets.til:394:46", 29ULL},
     };
     _til_loc_lits_cage = malloc(sizeof(*_til_loc_lits_cage));
@@ -116242,13 +116244,13 @@ static Str clang_resource_map_args(Target * target, Str * compiler, Str * ext_di
             _m_Bool_0 = hoisted__Bool_3;
         }
     }
-    Bool hoisted__Bool_31 = ((Bool)(!(_m_Bool_0)));
-    if (hoisted__Bool_31) {
+    Bool hoisted__Bool_59 = ((Bool)(!(_m_Bool_0)));
+    if (hoisted__Bool_59) {
         { Str _ret = _til_str_lits.h000000001505; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
     }
-    U32 hoisted__U32_32 = 0;
-    Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_32);
-    Cmd probe = Cmd_new(&_va_Vec_3);
+    U32 hoisted__U32_60 = 0;
+    Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_60);
+    Cmd probe = Cmd_new(&_va_Vec_7);
     {
         Vec__Str _fc_Vec__Str_7 = Str_split(compiler, &_til_str_lits.h00000002b5c5);
         USize _fi_USize_7 = 0;
@@ -116271,13 +116273,13 @@ static Str clang_resource_map_args(Target * target, Str * compiler, Str * ext_di
         }
         Vec__Str_delete(&_fc_Vec__Str_7, 0);
     }
-    Str hoisted__Str_clang_resource_map_args_33 = (Str){.c_str = TIL_OWN_LIT("-print-resource-dir", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
-    Cmd_arg(&probe, &hoisted__Str_clang_resource_map_args_33);
+    Str hoisted__Str_clang_resource_map_args_61 = (Str){.c_str = TIL_OWN_LIT("-print-resource-dir", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
+    Cmd_arg(&probe, &hoisted__Str_clang_resource_map_args_61);
     Cmd_capture(&probe);
-    I64 hoisted__I64_34 = Cmd_run(&probe);
-    I64 hoisted__I64_35 = 0;
-    Bool hoisted__Bool_36 = ((Bool)(hoisted__I64_34 != hoisted__I64_35));
-    if (hoisted__Bool_36) {
+    I64 hoisted__I64_62 = Cmd_run(&probe);
+    I64 hoisted__I64_63 = 0;
+    Bool hoisted__Bool_64 = ((Bool)(hoisted__I64_62 != hoisted__I64_63));
+    if (hoisted__Bool_64) {
         U32 hoisted__U32_16 = 4;
         Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_16);
         Str hoisted__Str_clang_resource_map_args_17 = (Str){.c_str = TIL_OWN_LIT("cannot locate clang's builtin headers for ", 42ULL), .count = 42ULL, .cap = TIL_CAP_LIT};
@@ -116289,12 +116291,12 @@ static Str clang_resource_map_args(Target * target, Str * compiler, Str * ext_di
         Vec__Str_push(&_va_Vec_0, &hoisted__Str_clang_resource_map_args_20);
         panic(&_va_Vec_0, &hoisted__Str_clang_resource_map_args_21);
     }
-    Str hoisted__Str_clang_resource_map_args_37 = Cmd_out(&probe);
-    Str resource = Str_trim(&hoisted__Str_clang_resource_map_args_37);
-    U32 hoisted__U32_38 = ((resource.count));
-    U32 hoisted__U32_39 = 0;
-    Bool hoisted__Bool_40 = ((Bool)(hoisted__U32_38 == hoisted__U32_39));
-    if (hoisted__Bool_40) {
+    Str hoisted__Str_clang_resource_map_args_65 = Cmd_out(&probe);
+    Str resource = Str_trim(&hoisted__Str_clang_resource_map_args_65);
+    U32 hoisted__U32_66 = ((resource.count));
+    U32 hoisted__U32_67 = 0;
+    Bool hoisted__Bool_68 = ((Bool)(hoisted__U32_66 == hoisted__U32_67));
+    if (hoisted__Bool_68) {
         U32 hoisted__U32_22 = 2;
         Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_22);
         Str hoisted__Str_clang_resource_map_args_23 = (Str){.c_str = TIL_OWN_LIT("clang reported an empty resource directory for ", 47ULL), .count = 47ULL, .cap = TIL_CAP_LIT};
@@ -116303,77 +116305,124 @@ static Str clang_resource_map_args(Target * target, Str * compiler, Str * ext_di
         Vec__Str_push(&_va_Vec_1, &hoisted__Str_clang_resource_map_args_24);
         panic(&_va_Vec_1, &hoisted__Str_clang_resource_map_args_25);
     }
-    Bool hoisted__Bool_41 = is_android_target(target);
-    if (hoisted__Bool_41) {
+    Bool hoisted__Bool_69 = is_android_target(target);
+    if (hoisted__Bool_69) {
+        Str sysroot_include = (Str){.c_str = TIL_OWN_LIT("vendor/android/sysroot/usr/include/", 35ULL), .count = 35ULL, .cap = TIL_CAP_LIT};
         U32 hoisted__U32_26 = 3;
         Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_26);
-        Vec__Str_push(&_va_Vec_2, &_til_str_lits.h5d0c55fb50fb);
-        Str hoisted__Str_clang_resource_map_args_28 = shell_path(&resource);
+        Str hoisted__Str_clang_resource_map_args_27 = Str_clone(&sysroot_include);
+        Vec__Str_push(&_va_Vec_2, &hoisted__Str_clang_resource_map_args_27);
+        Str hoisted__Str_clang_resource_map_args_28 = priv___src_self_targets_til__android_triple(target);
         Vec__Str_push(&_va_Vec_2, &hoisted__Str_clang_resource_map_args_28);
-        Str hoisted__Str_clang_resource_map_args_29 = (Str){.c_str = TIL_OWN_LIT("=clang-resource", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
-        Vec__Str_push(&_va_Vec_2, &hoisted__Str_clang_resource_map_args_29);
-        Str hoisted__Str_clang_resource_map_args_30 = format(&_va_Vec_2);
-        Str_delete(&hoisted__Str_clang_resource_map_args_37, 0);
+        Vec__Str_push(&_va_Vec_2, &_til_str_lits.h00000002b5d4);
+        Str arch_include = format(&_va_Vec_2);
+        U32 hoisted__U32_30 = 2;
+        Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_30);
+        Str hoisted__Str_clang_resource_map_args_31 = Str_clone(&resource);
+        Vec__Str_push(&_va_Vec_3, &hoisted__Str_clang_resource_map_args_31);
+        Vec__Str_push(&_va_Vec_3, &_til_str_lits.he4e676407178);
+        U32 hoisted__U32_33 = 2;
+        Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_33);
+        Str hoisted__Str_clang_resource_map_args_34 = Str_clone(ext_dir);
+        Vec__Str_push(&_va_Vec_4, &hoisted__Str_clang_resource_map_args_34);
+        Vec__Str_push(&_va_Vec_4, &_til_str_lits.h00000002b5d4);
+        U32 hoisted__U32_36 = 2;
+        Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_36);
+        Str hoisted__Str_clang_resource_map_args_37 = Str_clone(ext_dir_mapped);
+        Vec__Str_push(&_va_Vec_5, &hoisted__Str_clang_resource_map_args_37);
+        Vec__Str_push(&_va_Vec_5, &_til_str_lits.h00000002b5d4);
+        U32 hoisted__U32_39 = 15;
+        Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_39);
+        Vec__Str_push(&_va_Vec_6, &_til_str_lits.h5d0c55fb50fb);
+        Str hoisted__Str_clang_resource_map_args_41 = format(&_va_Vec_3);
+        Str hoisted__Str_clang_resource_map_args_42 = shell_path(&hoisted__Str_clang_resource_map_args_41);
+        Str_delete(&hoisted__Str_clang_resource_map_args_41, 0);
+        Vec__Str_push(&_va_Vec_6, &hoisted__Str_clang_resource_map_args_42);
+        Vec__Str_push(&_va_Vec_6, &_til_str_lits.hb30c893c8caf);
+        Vec__Str_push(&_va_Vec_6, &_til_str_lits.h5d0c55fb50fb);
+        Str hoisted__Str_clang_resource_map_args_45 = Str_clone(&sysroot_include);
+        Vec__Str_push(&_va_Vec_6, &hoisted__Str_clang_resource_map_args_45);
+        Vec__Str_push(&_va_Vec_6, &_til_str_lits.h00000002b5e2);
+        Str hoisted__Str_clang_resource_map_args_47 = Str_clone(&sysroot_include);
+        Vec__Str_push(&_va_Vec_6, &hoisted__Str_clang_resource_map_args_47);
+        Vec__Str_push(&_va_Vec_6, &_til_str_lits.h5d0c55fb50fb);
+        Str hoisted__Str_clang_resource_map_args_49 = Str_clone(&arch_include);
+        Vec__Str_push(&_va_Vec_6, &hoisted__Str_clang_resource_map_args_49);
+        Vec__Str_push(&_va_Vec_6, &_til_str_lits.h00000002b5e2);
+        Str hoisted__Str_clang_resource_map_args_51 = Str_clone(&arch_include);
+        Vec__Str_push(&_va_Vec_6, &hoisted__Str_clang_resource_map_args_51);
+        Vec__Str_push(&_va_Vec_6, &_til_str_lits.h5d0c55fb50fb);
+        Str hoisted__Str_clang_resource_map_args_53 = format(&_va_Vec_4);
+        Str hoisted__Str_clang_resource_map_args_54 = shell_path(&hoisted__Str_clang_resource_map_args_53);
+        Str_delete(&hoisted__Str_clang_resource_map_args_53, 0);
+        Vec__Str_push(&_va_Vec_6, &hoisted__Str_clang_resource_map_args_54);
+        Vec__Str_push(&_va_Vec_6, &_til_str_lits.h00000002b5e2);
+        Str hoisted__Str_clang_resource_map_args_56 = format(&_va_Vec_5);
+        Str hoisted__Str_clang_resource_map_args_57 = shell_path(&hoisted__Str_clang_resource_map_args_56);
+        Str_delete(&hoisted__Str_clang_resource_map_args_56, 0);
+        Vec__Str_push(&_va_Vec_6, &hoisted__Str_clang_resource_map_args_57);
+        Str hoisted__Str_clang_resource_map_args_58 = format(&_va_Vec_6);
+        Str_delete(&arch_include, 0);
+        Str_delete(&hoisted__Str_clang_resource_map_args_65, 0);
         Cmd_delete(&probe, 0);
         Str_delete(&resource, 0);
-        { Str _ret = hoisted__Str_clang_resource_map_args_30; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+        { Str _ret = hoisted__Str_clang_resource_map_args_58; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
     }
-    U32 hoisted__U32_42 = 4;
-    Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_42);
-    Str hoisted__Str_clang_resource_map_args_43 = priv___src_self_targets_til__linux_pinned_dir(target);
-    Vec__Str_push(&_va_Vec_4, &hoisted__Str_clang_resource_map_args_43);
-    Vec__Str_push(&_va_Vec_4, &_til_str_lits.h00000002b5d4);
-    Str hoisted__Str_clang_resource_map_args_45 = priv___src_self_targets_til__linux_tuple(target);
-    Vec__Str_push(&_va_Vec_4, &hoisted__Str_clang_resource_map_args_45);
-    Str hoisted__Str_clang_resource_map_args_46 = (Str){.c_str = TIL_OWN_LIT("/sysroot/usr/include/", 21ULL), .count = 21ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_4, &hoisted__Str_clang_resource_map_args_46);
-    Str include = format(&_va_Vec_4);
-    U32 hoisted__U32_47 = 2;
-    Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_47);
-    Str hoisted__Str_clang_resource_map_args_48 = Str_clone(&resource);
-    Str_delete(&hoisted__Str_clang_resource_map_args_37, 0);
-    Vec__Str_push(&_va_Vec_5, &hoisted__Str_clang_resource_map_args_48);
-    Vec__Str_push(&_va_Vec_5, &_til_str_lits.he4e676407178);
-    U32 hoisted__U32_50 = 2;
-    Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_50);
-    Str hoisted__Str_clang_resource_map_args_51 = Str_clone(ext_dir);
-    Vec__Str_push(&_va_Vec_6, &hoisted__Str_clang_resource_map_args_51);
-    Vec__Str_push(&_va_Vec_6, &_til_str_lits.h00000002b5d4);
-    U32 hoisted__U32_53 = 2;
-    Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_53);
-    Str hoisted__Str_clang_resource_map_args_54 = Str_clone(ext_dir_mapped);
-    Vec__Str_push(&_va_Vec_7, &hoisted__Str_clang_resource_map_args_54);
-    Vec__Str_push(&_va_Vec_7, &_til_str_lits.h00000002b5d4);
-    U32 hoisted__U32_56 = 11;
-    Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_56);
-    Vec__Str_push(&_va_Vec_8, &_til_str_lits.h5d0c55fb50fb);
-    Str hoisted__Str_clang_resource_map_args_58 = format(&_va_Vec_5);
+    U32 hoisted__U32_70 = 4;
+    Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_70);
+    Str hoisted__Str_clang_resource_map_args_71 = priv___src_self_targets_til__linux_pinned_dir(target);
+    Vec__Str_push(&_va_Vec_8, &hoisted__Str_clang_resource_map_args_71);
+    Vec__Str_push(&_va_Vec_8, &_til_str_lits.h00000002b5d4);
+    Str hoisted__Str_clang_resource_map_args_73 = priv___src_self_targets_til__linux_tuple(target);
+    Vec__Str_push(&_va_Vec_8, &hoisted__Str_clang_resource_map_args_73);
+    Str hoisted__Str_clang_resource_map_args_74 = (Str){.c_str = TIL_OWN_LIT("/sysroot/usr/include/", 21ULL), .count = 21ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_8, &hoisted__Str_clang_resource_map_args_74);
+    Str include = format(&_va_Vec_8);
+    U32 hoisted__U32_75 = 2;
+    Vec__Str _va_Vec_9 = Vec__Str_with_capacity(hoisted__U32_75);
+    Str hoisted__Str_clang_resource_map_args_76 = Str_clone(&resource);
+    Str_delete(&hoisted__Str_clang_resource_map_args_65, 0);
+    Vec__Str_push(&_va_Vec_9, &hoisted__Str_clang_resource_map_args_76);
+    Vec__Str_push(&_va_Vec_9, &_til_str_lits.he4e676407178);
+    U32 hoisted__U32_78 = 2;
+    Vec__Str _va_Vec_10 = Vec__Str_with_capacity(hoisted__U32_78);
+    Str hoisted__Str_clang_resource_map_args_79 = Str_clone(ext_dir);
+    Vec__Str_push(&_va_Vec_10, &hoisted__Str_clang_resource_map_args_79);
+    Vec__Str_push(&_va_Vec_10, &_til_str_lits.h00000002b5d4);
+    U32 hoisted__U32_81 = 2;
+    Vec__Str _va_Vec_11 = Vec__Str_with_capacity(hoisted__U32_81);
+    Str hoisted__Str_clang_resource_map_args_82 = Str_clone(ext_dir_mapped);
+    Vec__Str_push(&_va_Vec_11, &hoisted__Str_clang_resource_map_args_82);
+    Vec__Str_push(&_va_Vec_11, &_til_str_lits.h00000002b5d4);
+    U32 hoisted__U32_84 = 11;
+    Vec__Str _va_Vec_12 = Vec__Str_with_capacity(hoisted__U32_84);
+    Vec__Str_push(&_va_Vec_12, &_til_str_lits.h5d0c55fb50fb);
+    Str hoisted__Str_clang_resource_map_args_86 = format(&_va_Vec_9);
     Cmd_delete(&probe, 0);
     Str_delete(&resource, 0);
-    Str hoisted__Str_clang_resource_map_args_59 = shell_path(&hoisted__Str_clang_resource_map_args_58);
-    Str_delete(&hoisted__Str_clang_resource_map_args_58, 0);
-    Vec__Str_push(&_va_Vec_8, &hoisted__Str_clang_resource_map_args_59);
-    Str hoisted__Str_clang_resource_map_args_60 = (Str){.c_str = TIL_OWN_LIT("=clang-resource/include", 23ULL), .count = 23ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_8, &hoisted__Str_clang_resource_map_args_60);
-    Vec__Str_push(&_va_Vec_8, &_til_str_lits.h5d0c55fb50fb);
-    Str hoisted__Str_clang_resource_map_args_62 = Str_clone(&include);
-    Vec__Str_push(&_va_Vec_8, &hoisted__Str_clang_resource_map_args_62);
-    Vec__Str_push(&_va_Vec_8, &_til_str_lits.h00000002b5e2);
-    Str hoisted__Str_clang_resource_map_args_64 = Str_clone(&include);
-    Vec__Str_push(&_va_Vec_8, &hoisted__Str_clang_resource_map_args_64);
-    Vec__Str_push(&_va_Vec_8, &_til_str_lits.h5d0c55fb50fb);
-    Str hoisted__Str_clang_resource_map_args_66 = format(&_va_Vec_6);
-    Str hoisted__Str_clang_resource_map_args_67 = shell_path(&hoisted__Str_clang_resource_map_args_66);
-    Str_delete(&hoisted__Str_clang_resource_map_args_66, 0);
-    Vec__Str_push(&_va_Vec_8, &hoisted__Str_clang_resource_map_args_67);
-    Vec__Str_push(&_va_Vec_8, &_til_str_lits.h00000002b5e2);
-    Str hoisted__Str_clang_resource_map_args_69 = format(&_va_Vec_7);
-    Str hoisted__Str_clang_resource_map_args_70 = shell_path(&hoisted__Str_clang_resource_map_args_69);
-    Str_delete(&hoisted__Str_clang_resource_map_args_69, 0);
-    Vec__Str_push(&_va_Vec_8, &hoisted__Str_clang_resource_map_args_70);
-    Str hoisted__Str_clang_resource_map_args_71 = format(&_va_Vec_8);
+    Str hoisted__Str_clang_resource_map_args_87 = shell_path(&hoisted__Str_clang_resource_map_args_86);
+    Str_delete(&hoisted__Str_clang_resource_map_args_86, 0);
+    Vec__Str_push(&_va_Vec_12, &hoisted__Str_clang_resource_map_args_87);
+    Vec__Str_push(&_va_Vec_12, &_til_str_lits.hb30c893c8caf);
+    Vec__Str_push(&_va_Vec_12, &_til_str_lits.h5d0c55fb50fb);
+    Str hoisted__Str_clang_resource_map_args_90 = Str_clone(&include);
+    Vec__Str_push(&_va_Vec_12, &hoisted__Str_clang_resource_map_args_90);
+    Vec__Str_push(&_va_Vec_12, &_til_str_lits.h00000002b5e2);
+    Str hoisted__Str_clang_resource_map_args_92 = Str_clone(&include);
+    Vec__Str_push(&_va_Vec_12, &hoisted__Str_clang_resource_map_args_92);
+    Vec__Str_push(&_va_Vec_12, &_til_str_lits.h5d0c55fb50fb);
+    Str hoisted__Str_clang_resource_map_args_94 = format(&_va_Vec_10);
+    Str hoisted__Str_clang_resource_map_args_95 = shell_path(&hoisted__Str_clang_resource_map_args_94);
+    Str_delete(&hoisted__Str_clang_resource_map_args_94, 0);
+    Vec__Str_push(&_va_Vec_12, &hoisted__Str_clang_resource_map_args_95);
+    Vec__Str_push(&_va_Vec_12, &_til_str_lits.h00000002b5e2);
+    Str hoisted__Str_clang_resource_map_args_97 = format(&_va_Vec_11);
+    Str hoisted__Str_clang_resource_map_args_98 = shell_path(&hoisted__Str_clang_resource_map_args_97);
+    Str_delete(&hoisted__Str_clang_resource_map_args_97, 0);
+    Vec__Str_push(&_va_Vec_12, &hoisted__Str_clang_resource_map_args_98);
+    Str hoisted__Str_clang_resource_map_args_99 = format(&_va_Vec_12);
     Str_delete(&include, 0);
-    { Str _ret = hoisted__Str_clang_resource_map_args_71; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+    { Str _ret = hoisted__Str_clang_resource_map_args_99; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
 static Str windows_archiver(Target * target) {
@@ -473631,8 +473680,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-1e0a44bc9", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("1e0a44bc94d2c74bf881f5d3883a410d357b382d", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-e7eb23fc5", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("e7eb23fc51071e6c5daf6fd3b5fa2481a3665334", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Vec__Str _va_main_args = {0};
