@@ -185,6 +185,34 @@ Last applied changes only on Apply. Switching back restores the error and
 blanks Total without changing the receipt. The probe also raises just the
 Pickup limit to 20 in its scratch copy: both views then accept 13 for Pickup.
 
+**** Experiment: native HTML with compiled Til in WASM
+
+~node test/gui_price_wasm.js~ compares two self-contained pages in Chromium.
+It uses the price form above for both: the same HTML number fields, radio
+group, submit button and outputs, with the same keyboard and pointer checks.
+In the WASM page the DOM passes numbers and submit events into the module
+and displays its result or field error. The Til predicates, calculation,
+submit handler and last-applied state run inside WASM. The check includes
+13 items being rejected for Pickup, becoming valid at 35.50 for Delivery,
+and the receipt changing only on Apply.
+
+On Linux with a checkout compiler, Node and Chromium, the JS page uses the
+fixture's limited AST emitter. The WASM build additionally needs the pinned
+emsdk under ~vendor/emscripten~ (see [[file:378.org][#378]]). It translates the Til functions
+and a scalar calling interface to wasm32-targeted C, then links the reachable
+code with ~emcc -Oz -flto~. Neither page loads raylib. The pages run directly
+from disk; the toolchain is a build-host cost, not a browser download.
+
+| Complete price page (measured on 7943b2778) | Bytes | Gzipped bytes |
+|---------------------------------------------+-------+---------------|
+| HTML + generated JS                         |  4504 |          1456 |
+| HTML + JS glue + embedded WASM              | 18743 |          8397 |
+
+For this small form JS shipped fewer bytes. WASM executed ordinary compiled
+Til without reimplementing its arithmetic and validator bodies in the JS
+emitter. This comparison does not establish a size crossover for larger
+applications or settle which toolchain to distribute.
+
 **** Example: login
 
 Elm's [[https://package.elm-lang.org/packages/elm/html/latest/][elm/html]] uses element and attribute functions such as ~form [ onSubmit

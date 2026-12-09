@@ -173,8 +173,7 @@ function functionsJS(source, outputs, submit, inputs) {
     }).join('\n');
 }
 
-function page(source, name) {
-    const {inputs,outputs,submit} = formDefinition(source,name);
+function markup({inputs,outputs,submit}) {
     const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
     const id=name=>`field-${name}`;
     const optionId=(f,i)=>`${id(f.name)}-${i}`;
@@ -194,8 +193,14 @@ function page(source, name) {
 ${submit ? '<form>' : ''}
 ${inputs.map(renderInput).join('\n')}
 ${outputs.map((o,i) => `<div><label for="r${i}">${escape(o.label)}</label> <output id="r${i}" for="${o.names.flatMap(relatedIds).join(' ')}"></output></div>`).join('\n')}
-${submit ? `<button type="submit">${escape(submit.button)}</button><label for="receipt">${escape(submit.receipt)}</label> <output id="receipt" data-count="0"></output></form>` : ''}
-<script>${functionsJS(source,outputs,submit,inputs)}
+${submit ? `<button type="submit">${escape(submit.button)}</button><label for="receipt">${escape(submit.receipt)}</label> <output id="receipt" data-count="0"></output></form>` : ''}`;
+}
+
+function page(source, name) {
+    const form = formDefinition(source,name);
+    const {inputs,outputs,submit} = form;
+    const id=name=>`field-${name}`;
+    return `${markup(form)}\n<script>${functionsJS(source,outputs,submit,inputs)}
 const fields = [...document.querySelectorAll('input')];
 const whole = n => n === (n | 0);
 function checkedI32(n) {
@@ -280,7 +285,7 @@ async function browserReadings(file, profile, saleOrder, raised=false) {
         await cmd('Page.navigate',{url});
         // Wait for this document, not the initial about:blank.
         const evaluate=async expression=>(await cmd('Runtime.evaluate',{expression})).result.value;
-        while (!await evaluate(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`))
+        while (!await evaluate(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete' && !document.querySelector('[inert]')`))
             await new Promise(resolve=>setTimeout(resolve,20));
         await key('Tab','Tab',9);
         const focused=()=>evaluate('document.activeElement.id');
@@ -409,4 +414,5 @@ async function main() {
         }
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 }
-main().catch(err=>{console.error(err);process.exitCode=1;});
+module.exports = {formDefinition, markup, page, browserReadings};
+if (require.main === module) main().catch(err=>{console.error(err);process.exitCode=1;});
