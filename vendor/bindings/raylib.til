@@ -1286,8 +1286,10 @@ ImageColorGrayscale := ext_proc(mut image : Image) {}
 ImageColorContrast := ext_proc(mut image : Image, shallow contrast : F32) {}
 ImageColorBrightness := ext_proc(mut image : Image, shallow brightness : I32) {}
 ImageColorReplace := ext_proc(mut image : Image, shallow color : Color, shallow replace : Color) {}
-LoadImageColors := ext_proc(shallow image : Image) returns ref Color {}
-LoadImagePalette := ext_proc(shallow image : Image, shallow maxPaletteSize : I32, mut colorCount : I32) returns ref Color {}
+// First of width*height colors. Release the original pointer once with UnloadImageColors.
+LoadImageColors := ext_proc(shallow image : Image) returns ref mut Color {}
+// First of colorCount palette entries. Release the original pointer once with UnloadImagePalette.
+LoadImagePalette := ext_proc(shallow image : Image, shallow maxPaletteSize : I32, mut colorCount : I32) returns ref mut Color {}
 UnloadImageColors := ext_proc(mut colors : Color) {}
 UnloadImagePalette := ext_proc(mut colors : Color) {}
 GetImageAlphaBorder := ext_proc(shallow image : Image, shallow threshold : F32) returns shallow Rectangle {}

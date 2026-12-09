@@ -17,6 +17,45 @@ link("ole32", "windows-x64 windows-x86")
 link("uuid", "windows-x64 windows-x86")
 link("comdlg32", "windows-x64 windows-x86")
 
+/// Owns the native array returned by raylib. Indexing reads one Color by value;
+/// dropping the owner releases the whole array with the matching unloader.
+RaylibColorBuffer := struct {
+    priv ref mut data: Color
+    priv count: USize = 0
+    priv palette := false
+namespace:
+    from_image := proc(image: Image) returns RaylibColorBuffer {
+        ref mut colors: Color = LoadImageColors(image)
+        if to_ptr(colors).is_null() { panic("LoadImageColors failed") }
+        return RaylibColorBuffer(data = colors, count = image.width.to_usize() * image.height.to_usize())
+    }
+
+    from_palette := proc(image: Image, max_colors: I32) returns RaylibColorBuffer {
+        if max_colors <= 0 { panic("palette capacity must be positive") }
+        mut n: I32 = 0
+        ref mut colors: Color = LoadImagePalette(image, max_colors, n)
+        if to_ptr(colors).is_null() { panic("LoadImagePalette failed") }
+        return RaylibColorBuffer(data = colors, count = n.to_usize(), palette = true)
+    }
+
+    len := func(self: RaylibColorBuffer) returns USize { return self.count }
+
+    get := func(self: RaylibColorBuffer, i: USize) returns Color {
+        if i >= self.count { panic("RaylibColorBuffer index out of bounds") }
+        ref color: Color = ptr_add(self.data, i.to_uptr() * Color.size().to_uptr())
+        return color.clone()
+    }
+
+    priv clone := func(self: RaylibColorBuffer) returns RaylibColorBuffer {
+        panic("cannot clone a RaylibColorBuffer of length ", self.count.to_str())
+    }
+
+    delete := proc(own self: RaylibColorBuffer, call_free: Bool = true) {
+        if self.palette { UnloadImagePalette(self.data) } else { UnloadImageColors(self.data) }
+        if call_free { free(own self) }
+    }
+}
+
 // Til's brand color and default accent for active controls.
 Colors := namespace {
     TEAL := Color(r = 0, g = 200, b = 210, a = 255)

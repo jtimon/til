@@ -1,0 +1,13 @@
+mode gui
+
+main := proc() {
+    mut image := GenImageColor(3, 1, Colors.RED)
+    ImageDrawPixel(image, 1, 0, Colors.TEAL)
+    colors := RaylibColorBuffer.from_image(image)
+    palette := RaylibColorBuffer.from_palette(image, 4)
+    UnloadImage(image)
+    assert_eq(USize, colors.len(), 3)
+    assert_eq(USize, palette.len(), 2)
+    assert_eq(I32, ColorToInt(colors[1]), ColorToInt(Colors.TEAL))
+    assert_eq(I32, ColorToInt(palette[1]), ColorToInt(Colors.TEAL))
+}

@@ -1,0 +1,9 @@
+mode gui
+
+main := proc() {
+    image := GenImageColor(2, 1, Colors.RED)
+    colors := RaylibColorBuffer.from_image(image)
+    own colors.delete()
+    println(colors[1].r.to_str())
+    UnloadImage(image)
+}
