@@ -365,6 +365,18 @@ priv emit_inline_accessor := proc(f: COutput, e: Expr, fdef: Expr, depth: I32, m
         }
     }
     ref mut ret : Expr = bodyc.children[n.sub(1)]
+    // An argument whose parameter the body never reads (a sized Array's
+    // `len` returns its template length N) is still evaluated, as the
+    // out-of-line call would: splicing only the body would erase the
+    // caller's read of it, leaving a parameter C reports as unused.
+    f.write("(")
+    for pi, param : Declaration in fd.sig.params {
+        if count_ident_uses(ret, param.name, ctx.symbols) == 0 {
+            f.write("(void)(")
+            emit_expr(f, e.children[pi + 1], depth, ctx)
+            f.write("), ")
+        }
+    }
     inline_subst(ret, fd, e, ctx)
     ref rv : Expr = ret.children[0]
     f.write("(")
@@ -379,7 +391,7 @@ priv emit_inline_accessor := proc(f: COutput, e: Expr, fdef: Expr, depth: I32, m
     } else {
         emit_expr(f, rv, depth, ctx)
     }
-    f.write(")")
+    f.write("))")
 }
 
 // #288 Stage 3: true when the flat-named callee resolves to a core_func /
@@ -1041,24 +1053,6 @@ priv builder_is_type_gen_macro_def := func(fdef: Expr) returns Bool {
     case:
     }
     return false
-}
-
-priv builder_variadic_array_type_name := func(ctx: Context, elem_type: Str) returns Str {
-    // #392: a ..Dynamic parameter travels as Tuple (each element tagged with
-    // its runtime type), never as Array__Dynamic -- see
-    // variadic_carrier_type_name in the typer, whose answer this must match.
-    if resolve_type_alias_for_name(ctx.scope, elem_type, ctx.symbols) == "Dynamic" { return "Tuple" }
-    // Same naming rule as the type-gen macro (resolve_type_alias_for_name):
-    // user aliases resolve, width aliases (USize/UPtr) keep their spelling,
-    // so the C type name matches the monomorphized struct (Array__USize).
-    concrete := format("Array__", resolve_type_alias_for_name(ctx.scope, elem_type, ctx.symbols))
-    if ctx.scope.get_struct(concrete, ctx.symbols).is_some() { return concrete }
-    array_func_o := ctx.scope.lookup_func_name("Array", ctx.symbols)
-    if array_func_o.is_some() {
-        if builder_is_type_gen_macro_def(array_func_o.unwrap()) { return concrete }
-    }
-    if ctx.scope.get_struct("Array", ctx.symbols).is_some() { return "Array" }
-    return concrete
 }
 
 priv builder_variadic_vec_type_name := func(ctx: Context, elem_type: Str) returns Str {
@@ -4047,7 +4041,7 @@ priv precomputed_sequence_symbol := func(data: PrecomputedSequenceData) returns 
 priv precomputed_sequence_is_vec := func(data: PrecomputedSequenceData, symbols: SymbolPool) returns Bool {
     ref name : Str = type_name_ref(data.til_type, symbols)
     if name.eq("Vec").or(name.starts_with("Vec__")) { return true }
-    if name.eq("Array").or(name.starts_with("Array__")) { return false }
+    if name.starts_with("Array__") { return false }
     panic(__LOC__, "precomputed sequence has non-sequence type: ", name)
     return false
 }
@@ -4152,10 +4146,12 @@ priv emit_c_static_initializer := proc(f: COutput, e: Expr, mut ctx: Context) {
         else if data.capacity == 0 { f.write("NULL") }
         else if ctx.target_cptr32 { f.write(symbol).write("_data_cptr()") }
         else { f.write("(U8 *)").write(symbol).write("_data") }
+        // #330: an Array stores only its data pointer; its length is in its type.
         if precomputed_sequence_is_vec(data, ctx.symbols) {
             f.write(", .count = "); emit_usize(f, e.children.len()); f.write("ULL")
+            f.write(", .cap = "); emit_usize(f, data.capacity); f.write("ULL")
         }
-        f.write(", .cap = "); emit_usize(f, data.capacity); f.write("ULL}")
+        f.write("}")
     case .FieldAccess(member):
         ename_o := expr_type_name_ref(e, ctx.symbols)
         if ename_o.is_none() { panic(__LOC__, "static enum access has no type") }
@@ -4870,7 +4866,7 @@ priv emit_expr_value := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: C
                     f.write("))")
                 }
             } else if builder_is_inline_simd_memory(sname, mname.field_access_name(ctx.symbols.names), ctx) {
-                emit_inline_simd_memory(f, e, sname, mname.field_access_name(ctx.symbols.names), flat, depth, ctx)
+                emit_inline_simd_memory(f, e, sname, flat, depth, ctx)
             } else if builder_is_inline_checked_get(flat, ctx) {
                 // `v[i]`: keep the bounds check, drop the call.
                 emit_inline_checked_get(f, e, find_callee_fdef(flat, ctx).unwrap(), depth, ctx)
@@ -12700,20 +12696,14 @@ priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: Loade
     }
     if has_methods.len() > 0 { f.write("\n") }
 
-    // Forward declarations for array/vec builtin helpers
+    // Forward declarations for vec builtin helpers
     mut coll_infos := Vec(CollectionInfo).new()
     for upath : Str in lp.unit_paths() {
         ref iu : ImportUnit = lp.ctx.imported[upath]
         collect_collection_builtins(iu.ast, coll_infos, lp.ctx.symbols)
     }
     for ci : CollectionInfo in coll_infos {
-        mut prefix := "array"
-        mut ret := "Array"
-        if ci.is_vec != 0 {
-            prefix = "vec"
-            ret = builder_variadic_vec_ctype(lp.ctx, ci.type_name)
-        }
-        f.write(ret).write(" *").write(prefix).write("_of_").write(ci.type_name).write("(int count, ...);\n")
+        f.write(builder_variadic_vec_ctype(lp.ctx, ci.type_name)).write(" *vec_of_").write(ci.type_name).write("(int count, ...);\n")
     }
     if coll_infos.len() > 0 { f.write("\n") }
 }
@@ -14097,65 +14087,29 @@ priv emit_collection_helpers := proc(f: COutput, mut lp: LoadedProgram) {
     for ci : CollectionInfo in coll_infos {
         et := ci.type_name
         et_len := et.len()
-        if ci.is_vec != 0 {
-            vec_type := builder_variadic_vec_type_name(lp.ctx, et)
-            vec_ctype := type_name_to_c(vec_type, lp.ctx)
-            f.write(vec_ctype).write(" *vec_of_").write(et).write("(int count, ...) {\n")
-            if vec_type == "Vec" {
-                f.write("    USize _esz = sizeof(").write(et).write(");\n")
-                f.write("    Vec *_v = Vec_new(&(Str){"); emit_lit_c_str_init(f, et, lp.ctx); f.write(", .count = "); emit_usize(f, et_len); f.write("ULL, .cap = TIL_CAP_LIT}, &(USize){_esz});\n")
-            } else {
-                f.write("    ").write(vec_ctype).write(" *_v = ").write(vec_type).write("_new();\n")
-            }
-            f.write("    va_list ap; va_start(ap, count);\n")
-            f.write("    for (int _i = 0; _i < count; _i++) {\n")
-            cn := et.format("_clone")
-            is_shallow := callee_returns_c_value(cn, lp.ctx)
-            if is_shallow {
-                f.write("        ").write(et).write(" *_val = malloc(TIL_BOX(").write(et).write(")); *_val = ").write(et).write("_clone(va_arg(ap, ").write(et).write(" *));\n")
-            } else {
-                f.write("        ").write(et).write(" *_val = ").write(et).write("_clone(va_arg(ap, ").write(et).write(" *));\n")
-            }
-            f.write("        ").write(vec_type).write("_push(_v, _val);\n")
-            f.write("    }\n")
-            f.write("    va_end(ap);\n")
-            f.write("    return _v;\n")
-            f.write("}\n\n")
+        vec_type := builder_variadic_vec_type_name(lp.ctx, et)
+        vec_ctype := type_name_to_c(vec_type, lp.ctx)
+        f.write(vec_ctype).write(" *vec_of_").write(et).write("(int count, ...) {\n")
+        if vec_type == "Vec" {
+            f.write("    USize _esz = sizeof(").write(et).write(");\n")
+            f.write("    Vec *_v = Vec_new(&(Str){"); emit_lit_c_str_init(f, et, lp.ctx); f.write(", .count = "); emit_usize(f, et_len); f.write("ULL, .cap = TIL_CAP_LIT}, &(USize){_esz});\n")
         } else {
-            arr_type := builder_variadic_array_type_name(lp.ctx, et)
-            arr_ctype := type_name_to_c(arr_type, lp.ctx)
-            f.write(arr_ctype).write(" array_of_").write(et).write("(int count, ...) {\n")
-            f.write("    USize _cap = count;\n")
-            f.write("    ").write(arr_ctype).write(" _a = ")
-            if arr_type == "Array" {
-                f.write("Array_new_type_name(&(Str){"); emit_lit_c_str_init(f, et, lp.ctx); f.write(", .count = "); emit_usize(f, et_len); f.write("ULL, .cap = TIL_CAP_LIT}, _cap);\n")
-            } else {
-                f.write("malloc(TIL_BOX(").write(arr_type).write("));\n")
-                f.write("    TIL_OWN_SET(_a->data, calloc((UPtr)_cap, (UPtr)sizeof(").write(et).write(")));\n")
-                f.write("    _a->cap = _cap;\n")
-            }
-            f.write("    va_list ap; va_start(ap, count);\n")
-            f.write("    for (int _i = 0; _i < count; _i++) {\n")
-            f.write("        USize _idx = _i;\n")
-            cn := et.format("_clone")
-            is_shallow := callee_returns_c_value(cn, lp.ctx)
-            if is_shallow {
-                f.write("        ").write(et).write(" *_val = malloc(TIL_BOX(").write(et).write(")); *_val = ").write(et).write("_clone(va_arg(ap, ").write(et).write(" *));\n")
-            } else {
-                f.write("        ").write(et).write(" *_val = ").write(et).write("_clone(va_arg(ap, ").write(et).write(" *));\n")
-            }
-            // Issue #225: write directly rather than via Array.set (see the
-            // matching note in main()'s variadic wrapper). The slot is freshly
-            // zero-allocated and `_idx` is in bounds, so memcpy is correct and
-            // decoupled from Array.set's signature.
-            f.write("        memcpy((U8 *)TIL_OWN_GET(U8, _a->data) + ((UPtr)_idx) * (UPtr)sizeof(").write(et).write("), _val, (UPtr)sizeof(").write(et).write("));\n")
-            f.write("        memset(_val, 0, (UPtr)sizeof(").write(et).write("));\n")
-            f.write("        ").write(et).write("_delete(_val, 1);\n")
-            f.write("    }\n")
-            f.write("    va_end(ap);\n")
-            f.write("    return _a;\n")
-            f.write("}\n\n")
+            f.write("    ").write(vec_ctype).write(" *_v = ").write(vec_type).write("_new();\n")
         }
+        f.write("    va_list ap; va_start(ap, count);\n")
+        f.write("    for (int _i = 0; _i < count; _i++) {\n")
+        cn := et.format("_clone")
+        is_shallow := callee_returns_c_value(cn, lp.ctx)
+        if is_shallow {
+            f.write("        ").write(et).write(" *_val = malloc(TIL_BOX(").write(et).write(")); *_val = ").write(et).write("_clone(va_arg(ap, ").write(et).write(" *));\n")
+        } else {
+            f.write("        ").write(et).write(" *_val = ").write(et).write("_clone(va_arg(ap, ").write(et).write(" *));\n")
+        }
+        f.write("        ").write(vec_type).write("_push(_v, _val);\n")
+        f.write("    }\n")
+        f.write("    va_end(ap);\n")
+        f.write("    return _v;\n")
+        f.write("}\n\n")
     }
 }
 
@@ -15370,12 +15324,10 @@ c_codegen_translate_outputs := proc(mut lp: LoadedProgram, c_path: Str, fwd_path
 
 priv CollectionInfo := struct {
     type_name : Str
-    is_vec : I32 = 0
 
 namespace:
     to_str := func(self: CollectionInfo) returns Str {
-        return format("CollectionInfo(type_name=", self.type_name,
-                      ", is_vec=", self.is_vec.to_str(), ")")
+        return format("CollectionInfo(type_name=", self.type_name, ")")
     }
 }
 priv DynCallInfo := struct {
@@ -15609,7 +15561,7 @@ priv builder_checked_get_body_ok := func(body: Expr) returns Bool {
 }
 
 priv builder_is_inline_simd_memory := func(owner: Str, member: Str, ctx: Context) returns Bool {
-    if member.eq("load").or(member.eq("store")).not() { return false }
+    if member.neq("load") { return false }
     def := ctx.scope.get_struct(owner, ctx.symbols)
     if def.is_none() { return false }
     switch def.unwrap().node_type {
@@ -15624,61 +15576,47 @@ priv builder_is_inline_simd_memory := func(owner: Str, member: Str, ctx: Context
     }
 }
 
-// SIMD memory methods are a checked contiguous copy. Expose scalar-sized
+// SIMD load is a checked contiguous copy out of a slice. Expose scalar-sized
 // byte copies at the direct call site: copying through the address of the
 // whole result aggregate prevents GCC's early scalar replacement, leaving
 // dead stack stores even when it later vectorizes the arithmetic. Per-lane
 // memcpy preserves exact bits (including floating NaNs) and scalar alignment;
 // the C optimizer can combine the adjacent copies into native vector moves.
-// Keep each argument's evaluation and store's value snapshot in source order.
+// Keep each argument's evaluation in source order.
 // The ordinary bodies remain available to exports and reflective dispatch.
-priv emit_inline_simd_memory := proc(f: COutput, e: Expr, owner: Str, member: Str, flat: Str, depth: I32, mut ctx: Context) {
+priv emit_inline_simd_memory := proc(f: COutput, e: Expr, owner: Str, flat: Str, depth: I32, mut ctx: Context) {
     ref definition : Expr = ctx.scope.get_struct(owner, ctx.symbols).unwrap()
     ref sd : StructDef = structdef_of(definition)
     ref fd : FunctionDef = funcdef_of(find_callee_fdef(flat, ctx).unwrap())
-    store := member == "store"
-    mut array_arg : USize = 1
+    array_arg : USize = 1
     // Explicit alignment also keeps GCC/ASAN aggregate zeroing honest when
     // AVX-512 combines lane stores. This is local scratch storage only; the
-    // SIMD type and Array storage retain their scalar alignment and ABI.
+    // SIMD type and the slice's storage retain their scalar alignment and ABI.
     temporary_align := builder_simd_chunk_lanes(sd, ctx) * builder_simd_lane_bytes(sd, ctx)
-    f.write("({ ").write(owner).write(" _t_simd_mem_value __attribute__((aligned(").write(temporary_align.to_str()).write("))) = ")
-    if store {
-        emit_deref(f, e.children[1], depth, ctx)
-        array_arg = 2
-    } else {
-        f.write("{0}")
-    }
+    f.write("({ ").write(owner).write(" _t_simd_mem_value __attribute__((aligned(").write(temporary_align.to_str()).write("))) = {0}")
     f.write("; ").write(param_ctype(fd, array_arg - 1, ctx)).write(" _t_simd_mem_values = ")
     emit_as_ptr(f, e.children[array_arg], depth, false, ctx)
     f.write("; USize _t_simd_mem_start = ")
     emit_deref(f, e.children[array_arg + 1], depth, ctx)
     f.write("; I64 *_t_simd_mem_error = ")
     emit_as_ptr(f, e.children[array_arg + 2], depth, false, ctx)
-    f.write("; USize _t_simd_mem_count = _t_simd_mem_values->cap; if (_t_simd_mem_start <= _t_simd_mem_count && _t_simd_mem_count - _t_simd_mem_start >= ")
-        .write(sd.simd_width.to_str()).write(") {\n#if defined(__OPTIMIZE__) && defined(__GNUC__) && !defined(__clang__)\nU8 *_t_simd_mem_address = (U8 *)TIL_OWN_GET(U8, _t_simd_mem_values->data) + (UPtr)_t_simd_mem_start * sizeof(_t_simd_mem_value.lane0); ")
+    f.write("; USize _t_simd_mem_count = _t_simd_mem_values->count; if (_t_simd_mem_start <= _t_simd_mem_count && _t_simd_mem_count - _t_simd_mem_start >= ")
+        .write(sd.simd_width.to_str()).write(") {\n#if defined(__OPTIMIZE__) && defined(__GNUC__) && !defined(__clang__)\nU8 *_t_simd_mem_address = (U8 *)_t_simd_mem_values->data + (UPtr)_t_simd_mem_start * sizeof(_t_simd_mem_value.lane0); ")
     for i in 0..sd.simd_width {
         lane := format("_t_simd_mem_value.lane", i.to_str())
         address := format("_t_simd_mem_address + ", i.to_str(), " * sizeof(", lane, ")")
-        f.write("memcpy(")
-        if store { f.write(address).write(", &").write(lane) }
-        else { f.write("&").write(lane).write(", ").write(address) }
-        f.write(", sizeof(").write(lane).write(")); ")
+        f.write("memcpy(&").write(lane).write(", ").write(address).write(", sizeof(").write(lane).write(")); ")
     }
     // Without scalar replacement, the expanded copies cost more than the
     // contiguous copy. Keep that path for -O0 and for Clang, which already
     // scalarizes the bulk form well. This also works for externally compiled
     // translations: the C compiler's own mode selects the representation.
     f.write("\n#else\nmemcpy(")
-    address := "(U8 *)TIL_OWN_GET(U8, _t_simd_mem_values->data) + (UPtr)_t_simd_mem_start * sizeof(_t_simd_mem_value.lane0)"
-    if store { f.write(address).write(", &_t_simd_mem_value") }
-    else { f.write("&_t_simd_mem_value, ").write(address) }
+    f.write("&_t_simd_mem_value, (U8 *)_t_simd_mem_values->data + (UPtr)_t_simd_mem_start * sizeof(_t_simd_mem_value.lane0)")
     f.write(", sizeof(_t_simd_mem_value));\n#endif\n")
     // init_expand_simd declares exactly one payload-less exception:
     // OutOfBounds, whose callee-local tag is 1. Success leaves the slot alone.
-    f.write("} else { *_t_simd_mem_error = 1; } ")
-    if store { f.write("(void)0; })") }
-    else { f.write("_t_simd_mem_value; })") }
+    f.write("} else { *_t_simd_mem_error = 1; } _t_simd_mem_value; })")
 }
 
 // A default body is not the body an interface-typed call necessarily runs.
@@ -16609,20 +16547,17 @@ priv collect_collection_builtins := proc(e: Expr, mut infos: Vec(CollectionInfo)
         if e.children.len() >= 2 {
             switch e.children[0].node_type {
             case .Ident(name):
-                mut is_vec : I32 = -1
-                if name.ident_name(symbols.names) == "array" { is_vec = 0 }
-                else if name.ident_name(symbols.names) == "vec" { is_vec = 1 }
-                if is_vec >= 0 {
+                ref callee : Str = name.ident_name(symbols.names)
+                if callee == "array" { panic(__LOC__, "array() literal reached C codegen unlowered") }
+                if callee == "vec" {
                     type_name := array_vec_elem_type_name(e, symbols)
                     if type_name.len() > 0 {
                         mut found := false
                         for existing : CollectionInfo in infos {
-                            if existing.type_name == type_name {
-                                if existing.is_vec == is_vec { found = true }
-                            }
+                            if existing.type_name == type_name { found = true }
                         }
                         if found.not() {
-                            info := CollectionInfo(type_name = type_name, is_vec = is_vec)
+                            info := CollectionInfo(type_name = type_name)
                             infos.push(own info)
                         }
                     }

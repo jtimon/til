@@ -176,18 +176,16 @@ priv run_guest_batch := proc(uid: Str, name: Str, cases: Vec(GuestCase)) {
 width_checks := func(bits: Str) returns Str {
     mut bytes := "8"
     mut str_bytes := "24"
-    mut array_bytes := "16"
-    if bits == "32" { bytes = "4"; str_bytes = "16"; array_bytes = "12" }
+    if bits == "32" { bytes = "4"; str_bytes = "16" }
     return format("\nif (sizeof(TIL_USIZE)!=", bytes,
-        " || sizeof(TilStr)!=", str_bytes, " || sizeof(TilStrArray)!=", array_bytes,
+        " || sizeof(TilStr)!=", str_bytes,
         ") TilPanicZ(\"width ABI mismatch\\n\");\n",
         "TilStr width_probe; TilStrInitLit(&width_probe,\"\",0);\n",
         "if (width_probe.cap!=TIL_STR_CAP_LIT) TilPanicZ(\"literal sentinel mismatch\\n\");\n",
         "TilStrBorrowedView(&width_probe,&width_probe);\n",
         "if (width_probe.cap!=TIL_STR_CAP_VIEW) TilPanicZ(\"view sentinel mismatch\\n\");\n",
-        "TilStrArray width_array; width_array.data=NULL;\n",
-        "width_probe.count=TIL_STR_CAP_LIT; width_array.cap=TIL_STR_CAP_LIT;\n",
-        "if (sizeof(TIL_USIZE)==8 && (width_probe.count!=0xFFFFFFFFFFFFFFFF || width_array.cap!=0xFFFFFFFFFFFFFFFF)) TilPanicZ(\"U64 count truncated\\n\");\n")
+        "width_probe.count=TIL_STR_CAP_LIT;\n",
+        "if (sizeof(TIL_USIZE)==8 && width_probe.count!=0xFFFFFFFFFFFFFFFF) TilPanicZ(\"U64 count truncated\\n\");\n")
 }
 
 file_boundary_checks := func() returns Str {

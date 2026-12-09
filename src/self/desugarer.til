@@ -647,6 +647,11 @@ priv local_decl_lowering_type := func(mut scope: TypeScope, ctx: Context, stmt: 
                     case:
                     }
                 }
+            // A copy of another value (`mut a := shape`, `x := p.field`) has
+            // its type. Unresolved, `a.get(i)?` took whichever type's throwing
+            // `get` the registry listed first (a Map's, KeyNotFound).
+            case .Ident: tn = resolve_value_type(scope, ctx, rhs, stmt)
+            case .FieldAccess: tn = resolve_value_type(scope, ctx, rhs, stmt)
             case .Literal(Literal.Str): tn = "Str"
             case .Literal(Literal.Num): tn = "I64"
             case .Literal(Literal.MapLit):
@@ -4396,19 +4401,8 @@ priv build_kwargs_map_set := func(fcall: Expr, mut scope: TypeScope, kw_name: St
 
 // `array_type` is the instance the literal builds (array_literal_type_name).
 // #330: an `Array(T, N)` has its length in the type, so `new` takes none.
-priv build_variadic_array_decl := func(fcall: Expr, mut scope: TypeScope, elem_type: Str, array_type: Str, va_name: Str, vc: USize, mut ctx: Context) returns Expr {
-    mut new_call := make_ns_call(array_type, "new", Type.StructSym(ctx.symbols.intern(array_type)), fcall, ctx.symbols)
-
-    if array_type == "Array" {
-        // A struct named Array in scope instead of the template: its `new`
-        // is given the element type and the length.
-        mut et := fcall.make_til_type_expr(type_from_name(elem_type, scope, ctx), ctx.symbols)
-        new_call.add_child(own et)
-        mut cap := Expr.new(own literal_num_node(vc.to_str()), fcall.line, fcall.col)
-        cap.set_til_type(usize_type(scope, ctx))
-        new_call.add_child(own cap)
-    }
-
+priv build_variadic_array_decl := func(fcall: Expr, array_type: Str, va_name: Str, mut ctx: Context) returns Expr {
+    new_call := make_ns_call(array_type, "new", Type.StructSym(ctx.symbols.intern(array_type)), fcall, ctx.symbols)
 
     mut va_decl := Expr.new(own NodeType.Decl(Declaration()), fcall.line, fcall.col)
     ref mut dd : Declaration = decl_of_mut(va_decl)
@@ -4738,7 +4732,7 @@ priv desugar_array_vec_fcall := func(mut ctx: Context, mut fcall: Expr, mut new_
             arr_name := format("_array_", synth_suffix(ctx, ctx.coll_counter.to_str()))
             ctx.coll_counter++
             array_type := array_literal_type_name(scope, fcall, elem_type, ctx.symbols)
-            mut arr_decl := build_variadic_array_decl(fcall, scope, elem_type, array_type, arr_name, count, ctx)
+            mut arr_decl := build_variadic_array_decl(fcall, array_type, arr_name, ctx)
             scope.set(arr_name, Type.StructSym(ctx.symbols.intern(array_type)), false, ctx.path, fcall.line, fcall.col, false, OwnType.Own, ctx.symbols)
             new_ch.push(own arr_decl)
             build_variadic_err_slots(arr_name, new_ch, scope, ctx, fcall.line, fcall.col)
@@ -4810,7 +4804,7 @@ priv desugar_array_vec_decl := func(stmt: Expr, mut new_ch: Vec(Expr), mut scope
             if elem_type.len() == 0 { return false }
             count : USize = rhs.children.len() - 2
             array_type := array_literal_type_name(scope, rhs, elem_type, ctx.symbols)
-            mut arr_decl := build_variadic_array_decl(rhs, scope, elem_type, array_type, var_name, count, ctx)
+            mut arr_decl := build_variadic_array_decl(rhs, array_type, var_name, ctx)
             arr_decl.set_til_type(Type.StructSym(ctx.symbols.intern(array_type)))
             switch arr_decl.node_type {
             case .Decl(dd):

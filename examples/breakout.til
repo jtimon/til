@@ -46,7 +46,7 @@ brick_color := func(row : I32) returns Color {
 }
 
 // The square ball doubles as its hitbox. Return the points for the brick hit.
-hit_brick := func(mut bricks : Array(Bool), x : F32, y : F32) returns I32 {
+hit_brick := func(mut bricks : Array(Bool, BRICK_COUNT), x : F32, y : F32) returns I32 {
     r := BALL_R.to_f32()
     if y + r <= BRICK_TOP.to_f32() || y - r >= (BRICK_TOP + (ROWS - 1) * BRICK_DY + BRICK_H).to_f32() {
         return 0
@@ -69,7 +69,7 @@ hit_brick := func(mut bricks : Array(Bool), x : F32, y : F32) returns I32 {
 
 // Move one axis at a time so a hit on the side of a brick reverses x,
 // while a hit from above or below reverses y.
-step_ball := func(mut ball : Ball, mut bricks : Array(Bool), paddle_x : F32, dt : F32) returns I32 {
+step_ball := func(mut ball : Ball, mut bricks : Array(Bool, BRICK_COUNT), paddle_x : F32, dt : F32) returns I32 {
     left_wall := (WALL + BALL_R).to_f32()
     right_wall := (W - WALL - BALL_R).to_f32()
     top_wall := (FIELD_TOP + BALL_R).to_f32()
@@ -123,7 +123,7 @@ main := proc() {
     InitWindow(W, H, "breakout".c_str)
     SetTargetFPS(60)
 
-    mut bricks := Array(Bool).new(BRICK_COUNT.to_usize())
+    mut bricks := Array(Bool, BRICK_COUNT).new()
     mut remaining := BRICK_COUNT
     mut score : I32 = 0
     mut lives : I32 = 3

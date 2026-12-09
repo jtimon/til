@@ -14,7 +14,7 @@ test_collection_literal_replacement := test() {
 }
 
 test_array_new_get_set := test() {
-    mut a := Array(I64).new(3)
+    mut a := Array(I64, 3).new()
     a.set(0, own 10)!
     a.set(1, own 20)!
     a.set(2, own 30)!
@@ -32,7 +32,7 @@ test_array_new_get_set := test() {
 // Issue #284: collection for-in iterates via the unchecked unsafe_get
 // accessor; results must match the old checked-get path.
 test_array_for_in := test() {
-    mut a := Array(I64).new(4)
+    mut a := Array(I64, 4).new()
     a.set(0, own 5)!
     a.set(1, own 6)!
     a.set(2, own 7)!
@@ -52,7 +52,7 @@ test_array_for_in := test() {
 // a[i] desugars to a.get(i)! in the parser (generic over any type
 // whose get throws), so subscript and explicit get(i)! agree.
 test_array_subscript := test() {
-    mut a := Array(I64).new(3)
+    mut a := Array(I64, 3).new()
     a.set(0, own 10)!
     a.set(1, own 20)!
     a.set(2, own 30)!
@@ -179,7 +179,7 @@ test_size_reference_identity_and_conversion := test() {
 // Literal and computed indices, round-trip asserted under interp and
 // compile.
 test_array_subscript_assign := test() {
-    mut a := Array(I64).new(3)
+    mut a := Array(I64, 3).new()
     a[0] = 10
     a[1] = 20
     a[2] = 30
@@ -197,7 +197,7 @@ test_array_subscript_assign := test() {
 }
 
 test_array_subscript_assign_str := test() {
-    mut a := Array(Str).new(2)
+    mut a := Array(Str, 2).new()
     a[0] = "hello"
     a[1] = "world"
     a[0] = "zzz"
@@ -211,7 +211,7 @@ test_array_subscript_assign_str := test() {
 // panics; the explicit `a.set(i, own x)?` form lets a catch handle it.
 // Str element so the owned value's throw-path cleanup runs under ASAN.
 test_array_subscript_assign_oob := test() {
-    mut a := Array(Str).new(2)
+    mut a := Array(Str, 2).new()
     mut caught := false
     a.set(5, own "unstored")?
     catch (err: OutOfBounds) {
@@ -221,7 +221,7 @@ test_array_subscript_assign_oob := test() {
 }
 
 test_array_strings := test() {
-    mut a := Array(Str).new(2)
+    mut a := Array(Str, 2).new()
     a.set(0, own "hello")!
     a.set(1, own "world")!
 
@@ -233,7 +233,7 @@ test_array_strings := test() {
 }
 
 test_array_overwrite := test() {
-    mut a := Array(I64).new(2)
+    mut a := Array(I64, 2).new()
     a.set(0, own 1)!
     a.set(1, own 2)!
     a.set(0, own 99)!
@@ -277,46 +277,8 @@ test_str_vec_literal := test() {
     assert_eq(Str, svec[2], "baz")
 }
 
-// #342: Array.concat -- a fresh Array with self's elements then other's, every
-// element cloned so both sources stay intact. The mixed-splat variadic
-// lowering is built on it (fixed args become one Array, the splatted Array is
-// the other, and the call becomes the pure-splat form the desugar handles).
-test_concat := test() {
-    mut a := Array(Str).new(2)
-    a.set(0, own "a")!
-    a.set(1, own "b")!
-    mut b := Array(Str).new(1)
-    b.set(0, own "c")!
-    c := a.concat(b)
-    assert_eq(USize, c.len(), 3)
-    ref c0 : Str = c[0]
-    ref c1 : Str = c[1]
-    ref c2 : Str = c[2]
-    assert_eq(Str, c0, "a")
-    assert_eq(Str, c1, "b")
-    assert_eq(Str, c2, "c")
-    // sources keep their own elements
-    ref a0 : Str = a[0]
-    ref b0 : Str = b[0]
-    assert_eq(Str, a0, "a")
-    assert_eq(Str, b0, "c")
-    assert_eq(USize, a.len(), 2)
-}
-
-test_concat_empty := test() {
-    mut a := Array(I64).new(2)
-    a[0] = 1
-    a[1] = 2
-    e := Array(I64).new(0)
-    c := a.concat(e)
-    assert_eq(USize, c.len(), 2)
-    d := e.concat(a)
-    assert_eq(USize, d.len(), 2)
-}
-
 // #342: Array.to_vec -- a fresh Vec with a clone of every element, self
-// intact. The `vec(T, x, ..arr)` lowering ends here: the literal's block is
-// folded into one Array and converted.
+// intact.
 test_to_vec := test() {
     a := array(Str, "a", "b")
     v := a.to_vec()
@@ -329,7 +291,7 @@ test_to_vec := test() {
 }
 
 test_to_vec_empty := test() {
-    e := Array(I64).new(0)
+    e := Array(I64, 0).new()
     v := e.to_vec()
     assert_eq(USize, v.len(), 0)
 }
@@ -396,7 +358,7 @@ test_collection_literal_splat_in_arg := test() {
 // BOTH backends did it. The values were always read back correctly and still
 // are; what changed is that the copy now stays inside the allocation.
 test_dynamic_element_widths := test() {
-    mut a := Array(Dynamic).new(5)
+    mut a := Array(Dynamic, 5).new()
     flag : Bool = true
     tiny : I8 = -3
     small : I16 = -300
@@ -420,8 +382,8 @@ test_dynamic_element_widths := test() {
 }
 
 // Issue #330: Array(T, N), also spelled [N]T, has its length in its type.
-// new() takes no length, and each length is a type of its own. Array(T),
-// without a number, is the older runtime-length form and still works.
+// new() takes no length, and each length is a type of its own; a length
+// known only at run time is a Vec.
 sized_fresh := proc(tag: Str, n: I64) returns Str {
     noop_proc()
     return format(tag, n.to_str())
@@ -472,9 +434,6 @@ test_sized_array := test() {
     assert_eq(Str, sized_join(names[1..]), "s1.s2.")
     assert_eq(Str, sized_join(names[..1]), "s0.")
 
-    // The runtime-length form is untouched.
-    old := Array(Str).new(2)
-    assert_eq(USize, old.len(), 2)
     plain := array(I64, 1, 2, 3)
     assert_eq(I64, plain[2], 3)
 }
@@ -520,6 +479,36 @@ test_sized_array_length_spellings := test() {
 }
 
 // #330: to_vec clones the elements out; the Array keeps its own.
+// #330: a constant, or arithmetic on constants, is folded to its number
+// before the instance is named, so all of these are one type, [4]I64, in a
+// function, a struct field or a macro that returns a value. Each
+// used to be its own instance (Array__I64_ARRAY_LEN), which no [4]I64
+// parameter accepted. A variable is an error (test/array_length_error.til).
+ARRAY_LEN := 4
+ARRAY_HALF := 2
+array_len_second := func(xs: [4]I64) returns I64 { return xs[1].clone() }
+array_len_named := func(xs: Array(I64, ARRAY_LEN)) returns USize { return xs.len() }
+ArrayLenHolder := struct { cells := Array(I64, ARRAY_HALF.mul(2)).new() }
+array_len_table := macro() returns Array(I64, ARRAY_LEN) {
+    mut out := Array(I64, ARRAY_LEN).new()
+    out[3] = 9
+    return out
+}
+ARRAY_LEN_TABLE := array_len_table()
+
+test_named_array_length := test() {
+    mut named := Array(I64, ARRAY_LEN).new()
+    named[1] = 7
+    assert_eq(I64, array_len_second(named), 7)
+    written : [4]I64 = [1, 2, 3, 4]
+    assert_eq(USize, array_len_named(written), 4)
+    held := ArrayLenHolder()
+    assert_eq(USize, array_len_named(held.cells), 4)
+    assert_eq(I64, array_len_second(held.cells), 0)
+    assert_eq(USize, array_len_named(ARRAY_LEN_TABLE), 4)
+    assert_eq(I64, ARRAY_LEN_TABLE[3], 9)
+}
+
 test_sized_array_to_vec := test() {
     words : [2]Str = ["one", "two"]
     mut grown := words.to_vec()
@@ -532,11 +521,11 @@ test_sized_array_to_vec := test() {
 
 
 // #330: a returned value is checked against the declared return type. An
-// array literal of one element is an Array(I64, 1), not the Array(I64)
+// array literal of one element is an Array(I64, 1), not the Array(I64, 2)
 // declared, and this used to pass the typer, run interpreted and fail in
 // the C compiler on two struct types.
-test_return_literal_of_other_length := test_error("2: return type mismatch: declared Array__I64 but value is Array__I64_n1_1") {
-    one := func(x: I64) returns Array(I64) {
+test_return_literal_of_other_length := test_error("2: return type mismatch: declared Array__I64_n1_2 but value is Array__I64_n1_1") {
+    one := func(x: I64) returns [2]I64 {
         return array(I64, x)
     }
     assert_eq(USize, one(7).len(), 1)
@@ -553,10 +542,22 @@ test_return_literal_of_declared_length := test() {
 // typed Decl's value is. This one ran interpreted and failed in the C
 // compiler.
 LengthHolder := struct {
-    xs : Array(I64) = Array(I64).new(0)
+    xs : [2]I64 = Array(I64, 2).new()
 }
 
-test_ctor_literal_of_other_length := test_error("1: 'xs' declared as Array__I64 but value is Array__I64_n1_1") {
+test_ctor_literal_of_other_length := test_error("1: 'xs' declared as Array__I64_n1_2 but value is Array__I64_n1_1") {
     held := LengthHolder(xs = array(I64, 7))
     assert_eq(USize, held.xs.len(), 1)
+}
+
+// An Array's new() leaves each slot all zero bytes; for an Array of Arrays
+// that is an inner Array with no buffer, which setting the slot deletes and
+// cloning the outer Array copies (examples/music_modes.til).
+test_nested_array_unset_slots := test() {
+    mut outer := Array(Array(Str, 2), 2).new()
+    inner : [2]Str = ["a", "b"]
+    outer.set(0, own inner.clone())!
+    assert_eq(Str, outer[0][1], "b")
+    copy := outer.clone()
+    assert_eq(Str, copy[0][0], "a")
 }

@@ -45,27 +45,31 @@ fret_fraction := func(open_hz: F32, stopped_hz: F32) returns F32 {
 // One experimental harmonic target per chromatic interval from the chosen
 // tonic, in semitone order. Shared by all modes (including accidentals).
 // Transpose each interval from the nearest grid tonic, anchored to C4.
-greek_numerators := macro() returns Array(I32) { return array(I32, 1, 16, 9, 6, 5, 4, 11, 3, 13, 5, 7, 15) }
-greek_denominators := macro() returns Array(I32) { return array(I32, 1, 15, 8, 5, 4, 3, 8, 2, 8, 3, 4, 8) }
+greek_numerators := macro() returns [12]I32 { return [1, 16, 9, 6, 5, 4, 11, 3, 13, 5, 7, 15] }
+greek_denominators := macro() returns [12]I32 { return [1, 15, 8, 5, 4, 3, 8, 2, 8, 3, 4, 8] }
 GREEK_NUM := greek_numerators()
 GREEK_DEN := greek_denominators()
-global_numerators := macro() returns Array(I32) { return array(I32, 1, 12, 6, 9, 7, 3, 7, 15) }
-global_denominators := macro() returns Array(I32) { return array(I32, 1, 11, 5, 7, 5, 2, 4, 8) }
+global_numerators := macro() returns [8]I32 { return [1, 12, 6, 9, 7, 3, 7, 15] }
+global_denominators := macro() returns [8]I32 { return [1, 11, 5, 7, 5, 2, 4, 8] }
 GLOBAL_NUM := global_numerators()
 GLOBAL_DEN := global_denominators()
-quantized_targets := macro(divisions: I32, global_targets: Bool) returns Array(I32) {
-    mut nums := greek_numerators()
-    mut dens := greek_denominators()
-    if global_targets {
-        // Eight Delian interval classes at 0,150,...,1050 cents.
-        nums = global_numerators()
-        dens = global_denominators()
-    }
-    mut steps := Array(I32).new(nums.len())
+nearest_steps := func(nums: []I32, dens: []I32, divisions: I32) returns Vec(I32) {
+    mut steps := Vec(I32).with_capacity(nums.len())
     for i, num: I32 in nums {
-        steps[i] = nearest_step(num.to_f32() / dens[i].to_f32(), divisions)
+        steps.push(own nearest_step(num.to_f32() / dens[i].to_f32(), divisions))
     }
     return steps
+}
+quantized_targets := macro(divisions: I32, global_targets: Bool) returns Vec(I32) {
+    if global_targets {
+        // Eight Delian interval classes at 0,150,...,1050 cents.
+        nums := global_numerators()
+        dens := global_denominators()
+        return nearest_steps(nums[..], dens[..], divisions)
+    }
+    nums := greek_numerators()
+    dens := greek_denominators()
+    return nearest_steps(nums[..], dens[..], divisions)
 }
 BACH12_STEPS := quantized_targets(12, false)
 BACH24_STEPS := quantized_targets(24, false)
@@ -246,8 +250,8 @@ calculate_nathex_step_ratio := macro() returns F32 {
     return calculate_sqrt(calculate_sqrt(calculate_sqrt(2)))
 }
 
-calculate_nathex_freqs := macro() returns Array(I64) {
-    mut freqs := Array(I64).new(NATHEX_FREQ_COUNT)
+calculate_nathex_freqs := macro() returns Array(I64, NATHEX_FREQ_COUNT) {
+    mut freqs := Array(I64, NATHEX_FREQ_COUNT).new()
     mut freq := NATHEX_BASE_FREQ
     step_ratio := calculate_nathex_step_ratio()
     for i : USize in 0..NATHEX_FREQ_COUNT {
@@ -478,8 +482,8 @@ five_staff_pos := func(name_idx: I32, hextave: I32) returns I32 {
 
 five_recompute_scale := func(sel_diatonic: USize, sel_accidental: I32, sel_mode: USize,
                              note_count: USize, use_nathex: Bool,
-                             mut sc_chrom: Array(I32), mut sc_diat: Array(I32), mut sc_hextave: Array(I32),
-                              mut sc_acc: Array(I32), mut sc_freq: Array(I64), divisions: I32 = 0) {
+                             mut sc_chrom: [16]I32, mut sc_diat: [16]I32, mut sc_hextave: [16]I32,
+                              mut sc_acc: [16]I32, mut sc_freq: [16]I64, divisions: I32 = 0) {
     ref nat_c : I32 = FIVE_NATURALS[sel_diatonic]
     root_chromatic := (nat_c + sel_accidental + FIVE_CYCLE.to_i32()) % FIVE_CYCLE.to_i32()
     mut chrom_total := root_chromatic

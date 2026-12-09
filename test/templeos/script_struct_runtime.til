@@ -347,21 +347,20 @@ equal_borrow_point := StructPoint(x=18)
 equal_borrow_tag := StructBorrowTag.Borrowed(equal_borrow_point)
 if borrow_tag_copy.eq(equal_borrow_tag) { println("ref enum compares values") }
 
-mut fixed_numbers := Array(I64).new(2)
+mut fixed_numbers := Array(I64, 2).new()
 fixed_numbers[0] = 3
 fixed_numbers[1] = 5
 mut fixed_copy := fixed_numbers.clone()
 fixed_copy.unsafe_set(0, own 7)
 println(fixed_numbers[0].to_str(), ":", fixed_copy[0].to_str())
-mut joined_numbers := fixed_numbers.concat(fixed_copy)
-mut from_array := joined_numbers.to_vec()
+mut from_array := fixed_numbers.to_vec()
+from_array.append(own fixed_copy.to_vec())
 println(from_array.len().to_i64().to_str(), ":", from_array[2].to_str())
 from_array.remove_at(1)!
 println(from_array[1].to_str())
 from_array.truncate(0)
 println(from_array.len().to_i64().to_str())
 own from_array.delete(false)
-own joined_numbers.delete(false)
 own fixed_copy.delete(false)
 own fixed_numbers.delete(false)
 
@@ -379,21 +378,20 @@ own collection_words.delete(false)
 own words_copy.delete(false)
 own word_source.delete()
 
-clone_fixed_words := func(words: Array(Str)) returns Array(Str) { return words.clone() }
-mut fixed_words := Array(Str).new(2)
+clone_fixed_words := func(words: Array(Str, 2)) returns Array(Str, 2) { return words.clone() }
+mut fixed_words := Array(Str, 2).new()
 fixed_words.unsafe_set(0, own "left")
 fixed_words.unsafe_set(1, own "right")
 mut fixed_words_copy := clone_fixed_words(fixed_words)
 fixed_words.unsafe_set(0, own "gone")
 ref saved_word : Str = fixed_words_copy[0]
 println(saved_word)
-mut combined_words := fixed_words_copy.concat(fixed_words_copy)
-mut combined_vec := combined_words.to_vec()
+mut combined_vec := fixed_words_copy.to_vec()
+combined_vec.append(own fixed_words_copy.to_vec())
 ref combined_last : Str = combined_vec.unsafe_get(3)
 println(combined_last)
 own fixed_words.delete(false)
 own fixed_words_copy.delete(false)
-own combined_words.delete(false)
 own combined_vec.delete(false)
 
 clone_named_elements := func(elements: Vec(StructNamedPoint)) returns Vec(StructNamedPoint) {
@@ -421,7 +419,7 @@ case: println("unexpected Vec enum payload")
 own enum_elements.delete(false)
 own enum_elements_copy.delete(false)
 
-mut zeroed_names := Array(StructNamedPoint).new(1)
+mut zeroed_names := Array(StructNamedPoint, 1).new()
 mut zeroed_copy := zeroed_names.clone()
 own zeroed_names.delete(false)
 own zeroed_copy.delete(false)

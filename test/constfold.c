@@ -34,7 +34,7 @@ enum {
 typedef struct WideToken WideToken;
 typedef struct NestedToken NestedToken;
 typedef struct CfNestedValues CfNestedValues;
-typedef struct Array__I64 Array__I64;
+typedef struct Array__I64_n1_3 Array__I64_n1_3;
 typedef struct Map__Str_I64 Map__Str_I64;
 typedef struct Vec__I64 Vec__I64;
 typedef struct Vec__CfNestedValues Vec__CfNestedValues;
@@ -106,10 +106,9 @@ struct NestedToken {
     TIL_OWN_PTR(WideToken) data;
 };
 
-typedef struct Array__I64 {
+typedef struct Array__I64_n1_3 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
-} Array__I64;
+} Array__I64_n1_3;
 
 
 typedef struct Vec__I64 {
@@ -155,7 +154,7 @@ _Static_assert(sizeof(Token) == 24, "til computed sizeof(Token) as 24");
 _Static_assert(sizeof(WideToken) == 16, "til computed sizeof(WideToken) as 16");
 _Static_assert(sizeof(NestedToken) == 4, "til computed sizeof(NestedToken) as 4");
 _Static_assert(sizeof(CfNestedValues) == 12, "til computed sizeof(CfNestedValues) as 12");
-_Static_assert(sizeof(Array__I64) == 8, "til computed sizeof(Array__I64) as 8");
+_Static_assert(sizeof(Array__I64_n1_3) == 4, "til computed sizeof(Array__I64_n1_3) as 4");
 _Static_assert(sizeof(Map__Str_I64) == 24, "til computed sizeof(Map__Str_I64) as 24");
 _Static_assert(sizeof(Vec__I64) == 12, "til computed sizeof(Vec__I64) as 12");
 _Static_assert(sizeof(Vec__CfNestedValues) == 12, "til computed sizeof(Vec__CfNestedValues) as 12");
@@ -243,8 +242,8 @@ static I64 cf_shadow_ref(I64 value);
 static void test_runtime_bindings_shadow_global_constants(void);
 static void test_block_constants_do_not_escape_their_scope(void);
 static void test_serialized_binding_keeps_assignment(void);
-static void Array__I64_delete(Array__I64 * self, Bool call_free);
-static Array__I64 Array__I64_clone(Array__I64 * self);
+static void Array__I64_n1_3_delete(Array__I64_n1_3 * self, Bool call_free);
+static Array__I64_n1_3 Array__I64_n1_3_clone(Array__I64_n1_3 * self);
 static USize Map__Str_I64_value_position(Map__Str_I64 * self, Str * key, I64 * _err_kind);
 static I64 * Map__Str_I64_get(Map__Str_I64 * self, Str * key, I64 * _err_kind);
 static void Map__Str_I64_delete(Map__Str_I64 * self, Bool call_free);
@@ -762,11 +761,11 @@ static TilCPtr _til_precomputed_sequence_25_data_cptr(void) {
     }
     return built;
 }
-static Array__I64 *_til_precomputed_sequence_25_get(void) {
-    static Array__I64 t;
+static Array__I64_n1_3 *_til_precomputed_sequence_25_get(void) {
+    static Array__I64_n1_3 t;
     static Bool built;
     if (built == 0) {
-        t = (Array__I64){.data = _til_precomputed_sequence_25_data_cptr(), .cap = 3ULL};
+        t = (Array__I64_n1_3){.data = _til_precomputed_sequence_25_data_cptr()};
         built = 1;
     }
     return &t;
@@ -926,16 +925,16 @@ static Str format(Vec__Str * parts) {
         Vec__Str *_fc_Vec__Str_0 = parts;
         USize _fi_USize_0 = 0;
         while (1) {
-            U32 hoisted__U32_2 = (_fc_Vec__Str_0->count);
+            U32 hoisted__U32_2 = ((_fc_Vec__Str_0->count));
             Bool _wcond_Bool_1 = ((Bool)(_fi_USize_0 < hoisted__U32_2));
             if (!(_wcond_Bool_1)) {
                 break;
             }
-            Str *s = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_0->data))) + (((U64)(((U64)(_fi_USize_0)) * ((U64)(12))))))));
+            Str *s = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_0->data))) + (((U64)(((U64)(_fi_USize_0)) * ((U64)(12)))))))));
             U32 hoisted__U32_3 = 1;
             U32 hoisted__U32_4 = ((U32)(_fi_USize_0 + hoisted__U32_3));
             _fi_USize_0 = hoisted__U32_4;
-            U32 hoisted__U32_5 = (s->count);
+            U32 hoisted__U32_5 = ((s->count));
             U32 hoisted__U32_6 = ((U32)(total + hoisted__U32_5));
             total = hoisted__U32_6;
         }
@@ -945,12 +944,12 @@ static Str format(Vec__Str * parts) {
         Vec__Str *_fc_Vec__Str_7 = parts;
         USize _fi_USize_7 = 0;
         while (1) {
-            U32 hoisted__U32_9 = (_fc_Vec__Str_7->count);
+            U32 hoisted__U32_9 = ((_fc_Vec__Str_7->count));
             Bool _wcond_Bool_8 = ((Bool)(_fi_USize_7 < hoisted__U32_9));
             if (!(_wcond_Bool_8)) {
                 break;
             }
-            Str *s = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_7->data))) + (((U64)(((U64)(_fi_USize_7)) * ((U64)(12))))))));
+            Str *s = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_7->data))) + (((U64)(((U64)(_fi_USize_7)) * ((U64)(12)))))))));
             U32 hoisted__U32_10 = 1;
             U32 hoisted__U32_11 = ((U32)(_fi_USize_7 + hoisted__U32_10));
             _fi_USize_7 = hoisted__U32_11;
@@ -1013,8 +1012,8 @@ static Bool Str_eq(Str * a, Str * b) {
     }
     U32 hoisted__U32_11 = 0;
     U32 hoisted__U32_12 = 0;
-    I8 *hoisted__I8_13 = ((I8 *)((void *)((U8 *)(TIL_OWN_GET(I8, (a->c_str))) + (hoisted__U32_11))));
-    I8 *hoisted__I8_14 = ((I8 *)((void *)((U8 *)(TIL_OWN_GET(I8, (b->c_str))) + (hoisted__U32_12))));
+    I8 *hoisted__I8_13 = (((I8 *)((void *)((U8 *)(TIL_OWN_GET(I8, (a->c_str))) + (hoisted__U32_11)))));
+    I8 *hoisted__I8_14 = (((I8 *)((void *)((U8 *)(TIL_OWN_GET(I8, (b->c_str))) + (hoisted__U32_12)))));
     Bool hoisted__Bool_15 = ((Bool)(DEREF(hoisted__I8_13) != DEREF(hoisted__I8_14)));
     if (hoisted__Bool_15) {
         Bool hoisted__Bool_3 = 0;
@@ -1028,8 +1027,8 @@ static Bool Str_eq(Str * a, Str * b) {
     }
     U32 hoisted__U32_18 = 1;
     U32 last = ((U32)(a->count - hoisted__U32_18));
-    I8 *hoisted__I8_19 = ((I8 *)((void *)((U8 *)(TIL_OWN_GET(I8, (a->c_str))) + (last))));
-    I8 *hoisted__I8_20 = ((I8 *)((void *)((U8 *)(TIL_OWN_GET(I8, (b->c_str))) + (last))));
+    I8 *hoisted__I8_19 = (((I8 *)((void *)((U8 *)(TIL_OWN_GET(I8, (a->c_str))) + (last)))));
+    I8 *hoisted__I8_20 = (((I8 *)((void *)((U8 *)(TIL_OWN_GET(I8, (b->c_str))) + (last)))));
     Bool hoisted__Bool_21 = ((Bool)(DEREF(hoisted__I8_19) != DEREF(hoisted__I8_20)));
     if (hoisted__Bool_21) {
         Bool hoisted__Bool_5 = 0;
@@ -1231,9 +1230,9 @@ static void Vec__Str_push(Vec__Str * self, Str * val) {
 }
 
 static void Vec__Str_unsafe_set(Vec__Str * self, USize i, Str * val) {
-    Str *hoisted__Str_Vec__Str_unsafe_set_0 = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (((U64)(((U64)(i)) * ((U64)(12))))))));
+    Str *hoisted__Str_Vec__Str_unsafe_set_0 = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (((U64)(((U64)(i)) * ((U64)(12)))))))));
     Str_delete(hoisted__Str_Vec__Str_unsafe_set_0, 0);
-    Str *hoisted__Str_Vec__Str_unsafe_set_1 = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (((U64)(((U64)(i)) * ((U64)(12))))))));
+    Str *hoisted__Str_Vec__Str_unsafe_set_1 = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (((U64)(((U64)(i)) * ((U64)(12)))))))));
     adopt__Str(hoisted__Str_Vec__Str_unsafe_set_1, val);
 }
 
@@ -1362,7 +1361,7 @@ static __attribute__((noreturn)) void panic(Vec__Str * parts, Str * loc) {
 }
 
 static __attribute__((noreturn)) void UNREACHABLE(Vec__Str * parts, Str * loc) {
-    U32 hoisted__U32_6 = (parts->count);
+    U32 hoisted__U32_6 = ((parts->count));
     U32 hoisted__U32_7 = 0;
     Bool hoisted__Bool_8 = ((Bool)(hoisted__U32_6 == hoisted__U32_7));
     if (hoisted__Bool_8) {
@@ -1414,12 +1413,12 @@ static void println(Vec__Str * parts) {
         Vec__Str *_fc_Vec__Str_0 = parts;
         USize _fi_USize_0 = 0;
         while (1) {
-            U32 hoisted__U32_2 = (_fc_Vec__Str_0->count);
+            U32 hoisted__U32_2 = ((_fc_Vec__Str_0->count));
             Bool _wcond_Bool_1 = ((Bool)(_fi_USize_0 < hoisted__U32_2));
             if (!(_wcond_Bool_1)) {
                 break;
             }
-            Str *s = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_0->data))) + (((U64)(((U64)(_fi_USize_0)) * ((U64)(12))))))));
+            Str *s = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_0->data))) + (((U64)(((U64)(_fi_USize_0)) * ((U64)(12)))))))));
             U32 hoisted__U32_3 = 1;
             U32 hoisted__U32_4 = ((U32)(_fi_USize_0 + hoisted__U32_3));
             _fi_USize_0 = hoisted__U32_4;
@@ -1806,7 +1805,7 @@ static void test_collection_return_fold(void) {
     U32 hoisted__U32_59 = 4;
     assert_eq__USize(values.cap, hoisted__U32_59, &hoisted__Str_test_collection_return_fold_60);
     U32 hoisted__U32_61 = 0;
-    I64 *_bang_ret_0 = (((Bool)((U32)(hoisted__U32_61) < values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (values.data))) + (((U64)(((U64)((U32)(hoisted__U32_61))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 *_bang_ret_0 = (((Bool)((U32)(hoisted__U32_61) < values.count)) ? (I64 *)(((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (values.data))) + (((U64)(((U64)((U32)(hoisted__U32_61))) * 8ULL))))))) : (_err_kind = 1, (I64 *)NULL));
     I64 hoisted__I64_62 = 1;
     Bool hoisted__Bool_63 = ((Bool)(_err_kind == hoisted__I64_62));
     if (hoisted__Bool_63) {
@@ -1820,7 +1819,7 @@ static void test_collection_return_fold(void) {
     I64 hoisted__I64_64 = 11;
     assert_eq__I64(DEREF(_bang_ret_0), hoisted__I64_64, &hoisted__Str_test_collection_return_fold_65);
     U32 hoisted__U32_66 = 1;
-    I64 *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_66) < values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (values.data))) + (((U64)(((U64)((U32)(hoisted__U32_66))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_66) < values.count)) ? (I64 *)(((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (values.data))) + (((U64)(((U64)((U32)(hoisted__U32_66))) * 8ULL))))))) : (_err_kind = 1, (I64 *)NULL));
     I64 hoisted__I64_67 = 1;
     Bool hoisted__Bool_68 = ((Bool)(_err_kind == hoisted__I64_67));
     if (hoisted__Bool_68) {
@@ -1841,12 +1840,12 @@ static void test_collection_return_fold(void) {
     U32 hoisted__U32_74 = 0;
     assert_eq__USize(empty.cap, hoisted__U32_74, &hoisted__Str_test_collection_return_fold_75);
     Vec__I64_delete(&empty, 0);
-    Array__I64 fixed = Array__I64_clone(_til_precomputed_sequence_25_get());
+    Array__I64_n1_3 fixed = Array__I64_n1_3_clone(_til_precomputed_sequence_25_get());
     U32 hoisted__U32_76 = 3;
     U32 hoisted__U32_77 = 3;
     assert_eq__USize(hoisted__U32_76, hoisted__U32_77, &hoisted__Str_test_collection_return_fold_78);
     U32 hoisted__U32_79 = 0;
-    I64 *_bang_ret_2 = (((Bool)((U32)(hoisted__U32_79) < fixed.cap)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (fixed.data))) + (((U64)(((U64)((U32)(hoisted__U32_79))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 *_bang_ret_2 = (((Bool)((U32)(hoisted__U32_79) < ((void)(fixed), (3)))) ? (I64 *)(((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (fixed.data))) + (((U64)(((U64)((U32)(hoisted__U32_79))) * 8ULL))))))) : (_err_kind = 1, (I64 *)NULL));
     I64 hoisted__I64_80 = 1;
     Bool hoisted__Bool_81 = ((Bool)(_err_kind == hoisted__I64_80));
     if (hoisted__Bool_81) {
@@ -1860,7 +1859,7 @@ static void test_collection_return_fold(void) {
     I64 hoisted__I64_82 = 3;
     assert_eq__I64(DEREF(_bang_ret_2), hoisted__I64_82, &hoisted__Str_test_collection_return_fold_83);
     U32 hoisted__U32_84 = 2;
-    I64 *_bang_ret_3 = (((Bool)((U32)(hoisted__U32_84) < fixed.cap)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (fixed.data))) + (((U64)(((U64)((U32)(hoisted__U32_84))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 *_bang_ret_3 = (((Bool)((U32)(hoisted__U32_84) < ((void)(fixed), (3)))) ? (I64 *)(((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (fixed.data))) + (((U64)(((U64)((U32)(hoisted__U32_84))) * 8ULL))))))) : (_err_kind = 1, (I64 *)NULL));
     I64 hoisted__I64_85 = 1;
     Bool hoisted__Bool_86 = ((Bool)(_err_kind == hoisted__I64_85));
     if (hoisted__Bool_86) {
@@ -1873,7 +1872,7 @@ static void test_collection_return_fold(void) {
     }
     I64 hoisted__I64_87 = 8;
     assert_eq__I64(DEREF(_bang_ret_3), hoisted__I64_87, &hoisted__Str_test_collection_return_fold_88);
-    Array__I64_delete(&fixed, 0);
+    Array__I64_n1_3_delete(&fixed, 0);
     Map__Str_I64 table = {0};
     table.keys = Vec__Str_clone(_til_precomputed_sequence_26_get());
     table.values = Vec__I64_clone(_til_precomputed_sequence_27_get());
@@ -1912,7 +1911,7 @@ static void test_collection_return_fold(void) {
     U32 hoisted__U32_103 = 2;
     assert_eq__USize(hoisted__U32_102, hoisted__U32_103, &hoisted__Str_test_collection_return_fold_104);
     U32 hoisted__U32_105 = 0;
-    CfNestedValues *first_nested = (((Bool)((U32)(hoisted__U32_105) < nested.count)) ? (CfNestedValues *)((CfNestedValues *)((void *)((U8 *)(TIL_OWN_GET(U8, (nested.data))) + (((U64)(((U64)((U32)(hoisted__U32_105))) * ((U64)(12)))))))) : (_err_kind = 1, (CfNestedValues *)NULL));
+    CfNestedValues *first_nested = (((Bool)((U32)(hoisted__U32_105) < nested.count)) ? (CfNestedValues *)(((CfNestedValues *)((void *)((U8 *)(TIL_OWN_GET(U8, (nested.data))) + (((U64)(((U64)((U32)(hoisted__U32_105))) * ((U64)(12))))))))) : (_err_kind = 1, (CfNestedValues *)NULL));
     I64 hoisted__I64_106 = 1;
     Bool hoisted__Bool_107 = ((Bool)(_err_kind == hoisted__I64_106));
     if (hoisted__Bool_107) {
@@ -1924,7 +1923,7 @@ static void test_collection_return_fold(void) {
         panic(&_va_Vec_6, &hoisted__Str_test_collection_return_fold_27);
     }
     U32 hoisted__U32_108 = 1;
-    CfNestedValues *second_nested = (((Bool)((U32)(hoisted__U32_108) < nested.count)) ? (CfNestedValues *)((CfNestedValues *)((void *)((U8 *)(TIL_OWN_GET(U8, (nested.data))) + (((U64)(((U64)((U32)(hoisted__U32_108))) * ((U64)(12)))))))) : (_err_kind = 1, (CfNestedValues *)NULL));
+    CfNestedValues *second_nested = (((Bool)((U32)(hoisted__U32_108) < nested.count)) ? (CfNestedValues *)(((CfNestedValues *)((void *)((U8 *)(TIL_OWN_GET(U8, (nested.data))) + (((U64)(((U64)((U32)(hoisted__U32_108))) * ((U64)(12))))))))) : (_err_kind = 1, (CfNestedValues *)NULL));
     I64 hoisted__I64_109 = 1;
     Bool hoisted__Bool_110 = ((Bool)(_err_kind == hoisted__I64_109));
     if (hoisted__Bool_110) {
@@ -1936,7 +1935,7 @@ static void test_collection_return_fold(void) {
         panic(&_va_Vec_7, &hoisted__Str_test_collection_return_fold_31);
     }
     U32 hoisted__U32_111 = 1;
-    I64 *_bang_ret_6 = (((Bool)((U32)(hoisted__U32_111) < first_nested->values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (first_nested->values.data))) + (((U64)(((U64)((U32)(hoisted__U32_111))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 *_bang_ret_6 = (((Bool)((U32)(hoisted__U32_111) < first_nested->values.count)) ? (I64 *)(((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (first_nested->values.data))) + (((U64)(((U64)((U32)(hoisted__U32_111))) * 8ULL))))))) : (_err_kind = 1, (I64 *)NULL));
     I64 hoisted__I64_112 = 1;
     Bool hoisted__Bool_113 = ((Bool)(_err_kind == hoisted__I64_112));
     if (hoisted__Bool_113) {
@@ -1950,7 +1949,7 @@ static void test_collection_return_fold(void) {
     I64 hoisted__I64_114 = 2;
     assert_eq__I64(DEREF(_bang_ret_6), hoisted__I64_114, &hoisted__Str_test_collection_return_fold_115);
     U32 hoisted__U32_116 = 0;
-    I64 *_bang_ret_7 = (((Bool)((U32)(hoisted__U32_116) < second_nested->values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (second_nested->values.data))) + (((U64)(((U64)((U32)(hoisted__U32_116))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 *_bang_ret_7 = (((Bool)((U32)(hoisted__U32_116) < second_nested->values.count)) ? (I64 *)(((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (second_nested->values.data))) + (((U64)(((U64)((U32)(hoisted__U32_116))) * 8ULL))))))) : (_err_kind = 1, (I64 *)NULL));
     I64 hoisted__I64_117 = 1;
     Bool hoisted__Bool_118 = ((Bool)(_err_kind == hoisted__I64_117));
     if (hoisted__Bool_118) {
@@ -1978,7 +1977,7 @@ static void test_collection_return_fold(void) {
         panic(&_va_Vec_10, &hoisted__Str_test_collection_return_fold_43);
     }
     U32 hoisted__U32_125 = 0;
-    Str *_bang_ret_8 = (((Bool)((U32)(hoisted__U32_125) < left.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (left.data))) + (((U64)(((U64)((U32)(hoisted__U32_125))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
+    Str *_bang_ret_8 = (((Bool)((U32)(hoisted__U32_125) < left.count)) ? (Str *)(((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (left.data))) + (((U64)(((U64)((U32)(hoisted__U32_125))) * ((U64)(12))))))))) : (_err_kind = 1, (Str *)NULL));
     I64 hoisted__I64_126 = 1;
     Bool hoisted__Bool_127 = ((Bool)(_err_kind == hoisted__I64_126));
     if (hoisted__Bool_127) {
@@ -1992,7 +1991,7 @@ static void test_collection_return_fold(void) {
     assert_eq__Str(_bang_ret_8, &_til_str_lits.hd0b1c236fb8f, &hoisted__Str_test_collection_return_fold_129);
     Vec__Str_delete(&left, 0);
     U32 hoisted__U32_130 = 0;
-    Str *_bang_ret_9 = (((Bool)((U32)(hoisted__U32_130) < right.count)) ? (Str *)((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (right.data))) + (((U64)(((U64)((U32)(hoisted__U32_130))) * ((U64)(12)))))))) : (_err_kind = 1, (Str *)NULL));
+    Str *_bang_ret_9 = (((Bool)((U32)(hoisted__U32_130) < right.count)) ? (Str *)(((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (right.data))) + (((U64)(((U64)((U32)(hoisted__U32_130))) * ((U64)(12))))))))) : (_err_kind = 1, (Str *)NULL));
     I64 hoisted__I64_131 = 1;
     Bool hoisted__Bool_132 = ((Bool)(_err_kind == hoisted__I64_131));
     if (hoisted__Bool_132) {
@@ -2009,7 +2008,7 @@ static void test_collection_return_fold(void) {
     U32 hoisted__U32_135 = 4;
     assert_eq__USize(macro_values.cap, hoisted__U32_135, &hoisted__Str_test_collection_return_fold_136);
     U32 hoisted__U32_137 = 1;
-    I64 *_bang_ret_10 = (((Bool)((U32)(hoisted__U32_137) < macro_values.count)) ? (I64 *)((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (macro_values.data))) + (((U64)(((U64)((U32)(hoisted__U32_137))) * 8ULL)))))) : (_err_kind = 1, (I64 *)NULL));
+    I64 *_bang_ret_10 = (((Bool)((U32)(hoisted__U32_137) < macro_values.count)) ? (I64 *)(((I64 *)((void *)((U8 *)(TIL_OWN_GET(U8, (macro_values.data))) + (((U64)(((U64)((U32)(hoisted__U32_137))) * 8ULL))))))) : (_err_kind = 1, (I64 *)NULL));
     I64 hoisted__I64_138 = 1;
     Bool hoisted__Bool_139 = ((Bool)(_err_kind == hoisted__I64_138));
     if (hoisted__Bool_139) {
@@ -2176,8 +2175,8 @@ static void test_fold_reads_global_const(void) {
 }
 
 static I64 cf_abort_if_nonempty(Str * first, Str * second) {
-    U32 hoisted__U32_1 = (first->count);
-    U32 hoisted__U32_2 = (second->count);
+    U32 hoisted__U32_1 = ((first->count));
+    U32 hoisted__U32_2 = ((second->count));
     U32 hoisted__U32_3 = ((U32)(hoisted__U32_1 + hoisted__U32_2));
     U32 hoisted__U32_4 = 0;
     Bool hoisted__Bool_5 = ((Bool)(hoisted__U32_3 > hoisted__U32_4));
@@ -2197,7 +2196,7 @@ static I64 cf_abort_owned_args(Str * first, Str * second) {
 }
 
 static I64 cf_abort_owned_branch(Str * first, Str * second) {
-    U32 hoisted__U32_4 = (first->count);
+    U32 hoisted__U32_4 = ((first->count));
     U32 hoisted__U32_5 = 0;
     Bool hoisted__Bool_6 = ((Bool)(hoisted__U32_4 > hoisted__U32_5));
     if (hoisted__Bool_6) {
@@ -2229,7 +2228,7 @@ static I64 cf_abort_after_release(Str * first, Str * second) {
     Vec__Str_push(&_va_Vec_0, &hoisted__Str_cf_abort_after_release_4);
     Str released = format(&_va_Vec_0);
     Str_delete(first, 0);
-    U32 size = (released.count);
+    U32 size = ((released.count));
     Str_delete(&released, 0);
     U32 hoisted__U32_5 = 0;
     Bool hoisted__Bool_6 = ((Bool)(size > hoisted__U32_5));
@@ -2370,43 +2369,53 @@ static void test_serialized_binding_keeps_assignment(void) {
     _written_only = hoisted__I64_0;
 }
 
-static void Array__I64_delete(Array__I64 * self, Bool call_free) {
+static void Array__I64_n1_3_delete(Array__I64_n1_3 * self, Bool call_free) {
+    Bool hoisted__Bool_7 = ((Bool)((UPtr)(TIL_OWN_GET(U8, (self->data))) == 0));
+    Bool hoisted__Bool_8 = ((Bool)(!(hoisted__Bool_7)));
+    if (hoisted__Bool_8) {
+    }
     free(TIL_OWN_GET(U8, (self->data)));
     if (call_free) {
         free(self);
     }
 }
 
-static Array__I64 Array__I64_clone(Array__I64 * self) {
-    U64 hoisted__U64_13 = ((U64)(self->cap));
-    U64 hoisted__U64_14 = 8ULL;
-    U8 *new_data = malloc(((U64)(hoisted__U64_13 * hoisted__U64_14)));
+static Array__I64_n1_3 Array__I64_n1_3_clone(Array__I64_n1_3 * self) {
+    Bool hoisted__Bool_13 = ((Bool)((UPtr)(TIL_OWN_GET(U8, (self->data))) == 0));
+    if (hoisted__Bool_13) {
+        Array__I64_n1_3 hoisted__Array__I64_n1_3_0 = {0};
+        TIL_OWN_SET((hoisted__Array__I64_n1_3_0.data), (NULL));
+        return hoisted__Array__I64_n1_3_0;
+    }
+    U32 hoisted__U32_14 = ((void)(self), (3));
+    U64 hoisted__U64_16 = ((U64)(hoisted__U32_14));
+    U64 hoisted__U64_17 = 8ULL;
+    U8 *new_data = malloc(((U64)(hoisted__U64_16 * hoisted__U64_17)));
     {
-        U32 _re_U32_0 = self->cap;
-        U32 _rc_U32_0 = 0;
+        USize _re_USize_1 = 3;
+        USize _rc_USize_1 = 0;
         while (1) {
-            Bool _wcond_Bool_1 = ((Bool)(_rc_U32_0 < _re_U32_0));
-            if (!(_wcond_Bool_1)) {
+            Bool _wcond_Bool_2 = ((Bool)(_rc_USize_1 < _re_USize_1));
+            if (!(_wcond_Bool_2)) {
                 break;
             }
-            U32 i = (_rc_U32_0);
-            (++_rc_U32_0);
-            U64 hoisted__U64_3 = ((U64)(i));
-            U64 hoisted__U64_4 = 8ULL;
-            U64 hoisted__U64_5 = ((U64)(hoisted__U64_3 * hoisted__U64_4));
-            I64 *src = ((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (hoisted__U64_5)));
-            U64 hoisted__U64_7 = ((U64)(i));
-            U64 hoisted__U64_8 = 8ULL;
-            U64 hoisted__U64_9 = ((U64)(hoisted__U64_7 * hoisted__U64_8));
-            void *hoisted__v_10 = ((void *)((U8 *)(new_data) + (hoisted__U64_9)));
-            I64 hoisted__I64_11 = (DEREF(src));
-            adopt__I64(hoisted__v_10, hoisted__I64_11);
+            USize i = (_rc_USize_1);
+            (++_rc_USize_1);
+            U64 hoisted__U64_4 = ((U64)(i));
+            U64 hoisted__U64_5 = 8ULL;
+            U64 hoisted__U64_6 = ((U64)(hoisted__U64_4 * hoisted__U64_5));
+            I64 *src = ((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (hoisted__U64_6)));
+            U64 hoisted__U64_8 = ((U64)(i));
+            U64 hoisted__U64_9 = 8ULL;
+            U64 hoisted__U64_10 = ((U64)(hoisted__U64_8 * hoisted__U64_9));
+            void *hoisted__v_11 = ((void *)((U8 *)(new_data) + (hoisted__U64_10)));
+            I64 hoisted__I64_12 = (DEREF(src));
+            adopt__I64(hoisted__v_11, hoisted__I64_12);
         }
     }
-    Array__I64 hoisted__Array__I64_15 = {0};
-    TIL_OWN_SET((hoisted__Array__I64_15.data), (new_data));
-    hoisted__Array__I64_15.cap = self->cap;
-    return hoisted__Array__I64_15;
+    Array__I64_n1_3 hoisted__Array__I64_n1_3_18 = {0};
+    TIL_OWN_SET((hoisted__Array__I64_n1_3_18.data), (new_data));
+    return hoisted__Array__I64_n1_3_18;
 }
 
 static USize Map__Str_I64_value_position(Map__Str_I64 * self, Str * key, I64 * _err_kind) {
@@ -2421,7 +2430,7 @@ static USize Map__Str_I64_value_position(Map__Str_I64 * self, Str * key, I64 * _
         U32 hoisted__U32_7 = 2;
         U32 hoisted__U32_8 = ({ U32 _cf_a = hoisted__U32_6; U32 _cf_b = hoisted__U32_7; (U32)((_cf_b == 0) ? 0 : (_cf_a / _cf_b)); });
         USize mid = ((U32)(lo + hoisted__U32_8));
-        Str *hoisted__Str_Map__Str_I64_value_position_9 = ((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->keys.data))) + (((U64)(((U64)(mid)) * ((U64)(12))))))));
+        Str *hoisted__Str_Map__Str_I64_value_position_9 = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->keys.data))) + (((U64)(((U64)(mid)) * ((U64)(12)))))))));
         I64 c = Str_cmp(hoisted__Str_Map__Str_I64_value_position_9, key);
         I64 hoisted__I64_10 = 0;
         Bool hoisted__Bool_11 = ((Bool)(c < hoisted__I64_10));

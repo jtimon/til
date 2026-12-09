@@ -22,17 +22,14 @@ class Vec__Str {
 
 class Array__I64_n1_3 {
   U8 *data;
-  U64 cap;
 };
 
 class Array__Str_n1_2 {
   U8 *data;
-  U64 cap;
 };
 
 class Array__I64_n1_2 {
   U8 *data;
-  U64 cap;
 };
 
 extern U0 Vec__Str_WithCapacity(Vec__Str *out,U64 cap);
@@ -278,21 +275,22 @@ U0 Vec__Str_DeleteMarked(Vec__Str *self, U8 *marks)
 U0 Array__I64_n1_3_CopyValue(Array__I64_n1_3 *out, Array__I64_n1_3 *src)
 {
   out->data = src->data;
-  out->cap = src->cap;
 }
 
-U0 Array__I64_n1_3_New(Array__I64_n1_3 *out, U64 cap)
+U0 Array__I64_n1_3_New(Array__I64_n1_3 *out)
 {
-  out->data = (TilCAlloc(cap, sizeof(I64)))(I64 *);
-  out->cap = cap;
+  out->data = (TilCAlloc(3, sizeof(I64)))(I64 *);
 }
 
 U0 Array__I64_n1_3_Clone(Array__I64_n1_3 *out, Array__I64_n1_3 *src)
 {
-  out->data = (TilCAlloc(src->cap, sizeof(I64)))(I64 *);
-  out->cap = src->cap;
+  if (!src->data) {
+    out->data = NULL;
+    return;
+  }
+  out->data = (TilCAlloc(3, sizeof(I64)))(I64 *);
   U64 i = 0;
-  while (i < src->cap) {
+  while (i < 3) {
     ((out->data)(I64 *))[i] = ((src->data)(I64 *))[i];
     i++;
   }
@@ -311,7 +309,7 @@ U0 Array__I64_n1_3_UnsafeSet(Array__I64_n1_3 *self, U64 i, I64 value)
 I64 *Array__I64_n1_3_Get(Array__I64_n1_3 *self, U64 i, I64 *err_kind)
 {
   *err_kind = 0;
-  if (i >= self->cap) {
+  if (i >= 3) {
     *err_kind = 1;
     return NULL;
   }
@@ -321,7 +319,7 @@ I64 *Array__I64_n1_3_Get(Array__I64_n1_3 *self, U64 i, I64 *err_kind)
 U0 Array__I64_n1_3_Set(Array__I64_n1_3 *self, U64 i, I64 value, I64 *err_kind)
 {
   *err_kind = 0;
-  if (i >= self->cap) {
+  if (i >= 3) {
     *err_kind = 1;
     return;
   }
@@ -332,28 +330,28 @@ U0 Array__I64_n1_3_Delete(Array__I64_n1_3 *self, Bool call_free)
 {
   TilFree(self->data);
   self->data = NULL;
-  self->cap = 0;
   if (call_free) TilFree(self);
 }
 
 U0 Array__Str_n1_2_CopyValue(Array__Str_n1_2 *out, Array__Str_n1_2 *src)
 {
   out->data = src->data;
-  out->cap = src->cap;
 }
 
-U0 Array__Str_n1_2_New(Array__Str_n1_2 *out, U64 cap)
+U0 Array__Str_n1_2_New(Array__Str_n1_2 *out)
 {
-  out->data = (TilCAlloc(cap, sizeof(TilStr)))(TilStr *);
-  out->cap = cap;
+  out->data = (TilCAlloc(2, sizeof(TilStr)))(TilStr *);
 }
 
 U0 Array__Str_n1_2_Clone(Array__Str_n1_2 *out, Array__Str_n1_2 *src)
 {
-  out->data = (TilCAlloc(src->cap, sizeof(TilStr)))(TilStr *);
-  out->cap = src->cap;
+  if (!src->data) {
+    out->data = NULL;
+    return;
+  }
+  out->data = (TilCAlloc(2, sizeof(TilStr)))(TilStr *);
   U64 i = 0;
-  while (i < src->cap) {
+  while (i < 2) {
     TilStrClone(&((out->data)(TilStr *))[i], &((src->data)(TilStr *))[i]);
     i++;
   }
@@ -374,7 +372,7 @@ U0 Array__Str_n1_2_UnsafeSet(Array__Str_n1_2 *self, U64 i, TilStr *value)
 TilStr *Array__Str_n1_2_Get(Array__Str_n1_2 *self, U64 i, I64 *err_kind)
 {
   *err_kind = 0;
-  if (i >= self->cap) {
+  if (i >= 2) {
     *err_kind = 1;
     return NULL;
   }
@@ -384,7 +382,7 @@ TilStr *Array__Str_n1_2_Get(Array__Str_n1_2 *self, U64 i, I64 *err_kind)
 U0 Array__Str_n1_2_Set(Array__Str_n1_2 *self, U64 i, TilStr *value, I64 *err_kind)
 {
   *err_kind = 0;
-  if (i >= self->cap) {
+  if (i >= 2) {
     *err_kind = 1;
     return;
   }
@@ -393,46 +391,48 @@ U0 Array__Str_n1_2_Set(Array__Str_n1_2 *self, U64 i, TilStr *value, I64 *err_kin
 
 U0 Array__Str_n1_2_Delete(Array__Str_n1_2 *self, Bool call_free)
 {
-  U64 i = 0;
-  while (i < self->cap) {
-    TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
-    i++;
+  if (self->data) {
+    U64 i = 0;
+    while (i < 2) {
+      TilStrDelete(&((self->data)(TilStr *))[i], FALSE);
+      i++;
+    }
   }
   TilFree(self->data);
   self->data = NULL;
-  self->cap = 0;
   if (call_free) TilFree(self);
 }
 
 U0 Array__Str_n1_2_ToVec(Vec__Str *out, Array__Str_n1_2 *src)
 {
-  Vec__Str_WithCapacity(out, src->cap);
+  Vec__Str_WithCapacity(out, 2);
   U64 i = 0;
-  while (i < src->cap) {
+  while (i < 2) {
     TilStrClone(&((out->data)(TilStr *))[i], &((src->data)(TilStr *))[i]);
     i++;
   }
-  out->count = src->cap;
+  out->count = 2;
 }
 
 U0 Array__I64_n1_2_CopyValue(Array__I64_n1_2 *out, Array__I64_n1_2 *src)
 {
   out->data = src->data;
-  out->cap = src->cap;
 }
 
-U0 Array__I64_n1_2_New(Array__I64_n1_2 *out, U64 cap)
+U0 Array__I64_n1_2_New(Array__I64_n1_2 *out)
 {
-  out->data = (TilCAlloc(cap, sizeof(I64)))(I64 *);
-  out->cap = cap;
+  out->data = (TilCAlloc(2, sizeof(I64)))(I64 *);
 }
 
 U0 Array__I64_n1_2_Clone(Array__I64_n1_2 *out, Array__I64_n1_2 *src)
 {
-  out->data = (TilCAlloc(src->cap, sizeof(I64)))(I64 *);
-  out->cap = src->cap;
+  if (!src->data) {
+    out->data = NULL;
+    return;
+  }
+  out->data = (TilCAlloc(2, sizeof(I64)))(I64 *);
   U64 i = 0;
-  while (i < src->cap) {
+  while (i < 2) {
     ((out->data)(I64 *))[i] = ((src->data)(I64 *))[i];
     i++;
   }
@@ -451,7 +451,7 @@ U0 Array__I64_n1_2_UnsafeSet(Array__I64_n1_2 *self, U64 i, I64 value)
 I64 *Array__I64_n1_2_Get(Array__I64_n1_2 *self, U64 i, I64 *err_kind)
 {
   *err_kind = 0;
-  if (i >= self->cap) {
+  if (i >= 2) {
     *err_kind = 1;
     return NULL;
   }
@@ -461,7 +461,7 @@ I64 *Array__I64_n1_2_Get(Array__I64_n1_2 *self, U64 i, I64 *err_kind)
 U0 Array__I64_n1_2_Set(Array__I64_n1_2 *self, U64 i, I64 value, I64 *err_kind)
 {
   *err_kind = 0;
-  if (i >= self->cap) {
+  if (i >= 2) {
     *err_kind = 1;
     return;
   }
@@ -472,7 +472,6 @@ U0 Array__I64_n1_2_Delete(Array__I64_n1_2 *self, Bool call_free)
 {
   TilFree(self->data);
   self->data = NULL;
-  self->cap = 0;
   if (call_free) TilFree(self);
 }
 
@@ -488,7 +487,7 @@ I64 TilMain()
 {
     I64 _err_kind_0 = 0;
     Array__I64_n1_3 nums_1;
-    Array__I64_n1_3_New(&nums_1, 3);
+    Array__I64_n1_3_New(&nums_1);
     I64 _nums_ek_2 = 0;
     U64 hoisted__U64_g44_3 = 0;
     I64 hoisted__I64_g45_4 = 1;
@@ -522,7 +521,7 @@ I64 TilMain()
         Array__I64_n1_3 *ref_value_20 = &nums_1;
         U64 _fi_USize_g11_21 = 0;
         while (TRUE) {
-            U64 hoisted__U64_g13_23 = (ref_value_20)->cap;
+            U64 hoisted__U64_g13_23 = 3;
             Bool _wcond_Bool_g12_24 = (_fi_USize_g11_21 < hoisted__U64_g13_23);
             if (_wcond_Bool_g12_24) {
             } else {
@@ -547,13 +546,13 @@ I64 TilMain()
     TilStr hoisted__Str_g56_33;
     TilStrInitLit(&hoisted__Str_g56_33, " ", 1);
     Vec__Str_Push(&_va_Vec_g7_31, &hoisted__Str_g56_33);
-    U64 hoisted__U64_g57_34 = (&nums_1)->cap;
+    U64 hoisted__U64_g57_34 = 3;
     TilStr hoisted__Str_g58_35;
     TilStrFromU64(&hoisted__Str_g58_35, hoisted__U64_g57_34);
     Vec__Str_Push(&_va_Vec_g7_31, &hoisted__Str_g58_35);
     TilPrintln(&_va_Vec_g7_31);
     Array__I64_n1_2 made_36;
-    Array__I64_n1_2_New(&made_36, 2);
+    Array__I64_n1_2_New(&made_36);
     U64 hoisted__U64_g59_37 = 0;
     I64 hoisted__I64_g60_38 = 7;
     Array__I64_n1_2_Set(&made_36, hoisted__U64_g59_37, hoisted__I64_g60_38, &_err_kind_0);
@@ -620,7 +619,7 @@ I64 TilMain()
     Vec__Str_Push(&_va_Vec_g8_67, &hoisted__Str_g72_70);
     TilPrintln(&_va_Vec_g8_67);
     Array__Str_n1_2 words_71;
-    Array__Str_n1_2_New(&words_71, 2);
+    Array__Str_n1_2_New(&words_71);
     I64 _words_ek_72 = 0;
     U64 hoisted__U64_g73_73 = 0;
     TilStr hoisted__Str_g74_74;
@@ -634,7 +633,7 @@ I64 TilMain()
         Array__Str_n1_2 *ref_value_78 = &words_71;
         U64 _fi_USize_g29_79 = 0;
         while (TRUE) {
-            U64 hoisted__U64_g31_81 = (ref_value_78)->cap;
+            U64 hoisted__U64_g31_81 = 2;
             Bool _wcond_Bool_g30_82 = (_fi_USize_g29_79 < hoisted__U64_g31_81);
             if (_wcond_Bool_g30_82) {
             } else {

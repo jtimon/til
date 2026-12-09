@@ -224,11 +224,8 @@ priv mlir_type := func(shallow t: Type, lp: LoadedProgram) returns Str {
     if t == Type.Primitive(Primitive.F32) { return "f32" }
     ref name : Str = type_name_ref(t, lp.ctx.symbols)
     if name == "Dynamic" { return "!llvm.ptr" }
-    if mlir_array_element(t,lp).is(Type.None).not() {
-        return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ")>")
-    }
+    if mlir_array_element(t,lp).is(Type.None).not() { return mlir_array_descriptor() }
     if name == "Str" { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ", ", mlir_count_type(lp), ")>") }
-    if name == "Array__Str" { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ")>") }
     // REM: The variadic Str collector (#330): data, count, cap. It has the
     // Str descriptor's shape, so the record helpers that key on that text
     // (mlir_sret, mlir_owned_record, mlir_release_outer) see it too; their
@@ -270,8 +267,9 @@ priv mlir_type := func(shallow t: Type, lp: LoadedProgram) returns Str {
 priv mlir_array_element := func(shallow t:Type,lp:LoadedProgram) returns Type {
     ref name:Str=type_name_ref(t,lp.ctx.symbols)
     if name.starts_with("Array__").not() {return Type.None}
-    // #330: a sized Array (Array__F32_n1_4) has the same pointer/cap
-    // descriptor; its element is recorded, not readable from the name.
+    // #330: a sized Array (Array__F32_n1_4) is just its data pointer (the
+    // length is in its type); its element is recorded, not readable from
+    // the name.
     mut element_name:=name.strip_prefix("Array__").clone()
     sized_element:=sized_array_elem_type(name,lp.ctx)
     if sized_element.len()>0 {element_name=sized_element.clone()}
@@ -282,10 +280,12 @@ priv mlir_array_element := func(shallow t:Type,lp:LoadedProgram) returns Type {
     return Type.None
 }
 
+// #330: an Array value is one data pointer; its length is in its type
+// (mlir_buffer_length).
+priv mlir_array_descriptor := func() returns Str { return "!llvm.struct<(!llvm.ptr)>" }
+
 priv mlir_field_container_type := func(shallow t : Type, lp : LoadedProgram) returns Str {
-    if mlir_array_element(t, lp).is(Type.None).not() {
-        return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ")>")
-    }
+    if mlir_array_element(t, lp).is(Type.None).not() { return mlir_array_descriptor() }
     return mlir_type(t, lp)
 }
 
@@ -311,7 +311,7 @@ priv mlir_alignment := func(t: Str) returns Str {
     return "4"
 }
 
-priv mlir_record := func(t: Str) returns Bool { return t.starts_with("!llvm.struct<(!llvm.ptr,") }
+priv mlir_record := func(t: Str) returns Bool { return t.starts_with("!llvm.struct<(!llvm.ptr,").or(t == mlir_array_descriptor()) }
 
 priv mlir_sret := func(t: Str) returns Bool { return t == "!llvm.struct<(!llvm.ptr, i64, i64)>" }
 
@@ -1109,7 +1109,7 @@ priv mlir_string_vec_member := func(name:Str) returns Bool {
 
 priv mlir_string_array_member := func(name:Str) returns Bool {
     switch name {
-    case "new", "len", "unsafe_get", "get", "unsafe_set", "set", "delete", "clone", "concat", "to_vec", "from_array": return true
+    case "new", "len", "unsafe_get", "get", "unsafe_set", "set", "delete", "clone", "to_vec": return true
     case: return false
     }
 }
@@ -1144,7 +1144,7 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     ref name : Str = def_ns_name_at(definition,j)
                     owner_type := type_from_name_init_name(dd.name, lp.ctx.scope, lp.ctx.symbols)
                     element := mlir_array_element(owner_type, lp)
-                    core_array := dd.name == "Array__Str" || element.is(Type.None).not()
+                    core_array := element.is(Type.None).not()
                     mut array_member := core_array.and(mlir_string_array_member(name))
                     if dd.name == "Vec__Str" { array_member = mlir_string_vec_member(name) }
                     if element.is(Type.Primitive) && (name == "len" || name == "get" || name == "unsafe_get" || name == "set" || name == "unsafe_set") { array_member = false }
@@ -1181,7 +1181,7 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
             }
             if is_struct_or_enum(stmt).not() {continue}
             ref dd:Declaration=decl_of(stmt)
-            if is_primitive(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)).or(dd.name=="Str").or(dd.name=="Array__Str").or(dd.name=="Vec__Str").not() {continue}
+            if is_primitive(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)).or(dd.name=="Str").or(dd.name=="Vec__Str").not() {continue}
             ref definition:Expr=stmt.children[0]
             ref members:Vec(Declaration)=def_ns_decls(definition)
             for j, member : Declaration in members {
@@ -1200,8 +1200,6 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                         "from_byte", "from_codepoint", "get_char", "strip_prefix", "strip_suffix", "replace":
                     case: continue
                     }
-                } else if dd.name=="Array__Str" {
-                    if mlir_string_array_member(name).not() {continue}
                 } else if dd.name=="Vec__Str" {
                     if mlir_string_vec_member(name).not() {continue}
                 } else if name=="to_str" && mlir_integer_type(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)) {
@@ -1321,8 +1319,14 @@ priv mlir_count_type := func(lp: LoadedProgram) returns Str {
     return mlir_type(type_from_name_init_name("USize", lp.ctx.scope, lp.ctx.symbols), lp)
 }
 
-priv mlir_buffer_length := func(buffer: Str, mut state: MlirState, lp: LoadedProgram) returns Str {
+// The element count of a borrowed buffer: an Array's is the length in its
+// type (#330); a Slice's is its count field, right after the data pointer.
+priv mlir_buffer_length := func(buffer: Str, shallow buffer_type: Type, mut state: MlirState, lp: LoadedProgram) returns Str {
     count_type := mlir_count_type(lp)
+    if mlir_array_element(buffer_type, lp).is(Type.None).not() {
+        length := sized_array_length(type_name_ref(buffer_type, lp.ctx.symbols), lp.ctx)
+        return mlir_value(state, format("arith.constant ", length, " : ", count_type))
+    }
     field := mlir_value(state, format("llvm.getelementptr ", buffer,
         "[0, 1] : (!llvm.ptr) -> !llvm.ptr, !llvm.struct<(!llvm.ptr, ", count_type, ")>"))
     return mlir_value(state, format("llvm.load ", field, " {alignment = ",
@@ -1356,7 +1360,7 @@ priv mlir_checked_memory := proc(e: Expr, vector: Bool, store: Bool, scalar: Str
     if vector && store { buffer_index = 1; index_index = 2; value_index = 0 }
     ref buffer : Str = arguments[buffer_index]
     ref index : Str = arguments[index_index]
-    count := mlir_buffer_length(buffer, state, lp)
+    count := mlir_buffer_length(buffer, e.children[buffer_index + 1].til_type(), state, lp)
     count_type := mlir_count_type(lp)
     success := mlir_label(state)
     failure := mlir_label(state)
@@ -1384,7 +1388,7 @@ priv mlir_checked_memory := proc(e: Expr, vector: Bool, store: Bool, scalar: Str
     mlir_block(success, state)
     // Form no data address until the whole access has passed its check.
     data_field := mlir_value(state, format("llvm.getelementptr ", buffer,
-        "[0, 0] : (!llvm.ptr) -> !llvm.ptr, !llvm.struct<(!llvm.ptr, ", count_type, ")>"))
+        "[0, 0] : (!llvm.ptr) -> !llvm.ptr, ", mlir_field_container_type(e.children[buffer_index + 1].til_type(), lp)))
     data := mlir_value(state, format("llvm.load ", data_field, " {alignment = 8 : i64} : !llvm.ptr -> !llvm.ptr"))
     mut wide_index := index.clone()
     if count_type == "i32" { wide_index = mlir_value(state, format("arith.extui ", index, " : i32 to i64")) }
@@ -2132,7 +2136,7 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
                     }
                     if op == "len" && e.children.len() == 2 {
                         buffer := mlir_expr(e.children[1], state, lp, true)
-                        return mlir_buffer_length(buffer, state, lp)
+                        return mlir_buffer_length(buffer, e.children[1].til_type(), state, lp)
                     }
                     if op == "get" && e.children.len() == 4 {
                         address := mlir_checked_memory(e, false, false, scalar, state, lp)

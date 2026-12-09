@@ -40,11 +40,6 @@ priv HolyCEmitState := struct {
     needs_u64_div := false
     needs_u64_mod := false
     needs_integer_shift := false
-    needs_str_array_clone := false
-    needs_str_array_get := false
-    needs_str_array_concat := false
-    needs_str_array_to_vec := false
-    needs_str_array_copy := false
     needs_panic_parts := false
     funcsig_names := Set(Str).new()
     callable_sigs := Map(Str, FuncSig).new()
@@ -87,8 +82,6 @@ priv HolyCLocalState := struct {
     pointer_types := Map(Str, Str).new()
     str_names := Set(Str).new()
     str_pointer_names := Set(Str).new()
-    str_array_names := Set(Str).new()
-    str_array_pointer_names := Set(Str).new()
     struct_types := Map(Str, Str).new()
     struct_pointer_types := Map(Str, Str).new()
     callable_sigs := Map(Str, Str).new()
@@ -128,8 +121,6 @@ priv holyc_bind_name := func(name: Str, emitted_name: Str, mut locals: HolyCLoca
     locals.payload_names.remove(name)
     locals.str_names.remove(name)
     locals.str_pointer_names.remove(name)
-    locals.str_array_names.remove(name)
-    locals.str_array_pointer_names.remove(name)
     locals.struct_types.remove(name)
     locals.struct_pointer_types.remove(name)
     locals.pointer_types.remove(name)
@@ -263,8 +254,6 @@ priv holyc_clone_locals := func(locals: HolyCLocalState) returns HolyCLocalState
         pointer_types = locals.pointer_types.clone(),
         str_names = locals.str_names.clone(),
         str_pointer_names = locals.str_pointer_names.clone(),
-        str_array_names = locals.str_array_names.clone(),
-        str_array_pointer_names = locals.str_array_pointer_names.clone(),
         struct_types = locals.struct_types.clone(),
         struct_pointer_types = locals.struct_pointer_types.clone(),
         callable_sigs = locals.callable_sigs.clone(),
@@ -288,8 +277,6 @@ priv holyc_global_declarations := func(lp: LoadedProgram, state: HolyCEmitState,
                 if locals.callable_slot_names.has(decl.name) { ctype = "TilClosure **" }
             } else if locals.str_pointer_names.has(decl.name) { ctype = "TilStr *" }
             else if locals.str_names.has(decl.name) { ctype = "TilStr" }
-            else if locals.str_array_pointer_names.has(decl.name) { ctype = "TilStrArray *" }
-            else if locals.str_array_names.has(decl.name) { ctype = "TilStrArray" }
             else if locals.struct_pointer_types.has(decl.name) { ctype = format(locals.struct_pointer_types[decl.name], " *") }
             else if locals.struct_types.has(decl.name) { ctype = locals.struct_types[decl.name].clone() }
             else if locals.pointer_types.has(decl.name) {
@@ -427,7 +414,7 @@ priv holyc_pointer_expr := func(e: Expr, ctx: Context, mut state: HolyCEmitState
         case .FieldAccess:
             owner := codegen_field_owner_name(e.children[0], ctx.symbols)
             if state.niche_ref_types.has(owner) { return holyc_expr(e, ctx, state, locals, error) }
-            if state.collection_elements.has(owner).or(owner.eq("Array__Str")).or(owner.eq("Str"))
+            if state.collection_elements.has(owner).or(owner.eq("Str"))
                 .or(state.map_keys.has(owner))
                 .and(holyc_field_call_name(e, ctx).eq("unsafe_get")
                     .or(holyc_field_call_name(e, ctx).eq("get"))) {
@@ -657,9 +644,8 @@ priv holyc_owned_dynamic_arg := func(arg: Expr, type_name: Str, ctx: Context,
     case:
     }
     name := format("TilBox_", type_name)
-    compound := type_name.eq("Str").or(type_name.eq("Array__Str")).or(holyc_aggregate_type(type_name, state))
-    mut ctype := holyc_value_ctype(type_name, state)
-    if type_name == "Array__Str" { ctype = "TilStrArray" }
+    compound := type_name.eq("Str").or(holyc_aggregate_type(type_name, state))
+    ctype := holyc_value_ctype(type_name, state)
     if state.boxed_types.has(type_name).not() {
         state.boxed_types.add(own type_name.clone())
         mut param := format(ctype, " value")
@@ -676,7 +662,6 @@ priv holyc_owned_dynamic_arg := func(arg: Expr, type_name: Str, ctx: Context,
     }
     mut value := ""
     if type_name == "Str" { value = holyc_str_ref(arg, ctx, state, locals, error) }
-    else if type_name == "Array__Str" { value = holyc_str_array_ref(arg, ctx, locals, error) }
     else if compound { value = holyc_struct_ref(arg, ctx, state, locals, error) }
     else { value = holyc_expr(arg, ctx, state, locals, error) }
     return format(name, "(", value, ")")
@@ -718,8 +703,6 @@ priv holyc_call_args := func(e: Expr, start: USize, ctx: Context,
         }
         if is_str {
             value = holyc_str_ref(arg, ctx, state, locals, error)
-        } else if type_name_o.is_some().and(type_name_o.unwrap().eq("Array__Str")) {
-            value = holyc_str_array_ref(arg, ctx, locals, error)
         } else if is_struct {
             value = holyc_struct_ref(arg, ctx, state, locals, error)
         } else if state.user_ref_params.has(direct_name)
@@ -873,62 +856,6 @@ priv holyc_str_init := func(dest: Str, e: Expr, ctx: Context,
     }
 }
 
-priv holyc_str_array_ref := func(e: Expr, ctx: Context, locals: HolyCLocalState,
-    mut error: Str) returns Str {
-    switch e.node_type {
-    case .Ident(id):
-        ref name : Str = id.ident_name(ctx.symbols.names)
-        if locals.str_array_names.has(name) { return format("&", holyc_local_name(name, locals)) }
-        if locals.str_array_pointer_names.has(name) { return holyc_local_name(name, locals) }
-    case:
-    }
-    error = format("unsupported Array(Str) value '", node_name(e.node_type), "'")
-    return ""
-}
-
-priv holyc_str_array_init := func(dest: Str, e: Expr, ctx: Context,
-    mut state: HolyCEmitState, locals: HolyCLocalState, mut error: Str) returns Str {
-    if e.node_type.is(NodeType.Ident) {
-        src := holyc_str_array_ref(e, ctx, locals, error)
-        state.needs_str_array_copy = true
-        return format("TilStrArrayCopyValue(&", dest, ", ", src, ")")
-    }
-    if e.node_type.is(NodeType.FCall).not() {
-        error = "unsupported Array(Str) initializer"
-        return ""
-    }
-    method := holyc_field_call_name(e, ctx)
-    owner := holyc_storage_type_name(codegen_field_owner_name(e.children[0], ctx.symbols), state)
-    direct_name := holyc_callable_name(e, ctx, state)
-    if state.user_return_types.has(direct_name)
-        .and(state.user_return_types[direct_name].eq("Array__Str")) {
-        args := holyc_call_args(e, 1, ctx, state, locals, error)
-        mut suffix := ""
-        if args.len() > 0 { suffix = format(", ", args) }
-        return format(direct_name, "(&", dest, suffix, ")")
-    }
-    if owner.eq("Array__Str").and(method.eq("clone")) {
-        if e.children.len() != 2 { error = "invalid Array(Str).clone call"; return "" }
-        src := holyc_str_array_ref(e.children[1], ctx, locals, error)
-        state.needs_str_array_clone = true
-        return format("TilStrArrayClone(&", dest, ", ", src, ")")
-    }
-    if owner.eq("Array__Str").and(method.eq("concat")) {
-        if e.children.len() != 3 { error = "invalid Array(Str).concat call"; return "" }
-        a := holyc_str_array_ref(e.children[1], ctx, locals, error)
-        b := holyc_str_array_ref(e.children[2], ctx, locals, error)
-        state.needs_str_array_concat = true
-        return format("TilStrArrayConcat(&", dest, ", ", a, ", ", b, ")")
-    }
-    if owner.neq("Array__Str").or(method.neq("new")) {
-        error = format("unsupported Array(Str) initializer call '", owner, ".", method, "'")
-        return ""
-    }
-    if e.children.len() != 2 { error = "invalid Array(Str).new call"; return "" }
-    cap := holyc_expr(e.children[1], ctx, state, locals, error)
-    return format("TilStrArrayNew(&", dest, ", ", cap, ")")
-}
-
 priv holyc_call_returns_reference := func(call: Expr, ctx: Context, state: HolyCEmitState,
     locals: HolyCLocalState, mut error: Str) returns Bool {
     if c_call_reference_type(call, ctx).is_some() { return true }
@@ -946,8 +873,7 @@ priv holyc_field_path := func(e: Expr, ctx: Context, mut state: HolyCEmitState, 
     case .Ident(id):
         ref name : Str = id.ident_name(ctx.symbols.names)
         emitted_name := holyc_local_name(name, locals)
-        if locals.struct_pointer_types.has(name).or(locals.str_pointer_names.has(name))
-            .or(locals.str_array_pointer_names.has(name)) { return format("(*", emitted_name, ")") }
+        if locals.struct_pointer_types.has(name).or(locals.str_pointer_names.has(name)) { return format("(*", emitted_name, ")") }
         return emitted_name
     case .FieldAccess(fa):
         if e.children.len() != 1 {
@@ -961,8 +887,7 @@ priv holyc_field_path := func(e: Expr, ctx: Context, mut state: HolyCEmitState, 
         switch e.children[0].node_type {
         case .Ident(id):
             ref name : Str = id.ident_name(ctx.symbols.names)
-            if locals.struct_pointer_types.has(name).or(locals.str_pointer_names.has(name))
-                .or(locals.str_array_pointer_names.has(name)) {
+            if locals.struct_pointer_types.has(name).or(locals.str_pointer_names.has(name)) {
                 return format(holyc_local_name(name, locals), "->", fa.field_access_name(ctx.symbols.names))
             }
         case .FCall:
@@ -1019,8 +944,7 @@ priv holyc_pointer_field_value := func(e: Expr, path: Str, ctx: Context,
     case .FieldAccess(fa):
         owner := holyc_storage_type_name(codegen_field_owner_name(e, ctx.symbols), state)
         if fa.field_access_name(ctx.symbols.names).eq("data")
-            .and(state.collection_elements.has(owner).or(owner.eq("Array__Str"))
-                .or(state.set_elements.has(owner))) {
+            .and(state.collection_elements.has(owner).or(state.set_elements.has(owner))) {
             // Native helpers index typed storage; Til's exposed Dynamic data
             // pointer still uses byte offsets in shared collection bodies.
             return format("(", path, ")(U8 *)")
@@ -1159,7 +1083,7 @@ priv holyc_collection_init := func(type_name: Str, dest: Str, e: Expr,
             if state.vec_names.has(type_name) {
                 out = format(prefix, type_name, "_WithCapacity(&", dest, ", ", cap, ");\n")
             } else {
-                out = format(prefix, type_name, "_New(&", dest, ", ", cap, ");\n")
+                out = format(prefix, type_name, "_New(&", dest, ");\n")
             }
             for i, child : Expr in e.children {
                 value := holyc_expr(child, ctx, state, locals, error)
@@ -1183,26 +1107,12 @@ priv holyc_collection_init := func(type_name: Str, dest: Str, e: Expr,
                     if e.children.len() != 1 { error = "invalid Vec.new call"; return "" }
                     return format(prefix, type_name, "_New(&", dest, ");\n")
                 }
-                if state.sized_array_lengths.has(type_name) {
-                    if e.children.len() != 1 { error = "invalid Array(T, N).new call"; return "" }
-                    return format(prefix, type_name, "_New(&", dest, ", ", state.sized_array_lengths[type_name], ");\n")
+                if state.sized_array_lengths.has(type_name).not() {
+                    error = format("'", type_name, ".new' is neither a Vec nor an Array(T, N)")
+                    return ""
                 }
-                if e.children.len() != 2 { error = "invalid Array.new call"; return "" }
-                cap := holyc_expr(e.children[1], ctx, state, locals, error)
-                return format(prefix, type_name, "_New(&", dest, ", ", cap, ");\n")
-            }
-            // #330: a literal declared [N]T takes over the Array the literal
-            // built. Same data/cap layout, so the buffer changes hands.
-            if method.eq("from_array").and(state.sized_array_lengths.has(type_name)) {
-                if e.children.len() != 2 { error = "invalid Array(T, N).from_array call"; return "" }
-                mut src := ""
-                if type_name_ref(e.children[1].til_type(), ctx.symbols) == "Array__Str" {
-                    src = holyc_str_array_ref(e.children[1], ctx, locals, error)
-                } else { src = holyc_struct_ref(e.children[1], ctx, state, locals, error) }
-                return format(prefix, "if ((", src, ")->cap != ", state.sized_array_lengths[type_name],
-                    ") TilPanicZ(\"Array(T, N).from_array: not the declared length\n\");\n",
-                    prefix, dest, ".data = (", src, ")->data;\n",
-                    prefix, dest, ".cap = (", src, ")->cap;\n")
+                if e.children.len() != 1 { error = "invalid Array(T, N).new call"; return "" }
+                return format(prefix, type_name, "_New(&", dest, ");\n")
             }
             if method == "with_capacity" {
                 if state.vec_names.has(type_name).not().or(e.children.len() != 2) {
@@ -1216,15 +1126,6 @@ priv holyc_collection_init := func(type_name: Str, dest: Str, e: Expr,
                 if e.children.len() != 2 { error = "invalid collection clone call"; return "" }
                 src := holyc_struct_ref(e.children[1], ctx, state, locals, error)
                 return format(prefix, type_name, "_Clone(&", dest, ", ", src, ");\n")
-            }
-            if method == "concat" {
-                if state.vec_names.has(type_name).or(e.children.len() != 3) {
-                    error = "invalid Array.concat call"
-                    return ""
-                }
-                a := holyc_struct_ref(e.children[1], ctx, state, locals, error)
-                b := holyc_struct_ref(e.children[2], ctx, state, locals, error)
-                return format(prefix, type_name, "_Concat(&", dest, ", ", a, ", ", b, ");\n")
             }
             if method == "take" {
                 if state.vec_names.has(type_name).not().or(e.children.len() != 2) {
@@ -1250,13 +1151,6 @@ priv holyc_collection_init := func(type_name: Str, dest: Str, e: Expr,
             if e.children.len() != 2 { error = "invalid Array.to_vec call"; return "" }
             src := holyc_struct_ref(e.children[1], ctx, state, locals, error)
             return format(prefix, owner, "_ToVec(&", dest, ", ", src, ");\n")
-        }
-        if method.eq("to_vec").and(owner.eq("Array__Str"))
-            .and(type_name.eq("Vec__Str")) {
-            if e.children.len() != 2 { error = "invalid Array(Str).to_vec call"; return "" }
-            src := holyc_str_array_ref(e.children[1], ctx, locals, error)
-            state.needs_str_array_to_vec = true
-            return format(prefix, "TilStrArrayToVec(&", dest, ", ", src, ");\n")
         }
         name := holyc_callable_name(e, ctx, state)
         if state.user_return_types.has(name).and(state.user_return_types[name].eq(type_name)) {
@@ -1654,7 +1548,7 @@ priv holyc_register_collection := func(name: Str, ctx: Context,
         return
     }
     mut prefix_len : USize = 0
-    if name.starts_with("Array__").and(name.neq("Array__Str")) {
+    if name.starts_with("Array__") {
         prefix_len = 7
     } else if name.starts_with("Vec__") {
         prefix_len = 5
@@ -1700,7 +1594,7 @@ priv holyc_register_runtime_type := func(name: Str, ctx: Context,
     mut state: HolyCEmitState, mut error: Str) {
     if name.len() == 0 { return }
     if holyc_scalar_type_name(holyc_storage_type_name(name, state)).or(name.eq("Str")).or(name.eq("Dynamic"))
-        .or(name.eq("Array__Str")).or(holyc_callable_type(name, state)) { return }
+        .or(holyc_callable_type(name, state)) { return }
     if state.struct_names.has(name).or(state.enum_types.has(name)).or(state.niche_ref_types.has(name)) { return }
     def_o := ctx.scope.get_struct(name, ctx.symbols)
     if def_o.is_none() { return } // A scalar alias or function signature has no aggregate definition.
@@ -1774,8 +1668,7 @@ priv holyc_prepare_state := func(program: Expr, ctx: Context,
                     state.user_return_types.set(decl.name, own fdef.sig.return_type.clone())
                     if fdef.sig.return_own_type.is(OwnType.Ref) {
                         state.ref_return_functions.add(own decl.name.clone())
-                    } else if holyc_storage_type_name(fdef.sig.return_type, state).eq("Str")
-                        .or(fdef.sig.return_type.eq("Array__Str")) {
+                    } else if holyc_storage_type_name(fdef.sig.return_type, state).eq("Str") {
                         state.str_return_functions.add(own decl.name.clone())
                     }
                     mut ref_params := Set(USize).new()
@@ -1786,10 +1679,6 @@ priv holyc_prepare_state := func(program: Expr, ctx: Context,
                     }
                     state.user_ref_params.set(decl.name, own ref_params)
                 case .StructDef(sd):
-                    // REM: Array(Str) is the runtime's TilStrArray (Ext.HC), never an
-                    // emitted class. Its instance is declared in the program now that
-                    // the shared core's variadics collect into Vec(Str) (#330).
-                    if decl.name == "Array__Str" { continue }
                     state.struct_names.add(own decl.name.clone())
                     holyc_register_collection(decl.name, ctx, state, error)
                     for field : Declaration in sd.fields {
@@ -2424,8 +2313,7 @@ priv holyc_metadata_reflection := func(ctx: Context, state: HolyCEmitState) retu
 
 priv holyc_callable_has_out := func(sig: FuncSig, state: HolyCEmitState) returns Bool {
     if sig.return_own_type.is(OwnType.Ref) { return false }
-    return sig.return_type.eq("Str").or(sig.return_type.eq("Array__Str"))
-        .or(holyc_aggregate_type(sig.return_type, state))
+    return sig.return_type.eq("Str").or(holyc_aggregate_type(sig.return_type, state))
 }
 
 priv holyc_callable_args := func(e: Expr, sig: FuncSig, ctx: Context,
@@ -2442,7 +2330,6 @@ priv holyc_callable_args := func(e: Expr, sig: FuncSig, ctx: Context,
                 value = holyc_expr(arg, ctx, state, locals, error)
             } else { value = holyc_pointer_expr(arg, ctx, state, locals, error) }
         } else if name == "Str" { value = holyc_str_ref(arg, ctx, state, locals, error) }
-        else if name == "Array__Str" { value = holyc_str_array_ref(arg, ctx, locals, error) }
         else if holyc_aggregate_type(name, state) { value = holyc_struct_ref(arg, ctx, state, locals, error) }
         else if holyc_param_is_pointer(param, state, ctx.symbols) { value = holyc_pointer_expr(arg, ctx, state, locals, error) }
         else { value = holyc_expr(arg, ctx, state, locals, error) }
@@ -2658,7 +2545,7 @@ priv holyc_register_method := func(owner: Str, method: Str, ctx: Context,
         state.user_return_types.set(name, own fd.sig.return_type.clone())
         if fd.sig.return_own_type.is(OwnType.Ref) {
             state.ref_return_functions.add(own name.clone())
-        } else if fd.sig.return_type.eq("Str").or(fd.sig.return_type.eq("Array__Str")) {
+        } else if fd.sig.return_type.eq("Str") {
             state.str_return_functions.add(own name.clone())
         }
         mut ref_params := Set(USize).new()
@@ -2715,7 +2602,7 @@ priv holyc_scan_method_calls := func(e: Expr, ctx: Context,
                         state.callable_sigs.set(name, own fd.sig.clone())
                         state.user_return_types.set(name, own fd.sig.return_type.clone())
                         if fd.sig.return_own_type.is(OwnType.Ref) { state.ref_return_functions.add(own name.clone()) }
-                        else if fd.sig.return_type.eq("Str").or(fd.sig.return_type.eq("Array__Str")) {
+                        else if fd.sig.return_type.eq("Str") {
                             state.str_return_functions.add(own name.clone())
                         }
                         mut refs := Set(USize).new()
@@ -2854,8 +2741,6 @@ priv holyc_function_signature := func(name: Str, func_expr: Expr,
                     return ""
                 }
                 return_type = format(holyc_value_ctype(return_type_name, state), " *")
-            } else if return_type_name == "Array__Str" {
-                aggregate_return_type = "TilStrArray"
             } else if return_type_name == "Str" {
                 aggregate_return_type = "TilStr"
             } else if holyc_aggregate_type(return_type_name, state) {
@@ -2900,11 +2785,6 @@ priv holyc_function_signature := func(name: Str, func_expr: Expr,
             if param_type == "Str" {
                 if params.len() > 0 { params = format(params, ", ") }
                 params = format(params, "TilStr *", param.name)
-                continue
-            }
-            if param_type == "Array__Str" {
-                if params.len() > 0 { params = format(params, ", ") }
-                params = format(params, "TilStrArray *", param.name)
                 continue
             }
             if holyc_aggregate_type(param_type, state) {
@@ -3155,10 +3035,10 @@ priv holyc_expr := func(e: Expr, ctx: Context, mut state: HolyCEmitState,
                 ref elem : Str = state.collection_elements[owner]
                 if method == "len" {
                     if e.children.len() != 2 { error = "invalid collection length call"; return "" }
+                    // #330: an Array stores no length; its type holds it.
+                    if state.vec_names.has(owner).not() { return state.sized_array_lengths[owner].clone() }
                     self_ref := holyc_struct_ref(e.children[1], ctx, state, locals, error)
-                    mut field := "cap"
-                    if state.vec_names.has(owner) { field = "count" }
-                    return format("(", self_ref, ")->", field)
+                    return format("(", self_ref, ")->count")
                 }
                 if method == "unsafe_get" {
                     if e.children.len() != 3 { error = "invalid collection unsafe_get call"; return "" }
@@ -3377,46 +3257,6 @@ priv holyc_expr := func(e: Expr, ctx: Context, mut state: HolyCEmitState,
                     return format("(", left, op, right, ")")
                 }
                 error = format("unsupported enum call '", owner, ".", method, "'")
-                return ""
-            }
-            if owner == "Array__Str" {
-                if method == "len" {
-                    if e.children.len() != 2 { error = "invalid Array(Str).len call"; return "" }
-                    array := holyc_str_array_ref(e.children[1], ctx, locals, error)
-                    return format("(", array, ")->cap")
-                }
-                if method == "unsafe_get" {
-                    if e.children.len() != 3 { error = "invalid Array(Str).unsafe_get call"; return "" }
-                    array := holyc_str_array_ref(e.children[1], ctx, locals, error)
-                    index := holyc_expr(e.children[2], ctx, state, locals, error)
-                    return format("&(", array, ")->data[", index, "]")
-                }
-                if method == "get" {
-                    if e.children.len() != 4 { error = "invalid Array(Str).get call"; return "" }
-                    array := holyc_str_array_ref(e.children[1], ctx, locals, error)
-                    index := holyc_expr(e.children[2], ctx, state, locals, error)
-                    err := holyc_pointer_expr(e.children[3], ctx, state, locals, error)
-                    state.needs_str_array_get = true
-                    return format("TilStrArrayGet(", array, ", ", index, ", ", err, ")")
-                }
-                if method.eq("set").or(method.eq("unsafe_set")) {
-                    mut expected_len : USize = 4
-                    if method == "set" { expected_len = 5 }
-                    if e.children.len() != expected_len {
-                        error = format("invalid Array(Str).", method, " call")
-                        return ""
-                    }
-                    array := holyc_str_array_ref(e.children[1], ctx, locals, error)
-                    index := holyc_expr(e.children[2], ctx, state, locals, error)
-                    value := holyc_str_ref(e.children[3], ctx, state, locals, error)
-                    return format("TilStrArraySet(", array, ", ", index, ", ", value, ")")
-                }
-                if method == "delete" {
-                    if e.children.len() != 3 { error = "invalid Array(Str).delete call"; return "" }
-                    array := holyc_str_array_ref(e.children[1], ctx, locals, error)
-                    return format("TilStrArrayDelete(", array, ")")
-                }
-                error = format("unsupported call 'Array(Str).", method, "'")
                 return ""
             }
             if owner == "Str" {
@@ -4031,11 +3871,9 @@ priv holyc_expr := func(e: Expr, ctx: Context, mut state: HolyCEmitState,
                 dest := holyc_pointer_expr(e.children[1], ctx, state, locals, error)
                 mut src := ""
                 if type_name == "Str" { src = holyc_str_ref(e.children[2], ctx, state, locals, error) }
-                else if type_name == "Array__Str" { src = holyc_str_array_ref(e.children[2], ctx, locals, error) }
                 else if holyc_aggregate_type(type_name, state) { src = holyc_struct_ref(e.children[2], ctx, state, locals, error) }
                 else { src = holyc_pointer_expr(e.children[2], ctx, state, locals, error) }
-                mut storage := holyc_value_ctype(type_name, state)
-                if type_name == "Array__Str" { storage = "TilStrArray" }
+                storage := holyc_value_ctype(type_name, state)
                 // Native own arguments use caller-frame storage. Transfer its
                 // contents into the uninitialized destination, without freeing
                 // the caller's slot or running the moved value's destructor.
@@ -4274,13 +4112,6 @@ priv holyc_body := func(body: Expr, depth: USize, top_level: Bool,
                     prefix, value, ";\n")
                 holyc_bind_name(decl.name, decl_name, locals)
                 locals.str_names.add(own decl.name.clone())
-            } else if decl_type == "Array__Str" {
-                value := holyc_str_array_init(decl_name, stmt.children[0], ctx, state, locals, error)
-                if error.len() > 0 { return "" }
-                out = format(out, prefix, "TilStrArray ", decl_name, ";\n",
-                    prefix, value, ";\n")
-                holyc_bind_name(decl.name, decl_name, locals)
-                locals.str_array_names.add(own decl.name.clone())
             } else if holyc_aggregate_type(decl_type, state) {
                 value := holyc_struct_init(decl_type, decl_name, stmt.children[0],
                     depth, ctx, state, locals, error)
@@ -4387,9 +4218,6 @@ priv holyc_body := func(body: Expr, depth: USize, top_level: Bool,
                     out = format(out, prefix, "    ", type_name, "_Delete(", dest_ref, ", FALSE);\n")
                 }
                 out = format(out, install, prefix, "}\n")
-            } else if locals.str_array_names.has(assign.name) {
-                error = "Array(Str) assignment is not supported yet"
-                return ""
             } else if locals.pointer_types.has(assign.name) {
                 ref pointer_type : Str = locals.pointer_types[assign.name]
                 if pointer_type.eq("Dynamic").or(holyc_expr_is_pointer(stmt.children[0], ctx, locals)) {
@@ -4736,15 +4564,6 @@ priv holyc_body := func(body: Expr, depth: USize, top_level: Bool,
                     value := holyc_pointer_expr(stmt.children[0], ctx, state, locals, error)
                     if error.len() > 0 { return "" }
                     out = format(out, prefix, "return ", value, ";\n")
-                } else if aggregate_return_type == "Array__Str" {
-                    return_value := holyc_temp("return_value", state)
-                    value := holyc_str_array_init(return_value, stmt.children[0], ctx, state, locals, error)
-                    if error.len() > 0 { return "" }
-                    state.needs_str_array_copy = true
-                    out = format(out, prefix, "{\n", prefix, "    TilStrArray ", return_value, ";\n",
-                        prefix, "    ", value, ";\n",
-                        prefix, "    TilStrArrayCopyValue(return_out, &", return_value, ");\n",
-                        prefix, "    return;\n", prefix, "}\n")
                 } else if aggregate_return_type == "Str" {
                     return_value := holyc_temp("return_value", state)
                     value := holyc_str_init(return_value, stmt.children[0], ctx, state, locals, error)
@@ -5088,13 +4907,21 @@ priv holyc_collection_definition := func(name: Str, mut state: HolyCEmitState,
         state.method_prototypes = format(state.method_prototypes,
             "extern U0 ", vec_type, "_WithCapacity(", vec_type, " *out,", sz, " cap);\n")
     }
+    // #330: a Vec's live count is its count field; an Array stores no
+    // length, so its count is the length constant from its type.
+    mut self_count := "self->count"
+    mut src_count := "src->count"
+    if is_vec.not() {
+        self_count = state.sized_array_lengths[name].clone()
+        src_count = self_count.clone()
+    }
     mut out := format("class ", name, " {\n  U8 *data;\n")
-    if is_vec { out = format(out, "  ", sz, " count;\n") }
-    out = format(out, "  ", sz, " cap;\n};\n\n",
+    if is_vec { out = format(out, "  ", sz, " count;\n  ", sz, " cap;\n") }
+    out = format(out, "};\n\n",
         "U0 ", name, "_CopyValue(", name, " *out, ", name, " *src)\n{\n",
         "  out->data = src->data;\n")
-    if is_vec { out = format(out, "  out->count = src->count;\n") }
-    out = format(out, "  out->cap = src->cap;\n}\n\n")
+    if is_vec { out = format(out, "  out->count = src->count;\n  out->cap = src->cap;\n") }
+    out = format(out, "}\n\n")
     if is_vec {
         out = format(out, "U0 ", name, "_New(", name, " *out)\n{\n",
             "  out->data = NULL;\n  out->count = 0;\n  out->cap = 0;\n}\n\n",
@@ -5104,18 +4931,20 @@ priv holyc_collection_definition := func(name: Str, mut state: HolyCEmitState,
             "  if (cap) out->data = (TilMAlloc(cap * sizeof(", ctype, ")))(", ctype, " *);\n",
             "  out->count = 0;\n  out->cap = cap;\n}\n\n")
     } else {
-        out = format(out, "U0 ", name, "_New(", name, " *out, ", sz, " cap)\n{\n",
-            "  out->data = (TilCAlloc(cap, sizeof(", ctype, ")))(", ctype, " *);\n",
-            "  out->cap = cap;\n}\n\n")
+        out = format(out, "U0 ", name, "_New(", name, " *out)\n{\n",
+            "  out->data = (TilCAlloc(", self_count, ", sizeof(", ctype, ")))(", ctype, " *);\n}\n\n")
     }
-    out = format(out, "U0 ", name, "_Clone(", name, " *out, ", name, " *src)\n{\n",
-        "  out->data = (TilCAlloc(src->cap, sizeof(", ctype, ")))(", ctype, " *);\n")
-    if is_vec { out = format(out, "  out->count = src->count;\n") }
-    out = format(out, "  out->cap = src->cap;\n  ", sz, " i = 0;\n",
-        "  while (i < ")
-    if is_vec { out = format(out, "src->count") }
-    else { out = format(out, "src->cap") }
-    out = format(out, ") {\n")
+    out = format(out, "U0 ", name, "_Clone(", name, " *out, ", name, " *src)\n{\n")
+    if is_vec {
+        out = format(out, "  out->data = (TilCAlloc(src->cap, sizeof(", ctype, ")))(", ctype, " *);\n",
+            "  out->count = src->count;\n  out->cap = src->cap;\n")
+    } else {
+        // REM: a zeroed Array has no buffer and copies as one (array.til clone).
+        out = format(out, "  if (!src->data) {\n    out->data = NULL;\n    return;\n  }\n",
+            "  out->data = (TilCAlloc(", self_count, ", sizeof(", ctype, ")))(", ctype, " *);\n")
+    }
+    out = format(out, "  ", sz, " i = 0;\n",
+        "  while (i < ", src_count, ") {\n")
     out = format(out, holyc_collection_clone_element(elem, format(out_data, "[i]"), format(src_data, "[i]"), "    ", state))
     out = format(out, "    i++;\n  }\n}\n\n",
         ctype, " *", name, "_UnsafeGet(", name, " *self, ", sz, " i)\n{\n",
@@ -5131,17 +4960,11 @@ priv holyc_collection_definition := func(name: Str, mut state: HolyCEmitState,
     out = format(out, "}\n\n")
     out = format(out, ctype, " *", name, "_Get(", name, " *self, ", sz,
         " i, I64 *err_kind)\n{\n",
-        "  *err_kind = 0;\n  if (i >= self->")
-    if is_vec { out = format(out, "count") }
-    else { out = format(out, "cap") }
-    out = format(out, ") {\n    *err_kind = 1;\n    return NULL;\n  }\n",
+        "  *err_kind = 0;\n  if (i >= ", self_count, ") {\n    *err_kind = 1;\n    return NULL;\n  }\n",
         "  return ", name, "_UnsafeGet(self, i);\n}\n\n",
         "U0 ", name, "_Set(", name, " *self, ", sz, " i, ", value_param,
         ", I64 *err_kind)\n{\n",
-        "  *err_kind = 0;\n  if (i >= self->")
-    if is_vec { out = format(out, "count") }
-    else { out = format(out, "cap") }
-    out = format(out, ") {\n    *err_kind = 1;\n    return;\n  }\n",
+        "  *err_kind = 0;\n  if (i >= ", self_count, ") {\n    *err_kind = 1;\n    return;\n  }\n",
         "  ", name, "_UnsafeSet(self, i, value);\n}\n\n")
     if is_vec {
         out = format(out, "U0 ", name, "_Push(", name, " *self, ", value_param, ")\n{\n",
@@ -5182,13 +5005,15 @@ priv holyc_collection_definition := func(name: Str, mut state: HolyCEmitState,
         "")
     if is_vec { out = format(out, "  ", name, "_Clear(self);\n") }
     else if needs_drop {
-        out = format(out, "  ", sz, " i = 0;\n  while (i < self->cap) {\n")
-        out = format(out, holyc_collection_drop_element(elem, self_item, "    ", state))
-        out = format(out, "    i++;\n  }\n")
+        // REM: a zeroed Array has no buffer and no elements to drop
+        // (array.til delete).
+        out = format(out, "  if (self->data) {\n    ", sz, " i = 0;\n    while (i < ", self_count, ") {\n")
+        out = format(out, holyc_collection_drop_element(elem, self_item, "      ", state))
+        out = format(out, "      i++;\n    }\n  }\n")
     }
     out = format(out, "  TilFree(self->data);\n",
-        "  self->data = NULL;\n  self->cap = 0;\n")
-    if is_vec { out = format(out, "  self->count = 0;\n") }
+        "  self->data = NULL;\n")
+    if is_vec { out = format(out, "  self->cap = 0;\n  self->count = 0;\n") }
     out = format(out, "  if (call_free) TilFree(self);\n}\n\n")
     if is_vec {
         out = format(out, "U0 ", name, "_Take(", name, " *out, ", name, " *self)\n{\n",
@@ -5256,24 +5081,13 @@ priv holyc_collection_definition := func(name: Str, mut state: HolyCEmitState,
             "      if (w != r) TilMemCpy(&", self_data, "[w], &", self_data, "[r], sizeof(", ctype, "));\n",
             "      w++;\n    }\n    r++;\n  }\n  self->count = w;\n}\n\n")
     } else {
-        // #330: a sized Array has no concat: N+M is not a length its type can name.
-        if state.sized_array_lengths.has(name).not() {
-        out = format(out, "U0 ", name, "_Concat(", name, " *out, ", name, " *a, ", name, " *b)\n{\n",
-            "  if (b->cap > ", max_cap, " - a->cap) TilPanicZ(\"Array.concat: size overflow\n\");\n",
-            "  ", name, "_New(out, a->cap + b->cap);\n",
-            "  ", sz, " i = 0;\n  while (i < a->cap) {\n",
-            holyc_collection_clone_element(elem, format(out_data, "[i]"), format(holyc_buffer_view("a->data", ctype), "[i]"), "    ", state),
-            "    i++;\n  }\n  ", sz, " j = 0;\n  while (j < b->cap) {\n",
-            holyc_collection_clone_element(elem, format(out_data, "[a->cap+j]"), format(holyc_buffer_view("b->data", ctype), "[j]"), "    ", state),
-            "    j++;\n  }\n}\n\n")
-        }
         vec_name := format("Vec__", elem)
         if state.vec_names.has(vec_name) {
             out = format(out, "U0 ", name, "_ToVec(", vec_name, " *out, ", name, " *src)\n{\n",
-                "  ", vec_name, "_WithCapacity(out, src->cap);\n",
-                "  ", sz, " i = 0;\n  while (i < src->cap) {\n",
+                "  ", vec_name, "_WithCapacity(out, ", src_count, ");\n",
+                "  ", sz, " i = 0;\n  while (i < ", src_count, ") {\n",
                 holyc_collection_clone_element(elem, format(out_data, "[i]"), format(src_data, "[i]"), "    ", state),
-                "    i++;\n  }\n  out->count = src->cap;\n}\n\n")
+                "    i++;\n  }\n  out->count = ", src_count, ";\n}\n\n")
         }
     }
     return out
@@ -5920,8 +5734,7 @@ priv holyc_emit_function := func(name: Str, func_expr: Expr, ctx: Context,
         return_type := holyc_storage_type_name(fdef.sig.return_type, state)
         if fdef.sig.return_own_type.is(OwnType.Ref) {
             locals.ref_return_type = return_type.clone()
-        } else if return_type.eq("Str").or(return_type.eq("Array__Str"))
-            .or(holyc_aggregate_type(return_type, state)) {
+        } else if return_type.eq("Str").or(holyc_aggregate_type(return_type, state)) {
             aggregate_return_type = return_type
         }
         for i, param : Declaration in fdef.sig.params {
@@ -5948,9 +5761,6 @@ priv holyc_emit_function := func(name: Str, func_expr: Expr, ctx: Context,
             } else if param_type == "Str" {
                 locals.str_pointer_names.add(own param.name.clone())
                 locals.param_pointer_names.add(own param.name.clone())
-            } else if param_type == "Array__Str" {
-                locals.str_array_pointer_names.add(own param.name.clone())
-                locals.param_pointer_names.add(own param.name.clone())
             } else if holyc_aggregate_type(param_type, state) {
                 locals.struct_pointer_types.set(param.name, own param_type)
                 locals.param_pointer_names.add(own param.name.clone())
@@ -5966,7 +5776,6 @@ priv holyc_emit_function := func(name: Str, func_expr: Expr, ctx: Context,
                     locals.callable_sigs.set(cap.name, own cap_type.clone())
                     locals.callable_slot_names.add(own cap.name.clone())
                 } else if cap_type == "Str" { locals.str_pointer_names.add(own cap.name.clone()) }
-                else if cap_type == "Array__Str" { locals.str_array_pointer_names.add(own cap.name.clone()) }
                 else if holyc_aggregate_type(cap_type, state) { locals.struct_pointer_types.set(cap.name, own cap_type.clone()) }
                 else { locals.pointer_types.set(cap.name, own holyc_value_ctype(cap_type, state)) }
             }
@@ -6304,37 +6113,6 @@ holyc_codegen_translate := proc(mut lp: LoadedProgram, output_path: Str) returns
     if state.needs_take_word {
         helpers = format(helpers, "U64 TilTakeWord(U8 *box,U64 size,Bool free_box)\n{\n",
             "  U64 word=0; TilMemCpy(&word,box,size);\n  if (free_box) TilFree(box);\n  return word;\n}\n\n")
-    }
-    if state.needs_str_array_clone {
-        helpers = format(helpers, "U0 TilStrArrayClone(TilStrArray *out, TilStrArray *src)\n{\n")
-        helpers = format(helpers, "  TilStrArrayNew(out, src->cap);\n  ", state.usize_ctype, " i = 0;\n")
-        helpers = format(helpers, "  while (i < src->cap) {\n    TilStrClone(&out->data[i], &src->data[i]);\n    i++;\n  }\n}\n\n")
-    }
-    if state.needs_str_array_copy {
-        helpers = format(helpers, "U0 TilStrArrayCopyValue(TilStrArray *out, TilStrArray *src)\n{\n")
-        helpers = format(helpers, "  out->data = src->data;\n  out->cap = src->cap;\n}\n\n")
-    }
-    if state.needs_str_array_get {
-        helpers = format(helpers, "TilStr *TilStrArrayGet(TilStrArray *array, ", state.usize_ctype, " i, I64 *err_kind)\n{\n")
-        helpers = format(helpers, "  *err_kind = 0;\n  if (i >= array->cap) { *err_kind = 1; return NULL; }\n")
-        helpers = format(helpers, "  return &array->data[i];\n}\n\n")
-    }
-    if state.needs_str_array_concat {
-        helpers = format(helpers, "U0 TilStrArrayConcat(TilStrArray *out, TilStrArray *a, TilStrArray *b)\n{\n")
-        mut max_cap := "I64_MAX"
-        if state.usize_ctype == "U32" { max_cap = "0xFFFFFFFF" }
-        helpers = format(helpers, "  if (b->cap > ", max_cap, " - a->cap) TilPanicZ(\"Array(Str).concat: capacity overflow\n\");\n")
-        helpers = format(helpers, "  ", state.usize_ctype, " total = a->cap + b->cap;\n")
-        helpers = format(helpers, "  TilStrArrayNew(out, total);\n  ", state.usize_ctype, " i = 0;\n")
-        helpers = format(helpers, "  while (i < a->cap) { TilStrClone(&out->data[i], &a->data[i]); i++; }\n")
-        helpers = format(helpers, "  ", state.usize_ctype, " j = 0;\n  while (j < b->cap) { TilStrClone(&out->data[a->cap+j], &b->data[j]); j++; }\n}\n\n")
-    }
-    if state.needs_str_array_to_vec {
-        helpers = format(helpers, "U0 TilStrArrayToVec(Vec__Str *out, TilStrArray *src)\n{\n")
-        helpers = format(helpers, "  Vec__Str_WithCapacity(out, src->cap);\n  ", state.usize_ctype, " i = 0;\n")
-        helpers = format(helpers, "  while (i < src->cap) { TilStrClone(&",
-            holyc_buffer_view("out->data", "TilStr"), "[i], &src->data[i]); i++; }\n")
-        helpers = format(helpers, "  out->count = src->cap;\n}\n\n")
     }
     if state.needs_panic_parts {
         helpers = format(helpers, "U0 TilPanicParts(TilStrVec *parts, TilStr *loc)\n{\n")

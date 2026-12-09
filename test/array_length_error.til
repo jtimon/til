@@ -1,0 +1,13 @@
+mode cli
+
+// #330: an Array's length is a template argument, so it must be known when
+// the program is compiled. A constant, or arithmetic on constants, is folded
+// to its number (test_named_array_length in test/arrays.til); a variable is
+// an error, and so is a call. 2 errors.
+
+main := proc() {
+    mut n : I64 = 3
+    by_variable := Array(I64, n).new()
+    by_call := Array(I64, n.to_str().len().to_i64()).new()
+    println(by_variable.len().to_str(), by_call.len().to_str())
+}

@@ -243,7 +243,7 @@ priv fifth_hz := func(tonic: F32, divisions: I32) returns F32 {
 
 play_keys := proc(use_nathex: Bool, keys: []I32, voice_count: USize, root: I32, fine: I32, five_system: Bool) {
     stop_viewer_sound()
-    mut freqs := Array(F32).new(voice_count)
+    mut freqs := Vec(F32).zeroed(voice_count)
     for v : USize in 0..voice_count {
         active_keys[v] = keys[v].clone()
         freqs[v] = mode_key_hz(use_nathex, keys[v], root, fine, five_system)
@@ -340,7 +340,7 @@ staff_tone := func(five: Bool, nathex: Bool, root: USize, v: USize, kind: I32, c
 play_degree := proc(chord_mode: Bool, five_system: Bool, use_nathex: Bool,
                     sc_chrom: []I32, degree: USize, kind: I32 = -1, fine: I32 = 0) {
     voices := voice_count_for(chord_mode, kind)
-    mut keys := Array(I32).new(voices)
+    mut keys := Vec(I32).zeroed(voices)
     for v : USize in 0..voices {
         keys[v] = voice_key(five_system, use_nathex, sc_chrom[..], degree, v, kind)
     }
@@ -439,8 +439,8 @@ draw_note := proc(use_five: Bool, use_nathex: Bool, use_letters: Bool, dni: USiz
 
 recompute_seven_scale := func(sel_diatonic: USize, sel_accidental: I32, sel_mode: USize,
                               note_count: USize,
-                              mut sc_chrom: Array(I32), mut sc_diat: Array(I32), mut sc_span: Array(I32),
-                              mut sc_acc: Array(I32), mut sc_freq: Array(I64), mut sc_triad: Array(U32), nathex: Bool = false, fine: I32 = 0) {
+                              mut sc_chrom: Array(I32, MAX_SCALE_NOTES), mut sc_diat: Array(I32, MAX_SCALE_NOTES), mut sc_span: Array(I32, MAX_SCALE_NOTES),
+                              mut sc_acc: Array(I32, MAX_SCALE_NOTES), mut sc_freq: Array(I64, MAX_SCALE_NOTES), mut sc_triad: Array(U32, SEVEN_NATURAL_COUNT), nathex: Bool = false, fine: I32 = 0) {
     root_chromatic := (NATURALS[sel_diatonic] + sel_accidental + SEVEN_CYCLE) % SEVEN_CYCLE
     mut chrom_total := root_chromatic
     mut diat_pos := sel_diatonic.to_i32()
@@ -684,8 +684,8 @@ staff_frequency := func(harmonics: Bool, degree: USize, low_base: Bool = false) 
     return just_frequency(degree)
 }
 
-staff_voicing := func(s: JustStaff, degree: USize) returns Array(F32) {
-    mut freqs := Array(F32).new(s.voices)
+staff_voicing := func(s: JustStaff, degree: USize) returns Vec(F32) {
+    mut freqs := Vec(F32).zeroed(s.voices)
     for v : USize in 0..s.voices {
         freqs[v] = staff_frequency(s.partials.gt(0), degree + v * 2, s.low_base)
     }
@@ -893,7 +893,7 @@ namespace:
     }
     row := proc(mut self: ChoicePanel, font: Font, labels: []Str, mut selection: USize,
                 x: I32, y: I32, width: I32, size: I32 = FONT_SM, active: Color = BUTTON_TEAL,
-                inactive: Color = GRAY_50, text: Color = GRAY_235, positions: Array(Vector2) = Array(Vector2).new(0)) returns Bool {
+                inactive: Color = GRAY_50, text: Color = GRAY_235, positions: Vec(Vector2) = Vec(Vector2).new()) returns Bool {
         mut group := RadioGroup(value=selection.to_str(), x=x, y=y, option_width=width, height=BTN_H, pad_x=PAD_X, pad_y=PAD_Y,
             active=active, inactive=inactive, text=text, focused=self.current())
         for i, label: Str in labels {
@@ -932,7 +932,7 @@ series_frame := proc(mut s: SeriesView, fnt: Font, mut lang: USize, dt: I32, mut
     span_w := (WINDOW_WIDTH - MARGIN * 2) / 4
     mut changed := panel.row(fnt, spans[..], s.span, MARGIN, PLAYBACK_ROW_Y, span_w)
     y := PLAYBACK_ROW_Y + BTN_H + GAP
-    mut tunings := Array(Str).new(SERIES_TUNINGS.len())
+    mut tunings := Vec(Str).zeroed(SERIES_TUNINGS.len())
     for i, n: I32 in SERIES_TUNINGS { tunings[i] = format(n.to_str(), "-TET") }
     if panel.row(fnt, tunings[..], s.tuning, MARGIN, y, 140) { changed = true }
     base_x := MARGIN + SERIES_TUNINGS.len().to_i32() * 140 + GAP
@@ -1029,7 +1029,7 @@ circle_move := proc(mut c: CircleView, fifth: Bool) {
 test_fifths_and_fourths := test() {
     sound_enabled = false
     mut c := CircleView()
-    mut seen := Array(Bool).new(12)
+    mut seen := Array(Bool, 12).new()
     for _ in 0..12 {
         root := circle_key(c.index)
         assert(seen[root.to_usize()].not())
@@ -1079,8 +1079,8 @@ circle_frame := proc(mut c: CircleView, fnt: Font, mut lang: USize, dt: I32, mut
     cy := WINDOW_HEIGHT / 2
     radius := WINDOW_HEIGHT / 3
     DrawCircleLines(cx, cy, radius.to_f32(), GRAY_128)
-    mut labels := Array(Str).new(12)
-    mut points := Array(Vector2).new(12)
+    mut labels := Array(Str, 12).new()
+    mut points := Vec(Vector2).zeroed(12)
     for i : I32 in 0..12 {
         angle : F32 = i.to_f32() * 0.5235987756
         x := cx + (radius.to_f32() * sinf(angle)).to_i64().to_i32()
@@ -1104,12 +1104,12 @@ main := proc() {
     fnt := LoadFontEx("img/DejaVuSans.ttf".c_str, 48, Option(ref I32).None, 0)
 
     // Scale result arrays. Once uses the first 8/6 slots; full span uses 15/16.
-    mut sc_chrom := Array(I32).new(MAX_SCALE_NOTES)
-    mut sc_diat := Array(I32).new(MAX_SCALE_NOTES)
-    mut sc_span := Array(I32).new(MAX_SCALE_NOTES)
-    mut sc_acc := Array(I32).new(MAX_SCALE_NOTES)
-    mut sc_freq := Array(I64).new(MAX_SCALE_NOTES)
-    mut sc_triad := Array(U32).new(SEVEN_NATURAL_COUNT)
+    mut sc_chrom := Array(I32, MAX_SCALE_NOTES).new()
+    mut sc_diat := Array(I32, MAX_SCALE_NOTES).new()
+    mut sc_span := Array(I32, MAX_SCALE_NOTES).new()
+    mut sc_acc := Array(I32, MAX_SCALE_NOTES).new()
+    mut sc_freq := Array(I64, MAX_SCALE_NOTES).new()
+    mut sc_triad := Array(U32, SEVEN_NATURAL_COUNT).new()
 
     // State. Default is 7 Greek modes.
     mut mappings := array(USize, 0, 1) // Greek defaults to Bach, Global to Delian.
@@ -1184,9 +1184,9 @@ main := proc() {
         }
         delian := mapping == 1
         grids : []Str = tuning_options(mapping)
-        mut options := Array(Str).new(grids.len() + 1)
-        for i, label: Str in grids { options[i] = label.clone() }
-        options[grids.len()] = HARMONIC_LABEL[sel_lang].clone()
+        mut options := Vec(Str).with_capacity(grids.len() + 1)
+        for label: Str in grids { options.push(own label.clone()) }
+        options.push(own HARMONIC_LABEL[sel_lang].clone())
         mut choice := tuning.clone()
         if harmonic_choices[active_tab] { choice = grids.len() }
         grid_x := map_x + LANG_BTN_W * 2 + GAP
@@ -1257,8 +1257,8 @@ main := proc() {
                     play_degree(true, five_system, use_nathex, sc_chrom[..], clicked_note.to_usize(), kind, fine)
                 }
             }
-            mut roots := Array(Str).new(root_count * 3)
-            mut points := Array(Vector2).new(roots.len())
+            mut roots := Vec(Str).zeroed(root_count * 3)
+            mut points := Vec(Vector2).zeroed(roots.len())
             for row: USize in 0..3 {
                 for col: USize in 0..root_count {
                     ref name: Str = active_note_name(five_system, use_letters, col)
@@ -1494,12 +1494,12 @@ test_fixed_fifth_comparison := test() {
 }
 
 test_ionian_fine_grid_matches_reference := test() {
-    mut chrom := Array(I32).new(MAX_SCALE_NOTES)
-    mut diat := Array(I32).new(MAX_SCALE_NOTES)
-    mut span := Array(I32).new(MAX_SCALE_NOTES)
-    mut acc := Array(I32).new(MAX_SCALE_NOTES)
-    mut freq := Array(I64).new(MAX_SCALE_NOTES)
-    mut triad := Array(U32).new(SEVEN_NATURAL_COUNT)
+    mut chrom := Array(I32, MAX_SCALE_NOTES).new()
+    mut diat := Array(I32, MAX_SCALE_NOTES).new()
+    mut span := Array(I32, MAX_SCALE_NOTES).new()
+    mut acc := Array(I32, MAX_SCALE_NOTES).new()
+    mut freq := Array(I64, MAX_SCALE_NOTES).new()
+    mut triad := Array(U32, SEVEN_NATURAL_COUNT).new()
     for n: I32 in array(I32, 16, 32) {
         recompute_seven_scale(0, 0, 1, 15, chrom, diat, span, acc, freq, triad, true, n)
         for degree: USize in 0..15 {
@@ -1520,12 +1520,12 @@ test_ionian_fine_grid_matches_reference := test() {
 }
 
 test_greek_delian_retuning := test() {
-    mut chrom := Array(I32).new(MAX_SCALE_NOTES)
-    mut diat := Array(I32).new(MAX_SCALE_NOTES)
-    mut span := Array(I32).new(MAX_SCALE_NOTES)
-    mut acc := Array(I32).new(MAX_SCALE_NOTES)
-    mut freq := Array(I64).new(MAX_SCALE_NOTES)
-    mut triad := Array(U32).new(SEVEN_NATURAL_COUNT)
+    mut chrom := Array(I32, MAX_SCALE_NOTES).new()
+    mut diat := Array(I32, MAX_SCALE_NOTES).new()
+    mut span := Array(I32, MAX_SCALE_NOTES).new()
+    mut acc := Array(I32, MAX_SCALE_NOTES).new()
+    mut freq := Array(I64, MAX_SCALE_NOTES).new()
+    mut triad := Array(U32, SEVEN_NATURAL_COUNT).new()
     for mode in 0..SEVEN_NATURAL_COUNT {
         recompute_seven_scale(0, 0, mode, 15, chrom, diat, span, acc, freq, triad)
         ordinary := freq.clone()
@@ -1587,12 +1587,12 @@ test_music_triad_voicing := test() {
 }
 
 test_music_chord_languages := test() {
-    mut chrom := Array(I32).new(MAX_SCALE_NOTES)
-    mut diat := Array(I32).new(MAX_SCALE_NOTES)
-    mut span := Array(I32).new(MAX_SCALE_NOTES)
-    mut acc := Array(I32).new(MAX_SCALE_NOTES)
-    mut freq := Array(I64).new(MAX_SCALE_NOTES)
-    mut triad := Array(U32).new(SEVEN_NATURAL_COUNT)
+    mut chrom := Array(I32, MAX_SCALE_NOTES).new()
+    mut diat := Array(I32, MAX_SCALE_NOTES).new()
+    mut span := Array(I32, MAX_SCALE_NOTES).new()
+    mut acc := Array(I32, MAX_SCALE_NOTES).new()
+    mut freq := Array(I64, MAX_SCALE_NOTES).new()
+    mut triad := Array(U32, SEVEN_NATURAL_COUNT).new()
     recompute_seven_scale(0, 0, 1, 8, chrom, diat, span, acc, freq, triad)
     assert_eq(Str, chord_description(false, false, false, 0, 6, chrom[..], diat[..], span[..], acc[..], triad[..]),
         "Si4 + Re5 + Fa5 | Diminuta | passos 0,3,6 (12-TET)")
@@ -1606,12 +1606,12 @@ test_music_chord_languages := test() {
 }
 
 test_music_chord_ranges := test() {
-    mut chrom := Array(I32).new(MAX_SCALE_NOTES)
-    mut diat := Array(I32).new(MAX_SCALE_NOTES)
-    mut span := Array(I32).new(MAX_SCALE_NOTES)
-    mut acc := Array(I32).new(MAX_SCALE_NOTES)
-    mut freq := Array(I64).new(MAX_SCALE_NOTES)
-    mut triad := Array(U32).new(SEVEN_NATURAL_COUNT)
+    mut chrom := Array(I32, MAX_SCALE_NOTES).new()
+    mut diat := Array(I32, MAX_SCALE_NOTES).new()
+    mut span := Array(I32, MAX_SCALE_NOTES).new()
+    mut acc := Array(I32, MAX_SCALE_NOTES).new()
+    mut freq := Array(I64, MAX_SCALE_NOTES).new()
+    mut triad := Array(U32, SEVEN_NATURAL_COUNT).new()
     // Exercise every mode/root/spelling/span, including the last chord.
     for system : USize in 0..3 {
         five := system.gt(0)

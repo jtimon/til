@@ -221,11 +221,14 @@ check_float_allocations := proc(compiler: Str, work: Str) {
         "v := V.splat(runtime(65535).to_u16()); assert((v*v).eq(V.splat(1)).all()); assert(v.gt(V.splat(32767)).all());\n",
         "assert((W.splat(I16.MIN)/W.splat(-1)).eq(W.splat(I16.MIN)).all()); assert((v/V.zero()).eq(V.zero()).all());\n",
         "assert(a.reduce_min()==-65 && v.reduce_max()==65535) }\n"), 0, 0)
+    // REM: #330: load reads a slice of a sized Array. Simd store waits on
+    // writable slices (#329), so these memory checks read the loaded lanes
+    // instead of storing them back.
     check_allocations(compiler, work, "simd_narrow_memory", format(
-        "mode cli\nB := Simd(I8,16)\nW := Simd(I16,8)\nmain := proc() { mut a := Array(I8).new(18); mut b := Array(I16).new(10); z8 : I8 = 0; z16 : I16 = 0;\n",
+        "mode cli\nB := Simd(I8,16)\nW := Simd(I16,8)\nmain := proc() { mut a := Array(I8, 18).new(); mut b := Array(I16, 10).new(); z8 : I8 = 0; z16 : I16 = 0;\n",
         "for i in 0..18 { a.set(i,own (z8-i.to_i8()))! }; for i in 0..10 { b.set(i,own (z16-i.to_i16()))! };\n",
-        "x := B.load(a,1)!; x.store(a,2)!; assert(a[2]==-1 && a[17]==-16);\n",
-        "y := W.load(b,1)!; y.store(b,2)!; assert(b[2]==-1 && b[9]==-8) }\n"), 2, 2)
+        "x := B.load(a[..],1)!; assert(x[0]==-1 && x[15]==-16);\n",
+        "y := W.load(b[..],1)!; assert(y[0]==-1 && y[7]==-8) }\n"), 2, 2)
     check_allocations(compiler,work,"simd_wide_values",format(
         "mode cli\nF:=Simd(F32,32)\nD:=Simd(F64,16)\nS:=Simd(I32,32)\nU:=Simd(U32,32)\nE:=Simd(F32,8)\nruntime:=proc(n:I64) returns I64 { noop_proc(); return n }\n",
         "main:=proc() { n:=runtime(2); a:=F.splat(n.to_f32()); b:=F.splat(3.0); value:=(a+b).fma(a,b);\n",
@@ -235,10 +238,10 @@ check_float_allocations := proc(compiler: Str, work: Str) {
         "u:=U.splat(runtime(-1).to_u32()); assert(u.gt(U.splat(0x7fffffff)).all()); assert((u/U.zero()).eq(U.zero()).all());\n",
         "e:=E.new(n.to_f32(),2,3,4,5,6,7,8); assert(e[0]==2 && e[7]==8) }\n"),0,0)
     check_allocations(compiler,work,"simd_wide_memory",format(
-        "mode cli\nF:=Simd(F32,32)\nD:=Simd(F64,16)\nmain:=proc() { mut a:=Array(F32).new(34); mut b:=Array(F64).new(18);\n",
+        "mode cli\nF:=Simd(F32,32)\nD:=Simd(F64,16)\nmain:=proc() { mut a:=Array(F32,34).new(); mut b:=Array(F64,18).new();\n",
         "for i in 0..34 { a.set(i,own i.to_f32())! }; for i in 0..18 { b.set(i,own i.to_f64())! };\n",
-        "x:=F.load(a,1)!; x.store(a,2)!; assert(a[2]==1 && a[33]==32);\n",
-        "y:=D.load(b,1)!; y.store(b,2)!; assert(b[2]==1 && b[17]==16) }\n"),2,2)
+        "x:=F.load(a[..],1)!; assert(x[0]==1 && x[31]==32);\n",
+        "y:=D.load(b[..],1)!; assert(y[0]==1 && y[15]==16) }\n"),2,2)
     check_allocations(compiler,work,"simd_integer_values",format(
         "mode cli\nS:=Simd(I32,4)\nU:=Simd(U32,4)\nM:=Simd(Bool,4)\nruntime:=proc(n:I64) returns I64 { noop_proc(); return n }\n",
         "main:=proc() { n:=runtime(-1).to_i32(); a:=S.new(I32.MIN,n,65537,12345); b:=S.new(-1,0,65537,-7);\n",
@@ -248,10 +251,10 @@ check_float_allocations := proc(compiler: Str, work: Str) {
         "assert(mask.eq(M.new(true,true,false,false)).all()); assert(mask.select(u,v).eq(U.new(U32.MAX,0x80000000,65537,U32.MAX)).all());\n",
         "assert(u.reduce_min()==0 && u.reduce_max()==U32.MAX) }\n"),0,0)
     check_allocations(compiler,work,"simd_integer_memory",format(
-        "mode cli\nS:=Simd(I32,4)\nU:=Simd(U32,4)\nmain:=proc() { mut a:=Array(I32).new(6); mut b:=Array(U32).new(6); zero:I32=0;\n",
+        "mode cli\nS:=Simd(I32,4)\nU:=Simd(U32,4)\nmain:=proc() { mut a:=Array(I32,6).new(); mut b:=Array(U32,6).new(); zero:I32=0;\n",
         "for i in 0..6 { a.set(i,own (zero-i.to_i32()))!; b.set(i,own i.to_u32())! };\n",
-        "x:=S.load(a,1)!; x.store(a,2)!; assert(a[2]==-1 && a[5]==-4);\n",
-        "y:=U.load(b,1)!; y.store(b,2)!; assert(b[2]==1 && b[5]==4) }\n"),2,2)
+        "x:=S.load(a[..],1)!; assert(x[0]==-1 && x[3]==-4);\n",
+        "y:=U.load(b[..],1)!; assert(y[0]==1 && y[3]==4) }\n"),2,2)
     check_allocations(compiler,work,"simd_values",format(
         "mode cli\nF:=Simd(F32,4)\nD:=Simd(F64,2)\nruntime:=proc(n:I64) returns I64 { noop_proc(); return n }\n",
         "main:=proc() { n:=runtime(2); a:=F.splat(n.to_f32()); b:=F.new(1,2,3,4); sum:=a+b;\n",
@@ -261,10 +264,10 @@ check_float_allocations := proc(compiler: Str, work: Str) {
         "f:=F.splat(runtime(4097).to_f32()); assert(f.fma(f,F.splat(-16785408.0)).eq(F.splat(1.0)).all());\n",
         "d:=D.splat(runtime(134217729).to_f64()); assert(d.fma(d,D.splat(-18014398777917440.0)).eq(D.splat(1.0)).all()) }\n"),0,0)
     check_allocations(compiler,work,"simd_memory",format(
-        "mode cli\nF:=Simd(F32,4)\nD:=Simd(F64,2)\nmain:=proc() { mut a:=Array(F32).new(6); mut b:=Array(F64).new(4);\n",
+        "mode cli\nF:=Simd(F32,4)\nD:=Simd(F64,2)\nmain:=proc() { mut a:=Array(F32,6).new(); mut b:=Array(F64,4).new();\n",
         "for i in 0..6 { a.set(i,own i.to_f32())! }; for i in 0..4 { b.set(i,own i.to_f64())! };\n",
-        "x:=F.load(a,1)!; x.store(a,2)!; assert(a[2]==1 && a[5]==4);\n",
-        "y:=D.load(b,1)!; y.store(b,2)!; assert(b[2]==1 && b[3]==2) }\n"),2,2)
+        "x:=F.load(a[..],1)!; assert(x[0]==1 && x[3]==4);\n",
+        "y:=D.load(b[..],1)!; assert(y[0]==1 && y[1]==2) }\n"),2,2)
     check_allocations(compiler,work,"float_fma",format(
         "mode cli\nruntime:=proc(value:F64) returns F64 { noop_proc(); return value }\n",
         "small:=proc(value:F32) returns F32 { noop_proc(); return value }\n",

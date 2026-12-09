@@ -717,7 +717,7 @@ test_interface_replacement_destruction := test() {
     assert_eq(I64, StorageProbe.old_drops, before_field + 1)
     assert_eq(Str, holder.shape.draw(), "2")
 
-    mut array := Array(own Drawable).new(1)
+    mut array := Array(own Drawable, 1).new()
     array.set(0, own StorageProbe(id = 1))!
     assert_eq(Str, array[0].draw(), "1")
     before_array := StorageProbe.old_drops

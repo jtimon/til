@@ -4164,6 +4164,8 @@ priv init_dedup_direct_type_gen_decls := proc(mut program: Expr, macros: Map(Str
                             if dep_macro_o.is_none() { panic(ctx.path, ": missing type generator for generic dependency '", genname, "'") }
                             mut dep_nested := Vec(Expr).new()
                             if init_expand_type_gen_decl(dep, dep_macro_o.unwrap(), macros, scope, ctx, false, dep_nested).not() {
+                                // A template argument left out is reported there.
+                                if ctx.errors > 0 { return }
                                 panic(ctx.path, ": failed to retain generic type dependency '", genname, "'")
                             }
                             init_mark_expanded_macro_used(program, dep_callee_name, macros, scope, ctx.symbols)
@@ -5051,14 +5053,17 @@ priv init_simd_target_width := proc(arg: Expr, mut ctx: Context) returns I64 {
     return 0
 }
 
-priv init_simd_integer := proc(e: Expr, program: Expr, mut visiting: Set(Str), mut ctx: Context) returns I64 {
+// The value of a compile-time integer: a literal, a constant of this unit or
+// an imported one, simd_width, or add/sub/mul/div/mod of those. `what` names
+// the argument in the error (Simd's width, a template's integer parameter).
+priv init_const_integer := proc(e: Expr, program: Expr, mut visiting: Set(Str), what: Str, mut ctx: Context) returns I64 {
     switch e.node_type {
     case .Literal(Literal.Num(n)):
         if n.is_float().not().and(literal_in_range(n.literal_num_text(), Type.Primitive(Primitive.I64))) { return n.literal_num_text().to_i64() }
     case .Ident(id):
         ref name : Str = id.ident_name(ctx.symbols.names)
         if visiting.has(name) {
-            e.type_error("cyclic SIMD width constant", ctx)
+            e.type_error(format("cyclic ", what, " constant"), ctx)
             return 0
         }
         visiting.add(own name.clone())
@@ -5066,7 +5071,7 @@ priv init_simd_integer := proc(e: Expr, program: Expr, mut visiting: Set(Str), m
             switch stmt.node_type {
             case .Decl(d):
                 if d.name.eq(name).and(d.is_mut.not()).and(stmt.children.len() > 0) {
-                    result := init_simd_integer(stmt.children[0], program, visiting, ctx)
+                    result := init_const_integer(stmt.children[0], program, visiting, what, ctx)
                     visiting.remove(name)
                     return result
                 }
@@ -5083,7 +5088,7 @@ priv init_simd_integer := proc(e: Expr, program: Expr, mut visiting: Set(Str), m
                     switch stmt.node_type {
                     case .Decl(d):
                         if d.name.eq(name).and(stmt.children.len() > 0) {
-                            result := init_simd_integer(stmt.children[0], imported, visiting, ctx)
+                            result := init_const_integer(stmt.children[0], imported, visiting, what, ctx)
                             visiting.remove(name)
                             return result
                         }
@@ -5099,8 +5104,8 @@ priv init_simd_integer := proc(e: Expr, program: Expr, mut visiting: Set(Str), m
             case .Ident(fn):
                 if fn.ident_name(ctx.symbols.names) == "simd_width" { return init_simd_target_width(e.children[1], ctx) }
             case .FieldAccess(method):
-                lhs := init_simd_integer(e.children[0].children[0], program, visiting, ctx)
-                rhs := init_simd_integer(e.children[1], program, visiting, ctx)
+                lhs := init_const_integer(e.children[0].children[0], program, visiting, what, ctx)
+                rhs := init_const_integer(e.children[1], program, visiting, what, ctx)
                 switch method.field_access_name(ctx.symbols.names).clone() {
                 case "add":
                     if rhs.gt(0).and(lhs > I64.MAX - rhs).or(rhs.lt(0).and(lhs < I64.MIN - rhs)).not() { return lhs + rhs }
@@ -5127,11 +5132,46 @@ priv init_simd_integer := proc(e: Expr, program: Expr, mut visiting: Set(Str), m
         }
     case:
     }
-    e.type_error("SIMD width requires a compile-time integer constant", ctx)
+    e.type_error(format(what, " requires a compile-time integer constant"), ctx)
     return 0
 }
 
-priv init_simd_constants := proc(mut e: Expr, program: Expr, mut ctx: Context) {
+priv init_integer_param_type := func(name: Str) returns Bool {
+    for integer : Str in array(Str, "I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "USize", "UPtr") {
+        if name == integer { return true }
+    }
+    return false
+}
+
+// #330: an integer argument of a type template is folded to its number
+// before the instance is named, so `Array(I64, SIZE)` with `SIZE := 4` is
+// `Array__I64_n1_4`, the type `[4]I64` and `Array(I64, 4)` name, rather than
+// a separate `Array__I64_SIZE`.
+priv init_fold_template_integers := proc(mut e: Expr, program: Expr, macros: Map(Str, Expr), scope: TypeScope, mut ctx: Context) {
+    mut callee_name := ""
+    switch e.children[0].node_type {
+    case .Ident(callee): callee_name = callee.ident_name(ctx.symbols.names).clone()
+    case: return
+    }
+    macro_o := init_lookup_type_gen_macro(callee_name, macros, scope, ctx)
+    if macro_o.is_none() { return }
+    // A function generator's instance is named by its declaration
+    // (`point_size := size_is(Point, 8)`), not by its arguments, which the
+    // interpreter evaluates when it picks the branch.
+    if init_macro_returns_func_def(macro_o.unwrap()) { return }
+    ref sig : FuncSig = funcdef_of(macro_o.unwrap()).sig
+    for i, param : Declaration in sig.params {
+        arg_index := i + 1
+        if arg_index >= e.children.len() { break }
+        if init_integer_param_type(decl_type_name_ref(param, ctx.symbols)).not() { continue }
+        what := format("template argument '", param.name, "' of ", callee_name)
+        value := init_const_integer(e.children[arg_index], program, Set(Str).new(), what, ctx)
+        ref arg : Expr = e.children[arg_index]
+        e.children[arg_index] = Expr.new(own literal_num_node(value.to_str()), arg.line, arg.col)
+    }
+}
+
+priv init_template_constants := proc(mut e: Expr, program: Expr, macros: Map(Str, Expr), scope: TypeScope, mut ctx: Context) {
     if e.node_type.is(NodeType.FCall).and(e.children.len() == 2) {
         switch e.children[0].node_type {
         case .Ident(callee):
@@ -5155,22 +5195,29 @@ priv init_simd_constants := proc(mut e: Expr, program: Expr, mut ctx: Context) {
                     e.children[1] = Expr.new(own ident_node(ctx.symbols.intern(resolved)), e.line, e.col)
                 case:
                 }
-                width := init_simd_integer(e.children[2], program, Set(Str).new(), ctx)
+                width := init_const_integer(e.children[2], program, Set(Str).new(), "SIMD width", ctx)
                 e.children[2] = Expr.new(own literal_num_node(width.to_str()), e.line, e.col)
             }
         case:
         }
     }
+    if e.node_type.is(NodeType.FCall).and(e.children.len() > 1) { init_fold_template_integers(e, program, macros, scope, ctx) }
     switch e.node_type {
-    case .FuncDef(fd):
-        if fd.sig.func_type.is(FuncType.Macro) { return }
+    case .FuncDef:
+        // A template's body names its own parameters (`Array(T, N)`); they
+        // are values only once it is instantiated. A macro that returns a
+        // value is walked like any function.
+        if init_is_type_gen_macro_def(e) { return }
     case .StructDef(sd):
+        for mut field : Declaration in sd.fields {
+            if field.default_value.is_some() { init_template_constants(field.default_expr_mut(), program, macros, scope, ctx) }
+        }
         for mut nd : Declaration in sd.ns_decls {
-            if nd.default_value.is_some() { init_simd_constants(nd.default_expr_mut(), program, ctx) }
+            if nd.default_value.is_some() { init_template_constants(nd.default_expr_mut(), program, macros, scope, ctx) }
         }
     case:
     }
-    for mut child : Expr in e.children { init_simd_constants(child, program, ctx) }
+    for mut child : Expr in e.children { init_template_constants(child, program, macros, scope, ctx) }
 }
 
 // Builtin expansion uses the ordinary struct layout and type registries.
@@ -5344,20 +5391,20 @@ priv init_expand_simd := proc(mut stmt: Expr, scope: TypeScope, mut ctx: Context
     // Copy that representation once after validating the whole range. Keeping
     // this in the generated body gives C and the interpreter the same checks;
     // C can lower the constant-size memcpy without per-lane get/store calls or
-    // imposing native vector alignment on Array's storage.
+    // imposing native vector alignment on the source's storage.
     // Short-circuit before subtracting start, so even USize.MAX is rejected.
     // Return on success and throw last, like Array.get: throwing first makes
     // the throws pass wrap every remaining statement in error-slot checks.
-    source = format(source, "load := func(values: Array(", elem, "), start: USize) returns ", name, " throws OutOfBounds {\n",
+    // #330: load reads any run of elements, so it takes a slice (xs[..]).
+    // REM: store is gone with the Array whose length was not in its type: it
+    // writes into a caller's buffer of any length, which needs a writable
+    // slice (#329). Its tests in test/simd.til are commented out until then.
+    source = format(source, "load := func(values: Slice(", elem, "), start: USize) returns ", name, " throws OutOfBounds {\n",
         "count := values.len()\n",
         "if start <= count && count - start >= ", width.to_str(), " {\n",
         "mut result := ", name, "()\n",
         "memcpy(result, ptr_add(values.data, start.to_uptr().mul(", elem, ".size().to_uptr())), ", elem, ".size().to_uptr().mul(", width.to_str(), "))\n",
-        "return result\n}\nthrow OutOfBounds()\n}\nstore := func(self: ", name, ", mut values: Array(", elem, "), start: USize) throws OutOfBounds {\n",
-        "count := values.len()\n",
-        "if start <= count && count - start >= ", width.to_str(), " {\n",
-        "memcpy(ptr_add(values.data, start.to_uptr().mul(", elem, ".size().to_uptr())), self, ", elem, ".size().to_uptr().mul(", width.to_str(), "))\n",
-        "return\n}\nthrow OutOfBounds()\n}\n")
+        "return result\n}\nthrow OutOfBounds()\n}\n")
     source = format(source, "}\n")
     tokens := tokenize(source, ctx.path)
     mut mode := ""
@@ -5485,8 +5532,17 @@ priv init_expand_type_gen_decl := proc(mut stmt: Expr, macro_fdef: Expr, macros:
                 // #330: a template parameter left out takes its default
                 // (`Name := macro(T: Type, N: I64 = -1)` used as `Name(T)`),
                 // so the body and the branch conditions can read it.
-                if param.default_value.is_some() { subs.set(param.name, own param.default_expr().clone()) }
-                continue
+                if param.default_value.is_some() {
+                    subs.set(param.name, own param.default_expr().clone())
+                    continue
+                }
+                switch rhs.children[0].node_type {
+                case .Ident(callee):
+                    rhs.type_error(format("'", callee.ident_name(ctx.symbols.names), "' needs its argument '", param.name,
+                        "' (", decl_type_name_ref(param, ctx.symbols), ")"), ctx)
+                case: rhs.type_error(format("a template needs its argument '", param.name, "'"), ctx)
+                }
+                return false
             }
             ref arg : Expr = rhs.children[j + 1]
             if decl_type_name_ref(param, ctx.symbols).eq("Type").and(get_ref_arg(rhs, j + 1)) {
@@ -5552,6 +5608,17 @@ priv init_expand_type_gen_decl := proc(mut stmt: Expr, macro_fdef: Expr, macros:
                 is_ref = ref_params.has(param.name)))
         }
         ctx.type_instance_args.set(decl_of(stmt).name, own type_args)
+        // #330: and its integer arguments, folded to literals before naming
+        // (init_fold_template_integers).
+        mut integers := Vec(I64).new()
+        for param : Declaration in funcdef_of(macro_fdef).sig.params {
+            if init_integer_param_type(decl_type_name_ref(param, ctx.symbols)).not() { continue }
+            switch subs[param.name].node_type {
+            case .Literal(Literal.Num(num)): integers.push(own num.literal_num_text().to_i64())
+            case: panic(ctx.path, ": template argument '", param.name, "' of '", decl_of(stmt).name, "' is not a literal number")
+            }
+        }
+        ctx.type_instance_integers.set(decl_of(stmt).name, own integers)
     }
     mut cloned := ret_val.clone()
     init_mark_qualifier_queries(cloned, ref_params, type_params, scope, ctx.symbols)
@@ -5633,6 +5700,10 @@ priv init_expand_type_gen_macros := proc(mut program: Expr, mut scope: TypeScope
     // A public template may need private helpers only for some instantiations.
     // Record those source dependencies even when this unit selects another arm.
     for name, source : Expr in macros { init_macro_reference_edges(source, name, macros, ctx) }
+    // Before anything names an instance: Simd widths and the integer
+    // arguments of templates become numbers (init_template_constants).
+    for mut const_stmt : Expr in program.children { init_template_constants(const_stmt, program, macros, scope, ctx) }
+    if ctx.errors > 0 { return }
     mut local_types := init_seed_local_type_tokens(program, scope, ctx)
     // Aggregate aliases name their canonical generated type even before the
     // definition is expanded. Otherwise a sibling factory sees Alias as a
@@ -5653,8 +5724,6 @@ priv init_expand_type_gen_macros := proc(mut program: Expr, mut scope: TypeScope
         init_canonicalize_local_type_args(stmt0, macros, scope, local_types, ctx)
     }
     init_check_interface_applications(program, macros, scope, ctx)
-    if ctx.errors > 0 { return }
-    for mut simd_stmt : Expr in program.children { init_simd_constants(simd_stmt, program, ctx) }
     if ctx.errors > 0 { return }
 
     // Normalize explicit aliases (`Alias := Template(I64)`) before dedup so

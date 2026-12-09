@@ -11857,31 +11857,20 @@ make_ns_call := func(sname: Str, method: Str, shallow ret_type: Type, src: Expr,
     return call
 }
 
-// The monomorphized container is keyed the way every other position names
-// it (resolve_type_alias_for_name, same rule as the type-gen macro's
-// init_type_arg_name): user aliases resolve to their target, width aliases
-// (USize/UPtr) keep their spelling -- a `..USize` param types as
-// Array__USize, and that IS the generated instance's name.
-variadic_array_type_name := func(scope: TypeScope, elem_type: Str, symbols: SymbolPool) returns Str {
-    if scope.get_struct("Array", symbols).is_some() { return "Array" }
-    return format("Array__", resolve_type_alias_for_name(scope, elem_type, symbols))
-}
-
 // #330: the type of an `array(T, ...)` literal: `Array(T, N)` with N the
 // number of elements (array_literal_instance_name).
 array_literal_type_name := func(scope: TypeScope, fcall: Expr, elem_type: Str, symbols: SymbolPool) returns Str {
-    if scope.get_struct("Array", symbols).is_some() { return "Array" }
     return array_literal_instance_name(fcall, resolve_type_alias_for_name(scope, elem_type, symbols))
 }
 
 // #392: the CARRIER a variadic parameter binds and travels as. For every
-// typed element it is the Vec instance below (#330; it was the Array instance
-// above); for `..Dynamic` it is Tuple,
+// typed element it is the Vec instance below (#330; it was an Array
+// instance); for `..Dynamic` it is Tuple,
 // the container that records each element's type at runtime -- an
 // Array(Dynamic) slot is one untyped word, so a Str crossing into it was
 // truncated to its first 8 bytes and its storage lost its only owner, and
-// teardown could not know what to free. array()/vec() literals keep using
-// variadic_array_type_name directly: a raw Array(Dynamic) stays raw.
+// teardown could not know what to free. array()/vec() literals keep their
+// own instance: a raw Array(Dynamic, N) stays raw.
 variadic_carrier_type_name := func(scope: TypeScope, elem_type: Str, symbols: SymbolPool) returns Str {
     if resolve_type_alias_for_name(scope, elem_type, symbols) == "Dynamic" { return "Tuple" }
     return variadic_vec_type_name(scope, elem_type, symbols)
@@ -11891,7 +11880,11 @@ variadic_carrier_type_name := func(scope: TypeScope, elem_type: Str, symbols: Sy
 // Array until the Array's length moved into its type: one callee takes calls
 // of every length, so its collector cannot have the length in its type. The
 // callee owns it exactly as it owned the Array (#524 keeps the alternative, a
-// borrowed slice). Keyed like variadic_array_type_name above.
+// borrowed slice). The container is keyed the way every other position names
+// it (resolve_type_alias_for_name, same rule as the type-gen macro's
+// init_type_arg_name): user aliases resolve to their target, width aliases
+// (USize/UPtr) keep their spelling -- a `..USize` param types as Vec__USize,
+// and that IS the generated instance's name.
 variadic_vec_type_name := func(scope: TypeScope, elem_type: Str, symbols: SymbolPool) returns Str {
     return format("Vec__", resolve_type_alias_for_name(scope, elem_type, symbols))
 }
@@ -11899,47 +11892,28 @@ variadic_vec_type_name := func(scope: TypeScope, elem_type: Str, symbols: Symbol
 // #330: the element spelling of what a `..` splat into a VARIADIC run may
 // name: an Array or a Vec instance. The lowering clones a Vec and converts an
 // Array (to_vec), so both end up as the Vec the collector appends. "" for
-// anything else, as array_instance_elem_type_name answers.
+// anything else, as array_instance_elem_type answers.
 priv variadic_splat_elem_type_name := func(container_name: Str, ctx: Context) returns Str {
     elem := array_instance_elem_type(container_name, ctx)
     if elem.len() > 0 { return elem }
     return vec_instance_elem_type_name(container_name)
 }
 
-// #330: the element type of ANY Array instance, sized ones included. A sized
-// name (Array__Str_n1_2) cannot be split back into its arguments, so the
-// element comes from what the initer recorded when it built the instance
-// (#493); the form without a number keeps its name-derived answer, which is
-// also right for a name no instance was built for.
-priv array_instance_elem_type := func(container_name: Str, ctx: Context) returns Str {
-    sized := sized_array_elem_type(container_name, ctx)
-    if sized.len() > 0 { return sized }
-    return array_instance_elem_type_name(container_name)
-}
-
-// #342: the inverse of variadic_array_type_name -- the element spelling of a
-// monomorphized Array instance ("Array__Str" -> "Str"). What a `..` splat
-// contributes to the variadic run is the array's ELEMENTS, so both readers
-// want this: type-argument deduction takes its evidence from it, and the
-// argument check compares it against the parameter's type. Returns "" when the
-// name is not an Array instance to decompose (the generic `Array` in scope, a
+// #330: the element type of an Array instance ("Array__Str_n1_2" -> "Str"):
+// what a `..` splat contributes to the variadic run is the array's ELEMENTS,
+// so type-argument deduction takes its evidence from it and the argument check
+// compares it against the parameter's type. Such a name cannot be split back
+// into its arguments, so the element comes from what the initer recorded when
+// it built the instance (#493). "" when the name is not an Array instance (a
 // Vec, or any other type), which leaves each caller on what it had -- for
 // deduction the evidence it already held, for the check a spelling that cannot
 // match and so reports.
-priv array_instance_elem_type_name := func(container_name: Str) returns Str {
-    prefix := "Array__"
-    if container_name.starts_with(prefix).not() { return "" }
-    if container_name.len() <= prefix.len() { return "" }
-    return container_name.substr(prefix.len(), container_name.len().sub(prefix.len()))
+priv array_instance_elem_type := func(container_name: Str, ctx: Context) returns Str {
+    return sized_array_elem_type(container_name, ctx)
 }
 
-// #342: the same for a Vec instance, used only to tell a Vec splat apart in a
-// diagnostic. A Vec cannot BE a splat source -- the lowering folds the block
-// with Array.concat, whose parameters are Arrays -- but it used to reach the
-// fold untyped, so the interpreter ran it on the layout coincidence that a
-// Vec's data pointer and count sit where an Array's data and cap do, while the
-// C backend rejected the same program outright. One diagnostic replaces that
-// disagreement.
+// #342: the same for a Vec instance (`Vec__T` -> `T`). #330: a Vec is a splat
+// source like an Array; the splat checks read its element type through this.
 priv vec_instance_elem_type_name := func(container_name: Str) returns Str {
     prefix := "Vec__"
     if container_name.starts_with(prefix).not() { return "" }

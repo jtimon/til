@@ -12,22 +12,22 @@ array := ext_func(T: Type, elements: ..Dynamic) returns Array {}
 
 priv type_arg_is_ref_mut := core_func(type: Type) returns Bool {}
 
-priv array_ref_unsafe_get := macro(Element: Type) returns FuncDef {
+priv array_ref_unsafe_get := macro(Element: Type, Len: I64) returns FuncDef {
     if type_arg_is_ref_mut(Element) {
         if type_arg_is_interface(Element) {
             // A borrowed interface occupies a handle in the collection buffer.
-            return func(ref[a] self: Array(Element), i: USize) returns ref[a] Element {
+            return func(ref[a] self: Array(Element, Len), i: USize) returns ref[a] Element {
                 if deref(self.slot(i)).is_null() { panic("Array.get: uninitialized borrowed element") }
-                return ptr_add(self.data, i.to_uptr().mul(Array(Element).slot_size().to_uptr()))
+                return ptr_add(self.data, i.to_uptr().mul(Array(Element, Len).slot_size().to_uptr()))
             }
         } else {
-            return func(self: Array(Element), i: USize) returns ref mut Element {
+            return func(self: Array(Element, Len), i: USize) returns ref mut Element {
                 if deref(self.slot(i)).is_null() { panic("Array.get: uninitialized borrowed element") }
                 return Option(ref mut Element).unwrap(self.slot(i))
             }
         }
     } else {
-        return func(self: Array(Element), i: USize) returns ref Element {
+        return func(self: Array(Element, Len), i: USize) returns ref Element {
             if deref(self.slot(i)).is_null() { panic("Array.get: uninitialized borrowed element") }
             if type_arg_is_interface(Element) { return self.slot(i) }
             return deref(self.slot(i))
@@ -35,34 +35,34 @@ priv array_ref_unsafe_get := macro(Element: Type) returns FuncDef {
     }
 }
 
-priv array_ref_get := macro(Element: Type) returns FuncDef {
+priv array_ref_get := macro(Element: Type, Len: I64) returns FuncDef {
     if type_arg_is_ref_mut(Element) {
         if type_arg_is_interface(Element) {
-            return func(ref[a] self: Array(Element), shallow i: USize) returns ref[a] Element throws OutOfBounds {
-                if i < self.cap { return self.unsafe_get(i) }
+            return func(ref[a] self: Array(Element, Len), shallow i: USize) returns ref[a] Element throws OutOfBounds {
+                if i < self.len() { return self.unsafe_get(i) }
                 throw OutOfBounds()
             }
         } else {
-            return func(self: Array(Element), shallow i: USize) returns ref mut Element throws OutOfBounds {
-                if i < self.cap { return self.unsafe_get(i) }
+            return func(self: Array(Element, Len), shallow i: USize) returns ref mut Element throws OutOfBounds {
+                if i < self.len() { return self.unsafe_get(i) }
                 throw OutOfBounds()
             }
         }
     } else {
-        return func(self: Array(Element), shallow i: USize) returns ref Element throws OutOfBounds {
-            if i < self.cap { return self.unsafe_get(i) }
+        return func(self: Array(Element, Len), shallow i: USize) returns ref Element throws OutOfBounds {
+            if i < self.len() { return self.unsafe_get(i) }
             throw OutOfBounds()
         }
     }
 }
 
-priv array_ref_store := macro(Element: Type) returns FuncDef {
+priv array_ref_store := macro(Element: Type, Len: I64) returns FuncDef {
     if type_arg_is_interface(Element) {
-        return func(mut self: Array(Element), i: USize, val: Element) {
+        return func(mut self: Array(Element, Len), i: USize, val: Element) {
             memcpy(self.slot(i), val, Element.size().to_uptr())
         }
     } else {
-        return func(mut self: Array(Element), i: USize, val: Element) { write_ptr(self.slot(i), val) }
+        return func(mut self: Array(Element, Len), i: USize, val: Element) { write_ptr(self.slot(i), val) }
     }
 }
 
@@ -70,203 +70,61 @@ priv array_ref_store := macro(Element: Type) returns FuncDef {
 ///
 /// ~Array(T, N)~, also spelled ~[N]T~, has its length in its TYPE: ~new()~
 /// takes no length, and an ~Array(T, 3)~ is a different type from an
-/// ~Array(T, 4)~. It is the form every Array is moving to (issue #330).
+/// ~Array(T, 4)~ (issue #330). A length known only at run time is a
+/// ~Vec(T)~: ~Vec(T).with_capacity(n)~ then ~push~ allocates once, and
+/// ~Vec(T).zeroed(n)~ / ~Vec(T).filled(n, value)~ give ~n~ elements to
+/// index into. A parameter that reads an Array of any length is a ~[]T~.
 ///
-/// ~Array(T)~, without a number, is the older form whose length is an
-/// argument of ~new~ and lives only in the value. It remains while its
-/// uses are moved to ~Array(T, N)~, ~Vec(T)~ or a slice.
-Array := macro(T: Type, N: I64 = -1) returns StructDef {
-    if N < 0 {
+/// ~Array(ref T, N)~ and ~Array(ref mut T, N)~ hold borrows, as
+/// ~Vec(ref T)~ does: setting an element stores the borrow, and deleting
+/// the Array frees only its buffer.
+Array := macro(T: Type, N: I64) returns StructDef {
     if type_arg_is_ref(T) {
         return struct {
             own data: U8 = 0
-            const cap: USize = 0
         namespace:
             priv slot_size := func() returns USize {
                 if type_arg_is_interface(T) { return T.size() }
                 return UPtr.size()
             }
-            priv slot := func(ref[a] self: Array(T), i: USize) returns ref[a] Dynamic {
-                return ptr_add(self.data, i.to_uptr().mul(Array(T).slot_size().to_uptr()))
+            priv slot := func(ref[a] self: Array(T, N), i: USize) returns ref[a] Dynamic {
+                return ptr_add(self.data, i.to_uptr().mul(Array(T, N).slot_size().to_uptr()))
             }
-            priv store := array_ref_store(T)
-            new := func(cap: USize) returns Array(T) {
-                if cap == 0 { return Array(T)() }
-                return Array(T)(data = calloc(cap.to_uptr(), Array(T).slot_size().to_uptr()), cap = cap)
+            priv store := array_ref_store(T, N)
+            /// N unset elements; reading one before it is set panics.
+            new := func() returns Array(T, N) {
+                return Array(T, N)(data = calloc(N, Array(T, N).slot_size().to_uptr()))
             }
-            len := func(self: Array(T)) returns USize { return self.cap }
-            unsafe_get := array_ref_unsafe_get(T)
-            get := array_ref_get(T)
-            unsafe_set := func(mut self: Array(T), i: USize, val: T) { self.store(i, val) }
-            set := func(mut self: Array(T), i: USize, val: T) throws OutOfBounds {
-                if i < self.cap { self.unsafe_set(i, val); return }
+            len := func(_: Array(T, N)) returns USize { return N }
+            unsafe_get := array_ref_unsafe_get(T, N)
+            get := array_ref_get(T, N)
+            unsafe_set := func(mut self: Array(T, N), i: USize, val: T) { self.store(i, val) }
+            set := func(mut self: Array(T, N), i: USize, val: T) throws OutOfBounds {
+                if i < self.len() { self.unsafe_set(i, val); return }
                 throw OutOfBounds()
             }
-            clone := func(self: Array(T)) returns Array(T) {
-                mut out := Array(T).new(self.cap)
-                if self.cap > 0 { memcpy(out.data, self.data, self.cap.to_uptr().mul(Array(T).slot_size().to_uptr())) }
+            clone := func(self: Array(T, N)) returns Array(T, N) {
+                // REM: see delete -- an Array with no buffer copies as one.
+                if self.data.is_null() { return Array(T, N)() }
+                mut out := Array(T, N).new()
+                memcpy(out.data, self.data, self.len().to_uptr().mul(Array(T, N).slot_size().to_uptr()))
                 return out
             }
-            concat := func(self: Array(T), other: Array(T)) returns Array(T) {
-                mut out := Array(T).new(self.cap + other.cap)
-                if self.cap > 0 { memcpy(out.data, self.data, self.cap.to_uptr().mul(Array(T).slot_size().to_uptr())) }
-                if other.cap > 0 { memcpy(out.slot(self.cap), other.data, other.cap.to_uptr().mul(Array(T).slot_size().to_uptr())) }
+            to_vec := func(self: Array(T, N)) returns Vec(T) {
+                for i : USize in 0..N { self.unsafe_get(i) }
+                mut out := Vec(T).with_capacity(N)
+                memcpy(out.data, self.data, self.len().to_uptr().mul(Array(T, N).slot_size().to_uptr()))
+                out.count = N
                 return out
             }
-            to_vec := func(self: Array(T)) returns Vec(T) {
-                for i in 0..self.cap { self.unsafe_get(i) }
-                mut out := Vec(T).with_capacity(self.cap)
-                if self.cap > 0 { memcpy(out.data, self.data, self.cap.to_uptr().mul(Array(T).slot_size().to_uptr())) }
-                out.count = self.cap
-                return out
-            }
-            delete := func(own self: Array(T), call_free: Bool = true) {
+            delete := func(own self: Array(T, N), call_free: Bool = true) {
                 free(own self.data)
                 if call_free { free(own self) }
             }
         }
     } else {
-    return struct {
-    own data : U8 = 0
-    const cap : USize = 0
-
-namespace:
-    /// Create a zero-initialized Array with the given capacity.
-    new := func(cap: USize) returns Array(T) {
-        return Array(T)(data = calloc(cap.to_uptr(), T.size().to_uptr()), cap = cap)
-    }
-
-    len := func(self: Array(T)) returns USize { return self.cap }
-
-    /// Unchecked element access: ref to the element at index ~i~ with
-    /// NO bounds check. The caller must prove ~i < len()~. This is the
-    /// unchecked core that ~get~ wraps; for-in uses it directly because
-    /// its ~_fi < len()~ termination test already proves the index in
-    /// bounds (issue #284).
-    unsafe_get := func(ref[a] self: Array(T), i: USize) returns ref[a] T {
-        return ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
-    }
-
-    /// Ref to the element at index ~i~. Throws OutOfBounds if ~i~ is
-    /// past the end; call as ~arr.get(i)!~ to panic on a bad index.
-    get := func(ref[a] self: Array(T), shallow i: USize) returns ref[a] T throws OutOfBounds {
-        // Throw LAST, so the throws lowering has no following statement to
-        // wrap in its `if _err_kind == 0` re-check. Same shape as Vec.get.
-        if i < self.cap {
-            return self.unsafe_get(i)
-        }
-        throw OutOfBounds()
-    }
-
-    /// Borrowed view of the elements at ~low~ up to but excluding ~high~;
-    /// nothing is copied. Throws OutOfBounds unless ~low <= high <= len()~.
-    /// The view points into this Array's buffer and must not outlive it.
-    slice := func(self: Array(T), low: USize, high: USize) returns Slice(T) throws OutOfBounds {
-        if low.lte(high).and(high.lte(self.cap)) {
-            return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), high.sub(low))
-        }
-        throw OutOfBounds()
-    }
-
-    /// Borrowed view from ~low~ to the end. Throws OutOfBounds unless
-    /// ~low <= len()~. ~arr[low..]~ is this call.
-    slice_from := func(self: Array(T), low: USize) returns Slice(T) throws OutOfBounds {
-        if low.lte(self.cap) {
-            return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), self.cap.sub(low))
-        }
-        throw OutOfBounds()
-    }
-
-    /// Borrowed view of every element. ~arr[..]~ is this call.
-    as_slice := func(self: Array(T)) returns Slice(T) {
-        return Slice(T).new(self.data, self.cap)
-    }
-
-    /// Overwrite the element at index ~i~ without a bounds check, dropping
-    /// the old value. Caller guarantees ~i < self.cap~; the write-side
-    /// mirror of unsafe_get (issue #284).
-    unsafe_set := func(mut self: Array(T), i: USize, own val: T) {
-        T.delete(own self.unsafe_get(i), false)
-        adopt(T, self.unsafe_get(i), own val)
-    }
-
-    /// Overwrite the element at index ~i~. Drops the old value. ~val~ is
-    /// owned. Throws OutOfBounds if ~i~ is past the end; call as
-    /// ~arr[i] = val~ (or ~arr.set(i, own val)!~) to panic on a bad index.
-    set := func(mut self: Array(T), i: USize, own val: T) throws OutOfBounds {
-        if i >= self.cap {
-            throw OutOfBounds()
-        }
-        self.unsafe_set(i, own val)
-    }
-
-    delete := func(own self: Array(T), call_free: Bool = true) {
-        for i in 0..self.cap {
-            T.delete(own ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr())), false)
-        }
-        free(own self.data)
-        if call_free { free(own self) }
-    }
-
-    /// #342: a fresh Array holding ~self~'s elements followed by ~other~'s.
-    /// Both sources keep theirs -- every element is cloned, exactly as
-    /// ~clone~ does -- so neither is moved out from under its owner. The
-    /// mixed-splat variadic lowering builds its collector with this: the
-    /// fixed arguments become one Array, the splatted Array is the other,
-    /// and the call is then the pure-splat form the desugar already handles.
-    concat := func(self: Array(T), other: Array(T)) returns Array(T) {
-        total : USize = self.cap.add(other.cap)
-        mut new_data : U8 = malloc(total.to_uptr().mul(T.size().to_uptr()))
-        for i in 0..self.cap {
-            ref src : T = ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
-            adopt(T, ptr_add(new_data, i.to_uptr().mul(T.size().to_uptr())), own T.clone(src))
-        }
-        for j in 0..other.cap {
-            ref osrc : T = ptr_add(other.data, j.to_uptr().mul(T.size().to_uptr()))
-            adopt(T, ptr_add(new_data, self.cap.add(j).to_uptr().mul(T.size().to_uptr())), own T.clone(osrc))
-        }
-        return Array(T)(data = new_data, cap = total)
-    }
-
-    /// #342: a fresh Vec holding a clone of every element, ~self~ intact.
-    /// The ~vec(T, x, ..arr)~ lowering ends here: a splat's length is a
-    /// runtime value, so the literal's block is folded into one Array with
-    /// ~concat~ and converted, instead of the desugar hand-building a push
-    /// loop whose nodes no later pass would infer.
-    to_vec := func(self: Array(T)) returns Vec(T) {
-        mut out : Vec(T) = Vec(T).with_capacity(self.cap)
-        for i in 0..self.cap {
-            ref src : T = ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
-            out.push(own T.clone(src))
-        }
-        return out
-    }
-
-    clone := func(self: Array(T)) returns Array(T) {
-        mut new_data : U8 = malloc(self.cap.to_uptr().mul(T.size().to_uptr()))
-        for i in 0..self.cap {
-            ref src : T = ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
-            adopt(T, ptr_add(new_data, i.to_uptr().mul(T.size().to_uptr())), own T.clone(src))
-        }
-        return Array(T)(data = new_data, cap = self.cap)
-    }
-}
-    }
-    } else {
-    if type_arg_is_ref(T) {
-        // REM: Array(ref T, N) is not written yet (#330). It gets a type
-        // with no members on purpose, so that every use of one fails to
-        // compile ("no method ...") instead of running the owning code
-        // below over elements it does not own.
-        return struct {}
-    } else {
         return struct {
             own data : U8 = 0
-            // REM: N again, as a field. len() reads it, so a caller that
-            // only asks the length still uses its argument, and the layout
-            // is the one Array(T) has, which from_array relies on. Both
-            // reasons end when Array(T) does.
-            const cap : USize = N
 
         namespace:
             /// Create a zero-initialized Array of N elements.
@@ -274,24 +132,13 @@ namespace:
                 return Array(T, N)(data = calloc(N, T.size().to_uptr()))
             }
 
-            /// Take over an ~Array(T)~ of exactly N elements; nothing is
-            /// copied. Panics on any other length. A list literal declared
-            /// ~[N]T~ is built through this.
-            from_array := func(own source: Array(T)) returns Array(T, N) {
-                if source.cap != N {
-                    panic("Array(T, N).from_array: ", source.cap.to_str(), " elements, not the declared length")
-                }
-                // REM: byte move, as Vec.take does: the two forms share
-                // one layout, and adopt_from clears the source so its
-                // delete has nothing left to free but its own box.
-                mut out : Array(T, N) = malloc(Array(T, N).size().to_uptr())
-                adopt_from(out, source, Array(T).size().to_uptr())
-                return out
-            }
+            len := func(_: Array(T, N)) returns USize { return N }
 
-            len := func(self: Array(T, N)) returns USize { return self.cap }
-
-            /// Unchecked element access; see Array(T).unsafe_get.
+            /// Unchecked element access: ref to the element at index ~i~
+            /// with NO bounds check. The caller must prove ~i < len()~.
+            /// This is the unchecked core that ~get~ wraps; for-in uses it
+            /// directly because its ~_fi < len()~ termination test already
+            /// proves the index in bounds (issue #284).
             unsafe_get := func(ref[a] self: Array(T, N), i: USize) returns ref[a] T {
                 return ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
             }
@@ -299,16 +146,21 @@ namespace:
             /// Ref to the element at index ~i~. Throws OutOfBounds if ~i~
             /// is past the end; call as ~arr[i]~ to panic on a bad index.
             get := func(ref[a] self: Array(T, N), shallow i: USize) returns ref[a] T throws OutOfBounds {
-                if i < self.cap {
+                // Throw LAST, so the throws lowering has no following
+                // statement to wrap in its `if _err_kind == 0` re-check.
+                // Same shape as Vec.get.
+                if i < self.len() {
                     return self.unsafe_get(i)
                 }
                 throw OutOfBounds()
             }
 
             /// Borrowed view of the elements at ~low~ up to but excluding
-            /// ~high~. Throws OutOfBounds unless ~low <= high <= len()~.
+            /// ~high~; nothing is copied. Throws OutOfBounds unless
+            /// ~low <= high <= len()~. The view points into this Array's
+            /// buffer and must not outlive it.
             slice := func(self: Array(T, N), low: USize, high: USize) returns Slice(T) throws OutOfBounds {
-                if low.lte(high).and(high.lte(self.cap)) {
+                if low.lte(high).and(high.lte(self.len())) {
                     return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), high.sub(low))
                 }
                 throw OutOfBounds()
@@ -316,8 +168,9 @@ namespace:
 
             /// Borrowed view from ~low~ to the end. ~arr[low..]~ is this call.
             slice_from := func(self: Array(T, N), low: USize) returns Slice(T) throws OutOfBounds {
-                if low.lte(self.cap) {
-                    return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), self.cap.sub(low))
+                if low.lte(self.len()) {
+                    count : USize = N
+                    return Slice(T).new(ptr_add(self.data, low.to_uptr().mul(T.size().to_uptr())), count.sub(low))
                 }
                 throw OutOfBounds()
             }
@@ -325,53 +178,64 @@ namespace:
             /// Borrowed view of every element. ~arr[..]~ is this call, and
             /// it is how an Array of any length is passed as a ~[]T~.
             as_slice := func(self: Array(T, N)) returns Slice(T) {
-                return Slice(T).new(self.data, self.cap)
+                return Slice(T).new(self.data, N)
             }
 
             /// Overwrite the element at index ~i~ without a bounds check,
-            /// dropping the old value. Caller guarantees ~i < len()~.
+            /// dropping the old value. Caller guarantees ~i < len()~; the
+            /// write-side mirror of unsafe_get (issue #284).
             unsafe_set := func(mut self: Array(T, N), i: USize, own val: T) {
                 T.delete(own self.unsafe_get(i), false)
                 adopt(T, self.unsafe_get(i), own val)
             }
 
             /// Overwrite the element at index ~i~, dropping the old value.
-            /// Throws OutOfBounds if ~i~ is past the end.
+            /// Throws OutOfBounds if ~i~ is past the end; call as
+            /// ~arr[i] = val~ to panic on a bad index.
             set := func(mut self: Array(T, N), i: USize, own val: T) throws OutOfBounds {
-                if i >= self.cap {
+                if i >= self.len() {
                     throw OutOfBounds()
                 }
                 self.unsafe_set(i, own val)
             }
 
+            // REM: all zero bytes is an Array with no buffer and no elements:
+            // a slot a container callocs (Array(Array(Str, 7), 3).new(),
+            // Vec(Array(I64, 4)).zeroed(n)) holds one until it is set, and
+            // setting the slot deletes it. delete and clone accept it, as
+            // they accept a zeroed Vec; reading its elements is an error.
             delete := func(own self: Array(T, N), call_free: Bool = true) {
-                for i in 0..self.cap {
-                    T.delete(own ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr())), false)
+                if self.data.is_null().not() {
+                    for i : USize in 0..N {
+                        T.delete(own ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr())), false)
+                    }
                 }
                 free(own self.data)
                 if call_free { free(own self) }
             }
 
             clone := func(self: Array(T, N)) returns Array(T, N) {
-                mut new_data : U8 = malloc(self.cap.to_uptr().mul(T.size().to_uptr()))
-                for i in 0..self.cap {
+                // REM: see delete -- an Array with no buffer copies as one.
+                if self.data.is_null() { return Array(T, N)() }
+                mut new_data : U8 = malloc(self.len().to_uptr().mul(T.size().to_uptr()))
+                for i : USize in 0..N {
                     ref src : T = ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
                     adopt(T, ptr_add(new_data, i.to_uptr().mul(T.size().to_uptr())), own T.clone(src))
                 }
                 return Array(T, N)(data = new_data)
             }
 
-            /// A Vec holding a clone of every element. Splatting an Array
-            /// into a variadic call (~f(..arr)~) goes through this.
+            /// #342: a Vec holding a clone of every element, ~self~ intact.
+            /// Splatting an Array into a variadic call (~f(..arr)~) goes
+            /// through this.
             to_vec := func(self: Array(T, N)) returns Vec(T) {
-                mut out : Vec(T) = Vec(T).with_capacity(self.cap)
-                for i in 0..self.cap {
+                mut out : Vec(T) = Vec(T).with_capacity(N)
+                for i : USize in 0..N {
                     ref src : T = ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
                     out.push(own T.clone(src))
                 }
                 return out
             }
         }
-    }
     }
 }

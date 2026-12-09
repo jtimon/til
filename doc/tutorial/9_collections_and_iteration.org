@@ -44,7 +44,7 @@ assert_eq(U8, bytes[2], 4)
 
 The three list types also have bracket spellings, which read better when
 nested: ~[]T~ is ~Slice(T)~ (a borrowed view, made with ~fixed[1..]~),
-~[..]T~ is ~Vec(T)~ and ~[N]T~ is ~Array(T)~, so ~[..][..]Str~ is
+~[..]T~ is ~Vec(T)~ and ~[N]T~ is ~Array(T, N)~, so ~[..][..]Str~ is
 ~Vec(Vec(Str))~. An empty literal and one whose first element is a name
 need the prefix: ~Str.[]~, ~Str.[first, second]~.
 
@@ -62,8 +62,20 @@ assert_eq(USize, blank.len(), 3)
 assert_eq(USize, view.len(), 3)
 #+end_src
 
-~Array(T)~ without a number is the older form, whose length is an argument
-of ~new~; a literal with no declared type is still one of those.
+A length known only at run time is a ~Vec~. ~Vec(T).with_capacity(n)~
+allocates room for ~n~ elements up front, so ~n~ pushes never reallocate;
+~Vec(T).zeroed(n)~ and ~Vec(T).filled(n, value)~ make ~n~ elements to index
+into right away:
+
+#+begin_src til :doctest
+n : USize = 4
+mut squares := Vec(I64).with_capacity(n)
+for i in 0..n { squares.push(own i.to_i64().mul(i.to_i64())) }
+mut slots := Vec(I64).filled(n, -1)
+slots[2] = 7
+assert_eq(I64, squares[3], 9)
+assert_eq(I64, slots[2], 7)
+#+end_src
 
 Both arrays and vectors expose ~len~ and indexing:
 

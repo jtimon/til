@@ -255,11 +255,6 @@ public class TilStr {
   TIL_USIZE cap;
 };
 
-public class TilStrArray {
-  TilStr *data;
-  TIL_USIZE cap;
-};
-
 // The layout of the generated Vec__Str, the collector a variadic Str
 // parameter receives. Declared here because this file is included before
 // the generated classes.
@@ -1540,37 +1535,6 @@ public I64 TilStrCmp(TilStr *a,TilStr *b)
 public U0 TilStrWrite(TilStr *s)
 {
   TilRawWrite(s->c_str,s->count);
-}
-
-public U0 TilStrArrayNew(TilStrArray *out,TIL_USIZE cap)
-{
-  out->data=TilCAlloc(cap,sizeof(TilStr));
-  out->cap=cap;
-}
-
-public U0 TilStrArraySet(TilStrArray *array,TIL_USIZE index,TilStr *value)
-{
-  TilStr *slot;
-  if (index>=array->cap)
-    TilPanicZ("Array.set: index out of bounds\n");
-  slot=&array->data[index];
-  TilStrDelete(slot,FALSE);
-  TilStrCopyValue(slot,value);
-  value->c_str=NULL;
-  value->count=0;
-  value->cap=TIL_STR_CAP_VIEW;
-}
-
-public U0 TilStrArrayDelete(TilStrArray *array)
-{
-  TIL_USIZE i=0;
-  while (i<array->cap) {
-    TilStrDelete(&array->data[i],FALSE);
-    i++;
-  }
-  TilFree(array->data);
-  array->data=NULL;
-  array->cap=0;
 }
 
 // A variadic callee owns its collector: drop the parts and their buffer.

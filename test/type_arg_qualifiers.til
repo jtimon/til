@@ -210,16 +210,12 @@ container_checks := proc(compiler: Str, root: Str, asan: Bool) {
     family_imports := "import(\"MyAltArray\")\nimport(\"MyAltMap\")\nimport(\"MyAltSet\")\n"
     family_types := family_type_source()
     File.writefile(format(root, "/families.til"), format("mode cli\n", family_imports, family_types,
-        "concat_local := func(left: MyAltArray(ref Str)) returns USize { local := format(\"local\"); mut right := MyAltArray(ref Str).new(1); right.set(0, local)!; joined := left.concat(right); return joined[left.len()].len() }\n",
-        "check_concat := proc(prefix: Str) { noop_proc(); first := prefix.clone(); second := format(prefix, \"second\"); mut left := MyAltArray(ref Str).new(1); mut right := MyAltArray(ref Str).new(1); left.set(0, first)!; right.set(0, second)!; joined := left.concat(right); own left.delete(); own right.delete(); assert_eq(Str, joined[0], prefix); assert_eq(Str, joined[1], format(prefix, \"second\")) }\n",
         "main := proc() {\n",
-        "check_concat(\"owner\")\n",
         "mut a := format(\"alpha\")\nb := format(\"beta\")\nc := format(\"charlie\")\n",
-        "mut arr := MyAltArray(ref Str).new(2)\narr.set(0, a)!\narr.unsafe_set(1, b)\n",
-        "arr_copy := arr.clone()\njoined := arr.concat(arr_copy)\nvector := arr.to_vec()\nown arr.delete()\n",
-        "a = format(\"ALPHA\")\nassert_eq(Str, arr_copy[0], a)\nassert_eq(Str, joined[2], a)\nassert_eq(Str, vector[0], a)\n",
-        "assert_eq(USize, concat_local(arr_copy), 5)\n",
-        "mut nums := MyAltArray(ref I64).new(1)\nmut number := 1\nnums.set(0, number)!\nnumber = 9\nassert_eq(I64, nums[0], 9)\n",
+        "mut arr := MyAltArray(ref Str, 2).new()\narr.set(0, a)!\narr.unsafe_set(1, b)\n",
+        "arr_copy := arr.clone()\nvector := arr.to_vec()\nown arr.delete()\n",
+        "a = format(\"ALPHA\")\nassert_eq(Str, arr_copy[0], a)\nassert_eq(Str, vector[0], a)\n",
+        "mut nums := MyAltArray(ref I64, 1).new()\nmut number := 1\nnums.set(0, number)!\nnumber = 9\nassert_eq(I64, nums[0], 9)\n",
         "mut set := MyAltSet(ref Str).with_capacity(1)\nset.add(c)\nset.add(a)\nset.add(b)\nset.add(b)\nassert_eq(USize, set.len(), 3)\n",
         "assert(set.has(b))\nassert(set.remove(b))\nassert(set.remove(b).not())\nset_copy := set.clone()\nown set.delete()\n",
         "mut joined_keys := format(\"\")\nfor key : Str in set_copy { joined_keys = format(joined_keys, key) }\nassert_eq(Str, joined_keys, \"ALPHAcharlie\")\n",
@@ -232,7 +228,7 @@ container_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "mut both := MyAltMap(ref Str, ref Str).new()\nboth.set(c, a)\nboth.set(a, b)\nboth.set(b, c)\nboth_copy := both.clone()\nown both.delete()\nassert_eq(Str, both_copy[c], a)\n",
         "mut pair_count := 0\nfor key, value : Str in both_copy { assert(both_copy.has(key)); assert(value.len() > 0); pair_count++ }\nassert_eq(I64, pair_count, 3)\n",
         "first := Item(n = 1)\nsecond := Item(n = 2)\nmut payload := Item(n = 3)\nchoice := Entry.Number(4)\n",
-        "mut iface_array := MyAltArray(ref Ordered).new(2)\niface_array.set(0, payload)!\niface_array.set(1, choice)!\niface_vec := iface_array.to_vec()\nown iface_array.delete()\n",
+        "mut iface_array := MyAltArray(ref Ordered, 2).new()\niface_array.set(0, payload)!\niface_array.set(1, choice)!\niface_vec := iface_array.to_vec()\nown iface_array.delete()\n",
         "mut iface_values := MyAltMap(Str, ref Ordered).new()\niface_values.set(\"item\", payload)\niface_values.set(\"enum\", choice)\n",
         "payload.n = 8\nassert_eq(I64, iface_vec[0].value(), 8)\nassert_eq(I64, iface_values[\"item\"].value(), 8)\nassert_eq(I64, iface_values[\"enum\"].value(), 4)\n",
         "mut total := 0\nfor key, value : Ordered in iface_values { assert(key.len() > 0); total = total + value.value() }\nassert_eq(I64, total, 12)\n",
@@ -245,7 +241,7 @@ container_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "mut interface_enums := MyAltSet(ref Ordered).new()\ninterface_enums.add(enum_b)\ninterface_enums.add(enum_a)\nassert_eq(I64, interface_enums.unsafe_get(0).value(), 5)\n",
         "mut owned_key := Item(n = 10)\nmut owning_keys := MyAltMap(own Ordered, ref Str).new()\nowning_keys.set(owned_key, c)\nowned_key.n = 11\nquery := Item(n = 10)\nassert_eq(Str, owning_keys[query], c)\n",
         "holder := RefKey(label = b)\nmut mixed := MyAltMap(RefKey, ref RefKey).new()\nmixed.set(RefKey(label = a), holder)\nassert_eq(Str, mixed[RefKey(label = a)].label, b)\n",
-        "mut owned_array := MyAltArray(own Str).new(1)\nowned_array.set(0, own format(\"owned\"))!\nassert_eq(Str, owned_array[0], \"owned\")\n",
+        "mut owned_array := MyAltArray(own Str, 1).new()\nowned_array.set(0, own format(\"owned\"))!\nassert_eq(Str, owned_array[0], \"owned\")\n",
         "mut owned_set := MyAltSet(own Str).new()\nowned_set.add(own format(\"owned\"))\nassert(owned_set.has(\"owned\"))\n",
         "println(\"container families OK\")\n}\n"))!
     check(Cmd.new(compiler, "interpret", format(root, "/families.til")), "container families OK\n")
@@ -261,11 +257,10 @@ container_checks := proc(compiler: Str, root: Str, asan: Bool) {
 family_borrow_checks := proc(compiler: Str, root: Str) {
     family_types := family_type_source()
     for body : Str in array(Str,
-        "import(\"MyAltArray\")\nbad := func() returns MyAltArray(ref Str) { value := format(\"local\"); mut a := MyAltArray(ref Str).new(1); a.set(0, value)!; return a.clone() }\nmain := proc() {}",
-        "import(\"MyAltArray\")\nbad := func() returns MyAltVec(ref Str) { value := format(\"local\"); mut a := MyAltArray(ref Str).new(1); a.set(0, value)!; return a.to_vec() }\nmain := proc() {}",
-        "import(\"MyAltArray\")\nbad := func(left: MyAltArray(ref Str)) returns MyAltArray(ref Str) { value := format(\"local\"); mut right := MyAltArray(ref Str).new(1); right.set(0, value)!; return left.concat(right) }\nmain := proc() {}",
-        "import(\"MyAltArray\")\nmain := proc() { mut a := MyAltArray(ref Str).new(1); if true { value := format(\"local\"); a.set(0, value)! } }",
-        "import(\"MyAltArray\")\nmain := proc() { mut a := MyAltArray(ref I64).new(1); a.set(0, 7)! }",
+        "import(\"MyAltArray\")\nbad := func() returns MyAltArray(ref Str, 1) { value := format(\"local\"); mut a := MyAltArray(ref Str, 1).new(); a.set(0, value)!; return a.clone() }\nmain := proc() {}",
+        "import(\"MyAltArray\")\nbad := func() returns MyAltVec(ref Str) { value := format(\"local\"); mut a := MyAltArray(ref Str, 1).new(); a.set(0, value)!; return a.to_vec() }\nmain := proc() {}",
+        "import(\"MyAltArray\")\nmain := proc() { mut a := MyAltArray(ref Str, 1).new(); if true { value := format(\"local\"); a.set(0, value)! } }",
+        "import(\"MyAltArray\")\nmain := proc() { mut a := MyAltArray(ref I64, 1).new(); a.set(0, 7)! }",
         "import(\"MyAltMap\")\nbad := func() returns MyAltMap(ref Str, Str) { key := format(\"local\"); mut m := MyAltMap(ref Str, Str).new(); m.set(key, own format(\"value\")); return m }\nmain := proc() {}",
         "import(\"MyAltMap\")\nbad := func() returns MyAltMap(Str, ref Str) { value := format(\"local\"); mut m := MyAltMap(Str, ref Str).new(); m.set(\"key\", value); return m.clone() }\nmain := proc() {}",
         "import(\"MyAltMap\")\nbad := proc(mut m: MyAltMap(ref Str, I64)) { key := format(\"local\"); m.set(key, own 3) }\nmain := proc() {}",
@@ -275,7 +270,7 @@ family_borrow_checks := proc(compiler: Str, root: Str) {
         "import(\"MyAltSet\")\nmain := proc() { mut s := MyAltSet(ref Str).new(); if true { value := format(\"local\"); s.add(value) } }",
         "import(\"MyAltSet\")\nmain := proc() { mut s := MyAltSet(ref I64).new(); s.add(7) }",
         "import(\"MyAltSet\")\nmain := proc() { label := format(\"live\"); mut s := MyAltSet(ref RefKey).new(); s.add(RefKey(label = label)) }",
-        "import(\"MyAltArray\")\nmain := proc() { label := format(\"live\"); mut a := MyAltArray(ref RefKey).new(1); a.set(0, RefKey(label = label))! }",
+        "import(\"MyAltArray\")\nmain := proc() { label := format(\"live\"); mut a := MyAltArray(ref RefKey, 1).new(); a.set(0, RefKey(label = label))! }",
         "import(\"MyAltMap\")\nmain := proc() { label := format(\"live\"); mut m := MyAltMap(ref RefKey, I64).new(); m.set(RefKey(label = label), own 7) }",
         "import(\"MyAltMap\")\nmain := proc() { label := format(\"live\"); mut m := MyAltMap(Str, ref Ordered).new(); m.set(\"key\", RefKey(label = label)) }") {
         File.writefile(format(root, "/invalid_family.til"), format("mode cli\n", family_types, body, "\n"))!
@@ -288,7 +283,7 @@ family_borrow_checks := proc(compiler: Str, root: Str) {
             expect(output.contains("cannot store a borrow").or(output.contains("cannot return a borrow")), body, ": ", output)
         }
     }
-    File.writefile(format(root, "/unset_array.til"), "mode cli\nimport(\"MyAltArray\")\nmain := proc() { a := MyAltArray(ref Str).new(1); println(a[0]) }\n")!
+    File.writefile(format(root, "/unset_array.til"), "mode cli\nimport(\"MyAltArray\")\nmain := proc() { a := MyAltArray(ref Str, 1).new(); println(a[0]) }\n")!
     for action : Str in array(Str, "interpret", "run") {
         cmd := Cmd.new(compiler, action, format(root, "/unset_array.til"))
         cmd.capture()
@@ -367,7 +362,7 @@ interface_argument_checks := proc(compiler: Str, root: Str) {
     contract := "Contract := interface { value := func(self: Contract) returns I64 }\n"
     for declaration : Str in array(Str,
         "Bad := Vec(Contract)",
-        "Bad := Array(Contract)",
+        "Bad := Array(Contract, 2)",
         "Bad := Map(Str, Contract)",
         "Bad := MyAltVec(Contract)",
         "Bad := Option(MyAltVec(Contract))",
@@ -918,14 +913,14 @@ writable_accessor_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "Item := struct implements MutableItem { n: I64 = 0\nnamespace:\n",
         "value := func(self: Item) returns I64 { return self.n }\nset_value := func(mut self: Item, n: I64) { self.n = n } }\n",
         "vec_item := func(mut items: Vec(Item), index: USize) returns ref mut Item { return items[index] }\n",
-        "array_item := func(mut items: Array(Item), index: USize) returns ref mut Item { return items[index] }\n",
+        "array_item := func(mut items: Array(Item, 1), index: USize) returns ref mut Item { return items[index] }\n",
         "map_item := func(mut items: Map(Str, Item), key: Str) returns ref mut Item { return items[key] }\n")
     source := format(prelude,
         "main := proc() {\n",
         "mut items := Vec(Item).new()\nitems.push(own Item(n = 1))\n",
         "ref mut first: Item = vec_item(items, 0)\nfirst.n = 2\n",
         "ref mut unchecked: Item = items.unsafe_get(0)\nunchecked.n = 3\nassert_eq(I64, items[0].n, 3)\n",
-        "mut fixed := Array(Item).new(1)\nfixed.set(0, own Item(n = 4))!\n",
+        "mut fixed := Array(Item, 1).new()\nfixed.set(0, own Item(n = 4))!\n",
         "ref mut array_value: Item = array_item(fixed, 0)\narray_value.n = 5\n",
         "ref mut array_unchecked: Item = fixed.unsafe_get(0)\narray_unchecked.n = 6\nassert_eq(I64, fixed[0].n, 6)\n",
         "for mut entry : Item in fixed { entry.n++ }\nassert_eq(I64, fixed[0].n, 7)\n",
@@ -937,26 +932,26 @@ writable_accessor_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "mut owned_handles := Vec(own MutableItem).new()\nowned_handles.push(own Item(n = 7))\nref mut owned_handle: MutableItem = owned_handles[0]\nowned_handle.set_value(8)\nassert_eq(I64, owned_handles[0].value(), 8)\n",
         "mut number: I64 = 10\nmut numbers := Vec(ref mut I64).new()\nnumbers.push(number)\n",
         "ref mut scalar: I64 = numbers[0]\nscalar = 11\nassert_eq(I64, number, 11)\n",
-        "mut scalar_array := Array(ref mut I64).new(1)\nscalar_array.set(0, number)!\n",
+        "mut scalar_array := Array(ref mut I64, 1).new()\nscalar_array.set(0, number)!\n",
         "ref mut array_scalar: I64 = scalar_array.unsafe_get(0)\narray_scalar = 12\nassert_eq(I64, number, 12)\n",
         "mut scalar_map := Map(Str, ref mut I64).new()\nscalar_map.set(\"n\", number)\n",
         "ref mut map_scalar: I64 = scalar_map[\"n\"]\nmap_scalar = 13\nassert_eq(I64, number, 13)\n",
         "mut original := Item(n = 14)\nmut refs := Vec(ref mut Item).new()\nrefs.push(original)\n",
         "refs_copy := refs.clone()\nref mut borrowed: Item = refs_copy[0]\nborrowed.n = 15\nassert_eq(I64, original.n, 15)\n",
         "for mut entry : Item in refs_copy { entry.n++ }\nassert_eq(I64, original.n, 16)\n",
-        "mut ref_array := Array(ref mut Item).new(1)\nref_array.set(0, original)!\n",
+        "mut ref_array := Array(ref mut Item, 1).new()\nref_array.set(0, original)!\n",
         "ref mut borrowed_array: Item = ref_array[0]\nborrowed_array.n = 16\nassert_eq(I64, original.n, 16)\n",
         "mut ref_map := Map(Str, ref mut Item).new()\nref_map.set(\"item\", original)\n",
         "ref mut borrowed_map: Item = ref_map[\"item\"]\nborrowed_map.n = 17\nassert_eq(I64, original.n, 17)\n",
         "mut handles := Vec(ref mut MutableItem).new()\nhandles.push(original)\n",
         "ref mut handle: MutableItem = handles[0]\nhandle.set_value(18)\nassert_eq(I64, original.n, 18)\n",
-        "mut handle_array := Array(ref mut MutableItem).new(1)\nhandle_array.set(0, original)!\n",
+        "mut handle_array := Array(ref mut MutableItem, 1).new()\nhandle_array.set(0, original)!\n",
         "ref mut array_handle: MutableItem = handle_array[0]\narray_handle.set_value(19)\nassert_eq(I64, original.n, 19)\n",
         "mut handle_map := Map(Str, ref mut MutableItem).new()\nhandle_map.set(\"item\", original)\n",
         "ref mut map_handle: MutableItem = handle_map[\"item\"]\nmap_handle.set_value(20)\nassert_eq(I64, original.n, 20)\n",
         "mut readonly := Vec(ref Item).new()\nreadonly.push(original)\nread_copy := readonly.clone()\n",
         "ref read: Item = read_copy[0]\nassert_eq(I64, read.n, 20)\n",
-        "mut readonly_array := Array(ref Item).new(1)\nreadonly_array.set(0, original)!\nref array_read: Item = readonly_array[0]\nassert_eq(I64, array_read.n, 20)\n",
+        "mut readonly_array := Array(ref Item, 1).new()\nreadonly_array.set(0, original)!\nref array_read: Item = readonly_array[0]\nassert_eq(I64, array_read.n, 20)\n",
         "mut readonly_map := Map(Str, ref Item).new()\nreadonly_map.set(\"item\", original)\nref map_read: Item = readonly_map[\"item\"]\nassert_eq(I64, map_read.n, 20)\n",
         "mut bounds: I64 = 0\n",
         "items.get(1)? catch (err: OutOfBounds) { bounds = bounds + 1 }\n",
@@ -977,13 +972,13 @@ writable_accessor_checks := proc(compiler: Str, root: Str, asan: Bool) {
     check_run(compiler, root, "alternate_writable_accessors", "writable accessors passed\n", asan)
     for definition: Str in array(Str,
         "bad := func(items: Vec(Item)) returns ref mut Item { return items.get(0)! }\n",
-        "bad := func(items: Array(Item)) returns ref mut Item { return items.unsafe_get(0) }\n",
+        "bad := func(items: Array(Item, 1)) returns ref mut Item { return items.unsafe_get(0) }\n",
         "bad := func(items: Map(Str, Item)) returns ref mut Item { return items.get(\"key\")! }\n",
         "bad := func(mut items: Vec(ref Item)) returns ref mut Item { return items[0] }\n",
         "bad := func(mut items: Vec(ref Item)) returns ref mut Item { return items.unsafe_get(0) }\n",
         "bad := func(mut items: Vec(ref Item)) returns ref mut Item { copy := items.clone(); return copy[0] }\n",
-        "bad := func(mut items: Array(ref Item)) returns ref mut Item { return items[0] }\n",
-        "bad := func(mut items: Array(ref Item)) returns ref mut Item { return items.unsafe_get(0) }\n",
+        "bad := func(mut items: Array(ref Item, 1)) returns ref mut Item { return items[0] }\n",
+        "bad := func(mut items: Array(ref Item, 1)) returns ref mut Item { return items.unsafe_get(0) }\n",
         "bad := func(mut items: Map(Str, ref Item)) returns ref mut Item { return items[\"key\"] }\n",
         "bad := func(mut items: Vec(ref MutableItem)) returns ref mut MutableItem { return items[0] }\n") {
         reject_generic(compiler, root, format(prelude, definition, "main := proc() {}\n"), "cannot return a writable reference")
@@ -998,7 +993,7 @@ writable_accessor_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "bad := func(mut items: Vec(ref mut Item), value: Item) { items.push(value) }\nmain := proc() {}\n"),
         "cannot supply a writable reference for 'val'")
     File.writefile(format(root, "/unset_writable_array.til"), format(prelude,
-        "main := proc() { items := Array(ref mut Item).new(1); ref value: Item = items[0]; println(value.n) }\n"))!
+        "main := proc() { items := Array(ref mut Item, 1).new(); ref value: Item = items[0]; println(value.n) }\n"))!
     for action: Str in array(Str, "interpret", "run") {
         cmd := Cmd.new(compiler, action, format(root, "/unset_writable_array.til"))
         cmd.capture()
@@ -1011,16 +1006,16 @@ writable_accessor_checks := proc(compiler: Str, root: Str, asan: Bool) {
 
 template_ownership_checks := proc(compiler: Str, root: Str, asan: Bool) {
     File.writefile(format(root, "/template_ownership_helpers.til"), format("mode lib\n",
-        "make_read := macro(T: Type) returns FuncDef { return func(items: Array(T)) returns ref T { index: USize = items.len().sub(1); if index < items.len() { return items.unsafe_get(index) }; panic(\"empty\") } }\n",
-        "make_write := macro(T: Type) returns FuncDef { return func(mut items: Array(T)) returns ref mut T { index: USize = items.len().sub(1); if index < items.len() { return ptr_add(items.data, index.to_uptr().mul(T.size().to_uptr())) }; panic(\"empty\") } }\n",
+        "make_read := macro(T: Type) returns FuncDef { return func(items: Array(T, 1)) returns ref T { index: USize = items.len().sub(1); if index < items.len() { return items.unsafe_get(index) }; panic(\"empty\") } }\n",
+        "make_write := macro(T: Type) returns FuncDef { return func(mut items: Array(T, 1)) returns ref mut T { index: USize = items.len().sub(1); if index < items.len() { return ptr_add(items.data, index.to_uptr().mul(T.size().to_uptr())) }; panic(\"empty\") } }\n",
         "make_value := macro(T: Type) returns FuncDef { return func() returns I64 { local := T(); return local.n } }\n",
-        "Namespace := macro(T: Type) returns StructDef { return struct { namespace:\nfirst := func(items: Array(T)) returns ref T { index: USize = items.len().sub(1); return items.unsafe_get(index) } } }\n",
-        "EnumNamespace := macro(T: Type) returns EnumDef { return enum { None\nnamespace:\nfirst := func(items: Array(T)) returns ref T { index: USize = items.len().sub(1); return items.unsafe_get(index) } } }\n"))!
+        "Namespace := macro(T: Type) returns StructDef { return struct { namespace:\nfirst := func(items: Array(T, 1)) returns ref T { index: USize = items.len().sub(1); return items.unsafe_get(index) } } }\n",
+        "EnumNamespace := macro(T: Type) returns EnumDef { return enum { None\nnamespace:\nfirst := func(items: Array(T, 1)) returns ref T { index: USize = items.len().sub(1); return items.unsafe_get(index) } } }\n"))!
     File.writefile(format(root, "/template_ownership.til"), format("mode cli\nimport(\"template_ownership_helpers\")\n",
         "Item := struct { n: I64 = 7; label := format(\"owned\") }\n",
         "read := make_read(Item)\nwrite := make_write(Item)\nowned_reader := make_value(Item)\n",
         "ItemNamespace := Namespace(Item)\nItemEnumNamespace := EnumNamespace(Item)\n",
-        "main := proc() {\nmut items := Array(Item).new(1)\nitems.set(0, own Item())!\n",
+        "main := proc() {\nmut items := Array(Item, 1).new()\nitems.set(0, own Item())!\n",
         "ref before: Item = read(items)\nassert_eq(I64, before.n, 7)\n",
         "ref mut selected: Item = write(items)\nselected.n = 9\nassert_eq(I64, items[0].n, 9)\n",
         "ref struct_result: Item = ItemNamespace.first(items)\nassert_eq(I64, struct_result.n, 9)\n",

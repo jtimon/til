@@ -375,8 +375,8 @@ cf_make_empty_vec := func() returns Vec(I64) {
     return Vec(I64).new()
 }
 
-cf_make_array := func() returns Array(I64) {
-    mut out := Array(I64).new(3)
+cf_make_array := func() returns [3]I64 {
+    mut out := Array(I64, 3).new()
     out[0] = 3
     out[1] = 5
     out[2] = 8

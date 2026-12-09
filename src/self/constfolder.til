@@ -1469,7 +1469,7 @@ priv bind_known_idents_in := proc(mut scope: Scope, e: Expr, mut ctx: Context, b
 priv va_holds_dynamic := func(mut scope: Scope, va: Str, ctx: Context) returns Bool {
     ref hb : HeapBinding = scope_lookup_heap_binding(scope, va).unwrap()
     if is_struct_type(hb_type(hb)).not() { return false }
-    return type_name_of(hb_type(hb), ctx.symbols).unwrap() == variadic_array_type_name(ctx.scope, "Dynamic", ctx.symbols)
+    return sized_array_elem_type(type_name_of(hb_type(hb), ctx.symbols).unwrap(), ctx) == "Dynamic"
 }
 
 // Interpret one of `va`'s OWN build statements into the fold scope: bind the

@@ -1995,6 +1995,10 @@ Context := struct {
     // several arguments joined by `_`, `ref_` spellings), and the
     // interpreter needs a container's element type and whether it holds refs.
     type_instance_args := Map(Str, Vec(TypeInstanceArg)).new()
+    // #330: the integer arguments of the same instantiations, in parameter
+    // order (Array(I64, 4) -> [4]): an Array stores no length, so this is
+    // where the compiler and the interpreter read it.
+    type_instance_integers := Map(Str, Vec(I64)).new()
 
     // Issue #58 cross-unit direct generics: a `func(T: Type, ...)` generic
     // (e.g. core `assert_eq`) defined in one unit and CALLED from another is
@@ -4437,27 +4441,29 @@ qname_in_set := func(s: Set(Str), a: Str, sep: Str, b: Str) returns Bool {
 }
 
 // #330: the element type of an Array instance whose length is in its type
-// ("Array__Str_n1_2" -> "Str"). "" for anything else, the form without a
-// number included. Such a name cannot be split back into its arguments, so
-// this reads what the initer recorded when it built the instance (#493); a
-// name longer than "Array__" + the element is what tells the two forms apart.
+// ("Array__Str_n1_2" -> "Str"). "" for anything else. Such a name cannot be
+// split back into its arguments, so this reads what the initer recorded when
+// it built the instance (#493).
 sized_array_elem_type := func(name: Str, ctx: Context) returns Str {
     if name.starts_with("Array__").not() { return "" }
     if ctx.type_instance_args.has(name).not() { return "" }
     ref type_args : Vec(TypeInstanceArg) = ctx.type_instance_args[name]
     if type_args.len() != 1 { return "" }
     if type_args[0].is_ref { return "" }
-    if name == format("Array__", type_args[0].name) { return "" }
     return type_args[0].name.clone()
 }
 
-// #330: the length of a sized Array instance, as decimal text: the default of
-// its `cap` field, which the template sets to N. Panics on any other struct.
+// #330: the length of a sized Array instance: its template argument N, as
+// the initer recorded it. An Array value stores no length. Panics on any
+// other struct.
+sized_array_len := func(name: Str, ctx: Context) returns USize {
+    ref integers : Vec(I64) = ctx.type_instance_integers.get(name)?
+    catch (e: KeyNotFound) { panic("'", name, "' is not a sized Array instance") }
+    if integers.len() != 1 { panic("sized Array '", name, "' has no single length argument") }
+    return integers[0].to_usize()
+}
+
+// sized_array_len as decimal text, for the emitters.
 sized_array_length := func(name: Str, ctx: Context) returns Str {
-    ref sd : StructDef = structdef_of(ctx.scope.get_struct(name, ctx.symbols).unwrap())
-    ref cap : Declaration = sd.fields[sd.fields_index["cap"]]
-    switch cap.default_expr().node_type {
-    case .Literal(Literal.Num(num)): return num.literal_num_text().to_u64().to_str()
-    case: panic("sized Array '", name, "' has no literal length")
-    }
+    return sized_array_len(name, ctx).to_str()
 }

@@ -115,7 +115,7 @@ map_view_of_block_local := proc() {
 // 11. Stored as an Array element.
 array_view_of_block_local := proc() {
     keep := slice_names()
-    mut slots := Array(Slice(Str)).new(1)
+    mut slots := Array(Slice(Str), 1).new()
     slots[0] = keep.slice(0, 1)!
     {
         base := slice_names()

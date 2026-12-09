@@ -17,16 +17,16 @@ import("../src/std/sys")
 
 F4 := Simd(F32, 4)
 F2 := Simd(F32, 2)
-Kernel := func(inputs: Array(F32), weights: Array(F32), mut results: Array(F32), rows: USize)
+Kernel := func(inputs: Vec(F32), weights: Vec(F32), mut results: Vec(F32), rows: USize)
 Variant := struct { name: Str; run: Kernel }
 LayerCase := struct {
-    inputs: Array(F32)
-    weights: Array(F32)
-    initial: Array(F32)
+    inputs: Vec(F32)
+    weights: Vec(F32)
+    initial: Vec(F32)
     rows: USize
 }
 
-priv validate_layout := func(inputs: Array(F32), weights: Array(F32), results: Array(F32), rows: USize) {
+priv validate_layout := func(inputs: Vec(F32), weights: Vec(F32), results: Vec(F32), rows: USize) {
     stride := inputs.len()
     if stride == 0 || stride % 4 != 0 { panic("input storage must have positive four-float padding") }
     if rows > results.len() { panic("result range") }
@@ -35,7 +35,7 @@ priv validate_layout := func(inputs: Array(F32), weights: Array(F32), results: A
 
 // The caller proves a complete four-float range. memcpy permits ordinary
 // scalar alignment; the kernels require no native-vector-aligned storage.
-priv load4 := func(values: Array(F32), start: USize) returns F4 {
+priv load4 := func(values: Vec(F32), start: USize) returns F4 {
     mut result := F4.zero()
     memcpy(result, ptr_add(values.data, start.to_uptr() * F32.size().to_uptr()), 16)
     return result
@@ -48,13 +48,13 @@ priv load4_bytes := func(base: Dynamic, offset: UPtr) returns F4 {
     return result
 }
 
-priv load2 := func(values: Array(F32), start: USize) returns F2 {
+priv load2 := func(values: Vec(F32), start: USize) returns F2 {
     mut result := F2.zero()
     memcpy(result, ptr_add(values.data, start.to_uptr() * F32.size().to_uptr()), 8)
     return result
 }
 
-priv add_result := func(mut results: Array(F32), row: USize, sum: F32) {
+priv add_result := func(mut results: Vec(F32), row: USize, sum: F32) {
     ref previous : F32 = results.unsafe_get(row)
     results.unsafe_set(row, own (previous + sum))
 }
@@ -68,7 +68,7 @@ priv lanes4 := func(value: F4) returns Lanes4 {
     return lanes
 }
 
-priv dot4 := func(inputs: Array(F32), weights: Array(F32), row_start: USize) returns F32 {
+priv dot4 := func(inputs: Vec(F32), weights: Vec(F32), row_start: USize) returns F32 {
     mut accum := F4.zero()
     mut i : USize = 0
     while i < inputs.len() {
@@ -78,13 +78,13 @@ priv dot4 := func(inputs: Array(F32), weights: Array(F32), row_start: USize) ret
     return accum.reduce_add()
 }
 
-layer_reference := func(inputs: Array(F32), weights: Array(F32), mut results: Array(F32), rows: USize) {
+layer_reference := func(inputs: Vec(F32), weights: Vec(F32), mut results: Vec(F32), rows: USize) {
     validate_layout(inputs, weights, results, rows)
     for row in 0..rows { add_result(results, row, dot4(inputs, weights, row * inputs.len())) }
 }
 
 priv blocked_kernel := macro(B: I64, packed: Bool) returns FuncDef {
-return func(inputs: Array(F32), weights: Array(F32), mut results: Array(F32), rows: USize) {
+return func(inputs: Vec(F32), weights: Vec(F32), mut results: Vec(F32), rows: USize) {
     if B != 2 && B != 4 && B != 8 { panic("supported output blocks are 2, 4 and 8") }
     validate_layout(inputs, weights, results, rows)
     stride := inputs.len()
@@ -236,7 +236,7 @@ priv kernel_variants := func() returns [5]Variant {
 
 // Independent scalar oracle for the same four-lane order, not the usual
 // single-accumulator scalar dot product (which has different rounding).
-priv layer_scalar4 := func(inputs: Array(F32), weights: Array(F32), mut results: Array(F32), rows: USize) {
+priv layer_scalar4 := func(inputs: Vec(F32), weights: Vec(F32), mut results: Vec(F32), rows: USize) {
     validate_layout(inputs, weights, results, rows)
     for row in 0..rows {
         base := row * inputs.len()
@@ -264,22 +264,22 @@ priv next_value := func(mut state: U32) returns F32 {
 priv make_case := func(n: USize, rows: USize) returns LayerCase {
     if n == 0 { panic("positive logical input size required") }
     stride := ((n - 1) / 4 + 1) * 4
-    mut inputs := Array(F32).new(stride)
-    mut weights := Array(F32).new(stride * rows)
-    mut initial := Array(F32).new(rows + 2)
+    mut inputs := Vec(F32).zeroed(stride)
+    mut weights := Vec(F32).zeroed(stride * rows)
+    mut initial := Vec(F32).zeroed(rows + 2)
     mut state : U32 = 1234567
     for i in 0..n { inputs.set(i, own next_value(state))! }
     for row in 0..rows {
         for i in 0..n { weights.set(row * stride + i, own next_value(state))! }
         initial.set(row, own ((row % 13).to_i64() - 6).to_f32().mul(0.007))!
     }
-    // Zero padding comes from Array.new; guard outputs must never be written.
+    // Zero padding comes from Vec.zeroed; guard outputs must never be written.
     initial.set(rows, own 12345.0)!
     initial.set(rows + 1, own -6789.0)!
     return LayerCase(inputs = inputs, weights = weights, initial = initial, rows = rows)
 }
 
-priv same_bits := func(a: Array(F32), b: Array(F32)) {
+priv same_bits := func(a: Vec(F32), b: Vec(F32)) {
     assert_eq(USize, a.len(), b.len())
     assert_eq(I32, memcmp(a.data, b.data, a.len().to_uptr() * F32.size().to_uptr()), 0)
 }
@@ -289,13 +289,13 @@ priv verify_case := proc(c: LayerCase) {
     inputs_before := c.inputs.clone()
     weights_before := c.weights.clone()
     variants := kernel_variants()
-    mut outputs := Array(Array(F32)).new(variants.len())
+    mut outputs := Vec(Vec(F32)).zeroed(variants.len())
     for k in 0..variants.len() { outputs.set(k, own c.initial.clone())! }
     mut expected := c.initial.clone()
     for _ in 0..3 {
         layer_scalar4(c.inputs, c.weights, expected, c.rows)
         for k, variant : Variant in variants {
-            ref mut result : Array(F32) = outputs.unsafe_get(k)
+            ref mut result : Vec(F32) = outputs.unsafe_get(k)
             variant.run(c.inputs, c.weights, result, c.rows)
             same_bits(result, expected)
             assert_eq(F32, result[c.rows], c.initial[c.rows])
@@ -330,11 +330,11 @@ priv check_cancellation := proc() {
 test_preann_shapes := test() { check_shapes() }
 test_preann_cancellation := test() { check_cancellation() }
 
-priv reset_results := func(c: LayerCase, mut results: Array(F32)) {
+priv reset_results := func(c: LayerCase, mut results: Vec(F32)) {
     memcpy(results.data, c.initial.data, c.initial.len().to_uptr() * F32.size().to_uptr())
 }
 
-priv run_batch := proc(kernel: Kernel, c: LayerCase, mut results: Array(F32), repetitions: USize) returns I64 {
+priv run_batch := proc(kernel: Kernel, c: LayerCase, mut results: Vec(F32), repetitions: USize) returns I64 {
     // The runtime-selected callback keeps a real kernel call inside the
     // repetition loop. Inspect that loop when comparing optimized builds.
     start := clock_ms()
@@ -342,8 +342,8 @@ priv run_batch := proc(kernel: Kernel, c: LayerCase, mut results: Array(F32), re
     return clock_ms() - start
 }
 
-priv median5 := func(values: Array(F64), offset: USize) returns F64 {
-    mut sorted := Array(F64).new(5)
+priv median5 := func(values: Vec(F64), offset: USize) returns F64 {
+    mut sorted := Array(F64, 5).new()
     for i in 0..sorted.len() { sorted.set(i, own values[offset + i].clone())! }
     for i in 1..5 {
         mut j := i
@@ -362,8 +362,8 @@ priv measure := proc(n: USize, rows: USize) {
     verify_case(c)
     variants := kernel_variants()
     mut results := c.initial.clone()
-    mut repetitions := Array(USize).new(variants.len())
-    mut times := Array(F64).new(variants.len() * 5)
+    mut repetitions := Vec(USize).zeroed(variants.len())
+    mut times := Vec(F64).zeroed(variants.len() * 5)
     // Warm up and calibrate before collecting samples. The existing monotonic
     // millisecond clock is adequate for >=100 ms batches, not individual calls.
     for k, variant : Variant in variants {

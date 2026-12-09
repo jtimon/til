@@ -141,15 +141,15 @@
    3. [ ] Move the runtime-length uses off Array, a few at a time: the 35
       computed ~Array(T).new(n)~ become a Vec, the 49 any-length
       parameters, fields and returns become ~[]T~ or a Vec. Done for the
-      compiler itself; Simd's ~load~ / ~store~ are left. See "Step 3
-      notes".
+      compiler itself and for Simd's ~load~, which reads a ~Slice~ (5e).
+      Left: Simd's ~store~, removed in 5e until a writable slice (#329)
+      can bring it back. See "Step 3 notes".
    4. [X] Variadic parameters stop being an Array: they are a ~Vec(T)~
       the callee owns, as it owned the Array. Done 2026-12-05; see "Step 4
       notes". Whether the callee should see a borrowed ~[]T~ instead is
       [[./524.org][#524]].
-   5. [ ] Remove the form without a number. ~Array(T, N)~ is the Array.
-      Started; see "Step 5 notes" for the order and what waits on a
-      decision.
+   5. [X] Remove the form without a number. ~Array(T, N)~ is the Array.
+      Done 2026-12-08; see "Step 5 notes".
 
    Step 2 notes (2026-12-04, on master e5e8d7c):
 
@@ -389,8 +389,32 @@
        sequence, so 5d fixes them: ~scavenger.til~ (the
        ~PrecomputedSequence~ case of the reference walk) and
        ~shared_core_type~ (which today just answers "not shared").
-   - 5d [ ] A literal with no declared type builds ~Array(T, N)~ directly.
-     In progress (2026-12-05, on master b9ae45e), suite not green yet:
+     - Moved (2026-12-08, on master cff950f): every example, and the
+       functions of ~constfold.til~, ~dynamic_widths.til~ and
+       ~slice_escape_error.til~. A length known when the program is
+       written is ~[N]T~ (chess, checkers, go's 361 cells, music_modes's 16
+       scale notes); one computed at run time is ~Vec(T).zeroed(n)~
+       (minesweeper, snake, breakout, shootil, font_test, preann, the cell
+       grid, piano's keys). ~quantized_targets~ in
+       ~examples/lib/music.til~ returns 12 or 8 steps, so it returns a Vec
+       built from slices of the two tables.
+     - Found and fixed: a named constant as the length
+       (~Array(I64, SIZE)~) made a separate instance ~Array__I64_SIZE~,
+       which no ~[4]I64~ parameter accepted. The initer now folds every
+       integer argument of a type template to its number before anything
+       names the instance, with the evaluator Simd's width already used
+       (~init_template_constants~ / ~init_const_integer~); a variable is
+       "template argument 'N' of Array requires a compile-time integer
+       constant". Tests: ~test_named_array_length~ in ~test/arrays.til~,
+       ~test/array_length_error.til~.
+     - Left, and why: ~test/arrays.til~ and
+       ~test/templeos/script_struct_runtime.til~ (5e); ~simd.til~,
+       ~mlir.til~ and ~fasm_runtime.til~ (Simd's ~load~ / ~store~, step
+       3); ~type_arg_qualifiers.til~ and ~mlir_options.til~ (~Array(ref
+       T)~, waiting on the human). The compiler's other mentions are
+       comments.
+   - 5d [X] A literal with no declared type builds ~Array(T, N)~ directly
+     (merged as master cff950f):
      - ~[1, 2, 3]~ / ~array(I64, 1, 2, 3)~ is an ~Array(I64, 3)~
        (~array_literal_instance_name~ in ~src/self/context.til~; the
        initer synthesizes that instance, the typer and desugarer name it,
@@ -454,9 +478,56 @@
          in ~test/errors.til~).
      - Found, not fixed: ~x[i][..]~ does not compile; recorded in #329's
        "Known limits". music_modes binds the row to a ~ref~ first.
-   - 5e [ ] The form without a number is removed, with ~from_array~, the
+   - 5e [X] The form without a number is removed, with ~from_array~, the
      ~cap~ field and ~concat~ (a result of length N+M cannot be named by
      the template).
+     - Done (2026-12-08, on master 136b08d): ~from_array~ and ~concat~
+       are gone from core, from the HolyC lowering (the ~_Concat~ and
+       ~TilStrArrayConcat~ helpers, the inline buffer hand-over) and from
+       MLIR's compiled core bodies. Nothing emits ~from_array~ since 5d, so
+       one commit does it. The tests that exercised ~concat~
+       (~test/arrays.til~, the ~MyAltArray(ref Str)~ checks of
+       ~test/type_arg_qualifiers.til~, the ~array_concat~ export of
+       ~test/mlir.til~) are dropped; ~script_struct_runtime.til~ appends one
+       Vec to another instead.
+     - Done (2026-12-08, on master 35ce150): the form without a number and
+       the ~cap~ field. ~Array := macro(T: Type, N: I64)~ has no default;
+       an Array value is its buffer alone and ~len()~ is N. The initer
+       records a type template's integer arguments next to its Type
+       arguments (~ctx.type_instance_integers~), and the backends read an
+       instance's length from there (~sized_array_len~), never from its
+       name. Removed with it: HolyC's ~TilStrArray~ and every ~Array__Str~
+       path, the C ~array_of_~ helper, MLIR's ~Array__Str~ cases, and the
+       typer's name-derived element type.
+     - A runtime length is a Vec: ~Vec(T).with_capacity(n)~ + ~push~, or
+       ~Vec(T).zeroed(n)~ / ~filled(n, value)~ (the Array doc comment and
+       tutorial chapter 9 say so). ~Array(T).new(n)~ has no replacement in
+       Array.
+     - ~Array(ref T, N)~ and ~Array(ref mut T, N)~ hold borrows, as
+       ~Vec(ref T)~ does (decided 2026-12-08; ~test/type_arg_qualifiers.til~).
+     - Simd: ~load~ reads a ~Slice~; ~store~ is removed until #329's
+       writable slice. Its tests in ~test/simd.til~, ~test/mlir_options.til~
+       and ~test/mlir.til~ are commented out with a REM.
+     - A zero-filled Array (no buffer) is a valid slot value: a container
+       that callocs Arrays (~Array(Array(Str, 7), 3).new()~,
+       ~Vec(Array(I64, 4)).zeroed(n)~) holds them until set. ~delete~ and
+       ~clone~ accept it (~test_nested_array_unset_slots~).
+     - Found and fixed on the way: the C accessor inliner dropped an
+       argument whose parameter the body never reads (a sized ~len~), so a
+       call's side effects and the parameter's only use vanished; a local
+       copy (~mut a := shape~, ~x := p.field~) had no receiver type in the
+       throws lowering (the Map ~get~ again); the constant folder knew a
+       ~Dynamic~ array literal by the unsized name only.
+     - ~test/mlir.til~ (opt-in) is migrated; what the MLIR backend cannot
+       lower is commented out with a REM, for the Simd/MLIR work: Simd
+       ~load~ from a Slice parameter (loaded by value, not borrowed), Slice
+       ~len~ / ~get~ / ~as_slice~, ~Vec(F32)~ (so ~check_preann_example~),
+       and writes through a ~ref mut~ local. Its ~check_memory~,
+       ~check_pointer_fields~ and ~check_simd_fields~ already failed at
+       master after #490 (their til no longer type-checks); they are left
+       as they were.
+     - Found, not fixed: ~returns ref [8]T~ does not parse ("expected
+       'identifier', found '8'"); ~returns ref Array(T, 8)~ does.
 
    Waiting on the human:
 
@@ -467,9 +538,6 @@
    - A parameter that WRITES into a caller's array of any length (Simd's
      ~store~, the board examples) needs a writable slice, which #329 has
      not decided, or becomes a Vec.
-   - ~Array(ref T, N)~. ~Array(ref T)~ is used by two tests and nothing
-     else (~test/type_arg_qualifiers.til~, ~test/mlir_options.til~).
-     Write the sized one, or drop arrays of refs and keep ~Vec(ref T)~?
    - A collection literal cannot splat a sized Array yet (it folds with
      ~concat~); it reports that. It follows from the first question.
 

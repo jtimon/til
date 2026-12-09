@@ -50,8 +50,8 @@ PUZZLE_QUALITIES := array(PuzzleQuality,
     PuzzleQuality(name="Sus4", middle=5, upper=7))
 
 // Grade the held pitch classes, independent of doubling, octave or inversion.
-puzzle_matches := func(held: Array(I32), root: USize, quality: PuzzleQuality) returns Bool {
-    mut found := Array(Bool).new(12)
+puzzle_matches := func(held: Vec(I32), root: USize, quality: PuzzleQuality) returns Bool {
+    mut found := Array(Bool, 12).new()
     for i : USize in 0..held.len() {
         if held[i].eq(0) { continue }
         interval := (i + 12 - root % 12) % 12
@@ -66,8 +66,8 @@ puzzle_note_name := func(i: USize, mode: I32) returns Str {
     return SOLFEGE_CHROMATIC_NAMES[i % 12].clone()
 }
 
-puzzle_check := func(held: Array(I32), root: USize, quality: PuzzleQuality, mode: I32) returns Str {
-    mut seen := Array(Bool).new(12)
+puzzle_check := func(held: Vec(I32), root: USize, quality: PuzzleQuality, mode: I32) returns Str {
+    mut seen := Array(Bool, 12).new()
     mut notes := ""
     for i : USize in 0..held.len() {
         if held[i].eq(0).or(seen[i % 12]) { continue }
@@ -82,7 +82,7 @@ puzzle_check := func(held: Array(I32), root: USize, quality: PuzzleQuality, mode
 
 // Snapshot on a new note, not on release: lifting fingers one at a time
 // must not turn the last chord into its last remaining note.
-remember_puzzle_chord := func(mut saved: Array(I32), down: Array(I32), previous: Array(I32)) {
+remember_puzzle_chord := func(mut saved: Vec(I32), down: Vec(I32), previous: Vec(I32)) {
     for i : USize in 0..down.len() {
         if down[i].eq(1).and(previous[i].eq(0)) {
             for k : USize in 0..down.len() { saved[k] = down[k].clone() }
@@ -92,11 +92,11 @@ remember_puzzle_chord := func(mut saved: Array(I32), down: Array(I32), previous:
 }
 
 test_puzzle_release_before_check := test() {
-    mut saved := Array(I32).new(3)
-    silent := Array(I32).new(3)
-    mut chord := Array(I32).new(3)
+    mut saved := Vec(I32).zeroed(3)
+    silent := Vec(I32).zeroed(3)
+    mut chord := Vec(I32).zeroed(3)
     for k : USize in 0..3 { chord[k] = 1 }
-    mut tail := Array(I32).new(3)
+    mut tail := Vec(I32).zeroed(3)
     tail[1] = 1
     remember_puzzle_chord(saved, chord, silent)
     remember_puzzle_chord(saved, tail, chord)
@@ -129,7 +129,7 @@ test_piano_harmonic_seventh := test() {
 }
 
 test_puzzle_minor := test() {
-    mut held := Array(I32).new(NUM_KEYS)
+    mut held := Vec(I32).zeroed(NUM_KEYS)
     held[5] = 1; held[9] = 1; held[14] = 1; held[26] = 1
     assert(puzzle_matches(held, 14, PUZZLE_QUALITIES[0]))
     assert(puzzle_matches(held, 14, PUZZLE_QUALITIES[1]).not())
@@ -179,7 +179,7 @@ test_puzzle_clue_voicing := test() {
         for q, quality : PuzzleQuality in PUZZLE_QUALITIES {
             for janko : Bool in array(Bool, false, true) {
                 notes := puzzle_clue_keys(root, quality, janko)
-                mut held := Array(I32).new(NUM_KEYS)
+                mut held := Vec(I32).zeroed(NUM_KEYS)
                 for i : USize in notes {
                     if janko { assert(i.gte(PIANO_C4_KEY_OFFSET).and(i.lte(janko_note(9)))) }
                     held[i] = 1
@@ -210,17 +210,17 @@ main := proc() {
     fnt := LoadFontEx("img/DejaVuSans.ttf".c_str, 48, Option(ref I32).None, 0)
 
     // Key state tracking
-    mut key_down := Array(I32).new(NUM_KEYS)
-    mut prev_down := Array(I32).new(NUM_KEYS)
+    mut key_down := Vec(I32).zeroed(NUM_KEYS)
+    mut prev_down := Vec(I32).zeroed(NUM_KEYS)
     for i in 0..NUM_KEYS {
         key_down[i] = 0
         prev_down[i] = 0
     }
 
     // Note events (circular buffer)
-    mut ev_note := Array(I32).new(MAX_NOTES)
-    mut ev_start := Array(I64).new(MAX_NOTES)
-    mut ev_end := Array(I64).new(MAX_NOTES)
+    mut ev_note := Vec(I32).zeroed(MAX_NOTES)
+    mut ev_start := Vec(I64).zeroed(MAX_NOTES)
+    mut ev_end := Vec(I64).zeroed(MAX_NOTES)
     for i in 0..MAX_NOTES {
         ev_note[i] = 0
         ev_start[i] = 0
@@ -241,14 +241,14 @@ main := proc() {
     mut janko := false
     mut puzzle := false
     mut puzzle_root : I32 = -1
-    mut last_chord := Array(I32).new(NUM_KEYS)
+    mut last_chord := Vec(I32).zeroed(NUM_KEYS)
     mut reveal := false
-    mut answer_keys := Array(Bool).new(NUM_KEYS)
+    mut answer_keys := Vec(Bool).zeroed(NUM_KEYS)
     mut quality_idx : USize = 0
     mut feedback := ""
-    mut clue := Array(Sound).new(3)
+    mut clue := Vec(Sound).zeroed(3)
     mut clue_loaded := false
-    mut janko_labels := Array(Str).new(NUM_KEYS)
+    mut janko_labels := Vec(Str).zeroed(NUM_KEYS)
     for k : USize in 0..NUM_KEYS {
         note := janko_note(k)
         if janko_labels[note].is_empty() {
@@ -259,8 +259,8 @@ main := proc() {
     }
 
     // Pre-generate all 36 sounds for polyphony.
-    mut sounds := Array(Sound).new(NUM_KEYS)
-    mut nathex_sounds := Array(Sound).new(NUM_KEYS)
+    mut sounds := Vec(Sound).zeroed(NUM_KEYS)
+    mut nathex_sounds := Vec(Sound).zeroed(NUM_KEYS)
     for i in 0..NUM_KEYS {
         ref freq : I64 = piano_key_freq(false, i)
         s := make_tone(freq, 10000, 0.1)

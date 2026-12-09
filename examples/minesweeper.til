@@ -16,9 +16,9 @@ main := proc() {
 
     // State arrays
     total_us : USize = TOTAL.to_usize()
-    mut mines := Array(I32).new(total_us)
-    mut counts := Array(I32).new(total_us)
-    mut state := Array(I32).new(total_us)
+    mut mines := Vec(I32).zeroed(total_us)
+    mut counts := Vec(I32).zeroed(total_us)
+    mut state := Vec(I32).zeroed(total_us)
     // state: 0=hidden, 1=revealed, 2=flagged
 
     mut game_over := false

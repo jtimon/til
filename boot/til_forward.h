@@ -359,6 +359,7 @@ typedef struct Map__Str_FuncType Map__Str_FuncType;
 typedef struct Option__Scope Option__Scope;
 typedef struct Map__Str_ImportUnit Map__Str_ImportUnit;
 typedef struct Map__Str_Vec__TypeInstanceArg Map__Str_Vec__TypeInstanceArg;
+typedef struct Map__Str_Vec__I64 Map__Str_Vec__I64;
 typedef struct Map__UPtr_RootBits Map__UPtr_RootBits;
 typedef struct Map__UPtr_ParameterEffects Map__UPtr_ParameterEffects;
 typedef struct Map__Str_Type Map__Str_Type;
@@ -373,7 +374,6 @@ typedef struct Map__Str_Dynamic Map__Str_Dynamic;
 typedef struct Map__Str_Expr Map__Str_Expr;
 typedef struct Option__ref_mut_Declaration Option__ref_mut_Declaration;
 typedef struct Option__ref_Expr Option__ref_Expr;
-typedef struct Array__Str Array__Str;
 typedef struct Vec__TypeBinding Vec__TypeBinding;
 typedef struct Vec__Option__ref_mut_Expr Vec__Option__ref_mut_Expr;
 typedef struct Vec__FFIEntryBox Vec__FFIEntryBox;
@@ -386,12 +386,14 @@ typedef struct Vec__Mode Vec__Mode;
 typedef struct Vec__FuncType Vec__FuncType;
 typedef struct Vec__ImportUnit Vec__ImportUnit;
 typedef struct Vec__Vec__TypeInstanceArg Vec__Vec__TypeInstanceArg;
+typedef struct Vec__Vec__I64 Vec__Vec__I64;
 typedef struct Vec__RootBits Vec__RootBits;
 typedef struct Vec__ParameterEffects Vec__ParameterEffects;
 typedef struct Vec__Type Vec__Type;
 typedef struct Vec__StructLayout Vec__StructLayout;
 typedef struct Option__ref_Mode Option__ref_Mode;
 typedef struct GenericSources GenericSources;
+typedef struct Array__Str_n2_10 Array__Str_n2_10;
 typedef struct Array__Str_n2_12 Array__Str_n2_12;
 typedef struct Array__Str_n1_3 Array__Str_n1_3;
 typedef struct Map__Str_GenericFuncSource Map__Str_GenericFuncSource;
@@ -1181,13 +1183,11 @@ struct Option__priv___src_self_context_til__HostOwnPtrProbe {
 
 typedef struct Array__Str_n2_11 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
 } Array__Str_n2_11;
 
 
 typedef struct Array__Str_n1_2 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
 } Array__Str_n1_2;
 
 
@@ -1358,12 +1358,6 @@ struct Option__ref_Expr {
     Expr *data;
 };
 
-typedef struct Array__Str {
-    TIL_OWN_PTR(U8) data;
-    USize cap;
-} Array__Str;
-
-
 typedef struct Vec__TypeBinding {
     TIL_OWN_PTR(U8) data;
     USize count;
@@ -1448,6 +1442,13 @@ typedef struct Vec__Vec__TypeInstanceArg {
 } Vec__Vec__TypeInstanceArg;
 
 
+typedef struct Vec__Vec__I64 {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__Vec__I64;
+
+
 typedef struct Vec__RootBits {
     TIL_OWN_PTR(U8) data;
     USize count;
@@ -1480,15 +1481,18 @@ struct Option__ref_Mode {
     Mode *data;
 };
 
+typedef struct Array__Str_n2_10 {
+    TIL_OWN_PTR(U8) data;
+} Array__Str_n2_10;
+
+
 typedef struct Array__Str_n2_12 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
 } Array__Str_n2_12;
 
 
 typedef struct Array__Str_n1_3 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
 } Array__Str_n1_3;
 
 
@@ -1883,7 +1887,6 @@ typedef struct priv___src_self_codegen_c_codegen_til__JniCbErr {
 
 typedef struct priv___src_self_codegen_c_codegen_til__CollectionInfo {
     Str type_name;
-    I32 is_vec;
 } priv___src_self_codegen_c_codegen_til__CollectionInfo;
 
 
@@ -1902,7 +1905,6 @@ typedef struct priv___src_self_codegen_c_codegen_til__BuilderFuncSites {
 
 typedef struct Array__Str_n1_6 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
 } Array__Str_n1_6;
 
 
@@ -2077,8 +2079,6 @@ typedef struct priv___src_self_codegen_holyc_codegen_til__HolyCLocalState {
     Map__Str_Str pointer_types;
     Set__Str str_names;
     Set__Str str_pointer_names;
-    Set__Str str_array_names;
-    Set__Str str_array_pointer_names;
     Map__Str_Str struct_types;
     Map__Str_Str struct_pointer_types;
     Map__Str_Str callable_sigs;
@@ -2088,19 +2088,16 @@ typedef struct priv___src_self_codegen_holyc_codegen_til__HolyCLocalState {
 
 typedef struct Array__Str_n2_17 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
 } Array__Str_n2_17;
 
 
 typedef struct Array__Str_n2_14 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
 } Array__Str_n2_14;
 
 
 typedef struct Array__Str_n1_4 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
 } Array__Str_n1_4;
 
 
@@ -2389,7 +2386,6 @@ typedef struct DocEntry {
 
 typedef struct Array__Str_n1_5 {
     TIL_OWN_PTR(U8) data;
-    USize cap;
 } Array__Str_n1_5;
 
 
@@ -2844,6 +2840,12 @@ typedef struct Map__Str_Vec__TypeInstanceArg {
 } Map__Str_Vec__TypeInstanceArg;
 
 
+typedef struct Map__Str_Vec__I64 {
+    Vec__Str keys;
+    Vec__Vec__I64 values;
+} Map__Str_Vec__I64;
+
+
 typedef struct Map__UPtr_RootBits {
     Vec__UPtr keys;
     Vec__RootBits values;
@@ -3221,6 +3223,7 @@ typedef struct Context {
     Bool infer_struct_fields_only;
     Set__Str type_gen_synths;
     Map__Str_Vec__TypeInstanceArg type_instance_args;
+    Map__Str_Vec__I64 type_instance_integers;
     Map__Str_Expr generic_funcs;
     Map__UPtr_RootBits global_borrow_escapes;
     Map__UPtr_ParameterEffects parameter_effects;
@@ -3402,11 +3405,6 @@ typedef struct priv___src_self_codegen_holyc_codegen_til__HolyCEmitState {
     Bool needs_u64_div;
     Bool needs_u64_mod;
     Bool needs_integer_shift;
-    Bool needs_str_array_clone;
-    Bool needs_str_array_get;
-    Bool needs_str_array_concat;
-    Bool needs_str_array_to_vec;
-    Bool needs_str_array_copy;
     Bool needs_panic_parts;
     Set__Str funcsig_names;
     Map__Str_FuncSig callable_sigs;

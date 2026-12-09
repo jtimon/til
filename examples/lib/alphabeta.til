@@ -14,7 +14,7 @@ default_heuristic : Heuristic = (_board) { return 0 }
 default_next_boards : NextBoardsFn = (_board) { return Vec(Board).new() }
 
 Board := struct {
-    data := Array(U8).new(MAX_BOARD.to_usize())
+    data := Array(U8, MAX_BOARD).new()
 }
 
 AlphaBeta := struct {

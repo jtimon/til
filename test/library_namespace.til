@@ -417,7 +417,7 @@ main := proc(args: ..Str) {
     require_contains(File.readfile("gen/til/test/library_namespace_a_forward.h")!,
                      "#define F64_to_str til_")
     // An alias the .c does spell stays.
-    require_contains(lib_a_c, "#define Array__I64_clone til_")
+    require_contains(lib_a_c, "#define Array__I64_n1_2_clone til_")
 
     interpreted := Cmd.new(til_bin, "interpret", "test/library_namespace_consumer.til")
     interpreted.env("LIBRARY_PATH", "gen/lib")

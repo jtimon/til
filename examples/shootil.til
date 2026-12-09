@@ -128,7 +128,7 @@ floor_pos := v3(0, 0, 0)
 floor_size := Vector2(x = 50, y = 50)
 floor_half := floor_size.x / 2
 total_boxes := cube_positions.len() + tall_positions.len() + small_positions.len()
-mut aabbs := Array(BoundingBox).new(total_boxes)
+mut aabbs := Vec(BoundingBox).zeroed(total_boxes)
 cam_radius : F32 = 1 / 2
 zero_f : F32 = 0
 one_f : F32 = 1
