@@ -72,6 +72,7 @@ priv check_owned_arrays_callables := proc(compiler : Str, work : Str) {
 
 priv check_vector_widths := proc(compiler : Str, work : Str) {
     mut source := "mode lib\n"
+    fixture := realpath_str("test/imports/mlir_vector_ops.til").strip_suffix(".til").clone()
     mut declarations := "#include <assert.h>\n#include <stdint.h>\n#include <stdbool.h>\n#include <string.h>\n#include <math.h>\ntypedef struct{const float*data;uint64_t len;}FloatSlice;\n"
     mut checks := "int main(int argc,char**argv){(void)argv;if(argc>1){F16 bad;for(unsigned i=0;i<16;i++)bad.v[i]=1;bad.v[15]=2147483648.0f;cast16(bad);return 77;}\n"
     for width : USize in array(USize, 1, 2, 8, 16, 32) {
@@ -79,13 +80,15 @@ priv check_vector_widths := proc(compiler : Str, work : Str) {
         f := format("WideF", n)
         s := format("WideS", n)
         m := format("WideM", n)
-        source = format(source, "priv ", f, " := Simd(F32,", n, ")\npriv ", s, " := Simd(I32,", n, ")\npriv ", m, " := Simd(Bool,", n, ")\n",
-            "add", n, " := func(a:", f, ",b:", f, ") returns ", f, "{return a+b}\nforward", n, " := func(a:", f, ",b:", f, ") returns ", f, "{return add", n, "(a,b)}\n",
-            "sum", n, " := func(a:", f, ") returns F32{return a.reduce_add()}\nmin", n, " := func(a:", f, ") returns F32{return a.reduce_min()}\nmax", n, " := func(a:", f, ") returns F32{return a.reduce_max()}\n",
-            "divide", n, " := func(a:", s, ",b:", s, ") returns ", s, "{return a/b}\nmask", n, " := func(a:", f, ",b:", f, ") returns ", m, "{return a.lt(b)}\n",
-            "choose", n, " := func(mask:", m, ",a:", f, ",b:", f, ") returns ", f, "{return ", f, ".select(mask,a,b)}\ninvert", n, " := func(mask:", m, ") returns ", m, "{return mask.bnot()}\nall", n, " := func(mask:", m, ") returns Bool{return mask.all()}\n",
-            "cast", n, " := func(a:", f, ") returns ", s, "{return a.cast(I32)}\nfloat", n, " := func(a:", s, ") returns ", f, "{return a.cast(F32)}\n",
-            "lane", n, " := func(a:", f, ",i:USize) returns F32 throws OutOfBounds{return a.get(i)?}\n",
+        w := format("w", n)
+        source = format(source, w, " := import(\"", fixture, "\", N = ", n, ")\n",
+            "priv ", f, " := Simd(F32,", n, ")\npriv ", s, " := Simd(I32,", n, ")\npriv ", m, " := Simd(Bool,", n, ")\n",
+            "forward", n, " := func(a:", f, ",b:", f, ") returns ", f, "{return ", w, ".forward(a,b)}\n",
+            "sum", n, " := func(a:", f, ") returns F32{return ", w, ".sum(a)}\nmin", n, " := func(a:", f, ") returns F32{return ", w, ".minimum(a)}\nmax", n, " := func(a:", f, ") returns F32{return ", w, ".maximum(a)}\n",
+            "divide", n, " := func(a:", s, ",b:", s, ") returns ", s, "{return ", w, ".divide(a,b)}\nmask", n, " := func(a:", f, ",b:", f, ") returns ", m, "{return ", w, ".mask(a,b)}\n",
+            "choose", n, " := func(mask:", m, ",a:", f, ",b:", f, ") returns ", f, "{return ", w, ".choose(mask,a,b)}\ninvert", n, " := func(mask:", m, ") returns ", m, "{return ", w, ".invert(mask)}\nall", n, " := func(mask:", m, ") returns Bool{return ", w, ".all_set(mask)}\n",
+            "cast", n, " := func(a:", f, ") returns ", s, "{return ", w, ".to_int(a)}\nfloat", n, " := func(a:", s, ") returns ", f, "{return ", w, ".to_float(a)}\n",
+            "lane", n, " := func(a:", f, ",i:USize) returns F32 throws OutOfBounds{return ", w, ".lane(a,i)?}\n",
             // REM: Simd load reads a []F32 (#330), and the MLIR backend loads a
             // Slice parameter by value where the checked access wants its
             // address: "use of value '%v15' expects different type than prior
@@ -94,7 +97,7 @@ priv check_vector_widths := proc(compiler : Str, work : Str) {
             // "load", n, " := func(a:[]F32,i:USize) returns ", f, " throws OutOfBounds{return ", f, ".load(a,i)?}\n",
             // REM: Simd store waits on writable slices (#329).
             // "store", n, " := func(a:", f, ",mut b:Array(F32),i:USize) throws OutOfBounds{a.store(b,i)?}\n",
-            "zero", n, " := func() returns ", f, "{return ", f, ".zero()}\nsplat", n, " := func(a:F32) returns ", f, "{return ", f, ".splat(a)}\n")
+            "zero", n, " := func() returns ", f, "{return ", w, ".zero()}\nsplat", n, " := func(a:F32) returns ", f, "{return ", w, ".splat(a)}\n")
         mut arguments := ""
         for i in 0..width {
             if i > 0 { arguments = format(arguments, ",") }
@@ -780,7 +783,7 @@ priv check_pointer_fields := proc(compiler:Str,work:Str) {
     ctypes:=array(Str,"char","unsigned char","short","unsigned short","int","unsigned int","long long","unsigned long long","float","double","bool","unsigned long long","unsigned long long","char","F4","S4","U4","M4","Point")
     names:=format("Byte:=I8\nF4:=Simd(F32,4)\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\nM4:=Simd(Bool,4)\nPoint:=struct{a:I64=0;b:I64=0}\n",
         "Raw:=struct{ref p:Dynamic=0}\nMixedRef:=struct{head:F32=0;ref p:I64}\nRefFloat:=struct{ref p:I64;tail:F64=0}\nRefPair:=struct{ref a:I64;ref b:F64}\nCountTail:=struct{count:USize=0;flag:Bool=false}\n",
-        "VectorRef:=struct{ref p:I64;v:F4=F4.zero()}\nNestedRef:=struct{tag:I8=0;view:MixedRef;m:M4=M4.zero()}\nNodeRef:=struct{value:I64=0;ref next:NodeRef}\nHandles:=struct{ref text:Str;ref bytes:[3]U8}\n")
+        "VectorRef:=struct{ref p:I64;v:F4=F4.zero()}\nNestedRef:=struct{tag:I8=0;view:MixedRef;m:M4=M4.zero()}\nNodeRef:=struct{value:I64=0;ref next:NodeRef}\nHandles:=struct{ref text:Str;ref mut bytes:[3]U8}\n")
     mut source:=format("mode lib\n",names)
     mut declarations:=format("#include <assert.h>\n#include <stdint.h>\n#include <stdbool.h>\n#include <stddef.h>\n#include <stdlib.h>\n#include <string.h>\n",
         "typedef struct{float v[4];}F4;typedef struct{int32_t v[4];}S4;typedef struct{uint32_t v[4];}U4;typedef struct{bool v[4];}M4;typedef struct{long long a,b;}Point;typedef struct{void*p;}Raw;typedef struct{float head;long long*p;}MixedRef;typedef struct{long long*p;double tail;}RefFloat;typedef struct{long long*a;double*b;}RefPair;typedef struct{uint64_t count;bool flag;}CountTail;typedef struct{long long*p;F4 v;}VectorRef;typedef struct{char tag;MixedRef view;M4 m;}NestedRef;typedef struct NodeRef{long long value;struct NodeRef*next;}NodeRef;typedef struct{char*data;uint64_t count,cap;}Text;typedef struct{void*data;}Buffer;typedef struct{Text*text;Buffer*bytes;}Handles;\n",
@@ -789,7 +792,9 @@ priv check_pointer_fields := proc(compiler:Str,work:Str) {
     mut bindings:=format("mode cli\nlink(\"gen/lib/libpointer_fields.so\")\n",names)
     for i, t : Str in types {
         ref ct:Str=ctypes[i]
-        source=format(source,"Box_",t,":=struct{ref value:",t,"}\nmake_",t,":=func(p:Dynamic) returns Box_",t,"{return Box_",t,"(value=p)}\ncopy_",t,":=func(shallow p:Box_",t,") returns Box_",t,"{return p.clone()}\nget_",t,":=func(p:Box_",t,") returns ref ",t,"{return p.value}\nread_",t,":=func(shallow p:Box_",t,") returns ",t,"{return p.value.clone()}\n")
+        mut pointer_arg := "mut p:Dynamic"
+        if t == "I8" || t == "U8" || t == "Byte" { pointer_arg = "p:Dynamic" }
+        source=format(source,"Box_",t,":=struct{ref mut value:",t,"}\nmake_",t,":=func(",pointer_arg,") returns Box_",t,"{return Box_",t,"(value=p)}\ncopy_",t,":=func(shallow p:Box_",t,") returns Box_",t,"{return p.clone()}\nget_",t,":=func(p:Box_",t,") returns ref ",t,"{return p.value}\nread_",t,":=func(shallow p:Box_",t,") returns ",t,"{return p.value.clone()}\n")
         mut qualifier:=""
         if t=="Point" {qualifier="shallow "}
         source=format(source,"write_",t,":=func(p:Box_",t,",",qualifier,"v:",t,"){ref mut slot:",t,"=p.value;slot=v}\nretarget_",t,":=func(mut p:Box_",t,",shallow q:Box_",t,"){p.value=q.value}\n")
@@ -809,7 +814,7 @@ priv check_pointer_fields := proc(compiler:Str,work:Str) {
             declarations=format(declarations,"extern void step_",t,"(Box_",t,"*);\n")
             checks=format(checks,"{",ct," value=(",ct,")-1;Box_",t," p=make_",t,"(&value);step_",t,"(&p);assert(value==0 && p.value==&value);}\n")
         }
-        bindings=format(bindings,"Box_",t,":=struct{ref value:",t,"}\n")
+        bindings=format(bindings,"Box_",t,":=struct{ref mut value:",t,"}\n")
     }
     source=format(source,
         "make_raw:=func(p:Dynamic) returns Raw{return Raw(p=p)}\ncopy_raw:=func(shallow p:Raw) returns Raw{return p.clone()}\ndefault_raw:=func() returns Raw{return Raw()}\nraw_equal:=func(shallow p:Raw,q:Dynamic) returns Bool{return ptr_eq(p.p,q)}\nraw_set:=func(mut p:Raw,q:Dynamic){p.p=q}\n",
@@ -819,10 +824,10 @@ priv check_pointer_fields := proc(compiler:Str,work:Str) {
         "make_vector:=func(p:Dynamic,shallow v:F4) returns VectorRef{return VectorRef(p=p,v=v)}\ncopy_vector:=func(shallow p:VectorRef) returns VectorRef{return p.clone()}\nreplace_vector:=func(mut p:VectorRef,v:F4){p.v=v}\n",
         "make_nested:=func(p:Dynamic,shallow v:F32,shallow m:M4) returns NestedRef{return NestedRef(tag=-7,view=MixedRef(head=v,p=p),m=m)}\ncopy_nested:=func(shallow p:NestedRef) returns NestedRef{return p.clone()}\nread_nested:=func(shallow p:NestedRef) returns I64{ref n:I64=p.view.p;return n.clone()}\n",
         "make_node:=func(p:Dynamic) returns NodeRef{return NodeRef(value=123,next=p)}\ncopy_node:=func(shallow p:NodeRef) returns NodeRef{return p.clone()}\nnode_next:=func(p:NodeRef) returns ref NodeRef{return p.next}\nnext_value:=func(p:NodeRef) returns I64{return p.next.value}\n",
-        "make_handles:=func(text:Dynamic,bytes:Dynamic) returns Handles{return Handles(text=text,bytes=bytes)}\ncopy_handles:=func(shallow p:Handles) returns Handles{return p.clone()}\ntext_ref:=func(p:Handles) returns ref Str{return p.text}\ntext_length:=func(shallow p:Handles) returns USize{return p.text.len()}\nbyte_read:=func(shallow p:Handles,i:USize) returns U8 throws OutOfBounds{ref v:U8=p.bytes.get(i)?;return v.clone()}\n",
-        "byte_write:=func(mut p:Handles,i:USize,v:U8) throws OutOfBounds{p.bytes.set(i,own v.clone())?}\narray_choice:=func(mut p:Handles,mut q:Handles,choice:Bool,v:U8) throws OutOfBounds{p.bytes.set(1,own v.clone())?;ref mut a:[3]U8=p.bytes;if choice{a=q.bytes};a.set(0,own v.clone())?}\n",
-        "local_choice:=func(mut p:Box_I64,mut q:Box_I64,choice:Bool,v:I64){p.value++;ref mut r:I64=p.value;if choice{r=q.value};r=v;r++}\ncounted_ref:=func(p:Box_I64,mut count:I64) returns ref I64{count++;return p.value}\nstep_counted:=func(p:Box_I64,mut count:I64){counted_ref(p,count).inc()}\n",
-        "loop_choice:=func(mut p:Box_I64,mut q:Box_I64,n:USize){p.value++;q.value++;ref mut r:I64=p.value;mut i:USize=0;while i<n{if i.mod(2)==0{r=q.value}else{r=p.value};r++;i++}}\n",
+        "make_handles:=func(text:Dynamic,mut bytes:Dynamic) returns Handles{return Handles(text=text,bytes=bytes)}\ncopy_handles:=func(shallow p:Handles) returns Handles{return p.clone()}\ntext_ref:=func(p:Handles) returns ref Str{return p.text}\ntext_length:=func(shallow p:Handles) returns USize{return p.text.len()}\nbyte_read:=func(shallow p:Handles,i:USize) returns U8 throws OutOfBounds{ref v:U8=p.bytes.get(i)?;return v.clone()}\n",
+        "byte_write:=func(mut p:Handles,i:USize,v:U8) throws OutOfBounds{p.bytes.set(i,own v.clone())?}\narray_choice:=func(mut p:Handles,mut q:Handles,choice:Bool,v:U8) throws OutOfBounds{p.bytes.set(1,own v.clone())?;mut ref mut a:[3]U8=p.bytes;if choice{a=q.bytes};a.set(0,own v.clone())?}\n",
+        "local_choice:=func(mut p:Box_I64,mut q:Box_I64,choice:Bool,v:I64){p.value++;mut ref mut r:I64=p.value;if choice{r=q.value};r=v;r++}\ncounted_ref:=func(p:Box_I64,mut count:I64) returns ref mut I64{count++;return p.value}\nstep_counted:=func(p:Box_I64,mut count:I64){counted_ref(p,count).inc()}\n",
+        "loop_choice:=func(mut p:Box_I64,mut q:Box_I64,n:USize){p.value++;q.value++;mut ref mut r:I64=p.value;mut i:USize=0;while i<n{if i.mod(2)==0{r=q.value}else{r=p.value};r++;i++}}\n",
         "integer_budget:=func(shallow a:I64,shallow b:I64,shallow c:I64,shallow d:I64,shallow e:I64,shallow f:I64,shallow p:MixedRef,shallow last:F64) returns MixedRef{mut out:=p.clone();out.head=(a+b+c+d+e+f).cast(F32)+last.cast(F32);return out}\n",
         "integer_relay:=func(shallow a:I64,shallow b:I64,shallow c:I64,shallow d:I64,shallow e:I64,shallow f:I64,shallow p:MixedRef,shallow last:F64) returns MixedRef{return integer_budget(a,b,c,d,e,f,p,last)}\n",
         "sse_budget:=func(shallow a:F64,shallow b:F64,shallow c:F64,shallow d:F64,shallow e:F64,shallow f:F64,shallow g:F64,shallow h:F64,shallow p:MixedRef,shallow last:I64) returns MixedRef{mut out:=p.clone();out.head=(a+b+c+d+e+f+g+h+last.cast(F64)).cast(F32);return out}\n",
@@ -880,7 +885,7 @@ priv check_simd_fields := proc(compiler:Str,work:Str) {
         ref b:Str=boxes[i];ref lane:Str=lanes[i];ref clane:Str=clanes[i]
         source=format(source,"make_",b,":=func(v:",v,") returns ",b,"{return ",b,"(v=v)}\n",
             "copy_",b,":=func(shallow p:",b,") returns ",b,"{return p.clone()}\nrelay_",b,":=func(shallow p:",b,") returns ",b,"{return copy_",b,"(p)}\n",
-            "read_",b,":=func(shallow p:",b,") returns ",v,"{return p.v.clone()}\nfield_",b,":=func(p:",b,") returns ref ",v,"{return p.v}\n",
+            "read_",b,":=func(shallow p:",b,") returns ",v,"{return p.v.clone()}\nfield_",b,":=func(mut p:",b,") returns ref mut ",v,"{return p.v}\n",
             "replace_",b,":=func(mut p:",b,",v:",v,"){p.v=v}\nlocal_",b,":=func(v:",v,",w:",v,") returns ",b,"{mut p:=",b,"(v=v);p=",b,"(v=w);return p.clone()}\n",
             "lane_",b,":=func(mut p:",b,",i:USize,x:",lane,") throws OutOfBounds{ref mut v:",v,"=p.v;v.set(i,own x)?}\n",
             "default_",b,":=func() returns ",b,"{return ",b,"()}\n")
@@ -888,7 +893,7 @@ priv check_simd_fields := proc(compiler:Str,work:Str) {
         mut replacement:="1.25f"
         if v=="S4" {replacement="-17"};if v=="U4" {replacement="0xfedcba98U"};if v=="M4" {replacement="true"}
         checks=format(checks,"{",b," a=make_",b,"(",inputs[i],"),copy=relay_",b,"(copy_",b,"(a)),local=local_",b,"(",inputs[i],",",others[i],"),zero=default_",b,"();",v," read=read_",b,"(a),zeros={0};assert(memcmp(&a.v,&",inputs[i],",sizeof a.v)==0 && memcmp(&copy.v,&a.v,sizeof a.v)==0 && memcmp(&local.v,&",others[i],",sizeof a.v)==0 && memcmp(&read,&a.v,sizeof a.v)==0 && memcmp(&zero.v,&zeros,sizeof zeros)==0);assert(field_",b,"(&a)==&a.v);replace_",b,"(&a,",others[i],");assert(memcmp(&a.v,&",others[i],",sizeof a.v)==0);const uint64_t indices[]={0,1,2,3,4,UINT64_MAX};for(unsigned k=0;k<6;k++){struct{unsigned char before;",b," body;unsigned char after;}guard;memset(&guard,0x5a,sizeof guard);memcpy(&guard.body.v,&",inputs[i],",sizeof guard.body.v);",v," want=",inputs[i],";",clane," x=",replacement,";uint64_t index=indices[k];if(index<4)memcpy((unsigned char*)&want+index*sizeof x,&x,sizeof x);long long error=0;lane_",b,"(&guard.body,index,x,&error);assert(error==(index<4?0:1) && guard.before==0x5a && guard.after==0x5a && memcmp(&guard.body.v,&want,sizeof want)==0);}}\n")
-        bindings=format(bindings,"make_",b,":=ext_func(shallow v:",v,") returns shallow ",b,"{}\nrelay_",b,":=ext_func(shallow p:",b,") returns shallow ",b,"{}\nfield_",b,":=ext_func(p:",b,") returns ref ",v,"{}\nreplace_",b,":=ext_func(mut p:",b,",shallow v:",v,"){}\nlane_",b,":=ext_func(mut p:",b,",shallow i:USize,shallow x:",lane,") throws OutOfBounds{}\n")
+        bindings=format(bindings,"make_",b,":=ext_func(shallow v:",v,") returns shallow ",b,"{}\nrelay_",b,":=ext_func(shallow p:",b,") returns shallow ",b,"{}\nfield_",b,":=ext_func(mut p:",b,") returns ref mut ",v,"{}\nreplace_",b,":=ext_func(mut p:",b,",shallow v:",v,"){}\nlane_",b,":=ext_func(mut p:",b,",shallow i:USize,shallow x:",lane,") throws OutOfBounds{}\n")
         mut vector:="F4.new(1,2,3,4)";mut scalar:="9"
         if v=="S4" {vector="S4.new(-1,2,-3,4)"};if v=="U4" {vector="U4.new(U32.MAX,2,3,4)"};if v=="M4" {vector="M4.new(true,false,true,false)";scalar="true"}
         reference_body=format(reference_body,"mut p_",b,":=make_",b,"(",vector,");replace_",b,"(p_",b,",",v,".zero());ref mut field_",v,":",v,"=field_",b,"(p_",b,");field_",v,".set(2,own ",scalar,")!;assert_eq(",lane,",p_",b,".v[2],",scalar,");copy_",v,":=relay_",b,"(p_",b,");assert(copy_",v,".v.eq(p_",b,".v).all());lane_",b,"(p_",b,",1,",scalar,")!;assert_eq(",lane,",p_",b,".v[1],",scalar,");\n")
@@ -1087,7 +1092,10 @@ priv check_memory := proc(compiler:Str,work:Str) {
     mut scalar_checks:=""
     for i, t : Str in types {
         ref ct:Str=ctypes[i]
-        source=format(source,"borrow_",t,":=func(a:",t,") returns ref ",t,"{return a}\nrelay_",t,":=func(a:",t,") returns ref ",t,"{return borrow_",t,"(a)}\nset_",t,":=func(mut a:",t,",v:",t,"){a=v}\n")
+        mut borrow_arg := "a:"
+        mut borrow_result := " returns ref "
+        if t == "Bool" { borrow_arg = "mut a:"; borrow_result = " returns ref mut " }
+        source=format(source,"borrow_",t,":=func(",borrow_arg,t,")",borrow_result,t,"{return a}\nrelay_",t,":=func(",borrow_arg,t,")",borrow_result,t,"{return borrow_",t,"(a)}\nset_",t,":=func(mut a:",t,",v:",t,"){a=v}\n")
         declarations=format(declarations,"extern const ",ct," *borrow_",t,"(const ",ct,"*),*relay_",t,"(const ",ct,"*);extern void set_",t,"(",ct,"*,",ct,");\n")
         mut a:="-1";mut b:="7"
         if t=="Bool" {a="false";b="true"}
@@ -1102,8 +1110,8 @@ priv check_memory := proc(compiler:Str,work:Str) {
     source=format(source,
         "Small:=struct{value:I8=0}\nLarge:=struct{a:I64=0;b:I64=0;c:I64=0;d:I64=0}\nOuter:=struct{lead:Bool=false;value:Large}\n",
         "borrow_small:=func(a:Small) returns ref Small{return a}\nborrow_large:=func(a:Large) returns ref Large{return a}\nrelay_large:=func(a:Large) returns ref Large{return extra.keep(borrow_large(a))}\n",
-        "field_ref:=func(a:Outer) returns ref I64{return a.value.c}\nmutate_ref:=func(mut a:Outer,n:I64){ref mut x:I64=field_ref(a);x=x+n}\nread_narrow:=func(a:I8) returns I64{return extra.Borrow.byte(relay_I8(a))}\n",
-        "choose_ref:=func(a:Large,b:Large,shallow take:Bool) returns ref Large{if take{return relay_large(a)};return b}\n",
+        "field_ref:=func(mut a:Outer) returns ref mut I64{return a.value.c}\nmutate_ref:=func(mut a:Outer,n:I64){ref mut x:I64=field_ref(a);x=x+n}\nread_narrow:=func(a:I8) returns I64{return extra.Borrow.byte(relay_I8(a))}\n",
+        "choose_ref:=func(mut a:Large,mut b:Large,shallow take:Bool) returns ref mut Large{if take{return a};return b}\n",
         "F4:=Simd(F32,4)\nS4:=Simd(I32,4)\nM4:=Simd(Bool,4)\nborrow_f4:=func(a:F4) returns ref F4{return a}\nborrow_m4:=func(a:M4) returns ref M4{return a}\n",
         "read_f4:=func(a:F4) returns F4{return borrow_f4(a).clone()}\nread_m4:=func(a:M4) returns M4{return borrow_m4(a).clone()}\n",
         "set_mask:=func(mut a:M4,v:M4){a=v}\nmask_bytes:=func(a:M4) returns U64{local:=a.clone();mut bits:U32=0;memcpy(to_ptr(bits),to_ptr(local),4);return bits.cast(U64)}\n",
@@ -1134,7 +1142,7 @@ priv check_memory := proc(compiler:Str,work:Str) {
     File.writefile(format(work,"/memory_caller.c"),format(declarations,checks))!
     reference_checks:="main:=proc(){mut a:Large=Large(a=1,b=2,c=3,d=4);mut b:Large=Large(a=5);a.c=7;b.a=6;ref mut view:Large=choose_ref(a,b,true);view.c=19;assert_eq(I64,a.c,19);ref other:Large=choose_ref(a,b,false);assert_eq(I64,other.a,6);mut outer:Outer=Outer(value=Large(c=3));mutate_ref(outer,17);assert_eq(I64,outer.value.c,20);narrow:I8=-128;assert_eq(I64,read_narrow(narrow),-128);mut flag:Bool=true;flag=false;ref mut r:Bool=relay_Bool(flag);r=true;assert(flag);assert(stable_address(7,true));assert_eq(I64,heap_cycle(2),42);assert_eq(I64,heap_fill(16),17);println(\"memory PASS\")}\n"
     File.writefile(format(work,"/memory_reference.til"),format("mode cli\nimport(\"memory\")\n",reference_checks))!
-    File.writefile(format(work,"/memory_consumer.til"),format("mode cli\nlink(\"gen/lib/libmemory.so\")\nLarge:=struct{a:I64=0;b:I64=0;c:I64=0;d:I64=0}\nOuter:=struct{lead:Bool=false;value:Large}\nchoose_ref:=ext_func(a:Large,b:Large,shallow take:Bool) returns ref Large{}\nmutate_ref:=ext_func(mut a:Outer,shallow n:I64){}\nread_narrow:=ext_func(shallow a:I8) returns shallow I64{}\nrelay_Bool:=ext_func(a:Bool) returns ref Bool{}\nstable_address:=ext_func(shallow n:I64,shallow take:Bool) returns shallow Bool{}\nheap_cycle:=ext_func(shallow n:UPtr) returns shallow I64{}\nheap_fill:=ext_func(shallow n:UPtr) returns shallow I64{}\n",reference_checks))!
+    File.writefile(format(work,"/memory_consumer.til"),format("mode cli\nlink(\"gen/lib/libmemory.so\")\nLarge:=struct{a:I64=0;b:I64=0;c:I64=0;d:I64=0}\nOuter:=struct{lead:Bool=false;value:Large}\nchoose_ref:=ext_func(mut a:Large,mut b:Large,shallow take:Bool) returns ref mut Large{}\nmutate_ref:=ext_func(mut a:Outer,shallow n:I64){}\nread_narrow:=ext_func(shallow a:I8) returns shallow I64{}\nrelay_Bool:=ext_func(mut a:Bool) returns ref mut Bool{}\nstable_address:=ext_func(shallow n:I64,shallow take:Bool) returns shallow Bool{}\nheap_cycle:=ext_func(shallow n:UPtr) returns shallow I64{}\nheap_fill:=ext_func(shallow n:UPtr) returns shallow I64{}\n",reference_checks))!
     reference:=Cmd.new(compiler,"run","--usize=64","memory_reference.til");checked(reference,work)
     interpreted:=Cmd.new(compiler,"interpret","--usize=64","memory_reference.til");checked(interpreted,work)
     assert_eq(Str,reference.out(),interpreted.out())

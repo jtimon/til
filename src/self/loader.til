@@ -97,10 +97,10 @@ ProgramUnit := struct {
 // Discover explicit dependency edges directly from the importing AST. The
 // calls stay in that AST for init and typer recursion; no positional side
 // table mirrors them.
-priv resolve_imports := proc(body: Expr, source_path: Str, base_dir: Str,
+priv resolve_imports := proc(mut body: Expr, source_path: Str, base_dir: Str,
     mut resolved_set: Set(Str), mut units: Vec(ProgramUnit), lib_dir: Str,
-    mut ctx: Context, cwd: Str) returns I32 {
-    for stmt : Expr in body.children {
+    mut ctx: Context, cwd: Str, outer_args: Map(Str, Expr) = Map(Str, Expr).new()) returns I32 {
+    for mut stmt : Expr in body.children {
         import_path := import_path_for_stmt(stmt, source_path, ctx.symbols)
         if import_path.len() == 0 { continue }
         abs := resolve_import_abs(import_path, base_dir, lib_dir, ctx.import_support_dir)
@@ -114,12 +114,20 @@ priv resolve_imports := proc(body: Expr, source_path: Str, base_dir: Str,
             return 1
         }
         mut args := Map(Str, Expr).new()
-        ref call : Expr = module_import_call(stmt)
+        ref mut call : Expr = module_import_call_mut(stmt)
         for i in 2..call.children.len() {
-            ref arg : Expr = call.children[i]
+            ref mut arg : Expr = call.children[i]
             switch arg.node_type {
             case .NamedArg(name):
                 if args.has(name) { type_error_at(source_path, arg.line, arg.col, format("duplicate module argument: ", name), ctx); return 1 }
+                ref mut actual : Expr = arg.children[0]
+                switch actual.node_type {
+                case .Ident(id):
+                    ref formal : Str = id.ident_name(ctx.symbols.names)
+                    if outer_args.has(formal).not() { type_error_at(source_path, arg.line, arg.col, format("unknown module parameter: ", formal), ctx); return 1 }
+                    actual.node_type = outer_args[formal].node_type.clone()
+                case:
+                }
                 switch arg.children[0].node_type {
                 case .Literal(Literal.Num):
                 case .Literal(Literal.Bool):
@@ -131,7 +139,8 @@ priv resolve_imports := proc(body: Expr, source_path: Str, base_dir: Str,
             case:
             }
         }
-        err := load_import_unit(abs, resolved_set, units, lib_dir, ctx, cwd, module_args = args, suffix = module_instance_suffix(stmt))
+        site := SourceDiagnostic(path = source_path.clone(), line = call.line, col = call.col)
+        err := load_import_unit(abs, resolved_set, units, lib_dir, ctx, cwd, module_args = args, import_stmt = stmt, import_site = site)
         if err > 0 { return err }
     }
     return 0
@@ -154,30 +163,61 @@ priv resolve_mode_import := proc(mode: Mode, mut mode_disp: Str,
 
 priv load_import_unit := proc(abs: Str, mut resolved_set: Set(Str),
     mut units: Vec(ProgramUnit), lib_dir: Str, mut ctx: Context, cwd: Str,
-    supplied_source: Str = "", logical_name: Str = "", import_base: Str = "", module_args: Map(Str, Expr) = Map(Str, Expr).new(), suffix: Str = "") returns I32 {
+    supplied_source: Str = "", logical_name: Str = "", import_base: Str = "", module_args: Map(Str, Expr) = Map(Str, Expr).new(), mut import_stmt: Expr = Expr.new(own NodeType.Body, 0, 0), import_site: SourceDiagnostic = SourceDiagnostic()) returns I32 {
     // Mark before following either kind of edge: explicit and implicit
     // imports share deduplication and cycle handling.
-    identity := format(abs, suffix)
-    if resolved_set.has(identity) { return 0 }
-    resolved_set.add(own identity.clone())
-    mut disp := format(display_path(abs, cwd), suffix)
+    if module_args.len() == 0 && resolved_set.has(abs) { return 0 }
+    mut disp := display_path(abs, cwd)
     mut base_dir := dir_of(abs)
     mut source := supplied_source.clone()
     if supplied_source.len() > 0 {
         disp = logical_name.clone()
         base_dir = import_base.clone()
     } else if load_source_text(abs, source, ctx).not() { return 1 }
+    physical := disp.clone()
+    tokens := tokenize(source, physical, ctx.collect_diagnostics, ctx.diagnostics)
+    if ctx.collect_diagnostics.and(ctx.diagnostics.len() > 0) { return 1 }
+    mut mode_str := ""
+    mut parse_errors_ast : I32 = 0
+    mut ast := parse(tokens, source, physical, mode_str, ctx.anon_type_counter, ctx.symbols, parse_errors_ast, ctx.collect_diagnostics, ctx.diagnostics, module_args, import_site)
+    // parse returns a partial AST for the REPL; do not type a broken file.
+    if parse_errors_ast > 0 { return 1 }
+    mut suffix := ""
+    if module_args.len() > 0 {
+        ref mut call : Expr = module_import_call_mut(import_stmt)
+        // parse places the bound formals first in declaration order. Use the
+        // target type on the edge before computing its value-based identity.
+        for i in 0..module_args.len() {
+            ref formal : Declaration = decl_of(ast.children[i])
+            mut target := formal.til_type.clone()
+            if decl_type_name_ref(formal, ctx.symbols) == "USize" { target = declaration_type_from_name(scope_target_usize_pname(ctx.scope)) }
+            for mut arg : Expr in call.children {
+                switch arg.node_type {
+                case .NamedArg(name):
+                    if name != formal.name { continue }
+                    switch arg.children[0].node_type {
+                    case .Literal(Literal.Num(n)):
+                        if literal_in_range(n.text, target).not() {
+                            type_error_at(import_site.path, arg.children[0].line, arg.children[0].col, format("module argument '", name, "' out of range for ", decl_type_name_ref(formal, ctx.symbols)), ctx)
+                            return 1
+                        }
+                        n.til_type = target.clone()
+                    case:
+                    }
+                case:
+                }
+            }
+        }
+        suffix = module_instance_suffix(import_stmt)
+        disp = format(physical, suffix)
+    }
+    identity := format(abs, suffix)
+    if resolved_set.has(identity) { return 0 }
+    resolved_set.add(own identity.clone())
     if ctx.imported.has(disp) {
         type_error_at(disp, 1, 1, "host prelude identity collides with a file module", ctx)
         return 1
     }
-    tokens := tokenize(source, disp, ctx.collect_diagnostics, ctx.diagnostics)
-    if ctx.collect_diagnostics.and(ctx.diagnostics.len() > 0) { return 1 }
-    mut mode_str := ""
-    mut parse_errors_ast : I32 = 0
-    mut ast := parse(tokens, source, disp, mode_str, ctx.anon_type_counter, ctx.symbols, parse_errors_ast, ctx.collect_diagnostics, ctx.diagnostics, module_args)
-    // parse returns a partial AST for the REPL; do not type a broken file.
-    if parse_errors_ast > 0 { return 1 }
     if supplied_source.len() > 0 {
         if mode_str.len() == 0 { mode_str = "lib" }
         if mode_str != "lib" {
@@ -195,7 +235,7 @@ priv load_import_unit := proc(abs: Str, mut resolved_set: Set(Str),
     mut mode_disp := ""
     mut err := resolve_mode_import(mode, mode_disp, resolved_set, units, lib_dir, ctx, cwd)
     if err > 0 { return err }
-    err = resolve_imports(ast, disp, base_dir, resolved_set, units, lib_dir, ctx, cwd)
+    err = resolve_imports(ast, physical, base_dir, resolved_set, units, lib_dir, ctx, cwd, module_args)
     if err > 0 { return err }
     // A dependency may have claimed this diagnostic identity while the
     // current module was active (not yet inserted), including a prelude cycle.
@@ -207,6 +247,7 @@ priv load_import_unit := proc(abs: Str, mut resolved_set: Set(Str),
         mode_import = mode_disp.clone(), import_dir = base_dir.clone(),
         import_lib_dir = lib_dir.clone())
     if supplied_source.len() > 0 { iu.host_source = source.clone() }
+    if suffix.len() > 0 { iu.template_path = physical.clone() }
     iu.ast.take_children(ast)
     ctx.imported.set(disp, own iu)
     units.push(own ProgramUnit(path = disp.clone()))

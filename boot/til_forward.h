@@ -2697,6 +2697,7 @@ typedef struct TyperFuncState {
 
 
 typedef struct ImportUnit {
+    Str template_path;
     Str mode_str;
     Mode mode;
     TIL_OWN_PTR(Expr) ast;

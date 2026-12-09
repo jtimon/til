@@ -2457,7 +2457,7 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
                 mut reference_slot:=""
                 if local.is_mut && local_type.is(Type.Dynamic).not() {reference_slot=mlir_slot("!llvm.ptr",state);mlir_store(reference_slot,address,"!llvm.ptr",state)}
                 state.values.set(local.name, own MlirBinding(value = address, type_name = t.clone(),
-                    is_mut = local.is_mut && local_type.is(Type.Dynamic).not(), is_ref = t != "!llvm.ptr", is_local_ref=true,is_dynamic=local_type.is(Type.Dynamic),reference_slot=reference_slot,is_signed = mlir_signed(local_type)))
+                    is_mut = local.is_mut.or(local.referent_mut) && local_type.is(Type.Dynamic).not(), is_ref = t != "!llvm.ptr", is_local_ref=true,is_dynamic=local_type.is(Type.Dynamic),reference_slot=reference_slot,is_signed = mlir_signed(local_type)))
                 continue
             }
             if t == "!llvm.ptr" && local_type.is(Type.Dynamic).or(type_is_callable_storage(local_type)).not() { mlir_error(stmt, "unsupported pointer local type", lp); break }
@@ -2548,7 +2548,7 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
             if state.values.has(assignment.name).not() { mlir_error(stmt, "assignment requires a local", lp); break }
             ref binding : MlirBinding = state.values[assignment.name]
             if binding.is_mut.not() { mlir_error(stmt, "assignment requires mutable storage", lp); break }
-            if binding.is_local_ref && binding.is_dynamic.not() && mlir_reference_rhs(stmt.children[0],state,lp) {
+            if binding.reference_slot.len() > 0 && mlir_reference_rhs(stmt.children[0],state,lp) {
                 pointer:=mlir_expr(stmt.children[0],state,lp,true)
                 mlir_store(binding.reference_slot,pointer,"!llvm.ptr",state)
                 continue

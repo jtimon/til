@@ -3,7 +3,19 @@ mode lib
 w8 := import("module_vector_ops", N = 8)
 w16 := import("module_vector_ops", N = 16)
 again := import("module_vector_ops", N = 8)
+wrapped := import("module_vector_wrapper", N = 0x8)
+wrapped16 := import("module_vector_wrapper", N = 16)
 
 sum8 := func(x: F32) returns F32 { return w8.sum_lanes(x) }
 sum16 := func(x: F32) returns F32 { return w16.sum_lanes(x) }
 sum8_again := func(x: F32) returns F32 { return again.sum_lanes(x) }
+
+check_instance_state := func() {
+    assert(w8.next_count() == 1)
+    assert(w16.next_count() == 1)
+    assert(again.next_count() == 2)
+    assert(w8.next_count() == 3)
+    assert(w16.next_count() == 2)
+    assert(wrapped.next_child() == 4)
+    assert(wrapped16.next_child() == 3)
+}

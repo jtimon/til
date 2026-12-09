@@ -1,0 +1,21 @@
+mode lib<N: USize>
+
+priv F := Simd(F32, N)
+priv S := Simd(I32, N)
+priv M := Simd(Bool, N)
+
+priv plus := func(a: F, b: F) returns F { return a + b }
+forward := func(a: F, b: F) returns F { return plus(a, b) }
+sum := func(a: F) returns F32 { return a.reduce_add() }
+minimum := func(a: F) returns F32 { return a.reduce_min() }
+maximum := func(a: F) returns F32 { return a.reduce_max() }
+divide := func(a: S, b: S) returns S { return a / b }
+mask := func(a: F, b: F) returns M { return a.lt(b) }
+choose := func(m: M, a: F, b: F) returns F { return F.select(m, a, b) }
+invert := func(m: M) returns M { return m.bnot() }
+all_set := func(m: M) returns Bool { return m.all() }
+to_int := func(a: F) returns S { return a.cast(I32) }
+to_float := func(a: S) returns F { return a.cast(F32) }
+lane := func(a: F, i: USize) returns F32 throws OutOfBounds { return a.get(i)? }
+zero := func() returns F { return F.zero() }
+splat := func(a: F32) returns F { return F.splat(a) }

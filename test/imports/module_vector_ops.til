@@ -1,6 +1,12 @@
 mode lib<N: USize>
 
 priv Lane := Simd(F32, N)
+priv mut counter := 0
+
+next_count := func() returns I64 {
+    counter++
+    return counter
+}
 
 sum_lanes := func(x: F32) returns F32 {
     return Lane.splat(x).reduce_add()

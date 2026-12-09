@@ -1,0 +1,4 @@
+mode lib<N: USize>
+child := import("module_vector_ops", N = N)
+
+next_child := func() returns I64 { return child.next_count() }

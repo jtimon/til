@@ -144,7 +144,11 @@ priv test_error_file_claim := func(tcase: TestErrorCase, real_path: Str, line: U
 // Report an error at a source position and count it -- unless the position
 // is inside the body of an unsettled test_error (#526), or is the location
 // one of its expectations names in a file, which claims it.
-context_error := proc(mut ctx: Context, phase: DiagnosticPhase, path: Str, line: U32, col: U32, message: Str) {
+context_error := proc(mut ctx: Context, phase: DiagnosticPhase, unit_path: Str, line: U32, col: U32, message: Str) {
+    mut path := unit_path.clone()
+    if ctx.imported.has(unit_path) && ctx.imported[unit_path].template_path.len() > 0 {
+        path = ctx.imported[unit_path].template_path.clone()
+    }
     // Resolved on the first case with a file expectation, at most once.
     mut real_path := ""
     mut resolved := false
@@ -1456,6 +1460,7 @@ func_def_type := func(fdef: Expr) returns shallow FuncType {
 }
 
 ImportUnit := struct {
+    template_path := ""
     mode_str := ""
     mode := Mode()
     own ast := Expr.new(own NodeType.Body, 0, 0)
@@ -1522,6 +1527,11 @@ module_import_call := func(stmt: Expr) returns ref Expr {
     return stmt
 }
 
+module_import_call_mut := func(mut stmt: Expr) returns ref mut Expr {
+    if stmt.node_type.is(NodeType.Decl) { return stmt.children[0] }
+    return stmt
+}
+
 module_instance_suffix := func(stmt: Expr) returns Str {
     ref call : Expr = module_import_call(stmt)
     mut parts := Vec(Str).new()
@@ -1531,7 +1541,21 @@ module_instance_suffix := func(stmt: Expr) returns Str {
         case .NamedArg(name):
             mut value := ""
             switch arg.children[0].node_type {
-            case .Literal(Literal.Num(n)): value = n.text.clone()
+            case .Literal(Literal.Num(n)):
+                switch n.til_type {
+                case .Primitive(Primitive.F32):
+                    number := n.to_f32()
+                    mut bits : U32 = 0
+                    memcpy(to_ptr(bits), to_ptr(number), 4)
+                    value = bits.to_str()
+                case .Primitive(Primitive.F64):
+                    number := n.text.to_f64()
+                    mut bits : U64 = 0
+                    memcpy(to_ptr(bits), to_ptr(number), 8)
+                    value = bits.to_str()
+                case:
+                    value = n.to_u64().to_str()
+                }
             case .Literal(Literal.Bool(b)): value = b.to_str()
             case:
             }

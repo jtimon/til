@@ -3852,7 +3852,7 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
 // `quiet` suppresses that report for a TRIAL parse whose failure is not the
 // user's error -- the REPL's speculative expression wrap, which retries the
 // raw line and reports only if that fails too.
-parse := proc(tokens: Vec(Token), source: Str, path: Str, mut mode_out: Str, mut anon_type_counter: I64, mut symbols: SymbolPool, mut parse_errors: I32 = 0, quiet: Bool = false, mut diagnostics: Vec(SourceDiagnostic) = Vec(SourceDiagnostic).new(), module_args: Map(Str, Expr) = Map(Str, Expr).new()) returns Expr {
+parse := proc(tokens: Vec(Token), source: Str, path: Str, mut mode_out: Str, mut anon_type_counter: I64, mut symbols: SymbolPool, mut parse_errors: I32 = 0, quiet: Bool = false, mut diagnostics: Vec(SourceDiagnostic) = Vec(SourceDiagnostic).new(), module_args: Map(Str, Expr) = Map(Str, Expr).new(), import_site: SourceDiagnostic = SourceDiagnostic()) returns Expr {
     mut p := Parser(tokens = tokens.clone(), pos = 0, path = path.clone(), source = source.substr(0, source.len()), anon_type_counter = anon_type_counter, symbols = symbols)
 
     mut root := Expr.new(own NodeType.Body, 1, 1)
@@ -3869,7 +3869,30 @@ parse := proc(tokens: Vec(Token), source: Str, path: Str, mut mode_out: Str, mut
                 for param : Declaration in params {
                     if bound.has(param.name) { parse_fail(p, 1, 1, "duplicate module parameter: ", param.name); continue }
                     bound.add(own param.name.clone())
-                    if module_args.has(param.name).not() { parse_fail(p, 1, 1, "missing module argument: ", param.name); continue }
+                    if module_args.has(param.name).not() {
+                        if import_site.path.len() > 0 && p.error_count == 0 {
+                            p.path = import_site.path.clone()
+                            parse_fail(p, import_site.line, import_site.col, "missing module argument: ", param.name)
+                        } else { parse_fail(p, 1, 1, "missing module argument: ", param.name) }
+                        continue
+                    }
+                    ref actual : Expr = module_args[param.name]
+                    ref expected : Str = decl_type_name_ref(param, p.symbols)
+                    if p.error_count == 0 && (expected == "Bool" || param.til_type.is(Type.Primitive) || expected == "USize") {
+                        switch actual.node_type {
+                        case .Literal(Literal.Bool):
+                            if expected != "Bool" {
+                                p.path = import_site.path.clone()
+                                parse_fail(p, actual.line, actual.col, "module argument '", param.name, "' expects ", expected, ", got Bool")
+                            }
+                        case .Literal(Literal.Num(n)):
+                            if expected == "Bool" || (n.is_float() && expected != "F32" && expected != "F64") {
+                                p.path = import_site.path.clone()
+                                parse_fail(p, actual.line, actual.col, "module argument '", param.name, "' expects ", expected, ", got ", n.text)
+                            }
+                        case:
+                        }
+                    }
                     mut d := param.clone()
                     d.is_priv = true
                     d.own_type = OwnType.Shallow
@@ -3889,8 +3912,11 @@ parse := proc(tokens: Vec(Token), source: Str, path: Str, mut mode_out: Str, mut
     // Parse body. Drain leading doc comments before the EOF check so
     // trailing /// lines (e.g. a single-line REPL input) don't panic when
     // there's no following statement to attach them to.
-    for arg_name, _ : Expr in module_args {
-        if bound.has(arg_name).not() { parse_fail(p, 1, 1, "unknown module argument: ", arg_name) }
+    for arg_name, arg : Expr in module_args {
+        if bound.has(arg_name).not() && p.error_count == 0 {
+            p.path = import_site.path.clone()
+            parse_fail(p, arg.line, arg.col, "unknown module argument: ", arg_name)
+        }
     }
     while true {
         drain_doc_comments(p)
@@ -3914,7 +3940,7 @@ parse := proc(tokens: Vec(Token), source: Str, path: Str, mut mode_out: Str, mut
     anon_type_counter = p.anon_type_counter
     parse_errors = p.error_count
     if p.error_count > 0 {
-        diagnostics.push(own SourceDiagnostic(phase = DiagnosticPhase.Parse, path = path.clone(), line = p.error_line,
+        diagnostics.push(own SourceDiagnostic(phase = DiagnosticPhase.Parse, path = p.path.clone(), line = p.error_line,
             col = p.error_col, message = p.error_detail.clone()))
     }
     if p.error_count.gt(0).and(quiet.not()) { println(p.error_msg) }

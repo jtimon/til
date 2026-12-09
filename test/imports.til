@@ -3,6 +3,7 @@ import("imports/import_helper")
 import("imports/module_vector_pair")
 
 test_parameterized_module := test() {
+    check_instance_state()
     expect(sum8(2.0) == 16.0, "eight lanes")
     expect(sum16(2.0) == 32.0, "sixteen lanes")
     expect(sum8_again(-1.0) == -8.0, "second import of eight lanes")
