@@ -113,7 +113,25 @@ priv resolve_imports := proc(body: Expr, source_path: Str, base_dir: Str,
             }
             return 1
         }
-        err := load_import_unit(abs, resolved_set, units, lib_dir, ctx, cwd)
+        mut args := Map(Str, Expr).new()
+        ref call : Expr = module_import_call(stmt)
+        for i in 2..call.children.len() {
+            ref arg : Expr = call.children[i]
+            switch arg.node_type {
+            case .NamedArg(name):
+                if args.has(name) { type_error_at(source_path, arg.line, arg.col, format("duplicate module argument: ", name), ctx); return 1 }
+                switch arg.children[0].node_type {
+                case .Literal(Literal.Num):
+                case .Literal(Literal.Bool):
+                case:
+                    type_error_at(source_path, arg.line, arg.col, "module argument requires a numeric or boolean literal", ctx)
+                    return 1
+                }
+                args.set(name, own arg.children[0].clone())
+            case:
+            }
+        }
+        err := load_import_unit(abs, resolved_set, units, lib_dir, ctx, cwd, module_args = args, suffix = module_instance_suffix(stmt))
         if err > 0 { return err }
     }
     return 0
@@ -136,12 +154,13 @@ priv resolve_mode_import := proc(mode: Mode, mut mode_disp: Str,
 
 priv load_import_unit := proc(abs: Str, mut resolved_set: Set(Str),
     mut units: Vec(ProgramUnit), lib_dir: Str, mut ctx: Context, cwd: Str,
-    supplied_source: Str = "", logical_name: Str = "", import_base: Str = "") returns I32 {
+    supplied_source: Str = "", logical_name: Str = "", import_base: Str = "", module_args: Map(Str, Expr) = Map(Str, Expr).new(), suffix: Str = "") returns I32 {
     // Mark before following either kind of edge: explicit and implicit
     // imports share deduplication and cycle handling.
-    if resolved_set.has(abs) { return 0 }
-    resolved_set.add(own abs.clone())
-    mut disp := display_path(abs, cwd)
+    identity := format(abs, suffix)
+    if resolved_set.has(identity) { return 0 }
+    resolved_set.add(own identity.clone())
+    mut disp := format(display_path(abs, cwd), suffix)
     mut base_dir := dir_of(abs)
     mut source := supplied_source.clone()
     if supplied_source.len() > 0 {
@@ -156,7 +175,7 @@ priv load_import_unit := proc(abs: Str, mut resolved_set: Set(Str),
     if ctx.collect_diagnostics.and(ctx.diagnostics.len() > 0) { return 1 }
     mut mode_str := ""
     mut parse_errors_ast : I32 = 0
-    mut ast := parse(tokens, source, disp, mode_str, ctx.anon_type_counter, ctx.symbols, parse_errors_ast, ctx.collect_diagnostics, ctx.diagnostics)
+    mut ast := parse(tokens, source, disp, mode_str, ctx.anon_type_counter, ctx.symbols, parse_errors_ast, ctx.collect_diagnostics, ctx.diagnostics, module_args)
     // parse returns a partial AST for the REPL; do not type a broken file.
     if parse_errors_ast > 0 { return 1 }
     if supplied_source.len() > 0 {
@@ -2349,6 +2368,7 @@ priv collect_import_names := proc(call: Expr, alias: Str, dep: Str, path: Str,
     for i in 2..call.children.len() {
         switch call.children[i].node_type {
         case .Ident(id): selections.add(own Str.clone(id.ident_name(ctx.symbols.names)))
+        case .NamedArg:
         case: type_error_at(path, call.line, call.col, "expected an import selector", ctx)
         }
     }

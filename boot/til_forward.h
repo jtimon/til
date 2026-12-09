@@ -282,9 +282,10 @@ enum {
     Option__U32_TAG_Some
 };
 typedef struct Option__U32 Option__U32;
-typedef struct Set__Str Set__Str;
 typedef struct Map__Str_Str Map__Str_Str;
 typedef struct Vec__Bool Vec__Bool;
+typedef struct Map__Str_Expr Map__Str_Expr;
+typedef struct Set__Str Set__Str;
 typedef struct EvalHeap EvalHeap;
 typedef struct Vec__I64 Vec__I64;
 typedef struct Vec__U64 Vec__U64;
@@ -371,7 +372,6 @@ typedef struct HashMap__Str_Str HashMap__Str_Str;
 typedef struct HashMap__Str_USize HashMap__Str_USize;
 typedef struct Map__Str_Bool Map__Str_Bool;
 typedef struct Map__Str_Dynamic Map__Str_Dynamic;
-typedef struct Map__Str_Expr Map__Str_Expr;
 typedef struct Option__ref_mut_Declaration Option__ref_mut_Declaration;
 typedef struct Option__ref_Expr Option__ref_Expr;
 typedef struct Vec__TypeBinding Vec__TypeBinding;
@@ -1048,13 +1048,6 @@ struct Option__U32 {
     } data;
 };
 
-typedef struct Set__Str {
-    TIL_OWN_PTR(U8) data;
-    USize count;
-    USize cap;
-} Set__Str;
-
-
 typedef struct Map__Str_Str {
     Vec__Str keys;
     Vec__Str values;
@@ -1066,6 +1059,19 @@ typedef struct Vec__Bool {
     USize count;
     USize cap;
 } Vec__Bool;
+
+
+typedef struct Map__Str_Expr {
+    Vec__Str keys;
+    Vec__Expr values;
+} Map__Str_Expr;
+
+
+typedef struct Set__Str {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Set__Str;
 
 
 typedef struct EvalHeap {
@@ -1342,12 +1348,6 @@ typedef struct Map__Str_Dynamic {
     Vec__Str keys;
     Vec__Dynamic values;
 } Map__Str_Dynamic;
-
-
-typedef struct Map__Str_Expr {
-    Vec__Str keys;
-    Vec__Expr values;
-} Map__Str_Expr;
 
 
 struct Option__ref_mut_Declaration {

@@ -1,5 +1,12 @@
 mode test
 import("imports/import_helper")
+import("imports/module_vector_pair")
+
+test_parameterized_module := test() {
+    expect(sum8(2.0) == 16.0, "eight lanes")
+    expect(sum16(2.0) == 32.0, "sixteen lanes")
+    expect(sum8_again(-1.0) == -8.0, "second import of eight lanes")
+}
 
 test_import_func := test() {
     result := double(21)

@@ -1517,6 +1517,38 @@ import_path_for_stmt := func(stmt: Expr, source_path: Str, symbols: SymbolPool) 
 // Resolve one AST import edge exactly as loader discovery did. A miss after
 // loading is an internal graph invariant violation, not recoverable control
 // flow: discovery already reported user-facing missing-file errors.
+module_import_call := func(stmt: Expr) returns ref Expr {
+    if stmt.node_type.is(NodeType.Decl) { return stmt.children[0] }
+    return stmt
+}
+
+module_instance_suffix := func(stmt: Expr) returns Str {
+    ref call : Expr = module_import_call(stmt)
+    mut parts := Vec(Str).new()
+    for i in 2..call.children.len() {
+        ref arg : Expr = call.children[i]
+        switch arg.node_type {
+        case .NamedArg(name):
+            mut value := ""
+            switch arg.children[0].node_type {
+            case .Literal(Literal.Num(n)): value = n.text.clone()
+            case .Literal(Literal.Bool(b)): value = b.to_str()
+            case:
+            }
+            parts.push(own format(name.len().to_str(), "_", name, "_", value.len().to_str(), "_", value))
+        case:
+        }
+    }
+    mut suffix := ""
+    while parts.len() > 0 {
+        mut first : USize = 0
+        for i, part : Str in parts { if part.cmp(parts[first]) < 0 { first = i } }
+        suffix = format(suffix, "@", parts[first])
+        parts.remove_at(first)!
+    }
+    return suffix
+}
+
 resolve_import_for_stmt := proc(stmt: Expr, source_path: Str, iu: ImportUnit,
         cwd: Str, imported: Map(Str, ImportUnit), symbols: SymbolPool, support_dir: Str) returns Str {
     import_path := import_path_for_stmt(stmt, source_path, symbols)
@@ -1525,7 +1557,7 @@ resolve_import_for_stmt := proc(stmt: Expr, source_path: Str, iu: ImportUnit,
     if abs.len() == 0 {
         panic(source_path, ": loaded import no longer resolves: ", import_path)
     }
-    disp := display_path(abs, cwd)
+    disp := format(display_path(abs, cwd), module_instance_suffix(stmt))
     if imported.has(disp) { return disp }
     // The entry keeps the caller's original filename for diagnostics. An
     // import cycle back to that file must still find its canonical identity,

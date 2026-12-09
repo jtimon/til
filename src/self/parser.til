@@ -2298,6 +2298,8 @@ priv parse_call := proc(mut p: Parser, own callee: Expr, call_line: U32, call_co
     while check(p, TokenType.RParen).or(check(p, TokenType.Eof)).not() {
         // Import selectors are names, not expressions. Keep the wildcard
         // on the selector until the loader has the exporting file's AST.
+        // A named module argument starts with an identifier too.
+        if parse_named_arg(p, call) { continue }
         if import_call.and(call.children.len() >= 2).and(check(p, TokenType.Ident)) {
             line := peek_line(p)
             col := peek_col(p)
@@ -2311,7 +2313,6 @@ priv parse_call := proc(mut p: Parser, own callee: Expr, call_line: U32, call_co
             if check(p, TokenType.Comma) { advance(p) }
             continue
         }
-        if parse_named_arg(p, call) { continue }
         // Splat arg: ..expr  OR  rest-pattern marker `..` (followed by
         // a comma or the closing paren, no expression). Splat records the
         // argument's bit and continues to parse the expression.
@@ -3808,15 +3809,35 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
 // `quiet` suppresses that report for a TRIAL parse whose failure is not the
 // user's error -- the REPL's speculative expression wrap, which retries the
 // raw line and reports only if that fails too.
-parse := proc(tokens: Vec(Token), source: Str, path: Str, mut mode_out: Str, mut anon_type_counter: I64, mut symbols: SymbolPool, mut parse_errors: I32 = 0, quiet: Bool = false, mut diagnostics: Vec(SourceDiagnostic) = Vec(SourceDiagnostic).new()) returns Expr {
+parse := proc(tokens: Vec(Token), source: Str, path: Str, mut mode_out: Str, mut anon_type_counter: I64, mut symbols: SymbolPool, mut parse_errors: I32 = 0, quiet: Bool = false, mut diagnostics: Vec(SourceDiagnostic) = Vec(SourceDiagnostic).new(), module_args: Map(Str, Expr) = Map(Str, Expr).new()) returns Expr {
     mut p := Parser(tokens = tokens.clone(), pos = 0, path = path.clone(), source = source.substr(0, source.len()), anon_type_counter = anon_type_counter, symbols = symbols)
 
+    mut root := Expr.new(own NodeType.Body, 1, 1)
+    mut bound := Set(Str).new()
     // Parse optional mode declaration
     if check(p, TokenType.Ident).and(tok_text(p, peek(p)).eq("mode")) {
         advance(p)
         if check(p, TokenType.Ident).or(check(p, TokenType.KwTest)) {
             mode_out = tok_text(p, peek(p)).clone()
             advance(p)
+            if check(p, TokenType.Lt) {
+                if mode_out != "lib" { parse_fail(p, peek_line(p), peek_col(p), "module parameters require mode lib") }
+                params := parse_generic_params(p)
+                for param : Declaration in params {
+                    if bound.has(param.name) { parse_fail(p, 1, 1, "duplicate module parameter: ", param.name); continue }
+                    bound.add(own param.name.clone())
+                    if module_args.has(param.name).not() { parse_fail(p, 1, 1, "missing module argument: ", param.name); continue }
+                    mut d := param.clone()
+                    d.is_priv = true
+                    d.own_type = OwnType.Shallow
+                    // The import binds this formal even if its only read is
+                    // folded into a type before ordinary use checking.
+                    d.used = true
+                    mut binding := Expr.new(own NodeType.Decl(d), 1, 1)
+                    binding.add_child(own module_args[param.name].clone())
+                    root.add_child(own binding)
+                }
+            }
         } else {
             expect_token(p, TokenType.Ident)
         }
@@ -3825,7 +3846,9 @@ parse := proc(tokens: Vec(Token), source: Str, path: Str, mut mode_out: Str, mut
     // Parse body. Drain leading doc comments before the EOF check so
     // trailing /// lines (e.g. a single-line REPL input) don't panic when
     // there's no following statement to attach them to.
-    mut root := Expr.new(own NodeType.Body, 1, 1)
+    for arg_name, _ : Expr in module_args {
+        if bound.has(arg_name).not() { parse_fail(p, 1, 1, "unknown module argument: ", arg_name) }
+    }
     while true {
         drain_doc_comments(p)
         if check(p, TokenType.Eof) { break }

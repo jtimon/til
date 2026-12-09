@@ -1,0 +1,9 @@
+mode lib
+
+w8 := import("module_vector_ops", N = 8)
+w16 := import("module_vector_ops", N = 16)
+again := import("module_vector_ops", N = 8)
+
+sum8 := func(x: F32) returns F32 { return w8.sum_lanes(x) }
+sum16 := func(x: F32) returns F32 { return w16.sum_lanes(x) }
+sum8_again := func(x: F32) returns F32 { return again.sum_lanes(x) }
