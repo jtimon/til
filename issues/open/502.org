@@ -2,7 +2,7 @@
 # category: bugs
 ** OPEN #502 A for-in loop variable shadowing a local of the same name miscompiles in C
 
-Found while working on [[./472.org][#472]] (examples/ci_collect.til);
+Found while working on [[../fixed/472.org][#472]] (examples/ci_collect.til);
 reproduced at master 4266191.
 
 #+begin_src til

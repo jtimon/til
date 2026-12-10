@@ -228,7 +228,7 @@ assembler dependency; the separate implemented proof is described below.
   necessary staged evaluation of already-resolved functions and generators.
   Follow ~doc/self.org~ for preparation/use migrations rather than breaking
   the seed compiler mid-transition.
-- [ ] Preserve [[./472.org][#472]]'s frontend determinism contract. Compile-time JIT code
+- [ ] Preserve [[../fixed/472.org][#472]]'s frontend determinism contract. Compile-time JIT code
   runs on the host, while queried layout/semantics belong to the selected
   target. Code addresses, host widths and floating-point behavior must not
   leak into persistent program results. Replacing interpretation alone does

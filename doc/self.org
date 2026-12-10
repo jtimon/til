@@ -191,34 +191,45 @@
   is a trailing reuse stamp, which names the compiler binary that wrote
   the file.
 
-  What checks the HOST half is CI (#473). Five jobs -- Linux x64, Linux
-  arm64, macOS arm64, macOS x64 and the Windows ~til.exe~ -- each run their
-  own compiler over a small corpus and upload a list of hashes: the
-  ~til ast --phase~ records at all five phases, per source file, and the
-  file a translate writes for every target at both widths
-  (~examples/ci_collect.til produce~). The ~collect~ job compares the
-  lists and fails on any difference or on an item one host left out; a
-  list is all it reads. A Windows checkout has CR LF line ends, so the
-  records are read as text and a ~///~ doc comment's text ends before the
-  CR. For binaries the two Linux hosts also list what they build for the
-  mac targets (two programs and a library with its archive and object;
-  ~produce-binary~) together with the identity of their toolchain, and
-  ~collect~ compares those only where the toolchains are the same, per the
-  rule above.
+  What checks the HOST half is CI (#473). Every job that can build is a
+  producer, eleven in all: Linux x64 (also at ~--usize=64~), Linux arm64,
+  macOS arm64, macOS x64, the Windows ~til.exe~, and the emulated Linux
+  jobs (riscv64, arm64, x86, arm32, riscv32), each of which builds its
+  own ~bin/til_<arch>~, checks with ~cmp~ that it is the file its host
+  built, and lists with it under qemu-user. Each runs its own compiler
+  over a small corpus and uploads a list of hashes: the ~til ast --phase~
+  records at all five phases, per source file, and the file a translate
+  writes for every target at both widths (~examples/ci_collect.til
+  produce~). The ~collect~ job compares the lists and fails on any
+  difference or on an item one host left out; a list is all it reads. A
+  Windows checkout has CR LF line ends, so the records are read as text
+  and a ~///~ doc comment's text ends before the CR.
+
+  For binaries every host also lists what it builds for each target it
+  can build (~produce-binary~): ~til~ itself at both widths, the ~til~
+  that ~make~ builds and the target's own host tests, two programs, a
+  library (archive, object, shared library), til's runtime and core as
+  shared libraries, and the vendored archives a program links (libffi,
+  nng, libsecp256k1, raylib, tinyfiledialogs), with their sections and
+  archive members, so a difference can be traced to its part. Each list
+  also records the toolchain the host used, per the rule above, for
+  diagnosis only. A cross-built ~til~ is the native host's tested
+  ~bin/til~ byte for byte: the native suite tests the same bytes every
+  other host writes.
 
   In short, what is reproducible today. Inputs of a build are the source,
   the target and ~--usize~, the compiler's revision, and for a binary the
-  target's toolchain; anything a macro reads from outside (files, git, the
-  environment) is an input its author declares. Not inputs: the host, its
-  CPU, its C library, the checkout's location, the time, the compiler's
-  own layout. Held on every push: the compiler's state before a backend
-  and the generated source, from five hosts; binaries from two checkout
-  roots and times; and, for the mac targets, small programs and a library
-  from two Linux hosts. NOT yet held, and what #472 is still open for:
-  the compiler binary itself from two hosts, a natively built binary
-  against a cross-built one, the vendored libraries ~til~ links, and the
-  other targets. Generated C built with another compiler than the
-  target's is outside all of this.
+  target's pinned toolchain; anything a macro reads from outside (files,
+  git, the environment) is an input its author declares. Not inputs: the
+  host, its CPU, its C library, the checkout's location, the time, the
+  compiler's own layout. Held on every push, from every host that builds
+  the target: the compiler's state before a backend, the generated
+  source, and the binaries listed above for the linux, windows, mac and
+  android targets. Outside it: wasm32's binaries between hosts (#512),
+  the Intel Mac as a host for the linux and android targets (#511), an
+  android APK packaged on the Windows host, TempleOS (its source is
+  compared; its binaries are built in the guest), and generated C built
+  with another compiler than the target's.
 
 ** Shared program builder
 

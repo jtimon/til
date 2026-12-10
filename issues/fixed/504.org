@@ -522,4 +522,4 @@ six with ~produce-binary~ now, in one list each.
 
 - The Intel Mac: [[../open/511.org][#511]].
 - raylib and tinyfiledialogs are built pinned but are in no list; they
-  go with [[../open/472.org][#472]]'s remaining item.
+  go with [[./472.org][#472]]'s remaining item.

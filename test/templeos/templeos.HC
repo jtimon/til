@@ -22,6 +22,29 @@ U0 GuestInputReady()
   }
 }
 
+// The PS/2 driver drops a packet whose bytes arrive more than 1/8s apart,
+// which a loaded TCG host can cause. Each frame reports the raw mouse state
+// when it changed, so the host driver sees every monitor mouse command land
+// and resends a lost one. run_guest drops these lines before comparing.
+I64 guest_mouse_last[6];
+Bool guest_mouse_reported=FALSE;
+U0 GuestMouseReport()
+{
+  I64 now[6],i;
+  Bool changed=!guest_mouse_reported;
+  now[0]=ms_hard.prescale.x; now[1]=ms_hard.prescale.y; now[2]=ms_hard.prescale.z;
+  now[3]=ms_hard.bttns[0]; now[4]=ms_hard.bttns[1]; now[5]=ms_hard.bttns[2];
+  for (i=0;i<6;i++)
+    if (now[i]!=guest_mouse_last[i]) changed=TRUE;
+  if (changed) {
+    guest_mouse_reported=TRUE;
+    MemCpy(guest_mouse_last,now,sizeof(now));
+    U8 *line=MStrPrint("TILTEST:MS %d %d %d %d %d %d\n",now[0],now[1],now[2],now[3],now[4],now[5]);
+    GuestReport(line);
+    Free(line);
+  }
+}
+
 U0 GuestSaveDiagnostics()
 {
   I64 size;

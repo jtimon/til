@@ -72,7 +72,6 @@
 ** Medium
 *** [[./open/383.org][#383]] Coordinate alternative backend runtimes and conformance tests
 *** [[./open/453.org][#453]] Add a FASM native assembly backend
-*** [[./open/472.org][#472]] Deterministic builds independent of build host
 *** [[./open/474.org][#474]] Replace AST interpretation with native JIT execution
 ** Low
 *** [[./open/151.org][#151]] TempleOS target

@@ -16,7 +16,7 @@ the detailed bootstrap and low-address/OS-adapter requirements live in #151.
 Porting the assembler to TempleOS is distinct from adding TempleOS output
 to this backend. The latter is not required to produce Linux ELF in the guest.
 Current Linux-only host invocation and target restrictions remain the actual
-implementation. [[./472.org][#472]] owns determinism; [[../fixed/473.org][#473]] owns the producer/consumer
+implementation. [[../fixed/472.org][#472]] owns determinism; [[../fixed/473.org][#473]] owns the producer/consumer
 CI cells, whose functional checks need not wait for reproducible bytes.
 
 *** Reference

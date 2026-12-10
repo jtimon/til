@@ -2568,23 +2568,21 @@ jobs:
           path: tmp/hashes-binary-linux/windows-x64.txt
           if-no-files-found: error
       # Issue #472: the two android targets from the Windows host, the last
-      # host that builds them and listed nothing for them. On trial until a
-      # run shows its native artifacts equal to the other hosts'. Without
-      # ANDROID_HOME: the list holds the native artifacts, not the APK
-      # payload (no APK has been packaged on a Windows host yet).
-      - name: Write the android binary hash list with the pinned LLVM (trial)
+      # host that builds them. Run 3377 showed its native artifacts equal to
+      # the other hosts'. Without ANDROID_HOME: the list holds the native
+      # artifacts, not the APK payload (no APK has been packaged on a Windows
+      # host yet).
+      - name: Write the android binary hash list with the pinned LLVM
         if: always()
-        continue-on-error: true
         shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
         run: |
           export PATH="$PWD/vendor/llvm/bin:$PWD/vendor/llvm-mingw/bin:$PATH"
           unset ANDROID_HOME
           ./bin/make vendor/raylib/build-android-x64/libraylib.a vendor/raylib/build-android-arm64/libraylib.a
           mkdir -p tmp/hashes-binary-android
-          ./bin/til.exe run -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til produce-binary-trial windows-x64 tmp/hashes-binary-android/windows-x64.txt bin/til.exe android-x64 android-arm64
-      - name: Upload the android binary hash list (trial)
+          ./bin/til.exe run -o bin/c/ci_collect -c gen/c/ci_collect.c examples/ci_collect.til produce-binary windows-x64 tmp/hashes-binary-android/windows-x64.txt bin/til.exe android-x64 android-arm64
+      - name: Upload the android binary hash list
         if: always()
-        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: hashes-binary-android-windows-x64

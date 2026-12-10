@@ -96,7 +96,7 @@ an emulator where available. A collecting job checks completeness and, as
 determinism is established, that corresponding outputs for each target hash
 identically regardless of producer host.
 
-This is a separate CI improvement issue. [[../open/472.org][#472]] owns deterministic
+This is a separate CI improvement issue. [[./472.org][#472]] owns deterministic
 compilation, starting with lexing through the pre-codegen boundary. Only the
 corresponding equality gates depend on its milestones; native tests, functional
 cross-build coverage, artifact delivery and toolchain research can proceed now.
@@ -1024,7 +1024,7 @@ macOS arm64 now build both Android raylib archives, run the two-root/time
 regression for both Android targets/layouts, and include Android native
 artifacts in their existing hash lists. The groups start on trial, with
 section/member diagnostics. Local evidence and the resource-path fix are
-in [[../open/472.org][#472]]; no real cross-host CI result is claimed yet. APK
+in [[./472.org][#472]]; no real cross-host CI result is claimed yet. APK
 packaging/signing coverage is implemented in [[./505.org][#505]]: SDK-capable
 producers add the exact aligned APK before signing to the existing trial
 lists. Local root/time checks compare final signed APKs with a shared key
@@ -1036,7 +1036,7 @@ Native Android artifacts are strict across the three existing producers.
 APK payloads and their native libraries use a strict ~apk~ comparison group
 containing only SDK-capable producers; toolchain identities stay informational.
 The three producer steps and uploads now fail the run on failure or absent
-hash lists. Cross-host evidence and local failure checks are in [[../open/472.org][#472]],
+hash lists. Cross-host evidence and local failure checks are in [[./472.org][#472]],
 "Android native and APK comparisons become strict". Other targets retain
 their existing strict/trial policies.
 

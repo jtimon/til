@@ -38,7 +38,7 @@ that requires Python: til already has Cmd, File, directory copying,
 environment handling and sleep_ms. This is missing maintained test
 coverage, not a missing language or standard-library primitive.
 
-Related: [[../open/462.org][#462]] implements Android builds; [[../open/472.org][#472]] owns
+Related: [[../open/462.org][#462]] implements Android builds; [[./472.org][#472]] owns
 reproducible output and [[../open/473.org][#473]] owns cross-producer CI comparisons.
 
 *** Acceptance

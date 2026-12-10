@@ -97,4 +97,4 @@ every step that runs today still runs, on the same kind of machine:
 
 - [[../open/473.org][#473]] adds per-host cross builds of every target; its extra
   mac work lands in these same two jobs and should follow this layout.
-- [[../open/472.org][#472]] owns the deterministic compilation those builds check.
+- [[./472.org][#472]] owns the deterministic compilation those builds check.

@@ -38,6 +38,33 @@ guest_driver := func(input_commands: Str = "") returns Str {
             "set ready \"TILTEST:BEGIN\\nTILTEST:INPUT\\n\"\nwhile {1} {\n",
             " set log [open /work/debug.log rb]\n set prefix [read $log [string length $ready]]\n close $log\n",
             " if {$prefix eq $ready} {break}\n after 100\n send \"info status\\r\"\n expect \"(qemu)\"\n}\n",
+            // A GUI frame reports the raw mouse state when it changed
+            // (GuestMouseReport). Wait for the next report past the last one
+            // consumed; a monitor mouse command that produces none within ~5s
+            // was dropped by the guest's PS/2 driver and is sent again. Moves
+            // are split so each is one PS/2 packet: a partly lost move would
+            // still report, at the wrong place.
+            "set acked 0\nproc guest_ack {} {\n global acked\n for {set i 0} {$i < 50} {incr i} {\n",
+            "  set log [open /work/debug.log rb]\n  seek $log $acked\n  set tail [read $log]\n  close $log\n",
+            "  set at [string first \"TILTEST:MS \" $tail]\n",
+            "  if {$at >= 0} {\n   set end [string first \"\\n\" $tail $at]\n",
+            "   if {$end >= 0} {set acked [expr {$acked + $end + 1}]; return 1}\n  }\n",
+            "  after 100\n  send \"info status\\r\"\n  expect \"(qemu)\"\n }\n return 0\n}\n",
+            "proc expect_ack {what} {\n if {![guest_ack]} {puts stderr \"no guest mouse report: $what\"; abort_guest 126}\n}\n",
+            "proc monitor_mouse {command} {\n for {set try 0} {$try < 3} {incr try} {\n",
+            "  guest_drain\n  send \"$command\\r\"\n  expect \"(qemu)\"\n  if {[guest_ack]} {after 500; return}\n }\n",
+            " puts stderr \"guest never saw: $command\"\n abort_guest 126\n}\n",
+            // Skip reports already present (a frame can sample one packet's
+            // update half done and report twice) so the next wait sees only
+            // what the next command causes.
+            "proc guest_drain {} {\n global acked\n set log [open /work/debug.log rb]\n seek $log $acked\n set tail [read $log]\n close $log\n",
+            " set end [string last \"\\n\" $tail]\n if {$end >= 0} {set acked [expr {$acked + $end + 1}]}\n}\n",
+            "proc guest_enter {} {\n guest_drain\n send \"sendkey ret 80\\r\"\n expect \"(qemu)\"\n}\n",
+            "proc guest_move {dx dy {dz 0}} {\n while {$dx != 0 || $dy != 0 || $dz != 0} {\n",
+            "  set sx [expr {max(-127, min(127, $dx))}]\n  set sy [expr {max(-127, min(127, $dy))}]\n",
+            "  monitor_mouse \"mouse_move $sx $sy $dz\"\n",
+            "  set dx [expr {$dx - $sx}]\n  set dy [expr {$dy - $sy}]\n  set dz 0\n }\n}\n",
+            "proc guest_button {mask} {monitor_mouse \"mouse_button $mask\"}\n",
             input_commands)
     }
     return format(
@@ -105,9 +132,15 @@ run_guest := proc(uid: Str, name: Str, expected: Str, outcome: Str, input_comman
     if status != expected_status {
         panic(name, ": QEMU status ", status.to_str(), "; see ", WORK, "/run.log and debug.log")
     }
-    actual := File.readfile(format(WORK, "/debug.log"))!
+    raw := File.readfile(format(WORK, "/debug.log"))!
     framed := format("TILTEST:BEGIN\n", expected, end)
-    File.writefile(format(WORK, "/", name, ".log"), actual)!
+    File.writefile(format(WORK, "/", name, ".log"), raw)!
+    // GuestMouseReport's lines only pace the host driver; the saved log keeps them.
+    mut kept := Vec(Str).new()
+    for line: Str in raw.split("\n") {
+        if line.starts_with("TILTEST:MS ").not() { kept.push(own line.clone()) }
+    }
+    actual := join(kept, "\n")
     if actual != framed {
         panic(name, ": guest output mismatch; expected '", framed, "', got '", actual, "'")
     }
@@ -121,7 +154,7 @@ priv run_input_guest := proc(uid: Str, name: Str, expected: Str, input_commands:
     // console case signal as the reader enters GetStr. Stage only the test
     // copy of the runtime with this hook, just like the allocation ledger.
     mut hook := "  TilGuiPollInput;\n}"
-    mut marked := "  TilGuiPollInput;\n  GuestInputReady;\n}"
+    mut marked := "  TilGuiPollInput;\n  GuestInputReady;\n  GuestMouseReport;\n}"
     if line_input {
         hook = "  U8 *input=GetStr;"
         marked = "  GuestInputReady;\n  U8 *input=GetStr;"
@@ -346,12 +379,14 @@ gui_scissor_checks := proc(identity: Str, bits: Str) {
 // so a press, move and release that all land inside one guest frame are
 // never seen as a drag; under QEMU TCG a frame of this demo can run well
 // past 150ms. Runs 2843-2847 lost drags, wheel clicks and a cursor key at
-// 150-300ms pacing.
+// 150-300ms pacing. Each mouse command also waits for the guest to report it
+// (guest_move/guest_button); each run starts once its first frame reported.
 gui_mouse_input := func() returns Str {
     return format("for {set run 0} {$run<2} {incr run} {\n",
-        "foreach command {\"mouse_move 160 160\" \"mouse_button 1\" \"mouse_move 80 0\" \"mouse_button 0\" \"mouse_button 2\" \"mouse_button 0\" \"mouse_move 600 0\" \"mouse_button 1\" \"mouse_move -120 0\" \"mouse_button 0\" \"mouse_move 8 24\"} {\n",
-        "send \"$command\\r\"\nexpect \"(qemu)\"\nafter 500\n}\n",
-        "send \"sendkey ret 80\\r\"\nexpect \"(qemu)\"\nafter 600\n}\n")
+        "expect_ack \"run $run first frame\"\n",
+        "guest_move 160 160\nguest_button 1\nguest_move 80 0\nguest_button 0\nguest_button 2\nguest_button 0\n",
+        "guest_move 600 0\nguest_button 1\nguest_move -120 0\nguest_button 0\nguest_move 8 24\n",
+        "guest_enter\n}\n")
 }
 
 gui_mouse_checks := proc(identity: Str, bits: Str) {
@@ -405,9 +440,9 @@ gui_wheel_checks := proc(identity: Str, bits: Str) {
     program := File.readfile(format(WORK, "/TILTEST.HC"))!
     File.appendfile(format(WORK, "/TILTEST.HC"),
         "\nBool wheel_old_ac=AutoComplete(OFF); MsSet(0,0,0); TilMain; AutoComplete(wheel_old_ac);\n")!
-    input := format("foreach command {\"mouse_move 160 160\" \"mouse_move 0 0 -1\" \"mouse_move 0 0 -1\" \"mouse_move 0 0 -1\" \"mouse_move 0 0 1\" \"mouse_move 640 0\" \"mouse_move 0 0 -1\"} {\n",
-        "send \"$command\\r\"\nexpect \"(qemu)\"\nafter 500\n}\n",
-        "send \"sendkey ret 80\\r\"\nexpect \"(qemu)\"\n")
+    input := format("expect_ack \"first frame\"\n",
+        "guest_move 160 160\nguest_move 0 0 -1\nguest_move 0 0 -1\nguest_move 0 0 -1\nguest_move 0 0 1\n",
+        "guest_move 640 0\nguest_move 0 0 -1\nguest_enter\n")
     run_input_guest(identity, format("gui_wheel_", bits),
         "GUI mouse: pane=0 selection=0..0 resets=0 dragging=false\nGUI wheel: left=2 right=1\n", input)
 
@@ -449,13 +484,12 @@ gui_middle_checks := proc(identity: Str, bits: Str) {
     File.appendfile(format(WORK, "/TILTEST.HC"),
         "\nBool middle_old_ac=AutoComplete(OFF); MsSet(0,0,0); TilMain; MsSet(0,0,0); TilMain; AutoComplete(middle_old_ac);\n")!
     input := format("for {set run 0} {$run<2} {incr run} {\n",
-        "foreach command {\"mouse_move 160 160\" \"mouse_move 0 0 -1\" \"mouse_move 0 0 -1\" \"mouse_move 640 0\" \"mouse_move 0 0 -1\"} {\n",
-        "send \"$command\\r\"\nexpect \"(qemu)\"\nafter 500\n}\n",
-        "if {$run==0} {send \"mouse_move -640 0\\r\"\nexpect \"(qemu)\"\nafter 500}\n",
-        "send \"mouse_button 4\\r\"\nexpect \"(qemu)\"\nafter 500\n",
-        "if {$run==0} {send \"mouse_move 640 0\\r\"} else {send \"mouse_move -640 0\\r\"}\nexpect \"(qemu)\"\nafter 500\n",
-        "send \"mouse_button 0\\r\"\nexpect \"(qemu)\"\nafter 500\n",
-        "send \"sendkey ret 80\\r\"\nexpect \"(qemu)\"\nafter 600\n}\n")
+        "expect_ack \"run $run first frame\"\n",
+        "guest_move 160 160\nguest_move 0 0 -1\nguest_move 0 0 -1\nguest_move 640 0\nguest_move 0 0 -1\n",
+        "if {$run==0} {guest_move -640 0}\n",
+        "guest_button 4\n",
+        "if {$run==0} {guest_move 640 0} else {guest_move -640 0}\n",
+        "guest_button 0\nguest_enter\n}\n")
     mouse_line := "GUI mouse: pane=0 selection=0..0 resets=0 dragging=false\n"
     run_input_guest(identity, format("gui_middle_", bits), format(mouse_line,
         "GUI wheel: left=0 right=1\nGUI middle: resets=1\n", mouse_line,

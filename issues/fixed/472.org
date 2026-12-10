@@ -1,6 +1,42 @@
 # priority: medium
 # category: backends
-** WIP #472 Deterministic builds independent of build host
+** FIXED #472 Deterministic builds independent of build host
+
+*** Post-mortem
+
+Root cause: the same til source did not give the same bytes on every
+build host. Frontend and generated source: sizes of the running compiler
+baked into generated code, the checkout's absolute path in reuse stamps,
+debug info and Mach-O object names, archive timestamps, ~VERSION~
+following git's abbreviation length, nonfinite float text from the host
+C library and a NaN's sign from the host CPU, and the CR of a CR LF
+checkout in a ~///~ doc comment. Binaries: whatever toolchain the host
+had (its own compilers, its ~ar~), paths written as seen from the build
+directory, and on Windows clang joining a header's directory and name
+with a backslash and CreateProcess finding a dotted program name only
+with ~.exe~.
+
+What changed: each cause fixed where it was introduced (steps F1-F7,
+L3a/L3b and the plan-to-finish steps below); one pinned toolchain per
+target (LLVM 23.1.5, llvm-mingw, Bootlin glibc trees, the NDK's API 28
+sysroot) and ~llvm-ar --format=gnu~ for every archive; file-prefix maps
+that respell paths the same on every host; and every CI job that can
+build is a producer (~examples/ci_collect.til~ ~produce~ and
+~produce-binary~), whose lists the ~collect~ job compares, failing on any
+difference or missing item. A cross-built ~til~ is the native host's
+tested ~bin/til~ byte for byte, so the cross builds need no tests of
+their own (#473). The last piece: the two android targets from the
+Windows host, strict from this commit after run 3377 showed them equal
+(3272 items equal, 0 different; only the diagnostic toolchain lines
+differ).
+
+Regression tests: rows ~self_translate~ and ~translate_layouts~ under
+~make check_usize64~, ~reproducible_build~, ~float_fold~, ~observe~ and
+~line_ends~; and CI's ~collect~ job on every push. Outside this issue:
+wasm32 binaries between hosts (#512) and the Intel Mac as a host for the
+linux and android targets (#511); not covered: an APK packaged on the
+Windows host, TempleOS binaries (built in the guest), and generated C
+built with another compiler than the target's.
 
 *** Reopened 2026-11-15 (Jorge): closed too early
 
@@ -200,7 +236,7 @@ No GCC/Clang installation inside TempleOS is assumed.
   produce identical hashes within the declared comparison groups.
 - [X] Generated source and every companion file agree across reference hosts
   for the same supported target/backend/configuration.
-- [ ] Native and cross-built binaries, including runtime/core libraries,
+- [X] Native and cross-built binaries, including runtime/core libraries,
   match across reference hosts using the pinned target toolchain. CI rollout
   and failure propagation are tracked in #473.
 - [X] Trace discrepancies to their source and add regression coverage for
@@ -4212,3 +4248,8 @@ sysroot's include and arch directories, the C runtime's directory),
 and the android raylib objects a map of ~vendor/raylib/src/~ and its
 ~external/~ to themselves. On a Linux host the 40 differing items are
 the bytes run 3372 listed there.
+
+Run 3377 (master bb242d9): the Windows host's android lists equal every
+other host's, 128 items per target and width; only the toolchain lines,
+always on trial, differ. The step is strict from here
+(~produce-binary~, no ~continue-on-error~).
