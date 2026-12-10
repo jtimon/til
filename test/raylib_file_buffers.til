@@ -1,0 +1,21 @@
+mode gui
+
+main := proc() {
+    // Read this fixture itself (starts with 'm') so parallel test runs
+    // don't share a temporary output file.
+    path := "test/raylib_file_buffers.til"
+    mut size: I32 = 0
+    ref mut raw: U8 = LoadFileData(path.c_str, size)
+    assert(!raw.is_null())
+    assert(size > 0)
+    assert(raw == 109)
+    UnloadFileData(raw)
+    ref mut text: I8 = LoadFileText(path.c_str)
+    assert(!text.is_null())
+    assert(text == 'm')
+    UnloadFileText(text)
+    missing := "test/no_such_file.til"
+    assert(LoadFileText(missing.c_str).is_null())
+    assert(LoadFileData(missing.c_str, size).is_null())
+    assert(size == 0)
+}

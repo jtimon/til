@@ -1,0 +1,32 @@
+mode lib
+
+// Type-check only. The native API can invalidate the pointed-to value.
+release_item := ext_proc(mut value: I32) {}
+acquire_item := ext_proc() returns ref mut I32 {}
+
+Resource := struct {
+    ref mut data: I32
+namespace:
+    get := func(self: Resource, i: USize) returns ref I32 { return ptr_add(self.data, i.to_uptr() * I32.size().to_uptr()) }
+    delete := proc(own self: Resource, call_free: Bool = true) {
+        release_item(self.data)
+        if call_free { free(own self) }
+    }
+}
+
+bad := proc() returns ref I32 {
+    ref mut data: I32 = acquire_item()
+    owner := Resource(data = data)
+    return owner[0]
+}
+
+View := struct {
+    ref data: I32
+namespace:
+    get := func(self: View, i: USize) returns ref I32 { return ptr_add(self.data, i.to_uptr() * I32.size().to_uptr()) }
+}
+
+good := func(data: I32) returns ref I32 {
+    view := View(data = data)
+    return view[0]
+}

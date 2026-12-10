@@ -1003,11 +1003,14 @@ MemRealloc := ext_proc(mut ptr : Dynamic, shallow size : U32) returns Dynamic {}
 MemFree := ext_proc(mut ptr : Dynamic) {}
 
 // File system management functions
-LoadFileData := ext_proc(fileName : I8, mut dataSize : I32) returns ref I8 {}
+// Nullable native byte pointer: check is_null() before reading. On success,
+// release the original pointer to dataSize bytes exactly once with UnloadFileData.
+LoadFileData := ext_proc(fileName : I8, mut dataSize : I32) returns ref mut U8 {}
 UnloadFileData := ext_proc(mut data : U8) {}
 SaveFileData := ext_proc(fileName : I8, mut data : Dynamic, shallow dataSize : I32) returns shallow Bool {}
 ExportDataAsCode := ext_proc(data : U8, shallow dataSize : I32, fileName : I8) returns shallow Bool {}
-LoadFileText := ext_proc(fileName : I8) returns ref I8 {}
+// Nullable native byte pointer to NUL-terminated text; release once with UnloadFileText.
+LoadFileText := ext_proc(fileName : I8) returns ref mut I8 {}
 UnloadFileText := ext_proc(mut text : I8) {}
 SaveFileText := ext_proc(fileName : I8, text : I8) returns shallow Bool {}
 

@@ -15125,7 +15125,24 @@ priv summary_expr_bits := func(e: Expr, roots: Map(Str, RootBits), scope: TypeSc
                         if fo.is_some() {
                             ref bfd : Declaration = fo.unwrap()
                             if bfd.own_type.is(OwnType.Ref) {
-                                return RootBits(alias = base.into,
+                                mut alias := base.into
+                                // An owner can release a foreign allocation through a
+                                // ref field in its destructor. The referent then needs
+                                // the carrier to stay live as well as its source.
+                                drop := find_namespace_func(bdef_o.unwrap(), "delete", scope, symbols)
+                                if drop.is_some() {
+                                    key := word_bits(to_ptr(funcdef_of(drop.unwrap()))).to_uptr()
+                                    if ctx.parameter_effects.has(key) {
+                                        ref field: Str = fad.field_access_name(symbols.names)
+                                        for place: ParameterPlace in ctx.parameter_effects[key].writes {
+                                            if place.parameter == 0 && (place.field == field || place.field == "*") {
+                                                alias = alias.bor(base.alias)
+                                                break
+                                            }
+                                        }
+                                    }
+                                }
+                                return RootBits(alias = alias,
                                     carried = base.alias.bor(base.carried))
                             }
                         }
