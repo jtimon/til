@@ -1532,7 +1532,7 @@ module_import_call_mut := func(mut stmt: Expr) returns ref mut Expr {
     return stmt
 }
 
-module_instance_suffix := func(stmt: Expr) returns Str {
+module_instance_suffix := func(stmt: Expr, symbols: SymbolPool) returns Str {
     ref call : Expr = module_import_call(stmt)
     mut parts := Vec(Str).new()
     for i in 2..call.children.len() {
@@ -1557,6 +1557,7 @@ module_instance_suffix := func(stmt: Expr) returns Str {
                     value = n.to_u64().to_str()
                 }
             case .Literal(Literal.Bool(b)): value = b.to_str()
+            case .Ident(id): value = format("type_", id.ident_name(symbols.names))
             case:
             }
             parts.push(own format(name.len().to_str(), "_", name, "_", value.len().to_str(), "_", value))
@@ -1581,7 +1582,7 @@ resolve_import_for_stmt := proc(stmt: Expr, source_path: Str, iu: ImportUnit,
     if abs.len() == 0 {
         panic(source_path, ": loaded import no longer resolves: ", import_path)
     }
-    disp := format(display_path(abs, cwd), module_instance_suffix(stmt))
+    disp := format(display_path(abs, cwd), module_instance_suffix(stmt, symbols))
     if imported.has(disp) { return disp }
     // The entry keeps the caller's original filename for diagnostics. An
     // import cycle back to that file must still find its canonical identity,

@@ -99,7 +99,7 @@ ProgramUnit := struct {
 // table mirrors them.
 priv resolve_imports := proc(mut body: Expr, source_path: Str, base_dir: Str,
     mut resolved_set: Set(Str), mut units: Vec(ProgramUnit), lib_dir: Str,
-    mut ctx: Context, cwd: Str, outer_args: Map(Str, Expr) = Map(Str, Expr).new()) returns I32 {
+    mut ctx: Context, cwd: Str, outer_args: Map(Str, Expr) = Map(Str, Expr).new(), outer_types: Map(Str, Str) = Map(Str, Str).new()) returns I32 {
     for mut stmt : Expr in body.children {
         import_path := import_path_for_stmt(stmt, source_path, ctx.symbols)
         if import_path.len() == 0 { continue }
@@ -114,6 +114,7 @@ priv resolve_imports := proc(mut body: Expr, source_path: Str, base_dir: Str,
             return 1
         }
         mut args := Map(Str, Expr).new()
+        mut forwarded := Map(Str, Str).new()
         ref mut call : Expr = module_import_call_mut(stmt)
         for i in 2..call.children.len() {
             ref mut arg : Expr = call.children[i]
@@ -124,13 +125,18 @@ priv resolve_imports := proc(mut body: Expr, source_path: Str, base_dir: Str,
                 switch actual.node_type {
                 case .Ident(id):
                     ref formal : Str = id.ident_name(ctx.symbols.names)
-                    if outer_args.has(formal).not() { type_error_at(source_path, arg.line, arg.col, format("unknown module parameter: ", formal), ctx); return 1 }
-                    actual.node_type = outer_args[formal].node_type.clone()
+                    if outer_args.has(formal) {
+                        forwarded.set(name, own outer_types[formal].clone())
+                        actual.node_type = outer_args[formal].node_type.clone()
+                    } else if declaration_type_from_name(formal).is(Type.Primitive).not() {
+                        type_error_at(source_path, arg.line, arg.col, format("unknown module parameter or primitive type: ", formal), ctx); return 1
+                    }
                 case:
                 }
                 switch arg.children[0].node_type {
                 case .Literal(Literal.Num):
                 case .Literal(Literal.Bool):
+                case .Ident:
                 case:
                     type_error_at(source_path, arg.line, arg.col, "module argument requires a numeric or boolean literal", ctx)
                     return 1
@@ -140,7 +146,7 @@ priv resolve_imports := proc(mut body: Expr, source_path: Str, base_dir: Str,
             }
         }
         site := SourceDiagnostic(path = source_path.clone(), line = call.line, col = call.col)
-        err := load_import_unit(abs, resolved_set, units, lib_dir, ctx, cwd, module_args = args, import_stmt = stmt, import_site = site)
+        err := load_import_unit(abs, resolved_set, units, lib_dir, ctx, cwd, module_args = args, import_stmt = stmt, import_site = site, forwarded = forwarded)
         if err > 0 { return err }
     }
     return 0
@@ -163,7 +169,7 @@ priv resolve_mode_import := proc(mode: Mode, mut mode_disp: Str,
 
 priv load_import_unit := proc(abs: Str, mut resolved_set: Set(Str),
     mut units: Vec(ProgramUnit), lib_dir: Str, mut ctx: Context, cwd: Str,
-    supplied_source: Str = "", logical_name: Str = "", import_base: Str = "", module_args: Map(Str, Expr) = Map(Str, Expr).new(), mut import_stmt: Expr = Expr.new(own NodeType.Body, 0, 0), import_site: SourceDiagnostic = SourceDiagnostic()) returns I32 {
+    supplied_source: Str = "", logical_name: Str = "", import_base: Str = "", module_args: Map(Str, Expr) = Map(Str, Expr).new(), mut import_stmt: Expr = Expr.new(own NodeType.Body, 0, 0), import_site: SourceDiagnostic = SourceDiagnostic(), forwarded: Map(Str, Str) = Map(Str, Str).new()) returns I32 {
     // Mark before following either kind of edge: explicit and implicit
     // imports share deduplication and cycle handling.
     if module_args.len() == 0 && resolved_set.has(abs) { return 0 }
@@ -183,12 +189,24 @@ priv load_import_unit := proc(abs: Str, mut resolved_set: Set(Str),
     // parse returns a partial AST for the REPL; do not type a broken file.
     if parse_errors_ast > 0 { return 1 }
     mut suffix := ""
+    mut formal_types := Map(Str, Str).new()
     if module_args.len() > 0 {
         ref mut call : Expr = module_import_call_mut(import_stmt)
         // parse places the bound formals first in declaration order. Use the
         // target type on the edge before computing its value-based identity.
         for i in 0..module_args.len() {
             ref formal : Declaration = decl_of(ast.children[i])
+            formal_type := decl_type_name_ref(formal, ctx.symbols).clone()
+            formal_types.set(formal.name, own formal_type.clone())
+            ref supplied : Expr = module_args[formal.name]
+            if forwarded.has(formal.name) && forwarded[formal.name] != formal_type {
+                type_error_at(import_site.path, supplied.line, supplied.col, format("forwarded module parameter expects ", formal_type, ", got ", forwarded[formal.name]), ctx)
+                return 1
+            }
+            if supplied.node_type.is(NodeType.Ident) != (formal_type == "Type") {
+                type_error_at(import_site.path, supplied.line, supplied.col, format("module argument '", formal.name, "' expects ", formal_type), ctx)
+                return 1
+            }
             mut target := formal.til_type.clone()
             if decl_type_name_ref(formal, ctx.symbols) == "USize" { target = declaration_type_from_name(scope_target_usize_pname(ctx.scope)) }
             for mut arg : Expr in call.children {
@@ -208,7 +226,7 @@ priv load_import_unit := proc(abs: Str, mut resolved_set: Set(Str),
                 }
             }
         }
-        suffix = module_instance_suffix(import_stmt)
+        suffix = module_instance_suffix(import_stmt, ctx.symbols)
         disp = format(physical, suffix)
     }
     identity := format(abs, suffix)
@@ -235,7 +253,7 @@ priv load_import_unit := proc(abs: Str, mut resolved_set: Set(Str),
     mut mode_disp := ""
     mut err := resolve_mode_import(mode, mode_disp, resolved_set, units, lib_dir, ctx, cwd)
     if err > 0 { return err }
-    err = resolve_imports(ast, physical, base_dir, resolved_set, units, lib_dir, ctx, cwd, module_args)
+    err = resolve_imports(ast, physical, base_dir, resolved_set, units, lib_dir, ctx, cwd, module_args, formal_types)
     if err > 0 { return err }
     // A dependency may have claimed this diagnostic identity while the
     // current module was active (not yet inserted), including a prelude cycle.

@@ -101,6 +101,13 @@ main := proc() {
     check_module_error(root, cwd, ", N = 8, N = 16", "duplicate module argument: N")
     check_module_error(root, cwd, ", N = 8, Width = 16", "unknown module argument: Width")
     check_module_error(root, cwd, ", N = true", "expects USize, got Bool")
+    File.writefile("tmp/interp_session_double.til", "mode lib<N: F64>\nvalue := func() returns F64 { return N }\n")!
+    File.writefile("tmp/interp_session_single.til", "mode lib<N: F32>\nd := import(\"interp_session_double\", N = N)\n")!
+    File.writefile("tmp/interp_session_module_caller.til", "mode lib\ns := import(\"interp_session_single\", N = 16777217)\n")!
+    precision := load_program("tmp/interp_session_module_caller.til", root, cwd, Vec(Str).new(), "", true)
+    assert(precision.load_errors > 0)
+    ref mismatch : SourceDiagnostic = precision.ctx.diagnostics[0]
+    expect(mismatch.path.ends_with("/interp_session_single.til") && mismatch.line == 2 && mismatch.message.contains("expects F64, got F32"), mismatch.render())
     File.writefile("tmp/interp_session_byte.til", "mode lib<N: U8>\nvalue := func() returns U8 { return N }\n")!
     File.writefile("tmp/interp_session_module_caller.til", "mode lib\nimport(\"interp_session_byte\", N = 256)\n")!
     overflow := load_program("tmp/interp_session_module_caller.til", root, cwd, Vec(Str).new(), "", true)

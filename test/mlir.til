@@ -138,20 +138,23 @@ priv check_core_bodies := proc(compiler:Str,work:Str) {
     ctypes:=array(Str,"int8_t","int16_t","int32_t","int64_t","uint8_t","uint16_t","uint32_t","uint64_t")
     widths:=array(Str,"8","16","32","64")
     mut source:="mode lib\ncompare_bool:=func(a:Bool,b:Bool) returns I64{return a.cmp(b)}\n"
+    unity_path := realpath_str("test/imports/integer_unity.til").strip_suffix(".til").clone()
+    signed_path := realpath_str("test/imports/signed_ops.til").strip_suffix(".til").clone()
     mut declarations:="#include <assert.h>\n#include <stdint.h>\n#include <stdbool.h>\n#include <string.h>\nextern int64_t compare_bool(bool,bool);\n"
     mut checks:="int main(void){assert(compare_bool(false,true)==-1 && compare_bool(true,false)==1 && compare_bool(true,true)==0 && compare_bool(false,false)==0);\n"
     mut bindings:="mode cli\nlink(\"gen/lib/libcore_bodies.so\")\ncompare_bool:=ext_func(shallow a:Bool,shallow b:Bool) returns shallow I64{}\n"
     mut assertions:="main:=proc(){mut flag:=false;flag=flag.not();assert_eq(I64,compare_bool(flag,false),1);assert_eq(I64,compare_bool(false,flag),-1);assert_eq(I64,compare_bool(flag,flag),0);\n"
     for i, t : Str in types {
         ref ct:Str=ctypes[i]
-        source=format(source,"unity_",t,":=func(a:",t,") returns ",t,"{return a.unity()}\n")
+        source=format(source,"u",t,":=import(\"",unity_path,"\", T = ",t,")\nunity_",t,":=func(a:",t,") returns ",t,"{return u",t,".unity(a)}\n")
         declarations=format(declarations,"extern ",ct," unity_",t,"(",ct,");\n")
         bindings=format(bindings,"unity_",t,":=ext_func(shallow a:",t,") returns shallow ",t,"{}\n")
         assertions=format(assertions,"{mut v:",t,"=",t,".MAX;v=v-1;assert_eq(",t,",unity_",t,"(v),1);}\n")
         checks=format(checks,"assert(unity_",t,"((",ct,")0)==1 && unity_",t,"((",ct,")-1)==1);\n")
         if i>=4 {continue}
+        source=format(source,"s",t,":=import(\"",signed_path,"\", T = ",t,")\n")
         for operation : Str in array(Str,"neg","abs") {
-            source=format(source,operation,"_",t,":=func(a:",t,") returns ",t,"{return a.",operation,"()}\nforward_",operation,"_",t,":=func(a:",t,") returns I64{return ",operation,"_",t,"(a)}\n")
+            source=format(source,operation,"_",t,":=func(a:",t,") returns ",t,"{return s",t,".",operation,"(a)}\nforward_",operation,"_",t,":=func(a:",t,") returns I64{return s",t,".forward_",operation,"(a)}\n")
             declarations=format(declarations,"extern ",ct," ",operation,"_",t,"(",ct,");extern int64_t forward_",operation,"_",t,"(",ct,");\n")
             bindings=format(bindings,operation,"_",t,":=ext_func(shallow a:",t,") returns shallow ",t,"{}\nforward_",operation,"_",t,":=ext_func(shallow a:",t,") returns shallow I64{}\n")
         }

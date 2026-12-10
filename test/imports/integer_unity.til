@@ -1,0 +1,3 @@
+mode lib<T: Type>
+
+unity := func(a: T) returns T { return a.unity() }

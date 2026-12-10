@@ -109,6 +109,14 @@ A parameterized wrapper can pass its own parameter on with
 value: an import at ~N = 0x8~ shares state with one at ~N = 8~, whether
 the import is direct or forwarded through a wrapper.
 
+A forwarded argument must have the same declared type as the receiving
+parameter. For example, an ~F32~ parameter cannot be passed to an ~F64~
+parameter by reinterpreting its original literal at the higher precision.
+
+Use ~mode lib<T: Type>~ to parameterize a library over a primitive type.
+For example, ~ops := import("signed_ops", T = I16)~ gives functions
+declared with ~a: T~ an ~I16~ parameter in that instance.
+
 ** Selective imports
 
 Names after the path select public top-level declarations to use by their bare names:
