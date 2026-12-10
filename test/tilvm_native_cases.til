@@ -520,7 +520,39 @@ native_enum_test := proc(root: Str) {
     println("installed TilVm native enum PASS")
 }
 
+priv mut payload_buffer := "seed"
+priv mut payload_calls: I64 = 0
+priv receive_payload := proc(text: Str) {
+    noop_proc()
+    assert_eq(Str, text, "insert:A")
+    payload_buffer = format(text.strip_prefix("insert:"), payload_buffer)
+    payload_calls++
+}
+
+// Also runnable with an interpreted outer host: til interpret tilvm_native.til ROOT payload.
+priv payload_round_trip := proc(root: Str) {
+    File.writefile("payload_guest.til", format("mode lib\nimport(\"./gen/til/vm_native\")\n",
+        "on_key := proc() { assert(send_payload(\"insert:A\")) }\n"))!
+    native.attach_payload(receive_payload)
+    mut vm := TilVm.new(root)
+    start := clock_ms()
+    vm.load_file("payload_guest.til")!
+    loaded := clock_ms()
+    mut key := vm.lookup("on_key")!
+    found := clock_ms()
+    assert_eq(I64, payload_calls, 0)
+    key.call()!
+    called := clock_ms()
+    assert_eq(Str, payload_buffer, "Aseed")
+    assert_eq(I64, payload_calls, 1)
+    native.detach_payload()
+    assert(native.send_payload("insert:A").not())
+    assert_eq(I64, payload_calls, 1)
+    println("payload round trip PASS: ", payload_buffer, "; load/lookup/call ms: ", loaded - start, "/", found - loaded, "/", called - found)
+}
+
 native_state_tests := proc(root: Str, with_config_and_reload: Bool = false) {
+    payload_round_trip(root)
     check_adders()
     mut adders := TilVm.new(root)
     adders.load_file("adder_check.til")!
@@ -622,6 +654,7 @@ native_config_tests := proc(root: Str) {
 run_native_tilvm_family := proc(root: Str, family: Str) {
     switch family {
     case "state": native_state_tests(root)
+    case "payload": payload_round_trip(root)
     case "config": native_config_tests(root)
     case "reload": editor_buffer_test(root)
     case "prelude":
