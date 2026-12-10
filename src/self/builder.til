@@ -1907,8 +1907,15 @@ priv compiler_executable := proc() returns Str {
     return get_exe_path()
 }
 
+priv unit_file_path := func(lp : LoadedProgram, unit_path : Str) returns Str {
+    ref template : Str = lp.ctx.imported[unit_path].template_path
+    if template.len() > 0 { return template.clone() }
+    return unit_path.clone()
+}
+
 priv translation_inputs := proc(lp: LoadedProgram) returns Vec(Str) {
-    mut inputs := lp.unit_paths()
+    mut inputs := Vec(Str).new()
+    for unit_path : Str in lp.unit_paths() { inputs.push(own unit_file_path(lp, unit_path)) }
     for mode_file : Str in lp.mode_files { inputs.push(own mode_file.clone()) }
     inputs.push(own compiler_executable())
     return inputs
@@ -2114,7 +2121,13 @@ set_reuse_stamps := proc(mut lp: LoadedProgram, command: Str, custom_bin: Str, c
     translation.push(own lp.cptr32.to_str())
     translation.push(own lp.cpu.name.clone())
     translation.push(own lp.ctx.check_unused_imports.to_str())
-    for unit_path : Str in lp.unit_paths() { translation.push(own path_from_dir(realpath_str(unit_path), out_dir)) }
+    for unit_path : Str in lp.unit_paths() {
+        // An instantiated module's path is its file spelling plus a typed
+        // instance suffix. Only the file can be resolved on disk.
+        file := unit_file_path(lp, unit_path)
+        relative := path_from_dir(realpath_str(file), out_dir)
+        translation.push(own format(relative, unit_path.strip_prefix(file)))
+    }
     for mode_file : Str in lp.mode_files { translation.push(own path_from_dir(realpath_str(mode_file), out_dir)) }
     lp.translation_stamp = stamp_of(translation)
     // The executable's stamp is a string inside the executable (or the

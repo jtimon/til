@@ -698,6 +698,37 @@ list_til_build := proc(compiler: Str, target: Str, target_level: Str, directory:
     list_sections(target, target_level, format(til_binary, extension), "src/til.til til", format(directory, "/til_section"), lines)
 }
 
+// The two native x64 jobs run the same MLIR build with different compiler
+// layouts. Keep these rows separate from the C and cross-target rows.
+priv list_mlir_build := proc(compiler : Str, directory : Str, library : Str, mut lines : Vec(Str)) {
+    app := format(directory, "/ci_mlir.til")
+    binary := format(directory, "/ci_mlir")
+    File.writefile(format(directory, "/ci_mlir_ops.til"), format(
+        "mode lib<N: USize, T: Type>\npriv Lanes := Simd(F32, N)\n",
+        "sum := func(x: F32) returns F32 { return Lanes.splat(x).reduce_add() }\n",
+        "add := func(a: T, b: T) returns T { return a + b }\n"))!
+    File.writefile(app, format("mode cli\n",
+        "small := import(\"ci_mlir_ops\", N = 8, T = I16)\n",
+        "large := import(\"ci_mlir_ops\", N = 16, T = I32)\n",
+        "main := proc() {\n",
+        "    mut x : F32 = 1\n    x = x + 1\n    mut a : I16 = 40\n    a++\n    mut b : I32 = 40000\n    b++\n",
+        "    assert(small.sum(x) == 16 && large.sum(x) == 32)\n",
+        "    assert(small.add(a, 1) == 42 && large.add(b, 1) == 40002)\n}\n"))!
+    build := Cmd.new(compiler, "build", "--backend=mlir", "--target=linux-x64", "--usize=64", "--opt=2",
+        "--force-rebuild", "-o", binary, app)
+    build.run_checked()
+    Cmd.new(format("./", binary)).run_checked()
+    Cmd.new(compiler, "build", "--backend=mlir", "--target=linux-x64", "--usize=64", "--opt=2",
+        "--force-rebuild", library).run_checked()
+
+    paths := vec(Str, binary, format("gen/mlir/", directory, "/ci_mlir.mlir"),
+        format("gen/mlir/", directory, "/ci_binary_lib.mlir"), "gen/lib/ci_binary_lib.o",
+        "gen/lib/libci_binary_lib.a", "gen/lib/libci_binary_lib.so")
+    items := vec(Str, "ci_mlir.til ci_mlir", "ci_mlir.til ci_mlir.mlir", "ci_binary_lib.til ci_binary_lib.mlir",
+        "ci_binary_lib.til ci_binary_lib.o", "ci_binary_lib.til libci_binary_lib.a", "ci_binary_lib.til libci_binary_lib.so")
+    for i, hash : Str in sha256_of(paths) { lines.push(own format(hash, " binary-trial linux-x64 mlir 64 ", items[i])) }
+}
+
 // Level "binary": artifacts a run has shown equal between producers; a
 // difference fails the collect job. Level "binary-trial": artifacts being
 // tried; compared and printed the same way, never failing. An artifact
@@ -895,6 +926,9 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
             format(directory, "/libnng_members"), lines)
         if linux_pinned(target) {
             list_members(target, target_level, secp, "vendor libsecp256k1.a", format(directory, "/libsecp_members"), lines)
+        }
+        if target == "linux-x64" && (producer == "linux-x64" || producer == "linux-x64-usize64") {
+            list_mlir_build(compiler, directory, library, lines)
         }
     }
     write_list(list, lines)

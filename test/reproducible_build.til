@@ -72,11 +72,13 @@ same_file := proc(what: Str, first: Str, second: Str) {
 
 check_layout := proc(compiler: Str, target_flag: Str, width: Str) {
     android := target_flag.contains("android-")
-    program := "mode script\nwords := vec(Str, \"same\", \"bytes\")\nprintln(words[0], \" \", words[1])\n"
+    program := "mode script\nfirst := import(\"reproducible_ops\", N = 8)\nsecond := import(\"reproducible_ops\", N = 16)\nwords := vec(Str, \"same\", \"bytes\")\nprintln(words[0], \" \", words[1], first.add(1).to_str(), second.add(1).to_str())\n"
+    module_source := "mode lib<N: I64>\nadd := func(x: I64) returns I64 { return x + N }\n"
     library := "mode lib\nreproducible_sum := func(a: I64, b: I64) returns I64 { return a + b }\n"
     for root : Str in array(Str, ".", SECOND) {
         mkdir_p(format(root, "/", WORK, "/case"))
         File.writefile(format(root, "/", WORK, "/case/program.til"), program)!
+        File.writefile(format(root, "/", WORK, "/case/reproducible_ops.til"), module_source)!
         File.writefile(format(root, "/", WORK, "/case/reproducible_lib.til"), library)!
     }
     program_source := format(WORK, "/case/program.til")

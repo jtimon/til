@@ -100,7 +100,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri clang
+        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri clang clang-18 mlir-18-tools
       - name: Create test tmp directory
         run: mkdir -p tmp
       # Issue #472 (L3b) / #473 (C4): which C compiler, linker and archiver
@@ -109,7 +109,7 @@ jobs:
       # each job uses today. Printed in every job that compiles C.
       - name: Record the C toolchain
         run: |
-          for tool in gcc clang ld ar; do
+          for tool in gcc clang ld ar clang-18 mlir-opt-18 mlir-translate-18; do
             if command -v "$tool" >/dev/null 2>&1; then
               echo "$tool: $("$tool" --version 2>&1 | head -1)"
             else
@@ -644,12 +644,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev xvfb libgl1-mesa-dri clang
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev xvfb libgl1-mesa-dri clang clang-18 mlir-18-tools
       - name: Create test tmp directory
         run: mkdir -p tmp
       - name: Record the C toolchain
         run: |
-          for tool in gcc clang ld ar; do
+          for tool in gcc clang ld ar clang-18 mlir-opt-18 mlir-translate-18; do
             if command -v "$tool" >/dev/null 2>&1; then
               echo "$tool: $("$tool" --version 2>&1 | head -1)"
             else

@@ -47,20 +47,17 @@ priv check_owned_arrays_callables := proc(compiler : Str, work : Str) {
     }
 }
 
-// REM: examples/preann.til moved to Vec(F32) (#330), which the MLIR backend
-// does not lower yet ("unsupported module declaration 'Vec__F32'"); the
-// simd/mlir work picks this up.
-// priv check_preann_example := proc(compiler : Str, work : Str) {
-//     source := realpath_str("examples/preann.til")
-//     build := Cmd.new(compiler, "build", "--backend=mlir", "--usize=64", "--opt=2", "--force-rebuild", "-o", "preann_example", source)
-//     checked(build, work)
-//     native := Cmd.new("./preann_example")
-//     checked(native, work)
-//     expect(native.out().starts_with("correctness: passed\n"), native.out())
-//     for shape : Str in array(Str, "17,33", "512,512", "4097,513", "8193,4096") {
-//         expect(native.out().contains(format("median,", shape, ",blocked8_packed,")), native.out())
-//     }
-// }
+priv check_preann_example := proc(compiler : Str, work : Str) {
+    source := realpath_str("examples/preann.til")
+    build := Cmd.new(compiler, "build", "--backend=mlir", "--usize=64", "--opt=2", "--force-rebuild", "-o", "preann_example", source)
+    checked(build, work)
+    native := Cmd.new("./preann_example")
+    checked(native, work)
+    expect(native.out().starts_with("correctness: passed\n"), native.out())
+    for shape : Str in array(Str, "17,33", "512,512", "4097,513", "8193,4096") {
+        expect(native.out().contains(format("median,", shape, ",blocked8_packed,")), native.out())
+    }
+}
 
 priv check_vector_widths := proc(compiler : Str, work : Str) {
     mut source := "mode lib\n"
@@ -2077,8 +2074,7 @@ main := proc(compiler_arg: Str) {
     work := "tmp/mlir_integration"
     mkdir_p(work)
     check_owned_arrays_callables(compiler, work)
-    // REM: see check_preann_example: preann.til needs Vec(F32) in MLIR.
-    // check_preann_example(compiler, work)
+    check_preann_example(compiler, work)
     check_vector_widths(compiler, work)
     check_core_dependency(compiler, work)
     check_swap_format_cleanup(compiler,work)

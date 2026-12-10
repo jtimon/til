@@ -151,9 +151,9 @@ priv mlir_closure_clone := func(value : Str, mut state : MlirState, lp : LoadedP
     return result
 }
 
-priv mlir_release_outer := func(pointer : Str, t : Str, mut state : MlirState, lp : LoadedProgram) {
+priv mlir_release_outer := func(pointer : Str, is_str : Bool, mut state : MlirState, lp : LoadedProgram) {
     mut done := ""
-    if mlir_sret(t) { done = mlir_writable_record(pointer, state, lp) }
+    if is_str { done = mlir_writable_record(pointer, state, lp) }
     state.externals.set("free", own "  llvm.func @free(!llvm.ptr)\n")
     state.text = format(state.text, "    llvm.call @free(", pointer, ") : (!llvm.ptr) -> ()\n")
     if done.len() > 0 { mlir_branch(done, state); mlir_block(done, state) }
@@ -226,11 +226,8 @@ priv mlir_type := func(shallow t: Type, lp: LoadedProgram) returns Str {
     if name == "Dynamic" { return "!llvm.ptr" }
     if mlir_array_element(t,lp).is(Type.None).not() { return mlir_array_descriptor() }
     if name == "Str" { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ", ", mlir_count_type(lp), ")>") }
-    // REM: The variadic Str collector (#330): data, count, cap. It has the
-    // Str descriptor's shape, so the record helpers that key on that text
-    // (mlir_sret, mlir_owned_record, mlir_release_outer) see it too; their
-    // Str cap sentinels (CAP_LIT, CAP_VIEW) are never a Vec capacity.
-    if name == "Vec__Str" { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ", ", mlir_count_type(lp), ")>") }
+    // Vec shares Str's native descriptor layout, but not its cap sentinels.
+    if mlir_value_vec(name, lp) { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ", ", mlir_count_type(lp), ")>") }
     if name == "F32" { return "f32" }
     if name == "F64" { return "f64" }
     if t.is(Type.None) { return "void" }
@@ -283,6 +280,12 @@ priv mlir_array_element := func(shallow t:Type,lp:LoadedProgram) returns Type {
 // #330: an Array value is one data pointer; its length is in its type
 // (mlir_buffer_length).
 priv mlir_array_descriptor := func() returns Str { return "!llvm.struct<(!llvm.ptr)>" }
+
+priv mlir_value_vec := func(name : Str, lp : LoadedProgram) returns Bool {
+    if name.starts_with("Vec__").not() { return false }
+    element := type_from_name_init_name(name.strip_prefix("Vec__"), lp.ctx.scope, lp.ctx.symbols)
+    return element.is(Type.Primitive).or(is_struct_type(element))
+}
 
 priv mlir_field_container_type := func(shallow t : Type, lp : LoadedProgram) returns Str {
     if mlir_array_element(t, lp).is(Type.None).not() { return mlir_array_descriptor() }
@@ -498,7 +501,8 @@ priv mlir_record_arg := proc(e: Expr, i: USize, t: Str, mut state: MlirState, mu
         case:
         }
         raw := mlir_expr(e.children[i], state, lp)
-        value := mlir_owned_record(raw, t, state)
+        mut value := raw.clone()
+        if type_name_ref(e.children[i].til_type(), lp.ctx.symbols) == "Str" { value = mlir_owned_record(raw, t, state) }
         mut bytes : USize = 16
         if mlir_sret(t) { bytes = 24 }
         if mlir_pod(t) { bytes = target_emitted_size(mlir_pod_name(t), lp.ctx.scope, lp.ctx) }
@@ -1100,9 +1104,9 @@ priv mlir_scalar_core_body := func(name:Str,fd:FunctionDef,lp:LoadedProgram) ret
 }
 
 // REM: Members of the variadic Str collector, Vec(Str) (#330).
-priv mlir_string_vec_member := func(name:Str) returns Bool {
+priv mlir_vec_member := func(name:Str) returns Bool {
     switch name {
-    case "with_capacity", "len", "unsafe_get", "get", "push", "append", "clear", "delete", "clone": return true
+    case "with_capacity", "zeroed", "len", "unsafe_get", "unsafe_set", "get", "set", "push", "append", "clear", "delete", "clone": return true
     case: return false
     }
 }
@@ -1146,7 +1150,7 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     element := mlir_array_element(owner_type, lp)
                     core_array := element.is(Type.None).not()
                     mut array_member := core_array.and(mlir_string_array_member(name))
-                    if dd.name == "Vec__Str" { array_member = mlir_string_vec_member(name) }
+                    if mlir_value_vec(dd.name, lp) { array_member = mlir_vec_member(name) }
                     if element.is(Type.Primitive) && (name == "len" || name == "get" || name == "unsafe_get" || name == "set" || name == "unsafe_set") { array_member = false }
                     lifecycle := (name == "clone" || name == "delete") && mlir_pod(mlir_type(owner_type, lp))
                     if mlir_source_member(unit.path,dd,name,names).or(array_member).or(lifecycle).not().or(member.default_value.is_none()) { continue }
@@ -1181,7 +1185,8 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
             }
             if is_struct_or_enum(stmt).not() {continue}
             ref dd:Declaration=decl_of(stmt)
-            if is_primitive(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)).or(dd.name=="Str").or(dd.name=="Vec__Str").not() {continue}
+            vec_owner := mlir_value_vec(dd.name, lp)
+            if is_primitive(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)).or(dd.name=="Str").or(vec_owner).not() {continue}
             ref definition:Expr=stmt.children[0]
             ref members:Vec(Declaration)=def_ns_decls(definition)
             for j, member : Declaration in members {
@@ -1200,8 +1205,8 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                         "from_byte", "from_codepoint", "get_char", "strip_prefix", "strip_suffix", "replace":
                     case: continue
                     }
-                } else if dd.name=="Vec__Str" {
-                    if mlir_string_vec_member(name).not() {continue}
+                } else if vec_owner {
+                    if mlir_vec_member(name).not() {continue}
                 } else if name=="to_str" && mlir_integer_type(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)) {
                     if funcdef_of(value).sig.func_type.is(FuncType.Func).not() {continue}
                 } else if mlir_scalar_core_body(name,funcdef_of(value),lp).not() {continue}
@@ -2510,7 +2515,7 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
         case .FieldAssign(assignment):
             parent_type := mlir_type(stmt.children[0].til_type(), lp)
             ref parent_name : Str = type_name_ref(stmt.children[0].til_type(),lp.ctx.symbols)
-            if mlir_pod(parent_type).or(parent_name=="Str").or(parent_name=="Vec__Str").not() { mlir_error(stmt, "field assignment requires a supported POD struct or Str descriptor", lp); break }
+            if mlir_pod(parent_type).or(parent_name == "Str").or(mlir_value_vec(parent_name, lp)).not() { mlir_error(stmt, "field assignment requires a supported record", lp); break }
             ref sd : StructDef = structdef_of(lp.ctx.scope.get_struct(type_name_ref(stmt.children[0].til_type(),lp.ctx.symbols), lp.ctx.symbols).unwrap())
             ref declaration:Declaration=sd.fields[sd.fields_index[assignment.name]]
             // REM: An owning field whose old value was already moved out
@@ -2600,7 +2605,8 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
                 case .Ident(id):
                     ref name:Str=id.ident_name(lp.ctx.symbols.names)
                     if state.values[name].owns_wrapper {
-                        mlir_release_outer(state.values[name].value, ret, state, lp)
+                        is_str := type_name_ref(stmt.children[0].til_type(), lp.ctx.symbols) == "Str"
+                        mlir_release_outer(state.values[name].value, is_str, state, lp)
                     }
                 case:
                 }
@@ -2617,7 +2623,9 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
                     abi_ret = mlir_pod_abi(ret, lp)
                 }
                 else if mlir_record(ret) {
-                    value = mlir_owned_record(value, ret, state)
+                    if type_name_ref(stmt.children[0].til_type(), lp.ctx.symbols) == "Str" {
+                        value = mlir_owned_record(value, ret, state)
+                    }
                     if mlir_sret(ret) {
                         mlir_store("%result", value, ret, state)
                         state.text = format(state.text, "    llvm.return\n")
