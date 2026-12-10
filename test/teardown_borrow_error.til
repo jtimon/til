@@ -30,3 +30,28 @@ good := func(data: I32) returns ref I32 {
     view := View(data = data)
     return view[0]
 }
+
+Storage := struct { ref mut data: I32; ref sibling: I32 }
+release_storage := proc(storage: Storage) { release_item(storage.data) }
+Nested := struct {
+    storage: Storage
+namespace:
+    item := func(self: Nested) returns ref I32 { return self.storage.data }
+    other := func(self: Nested) returns ref I32 { return self.storage.sibling }
+    delete := proc(own self: Nested, call_free: Bool = true) {
+        release_storage(self.storage)
+        if call_free { free(own self) }
+    }
+}
+
+bad_nested := proc(sibling: I32) returns ref I32 {
+    ref mut data: I32 = acquire_item()
+    nested := Nested(storage = Storage(data = data, sibling = sibling))
+    return nested.item()
+}
+
+good_nested := proc(sibling: I32) returns ref I32 {
+    ref mut data: I32 = acquire_item()
+    nested := Nested(storage = Storage(data = data, sibling = sibling))
+    return nested.other()
+}

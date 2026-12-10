@@ -1,5 +1,7 @@
 mode gui
 
+import("../src/std/file")
+
 main := proc() {
     // Read this fixture itself (starts with 'm') so parallel test runs
     // don't share a temporary output file.
@@ -18,4 +20,11 @@ main := proc() {
     assert(LoadFileText(missing.c_str).is_null())
     assert(LoadFileData(missing.c_str, size).is_null())
     assert(size == 0)
+    empty := File.temp_path()!
+    assert(File.exists(empty))
+    assert(LoadFileText(empty.c_str).is_null())
+    size = 1
+    assert(LoadFileData(empty.c_str, size).is_null())
+    assert(size == 0)
+    File.remove(empty)!
 }

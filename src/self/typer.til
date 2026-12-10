@@ -15095,6 +15095,21 @@ priv summary_capture_bits := func(captures: Vec(Declaration), roots: Map(Str, Ro
     return result
 }
 
+// For self.storage.data, check both Storage.delete's write to data and
+// Self.delete's write to storage.data, including writes delegated to helpers.
+priv teardown_writes_path := func(def: Expr, path: Str, scope: TypeScope, symbols: SymbolPool, ctx: Context) returns Bool {
+    drop := find_namespace_func(def, "delete", scope, symbols)
+    if drop.is_none() { return false }
+    key := word_bits(to_ptr(funcdef_of(drop.unwrap()))).to_uptr()
+    if !ctx.parameter_effects.has(key) { return false }
+    for place: ParameterPlace in ctx.parameter_effects[key].writes {
+        if place.parameter != 0 { continue }
+        if place.field == path || place.field == "*" { return true }
+        if place.field.ends_with(".*") && path.starts_with(place.field.substr(0, place.field.len() - 1)) { return true }
+    }
+    return false
+}
+
 priv summary_expr_bits := func(e: Expr, roots: Map(Str, RootBits), scope: TypeScope, self_type: Str, params: Vec(Declaration), symbols: SymbolPool, ctx: Context) returns RootBits {
     switch e.node_type {
     case .FuncDef(fd): return summary_capture_bits(fd.captures, roots, scope, params, symbols)
@@ -15129,17 +15144,21 @@ priv summary_expr_bits := func(e: Expr, roots: Map(Str, RootBits), scope: TypeSc
                                 // An owner can release a foreign allocation through a
                                 // ref field in its destructor. The referent then needs
                                 // the carrier to stay live as well as its source.
-                                drop := find_namespace_func(bdef_o.unwrap(), "delete", scope, symbols)
-                                if drop.is_some() {
-                                    key := word_bits(to_ptr(funcdef_of(drop.unwrap()))).to_uptr()
-                                    if ctx.parameter_effects.has(key) {
-                                        ref field: Str = fad.field_access_name(symbols.names)
-                                        for place: ParameterPlace in ctx.parameter_effects[key].writes {
-                                            if place.parameter == 0 && (place.field == field || place.field == "*") {
-                                                alias = alias.bor(base.alias)
-                                                break
-                                            }
-                                        }
+                                ref field: Str = fad.field_access_name(symbols.names)
+                                if teardown_writes_path(bdef_o.unwrap(), field, scope, symbols, ctx) { alias = alias.bor(base.alias) }
+                                mut ref receiver: Expr = e.children[0]
+                                mut path := field.clone()
+                                while receiver.node_type.is(NodeType.FieldAccess) && receiver.children.len() > 0 {
+                                    switch receiver.node_type {
+                                    case .FieldAccess(member): path = member.field_access_name(symbols.names).concat3(".", path)
+                                    case:
+                                    }
+                                    receiver = receiver.children[0]
+                                    name := summary_receiver_type(receiver, scope, self_type, params, symbols)
+                                    def := scope.get_struct(name, symbols)
+                                    if def.is_some() && teardown_writes_path(def.unwrap(), path, scope, symbols, ctx) {
+                                        owner := summary_expr_bits(receiver, roots, scope, self_type, params, symbols, ctx)
+                                        alias = alias.bor(owner.alias)
                                     }
                                 }
                                 return RootBits(alias = alias,

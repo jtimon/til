@@ -28,6 +28,10 @@ Do not stall the user with questions. Default behavior: make the
 smallest safe change that addresses the reported problem, verify it,
 and report back.
 
+When the user says "go ahead" after a proposal, that is approval for the
+work just proposed. Do it without asking "did you mean ...?". Apply any
+explicit changes in the reply; an aside does not cancel the approval.
+
 Ask for explicit approval only when a decision materially changes one
 of these:
 
