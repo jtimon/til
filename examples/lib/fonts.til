@@ -387,6 +387,23 @@ build_post := func() returns Str {
     return t
 }
 
+// OpenType OS/2 version 0 metrics. Browser font sanitizers require this
+// table even for a font containing only one mapped glyph.
+priv build_os2 := func(glyph: Glyph, advance: I64, codepoint: I64) returns Str {
+    mut t := Str.with_capacity(78)
+    w_u16(t, 0); w_i16(t, advance)
+    w_u16(t, 400); w_u16(t, 5); w_u16(t, 0)  // regular weight/width; embeddable
+    for _ in 0..11 { w_i16(t, 0) }           // sub/superscript, strikeout, family
+    for _ in 0..10 { w_u8(t, 0) }            // PANOSE: unspecified
+    mut basic_latin := 0; if codepoint < 128 { basic_latin = 1 }
+    w_u32(t, basic_latin); w_u32(t, 0); w_u32(t, 0); w_u32(t, 0)
+    w_tag(t, "TIL "); w_u16(t, 64)          // vendor; regular selection
+    w_u16(t, codepoint); w_u16(t, codepoint)
+    w_i16(t, glyph.y_max); w_i16(t, glyph.y_min); w_i16(t, 0)
+    w_u16(t, glyph.y_max); w_u16(t, 0 - glyph.y_min)
+    return t
+}
+
 // name table with 6 nameIDs on platform 3 / encoding 1 / language 0x409.
 NameRec := struct {
     name_id := 0
@@ -461,6 +478,7 @@ build_ttf := func(glyph: Glyph, codepoint: I64, units_per_em: I64) returns Str {
     post := build_post()
 
     mut tags := Vec(Str).new()
+    tags.push(own "OS/2")
     tags.push(own "cmap")
     tags.push(own "glyf")
     tags.push(own "head")
@@ -472,6 +490,7 @@ build_ttf := func(glyph: Glyph, codepoint: I64, units_per_em: I64) returns Str {
     tags.push(own "post")
 
     mut blobs := Vec(Str).new()
+    blobs.push(own build_os2(glyph, advance, codepoint))
     blobs.push(own cmap.clone())
     blobs.push(own glyf.clone())
     blobs.push(own head.clone())
@@ -554,8 +573,8 @@ build_ttf := func(glyph: Glyph, codepoint: I64, units_per_em: I64) returns Str {
     file_cs := sum_u32_be(file, 0, file.len())
     mut adj : I64 = 2999027578.sub(file_cs)   // 0xB1B0AFBA - file_cs
     if adj.lt(0) { adj = adj.add(4294967296) }
-    // head's offset is offsets[2] (cmap, glyf, head is index 2).
-    patch_u32(file, offsets[2].to_usize().add(8), adj)
+    // Locate head by tag so a new table cannot shift the patch into glyf.
+    for i, tag: Str in tags { if tag == "head" { patch_u32(file, offsets[i].to_usize().add(8), adj) } }
 
     return file.clone()
 }

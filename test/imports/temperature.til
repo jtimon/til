@@ -27,12 +27,13 @@ within_limit := func(n: F64, shipping: F64) returns Bool {
     return n <= 20
 }
 TemperatureOutput := struct { label: Str; reading: Reading; args: Vec(USize) }
-Applied := struct { amount: F64 = 0; count: I32 = 0 }
-SubmitHandler := func(mut state: Applied, amount: F64)
-Submission := struct { button: Str; receipt: Str; output: USize; handle: SubmitHandler }
+Applied := struct { amount: F64 = 0; count: I32 = 0; note := "" }
+SubmitHandler := func(mut state: Applied, amount: F64, note: Str)
+Submission := struct { button: Str; receipt: Str; note_label: Str; output: USize; handle: SubmitHandler }
 
-apply_total := func(mut state: Applied, amount: F64) {
+apply_total := func(mut state: Applied, amount: F64, note: Str) {
     state.amount = amount
+    state.note = note.clone()
     state.count = state.count + 1
 }
 
@@ -72,12 +73,12 @@ namespace:
     amount := func(mut self: TemperatureForm, label: Str, calc: AmountReading, price: Str, qty: Str, shipping: Str) {
         self.outputs.push(own TemperatureOutput(label=label.clone(), reading=Reading.Amount(calc), args=vec(USize, self.slot(price), self.slot(qty), self.slot(shipping))))
     }
-    on_submit := func(mut self: TemperatureForm, button: Str, receipt: Str, source: Str, handle: SubmitHandler) {
+    on_submit := func(mut self: TemperatureForm, button: Str, receipt: Str, source: Str, handle: SubmitHandler, note_label: Str) {
         assert(self.submission.is_none())
         for i, out: TemperatureOutput in self.outputs {
             if out.label == source {
                 assert(out.reading.is(Reading.Amount))
-                self.submission = Option(Submission).Some(Submission(button=button.clone(), receipt=receipt.clone(), output=i, handle=handle))
+                self.submission = Option(Submission).Some(Submission(button=button.clone(), receipt=receipt.clone(), note_label=note_label.clone(), output=i, handle=handle))
                 return
             }
         }
@@ -95,7 +96,7 @@ price_form := func() returns TemperatureForm {
     form.option("shipping", "Delivery", 3)
     form.validate_with("quantity", "shipping", within_limit, "Quantity exceeds the limit")
     form.amount("Total", line_total, "price", "quantity", "shipping")
-    form.on_submit("Apply", "Last applied", "Total", apply_total)
+    form.on_submit("Apply", "Last applied", "Total", apply_total, "Order note")
     return form
 }
 

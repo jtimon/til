@@ -10,7 +10,7 @@ const {gzipSync} = require('node:zlib');
 const {formDefinition,markup,page,browserReadings} = require('./gui_temperature');
 
 // Specialize the fixture's named bindings into scalar calls in Til. No
-// strings, callbacks, owned pointers or struct layouts cross the JS ABI.
+// JS borrows linear-memory byte ranges; Til owns the draft and receipt.
 // A negative result means incomplete, zero valid, positive the failed rule.
 function adapter({inputs,outputs,submit}) {
     assert.equal(outputs.length,1); assert.ok(outputs[0].amount); assert.equal(submit.index,0);
@@ -37,10 +37,18 @@ function adapter({inputs,outputs,submit}) {
     return {rules,code:`
 priv mut wasm_receipt := Applied()
 priv mut live: F64 = 0
+priv mut draft := ""
+note_prepare := func(size: USize) {
+    draft = Str.with_capacity(size)
+    if size > 0 { draft.count = size; memset(ptr_add(draft.c_str, size), 0, 1) }
+}
+note_buffer := func() returns ref I8 { return draft.c_str }
+receipt_text := func() returns ref I8 { return wasm_receipt.note.c_str }
+receipt_size := func() returns USize { return wasm_receipt.note.len() }
 form_event := func(${params.join(', ')}, bad: I32, submit: I32) returns I32 {
     ${checks.join('\n    ')}
     live = ${out.calc}(${args.join(', ')})
-    if submit != 0 { ${submit.handler}(wasm_receipt, live) }
+    if submit != 0 { ${submit.handler}(wasm_receipt, live, draft) }
     return 0
 }
 live_amount := func() returns F64 { return live }
@@ -99,13 +107,13 @@ async function clangRuntime(cwd,sysroot,names,castLocation) {
     const bytes=link(names);
     return `${loadReactor.toString()}\nasync function createPrice() {
         const e=await loadReactor(Uint8Array.from(atob('${bytes.toString('base64')}'),c=>c.charCodeAt(0)));
-        return {${names.map(n=>`_${n}:e.${n}`).join(',')}};
+        return {get HEAPU8(){return new Uint8Array(e.memory.buffer)},${names.map(n=>`_${n}:e.${n}`).join(',')}};
     }`;
 }
 
 function emccRuntime(cwd,names) {
     const emcc=path.resolve('vendor/emscripten/upstream/emscripten/emcc');
-    execFileSync(emcc,['-Oz','-flto','--no-entry','-I'+path.resolve('src/self/codegen'),'price.c',
+    execFileSync(emcc,['-Oz','-flto','--no-entry','-I'+path.resolve('src/self/codegen'),'price.c','-sEXPORTED_RUNTIME_METHODS=HEAPU8',
         '-sEXPORTED_FUNCTIONS='+JSON.stringify(names.map(n=>'_'+n)),'-sMODULARIZE','-sEXPORT_NAME=createPrice',
         '-sENVIRONMENT=web','-sSINGLE_FILE','-sSINGLE_FILE_BINARY_ENCODE=0','-o','price.js'],{cwd});
     return fs.readFileSync(path.join(cwd,'price.js'),'utf8');
@@ -118,7 +126,7 @@ async function wasmPage(dir,source,sysroot) {
     const cast='probe_cast := func(n: F64) returns I32 { return n.cast(I32) }';
     fs.writeFileSync(path.join(cwd,'price.til'),til+cast+'\n');
     execFileSync(path.resolve('bin/til'),['translate','--target=wasm32','-c','price.c','price.til'],{cwd,encoding:'utf8'});
-    const names=['form_event','live_amount','receipt_amount','receipt_count'].map(s=>'til_price__'+s);
+    const names=['form_event','live_amount','receipt_amount','receipt_count','note_prepare','note_buffer','receipt_text','receipt_size'].map(s=>'til_price__'+s);
     const runtime=sysroot ? await clangRuntime(cwd,sysroot,names,
         `price.til:${til.split('\n').length}:${cast.indexOf('.cast')+2}`) : emccRuntime(cwd,names);
 
@@ -128,6 +136,7 @@ async function wasmPage(dir,source,sysroot) {
 createPrice().then(wasm => {
     const form=document.querySelector('form'), output=document.getElementById('r0'), receipt=document.getElementById('receipt');
     const names=${json(form.inputs.map(f=>f.name))}, rules=${json(rules.map(r=>({name:r.field,message:r.message})))};
+    const encoder=new TextEncoder(), decoder=new TextDecoder('utf-8',{fatal:true});
     function render(submit) {
         let bad=0;
         const numbers=names.map((name,i)=>{
@@ -136,6 +145,10 @@ createPrice().then(wasm => {
             if(field.validity.badInput) bad |= 1 << i;
             return field.valueAsNumber;
         });
+        const note=encoder.encode(document.getElementById('note').value);
+        wasm._til_price__note_prepare(note.length);
+        const dest=wasm._til_price__note_buffer()>>>0;
+        wasm.HEAPU8.set(note,dest);
         const status=wasm._til_price__form_event(...numbers,bad,submit);
         for(const name of new Set(rules.map(r=>r.name))) {
             const error=document.getElementById('error-'+name), field=form.elements.namedItem(name);
@@ -146,6 +159,8 @@ createPrice().then(wasm => {
         output.value=status===0 ? wasm._til_price__live_amount().toFixed(2) : '';
         const count=wasm._til_price__receipt_count(); receipt.dataset.count=count;
         receipt.value=count ? wasm._til_price__receipt_amount().toFixed(2) : '';
+        const ptr=wasm._til_price__receipt_text()>>>0, len=wasm._til_price__receipt_size();
+        document.getElementById('saved-note').textContent=decoder.decode(wasm.HEAPU8.subarray(ptr,ptr+len));
     }
     form.addEventListener('input',()=>render(0));
     form.addEventListener('submit',event=>{event.preventDefault();render(1)});

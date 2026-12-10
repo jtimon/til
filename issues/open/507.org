@@ -34,6 +34,15 @@ the same contents; cancel and leave the current document intact; report a
 read failure distinctly from cancellation. Each platform can use its own
 picker and access rules.
 
+Desktop and browser probes: ~bin/til test examples/editor.til~ exercises
+the editor after a desktop picker returns; a local tinyfiledialogs/Zenity
+run also selected ~note.txt~ and cancelled a second picker. On the web,
+~node test/gui_open_file.js~ drives Chromium's file input and reads the
+selected ~File~ asynchronously. Both read T followed by U+00E9, preserve
+the edited document on cancellation and distinguish failure to read a
+missing file. Only a successful read replaces the editor's filename and
+buffer. These checks cover behavior; the portable picker API remains open.
+
 *** Proposed: general web-like forms for mode gui
 
 An application should be able to compose labeled controls and show results
@@ -166,11 +175,19 @@ native radio inputs on the web. At 3 units of 2.50, arrowing to Delivery
 and back changes Total from 7.50 to 10.50 and back without submission.
 
 Only the price form declares ~form.on_submit("Apply", "Last applied",
-"Total", apply_total)~. The desktop button and Enter in a numeric field
+"Total", apply_total, "Order note")~. The desktop button and Enter in a numeric field
 invoke the same Til handler as the HTML form's submit event. Apply at
 7.50, switch to Delivery and Last applied stays 7.50 while Total shows
 10.50. Enter in Quantity records 10.50 once. Submitting with a missing
 amount leaves both the previous receipt and the activation count unchanged.
+
+Order note is optional editable text. Apply clones it into the receipt.
+The probe submits ASCII T (drawn in the receipt with ~img/til_logo.ttf~),
+adds U+00E9, then clears the field. Edits must not change the last applied
+note until submitted. On WASM, JS encodes the draft as UTF-8 in a buffer
+owned by Til; it decodes the receipt using its own byte address and length.
+The empty note has length zero. The logo font is embedded in the HTML page
+and supplies only T; the adjacent accented character uses the normal font.
 
 ~form.validate("quantity", whole_quantity, "Enter a whole number")~ binds
 a Til predicate and its message to the field. The first failed predicate

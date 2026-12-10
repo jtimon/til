@@ -53,12 +53,12 @@ function formDefinition(source, name) {
         assert.equal(method.kind,'FieldAccess'); assert.equal(method.children[0].attrs.name,local.attrs.name);
         assert.equal(label.kind,'LiteralStr');
         if (method.attrs.name === 'on_submit') {
-            assert.equal(submit,undefined); assert.equal(bindings.length,2);
-            const [source,handler]=bindings;
+            assert.equal(submit,undefined); assert.equal(bindings.length,3);
+            const [source,handler,note]=bindings; assert.equal(note.kind,'LiteralStr');
             assert.equal(calc.kind,'LiteralStr'); assert.equal(source.kind,'LiteralStr'); assert.equal(handler.kind,'Ident');
             const index=outputs.findIndex(o=>o.label===source.attrs.value);
             assert.ok(outputs[index]?.amount,'submit source must be an amount output');
-            submit={button:label.attrs.value,receipt:calc.attrs.value,index,handler:handler.attrs.name}; continue;
+            submit={button:label.attrs.value,receipt:calc.attrs.value,index,handler:handler.attrs.name,note:note.attrs.value}; continue;
         }
         if (method.attrs.name === 'input') {
             const name=label.attrs.value;
@@ -116,7 +116,7 @@ function functionsJS(source, outputs, submit, inputs) {
         assert.equal(node.kind, 'FCall');
         const [member, lhs, rhs] = node.children;
         if (member.kind==='FieldAccess' && member.attrs.name==='clone') {
-            assert.ok(['I32','F64'].includes(type)); assert.equal(node.children.length,2);
+            assert.ok(['I32','F64','StructSym(Str)'].includes(type)); assert.equal(node.children.length,2);
             return expression(lhs,type);
         }
         assert.equal(node.children.length, 3);
@@ -146,7 +146,7 @@ function functionsJS(source, outputs, submit, inputs) {
     const typed = declarations(source,'typed');
     const functions=new Map(outputs.map(o=>[o.calc,o]));
     for (const f of inputs) for (const rule of f.rules) functions.set(rule.calc,{params:rule.names.map(()=>'F64'),type:'Bool'});
-    if (submit) functions.set(submit.handler,{params:['CustomSym(Applied)','F64'],type:''});
+    if (submit) functions.set(submit.handler,{params:['CustomSym(Applied)','F64','StructSym(Str)'],type:''});
     return [...functions].map(([name,output]) => {
         const decl = typed.find(d => d.attrs.name === name);
         assert.equal(decl.kind, 'Decl'); const [fn] = decl.children;
@@ -190,10 +190,10 @@ function markup({inputs,outputs,submit}) {
         return f.choices.length ? f.choices.map((_,i)=>optionId(f,i)) : [id(name)];
     }
     return `<!doctype html><meta charset="utf-8"><title>${escape(inputs[0].label)}</title>
-${submit ? '<form>' : ''}
+${submit ? `<style>@font-face{font-family:TilLogo;src:url(data:font/ttf;base64,${fs.readFileSync('img/til_logo.ttf').toString('base64')})}#saved-note{font-family:TilLogo,sans-serif}</style><form>` : ''}
 ${inputs.map(renderInput).join('\n')}
 ${outputs.map((o,i) => `<div><label for="r${i}">${escape(o.label)}</label> <output id="r${i}" for="${o.names.flatMap(relatedIds).join(' ')}"></output></div>`).join('\n')}
-${submit ? `<button type="submit">${escape(submit.button)}</button><label for="receipt">${escape(submit.receipt)}</label> <output id="receipt" data-count="0"></output></form>` : ''}`;
+${submit ? `<label for="note">${escape(submit.note)}</label> <input id="note" type="text"><button type="submit">${escape(submit.button)}</button><label for="receipt">${escape(submit.receipt)}</label> <output id="receipt" data-count="0"></output> <span id="saved-note"></span></form>` : ''}`;
 }
 
 function page(source, name) {
@@ -235,11 +235,12 @@ function update() {
     ${submit ? `return result${submit.index};` : ''}
 }
 for (const field of fields) field.addEventListener('input',update);
-${submit ? `const state = {til_amount:0,til_count:0};
+${submit ? `const state = {til_amount:0,til_count:0,til_note:''};
 document.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
     const amount=update(); if (amount === null) return;
-    til_${submit.handler}(state,amount);
+    til_${submit.handler}(state,amount,document.getElementById('note').value);
+    document.getElementById('saved-note').textContent=state.til_note;
     const receipt=document.getElementById('receipt');
     receipt.value=state.til_amount.toFixed(2); receipt.dataset.count=state.til_count;
 });` : ''}</script>`;
@@ -247,7 +248,7 @@ document.querySelector('form').addEventListener('submit', event => {
 
 // Drive real input and observe the DOM before blur. Keep the child alive
 // only for this check, and reject pending commands if it exits early.
-async function browserReadings(file, profile, saleOrder, raised=false) {
+async function withBrowser(file, profile, exercise) {
     const child = spawn('chromium', ['--headless', '--disable-dev-shm-usage',
         '--remote-debugging-pipe', '--user-data-dir='+path.resolve(profile), 'about:blank'],
         {stdio: ['ignore','ignore','inherit','pipe','pipe']});
@@ -261,6 +262,8 @@ async function browserReadings(file, profile, saleOrder, raised=false) {
         buf += data; let end;
         while ((end=buf.indexOf('\0')) >= 0) {
             const m=JSON.parse(buf.slice(0,end)); buf=buf.slice(end+1);
+            if (m.method==='Runtime.exceptionThrown') console.error(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+            if (m.method==='Runtime.consoleAPICalled') for (const arg of m.params.args) { if (typeof arg.value==='string' && arg.value.includes('panic')) console.error(arg.value); }
             if (!m.id) continue;
             const p=pending.get(m.id); pending.delete(m.id);
             if (m.error) p.reject(new Error(m.error.message)); else p.resolve(m.result);
@@ -281,12 +284,24 @@ async function browserReadings(file, profile, saleOrder, raised=false) {
     try {
         const {targetInfos}=await cmd('Target.getTargets');
         ({sessionId}=await cmd('Target.attachToTarget',{targetId:targetInfos.find(t=>t.type==='page').targetId,flatten:true}));
+        await cmd('Runtime.enable');
         const url=pathToFileURL(path.resolve(file)).href;
         await cmd('Page.navigate',{url});
         // Wait for this document, not the initial about:blank.
         const evaluate=async expression=>(await cmd('Runtime.evaluate',{expression})).result.value;
         while (!await evaluate(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete' && !document.querySelector('[inert]')`))
             await new Promise(resolve=>setTimeout(resolve,20));
+        return await exercise({cmd,key,evaluate});
+    } finally {
+        // Let Chromium finish its profile writes before the fixture removes
+        // the scratch directory. Keep the existing timeout for a stuck exit.
+        if (child.exitCode===null && child.signalCode===null) await cmd('Browser.close');
+        await closed; clearTimeout(timer);
+    }
+}
+
+async function browserReadings(file, profile, saleOrder, raised=false) {
+    return withBrowser(file,profile,async ({cmd,key,evaluate})=>{
         await key('Tab','Tab',9);
         const focused=()=>evaluate('document.activeElement.id');
         assert.equal(await focused(),'field-'+(saleOrder ? saleOrder[0] : 'celsius'));
@@ -305,8 +320,12 @@ async function browserReadings(file, profile, saleOrder, raised=false) {
             async function apply() {
                 for (const type of ['mousePressed','mouseReleased']) await cmd('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...pos});
             }
+            const noteFocus=()=>evaluate(`document.getElementById('note').focus()`);
+            const saved=()=>evaluate(`document.getElementById('saved-note').textContent`);
+            await noteFocus(); await insert('T');
             await apply();
-            await receipt('7.50',1);
+            await receipt('7.50',1); assert.equal(await saved(),'T');
+            await noteFocus(); await insert('\u00e9'); assert.equal(await saved(),'T');
             await evaluate(`document.getElementById('field-quantity').focus()`);
             await key('End','End',35); await insert('.5');
             const fieldError=()=>evaluate(`(()=>{const q=document.getElementById('field-quantity'), e=document.getElementById(q.getAttribute('aria-describedby')); return e.hidden ? '' : e.textContent})()`);
@@ -314,7 +333,11 @@ async function browserReadings(file, profile, saleOrder, raised=false) {
             await key('Enter','Enter',13); await receipt('7.50',1);
             for(let i=0;i<3;i++) await key('Backspace','Backspace',8);
             await insert('4'); assert.equal(await fieldError(),''); assert.equal(await evaluate('r0.value'),'10.00');
-            await apply(); await receipt('10.00',2);
+            await apply(); await receipt('10.00',2); assert.equal(await saved(),'T\u00e9');
+            await cmd('Runtime.evaluate',{expression:'document.fonts.ready',awaitPromise:true});
+            assert.ok(await evaluate(`[...document.fonts].some(f=>f.family==='TilLogo' && f.status==='loaded')`));
+            await noteFocus(); await key('Backspace','Backspace',8); await key('Backspace','Backspace',8);
+            assert.equal(await saved(),'T\u00e9');
             await evaluate(`document.getElementById('field-quantity').focus()`);
             await key('Backspace','Backspace',8); await insert('3');
             assert.equal(await evaluate(`document.querySelector('output').getAttribute('for')`),'field-price field-quantity field-shipping-0 field-shipping-1');
@@ -324,7 +347,7 @@ async function browserReadings(file, profile, saleOrder, raised=false) {
             await key('ArrowRight','ArrowRight',39); assert.equal(await checked(),'Delivery'); await read();
             await receipt('10.00',2);
             await evaluate(`document.getElementById('field-quantity').focus()`); await key('Enter','Enter',13);
-            await receipt('10.50',3);
+            await receipt('10.50',3); assert.equal(await saved(),'');
             await evaluate(`document.querySelector('input[name="shipping"]:checked').focus()`);
             await key('ArrowLeft','ArrowLeft',37); assert.equal(await checked(),'Pickup'); await read();
             for (const [name,text] of Object.entries(sample)) assert.equal(await evaluate(`document.getElementById('field-${name}').value`),text);
@@ -359,12 +382,7 @@ async function browserReadings(file, profile, saleOrder, raised=false) {
             assert.ok(await evaluate(`Array.from(document.querySelectorAll('output')).every(o=>o.value==='')`));
         }
         return {labels,readings};
-    } finally {
-        // Let Chromium finish its profile writes before the fixture removes
-        // the scratch directory. Keep the existing timeout for a stuck exit.
-        if (child.exitCode===null && child.signalCode===null) await cmd('Browser.close');
-        await closed; clearTimeout(timer);
-    }
+    });
 }
 
 async function main() {
@@ -408,11 +426,11 @@ async function main() {
                 assert.deepEqual([...log.matchAll(/^sale label:(.*)$/gm)].map(m=>m[1]),saleLabels);
                 fs.writeFileSync(`${dir}/temperature.html`,page(formula,'price_form'));
                 assert.deepEqual(await browserReadings(`${dir}/temperature.html`,`${dir}/profile`,order,relaxed),
-                    {labels:[...saleLabels,'Total','Last applied'],readings:totals});
+                    {labels:[...saleLabels,'Total','Order note','Last applied'],readings:totals});
                 console.log('Desktop and Chromium totals:', JSON.stringify(totals));
             }
         }
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 }
-module.exports = {formDefinition, markup, page, browserReadings};
+module.exports = {formDefinition, markup, page, browserReadings, withBrowser};
 if (require.main === module) main().catch(err=>{console.error(err);process.exitCode=1;});

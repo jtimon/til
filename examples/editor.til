@@ -6,6 +6,36 @@ import("../src/modes/gui", Colors.*)
 
 import("../src/std/file")
 
+// The desktop picker returns an empty path on cancel. Replace the active
+// document only after the selected file has been read successfully.
+priv open_selection := proc(path: Str, mut filename: Str, mut lines: Vec(Str)) returns Bool throws FileError {
+    if path.is_empty() { return false }
+    content := File.readfile(path)?
+    mut loaded := Vec(Str).new()
+    if content.is_empty() { loaded.push(own "") }
+    else { for part: Str in content.split("\n") { loaded.push(own part.clone()) } }
+    lines = loaded
+    filename = path.clone()
+    return true
+}
+
+test_open_selection := test() {
+    path := File.temp_path()!
+    text := format("T", Str.from_codepoint(0xe9))
+    File.writefile(path, text)!
+    mut name := ""; mut lines := Vec(Str).new()
+    assert(open_selection(path, name, lines)!)
+    assert_eq(Str, name, path); assert_eq(Str, lines[0], text)
+    lines[0] = format(text, " unsaved")
+    assert(!open_selection("", name, lines)!)
+    missing := format(path, "-missing")
+    mut failed := false
+    open_selection(missing, name, lines)?
+    catch (err: FileError) { failed = err.path == missing && err.code != 0 }
+    assert(failed); assert_eq(Str, name, path); assert_eq(Str, lines[0], format(text, " unsaved"))
+    File.remove(path)!
+}
+
 main := proc(args: ..Str) {
     font_size : I32 = 16
     char_w : I32 = 9
@@ -81,19 +111,13 @@ main := proc(args: ..Str) {
         // Ctrl+O = open file
         if ctrl && IsKeyPressed(79) {
             path := open_file_dialog("Open file", "")
-            if path.len() > 0 {
-                filename = path
-                mut new_lines := Vec(Str).new()
-                content := File.readfile(filename)!
-                if content.len() > 0 {
-                    parts := content.split("\n")
-                    for p : Str in parts {
-                        new_lines.push(own p.clone())
-                    }
-                } else {
-                    new_lines.push(own "")
-                }
-                lines = new_lines
+            mut opened := false
+            opened = open_selection(path, filename, lines)?
+            catch (err: FileError) {
+                status_msg = err.to_str()
+                status_timer = 2000
+            }
+            if opened {
                 cursor_x = 0
                 cursor_y = 0
                 scroll_y = 0

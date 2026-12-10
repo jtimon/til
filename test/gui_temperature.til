@@ -44,11 +44,19 @@ priv Desktop := struct {
     fields := Vec(Control).new()
     apply := Button(label="", x=12, y=176)
     applied := Applied()
+    note := TextInput()
+    logo := Font()
 }
 
-priv controls := func(form: TemperatureForm) returns Desktop {
+priv controls := proc(form: TemperatureForm) returns Desktop {
     mut ui := Desktop()
-    switch form.submission { case .Some(s): ui.apply.label = s.button.clone(); case .None: }
+    switch form.submission {
+    case .Some(s):
+        ui.apply.label = s.button.clone()
+        ui.logo = LoadFont("img/til_logo.ttf".c_str)
+        assert(ui.logo.texture.id != GetFontDefault().texture.id && GetGlyphInfo(ui.logo, 84).value == 84)
+    case .None:
+    }
     for i, input: FormInput in form.inputs {
         if input.choices.len() == 0 { ui.fields.push(own Control.Number(NumericInput())) }
         else {
@@ -65,7 +73,7 @@ priv frame := proc(form: TemperatureForm, mut ui: Desktop) returns Str {
     if IsKeyPressed(KEY_TAB) {
         mut order := Vec(ref mut Bool).new()
         for mut field: Control in fields { order.push(field.focus()) }
-        if form.submission.is_some() { order.push(ui.apply.focused) }
+        if form.submission.is_some() { order.push(ui.apply.focused); order.push(ui.note.focused) }
         tab_focus(order)
     }
     BeginDrawing(); ClearBackground(Colors.BLACK)
@@ -152,12 +160,21 @@ priv frame := proc(form: TemperatureForm, mut ui: Desktop) returns Str {
     }
     switch form.submission {
     case .Some(s):
-        if (ui.apply.update() || enter) && invalid.len() == 0 {
-            switch pending { case .Some(total): s.handle(ui.applied, total); case .None: }
+        ui.note.draw(s.note_label, 12, 218, 180, 32, 18, 64)
+        if (ui.apply.update() || enter || (ui.note.focused && IsKeyPressed(KEY_ENTER))) && invalid.len() == 0 {
+            switch pending { case .Some(total): s.handle(ui.applied, total, ui.note.text); case .None: }
         }
         ui.apply.draw(GetFontDefault(), 18)
         mut last := ""; if ui.applied.count > 0 { last = fixed_amount(ui.applied.amount) }
         DrawText(format(s.receipt, ": ", last).c_str, 130, ui.apply.y + 6, 18, Colors.WHITE)
+        mut x: F32 = 300; mut offset: USize = 0
+        while offset < ui.applied.note.len() {
+            glyph := ui.applied.note.read_utf8(offset)
+            mut font := GetFontDefault(); if glyph.value == 84 { font = ui.logo }
+            DrawTextCodepoint(font, glyph.value.to_i32(), Vector2(x=x, y=180), 18, Colors.WHITE)
+            x = x + MeasureTextEx(font, Str.from_codepoint(glyph.value).c_str, 18, 1).x + 1
+            offset = glyph.end
+        }
     case .None:
     }
     EndDrawing()
@@ -170,7 +187,7 @@ priv tab := proc(form: TemperatureForm, mut fields: Desktop) {
 }
 
 priv focus_input := proc(form: TemperatureForm, mut ui: Desktop, index: USize) {
-    for _ in 0..(form.inputs.len() + 1) {
+    for _ in 0..(form.inputs.len() + 2) {
         if ui.fields[index].focus() { return }
         tab(form, ui)
     }
@@ -182,7 +199,7 @@ priv type_sample := proc(sample: Str) {
 }
 
 main := proc() {
-    InitWindow(520, 240, "Temperature".c_str)
+    InitWindow(520, 270, "Temperature".c_str)
     form := temperature_form()
     mut fields := controls(form); tab(form, fields)
     for input: FormInput in form.inputs { println("label:", input.label) }
@@ -276,5 +293,24 @@ main := proc() {
     gui_keyboard_key(KEY_LEFT, 1); println("pickup again:", frame(sale, sale_fields))
     gui_keyboard_key(KEY_LEFT, 0); frame(sale, sale_fields)
     assert_eq(F64, sale_fields.applied.amount, 35.5)
+    // Delivery still accepts 13. Each receipt owns the bytes at Apply time.
+    gui_keyboard_key(KEY_RIGHT, 1); frame(sale, sale_fields)
+    gui_keyboard_key(KEY_RIGHT, 0); frame(sale, sale_fields)
+    tab(sale, sale_fields); tab(sale, sale_fields); assert(sale_fields.note.focused)
+    for ch: I32 in array(I32, 84, 0xe9) {
+        gui_keyboard_char(ch); frame(sale, sale_fields)
+        if ch == 0xe9 { assert_eq(Str, sale_fields.applied.note, "T") }
+        gui_keyboard_key(KEY_ENTER, 1); frame(sale, sale_fields)
+        gui_keyboard_key(KEY_ENTER, 0); frame(sale, sale_fields)
+        assert_eq(Str, sale_fields.applied.note, sale_fields.note.text)
+    }
+    assert_eq(Str, sale_fields.applied.note, format("T", Str.from_codepoint(0xe9)))
+    for _ in 0..2 {
+        gui_keyboard_key(KEY_BACKSPACE, 1); frame(sale, sale_fields)
+        gui_keyboard_key(KEY_BACKSPACE, 0); frame(sale, sale_fields)
+    }
+    assert(sale_fields.note.text.is_empty()); assert_eq(USize, sale_fields.applied.note.len(), 3)
+    gui_keyboard_key(KEY_ENTER, 1); frame(sale, sale_fields); assert(sale_fields.applied.note.is_empty())
+    UnloadFont(sale_fields.logo)
     CloseWindow()
 }
