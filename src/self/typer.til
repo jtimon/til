@@ -2041,7 +2041,8 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
             // need owned storage, since the callee can return their box or
             // store it inside a returned holder.
             if type_is_interface(ptype, scope, ctx.symbols) {
-                box_inferred_interface_value(scope, e.children[ci], ptype_name, param2.own_type.is(OwnType.Own), in_func, ctx)
+                box_inferred_interface_value(scope, e.children[ci], ptype_name, param2.own_type.is(OwnType.Own), in_func, ctx, false,
+                    param2.own_type.is(OwnType.Own).and(get_own_arg(e, ci)))
                 if param2.own_type.is(OwnType.Own) {
                     own_elided_iface_copy(scope, e.children[ci], ctx)
                 }
@@ -8628,10 +8629,13 @@ priv own_elided_iface_copy := proc(scope: TypeScope, mut value: Expr, mut ctx: C
 // the interface cannot retain a pointer to a hoisted temporary; value fields,
 // owning parameters and `mut` targets own even a named source; a Decl follows
 // iface_decl_owns_payload. The input is already typed.
-priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr, iface_name: Str, own_payload: Bool, in_func: I32, mut ctx: Context, explicit_borrow: Bool = false) {
+priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr, iface_name: Str, own_payload: Bool, in_func: I32, mut ctx: Context, explicit_borrow: Bool = false, explicit_move: Bool = false) {
     concrete_o := expr_type_name_ref(value, ctx.symbols)
-    if concrete_o.is_none() { return }
-    concrete_name := concrete_o.unwrap().clone()
+    mut concrete_name := ""
+    if concrete_o.is_some() { concrete_name = concrete_o.unwrap().clone() }
+    else if iface_name.eq("Any").and(value.til_type().is(Type.Primitive)) {
+        concrete_name = type_to_name(value.til_type(), ctx.symbols)
+    } else { return }
     if concrete_name.eq(iface_name) { return }
     // #525: lending a concrete value to Any needs only its existing tag
     // and address. A named interface view already holds both.
@@ -8640,11 +8644,27 @@ priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr,
     // Project the two fields only from a named view, never evaluate a
     // ref-returning interface expression twice.
     if forward_view.and(value.node_type.is(NodeType.Ident).not()) { return }
-    if borrow_any.or(type_implements_iface(concrete_name, iface_name, scope, ctx.symbols)).not() { return }
+    move_any := explicit_move.and(iface_name.eq("Any")).and(name_is_interface(concrete_name, scope, ctx.symbols).not())
+    if move_any.and(type_carries_borrow_t(scope, value.til_type(), ctx.symbols)) {
+        value.type_error("cannot erase a value carrying borrows into an owning Any", ctx)
+        return
+    }
+    if borrow_any.or(move_any).or(type_implements_iface(concrete_name, iface_name, scope, ctx.symbols)).not() { return }
     line := value.line
     col := value.col
     mut box := Expr.new(own NodeType.FCall(FCallData()), line, col)
-    if own_payload.or(expr_is_borrow_source(value, scope, ctx.symbols).not()) {
+    if move_any {
+        path := scope.get_binding_name(iface_name, ctx.symbols).unwrap().path.clone()
+        helper := priv_c_name(path, "any_move_payload")
+        sym := ctx.symbols.intern(helper)
+        mut call := Expr.new(own NodeType.FCall(FCallData()), line, col)
+        call.add_child(own Expr.new(own ident_node(sym), line, col))
+        call.add_child(own value.clone())
+        set_own_arg(call, 1)
+        infer_generic_fcall(scope, call, helper, sym, helper, in_func, ctx)
+        mut tag := Expr.new(own NodeType.Literal(Literal.Str(concrete_name.clone())), line, col)
+        box = iface_box_ctor(value, iface_name, own tag, own call, ctx.symbols)
+    } else if own_payload.or(expr_is_borrow_source(value, scope, ctx.symbols).not()) {
         box = make_owned_iface_box(iface_name, concrete_name, own value.clone(), line, col, ctx.symbols)
     } else {
         box.add_child(own Expr.new(own ident_node(ctx.symbols.intern(iface_name)), line, col))
@@ -8673,7 +8693,7 @@ priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr,
         box.add_child(own payload)
     }
     // Both box constructors put iface_val in the second named field.
-    infer_interface_payload_call(scope, box.children[2].children[0], in_func, ctx)
+    if move_any.not() { infer_interface_payload_call(scope, box.children[2].children[0], in_func, ctx) }
     infer_expr(scope, box, in_func, ctx)
     value = box
 }

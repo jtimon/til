@@ -324,6 +324,16 @@ priv collect_refs_node := func(e: Expr, mut refs: Vec(Str), symbols: SymbolPool,
         // to the walk and gets swept out from under it (#326).
         if scoped.and(locals.has(adata.name)).not() { vec_push_str(refs, adata.name) }
     case .FCall:
+        // Any has no list of declared implementers. Its boxes carry the
+        // concrete tag here, before their lifecycle calls erase it.
+        if e.children.len() == 3 && e.children[0].node_type.is(NodeType.Ident) && ident_of(e.children[0]).ident_name(symbols.names) == "Any" {
+            switch e.children[1].node_type {
+            case .Literal(Literal.Str(tn)):
+                push_qn(refs, tn, "clone")
+                push_qn(refs, tn, "delete")
+            case:
+            }
+        }
         // Check for namespace method call: Type.method(args...)
         if fcall_is_direct(e).and(e.children.len() > 0) {
             if e.children[0].node_type.is(NodeType.FieldAccess) {

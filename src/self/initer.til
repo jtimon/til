@@ -6252,7 +6252,7 @@ priv iface_dyn_delete_call := func(stmt: Expr, mut symbols: SymbolPool) returns 
 }
 
 // Iface(iface_type_name = <tn>, iface_val = <val>)
-priv iface_box_ctor := func(stmt: Expr, sname: Str, own tn: Expr, own val: Expr, mut symbols: SymbolPool) returns Expr {
+iface_box_ctor := func(stmt: Expr, sname: Str, own tn: Expr, own val: Expr, mut symbols: SymbolPool) returns Expr {
     mut ctor := Expr.new(own NodeType.FCall(FCallData()), stmt.line, stmt.col)
     ctor.add_child(own Expr.new(own ident_node(symbols.intern(sname)), stmt.line, stmt.col))
     mut na1 := Expr.new(own NodeType.NamedArg("iface_type_name"), stmt.line, stmt.col)
@@ -6307,6 +6307,19 @@ gen_interface_clone_delete_for_stmt := func(mut stmt: Expr, mut symbols: SymbolP
             owned_ret.add_child(own owned_box)
 
             mut clone_body := Expr.new(own NodeType.Body, stmt.line, stmt.col)
+            if sname == "Any" {
+                // A successful take leaves a reusable, empty box. Copying
+                // that state must not dispatch clone with an empty tag.
+                mut empty_if := Expr.new(own NodeType.If, stmt.line, stmt.col)
+                empty_if.add_child(own make_method_call_fcall(own iface_self_field(stmt, "iface_val", symbols), "is_null", stmt.line, stmt.col, symbols))
+                mut empty_ret := Expr.new(own NodeType.Return, stmt.line, stmt.col)
+                empty_ret.add_child(own iface_box_ctor(stmt, sname, own Expr.new(own NodeType.Literal(Literal.Str("")), stmt.line, stmt.col),
+                    own Expr.new(own NodeType.Literal(Literal.Null), stmt.line, stmt.col), symbols))
+                mut empty_body := Expr.new(own NodeType.Body, stmt.line, stmt.col)
+                empty_body.add_child(own empty_ret)
+                empty_if.add_child(own empty_body)
+                clone_body.add_child(own empty_if)
+            }
             clone_body.add_child(own owned_ret)
 
             mut clone_decl := FunctionDef(auto_generated = true)

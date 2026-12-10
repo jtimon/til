@@ -315,3 +315,25 @@ as_ref := func(box: Any, T: Type) returns Option(ref T) {
     ref value: T = to_ptr(box.iface_val)
     return Option(ref T).Some(value)
 }
+
+// The typer wraps this transfer in an owning interface box. Copy the
+// representation into stable storage, not the contents through T.clone.
+priv any_move_payload := func(T: Type, own value: T) returns Dynamic {
+    mut p: U8 = malloc(T.size().to_uptr())
+    adopt(T, p, own value)
+    return p
+}
+
+/// Move the matching payload out of an owning box. A miss does not change it.
+take_as := func(mut box: Any, T: Type) returns Option(T) {
+    mut tag := til_type_name(T)
+    if tag.is_empty() { tag = dyn_type_to_str(T) }
+    if box.iface_type_name != tag { return Option(T).None }
+    payload: Dynamic = box.iface_val
+    mut value: T = malloc(T.size().to_uptr())
+    memcpy(value, payload, T.size().to_uptr())
+    free(own payload)
+    box.iface_type_name = ""
+    memset(box, 0, Any.size().to_uptr())
+    return Option(T).Some(value)
+}

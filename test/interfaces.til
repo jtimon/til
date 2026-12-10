@@ -1,5 +1,74 @@
 mode test
 
+AnyTracked := struct {
+    text := ""
+namespace:
+    mut drops := 0
+    mut clones := 0
+    clone := func(self: AnyTracked) returns AnyTracked {
+        AnyTracked.clones++
+        return AnyTracked(text = self.text.clone())
+    }
+    delete := func(own self: AnyTracked, call_free: Bool = true) {
+        AnyTracked.drops++
+        Str.delete(own self.text, false)
+        if call_free { free(own self) }
+    }
+}
+
+test_any_owned_elements := test() {
+    AnyTracked.drops = 0
+    AnyTracked.clones = 0
+    mut values := Vec(own Any).new()
+    value := AnyTracked(text = format("owned ", "value"))
+    values.push(own 73)
+    values.push(own value)
+    assert_eq(I64, values[0].as_ref(I64).unwrap(), 73)
+    assert_eq(Str, values[1].as_ref(AnyTracked).unwrap().text, "owned value")
+    assert_eq(I64, AnyTracked.clones, 0)
+    assert_eq(I64, AnyTracked.drops, 0)
+    mut copy := values.clone()
+    assert_eq(I64, AnyTracked.clones, 1)
+    values.clear()
+    assert_eq(I64, AnyTracked.drops, 1)
+    mut last := copy.pop()
+    {
+        extracted := last.take_as(AnyTracked)
+        assert(extracted.is_some())
+        assert_eq(I64, AnyTracked.clones, 1)
+    }
+    assert_eq(I64, AnyTracked.drops, 2)
+    mut number := copy.pop()
+    assert_eq(I64, number.take_as(I64).unwrap(), 73)
+}
+
+test_any_checked_take := test() {
+    mut values := Vec(own Any).new()
+    word := format("owned ", "string")
+    values.push(own word)
+    mut box := values.pop()
+    assert(box.take_as(I64).is_none())
+    assert_eq(Str, box.as_ref(Str).unwrap(), "owned string")
+    hit := box.take_as(Str)
+    assert_eq(Str, hit.unwrap(), "owned string")
+    assert(box.take_as(Str).is_none())
+    empty := box.clone()
+    assert(empty.as_ref(Str).is_none())
+}
+
+test_any_take_needs_owner := test_error("mut") {
+    source := format("borrowed ", "string")
+    ref box: Any = source
+    box.take_as(Str)
+}
+
+test_any_move_consumes_source := test_error("use of 'source' after ownership transfer") {
+    mut values := Vec(own Any).new()
+    source := format("owned ", "string")
+    values.push(own source)
+    println(source)
+}
+
 test_any_borrowed_string := test() {
     mut source := format("borrowed ", "string")
     {

@@ -36,4 +36,11 @@ this issue.
     address, and the owner remains usable. ~box.as_ref(T)~ returns
     ~Option(ref T)~; returning a borrow of a local through it is rejected.
     Borrowing a named interface into ~Any~ preserves the concrete payload's
-    tag and address. Owning conversions and checked takes are still open.
+    tag and address.
+
+    An explicit move into an ~own Any~ argument (including a push into
+    ~Vec(own Any)~) transfers the concrete value without cloning. Clearing
+    the vector dispatches delete for each live payload. ~box.take_as(T)~ on
+    a mutable owner returns ~Option(T)~: a mismatch leaves the payload in
+    place, a match transfers it and leaves an empty box. Owning conversion
+    of interface views and values carrying borrows is not implemented.
