@@ -1,0 +1,52 @@
+mode lib
+
+Task := func(x: I64) returns I64
+Relay := func(task: Task, x: I64) returns I64
+
+priv plus_seven := func(x: I64) returns I64 { return x + 7 }
+make_task := func() returns Task { return plus_seven }
+call_task := func(task: Task, x: I64) returns I64 { return task(x) }
+drop_task := func(own task: Task) { ptr_eq(task, task) }
+call_relay := func(relay: Relay, x: I64) returns I64 { return relay(plus_seven, x) }
+
+Holder := struct { task: Task }
+make_holder := func(task: Task) returns Holder { return Holder(task=task) }
+copy_holder := func(value: Holder) returns Holder { return value.clone() }
+replace_holder := func(mut value: Holder) { value.task = plus_seven }
+drop_holder := func(own value: Holder) { ptr_eq(value, value) }
+
+// REM: #330: an Array's length is in its type, so the owned buffers
+// are [4]F32; a run-time length would be a Vec(F32), which the MLIR
+// backend does not lower yet ("unsupported module declaration 'Vec__F32'").
+Container := struct {
+    text: Str
+    values: [4]F32
+    task: Task
+}
+
+make_numbers := func(start: F32) returns [4]F32 {
+    mut values := Array(F32,4).new()
+    for i in 0..values.len() { values.unsafe_set(i, own start + i.to_f32()) }
+    return values
+}
+
+sum_owned := func(own values: [4]F32) returns F32 {
+    mut total: F32 = 0
+    for i in 0..values.len() { total = total + values.unsafe_get(i) }
+    return total
+}
+
+echo_owned := func(own values: [4]F32) returns [4]F32 { return values }
+make_container := func(n: USize) returns Container {
+    values := make_numbers((n + 1).to_f32())
+    return Container(text=format("own", n.to_str()), values=values, task=plus_seven)
+}
+copy_container := func(value: Container) returns Container { return value.clone() }
+replace_numbers := func(mut value: Container) { value.values = Array(F32,4).new() }
+call_container := func(value: Container, x: I64) returns I64 { return value.task(x) }
+drop_container := func(own value: Container) { ptr_eq(value, value) }
+
+Wrap := struct { values: [4]F32 }
+wrap_owned := func(own values: [4]F32) returns Wrap { return Wrap(values=values) }
+drop_wrap := func(own value: Wrap) { ptr_eq(value, value) }
+own_float := func(own value: F32) returns F32 { return value.clone() + 1 }

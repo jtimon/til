@@ -13,32 +13,10 @@ priv checked := proc(command: Cmd, work: Str) {
 }
 
 priv check_owned_arrays_callables := proc(compiler : Str, work : Str) {
-    File.writefile(format(work, "/containers_callbacks.til"), format("mode lib\n",
-        "Task := func(x:I64) returns I64\nRelay := func(task:Task,x:I64) returns I64\n",
-        "priv plus_seven := func(x:I64) returns I64{return x+7}\n",
-        "make_task := func() returns Task{return plus_seven}\ncall_task := func(task:Task,x:I64) returns I64{return task(x)}\n",
-        "drop_task := func(own task:Task){ptr_eq(task,task)}\n",
-        "call_relay := func(relay:Relay,x:I64) returns I64{return relay(plus_seven,x)}\n",
-        "Holder := struct{task:Task}\nmake_holder := func(task:Task) returns Holder{return Holder(task=task)}\n",
-        "copy_holder := func(value:Holder) returns Holder{return value.clone()}\n",
-        "replace_holder := func(mut value:Holder){value.task=plus_seven}\ndrop_holder := func(own value:Holder){ptr_eq(value,value)}\n",
-        // REM: #330: an Array's length is in its type, so the owned buffers
-        // are [4]F32; a run-time length would be a Vec(F32), which the MLIR
-        // backend does not lower yet ("unsupported module declaration
-        // 'Vec__F32'").
-        "Container := struct{text:Str;values:[4]F32;task:Task}\n",
-        "make_numbers := func(start:F32) returns [4]F32{mut values:=Array(F32,4).new();for i in 0..values.len(){values.unsafe_set(i,own start+i.to_f32())};return values}\n",
-        "sum_owned := func(own values:[4]F32) returns F32{mut total:F32=0;for i in 0..values.len(){total=total+values.unsafe_get(i)};return total}\n",
-        "echo_owned := func(own values:[4]F32) returns [4]F32{return values}\n",
-        "make_container := func(n:USize) returns Container{values:=make_numbers((n+1).to_f32());return Container(text=format(\"own\",n.to_str()),values=values,task=plus_seven)}\n",
-        "copy_container := func(value:Container) returns Container{return value.clone()}\n",
-        "replace_numbers := func(mut value:Container){value.values=Array(F32,4).new()}\n",
-        "call_container := func(value:Container,x:I64) returns I64{return value.task(x)}\ndrop_container := func(own value:Container){ptr_eq(value,value)}\n",
-        "Wrap := struct{values:[4]F32}\nwrap_owned := func(own values:[4]F32) returns Wrap{return Wrap(values=values)}\ndrop_wrap := func(own value:Wrap){ptr_eq(value,value)}\n",
-        "own_float := func(own value:F32) returns F32{return value.clone()+1}\n"))!
+    source := realpath_str("test/imports/containers_callbacks.til")
     caller := realpath_str("test/imports/containers_callbacks_caller.c")
     for level : Str in array(Str, "0", "2", "3") {
-        build := Cmd.new(compiler, "build", "--backend=mlir", "--usize=64", format("--opt=", level), "containers_callbacks.til")
+        build := Cmd.new(compiler, "build", "--backend=mlir", "--usize=64", format("--opt=", level), source)
         checked(build, work)
         cc := Cmd.new("clang-18", "-O2", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", caller, "gen/lib/libcontainers_callbacks.a", "-lm", "-o", "containers_callbacks_caller")
         checked(cc, work)
