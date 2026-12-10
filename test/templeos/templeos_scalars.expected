@@ -307,9 +307,9 @@ I64 TilMain()
 {
     U8 u8_value_5 = 255;
     (u8_value_5 = ((u8_value_5 + 1) & 255));
-    U8 hoisted__U8_g7_6 = 0;
-    Bool hoisted__Bool_g8_7 = (u8_value_5 != hoisted__U8_g7_6);
-    if (hoisted__Bool_g8_7) {
+    U8 hoisted__U8_g2_6 = 0;
+    Bool hoisted__Bool_g3_7 = (u8_value_5 != hoisted__U8_g2_6);
+    if (hoisted__Bool_g3_7) {
         while (TRUE) {
         loop_continue_8:
             ;
@@ -317,9 +317,9 @@ I64 TilMain()
     }
     U16 u16_value_9 = 65535;
     (u16_value_9 = ((u16_value_9 + 1) & 65535));
-    U16 hoisted__U16_g9_10 = 0;
-    Bool hoisted__Bool_g10_11 = (u16_value_9 != hoisted__U16_g9_10);
-    if (hoisted__Bool_g10_11) {
+    U16 hoisted__U16_g4_10 = 0;
+    Bool hoisted__Bool_g5_11 = (u16_value_9 != hoisted__U16_g4_10);
+    if (hoisted__Bool_g5_11) {
         while (TRUE) {
         loop_continue_12:
             ;
@@ -327,9 +327,9 @@ I64 TilMain()
     }
     U32 u32_value_13 = 4294967295;
     (u32_value_13 = ((u32_value_13 + 1) & 4294967295));
-    U32 hoisted__U32_g11_14 = 0;
-    Bool hoisted__Bool_g12_15 = (u32_value_13 != hoisted__U32_g11_14);
-    if (hoisted__Bool_g12_15) {
+    U32 hoisted__U32_g6_14 = 0;
+    Bool hoisted__Bool_g7_15 = (u32_value_13 != hoisted__U32_g6_14);
+    if (hoisted__Bool_g7_15) {
         while (TRUE) {
         loop_continue_16:
             ;
@@ -337,9 +337,9 @@ I64 TilMain()
     }
     U64 u64_value_17 = 4294967296;
     (++u64_value_17);
-    U64 hoisted__U64_g13_18 = 4294967297;
-    Bool hoisted__Bool_g14_19 = (u64_value_17 != hoisted__U64_g13_18);
-    if (hoisted__Bool_g14_19) {
+    U64 hoisted__U64_g8_18 = 4294967297;
+    Bool hoisted__Bool_g9_19 = (u64_value_17 != hoisted__U64_g8_18);
+    if (hoisted__Bool_g9_19) {
         while (TRUE) {
         loop_continue_20:
             ;
@@ -347,9 +347,9 @@ I64 TilMain()
     }
     I8 i8_value_21 = 127;
     (i8_value_21 = ((((i8_value_21 + 1) & 255) ^ 128) - 128));
-    I8 hoisted__I8_g15_22 = -128;
-    Bool hoisted__Bool_g16_23 = (i8_value_21 != hoisted__I8_g15_22);
-    if (hoisted__Bool_g16_23) {
+    I8 hoisted__I8_g10_22 = -128;
+    Bool hoisted__Bool_g11_23 = (i8_value_21 != hoisted__I8_g10_22);
+    if (hoisted__Bool_g11_23) {
         while (TRUE) {
         loop_continue_24:
             ;
@@ -357,9 +357,9 @@ I64 TilMain()
     }
     I16 i16_value_25 = 32767;
     (i16_value_25 = ((((i16_value_25 + 1) & 65535) ^ 32768) - 32768));
-    I16 hoisted__I16_g17_26 = -32768;
-    Bool hoisted__Bool_g18_27 = (i16_value_25 != hoisted__I16_g17_26);
-    if (hoisted__Bool_g18_27) {
+    I16 hoisted__I16_g12_26 = -32768;
+    Bool hoisted__Bool_g13_27 = (i16_value_25 != hoisted__I16_g12_26);
+    if (hoisted__Bool_g13_27) {
         while (TRUE) {
         loop_continue_28:
             ;
@@ -367,9 +367,9 @@ I64 TilMain()
     }
     I32 i32_value_29 = 2147483647;
     (i32_value_29 = ((((i32_value_29 + 1) & 4294967295) ^ 2147483648) - 2147483648));
-    I32 hoisted__I32_g19_30 = -2147483648;
-    Bool hoisted__Bool_g20_31 = (i32_value_29 != hoisted__I32_g19_30);
-    if (hoisted__Bool_g20_31) {
+    I32 hoisted__I32_g14_30 = -2147483648;
+    Bool hoisted__Bool_g15_31 = (i32_value_29 != hoisted__I32_g14_30);
+    if (hoisted__Bool_g15_31) {
         while (TRUE) {
         loop_continue_32:
             ;
@@ -377,9 +377,9 @@ I64 TilMain()
     }
     I64 i64_value_33 = -5000000001;
     (++i64_value_33);
-    I64 hoisted__I64_g21_34 = -5000000000;
-    Bool hoisted__Bool_g22_35 = (i64_value_33 != hoisted__I64_g21_34);
-    if (hoisted__Bool_g22_35) {
+    I64 hoisted__I64_g16_34 = -5000000000;
+    Bool hoisted__Bool_g17_35 = (i64_value_33 != hoisted__I64_g16_34);
+    if (hoisted__Bool_g17_35) {
         while (TRUE) {
         loop_continue_36:
             ;
@@ -387,33 +387,33 @@ I64 TilMain()
     }
     U8 shift_base_37 = 0;
     (shift_base_37 = ((shift_base_37 + 1) & 255));
-    U8 hoisted__U8_g23_38 = 7;
-    U8 shifted_left_39 = ((TilIntegerShift(shift_base_37, hoisted__U8_g23_38, 8, FALSE, FALSE)) & 255);
-    U8 hoisted__U8_g24_40 = 128;
-    Bool hoisted__Bool_g25_41 = (shifted_left_39 != hoisted__U8_g24_40);
-    if (hoisted__Bool_g25_41) {
+    U8 hoisted__U8_g18_38 = 7;
+    U8 shifted_left_39 = ((TilIntegerShift(shift_base_37, hoisted__U8_g18_38, 8, FALSE, FALSE)) & 255);
+    U8 hoisted__U8_g19_40 = 128;
+    Bool hoisted__Bool_g20_41 = (shifted_left_39 != hoisted__U8_g19_40);
+    if (hoisted__Bool_g20_41) {
         while (TRUE) {
         loop_continue_42:
             ;
         }
     }
-    U8 hoisted__U8_g26_43 = 7;
-    U8 shifted_right_44 = ((TilIntegerShift(shifted_left_39, hoisted__U8_g26_43, 8, TRUE, FALSE)) & 255);
-    U8 hoisted__U8_g27_45 = 1;
-    Bool hoisted__Bool_g28_46 = (shifted_right_44 != hoisted__U8_g27_45);
-    if (hoisted__Bool_g28_46) {
+    U8 hoisted__U8_g21_43 = 7;
+    U8 shifted_right_44 = ((TilIntegerShift(shifted_left_39, hoisted__U8_g21_43, 8, TRUE, FALSE)) & 255);
+    U8 hoisted__U8_g22_45 = 1;
+    Bool hoisted__Bool_g23_46 = (shifted_right_44 != hoisted__U8_g22_45);
+    if (hoisted__Bool_g23_46) {
         while (TRUE) {
         loop_continue_47:
             ;
         }
     }
     Bool flag_48 = FALSE;
-    Bool hoisted__Bool_g29_49 = FALSE;
-    Bool hoisted__Bool_g30_50 = (flag_48 == hoisted__Bool_g29_49);
-    flag_48 = hoisted__Bool_g30_50;
-    Bool hoisted__Bool_g31_51 = FALSE;
-    Bool hoisted__Bool_g32_52 = (flag_48 == hoisted__Bool_g31_51);
-    if (hoisted__Bool_g32_52) {
+    Bool hoisted__Bool_g24_49 = FALSE;
+    Bool hoisted__Bool_g25_50 = (flag_48 == hoisted__Bool_g24_49);
+    flag_48 = hoisted__Bool_g25_50;
+    Bool hoisted__Bool_g26_51 = FALSE;
+    Bool hoisted__Bool_g27_52 = (flag_48 == hoisted__Bool_g26_51);
+    if (hoisted__Bool_g27_52) {
         while (TRUE) {
         loop_continue_53:
             ;
@@ -424,28 +424,28 @@ I64 TilMain()
     I64 zero_55 = 0;
     I64 quotient_56 = TilI64Div(dividend_54, zero_55);
     I64 remainder_57 = TilI64Mod(dividend_54, zero_55);
-    I64 hoisted__I64_g33_58 = 0;
-    Bool hoisted__Bool_g34_59 = (quotient_56 != hoisted__I64_g33_58);
-    if (hoisted__Bool_g34_59) {
+    I64 hoisted__I64_g28_58 = 0;
+    Bool hoisted__Bool_g29_59 = (quotient_56 != hoisted__I64_g28_58);
+    if (hoisted__Bool_g29_59) {
         while (TRUE) {
         loop_continue_60:
             ;
         }
     }
-    I64 hoisted__I64_g35_61 = 0;
-    Bool hoisted__Bool_g36_62 = (remainder_57 != hoisted__I64_g35_61);
-    if (hoisted__Bool_g36_62) {
+    I64 hoisted__I64_g30_61 = 0;
+    Bool hoisted__Bool_g31_62 = (remainder_57 != hoisted__I64_g30_61);
+    if (hoisted__Bool_g31_62) {
         while (TRUE) {
         loop_continue_63:
             ;
         }
     }
-    I64 hoisted__I64_g37_64 = 3;
-    I64 hoisted__I64_g38_65 = twice(hoisted__I64_g37_64);
-    I64 nested_66 = twice(hoisted__I64_g38_65);
-    I64 hoisted__I64_g39_67 = 12;
-    Bool hoisted__Bool_g40_68 = (nested_66 != hoisted__I64_g39_67);
-    if (hoisted__Bool_g40_68) {
+    I64 hoisted__I64_g32_64 = 3;
+    I64 hoisted__I64_g33_65 = twice(hoisted__I64_g32_64);
+    I64 nested_66 = twice(hoisted__I64_g33_65);
+    I64 hoisted__I64_g34_67 = 12;
+    Bool hoisted__Bool_g35_68 = (nested_66 != hoisted__I64_g34_67);
+    if (hoisted__Bool_g35_68) {
         while (TRUE) {
         loop_continue_69:
             ;
@@ -454,61 +454,61 @@ I64 TilMain()
     U8 ops_70 = 255;
     (ops_70 = ((ops_70 + 1) & 255));
     (ops_70 = ((ops_70 + 1) & 255));
-    U8 hoisted__U8_g41_71 = 3;
-    U8 sum_72 = (((ops_70 + hoisted__U8_g41_71)) & 255);
-    U8 hoisted__U8_g42_73 = 4;
-    Bool hoisted__Bool_g43_74 = (sum_72 != hoisted__U8_g42_73);
-    if (hoisted__Bool_g43_74) {
+    U8 hoisted__U8_g36_71 = 3;
+    U8 sum_72 = (((ops_70 + hoisted__U8_g36_71)) & 255);
+    U8 hoisted__U8_g37_73 = 4;
+    Bool hoisted__Bool_g38_74 = (sum_72 != hoisted__U8_g37_73);
+    if (hoisted__Bool_g38_74) {
         while (TRUE) {
         loop_continue_75:
             ;
         }
     }
-    U8 hoisted__U8_g44_76 = 2;
-    U8 difference_77 = (((sum_72 - hoisted__U8_g44_76)) & 255);
-    U8 hoisted__U8_g45_78 = 2;
-    Bool hoisted__Bool_g46_79 = (difference_77 != hoisted__U8_g45_78);
-    if (hoisted__Bool_g46_79) {
+    U8 hoisted__U8_g39_76 = 2;
+    U8 difference_77 = (((sum_72 - hoisted__U8_g39_76)) & 255);
+    U8 hoisted__U8_g40_78 = 2;
+    Bool hoisted__Bool_g41_79 = (difference_77 != hoisted__U8_g40_78);
+    if (hoisted__Bool_g41_79) {
         while (TRUE) {
         loop_continue_80:
             ;
         }
     }
-    U8 hoisted__U8_g47_81 = 129;
-    U8 product_82 = (((difference_77 * hoisted__U8_g47_81)) & 255);
-    U8 hoisted__U8_g48_83 = 2;
-    Bool hoisted__Bool_g49_84 = (product_82 != hoisted__U8_g48_83);
-    if (hoisted__Bool_g49_84) {
+    U8 hoisted__U8_g42_81 = 129;
+    U8 product_82 = (((difference_77 * hoisted__U8_g42_81)) & 255);
+    U8 hoisted__U8_g43_83 = 2;
+    Bool hoisted__Bool_g44_84 = (product_82 != hoisted__U8_g43_83);
+    if (hoisted__Bool_g44_84) {
         while (TRUE) {
         loop_continue_85:
             ;
         }
     }
-    U8 hoisted__U8_g50_86 = 15;
-    U8 and_value_87 = (product_82 & hoisted__U8_g50_86);
-    U8 hoisted__U8_g51_88 = 2;
-    Bool hoisted__Bool_g52_89 = (and_value_87 != hoisted__U8_g51_88);
-    if (hoisted__Bool_g52_89) {
+    U8 hoisted__U8_g45_86 = 15;
+    U8 and_value_87 = (product_82 & hoisted__U8_g45_86);
+    U8 hoisted__U8_g46_88 = 2;
+    Bool hoisted__Bool_g47_89 = (and_value_87 != hoisted__U8_g46_88);
+    if (hoisted__Bool_g47_89) {
         while (TRUE) {
         loop_continue_90:
             ;
         }
     }
-    U8 hoisted__U8_g53_91 = 8;
-    U8 or_value_92 = (and_value_87 | hoisted__U8_g53_91);
-    U8 hoisted__U8_g54_93 = 10;
-    Bool hoisted__Bool_g55_94 = (or_value_92 != hoisted__U8_g54_93);
-    if (hoisted__Bool_g55_94) {
+    U8 hoisted__U8_g48_91 = 8;
+    U8 or_value_92 = (and_value_87 | hoisted__U8_g48_91);
+    U8 hoisted__U8_g49_93 = 10;
+    Bool hoisted__Bool_g50_94 = (or_value_92 != hoisted__U8_g49_93);
+    if (hoisted__Bool_g50_94) {
         while (TRUE) {
         loop_continue_95:
             ;
         }
     }
-    U8 hoisted__U8_g56_96 = 3;
-    U8 xor_value_97 = (or_value_92 ^ hoisted__U8_g56_96);
-    U8 hoisted__U8_g57_98 = 9;
-    Bool hoisted__Bool_g58_99 = (xor_value_97 != hoisted__U8_g57_98);
-    if (hoisted__Bool_g58_99) {
+    U8 hoisted__U8_g51_96 = 3;
+    U8 xor_value_97 = (or_value_92 ^ hoisted__U8_g51_96);
+    U8 hoisted__U8_g52_98 = 9;
+    Bool hoisted__Bool_g53_99 = (xor_value_97 != hoisted__U8_g52_98);
+    if (hoisted__Bool_g53_99) {
         while (TRUE) {
         loop_continue_100:
             ;
@@ -516,9 +516,9 @@ I64 TilMain()
     }
     U8 bnot_value_101 = 5;
     U8 inverted_102 = ((~bnot_value_101) & 255);
-    U8 hoisted__U8_g59_103 = 250;
-    Bool hoisted__Bool_g60_104 = (inverted_102 != hoisted__U8_g59_103);
-    if (hoisted__Bool_g60_104) {
+    U8 hoisted__U8_g54_103 = 250;
+    Bool hoisted__Bool_g55_104 = (inverted_102 != hoisted__U8_g54_103);
+    if (hoisted__Bool_g55_104) {
         while (TRUE) {
         loop_continue_105:
             ;
@@ -526,57 +526,57 @@ I64 TilMain()
     }
     U8 decremented_106 = 0;
     (decremented_106 = ((decremented_106 - 1) & 255));
-    U8 hoisted__U8_g61_107 = 255;
-    Bool hoisted__Bool_g62_108 = (decremented_106 != hoisted__U8_g61_107);
-    if (hoisted__Bool_g62_108) {
+    U8 hoisted__U8_g56_107 = 255;
+    Bool hoisted__Bool_g57_108 = (decremented_106 != hoisted__U8_g56_107);
+    if (hoisted__Bool_g57_108) {
         while (TRUE) {
         loop_continue_109:
             ;
         }
     }
-    U8 hoisted__U8_g63_110 = 0;
-    Bool hoisted__Bool_g64_111 = (ops_70 == hoisted__U8_g63_110);
-    if (hoisted__Bool_g64_111) {
+    U8 hoisted__U8_g58_110 = 0;
+    Bool hoisted__Bool_g59_111 = (ops_70 == hoisted__U8_g58_110);
+    if (hoisted__Bool_g59_111) {
         while (TRUE) {
         loop_continue_112:
             ;
         }
     }
-    U8 hoisted__U8_g65_113 = 1;
-    Bool hoisted__Bool_g66_114 = (ops_70 != hoisted__U8_g65_113);
-    if (hoisted__Bool_g66_114) {
+    U8 hoisted__U8_g60_113 = 1;
+    Bool hoisted__Bool_g61_114 = (ops_70 != hoisted__U8_g60_113);
+    if (hoisted__Bool_g61_114) {
         while (TRUE) {
         loop_continue_115:
             ;
         }
     }
-    U8 hoisted__U8_g67_116 = 1;
-    Bool hoisted__Bool_g68_117 = (ops_70 < hoisted__U8_g67_116);
-    if (hoisted__Bool_g68_117) {
+    U8 hoisted__U8_g62_116 = 1;
+    Bool hoisted__Bool_g63_117 = (ops_70 < hoisted__U8_g62_116);
+    if (hoisted__Bool_g63_117) {
         while (TRUE) {
         loop_continue_118:
             ;
         }
     }
-    U8 hoisted__U8_g69_119 = 1;
-    Bool hoisted__Bool_g70_120 = (ops_70 > hoisted__U8_g69_119);
-    if (hoisted__Bool_g70_120) {
+    U8 hoisted__U8_g64_119 = 1;
+    Bool hoisted__Bool_g65_120 = (ops_70 > hoisted__U8_g64_119);
+    if (hoisted__Bool_g65_120) {
         while (TRUE) {
         loop_continue_121:
             ;
         }
     }
-    U8 hoisted__U8_g71_122 = 0;
-    Bool hoisted__Bool_g72_123 = (ops_70 <= hoisted__U8_g71_122);
-    if (hoisted__Bool_g72_123) {
+    U8 hoisted__U8_g66_122 = 0;
+    Bool hoisted__Bool_g67_123 = (ops_70 <= hoisted__U8_g66_122);
+    if (hoisted__Bool_g67_123) {
         while (TRUE) {
         loop_continue_124:
             ;
         }
     }
-    U8 hoisted__U8_g73_125 = 2;
-    Bool hoisted__Bool_g74_126 = (ops_70 >= hoisted__U8_g73_125);
-    if (hoisted__Bool_g74_126) {
+    U8 hoisted__U8_g68_125 = 2;
+    Bool hoisted__Bool_g69_126 = (ops_70 >= hoisted__U8_g68_125);
+    if (hoisted__Bool_g69_126) {
         while (TRUE) {
         loop_continue_127:
             ;
@@ -585,28 +585,28 @@ I64 TilMain()
     I64 two_128 = 2;
     I64 nonzero_quotient_129 = TilI64Div(dividend_54, two_128);
     I64 nonzero_remainder_130 = TilI64Mod(dividend_54, two_128);
-    I64 hoisted__I64_g75_131 = 3;
-    Bool hoisted__Bool_g76_132 = (nonzero_quotient_129 != hoisted__I64_g75_131);
-    if (hoisted__Bool_g76_132) {
+    I64 hoisted__I64_g70_131 = 3;
+    Bool hoisted__Bool_g71_132 = (nonzero_quotient_129 != hoisted__I64_g70_131);
+    if (hoisted__Bool_g71_132) {
         while (TRUE) {
         loop_continue_133:
             ;
         }
     }
-    I64 hoisted__I64_g77_134 = 1;
-    Bool hoisted__Bool_g78_135 = (nonzero_remainder_130 != hoisted__I64_g77_134);
-    if (hoisted__Bool_g78_135) {
+    I64 hoisted__I64_g72_134 = 1;
+    Bool hoisted__Bool_g73_135 = (nonzero_remainder_130 != hoisted__I64_g72_134);
+    if (hoisted__Bool_g73_135) {
         while (TRUE) {
         loop_continue_136:
             ;
         }
     }
-    U64 hoisted__U64_g79_137 = 1;
+    U64 hoisted__U64_g74_137 = 1;
     Vec__Str _va_Vec_g0_138;
-    Vec__Str_WithCapacity(&_va_Vec_g0_138, hoisted__U64_g79_137);
-    TilStr hoisted__Str_g80_139;
-    TilStrInitLit(&hoisted__Str_g80_139, "Scalar checks passed", 20);
-    Vec__Str_Push(&_va_Vec_g0_138, &hoisted__Str_g80_139);
+    Vec__Str_WithCapacity(&_va_Vec_g0_138, hoisted__U64_g74_137);
+    TilStr hoisted__Str_g75_139;
+    TilStrInitLit(&hoisted__Str_g75_139, "Scalar checks passed", 20);
+    Vec__Str_Push(&_va_Vec_g0_138, &hoisted__Str_g75_139);
     TilPrintln(&_va_Vec_g0_138);
     return 0;
 }

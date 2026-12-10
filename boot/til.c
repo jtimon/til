@@ -4263,8 +4263,6 @@ static void NodeType_delete(NodeType * self, Bool call_free);
 static NodeType NodeType_clone(NodeType * self);
 static void Expr_delete(Expr * self, Bool call_free);
 static void Expr_add_child(Expr * self, Expr * child);
-static void Expr_push_child_clone(Expr * self, Expr * child);
-static void Expr_take_children(Expr * self, Expr * other);
 static Expr Expr_new(NodeType * data, U32 line, U32 col);
 static __attribute__((noreturn)) Str Expr_to_str(Expr * _self);
 static Expr Expr_clone(Expr * self);
@@ -4431,6 +4429,8 @@ static Type * til_type(Expr * self);
 static void set_til_type(Expr * self, Type t);
 static Bool is_nonnull_literal(NodeType * self);
 static Bool is_bodyless(FuncType * self);
+static void push_child_clone(Expr * self, Expr * child);
+static void take_children(Expr * self, Expr * other);
 static IdentData * ident_of(Expr * e, Str * loc);
 static Declaration * decl_of(Expr * e, Str * loc);
 static Declaration * decl_of_mut(Expr * e, Str * loc);
@@ -20014,7 +20014,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Declaration_type_name_5), "./src/core/ast.til:374:19", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Declaration_type_name_7), "./src/core/ast.til:374:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_EvalHeap_heap_alloc_3), "./src/self/eval_heap.til:93:26", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_to_str_2), "./src/core/ast.til:1238:9", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Expr_to_str_2), "./src/core/ast.til:1184:9", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_close_2), "./src/std/file.til:320:33", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_2), "./src/std/file.til:255:33", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_File_read_all_5), "./src/std/file.til:257:13", 25ULL},
@@ -20144,7 +20144,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_c_call_reference_type_16), "./src/self/codegen/common_c.til:70:34", 37ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_c_call_reference_type_3), "./src/self/codegen/common_c.til:64:13", 37ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_c_field_receiver_has_call_4), "./src/self/codegen/common_c.til:80:74", 37ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_case_pattern_count_0), "./src/self/ast_helpers.til:246:12", 33ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_case_pattern_count_0), "./src/self/ast_helpers.til:292:12", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_check_unused_priv_members_in_program_5), "./src/self/typer.til:7197:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_check_unused_priv_members_in_program_66), "./src/self/typer.til:7201:37", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_clang_resource_map_args_21), "./src/self/targets.til:414:27", 29ULL},
@@ -26273,7 +26273,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_set_own_arg_4), "./src/self/parser.til:4215:31", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_set_ref_arg_5), "./src/self/parser.til:4249:31", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_set_splat_arg_4), "./src/self/parser.til:4232:31", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_set_til_type_3), "./src/self/ast_helpers.til:87:26", 32ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_set_til_type_3), "./src/self/ast_helpers.til:103:26", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_sized_array_elem_type_10), "./src/self/context.til:4554:17", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_sized_array_elem_type_15), "./src/self/context.til:4555:21", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_sized_array_elem_type_5), "./src/self/context.til:4552:9", 29ULL},
@@ -26327,10 +26327,10 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_51), "./src/self/codegen/theme_codegen.til:318:9", 42ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_55), "./src/self/codegen/theme_codegen.til:319:41", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_theme_codegen_translate_87), "./src/self/codegen/theme_codegen.til:338:61", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_16), "./src/self/ast_helpers.til:33:29", 32ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_27), "./src/self/ast_helpers.til:43:29", 32ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_38), "./src/self/ast_helpers.til:54:29", 32ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_5), "./src/self/ast_helpers.til:30:29", 32ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_16), "./src/self/ast_helpers.til:49:29", 32ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_27), "./src/self/ast_helpers.til:59:29", 32ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_38), "./src/self/ast_helpers.til:70:29", 32ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_5), "./src/self/ast_helpers.til:46:29", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_toolchain_extra_args_2), "./src/self/targets.til:508:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_10), "./src/self/typer.til:11782:41", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_17), "./src/self/typer.til:11799:74", 29ULL},
@@ -45531,20 +45531,20 @@ USize CAP_VIEW = 4294967294;
 static USize ELEM_POD = 0;
 static USize ELEM_BOXED = 1;
 static USize ELEM_FN = 2;
-static Type TYPE_NONE = {.tag = Type_TAG_None};
-static Type TYPE_UNKNOWN = {.tag = Type_TAG_Unknown};
-static Type TYPE_DYNAMIC = {.tag = Type_TAG_Dynamic};
-static Type TYPE_FUNCPTR = {.tag = Type_TAG_FuncPtr};
-static Type TYPE_BODY = {.tag = Type_TAG_Body};
-static Type TYPE_BOOL = {.tag = Type_TAG_Primitive, .data = {.Primitive = {.tag = Primitive_TAG_Bool}}};
-static Type TYPE_I64 = {.tag = Type_TAG_Primitive, .data = {.Primitive = {.tag = Primitive_TAG_I64}}};
-static Type TYPE_F64 = {.tag = Type_TAG_Primitive, .data = {.Primitive = {.tag = Primitive_TAG_F64}}};
-static Type TYPE_STR;
-static Type TYPE_STRUCTDEF;
-static Type TYPE_ENUMDEF;
-static Type TYPE_MAP;
-static Type TYPE_SET;
 static Map__Str_TokenType priv___src_self_lexer_til__KEYWORDS;
+static Type priv___src_self_ast_helpers_til__TYPE_NONE = {.tag = Type_TAG_None};
+static Type TYPE_UNKNOWN = {.tag = Type_TAG_Unknown};
+static Type priv___src_self_ast_helpers_til__TYPE_DYNAMIC = {.tag = Type_TAG_Dynamic};
+static Type priv___src_self_ast_helpers_til__TYPE_FUNCPTR = {.tag = Type_TAG_FuncPtr};
+static Type priv___src_self_ast_helpers_til__TYPE_BODY = {.tag = Type_TAG_Body};
+static Type priv___src_self_ast_helpers_til__TYPE_BOOL = {.tag = Type_TAG_Primitive, .data = {.Primitive = {.tag = Primitive_TAG_Bool}}};
+static Type priv___src_self_ast_helpers_til__TYPE_I64 = {.tag = Type_TAG_Primitive, .data = {.Primitive = {.tag = Primitive_TAG_I64}}};
+static Type priv___src_self_ast_helpers_til__TYPE_F64 = {.tag = Type_TAG_Primitive, .data = {.Primitive = {.tag = Primitive_TAG_F64}}};
+static Type priv___src_self_ast_helpers_til__TYPE_STR;
+static Type priv___src_self_ast_helpers_til__TYPE_STRUCTDEF;
+static Type priv___src_self_ast_helpers_til__TYPE_ENUMDEF;
+static Type priv___src_self_ast_helpers_til__TYPE_MAP;
+static Type priv___src_self_ast_helpers_til__TYPE_SET;
 static U64 FNV_PRIME = 1099511628211ULL;
 static USize priv___src_std_hash_til__FNV_UNROLL = 4;
 static USize priv___src_self_parser_til__BUILTIN_TWO_BYTE_NAME_LEN = 2;
@@ -50288,64 +50288,6 @@ static void Expr_delete(Expr * self, Bool call_free) {
 
 static void Expr_add_child(Expr * self, Expr * child) {
     Vec__Expr_push(&self->children, child);
-}
-
-static void Expr_push_child_clone(Expr * self, Expr * child) {
-    Expr hoisted__Expr_0 = Expr_clone(child);
-    Vec__Expr_push(&self->children, &hoisted__Expr_0);
-}
-
-static void Expr_take_children(Expr * self, Expr * other) {
-    U32 hoisted__U32_11 = 0;
-    Bool hoisted__Bool_12 = ((Bool)(other->children.count == hoisted__U32_11));
-    if (hoisted__Bool_12) {
-        return;
-    }
-    U32 needed = ((U32)(self->children.count + other->children.count));
-    Bool hoisted__Bool_13 = ((Bool)(needed > self->children.cap));
-    if (hoisted__Bool_13) {
-        U32 new_cap = self->children.cap;
-        U32 hoisted__U32_4 = 0;
-        Bool hoisted__Bool_5 = ((Bool)(new_cap == hoisted__U32_4));
-        if (hoisted__Bool_5) {
-            U32 hoisted__U32_0 = 1;
-            new_cap = hoisted__U32_0;
-        }
-        while (1) {
-            Bool _wcond_Bool_1 = ((Bool)(needed > new_cap));
-            if (!(_wcond_Bool_1)) {
-                break;
-            }
-            U32 hoisted__U32_2 = 2;
-            U32 hoisted__U32_3 = ((U32)(new_cap * hoisted__U32_2));
-            new_cap = hoisted__U32_3;
-        }
-        U32 hoisted__U32_6 = 184;
-        U64 hoisted__U64_7 = ((U64)(new_cap));
-        U64 hoisted__U64_8 = ((U64)(hoisted__U32_6));
-        U64 hoisted__U64_9 = ((U64)(hoisted__U64_7 * hoisted__U64_8));
-        void * hoisted__v_10 = realloc(TIL_OWN_GET(U8, (self->children.data)), hoisted__U64_9);
-        TIL_OWN_SET((self->children.data), (hoisted__v_10));
-        self->children.cap = (new_cap);
-    }
-    U32 hoisted__U32_14 = 184;
-    U64 hoisted__U64_15 = ((U64)(self->children.count));
-    U64 hoisted__U64_16 = ((U64)(hoisted__U32_14));
-    U64 hoisted__U64_17 = ((U64)(hoisted__U64_15 * hoisted__U64_16));
-    U32 hoisted__U32_18 = 184;
-    U64 hoisted__U64_19 = ((U64)(other->children.count));
-    U64 hoisted__U64_20 = ((U64)(hoisted__U32_18));
-    void *hoisted__v_21 = ((void *)((U8 *)(TIL_OWN_GET(U8, (self->children.data))) + (hoisted__U64_17)));
-    U64 hoisted__U64_22 = ((U64)(hoisted__U64_19 * hoisted__U64_20));
-    memcpy(hoisted__v_21, TIL_OWN_GET(U8, (other->children.data)), hoisted__U64_22);
-    self->children.count = (needed);
-    U32 hoisted__U32_23 = 0;
-    other->children.count = hoisted__U32_23;
-    free(TIL_OWN_GET(U8, (other->children.data)));
-    void * nul = NULL;
-    TIL_OWN_SET((other->children.data), (nul));
-    U32 hoisted__U32_24 = 0;
-    other->children.cap = hoisted__U32_24;
 }
 
 static Expr Expr_new(NodeType * data, U32 line, U32 col) {
@@ -55699,13 +55641,13 @@ static Type * til_type(Expr * self) {
     I64 _err_kind = 0;
     switch ((self->node_type).tag) {
     case NodeType_TAG_Body: {
-        return &TYPE_NONE;
+        return &priv___src_self_ast_helpers_til__TYPE_NONE;
     }
     case NodeType_TAG_Literal: {
         Literal *lit = ((void *)((U8 *)(&self->node_type) + offsetof(NodeType, data)));
         switch ((DEREF(lit)).tag) {
         case Literal_TAG_Str: {
-            return &TYPE_STR;
+            return &priv___src_self_ast_helpers_til__TYPE_STR;
         }
         case Literal_TAG_Num: {
             LiteralNumData *nd = ((void *)((U8 *)(lit) + offsetof(Literal, data)));
@@ -55713,23 +55655,23 @@ static Type * til_type(Expr * self) {
             if (hoisted__Bool_1) {
                 Bool hoisted__Bool_0 = LiteralNumData_is_float(nd);
                 if (hoisted__Bool_0) {
-                    return &TYPE_F64;
+                    return &priv___src_self_ast_helpers_til__TYPE_F64;
                 }
-                return &TYPE_I64;
+                return &priv___src_self_ast_helpers_til__TYPE_I64;
             }
             return &nd->til_type;
         }
         case Literal_TAG_Bool: {
-            return &TYPE_BOOL;
+            return &priv___src_self_ast_helpers_til__TYPE_BOOL;
         }
         case Literal_TAG_Null: {
-            return &TYPE_DYNAMIC;
+            return &priv___src_self_ast_helpers_til__TYPE_DYNAMIC;
         }
         case Literal_TAG_MapLit: {
-            return &TYPE_MAP;
+            return &priv___src_self_ast_helpers_til__TYPE_MAP;
         }
         default: {
-            return &TYPE_SET;
+            return &priv___src_self_ast_helpers_til__TYPE_SET;
         }
         }
         break;
@@ -55791,30 +55733,30 @@ static Type * til_type(Expr * self) {
         return &fcd->til_type;
     }
     case NodeType_TAG_FuncDef: {
-        return &TYPE_FUNCPTR;
+        return &priv___src_self_ast_helpers_til__TYPE_FUNCPTR;
     }
     case NodeType_TAG_BodyValue: {
-        return &TYPE_BODY;
+        return &priv___src_self_ast_helpers_til__TYPE_BODY;
     }
     case NodeType_TAG_StructDef: {
-        return &TYPE_STRUCTDEF;
+        return &priv___src_self_ast_helpers_til__TYPE_STRUCTDEF;
     }
     case NodeType_TAG_EnumDef: {
-        return &TYPE_ENUMDEF;
+        return &priv___src_self_ast_helpers_til__TYPE_ENUMDEF;
     }
     case NodeType_TAG_FieldAccess: {
         FieldAccessData *fd = ((void *)((U8 *)(&self->node_type) + offsetof(NodeType, data)));
         return &fd->til_type;
     }
     case NodeType_TAG_FieldAssign: {
-        return &TYPE_NONE;
+        return &priv___src_self_ast_helpers_til__TYPE_NONE;
     }
     case NodeType_TAG_Return: {
         U32 hoisted__U32_28 = ((self->children.count));
         U32 hoisted__U32_29 = 0;
         Bool hoisted__Bool_30 = ((Bool)(hoisted__U32_28 == hoisted__U32_29));
         if (hoisted__Bool_30) {
-            return &TYPE_NONE;
+            return &priv___src_self_ast_helpers_til__TYPE_NONE;
         }
         U32 hoisted__U32_31 = 0;
         Expr *_bang_ret_2 = (((Bool)((U32)(hoisted__U32_31) < self->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_31))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
@@ -55833,7 +55775,7 @@ static Type * til_type(Expr * self) {
     }
     case NodeType_TAG_If:
     case NodeType_TAG_While: {
-        return &TYPE_NONE;
+        return &priv___src_self_ast_helpers_til__TYPE_NONE;
     }
     case NodeType_TAG_ForIn: {
         ForInData *fd = ((void *)((U8 *)(&self->node_type) + offsetof(NodeType, data)));
@@ -55842,27 +55784,27 @@ static Type * til_type(Expr * self) {
     case NodeType_TAG_Break:
     case NodeType_TAG_Continue:
     case NodeType_TAG_Switch: {
-        return &TYPE_NONE;
+        return &priv___src_self_ast_helpers_til__TYPE_NONE;
     }
     case NodeType_TAG_Match: {
         MatchData *md = ((void *)((U8 *)(&self->node_type) + offsetof(NodeType, data)));
         return &md->til_type;
     }
     case NodeType_TAG_Case: {
-        return &TYPE_NONE;
+        return &priv___src_self_ast_helpers_til__TYPE_NONE;
     }
     case NodeType_TAG_NoDefaultArg: {
         return &TYPE_UNKNOWN;
     }
     case NodeType_TAG_Loc: {
-        return &TYPE_STR;
+        return &priv___src_self_ast_helpers_til__TYPE_STR;
     }
     case NodeType_TAG_Throw: {
         U32 hoisted__U32_39 = ((self->children.count));
         U32 hoisted__U32_40 = 0;
         Bool hoisted__Bool_41 = ((Bool)(hoisted__U32_39 == hoisted__U32_40));
         if (hoisted__Bool_41) {
-            return &TYPE_NONE;
+            return &priv___src_self_ast_helpers_til__TYPE_NONE;
         }
         U32 hoisted__U32_42 = 0;
         Expr *_bang_ret_3 = (((Bool)((U32)(hoisted__U32_42) < self->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_42))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
@@ -55880,14 +55822,14 @@ static Type * til_type(Expr * self) {
         return hoisted__Type_45;
     }
     case NodeType_TAG_Catch: {
-        return &TYPE_NONE;
+        return &priv___src_self_ast_helpers_til__TYPE_NONE;
     }
     case NodeType_TAG_RestPattern:
     case NodeType_TAG_ListPattern: {
         return &TYPE_UNKNOWN;
     }
     case NodeType_TAG_CaptureBlock: {
-        return &TYPE_NONE;
+        return &priv___src_self_ast_helpers_til__TYPE_NONE;
     }
     default: {
         PrecomputedSequenceData *sd = ((void *)((U8 *)(&self->node_type) + offsetof(NodeType, data)));
@@ -56042,6 +55984,64 @@ static Bool is_bodyless(FuncType * self) {
         }
     }
     return _m_Bool_0;
+}
+
+static void push_child_clone(Expr * self, Expr * child) {
+    Expr hoisted__Expr_0 = Expr_clone(child);
+    Vec__Expr_push(&self->children, &hoisted__Expr_0);
+}
+
+static void take_children(Expr * self, Expr * other) {
+    U32 hoisted__U32_11 = 0;
+    Bool hoisted__Bool_12 = ((Bool)(other->children.count == hoisted__U32_11));
+    if (hoisted__Bool_12) {
+        return;
+    }
+    U32 needed = ((U32)(self->children.count + other->children.count));
+    Bool hoisted__Bool_13 = ((Bool)(needed > self->children.cap));
+    if (hoisted__Bool_13) {
+        U32 new_cap = self->children.cap;
+        U32 hoisted__U32_4 = 0;
+        Bool hoisted__Bool_5 = ((Bool)(new_cap == hoisted__U32_4));
+        if (hoisted__Bool_5) {
+            U32 hoisted__U32_0 = 1;
+            new_cap = hoisted__U32_0;
+        }
+        while (1) {
+            Bool _wcond_Bool_1 = ((Bool)(needed > new_cap));
+            if (!(_wcond_Bool_1)) {
+                break;
+            }
+            U32 hoisted__U32_2 = 2;
+            U32 hoisted__U32_3 = ((U32)(new_cap * hoisted__U32_2));
+            new_cap = hoisted__U32_3;
+        }
+        U32 hoisted__U32_6 = 184;
+        U64 hoisted__U64_7 = ((U64)(new_cap));
+        U64 hoisted__U64_8 = ((U64)(hoisted__U32_6));
+        U64 hoisted__U64_9 = ((U64)(hoisted__U64_7 * hoisted__U64_8));
+        void * hoisted__v_10 = realloc(TIL_OWN_GET(U8, (self->children.data)), hoisted__U64_9);
+        TIL_OWN_SET((self->children.data), (hoisted__v_10));
+        self->children.cap = (new_cap);
+    }
+    U32 hoisted__U32_14 = 184;
+    U64 hoisted__U64_15 = ((U64)(self->children.count));
+    U64 hoisted__U64_16 = ((U64)(hoisted__U32_14));
+    U64 hoisted__U64_17 = ((U64)(hoisted__U64_15 * hoisted__U64_16));
+    U32 hoisted__U32_18 = 184;
+    U64 hoisted__U64_19 = ((U64)(other->children.count));
+    U64 hoisted__U64_20 = ((U64)(hoisted__U32_18));
+    void *hoisted__v_21 = ((void *)((U8 *)(TIL_OWN_GET(U8, (self->children.data))) + (hoisted__U64_17)));
+    U64 hoisted__U64_22 = ((U64)(hoisted__U64_19 * hoisted__U64_20));
+    memcpy(hoisted__v_21, TIL_OWN_GET(U8, (other->children.data)), hoisted__U64_22);
+    self->children.count = (needed);
+    U32 hoisted__U32_23 = 0;
+    other->children.count = hoisted__U32_23;
+    free(TIL_OWN_GET(U8, (other->children.data)));
+    void * nul = NULL;
+    TIL_OWN_SET((other->children.data), (nul));
+    U32 hoisted__U32_24 = 0;
+    other->children.cap = hoisted__U32_24;
 }
 
 static IdentData * ident_of(Expr * e, Str * loc) {
@@ -108292,7 +108292,7 @@ static Bool priv___src_self_initer_til__init_expand_generic_funcs(Expr * program
     U32 hoisted__U32_83 = ((synthesized.children.count));
     U32 hoisted__U32_84 = 0;
     Bool made_any = ((Bool)(hoisted__U32_83 > hoisted__U32_84));
-    Expr_take_children(program, &synthesized);
+    take_children(program, &synthesized);
     Expr_delete(&synthesized, 0);
     return made_any;
 }
@@ -113392,7 +113392,7 @@ static I32 priv___src_self_initer_til__init_declarations_unit(Str * path, Expr *
     }
     if (_m_Bool_20) {
         U32 pending_start = ((program->children.count));
-        Expr_take_children(program, TIL_OWN_GET(Expr, (ctx->generic_pending)));
+        take_children(program, TIL_OWN_GET(Expr, (ctx->generic_pending)));
         init_refresh_seeded_scope_defs(program, scope, &ctx->symbols);
         init_refresh_interp_type_defs_from(program, pending_start, ctx);
     }
@@ -115438,7 +115438,7 @@ static USize init_interface_type_requests(Expr * program, Expr * requests, Conte
         Str_delete(&path, 0);
         return start;
     }
-    Expr_take_children(program, requests);
+    take_children(program, requests);
     init_refresh_seeded_scope_defs(program, &ctx->scope, &ctx->symbols);
     init_refresh_interp_type_defs_from(program, start, ctx);
     Str_delete(&path, 0);
@@ -115985,7 +115985,7 @@ static Bool init_require_comptime_type(Str * name, TypeScope * scope, Context * 
     Bool hoisted__Bool_56 = 0;
     I32 errors = priv___src_self_initer_til__init_declarations_unit(&path, &program, scope, ctx, hoisted__Bool_56);
     U32 start = ((TIL_OWN_GET(Expr, (ctx->generic_pending))->children.count));
-    Expr_take_children(TIL_OWN_GET(Expr, (ctx->generic_pending)), &program);
+    take_children(TIL_OWN_GET(Expr, (ctx->generic_pending)), &program);
     init_refresh_seeded_scope_defs(TIL_OWN_GET(Expr, (ctx->generic_pending)), scope, &ctx->symbols);
     init_refresh_interp_type_defs_from(TIL_OWN_GET(Expr, (ctx->generic_pending)), start, ctx);
     Set__Str_remove(&ctx->comptime_requests, &request);
@@ -116116,7 +116116,7 @@ static Str init_require_simd(Str * elem, USize width, U32 line, U32 col, Context
     }
     Str_delete(&path, 0);
     U32 start = ((TIL_OWN_GET(Expr, (ctx->generic_pending))->children.count));
-    Expr_take_children(TIL_OWN_GET(Expr, (ctx->generic_pending)), &program);
+    take_children(TIL_OWN_GET(Expr, (ctx->generic_pending)), &program);
     Expr_delete(&program, 0);
     init_refresh_seeded_scope_defs(TIL_OWN_GET(Expr, (ctx->generic_pending)), &ctx->scope, &ctx->symbols);
     init_refresh_interp_type_defs_from(TIL_OWN_GET(Expr, (ctx->generic_pending)), start, ctx);
@@ -116319,7 +116319,7 @@ static Str init_require_callable_method(Str * type_name, Str * method, Bool slot
     }
     Str_delete(&path, 0);
     U32 start = ((TIL_OWN_GET(Expr, (ctx->generic_pending))->children.count));
-    Expr_take_children(TIL_OWN_GET(Expr, (ctx->generic_pending)), &program);
+    take_children(TIL_OWN_GET(Expr, (ctx->generic_pending)), &program);
     Expr_delete(&program, 0);
     init_refresh_seeded_scope_defs(TIL_OWN_GET(Expr, (ctx->generic_pending)), &ctx->scope, &ctx->symbols);
     init_refresh_interp_type_defs_from(TIL_OWN_GET(Expr, (ctx->generic_pending)), start, ctx);
@@ -151408,7 +151408,7 @@ static void priv___src_self_typer_til__flush_generic_pending(TypeScope * scope, 
         }
     }
     U32 start = ((body->children.count));
-    Expr_take_children(body, TIL_OWN_GET(Expr, (ctx->generic_pending)));
+    take_children(body, TIL_OWN_GET(Expr, (ctx->generic_pending)));
     init_refresh_seeded_scope_defs(body, scope, &ctx->symbols);
     init_refresh_interp_type_defs_from(body, start, ctx);
     priv___src_self_typer_til__type_methods_from(body, start, ctx);
@@ -242678,7 +242678,7 @@ static I32 priv___src_self_loader_til__load_import_unit(Str * abs, Set__Str * re
         iu.template_path = Str_clone(&physical);
         Str_delete(&_old, (Bool){0}); }
     }
-    Expr_take_children(TIL_OWN_GET(Expr, (iu.ast)), &ast);
+    take_children(TIL_OWN_GET(Expr, (iu.ast)), &ast);
     Expr_delete(&ast, 0);
     Map__Str_ImportUnit_set(&ctx->imported, &disp, &iu);
     ProgramUnit hoisted__ProgramUnit_193 = {0};
@@ -246735,7 +246735,7 @@ static void priv___src_self_loader_til__load_mode_file(LoadedProgram * lp, Str *
         }
         }
     }
-    Expr_take_children(TIL_OWN_GET(Expr, (iu.ast)), &ast);
+    take_children(TIL_OWN_GET(Expr, (iu.ast)), &ast);
     Expr_delete(&ast, 0);
     context_register_path_mode(&lp->ctx, &disp, &iu.mode);
     Map__Str_ImportUnit_set(&lp->ctx.imported, &disp, &iu);
@@ -248164,7 +248164,7 @@ static LoadedProgram load_program(Str * path, Str * bin_dir, Str * cwd, Vec__Str
     core_iu.host_source = _til_str_lits.h000000001505;
     core_iu.link_directives = Vec__Expr_new();
     core_iu.native_bindings = hoisted__Bool_432;
-    Expr_take_children(TIL_OWN_GET(Expr, (core_iu.ast)), &core_ast);
+    take_children(TIL_OWN_GET(Expr, (core_iu.ast)), &core_ast);
     Expr_delete(&core_ast, 0);
     Map__Str_ImportUnit_set(&lp.ctx.imported, &core_disp, &core_iu);
     ProgramUnit core_unit = {0};
@@ -248186,7 +248186,7 @@ static LoadedProgram load_program(Str * path, Str * bin_dir, Str * cwd, Vec__Str
     user_iu.host_source = _til_str_lits.h000000001505;
     user_iu.link_directives = Vec__Expr_new();
     user_iu.native_bindings = hoisted__Bool_436;
-    Expr_take_children(TIL_OWN_GET(Expr, (user_iu.ast)), &user_ast);
+    take_children(TIL_OWN_GET(Expr, (user_iu.ast)), &user_ast);
     Map__Str_ImportUnit_set(&lp.ctx.imported, path, &user_iu);
     ProgramUnit user_unit = {0};
     user_unit.path = Str_clone(path);
@@ -437407,7 +437407,7 @@ static Bool priv___src_self_interpreter_til__h_dyn_call(Scope * s, Expr * e, voi
                 Vec__Str_push(&_va_Vec_4, &_til_str_lits.h4d3ab87300de);
                 panic(&_va_Vec_4, &hoisted__Str_self_interpreter_h_dyn_call_28);
             }
-            Expr_push_child_clone(&fake_call, _bang_ret_2);
+            push_child_clone(&fake_call, _bang_ret_2);
         }
     }
     priv___src_self_interpreter_til__RawResultInfo call_info = priv___src_self_interpreter_til__raw_result_info_new();
@@ -474036,7 +474036,7 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
                         repl_prepare_delta_program(run_heap, &delta);
                         U32 hoisted__U32_121 = ((TIL_OWN_GET(Expr, (run_iu->ast))->children.count));
                         run_tail_start = hoisted__U32_121;
-                        Expr_take_children(TIL_OWN_GET(Expr, (run_iu->ast)), &delta);
+                        take_children(TIL_OWN_GET(Expr, (run_iu->ast)), &delta);
                         U32 hoisted__U32_122 = ((TIL_OWN_GET(Expr, (run_iu->ast))->children.count));
                         U32 hoisted__U32_123 = ((U32)(hoisted__U32_122 - run_tail_start));
                         run_tail_count = hoisted__U32_123;
@@ -474687,7 +474687,7 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
                         repl_prepare_delta_program(typed_heap, &delta2);
                         U32 hoisted__U32_316 = ((TIL_OWN_GET(Expr, (typed_iu->ast))->children.count));
                         typed_tail_start = hoisted__U32_316;
-                        Expr_take_children(TIL_OWN_GET(Expr, (typed_iu->ast)), &delta2);
+                        take_children(TIL_OWN_GET(Expr, (typed_iu->ast)), &delta2);
                         U32 hoisted__U32_317 = ((TIL_OWN_GET(Expr, (typed_iu->ast))->children.count));
                         U32 hoisted__U32_318 = ((U32)(hoisted__U32_317 - typed_tail_start));
                         typed_tail_count = hoisted__U32_318;
@@ -476366,14 +476366,14 @@ int main(int argc, char **argv) {
     if (argc - 1 < 0) { fprintf(stderr, "error: main expects at least 0 argument(s), got %d\n", argc - 1); return 1; }
     HashMap__Str_Str_hasher = (void *)&fnv1a__til_closure;
     HashMap__Str_USize_hasher = (void *)&fnv1a__til_closure;
-    TYPE_STR = Type_Struct(&_til_str_lits.h00000b88235e);
-    TYPE_STRUCTDEF = Type_Struct(&_til_str_lits.hb03023e487f9);
-    TYPE_ENUMDEF = Type_Struct(&_til_str_lits.hd0a8cc4b9989);
-    TYPE_MAP = Type_Struct(&_til_str_lits.h00000b880763);
-    TYPE_SET = Type_Struct(&_til_str_lits.h00000b882171);
     memset(&priv___src_self_lexer_til__KEYWORDS, 0, sizeof(Map__Str_TokenType));
     priv___src_self_lexer_til__KEYWORDS.keys = Vec__Str_clone(_til_precomputed_sequence_21_get());
     priv___src_self_lexer_til__KEYWORDS.values = Vec__TokenType_clone(_til_precomputed_sequence_22_get());
+    priv___src_self_ast_helpers_til__TYPE_STR = Type_Struct(&_til_str_lits.h00000b88235e);
+    priv___src_self_ast_helpers_til__TYPE_STRUCTDEF = Type_Struct(&_til_str_lits.hb03023e487f9);
+    priv___src_self_ast_helpers_til__TYPE_ENUMDEF = Type_Struct(&_til_str_lits.hd0a8cc4b9989);
+    priv___src_self_ast_helpers_til__TYPE_MAP = Type_Struct(&_til_str_lits.h00000b880763);
+    priv___src_self_ast_helpers_til__TYPE_SET = Type_Struct(&_til_str_lits.h00000b882171);
     priv___src_self_parser_til__DTN_I8 = _til_str_lits.h0000005973e6;
     priv___src_self_parser_til__DTN_U8 = _til_str_lits.h000000597572;
     priv___src_self_parser_til__DTN_I16 = _til_str_lits.h00000b87eff5;
@@ -476478,8 +476478,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-fb52d26e4", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("fb52d26e47a44e56b77c097222636bf12df72f2c", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-34ad3b134", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("34ad3b1348aaaa1a4c0921be066966a0d7556ef1", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Vec__Str _va_main_args = {0};

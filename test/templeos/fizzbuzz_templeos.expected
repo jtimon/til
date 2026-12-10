@@ -270,57 +270,57 @@ I64 TilMain()
 {
     I64 i_0 = 1;
     while (TRUE) {
-        I64 hoisted__I64_g24_2 = 100;
-        Bool _wcond_Bool_g7_3 = (i_0 <= hoisted__I64_g24_2);
-        if (_wcond_Bool_g7_3) {
+        I64 hoisted__I64_g19_2 = 100;
+        Bool _wcond_Bool_g2_3 = (i_0 <= hoisted__I64_g19_2);
+        if (_wcond_Bool_g2_3) {
         } else {
             break;
         }
-        I64 hoisted__I64_g25_4 = 15;
-        I64 hoisted__I64_g26_5 = TilI64Mod(i_0, hoisted__I64_g25_4);
-        I64 hoisted__I64_g27_6 = 0;
-        Bool hoisted__Bool_g28_7 = (hoisted__I64_g26_5 == hoisted__I64_g27_6);
-        if (hoisted__Bool_g28_7) {
-            U64 hoisted__U64_g8_8 = 1;
+        I64 hoisted__I64_g20_4 = 15;
+        I64 hoisted__I64_g21_5 = TilI64Mod(i_0, hoisted__I64_g20_4);
+        I64 hoisted__I64_g22_6 = 0;
+        Bool hoisted__Bool_g23_7 = (hoisted__I64_g21_5 == hoisted__I64_g22_6);
+        if (hoisted__Bool_g23_7) {
+            U64 hoisted__U64_g3_8 = 1;
             Vec__Str _va_Vec_g0_9;
-            Vec__Str_WithCapacity(&_va_Vec_g0_9, hoisted__U64_g8_8);
-            TilStr hoisted__Str_g9_10;
-            TilStrInitLit(&hoisted__Str_g9_10, "FizzBuzz", 8);
-            Vec__Str_Push(&_va_Vec_g0_9, &hoisted__Str_g9_10);
+            Vec__Str_WithCapacity(&_va_Vec_g0_9, hoisted__U64_g3_8);
+            TilStr hoisted__Str_g4_10;
+            TilStrInitLit(&hoisted__Str_g4_10, "FizzBuzz", 8);
+            Vec__Str_Push(&_va_Vec_g0_9, &hoisted__Str_g4_10);
             TilPrintln(&_va_Vec_g0_9);
         } else {
-            I64 hoisted__I64_g20_11 = 3;
-            I64 hoisted__I64_g21_12 = TilI64Mod(i_0, hoisted__I64_g20_11);
-            I64 hoisted__I64_g22_13 = 0;
-            Bool hoisted__Bool_g23_14 = (hoisted__I64_g21_12 == hoisted__I64_g22_13);
-            if (hoisted__Bool_g23_14) {
-                U64 hoisted__U64_g10_15 = 1;
+            I64 hoisted__I64_g15_11 = 3;
+            I64 hoisted__I64_g16_12 = TilI64Mod(i_0, hoisted__I64_g15_11);
+            I64 hoisted__I64_g17_13 = 0;
+            Bool hoisted__Bool_g18_14 = (hoisted__I64_g16_12 == hoisted__I64_g17_13);
+            if (hoisted__Bool_g18_14) {
+                U64 hoisted__U64_g5_15 = 1;
                 Vec__Str _va_Vec_g1_16;
-                Vec__Str_WithCapacity(&_va_Vec_g1_16, hoisted__U64_g10_15);
-                TilStr hoisted__Str_g11_17;
-                TilStrInitLit(&hoisted__Str_g11_17, "Fizz", 4);
-                Vec__Str_Push(&_va_Vec_g1_16, &hoisted__Str_g11_17);
+                Vec__Str_WithCapacity(&_va_Vec_g1_16, hoisted__U64_g5_15);
+                TilStr hoisted__Str_g6_17;
+                TilStrInitLit(&hoisted__Str_g6_17, "Fizz", 4);
+                Vec__Str_Push(&_va_Vec_g1_16, &hoisted__Str_g6_17);
                 TilPrintln(&_va_Vec_g1_16);
             } else {
-                I64 hoisted__I64_g16_18 = 5;
-                I64 hoisted__I64_g17_19 = TilI64Mod(i_0, hoisted__I64_g16_18);
-                I64 hoisted__I64_g18_20 = 0;
-                Bool hoisted__Bool_g19_21 = (hoisted__I64_g17_19 == hoisted__I64_g18_20);
-                if (hoisted__Bool_g19_21) {
-                    U64 hoisted__U64_g12_22 = 1;
+                I64 hoisted__I64_g11_18 = 5;
+                I64 hoisted__I64_g12_19 = TilI64Mod(i_0, hoisted__I64_g11_18);
+                I64 hoisted__I64_g13_20 = 0;
+                Bool hoisted__Bool_g14_21 = (hoisted__I64_g12_19 == hoisted__I64_g13_20);
+                if (hoisted__Bool_g14_21) {
+                    U64 hoisted__U64_g7_22 = 1;
                     Vec__Str _va_Vec_g2_23;
-                    Vec__Str_WithCapacity(&_va_Vec_g2_23, hoisted__U64_g12_22);
-                    TilStr hoisted__Str_g13_24;
-                    TilStrInitLit(&hoisted__Str_g13_24, "Buzz", 4);
-                    Vec__Str_Push(&_va_Vec_g2_23, &hoisted__Str_g13_24);
+                    Vec__Str_WithCapacity(&_va_Vec_g2_23, hoisted__U64_g7_22);
+                    TilStr hoisted__Str_g8_24;
+                    TilStrInitLit(&hoisted__Str_g8_24, "Buzz", 4);
+                    Vec__Str_Push(&_va_Vec_g2_23, &hoisted__Str_g8_24);
                     TilPrintln(&_va_Vec_g2_23);
                 } else {
-                    U64 hoisted__U64_g14_25 = 1;
+                    U64 hoisted__U64_g9_25 = 1;
                     Vec__Str _va_Vec_g3_26;
-                    Vec__Str_WithCapacity(&_va_Vec_g3_26, hoisted__U64_g14_25);
-                    TilStr hoisted__Str_g15_27;
-                    TilStrFromI64(&hoisted__Str_g15_27, i_0);
-                    Vec__Str_Push(&_va_Vec_g3_26, &hoisted__Str_g15_27);
+                    Vec__Str_WithCapacity(&_va_Vec_g3_26, hoisted__U64_g9_25);
+                    TilStr hoisted__Str_g10_27;
+                    TilStrFromI64(&hoisted__Str_g10_27, i_0);
+                    Vec__Str_Push(&_va_Vec_g3_26, &hoisted__Str_g10_27);
                     TilPrintln(&_va_Vec_g3_26);
                 }
             }

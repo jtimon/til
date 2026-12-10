@@ -257,9 +257,9 @@ U0 Vec__Str_DeleteMarked(Vec__Str *self, U8 *marks)
   self->count = w;
 }
 
-extern U64 hoisted__U64_g7_0;
+extern U64 hoisted__U64_g2_0;
 extern Vec__Str _va_Vec_g0_1;
-extern TilStr hoisted__Str_g8_2;
+extern TilStr hoisted__Str_g3_2;
 extern I64 twice(I64 n);
 
 I64 twice(I64 n)
@@ -276,23 +276,23 @@ I64 twice(I64 n)
     return hoisted__I64_3_7;
 }
 
-U64 hoisted__U64_g7_0 = 1;
+U64 hoisted__U64_g2_0 = 1;
 Vec__Str _va_Vec_g0_1;
-Vec__Str_WithCapacity(&_va_Vec_g0_1, hoisted__U64_g7_0);
-TilStr hoisted__Str_g8_2;
-TilStrInitLit(&hoisted__Str_g8_2, "Imported calls helper", 21);
-Vec__Str_Push(&_va_Vec_g0_1, &hoisted__Str_g8_2);
+Vec__Str_WithCapacity(&_va_Vec_g0_1, hoisted__U64_g2_0);
+TilStr hoisted__Str_g3_2;
+TilStrInitLit(&hoisted__Str_g3_2, "Imported calls helper", 21);
+Vec__Str_Push(&_va_Vec_g0_1, &hoisted__Str_g3_2);
 TilPrintln(&_va_Vec_g0_1);
 I64 TilMain()
 {
-    I64 hoisted__I64_g9_8 = 21;
-    I64 result_9 = twice(hoisted__I64_g9_8);
-    U64 hoisted__U64_g10_10 = 1;
+    I64 hoisted__I64_g4_8 = 21;
+    I64 result_9 = twice(hoisted__I64_g4_8);
+    U64 hoisted__U64_g5_10 = 1;
     Vec__Str _va_Vec_g1_11;
-    Vec__Str_WithCapacity(&_va_Vec_g1_11, hoisted__U64_g10_10);
-    TilStr hoisted__Str_g11_12;
-    TilStrFromI64(&hoisted__Str_g11_12, result_9);
-    Vec__Str_Push(&_va_Vec_g1_11, &hoisted__Str_g11_12);
+    Vec__Str_WithCapacity(&_va_Vec_g1_11, hoisted__U64_g5_10);
+    TilStr hoisted__Str_g6_12;
+    TilStrFromI64(&hoisted__Str_g6_12, result_9);
+    Vec__Str_Push(&_va_Vec_g1_11, &hoisted__Str_g6_12);
     TilPrintln(&_va_Vec_g1_11);
     return 0;
 }

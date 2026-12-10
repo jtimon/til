@@ -260,12 +260,12 @@ U0 Vec__Str_DeleteMarked(Vec__Str *self, U8 *marks)
 
 I64 TilMain()
 {
-    U64 hoisted__U64_g7_0 = 1;
+    U64 hoisted__U64_g2_0 = 1;
     Vec__Str _va_Vec_g0_1;
-    Vec__Str_WithCapacity(&_va_Vec_g0_1, hoisted__U64_g7_0);
-    TilStr hoisted__Str_g8_2;
-    TilStrInitLit(&hoisted__Str_g8_2, "Hello World!", 12);
-    Vec__Str_Push(&_va_Vec_g0_1, &hoisted__Str_g8_2);
+    Vec__Str_WithCapacity(&_va_Vec_g0_1, hoisted__U64_g2_0);
+    TilStr hoisted__Str_g3_2;
+    TilStrInitLit(&hoisted__Str_g3_2, "Hello World!", 12);
+    Vec__Str_Push(&_va_Vec_g0_1, &hoisted__Str_g3_2);
     TilPrintln(&_va_Vec_g0_1);
     return 0;
 }

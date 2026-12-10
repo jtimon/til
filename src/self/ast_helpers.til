@@ -1,5 +1,21 @@
 mode lib
 
+// Stable references for nodes with no stored type. The interpreter also
+// borrows TYPE_UNKNOWN for a raw result whose source type is unknown.
+priv TYPE_NONE : Type = Type.None
+TYPE_UNKNOWN : Type = Type.Unknown
+priv TYPE_DYNAMIC : Type = Type.Dynamic
+priv TYPE_FUNCPTR : Type = Type.FuncPtr
+priv TYPE_BODY : Type = Type.Body
+priv TYPE_BOOL : Type = Type.Primitive(Primitive.Bool)
+priv TYPE_I64 : Type = Type.Primitive(Primitive.I64)
+priv TYPE_F64 : Type = Type.Primitive(Primitive.F64)
+priv TYPE_STR : Type = Type.Struct("Str")
+priv TYPE_STRUCTDEF : Type = Type.Struct("StructDef")
+priv TYPE_ENUMDEF : Type = Type.Struct("EnumDef")
+priv TYPE_MAP : Type = Type.Struct("Map")
+priv TYPE_SET : Type = Type.Struct("Set")
+
 // Borrow the inferred type. Later phases read the payload or a shared TYPE_*
 // constant; callers that store the result clone it at their site.
 til_type := func(self: Expr) returns ref Type {
@@ -103,6 +119,36 @@ is_nonnull_literal := func(self: NodeType) returns Bool {
 // No til body to walk, type, or emit: the C boundary plus native intrinsics.
 is_bodyless := func(self: FuncType) returns Bool {
     return self.is_ext().or(self.is_core())
+}
+
+/// Clone ~child~ and append the clone to the children list.
+push_child_clone := func(mut self: Expr, child: Expr) {
+    self.children.push(own child.clone())
+}
+
+/// Append other's children into self via raw memcpy (no cloning).
+/// Zeroes other's count so it no longer owns the moved items.
+take_children := func(mut self: Expr, mut other: Expr) {
+    if other.children.count == 0 { return }
+    needed := self.children.count + other.children.count
+    if needed > self.children.cap {
+        mut new_cap := self.children.cap
+        if new_cap == 0 { new_cap = 1 }
+        while needed > new_cap {
+            new_cap = new_cap * 2
+        }
+        self.children.data = realloc(own self.children.data, new_cap.to_uptr().mul(Expr.size().to_uptr()))
+        self.children.cap = new_cap
+    }
+    memcpy(ptr_add(self.children.data, self.children.count.to_uptr().mul(Expr.size().to_uptr())),
+        other.children.data, other.children.count.to_uptr().mul(Expr.size().to_uptr()))
+    self.children.count = needed
+    other.children.count = 0
+    free(own other.children.data)
+    nul : Dynamic = 0
+    other.children.data = nul
+    // A reused source (#328's per-unit pending queue) must grow on its next push.
+    other.children.cap = 0
 }
 
 // --- Payload accessors (issue #253) ---

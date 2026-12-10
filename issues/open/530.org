@@ -14,6 +14,9 @@ that work on the compiler's parse tree should not add to that load cost.
 - [X] Move the inferred Expr type reader/writer and the compiler predicates
   for bodyless functions and inlinable scalar literals to ~ast_helpers.til~.
 - [ ] Audit remaining AST methods against core/dyn and user programs.
+- [X] Move the inferred-type constants and child clone/transfer helpers out
+  of core. ~test_take_children_source_reuse~ covers clone independence and
+  appending to the source again after a transfer.
 - [ ] Then review shared AST helpers in ~src/self~ for consolidation. Keep
   helpers that depend on a particular compiler pass with that pass.
 

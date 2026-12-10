@@ -45,6 +45,24 @@ test_expr_children := test() {
     assert_eq(USize, parent.children.len(), 2)
 }
 
+test_take_children_source_reuse := test() {
+    mut dest := Expr.new(own NodeType.Body, 1, 1)
+    dest.add_child(own Expr.new(own NodeType.Return, 2, 1))
+    mut source := Expr.new(own NodeType.Body, 3, 1)
+    mut child := Expr.new(own NodeType.Body, 4, 1)
+    child.add_child(own Expr.new(own NodeType.Break, 5, 1))
+    source.push_child_clone(child)
+    child.children.clear()
+
+    dest.take_children(source)
+    assert_eq(USize, source.children.len(), 0)
+    source.add_child(own Expr.new(own NodeType.Continue, 6, 1))
+    assert(source.children[0].node_type.is(NodeType.Continue))
+    assert_eq(USize, dest.children.len(), 2)
+    assert(dest.children[0].node_type.is(NodeType.Return))
+    assert(dest.children[1].children[0].node_type.is(NodeType.Break))
+}
+
 test_precomputed_sequence_payload := test() {
     seq_type := Type.Struct("Vec__I64")
     elem_type := Type.Primitive(Primitive.I64)

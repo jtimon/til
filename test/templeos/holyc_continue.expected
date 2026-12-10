@@ -9,9 +9,9 @@ I64 TilMain()
 {
     I64 i_0 = 0;
     while (TRUE) {
-        I64 hoisted__I64_g8_2 = 1;
-        Bool _wcond_Bool_g7_3 = (i_0 < hoisted__I64_g8_2);
-        if (_wcond_Bool_g7_3) {
+        I64 hoisted__I64_g3_2 = 1;
+        Bool _wcond_Bool_g2_3 = (i_0 < hoisted__I64_g3_2);
+        if (_wcond_Bool_g2_3) {
         } else {
             break;
         }

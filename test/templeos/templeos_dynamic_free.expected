@@ -262,18 +262,18 @@ U0 Vec__Str_DeleteMarked(Vec__Str *self, U8 *marks)
 I64 TilMain()
 {
     U8 *slot_0 = TilMAlloc(8);
-    U8 *hoisted__v_g7_1 = TilMAlloc(4);
-    TilWritePtr(slot_0, hoisted__v_g7_1);
+    U8 *hoisted__v_g2_1 = TilMAlloc(4);
+    TilWritePtr(slot_0, hoisted__v_g2_1);
     U8 *ref_value_3 = TilDeref((slot_0)(U8 **));
     U8 *recovered_4 = ref_value_3;
     TilFree(recovered_4);
     TilFree(slot_0);
-    U64 hoisted__U64_g8_5 = 1;
+    U64 hoisted__U64_g3_5 = 1;
     Vec__Str _va_Vec_g0_6;
-    Vec__Str_WithCapacity(&_va_Vec_g0_6, hoisted__U64_g8_5);
-    TilStr hoisted__Str_g9_7;
-    TilStrInitLit(&hoisted__Str_g9_7, "ok", 2);
-    Vec__Str_Push(&_va_Vec_g0_6, &hoisted__Str_g9_7);
+    Vec__Str_WithCapacity(&_va_Vec_g0_6, hoisted__U64_g3_5);
+    TilStr hoisted__Str_g4_7;
+    TilStrInitLit(&hoisted__Str_g4_7, "ok", 2);
+    Vec__Str_Push(&_va_Vec_g0_6, &hoisted__Str_g4_7);
     TilPrintln(&_va_Vec_g0_6);
     U8 *slot2_8 = TilMAlloc(8);
     I8 *b_9 = TilMAlloc(4);
@@ -282,12 +282,12 @@ I64 TilMain()
     U8 *recovered2_12 = ref_value_11;
     TilFree(recovered2_12);
     TilFree(slot2_8);
-    U64 hoisted__U64_g10_13 = 1;
+    U64 hoisted__U64_g5_13 = 1;
     Vec__Str _va_Vec_g1_14;
-    Vec__Str_WithCapacity(&_va_Vec_g1_14, hoisted__U64_g10_13);
-    TilStr hoisted__Str_g11_15;
-    TilStrInitLit(&hoisted__Str_g11_15, "ok2", 3);
-    Vec__Str_Push(&_va_Vec_g1_14, &hoisted__Str_g11_15);
+    Vec__Str_WithCapacity(&_va_Vec_g1_14, hoisted__U64_g5_13);
+    TilStr hoisted__Str_g6_15;
+    TilStrInitLit(&hoisted__Str_g6_15, "ok2", 3);
+    Vec__Str_Push(&_va_Vec_g1_14, &hoisted__Str_g6_15);
     TilPrintln(&_va_Vec_g1_14);
     return 0;
 }

@@ -544,7 +544,7 @@ is_named_type := func(t: Type) returns Bool {
 // Tag equality modulo the Str/Sym twin split, for the typer's shape
 // checks that compare two Types with `a.is(b)` (tags alone, by design:
 // the aggregate NAME is compared separately). A Str literal's stamp is
-// core's Str-form TYPE_STR while its declared type is a producer's
+// the Str-form TYPE_STR while its declared type is a producer's
 // StructSym, and both are "a struct".
 type_kind_eq := func(a: Type, b: Type) returns Bool {
     if a.is(b) { return true }
