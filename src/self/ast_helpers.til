@@ -1,5 +1,110 @@
 mode lib
 
+// Borrow the inferred type. Later phases read the payload or a shared TYPE_*
+// constant; callers that store the result clone it at their site.
+til_type := func(self: Expr) returns ref Type {
+    // Keep Literal nested: sub-patterns make the whole switch a sequential
+    // if/else chain. This accessor is hot (1.24M calls per first_class translate).
+    switch self.node_type {
+    case .Body:        return TYPE_NONE
+    case .Literal(lit):
+        switch lit {
+        case .Str:  return TYPE_STR
+        case .Num(nd):
+            // Until narrowed, a fractional or exponent literal defaults to F64,
+            // not I64: the constfolder must not feed its text to Str.to_i64.
+            if nd.til_type.is(Type.Unknown) {
+                if nd.is_float() { return TYPE_F64 }
+                return TYPE_I64
+            }
+            return nd.til_type
+        case .Bool: return TYPE_BOOL
+        case .Null: return TYPE_DYNAMIC
+        case .MapLit: return TYPE_MAP
+        case .SetLit: return TYPE_SET
+        }
+    case .Ident(id):   return id.til_type
+    case .Decl(dd):    return dd.til_type
+    case .Assign:
+        if self.children.len() == 0 { return TYPE_UNKNOWN }
+        return self.children[0].til_type()
+    case .NamedArg:
+        if self.children.len() == 0 { return TYPE_UNKNOWN }
+        return self.children[0].til_type()
+    case .FCall(fcd):  return fcd.til_type
+    case .FuncDef:     return TYPE_FUNCPTR
+    case .BodyValue:   return TYPE_BODY
+    case .StructDef:   return TYPE_STRUCTDEF
+    case .EnumDef:     return TYPE_ENUMDEF
+    case .FieldAccess(fd): return fd.til_type
+    case .FieldAssign: return TYPE_NONE
+    case .Return:
+        if self.children.len() == 0 { return TYPE_NONE }
+        return self.children[0].til_type()
+    case .If, .While: return TYPE_NONE
+    case .ForIn(fd):   return fd.til_type
+    case .Break, .Continue, .Switch: return TYPE_NONE
+    case .Match(md):   return md.til_type
+    case .Case:        return TYPE_NONE
+    case .NoDefaultArg:return TYPE_UNKNOWN
+    // #281: __LOC__ stands in for a Str until infer_expr / the default-fill.
+    case .Loc:         return TYPE_STR
+    case .Throw:
+        if self.children.len() == 0 { return TYPE_NONE }
+        return self.children[0].til_type()
+    case .Catch:       return TYPE_NONE
+    case .RestPattern, .ListPattern: return TYPE_UNKNOWN
+    case .CaptureBlock: return TYPE_NONE
+    case .PrecomputedSequence(sd): return sd.til_type
+    }
+    return TYPE_UNKNOWN
+}
+
+set_til_type := func(mut self: Expr, shallow t: Type) {
+    // Nested Literal switch for the same reason as til_type above.
+    switch self.node_type {
+    case .Literal(lit):
+        switch lit {
+        case .Num(nd): nd.til_type = t
+        case:
+        }
+    case .Ident(id):
+        id.til_type = t
+    case .Decl(dd):
+        dd.til_type = t
+    case .FCall(fcd):
+        fcd.til_type = t
+    case .FieldAccess(fd):
+        fd.til_type = t
+    case .ForIn(fd):
+        fd.til_type = t
+    case .Match(md):
+        md.til_type = t
+    case .PrecomputedSequence(sd):
+        sd.til_type = t
+    case .Throw:
+        if self.children.len() > 0 {
+            self.children[0].set_til_type(t)
+        }
+    case:
+    }
+}
+
+// Hoisting and redundant-clone checks inline these scalar literals.
+is_nonnull_literal := func(self: NodeType) returns Bool {
+    switch self {
+    case .Literal(Literal.Str):  return true
+    case .Literal(Literal.Num):  return true
+    case .Literal(Literal.Bool): return true
+    case: return false
+    }
+}
+
+// No til body to walk, type, or emit: the C boundary plus native intrinsics.
+is_bodyless := func(self: FuncType) returns Bool {
+    return self.is_ext().or(self.is_core())
+}
+
 // --- Payload accessors (issue #253) ---
 
 // Borrow the payload of an Expr whose NodeType variant the caller ALREADY

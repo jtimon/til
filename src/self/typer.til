@@ -8152,9 +8152,8 @@ priv infer_decl_func_def := proc(mut scope: TypeScope, mut stmt: Expr, mut ctx: 
         // bind the name to Type.FuncPtr so dyn_type_to_str and Vec.new
         // round-trip the name through Type.FuncPtr ("Fn") instead of
         // the function's return type. Issue #58.
-        is_bodyless := stmt.children[0].children.len() == 0
         mut binding_type := rt
-        if is_bodyless {
+        if stmt.children[0].children.len() == 0 {
             binding_type = Type.FuncPtrSigSym(ctx.symbols.intern(sdecl.name))
             sdecl.til_type = binding_type.clone()
         }

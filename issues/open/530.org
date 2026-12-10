@@ -11,6 +11,8 @@ that work on the compiler's parse tree should not add to that load cost.
   ~src/self/ast_helpers.til~, reachable from the parser.
 - [X] Move the symbol-aware AST printer and Expr diagnostics to the helper
   module, and the FieldLayout/StructLayout records next to Context.
+- [X] Move the inferred Expr type reader/writer and the compiler predicates
+  for bodyless functions and inlinable scalar literals to ~ast_helpers.til~.
 - [ ] Audit remaining AST methods against core/dyn and user programs.
 - [ ] Then review shared AST helpers in ~src/self~ for consolidation. Keep
   helpers that depend on a particular compiler pass with that pass.

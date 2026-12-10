@@ -182,12 +182,6 @@ namespace:
         case: return false
         }
     }
-    // No til body to walk, type, or emit: the C boundary plus the natively
-    // lowered intrinsics. Stated as the union so a new ext_* or core_*
-    // variant only has to join its own set above.
-    is_bodyless := func(self: FuncType) returns Bool {
-        return self.is_ext().or(self.is_core())
-    }
 }
 
 // Stable reflection encoding. Keep this explicit: enum declaration order is
@@ -1169,17 +1163,6 @@ namespace:
     is_set_lit := func(self: NodeType) returns Bool {
         switch self { case NodeType.Literal(Literal.SetLit): return true case: return false }
     }
-    // Any literal except Null: the str/num/bool constants. Hoisting and
-    // redundant-clone checks treat these as inlinable values while Null
-    // needs separate handling.
-    is_nonnull_literal := func(self: NodeType) returns Bool {
-        switch self {
-        case .Literal(Literal.Str):  return true
-        case .Literal(Literal.Num):  return true
-        case .Literal(Literal.Bool): return true
-        case: return false
-        }
-    }
 }
 
 // --- Expr struct ---
@@ -1248,105 +1231,6 @@ namespace:
     eq := func(_self: Expr, _other: Expr) returns Bool {
         TODO("Expr.eq")
         return false
-    }
-    // Returns a BORROWED view of the node's type: the typer establishes
-    // every type once (stamped into the payload, or one of the shared
-    // TYPE_* constants for kinds whose type never varies); later phases
-    // only read. Callers that store the result clone at their site.
-    til_type := func(self: Expr) returns ref Type {
-        // The Literal kinds are a nested switch, not `.Literal(Literal.X)`
-        // arms: a sub-pattern makes the builder lower the WHOLE switch to a
-        // sequential if/else chain, and with FCall about fourteen tests deep
-        // this accessor cost ~143 instructions a call (1.24M calls per
-        // first_class translate). Plain tag arms lower to a C switch.
-        switch self.node_type {
-        case .Body:        return TYPE_NONE
-        case .Literal(lit):
-            switch lit {
-            case .Str:  return TYPE_STR
-            case .Num(nd):
-                // An un-narrowed numeric literal reports its DEFAULT type. That
-                // default follows the text: a fractional or exponent literal is a
-                // float, everything else an integer. Answering I64 for `1.5` made
-                // every consumer treat it as an integer -- the constfolder then
-                // converted the literal's own text and died with
-                // "Str.to_i64: invalid char in '1.5'", pointing into src/core with
-                // no user file or line. The unconstrained float default is F64.
-                if nd.til_type.is(Type.Unknown) {
-                    if nd.is_float() { return TYPE_F64 }
-                    return TYPE_I64
-                }
-                return nd.til_type
-            case .Bool: return TYPE_BOOL
-            case .Null: return TYPE_DYNAMIC
-            case .MapLit: return TYPE_MAP
-            case .SetLit: return TYPE_SET
-            }
-        case .Ident(id):   return id.til_type
-        case .Decl(dd):    return dd.til_type
-        case .Assign:
-            if self.children.len() == 0 { return TYPE_UNKNOWN }
-            return self.children[0].til_type()
-        case .NamedArg:
-            if self.children.len() == 0 { return TYPE_UNKNOWN }
-            return self.children[0].til_type()
-        case .FCall(fcd):  return fcd.til_type
-        case .FuncDef:     return TYPE_FUNCPTR
-        case .BodyValue:   return TYPE_BODY
-        case .StructDef:   return TYPE_STRUCTDEF
-        case .EnumDef:     return TYPE_ENUMDEF
-        case .FieldAccess(fd): return fd.til_type
-        case .FieldAssign: return TYPE_NONE
-        case .Return:
-            if self.children.len() == 0 { return TYPE_NONE }
-            return self.children[0].til_type()
-        case .If, .While: return TYPE_NONE
-        case .ForIn(fd):   return fd.til_type
-        case .Break, .Continue, .Switch: return TYPE_NONE
-        case .Match(md):   return md.til_type
-        case .Case:        return TYPE_NONE
-        case .NoDefaultArg:return TYPE_UNKNOWN
-        // Issue #281: the __LOC__ sentinel stands in for a Str location literal
-        // until infer_expr / the default-fill resolves it, so it types as Str.
-        case .Loc:         return TYPE_STR
-        case .Throw:
-            if self.children.len() == 0 { return TYPE_NONE }
-            return self.children[0].til_type()
-        case .Catch:       return TYPE_NONE
-        case .RestPattern, .ListPattern: return TYPE_UNKNOWN
-        case .CaptureBlock: return TYPE_NONE
-        case .PrecomputedSequence(sd): return sd.til_type
-        }
-        return TYPE_UNKNOWN
-    }
-    set_til_type := func(mut self: Expr, shallow t: Type) {
-        // Nested Literal switch for the same reason as til_type above.
-        switch self.node_type {
-        case .Literal(lit):
-            switch lit {
-            case .Num(nd): nd.til_type = t
-            case:
-            }
-        case .Ident(id):
-            id.til_type = t
-        case .Decl(dd):
-            dd.til_type = t
-        case .FCall(fcd):
-            fcd.til_type = t
-        case .FieldAccess(fd):
-            fd.til_type = t
-        case .ForIn(fd):
-            fd.til_type = t
-        case .Match(md):
-            md.til_type = t
-        case .PrecomputedSequence(sd):
-            sd.til_type = t
-        case .Throw:
-            if self.children.len() > 0 {
-                self.children[0].set_til_type(t)
-            }
-        case:
-        }
     }
     // Generic T.to_str contract. An Expr no longer carries enough state to
     // render FieldAccess names by itself; every real AST renderer has a pool.

@@ -1,5 +1,6 @@
 mode test
 
+import("../src/self/ast_helpers")
 // node_name, til_type_name_c and func_type_name live in
 // src/self/parser.til since the ast.til slimming.
 import("../src/self/parser")
