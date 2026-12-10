@@ -8,28 +8,6 @@
 
 * Structs
 
-** new_like(self: T) returns T
-   ~value.new_like()~ constructs a fresh ~T~. If ~T~ declares a public
-   ~new~ callable without arguments and returning an owned ~T~, the
-   generated method calls ~T.new()~, with the same func/proc and throws
-   contract. A private or argument-requiring ~new~ is not bypassed.
-
-   With no ~new~, the basis is the "pure constructor": the ordinary ~T()~
-   when every instance field has a default. A ~ref~ field with a valid
-   default borrow qualifies too. If any field is mandatory, ~T()~ is not
-   available and no method is derived.
-
-   For example, if ~Point.x~ defaults to zero, ~Point(x=7).new_like()~
-   returns a point with ~x=0~. Use ~clone()~ to copy the seven. A struct
-   that needs runtime information from the original can define ~new_like~
-   itself; as with the other derived methods, its definition wins.
-
-   Fresh does not guarantee empty. The [[file:../../test/vecs.til][filter example]] needs an empty
-   result: ~Vec(I64)~ gets one from its ordinary constructor, while ~Readings~
-   supplies a ~new_like~ that keeps the unit and starts with no readings.
-   If a collection's constructor inserts an element, its derived ~new_like~
-   inserts that element too.
-
 ** clone := func(val: T) returns T
    Deep-copies all instance fields. ref fields are copied as pointers
    (shared). own fields are cloned recursively. FuncPtr fields are

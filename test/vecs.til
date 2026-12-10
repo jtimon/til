@@ -23,12 +23,6 @@ namespace:
 
 test_filter_with_new_like := test() {
     positive : KeepReading = (n) { return n > 0 }
-    numbers := vec(I64, 4, -1, 2, 0)
-    kept := filter_readings(Vec(I64), numbers, positive)
-    assert_eq(USize, kept.len(), 2)
-    assert_eq(I64, kept[0], 4)
-    assert_eq(I64, kept[1], 2)
-    assert_eq(USize, numbers.len(), 4)
 
     // Nothing matches, but the result is still a usable series in Celsius.
     mut cold := Readings(unit = "Celsius")
@@ -38,6 +32,25 @@ test_filter_with_new_like := test() {
     assert_eq(USize, warm.len(), 0)
     warm.push(own 8)
     assert_eq(I64, cold[0], -3)
+}
+
+ChessBoardCell := struct { piece := "empty" }
+Board := Vec(Vec(ChessBoardCell))
+create_board := func(size: USize) returns Board {
+    return Vec.new_like(size, Vec.new_like(size, ChessBoardCell(piece = "pawn")))
+}
+BOARD := create_board(8)
+
+test_vec_new_like_board := test() {
+    mut board := create_board(8)
+    assert_eq(USize, board.len(), 8)
+    assert_eq(USize, board[7].len(), 8)
+    board[0][0] = ChessBoardCell(piece = "queen")
+    assert_eq(Str, board[0][0].piece, "queen")
+    assert_eq(Str, board[0][1].piece, "pawn")
+    assert_eq(Str, board[1][0].piece, "pawn")
+    assert_eq(Str, BOARD[7][7].piece, "pawn")
+    assert_eq(USize, create_board(0).len(), 0)
 }
 
 test_vec_push_get := test() {

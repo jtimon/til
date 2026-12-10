@@ -2667,13 +2667,6 @@ GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
 GC-AUDIT body test/gc_audit.til:62:14 locals=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:62:14 blocks=2
-GC-CFG block 0 exit
-GC-CFG block 1 body=62:14 span=0..2 succs=0
-GC-FLOW local hoisted__Vec__I64_#0 entry=I exit=O out=O,O
-GC-LIVE local hoisted__Vec__I64_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:62:14 locals=1
-GC-AUDIT local hoisted__Vec__I64_#0 type=Vec__I64 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-CFG body test/gc_audit.til:132:17 blocks=2
 GC-CFG block 0 exit
 GC-CFG block 1 body=132:17 span=0..4 succs=0
@@ -3170,13 +3163,6 @@ GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
 GC-AUDIT body test/gc_audit.til:288:16 locals=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:288:16 blocks=2
-GC-CFG block 0 exit
-GC-CFG block 1 body=288:16 span=0..2 succs=0
-GC-FLOW local hoisted__Array__U8_n1_1_#0 entry=I exit=O out=O,O
-GC-LIVE local hoisted__Array__U8_n1_1_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:288:16 locals=1
-GC-AUDIT local hoisted__Array__U8_n1_1_#0 type=Array__U8_n1_1 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-CFG body test/gc_audit.til:30:9 blocks=2
 GC-CFG block 0 exit
 GC-CFG block 1 body=30:9 span=0..2 succs=0
@@ -5156,13 +5142,6 @@ GC-FLOW local hoisted__U32_#0 entry=I exit=O out=O,O
 GC-LIVE local hoisted__U32_#0 entry=0 in=0,0
 GC-AUDIT body test/gc_audit.til:232:36 locals=1
 GC-AUDIT local hoisted__U32_#0 type=U32 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
-GC-CFG body test/gc_audit.til:232:36 blocks=2
-GC-CFG block 0 exit
-GC-CFG block 1 body=232:36 span=0..2 succs=0
-GC-FLOW local hoisted__Vec__U8_#0 entry=I exit=O out=O,O
-GC-LIVE local hoisted__Vec__U8_#0 entry=0 in=0,0
-GC-AUDIT body test/gc_audit.til:232:36 locals=1
-GC-AUDIT local hoisted__Vec__U8_#0 type=Vec__U8 decl=0 last_use=1 own_transfer=-1 heap=0 skip=0
 GC-CFG body test/gc_audit.til:116:5 blocks=2
 GC-CFG block 0 exit
 GC-CFG block 1 body=116:5 span=0..4 succs=0

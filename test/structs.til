@@ -10,67 +10,6 @@ Person := struct {
     age := 0
 }
 
-NewLikeFactory := struct {
-    value: I64
-namespace:
-    new := func(value: I64 = 31) returns NewLikeFactory { return NewLikeFactory(value = value) }
-}
-
-NewLikeOverride := struct {
-    value := 5
-namespace:
-    new_like := func(self: NewLikeOverride) returns NewLikeOverride { return NewLikeOverride(value = self.value + 1) }
-}
-
-test_new_like := test() {
-    p := Point(x = 7)
-    assert_eq(I64, p.new_like().x, 0)
-    f := NewLikeFactory.new(42)
-    assert_eq(I64, f.new_like().value, 31)
-    assert_eq(I64, NewLikeOverride().new_like().value, 6)
-}
-
-NewLikeRequired := struct { ref point: Point }
-NEW_LIKE_ORIGIN := Point(x = 17)
-NewLikeBorrow := struct { ref point: Point = NEW_LIKE_ORIGIN }
-test_new_like_global_borrow := test() {
-    local := Point(x = 42)
-    fresh := NewLikeBorrow(point = local).new_like()
-    assert_eq(I64, fresh.point.x, 17)
-}
-
-NewLikeFailure := struct { code := 0 }
-NewLikeFallible := struct {
-    value := 5
-namespace:
-    new := func(fail: Bool = true) returns NewLikeFallible throws NewLikeFailure {
-        if fail { throw NewLikeFailure(code = 37) }
-        return NewLikeFallible()
-    }
-}
-test_new_like_propagates := test() {
-    initial := NewLikeFallible.new(false)!
-    mut code := 0
-    initial.new_like()?
-    catch (err: NewLikeFailure) { code = err.code }
-    assert_eq(I64, code, 37)
-}
-test_new_like_requires_default := test_error("no method 'new_like'") {
-    p := Point()
-    r := NewLikeRequired(point = p)
-    r.new_like()
-}
-
-NewLikeRequiredArg := struct {
-    value := 5
-namespace:
-    new := func(value: I64) returns NewLikeRequiredArg { return NewLikeRequiredArg(value = value) }
-}
-test_new_like_respects_constructor := test_error("no method 'new_like'") {
-    r := NewLikeRequiredArg.new(4)
-    r.new_like()
-}
-
 NameBox := struct {
     name := "default"
 }

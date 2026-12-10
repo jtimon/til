@@ -226,7 +226,7 @@ namespace:
         return Vec(T)(data = calloc(n.to_uptr(), T.size().to_uptr()), count = n, cap = n)
     }
 
-    /// A Vec of ~n~ clones of ~value~.
+    /// A Vec of ~n~ clones of ~value~. ~Vec.new_like(n, value)~ infers ~T~ from ~value~.
     filled := func(n: USize, value: T) returns Vec(T) {
         mut out := Vec(T).with_capacity(n)
         for _ in 0..n { out.push(own T.clone(value)) }
@@ -534,4 +534,8 @@ namespace:
     }
 }
     }
+}
+
+priv vec_from_sample := func(T: Type, n: USize, value: T) returns Vec(T) {
+    return Vec(T).filled(n, value)
 }

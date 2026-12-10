@@ -2487,6 +2487,29 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
     mut method := ""
     ref m : FieldAccessData = fieldaccess_of(fa)
     method = Str.clone(m.field_access_name(ctx.symbols.names))
+    // Vec is a type generator, not an instantiated Vec(T). Let ordinary
+    // generic argument inference choose T from the sample, including when
+    // the sample is itself a Vec.new_like call.
+    if method == "new_like" && obj.node_type.is(NodeType.Ident) {
+        ref recv : Str = ident_of(obj).ident_name(ctx.symbols.names)
+        if recv == "Vec" {
+            binding := scope.get_binding_name(recv, ctx.symbols)
+            if binding.is_some() && binding.unwrap().is_func_decl {
+                helper := priv_c_name(binding.unwrap().path, "vec_from_sample")
+                sym := ctx.symbols.intern(helper)
+                if scope.lookup_func_by_sym(sym, ctx.symbols).is_some() {
+                    if e.children.len() != 3 {
+                        e.type_error("Vec.new_like expects a count and a sample value", ctx)
+                        e.set_til_type(Type.Unknown)
+                        return true
+                    }
+                    e.children[0] = Expr.new(own ident_node(sym), e.line, e.col)
+                    infer_generic_fcall(scope, e, helper, sym, "Vec.new_like", in_func, ctx)
+                    return true
+                }
+            }
+        }
+    }
     // `.clone()` on a literal receiver is always redundant: the literal
     // itself is a fresh value, so the clone allocates a copy that the
     // surrounding code would have produced anyway. Reject at the typer
@@ -5546,7 +5569,6 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
     case:
     }
     mut inner := TypeScope(parent = safe_ref_mut(scope), current_type_name = type_name.clone())
-    mut invalid_field_constructor := false
     switch expr.node_type {
     case .StructDef:
         // #450: fields are bound in their OWN child scope. A field default
@@ -5557,9 +5579,7 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
         mut field_scope := TypeScope(
             bindings = SymMap(TypeBinding).with_capacity(binding_capacity),
             parent = safe_ref_mut(inner), current_type_name = type_name.clone())
-        before_fields := context_errors_seen(ctx)
         type_struct_fields(expr, field_scope, false, ctx)
-        invalid_field_constructor = context_errors_seen(ctx) > before_fields
     case .EnumDef(tc_edd):
         // Issue #57: see typer_resolve_enum_payload_types.
         typer_resolve_enum_payload_types(tc_edd, inner, ctx)
@@ -5763,9 +5783,6 @@ priv infer_type_def_expr := proc(mut scope: TypeScope, mut expr: Expr, type_name
         // A requested generated method may already have been checked by a
         // caller earlier in declaration order. Do not lower its body twice.
         if funcdef_of(tc_bd.default_expr()).typed_on_demand { continue }
-        // The implicit T() in new_like would expand and type the same
-        // erroneous field defaults again, as if the user had called T().
-        if invalid_field_constructor.and(tc_bname.eq("new_like")).and(funcdef_of(tc_bd.default_expr()).auto_generated) { continue }
         infer_namespace_method_body(inner, tc_bd.default_expr_mut(), inner.active_type_name(), tc_bname, ctx)
     }
     // Static check: a hand-written `delete` must free (or transfer) every
@@ -6797,8 +6814,7 @@ priv infer_func_def_expr := proc(mut scope: TypeScope, mut expr: Expr, top_func_
         // FieldAccess(method) callee at this stage; the inject
         // matches by method name so the appended args end up at
         // the end of the eventual rewritten FCall.
-        // Most generated methods contain no throwing calls, but a derived
-        // new_like that forwards to a throwing new needs normal lowering.
+        // Generated methods that forward throwing calls need normal lowering.
         if macro_is_template.not().and(fdef.auto_generated.not().or(fdef.sig.throw_types.len() > 0)) {
             // Issue #158-aligned: single per-body walk for all
             // throw/catch processing (replaces the previous chain
