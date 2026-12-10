@@ -1,0 +1,4 @@
+mode lib<T: Type, N: USize>
+child := import("mixed_counter", N = N, T = T)
+
+next_child := func() returns I64 { return child.next_count() }

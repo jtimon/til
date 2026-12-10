@@ -1,0 +1,7 @@
+mode lib<T: Type, N: USize>
+
+priv mut count := 0
+next_count := func() returns I64 {
+    count++
+    return count
+}

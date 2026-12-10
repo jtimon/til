@@ -1,6 +1,18 @@
 mode test
 import("imports/import_helper")
 import("imports/module_vector_pair")
+direct := import("imports/mixed_counter", T = I16, N = 8)
+wrapped := import("imports/mixed_counter_wrapper", N = 0x8, T = I16)
+other_type := import("imports/mixed_counter", T = I32, N = 8)
+other_width := import("imports/mixed_counter", T = I16, N = 16)
+
+test_mixed_instance_identity := test() {
+    assert(direct.next_count() == 1)
+    assert(wrapped.next_child() == 2)
+    assert(other_type.next_count() == 1)
+    assert(other_width.next_count() == 1)
+    assert(direct.next_count() == 3)
+}
 
 test_parameterized_module := test() {
     check_instance_state()
