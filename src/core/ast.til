@@ -695,19 +695,6 @@ namespace:
     to_usize := func(self: LiteralNumData) returns USize { return self.text.to_usize() }
     to_f32 := func(self: LiteralNumData) returns F32 { return self.text.to_f32() }
     literal_num_text := func(self: LiteralNumData) returns ref Str { return self.text }
-
-    /// Does the literal's TEXT spell a float? The lexer accepts a fractional
-    /// part ('.' then a digit) and an exponent (e/E, optional sign, digits)
-    /// only on the non-prefixed decimal path, so a 0x/0b/0o literal is an
-    /// integer even though hex digits include 'e' and 'E'. Callers that infer
-    /// a type FROM a literal need this; a literal that narrows from context
-    /// (declaration or parameter type) keeps that type instead.
-    is_float := func(self: LiteralNumData) returns Bool {
-        if self.text.starts_with("0x").or(self.text.starts_with("0X")) { return false }
-        if self.text.starts_with("0b").or(self.text.starts_with("0B")) { return false }
-        if self.text.starts_with("0o").or(self.text.starts_with("0O")) { return false }
-        return self.text.contains(".").or(self.text.contains("e")).or(self.text.contains("E"))
-    }
 }
 
 IdentData := struct {
@@ -715,10 +702,6 @@ IdentData := struct {
     til_type := Type.Unknown
 namespace:
     eq := func(a: IdentData, b: IdentData) returns Bool { return a.name == b.name }
-    ident_sym := func(self: IdentData) returns Sym { return self.name }
-    ident_name := func(self: IdentData, names: Vec(Str)) returns ref Str {
-        return names.unsafe_get(self.name.cast(USize) - 1)
-    }
 }
 
 // Issue #292: a Context-local identifier for one canonical name. Zero is
@@ -730,10 +713,6 @@ FieldAccessData := struct {
     til_type := Type.Unknown
 namespace:
     eq := func(a: FieldAccessData, b: FieldAccessData) returns Bool { return a.name == b.name }
-    field_access_sym := func(self: FieldAccessData) returns Sym { return self.name }
-    field_access_name := func(self: FieldAccessData, names: Vec(Str)) returns ref Str {
-        return names.unsafe_get(self.name.cast(USize) - 1)
-    }
 }
 
 /// Struct definition: field declarations, namespace methods, c_tag.
@@ -1121,29 +1100,6 @@ NodeType := enum {
     // Issue #70 preparation: internal recursively serializable Array/Vec
     // value. Appended so every existing NodeType tag remains stable.
     PrecomputedSequence: PrecomputedSequenceData,
-namespace:
-    // is() compares only the outer enum tag, so is(NodeType.Literal(Literal.X))
-    // cannot tell the literal kinds apart -- it matches any Literal. These
-    // switch-based predicates discriminate the inner Literal variant. Use
-    // node_type.is(NodeType.Literal) directly when "any literal" is wanted.
-    is_literal_str := func(self: NodeType) returns Bool {
-        switch self { case NodeType.Literal(Literal.Str): return true case: return false }
-    }
-    is_literal_num := func(self: NodeType) returns Bool {
-        switch self { case NodeType.Literal(Literal.Num): return true case: return false }
-    }
-    is_literal_bool := func(self: NodeType) returns Bool {
-        switch self { case NodeType.Literal(Literal.Bool): return true case: return false }
-    }
-    is_literal_null := func(self: NodeType) returns Bool {
-        switch self { case NodeType.Literal(Literal.Null): return true case: return false }
-    }
-    is_map_lit := func(self: NodeType) returns Bool {
-        switch self { case NodeType.Literal(Literal.MapLit): return true case: return false }
-    }
-    is_set_lit := func(self: NodeType) returns Bool {
-        switch self { case NodeType.Literal(Literal.SetLit): return true case: return false }
-    }
 }
 
 // --- Expr struct ---

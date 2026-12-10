@@ -16,6 +16,62 @@ priv TYPE_ENUMDEF : Type = Type.Struct("EnumDef")
 priv TYPE_MAP : Type = Type.Struct("Map")
 priv TYPE_SET : Type = Type.Struct("Set")
 
+ident_node := func(name: Sym) returns NodeType {
+    return NodeType.Ident(IdentData(name = name))
+}
+ident_sym := func(self: IdentData) returns Sym { return self.name }
+ident_name := func(self: IdentData, names: Vec(Str)) returns ref Str {
+    return names.unsafe_get(self.name.cast(USize) - 1)
+}
+
+field_access_node := func(name: Sym) returns NodeType {
+    return NodeType.FieldAccess(FieldAccessData(name = name))
+}
+field_access_sym := func(self: FieldAccessData) returns Sym { return self.name }
+field_access_name := func(self: FieldAccessData, names: Vec(Str)) returns ref Str {
+    return names.unsafe_get(self.name.cast(USize) - 1)
+}
+
+literal_num_node := func(text: Str) returns NodeType {
+    return NodeType.Literal(Literal.Num(LiteralNumData(text = text.clone())))
+}
+
+// is() compares only the outer enum tag, so is(NodeType.Literal(Literal.X))
+// cannot tell the literal kinds apart -- it matches any Literal. These
+// switch-based predicates discriminate the inner Literal variant. Use
+// node_type.is(NodeType.Literal) directly when "any literal" is wanted.
+is_literal_str := func(self: NodeType) returns Bool {
+    switch self { case NodeType.Literal(Literal.Str): return true case: return false }
+}
+is_literal_num := func(self: NodeType) returns Bool {
+    switch self { case NodeType.Literal(Literal.Num): return true case: return false }
+}
+is_literal_bool := func(self: NodeType) returns Bool {
+    switch self { case NodeType.Literal(Literal.Bool): return true case: return false }
+}
+is_literal_null := func(self: NodeType) returns Bool {
+    switch self { case NodeType.Literal(Literal.Null): return true case: return false }
+}
+is_map_lit := func(self: NodeType) returns Bool {
+    switch self { case NodeType.Literal(Literal.MapLit): return true case: return false }
+}
+is_set_lit := func(self: NodeType) returns Bool {
+    switch self { case NodeType.Literal(Literal.SetLit): return true case: return false }
+}
+
+/// Does the literal's TEXT spell a float? The lexer accepts a fractional
+/// part ('.' then a digit) and an exponent (e/E, optional sign, digits)
+/// only on the non-prefixed decimal path, so a 0x/0b/0o literal is an
+/// integer even though hex digits include 'e' and 'E'. Callers that infer
+/// a type FROM a literal need this; a literal that narrows from context
+/// (declaration or parameter type) keeps that type instead.
+is_float := func(self: LiteralNumData) returns Bool {
+    if self.text.starts_with("0x").or(self.text.starts_with("0X")) { return false }
+    if self.text.starts_with("0b").or(self.text.starts_with("0B")) { return false }
+    if self.text.starts_with("0o").or(self.text.starts_with("0O")) { return false }
+    return self.text.contains(".").or(self.text.contains("e")).or(self.text.contains("E"))
+}
+
 // Borrow the inferred type. Later phases read the payload or a shared TYPE_*
 // constant; callers that store the result clone it at their site.
 til_type := func(self: Expr) returns ref Type {

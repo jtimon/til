@@ -6589,7 +6589,7 @@ priv finish_hoist_temp := func(mut ctx: Context, own decl: Expr, mut hoisted: Ve
     // compound-literal Str values (no malloc). Leaving own_type at
     // Shallow makes the typer-inserted Str.delete use call_free=false,
     // which the builder pairs with `&name` for the own-self arg.
-    is_literal_str := val.node_type.is_literal_str()
+    val_is_literal_str := val.node_type.is_literal_str()
 
     mut ident := Expr.new(own ident_node(ctx.symbols.intern(tname)), val.line, val.col)
     ident.set_til_type(semantic_type)
@@ -6600,7 +6600,7 @@ priv finish_hoist_temp := func(mut ctx: Context, own decl: Expr, mut hoisted: Ve
     if val_is_ref {
         dd.own_type = OwnType.Ref
         tb.own_type = OwnType.Ref
-    } else if is_literal_str {
+    } else if val_is_literal_str {
         // leave as Shallow -- builder emits a stack value
     } else if is_own.or(is_compound) {
         dd.own_type = OwnType.Own

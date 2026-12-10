@@ -5,7 +5,7 @@ import("ast_helpers")
 import("../std/hash")
 
 SymbolPool := struct {
-    // Index sym - 1 holds the spelling resolve and IdentData.ident_name
+    // Index sym - 1 holds the spelling resolve and ident_name
     // hand out by REF. Those refs point into this Vec's buffer, so the
     // buffer must never move while the pool lives: intern grows it by
     // retiring the full buffer instead of reallocating it (see grow_names).
@@ -500,7 +500,7 @@ priv type_arg_is_number := func(arg: Str) returns Bool {
 // through here: the annotation paths below and the initer's instance
 // naming. A float has no shorter canonical spelling and keeps its text.
 type_arg_number_text := func(text: Str) returns Str {
-    if LiteralNumData(text = text.clone()).is_float() { return text.clone() }
+    if is_float(LiteralNumData(text = text.clone())) { return text.clone() }
     if text.starts_with("-") { return text.to_i64().to_str() }
     return text.to_u64().to_str()
 }
@@ -4294,18 +4294,6 @@ node_name := func(data: NodeType) returns Str {
     case .PrecomputedSequence: return "precomputed_sequence"
     case: return "?"
     }
-}
-
-ident_node := func(name: Sym) returns NodeType {
-    return NodeType.Ident(IdentData(name = name))
-}
-
-literal_num_node := func(text: Str) returns NodeType {
-    return NodeType.Literal(Literal.Num(LiteralNumData(text = text.clone())))
-}
-
-field_access_node := func(name: Sym) returns NodeType {
-    return NodeType.FieldAccess(FieldAccessData(name = name))
 }
 
 // #342: how many child positions the per-argument bitmaps below can address.
