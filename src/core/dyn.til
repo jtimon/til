@@ -304,3 +304,14 @@ dyn_has_method := ext_func(type_name: Str, method: Str) returns shallow Bool {}
 ELEM_POD : USize = 0
 ELEM_BOXED : USize = 1
 ELEM_FN : USize = 2
+
+/// Borrow the payload of an Any of the requested concrete type, or return None.
+as_ref := func(box: Any, T: Type) returns Option(ref T) {
+    // Keep named callable signatures distinct; dyn_type_to_str calls
+    // them all "Fn". Primitive type tokens have no name payload.
+    mut tag := til_type_name(T)
+    if tag.is_empty() { tag = dyn_type_to_str(T) }
+    if box.iface_type_name != tag { return Option(ref T).None }
+    ref value: T = to_ptr(box.iface_val)
+    return Option(ref T).Some(value)
+}

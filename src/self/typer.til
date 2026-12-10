@@ -8625,9 +8625,12 @@ priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr,
     concrete_name := concrete_o.unwrap().clone()
     if concrete_name.eq(iface_name) { return }
     // #525: lending a concrete value to Any needs only its existing tag
-    // and address. Do not box another interface box as its own payload.
+    // and address. A named interface view already holds both.
     borrow_any := explicit_borrow.and(iface_name.eq("Any")).and(own_payload.not()).and(expr_is_borrow_source(value, scope, ctx.symbols))
-        .and(name_is_interface(concrete_name, scope, ctx.symbols).not())
+    forward_view := borrow_any.and(name_is_interface(concrete_name, scope, ctx.symbols))
+    // Project the two fields only from a named view, never evaluate a
+    // ref-returning interface expression twice.
+    if forward_view.and(value.node_type.is(NodeType.Ident).not()) { return }
     if borrow_any.or(type_implements_iface(concrete_name, iface_name, scope, ctx.symbols)).not() { return }
     line := value.line
     col := value.col
@@ -8637,12 +8640,26 @@ priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr,
     } else {
         box.add_child(own Expr.new(own ident_node(ctx.symbols.intern(iface_name)), line, col))
         mut tag := Expr.new(own NodeType.NamedArg("iface_type_name"), line, col)
-        tag.add_child(own Expr.new(own NodeType.Literal(Literal.Str(concrete_name.clone())), line, col))
+        if forward_view {
+            mut source_tag := Expr.new(own field_access_node(ctx.symbols.intern("iface_type_name")), line, col)
+            source_tag.add_child(own value.clone())
+            // Borrow the tag as well as the payload. This local box has
+            // no destructor and must not allocate an owning string copy.
+            tag.add_child(own make_method_call_fcall(own source_tag, "borrowed_view", line, col, ctx.symbols))
+        } else {
+            tag.add_child(own Expr.new(own NodeType.Literal(Literal.Str(concrete_name.clone())), line, col))
+        }
         box.add_child(own tag)
         mut payload := Expr.new(own NodeType.NamedArg("iface_val"), line, col)
         mut address := Expr.new(own NodeType.FCall(FCallData()), line, col)
         address.add_child(own Expr.new(own ident_node(ctx.symbols.intern("to_ptr")), line, col))
-        address.add_child(own value.clone())
+        if forward_view {
+            mut source_payload := Expr.new(own field_access_node(ctx.symbols.intern("iface_val")), line, col)
+            source_payload.add_child(own value.clone())
+            address.add_child(own source_payload)
+        } else {
+            address.add_child(own value.clone())
+        }
         payload.add_child(own address)
         box.add_child(own payload)
     }

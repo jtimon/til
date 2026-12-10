@@ -1,24 +1,26 @@
 mode test
 
-// #525: exercise the representation before choosing public recovery syntax.
-priv probe_any_borrow := func(T: Type, box: Any) returns Option(ref T) {
-    if box.iface_type_name != dyn_type_to_str(T) { return Option(ref T).None }
-    ref value: T = to_ptr(box.iface_val)
-    return Option(ref T).Some(value)
-}
-
 test_any_borrowed_string := test() {
     mut source := format("borrowed ", "string")
     {
         ref box: Any = source
-        assert(probe_any_borrow(I64, box).is_none())
-        hit := probe_any_borrow(Str, box)
+        assert(box.as_ref(I64).is_none())
+        hit := box.as_ref(Str)
         ref recovered: Str = hit.unwrap()
         assert_eq(Str, recovered, "borrowed string")
         assert(ptr_eq(recovered, source))
     }
     source = "still usable"
     assert_eq(Str, source, "still usable")
+}
+
+test_any_borrow_cannot_escape := test_error("cannot return a borrow of local 'source'") {
+    escape := func() returns Option(ref Str) {
+        source := format("borrowed ", "string")
+        ref box: Any = source
+        return box.as_ref(Str)
+    }
+    escape()
 }
 
 // Calls can be typed before the interface's declaration is visited.
@@ -56,6 +58,26 @@ Circle := struct implements Drawable {
     r := 1
 namespace:
     draw := func(_self: Circle) returns Str { return "circle" }
+}
+
+test_any_borrow_through_interface := test() {
+    c := Circle(r = 7)
+    ref view: Drawable = c
+    ref box: Any = view
+    assert(box.as_ref(Drawable).is_none())
+    hit := box.as_ref(Circle)
+    assert(ptr_eq(hit.unwrap(), c))
+    assert_eq(I64, hit.unwrap().r, 7)
+}
+
+test_forwarded_any_cannot_escape := test_error("cannot return a borrow of local 'view'", "cannot return a borrow of local 'c'") {
+    escape := func() returns Option(ref Circle) {
+        c := Circle(r = 7)
+        ref view: Drawable = c
+        ref box: Any = view
+        return box.as_ref(Circle)
+    }
+    escape()
 }
 
 // An enum conforms to an interface exactly as a struct does: it carries

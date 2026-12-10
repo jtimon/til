@@ -33,6 +33,7 @@ this issue.
     ~ref box: Any = source~ can lend a named concrete value to an explicit
     read-only local. ~test_any_borrowed_string~ checks a heap-backed ~Str~:
     a check for ~I64~ misses, then a check for ~Str~ recovers the original
-    address, and the owner remains usable. The checked lookup is a private
-    test helper pending the public spelling and its borrow-lifetime checks.
-    Interface-to-Any conversion and owning conversions are still open.
+    address, and the owner remains usable. ~box.as_ref(T)~ returns
+    ~Option(ref T)~; returning a borrow of a local through it is rejected.
+    Borrowing a named interface into ~Any~ preserves the concrete payload's
+    tag and address. Owning conversions and checked takes are still open.
