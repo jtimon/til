@@ -1010,6 +1010,7 @@ typedef struct priv___src_self_parser_til__ListLiteralHint {
     Str container;
     Str elem_type;
     Str length;
+    Bool slice;
 } priv___src_self_parser_til__ListLiteralHint;
 
 

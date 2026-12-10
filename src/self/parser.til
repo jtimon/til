@@ -1069,6 +1069,48 @@ priv parse_bracket_type_value := proc(mut p: Parser) returns Expr {
     return call
 }
 
+// #330: is the bracket type at the cursor (bracket_starts_type) the prefix
+// of a list literal, `[..]I64.[0, ..xs]`? Its groups are followed by the
+// element's name, the application's `(...)` if it has one, then `.[`.
+priv bracket_type_prefixes_literal := func(p: Parser) returns Bool {
+    mut i := p.pos
+    while p.tokens[i].type == TokenType.LBracket { i = matching_rbracket(p, i).add(1) }
+    i = i.add(1) // the element's name
+    if p.tokens[i].type == TokenType.LParen {
+        mut depth : I64 = 0
+        while p.tokens[i].type != TokenType.Eof {
+            if p.tokens[i].type == TokenType.LParen { depth = depth + 1 }
+            if p.tokens[i].type == TokenType.RParen {
+                depth = depth - 1
+                if depth == 0 { break }
+            }
+            i = i.add(1)
+        }
+        i = i.add(1)
+    }
+    if p.tokens[i].type != TokenType.Dot { return false }
+    return p.tokens[i.add(1)].type == TokenType.LBracket
+}
+
+// #330: `[..]T.[...]` is a Vec literal and `[N]T.[...]` an Array literal
+// whose count is checked against N: the type a declaration would give the
+// literal, written in front of it. The type is read as an annotation, so
+// the literal is built exactly as `x : [..]T = [...]` builds it. `[]T.[...]`
+// is an error (finish_list_literal), and so is a length that names a
+// constant, which only a declared type can check.
+priv parse_bracket_prefixed_literal := proc(mut p: Parser, line: U32, col: U32) returns Expr {
+    ref length_tok : Token = p.tokens[p.pos.add(1)]
+    if length_tok.type == TokenType.Ident {
+        parse_fail(p, line, col, "the length in a literal's '[N]T.' prefix is a number; to check a literal against the constant '",
+            tok_text(p, length_tok), "', declare it: x : [", tok_text(p, length_tok), "]T = [...]")
+    }
+    mut uses_type_param := false
+    type_name := parse_slice_type(p, line, col, uses_type_param)
+    expect_token(p, TokenType.Dot)
+    hint := list_literal_hint(p, type_name)
+    return finish_list_literal(p, own parse_list_literal(p, hint.container, hint.elem_type, line, col), hint, line, col)
+}
+
 // The element of a value-position bracket type: another bracket type, a
 // name, or an application of one (`[]Vec(Str)`).
 priv parse_bracket_type_value_elem := proc(mut p: Parser) returns Expr {
@@ -1147,7 +1189,7 @@ priv parse_list_literal := proc(mut p: Parser, container: Str, elem_type: Str, l
             }
         }
         if nested {
-            hint := list_literal_hint(elem_type)
+            hint := list_literal_hint(p, elem_type)
             nested_line := peek_line(p)
             nested_col := peek_col(p)
             call.add_child(own finish_list_literal(p, own parse_list_literal(p, hint.container, hint.elem_type, nested_line, nested_col), hint, nested_line, nested_col))
@@ -1180,8 +1222,12 @@ priv parse_list_literal := proc(mut p: Parser, container: Str, elem_type: Str, l
 priv ListLiteralHint := struct {
     container := "array"
     elem_type := ""
-    // #330: the N of a sized Array(T, N), as written; "" for any other type.
+    // #330: the N of a sized Array(T, N), as written; "" for any other type
+    // and for a length that names a constant (the typer checks that one
+    // against the declared type).
     length := ""
+    // #330: the type is a Slice, which has no literal (finish_list_literal).
+    slice := false
 }
 
 priv byte_is_digit := func(b: I8) returns Bool { return b.gte('0').and(b.lte('9')) }
@@ -1204,7 +1250,22 @@ priv sized_array_length := func(type_name: Str) returns Str {
     return digits
 }
 
-priv list_literal_hint := func(type_name: Str) returns ListLiteralHint {
+priv list_literal_hint := func(p: Parser, type_name: Str) returns ListLiteralHint {
+    // #330: an annotation the parser lifted (type_gen_lift) keeps its
+    // arguments, so the element and the length are read there: the
+    // instance name cannot say where the element ends when the length is a
+    // constant's name (`Array__I64_SIZE`). An annotation over a type
+    // parameter is not lifted, and its name is read below.
+    for td : Expr in p.type_gen_decls {
+        switch td.node_type {
+        case .Decl(dd):
+            if dd.name == type_name { return list_literal_hint_of_application(p, td.children[0]) }
+        case:
+        }
+    }
+    if type_name.starts_with("Slice__") {
+        return ListLiteralHint(elem_type = type_name.substr(7, type_name.len().sub(7)).clone(), slice = true)
+    }
     if type_name.starts_with("Vec__") {
         return ListLiteralHint(container = "vec", elem_type = type_name.substr(5, type_name.len().sub(5)).clone())
     }
@@ -1220,11 +1281,50 @@ priv list_literal_hint := func(type_name: Str) returns ListLiteralHint {
     return ListLiteralHint()
 }
 
-// #330: a literal whose declared type is a sized Array. Its length is
-// checked against N here, where both are known. (With a `..` element there
-// is no count to check; the typer rejects that literal, since an Array's
-// length has to be in its type.)
+// The hint a lifted `Vec(T)`, `Array(T, N)` or `Slice(T)` gives: its
+// element, and for an Array its length when it is a number.
+priv list_literal_hint_of_application := func(p: Parser, call: Expr) returns ListLiteralHint {
+    template := parser_ident_text(p, call.children[0])
+    switch template {
+    case "Vec", "Array", "Slice":
+    case: return ListLiteralHint()
+    }
+    mut hint := ListLiteralHint(elem_type = parser_ident_text(p, call.children[1]))
+    switch template {
+    case "Vec": hint.container = "vec"
+    case "Slice": hint.slice = true
+    case:
+        switch call.children[2].node_type {
+        case .Literal(Literal.Num(nd)): hint.length = nd.text.clone()
+        case:
+        }
+    }
+    return hint
+}
+
+// The name an Ident expression holds; a lifted application's arguments
+// are all Idents or number literals (type_gen_lift).
+priv parser_ident_text := func(p: Parser, e: Expr) returns Str {
+    switch e.node_type {
+    case .Ident(id): return Str.clone(id.ident_name(p.symbols.names))
+    case: panic(__LOC__, "parser_ident_text: not an Ident")
+    }
+    return ""
+}
+
+// #330: a literal whose type is a sized Array, declared or in its prefix
+// (`[3]I64.[...]`). Its length is checked against N here, where both are
+// known. (With a `..` element there is no count to check; the typer rejects
+// that literal, since an Array's length has to be in its type.) A Slice
+// has no literal: it borrows elements another value owns.
 priv finish_list_literal := func(mut p: Parser, own literal: Expr, hint: ListLiteralHint, line: U32, col: U32) returns Expr {
+    if hint.slice {
+        count := literal.children.len().sub(2).to_str()
+        parse_fail(p, line, col, "a slice has no literal: it borrows elements another value owns. Write [..]",
+            hint.elem_type, ".[...] for a Vec, [", count, "]", hint.elem_type, ".[...] for an Array, or just ",
+            hint.elem_type, ".[...] and the compiler counts the elements")
+        return literal
+    }
     if hint.length.len() == 0 { return literal }
     mut counted := true
     for i in 2..literal.children.len() {
@@ -1248,7 +1348,7 @@ priv parse_expr_for_decl_type := proc(mut p: Parser, type_name: Str) returns Exp
     // not a literal.
     if check(p, TokenType.LBracket).and(bracket_starts_capture_list(p).not()).and(bracket_starts_type(p).not()) {
         if literal_is_whole_initializer(p, p.pos) {
-            hint := list_literal_hint(type_name)
+            hint := list_literal_hint(p, type_name)
             line := peek_line(p)
             col := peek_col(p)
             return finish_list_literal(p, own parse_list_literal(p, hint.container, hint.elem_type, line, col), hint, line, col)
@@ -1257,7 +1357,7 @@ priv parse_expr_for_decl_type := proc(mut p: Parser, type_name: Str) returns Exp
     if check(p, TokenType.Ident).and(p.pos.add(2) < p.tokens.len()) {
         if p.tokens[p.pos.add(1)].type.eq(TokenType.Dot).and(p.tokens[p.pos.add(2)].type == TokenType.LBracket) {
             if literal_is_whole_initializer(p, p.pos.add(2)) {
-                hint := list_literal_hint(type_name)
+                hint := list_literal_hint(p, type_name)
                 line := peek_line(p)
                 col := peek_col(p)
                 prefix := expect_text(p, TokenType.Ident)
@@ -2918,7 +3018,11 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
         // may be followed by `.method()` etc.
         if bracket_starts_capture_list(p) { return parse_body_value(p) }
         if bracket_starts_type(p) {
-            e = parse_bracket_type_value(p)
+            if bracket_type_prefixes_literal(p) {
+                e = parse_bracket_prefixed_literal(p, t_line, t_col)
+            } else {
+                e = parse_bracket_type_value(p)
+            }
         } else {
             e = parse_list_literal(p, "array", "", t_line, t_col)
         }

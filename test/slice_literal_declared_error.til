@@ -1,0 +1,5 @@
+mode script
+
+// #330: a slice borrows elements another value owns, so it has no literal,
+// also when the slice type is declared instead of written as a prefix.
+declared : []I64 = [1, 2, 3]

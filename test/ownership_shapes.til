@@ -1145,3 +1145,26 @@ own415_throwing_callee := test() {
         assert_eq(Bool, caught, fail)
     }
 }
+
+// A value local moved into a struct field in one of several returning
+// branches: compiled, the first branch used to get a `free` of the local
+// as if it were a heap wrapper, which does not even compile in C.
+MovedStr := struct {
+    a := ""
+    b := false
+}
+
+moved_str_branches := func(flag: I64, src: Str) returns MovedStr {
+    elem := src.clone()
+    if flag == 1 { return MovedStr(a = elem) }
+    if flag == 2 { return MovedStr(a = elem, b = true) }
+    return MovedStr(a = elem)
+}
+
+moved_str_into_field_in_branches := test() {
+    for flag : I64 in array(I64, 1, 2, 3) {
+        m := moved_str_branches(flag, "x")
+        assert_eq(Str, m.a, "x")
+        assert_eq(Bool, m.b, flag == 2)
+    }
+}

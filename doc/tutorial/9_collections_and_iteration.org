@@ -65,6 +65,20 @@ assert_eq(USize, blank.len(), 3)
 assert_eq(USize, view.len(), 3)
 #+end_src
 
+A literal's prefix may also be a whole list type. ~[N]T.[...]~ is an array
+whose element count is checked against ~N~ (just ~T.[...]~ lets the compiler
+count), and ~[..]T.[...]~ is a vector, which may splice in another list's
+elements with ~..~. A slice has no literal: it borrows elements some other
+value owns, so ~[]T.[...]~ is an error that suggests the other two:
+
+#+begin_src til :doctest
+tail := vec(I64, 2, 3)
+grown := [..]I64.[1, ..tail]
+pair := [2]I64.[4, 5]
+assert_eq(USize, grown.len(), 3)
+assert_eq(I64, pair[1], 5)
+#+end_src
+
 A length known only at run time is a ~Vec~. ~Vec(T).with_capacity(n)~
 allocates room for ~n~ elements up front, so ~n~ pushes never reallocate;
 ~Vec(T).zeroed(n)~ and ~Vec(T).filled(n, value)~ make ~n~ elements to index

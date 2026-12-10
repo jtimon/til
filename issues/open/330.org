@@ -556,17 +556,40 @@
      - Found, not fixed: ~returns ref [8]T~ does not parse ("expected
        'identifier', found '8'"); ~returns ref Array(T, 8)~ does.
 
+   Literal prefixes (decided by the human): a bare literal stays an
+   Array the compiler counts. The prefix may be a whole list type:
+   ~[N]T.[...]~ is an Array whose element count is checked against ~N~,
+   ~[..]T.[...]~ is a Vec (a ~..~ element allowed), ~T.[...]~ is still the
+   counted Array. A slice has no literal: ~[]T.[...]~ and a literal
+   declared ~[]T~ are a parser error that suggests the other forms. A bare
+   ~[0, ..xs]~ stays an error, now pointing at ~[..]T.[...]~. A sized Array
+   splats into a Vec literal (~[..]I64.[0, ..arr]~). A declared ~[SIZE]T~
+   now checks a bare literal (the hint read the element type out of the
+   mangled name ~Array__I64_SIZE~ before). ~[SIZE]T.[...]~ is an error
+   asking to declare the type instead. Tests:
+   ~test_list_collection_type_prefix~ in ~test/list_literals.til~,
+   ~test/slice_literal_error.til~, ~test/slice_literal_declared_error.til~.
+
+   Fixed on the way, both found by this step:
+
+   - A bang call in a while condition (~while xs[i] == 1~) was hoisted in
+     front of the loop by the throw lowering and ran once: an infinite
+     loop. The lowering now moves such a condition into the loop body
+     first, with the rewrite the typer already used
+     (~move_while_condition_into_body~). Test:
+     ~test_bang_in_loop_condition~ in ~test/errors.til~.
+   - A value local moved into a Shallow struct field in the first of
+     several returning branches got a wrapper ~free~ as if it were a heap
+     pointer, which C rejected. The path-sensitive transfer handling now
+     applies the same heap-wrapper test as the ordinary one
+     (~shallow_transfer_frees_wrapper~). Test:
+     ~moved_str_into_field_in_branches~ in ~test/ownership_shapes.til~.
+
    Waiting on the human:
 
-   - A literal with a ~..~ element has a length only known at run time
-     (~[0, ..xs]~). With the Array's length in its type it cannot be an
-     Array unless a type is declared. Is it a ~Vec(T)~, or an error asking
-     for a declared type?
    - A parameter that WRITES into a caller's array of any length (Simd's
      ~store~, the board examples) needs a writable slice, which #329 has
      not decided, or becomes a Vec.
-   - A collection literal cannot splat a sized Array yet (it folds with
-     ~concat~); it reports that. It follows from the first question.
 
    The scaffolding: one template, two forms, chosen by the branch the
    macro already supports.

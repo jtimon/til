@@ -2672,6 +2672,13 @@ priv process_throw_catch_in_body := proc(
         // `{ ... }` is not an expression: its statements are lowered in
         // place by step 2, after its own local declarations (#468).
         mut pre_stmts := Vec(Expr).new()
+        // A bang in a while condition (`while xs[i] == 1`) must run on
+        // every iteration: move the condition into the loop body first,
+        // where step 2 lowers it, instead of hoisting it in front of the
+        // loop where it would run once.
+        if stmt.node_type.is(NodeType.While) {
+            if subtree_has_bang(stmt.children[0]) { move_while_condition_into_body(stmt, ctx) }
+        }
         if stmt.node_type.is(NodeType.Body).not() {
             hoist_nested_bangs_consolidated(scope, ctx, stmt, root_body, pre_stmts, types_to_declare, seen)
         }

@@ -1,0 +1,4 @@
+mode script
+
+// #330: a slice borrows elements another value owns, so it has no literal.
+prefixed := []I64.[1, 2, 3]

@@ -3299,6 +3299,18 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "bracket_length_negative_error_build", "parser",
         "the length in '[N]T' cannot be negative", 1,
         format(til_bin, " build", asan_flag, " test/bracket_length_negative_error.til"))
+    add_count(tests, "slice_literal_error_interp", "parser",
+        "a slice has no literal: it borrows elements another value owns", 1,
+        format(til_bin, " interpret test/slice_literal_error.til"))
+    add_count(tests, "slice_literal_error_build", "parser",
+        "a slice has no literal: it borrows elements another value owns", 1,
+        format(til_bin, " build", asan_flag, " test/slice_literal_error.til"))
+    add_count(tests, "slice_literal_declared_error_interp", "parser",
+        "a slice has no literal: it borrows elements another value owns", 1,
+        format(til_bin, " interpret test/slice_literal_declared_error.til"))
+    add_count(tests, "slice_literal_declared_error_build", "parser",
+        "a slice has no literal: it borrows elements another value owns", 1,
+        format(til_bin, " build", asan_flag, " test/slice_literal_declared_error.til"))
     // #370 / Tiled #5: stored proc effects and mutable argument provenance
     // must survive named, field, returned and cast callback calls.
     add_counts(tests, "teardown_borrow_error", "typer",

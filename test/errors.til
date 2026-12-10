@@ -276,6 +276,15 @@ test_throwing_loop_condition := test() {
     assert_eq(I64, bodies, 0)
 }
 
+// A bang call in a while condition runs on every iteration, not once in
+// front of the loop: `xs[i]` is a subscript bang. It used to loop forever.
+test_bang_in_loop_condition := test() {
+    xs := vec(I64, 1, 1, 2)
+    mut i : USize = 0
+    while xs[i] == 1 { i = i + 1 }
+    assert_eq(USize, i, 2)
+}
+
 throwing_index := func(values: Vec(I64), index: USize) returns I64 throws AAAError, OutOfBounds {
     if values.len() == 0 { throw AAAError() }
     ref value : I64 = values.get(index)?

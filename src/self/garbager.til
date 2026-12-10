@@ -3064,7 +3064,7 @@ priv check_use_after_own_transfer := proc(mut body: Expr, mut locals: Vec(LocalI
                 // A shallow-field transfer consumes the inner value but not
                 // its heap wrapper. Preserve that transfer-path cleanup before
                 // clearing the transfer record for the surviving paths.
-                if local.shallow_copy_transfer {
+                if local.shallow_copy_transfer.and(shallow_transfer_frees_wrapper(local, ctx.symbols)) {
                     ref mut xfer_stmt : Expr = body.children[local.own_transfer.to_usize()]
                     if sink_transfer_path_wrapper_free(xfer_stmt, local, scope, ctx) {
                         facts = body_stmt_facts(body, scope, true, fi, ctx.symbols)
@@ -3463,22 +3463,15 @@ priv insert_post_stmt_deletes := func(mut ctx: Context, mut stmt: Expr, locals: 
             // defusing set). No wrapper free: a callable local IS the
             // pointer, there is no separate box to release.
             if local.own_transfer.eq(stmt_idx.to_i64()).and(heap_local_is_callable(local)) { continue }
-            if local.is_heap.and(is_aggregate(local.type)) {
-                if local.own_transfer == stmt_idx.to_i64() {
-                    if local.raw_alloc.not().and(type_to_name_ref(local.type, ctx.symbols).len().gt(0)) {
-                        // Decl(field = local) where the receiving Shallow
-                        // field value-copies the inner struct: the field's
-                        // own destructor frees the inner data, but nothing
-                        // would free the local's wrapper. Emit a raw
-                        // `free(local)` after the transfer stmt to release
-                        // the wrapper without touching the inner data.
-                        if local.shallow_copy_transfer {
-                            if sink_transfer_path_wrapper_free(stmt, local, scope, ctx).not() {
-                                free_call := make_free_call(local.name, local.type, stmt, ctx.symbols)
-                                new_ch.push(own free_call)
-                            }
-                        }
-                    }
+            // Decl(field = local) where the receiving Shallow field
+            // value-copies the inner struct: the field's own destructor
+            // frees the inner data, but nothing would free the local's
+            // wrapper. Emit a raw `free(local)` after the transfer stmt to
+            // release the wrapper without touching the inner data.
+            if local.own_transfer.eq(stmt_idx.to_i64()).and(local.shallow_copy_transfer).and(shallow_transfer_frees_wrapper(local, ctx.symbols)) {
+                if sink_transfer_path_wrapper_free(stmt, local, scope, ctx).not() {
+                    free_call := make_free_call(local.name, local.type, stmt, ctx.symbols)
+                    new_ch.push(own free_call)
                 }
             }
             continue
@@ -3772,6 +3765,15 @@ priv add_delete_to_branch := proc(mut branch: Expr, local: LocalInfo, src: Expr,
 // Put the shallow-copy wrapper free on the branch that actually transfers.
 // Emitting it after the containing if/switch frees non-transferring paths too;
 // omitting it leaks the wrapper on the transferring path.
+// A shallow-field transfer leaves a wrapper to free only when the local
+// IS a heap wrapper: an aggregate held through a pointer (is_heap), not a
+// raw allocation. A value local (`elem := src.clone()`) is copied into the
+// field whole; there is nothing left to free.
+priv shallow_transfer_frees_wrapper := func(local: LocalInfo, symbols: SymbolPool) returns Bool {
+    if local.is_heap.and(is_aggregate(local.type)).not() { return false }
+    return local.raw_alloc.not().and(type_to_name_ref(local.type, symbols).len().gt(0))
+}
+
 priv sink_transfer_path_wrapper_free := func(mut node: Expr, local: LocalInfo, scope: TypeScope, mut ctx: Context) returns Bool {
     if node.node_type.is(NodeType.If).or(node.node_type.is(NodeType.Switch)) {
         mut any := false

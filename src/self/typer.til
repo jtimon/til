@@ -3794,7 +3794,7 @@ priv infer_array_vec_fcall := proc(mut scope: TypeScope, mut e: Expr, name: Str,
             // one only at run time. Reported once, at the first such element.
             if name.eq("array").and(array_splat_reported.not()) {
                 array_splat_reported = true
-                e.children[si].type_error("a literal with a '..' element has no fixed length, so it cannot be an Array: write vec(T, ...) or declare it as Vec(T)", ctx)
+                e.children[si].type_error("a literal with a '..' element has no fixed length, so it cannot be an Array: write [..]T.[...] or vec(T, ...), or declare it as Vec(T)", ctx)
             }
             validate_splat_elem_type(scope, e.children[si], elem_type,
                 format("the '", elem_type, "' element type of this ", name, "() literal"), ctx)
@@ -8007,6 +8007,57 @@ priv infer_field_assign_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_fu
     }
 }
 
+// `while cond { body }` -> `while true { _wcond := cond; if _wcond {} else
+// { break }; body }`: a condition with a call is evaluated, with all it
+// hoists, at the top of every iteration. The throw lowering does this
+// first for a condition with a bang call (`while xs[i] == 1`), which it
+// would otherwise hoist in front of the loop, evaluated once.
+move_while_condition_into_body := func(mut stmt: Expr, mut ctx: Context) {
+    ref cond : Expr = stmt.children[0]
+    line := cond.line
+    col := cond.col
+    ref mut body : Expr = stmt.children[1]
+    wname := format("_wcond_Bool_", synth_suffix(ctx, ctx.hoist_counter.to_str()))
+    ctx.hoist_counter++
+
+    mut decl := Expr.new(own NodeType.Decl(Declaration(name = wname.clone())), line, col)
+    decl.set_til_type(Type.Primitive(Primitive.Bool))
+    decl.add_child(own cond.clone())
+    decl.children[0].set_til_type(Type.Primitive(Primitive.Bool))
+
+    mut ident := Expr.new(own ident_node(ctx.symbols.intern(wname)), line, col)
+    ident.set_til_type(Type.Primitive(Primitive.Bool))
+
+    mut if_node := Expr.new(own NodeType.If, line, col)
+    if_node.set_til_type(Type.None)
+    if_node.add_child(own ident)
+
+    mut then_body := Expr.new(own NodeType.Body, line, col)
+    then_body.set_til_type(Type.None)
+    if_node.add_child(own then_body)
+
+    mut else_body := Expr.new(own NodeType.Body, line, col)
+    else_body.set_til_type(Type.None)
+    mut brk := Expr.new(own NodeType.Break, line, col)
+    brk.set_til_type(Type.None)
+    else_body.add_child(own brk)
+    if_node.add_child(own else_body)
+
+    mut true_lit := Expr.new(own NodeType.Literal(Literal.Bool(true)), line, col)
+    stmt.children[0] = true_lit
+
+    mut old := body.children.take()
+
+    // Exact final size: decl + if_node + old stmts.
+    mut new_ch := Vec(Expr).with_capacity(old.len() + 2)
+    new_ch.push(own decl)
+    new_ch.push(own if_node)
+    for j in 0..old.len() {
+        new_ch.push_take(old, j)
+    }
+    body.children.move_from(own new_ch)
+}
+
 priv infer_while_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I32, returns_ref: I32, mut ctx: Context) {
     infer_expr(scope, stmt.children[0], in_func, ctx)
     ref while_cond_t : Type = stmt.children[0].til_type()
@@ -8015,49 +8066,7 @@ priv infer_while_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I32
     }
     ref while_cond : Expr = stmt.children[0]
     if expr_contains_fcall(while_cond).or(stmt_contains_match(while_cond)) {
-        ref cond : Expr = stmt.children[0]
-        line := cond.line
-        col := cond.col
-        ref mut body : Expr = stmt.children[1]
-        wname := format("_wcond_Bool_", synth_suffix(ctx, ctx.hoist_counter.to_str()))
-        ctx.hoist_counter++
-
-        mut decl := Expr.new(own NodeType.Decl(Declaration(name = wname.clone())), line, col)
-        decl.set_til_type(Type.Primitive(Primitive.Bool))
-        decl.add_child(own cond.clone())
-        decl.children[0].set_til_type(Type.Primitive(Primitive.Bool))
-
-        mut ident := Expr.new(own ident_node(ctx.symbols.intern(wname)), line, col)
-        ident.set_til_type(Type.Primitive(Primitive.Bool))
-
-        mut if_node := Expr.new(own NodeType.If, line, col)
-        if_node.set_til_type(Type.None)
-        if_node.add_child(own ident)
-
-        mut then_body := Expr.new(own NodeType.Body, line, col)
-        then_body.set_til_type(Type.None)
-        if_node.add_child(own then_body)
-
-        mut else_body := Expr.new(own NodeType.Body, line, col)
-        else_body.set_til_type(Type.None)
-        mut brk := Expr.new(own NodeType.Break, line, col)
-        brk.set_til_type(Type.None)
-        else_body.add_child(own brk)
-        if_node.add_child(own else_body)
-
-        mut true_lit := Expr.new(own NodeType.Literal(Literal.Bool(true)), line, col)
-        stmt.children[0] = true_lit
-
-        mut old := body.children.take()
-
-        // Exact final size: decl + if_node + old stmts.
-        mut new_ch := Vec(Expr).with_capacity(old.len() + 2)
-        new_ch.push(own decl)
-        new_ch.push(own if_node)
-        for j in 0..old.len() {
-            new_ch.push_take(old, j)
-        }
-        body.children.move_from(own new_ch)
+        move_while_condition_into_body(stmt, ctx)
     }
     mut while_scope := TypeScope(
         bindings = SymMap(TypeBinding).with_capacity(typer_body_binding_count(stmt.children[1])),
