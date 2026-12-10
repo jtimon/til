@@ -29,6 +29,24 @@ call that writes to a file instead needs ~ext_proc~.
   ~test_fold_keeps_state_writes~ in ~test/ref.til~).
 - The typer checks the callee's kind even when its result is itself a
   callable (~bad_factory_effect~ in ~test/stored_callbacks_error.til~).
+- ~bindgen_pointer_qualifiers~ checks that a fresh binding for a void C
+  mutator is ~ext_func(mut ...)~. The raylib camera movement and CPU image
+  drawing routines use this contract. Mesh generators that upload to the
+  GPU and image generators that advance the shared RNG are ~ext_proc~;
+  ~test/raylib_effects_error.til~ checks both from a ~func~ caller.
+- ~mode gui~ owns native color and palette arrays with ~RaylibColorBuffer~.
+  The raw file loaders document nullable results and the matching unloaders;
+  ~test/raylib_file_buffers.til~ covers successful, missing and empty files.
+  ~test/teardown_borrow_error.til~ distinguishes a field released by teardown
+  from a sibling that borrows storage supplied by the caller.
+
+Remaining audit targets:
+- Check ~ImageResizeCanvas~, ~ImageFlipHorizontal~, ~WaveCrop~ and ~WaveFormat~
+  against their C implementations, including logging on error paths, before
+  deciding whether their writes are confined to the image or wave argument.
+- Review ownership together for ~LoadCodepoints~/~UnloadCodepoints~,
+  ~LoadUTF8~/~UnloadUTF8~ and ~LoadWaveSamples~/~UnloadWaveSamples~: check who
+  owns the allocation, how its length is determined and when it can be NULL.
 
 References: [[file:../../doc/concepts/functions.org::*func / proc][func / proc]],
 [[file:../../doc/concepts/qualifiers.org][argument qualifiers]], [[file:../../doc/ffi.org::*The audit checklist][binding audit checklist]].

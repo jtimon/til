@@ -3316,7 +3316,8 @@ main := proc(args: ..Str) returns I64 {
     add_counts(tests, "teardown_borrow_error", "typer",
         format(til_bin, " translate test/teardown_borrow_error.til"),
         CountCheck(needle = "cannot return a borrow of local 'owner'", expected_count = 1),
-        CountCheck(needle = "cannot return a borrow of local 'nested'", expected_count = 1),
+        CountCheck(needle = "cannot return a borrow of local 'item_owner'", expected_count = 1),
+        CountCheck(needle = "cannot return a borrow of local 'sibling_view'", expected_count = 0),
         CountCheck(needle = "error:", expected_count = 2))
     add_cli_pair(tests, "stored_callbacks", "test/stored_callbacks.til",
         "", 0, "", til_bin, asan_flag)

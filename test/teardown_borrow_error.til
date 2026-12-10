@@ -46,12 +46,12 @@ namespace:
 
 bad_nested := proc(sibling: I32) returns ref I32 {
     ref mut data: I32 = acquire_item()
-    nested := Nested(storage = Storage(data = data, sibling = sibling))
-    return nested.item()
+    item_owner := Nested(storage = Storage(data = data, sibling = sibling))
+    return item_owner.item()
 }
 
 good_nested := proc(sibling: I32) returns ref I32 {
     ref mut data: I32 = acquire_item()
-    nested := Nested(storage = Storage(data = data, sibling = sibling))
-    return nested.other()
+    sibling_view := Nested(storage = Storage(data = data, sibling = sibling))
+    return sibling_view.other()
 }
