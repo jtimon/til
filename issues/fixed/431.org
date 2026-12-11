@@ -1,6 +1,35 @@
 # priority: medium
 # category: bugs
-** OPEN #431 til itself no longer builds for 32-bit targets (U64 -> UPtr narrowing casts)
+** FIXED #431 til itself no longer builds for 32-bit targets (U64 -> UPtr narrowing casts)
+
+*** Post-mortem
+
+Root cause: code added from 2026-09-25 converted the interpreter's 64-bit
+word to ~UPtr~ with ~word_bits(x).cast(UPtr)~, a U64 -> U32 narrowing the
+typer rightly rejects on a 32-bit target; and a 32-bit til had never run,
+because ~ffi_host_default_abi~ named no 32-bit ABI and the interpreter
+laid out the arrays libffi reads in 8-byte slots.
+
+What changed, all in the #472 work that made the 32-bit targets hosts
+of the hash matrix: d341218 (the casts became ~word_bits(x).to_uptr()~;
+x86, arm32 and riscv32 ABI values read from libffi's ffitarget.h),
+4746639 and 8a8b7c6 (the arrays libffi reads are pointer-sized),
+8e9e533, bb316d8 and e24dc01 (a ~UPtr~ goes to C at the host's pointer
+width, 64-bit scalars kept in cells, file offsets and the x86 C
+library); e240c37 had the three jobs build til and write their hash
+lists with it under qemu. The ~ffi_type~ mirror's U64 ~size~ is
+harmless there: the compiled til uses C's own ~struct _ffi_type~.
+
+Re-analysis at master f19758d: ~bin/til build --target=T src/til.til~
+builds for linux-x86, linux-arm32 and linux-riscv32, and each til
+interprets examples/hello_script.til, test/ext_libc.til and
+test/structs.til (51/51) under qemu; under qemu-i386 test/ext_global_ref.til
+and test/regression.til pass too, given an i686 ~cc~ for the module it
+compiles (the host's ~cc~ under qemu-user is the x64 one). What was
+missing is the plan's CI item: those jobs only wrote hash lists with
+their til. Regression test: the "til for <arch> as a host, under qemu"
+steps of the linux-x86, linux-arm32 and linux-riscv32 jobs now interpret
+those three programs.
 
 ~UPtr~ is pointer-sized per TARGET (#81: ~target_uptr_name~ retargets
 the alias per build, U32 on the 32-bit targets), and ~USize~ follows the
@@ -61,14 +90,14 @@ interpreting examples/hello_script.til. Known suspects:
 
 *** Plan
 
-- [ ] Replace the ten narrowing casts with a target-width conversion, so
+- [X] Replace the ten narrowing casts with a target-width conversion, so
   ~bin/til build --target=linux-x86 src/til.til~ (and arm32, riscv32,
   windows-x86) type-checks again.
-- [ ] Audit ~ffi_host_default_abi~ for x86, arm32 and riscv32, and make
+- [X] Audit ~ffi_host_default_abi~ for x86, arm32 and riscv32, and make
   the libffi binding's ~ffi_type~ follow the target's ~size_t~.
-- [ ] Find and fix whatever else makes the 32-bit til segfault, until
+- [X] Find and fix whatever else makes the 32-bit til segfault, until
   it interprets hello_script, test/ext_libc.til and test/structs.til
   under qemu.
-- [ ] CI: cross-build til in the linux-x86 job (libffi archive from
+- [X] CI: cross-build til in the linux-x86 job (libffi archive from
   #420) and interpret those programs under qemu-i386, so the build
   cannot silently regress again.

@@ -1,7 +1,6 @@
 * Bugs
 ** Medium
 *** [[./open/402.org][#402]] Coerce namespace constant refs to value arguments
-*** [[./open/431.org][#431]] til itself no longer builds for 32-bit targets (U64 -> UPtr narrowing casts)
 *** [[./open/445.org][#445]] C library binding generation rejects builtin SIMD types
 *** [[./open/448.org][#448]] Same top-level function name in two units compiles silently; last definition wins everywhere
 *** [[./open/465.org][#465]] Enum switch payload binding reevaluates a side-effecting scrutinee

@@ -4361,8 +4361,14 @@ priv eval_call_target := proc(mut scope: Scope, e: Expr, callee_expr: Expr, shal
                             // The typed AST's own-argument bit is the transfer
                             // decision. Dispatch consumes the value; scope teardown
                             // must not reclaim it a second time.
-                            arg_hb.ptr = bits_word(0)
-                            arg_hb.moved_out = true
+                            // REM A dispatch that released only the payload
+                            // (h_free on a scalar or a boxed Dynamic) left the
+                            // binding's slot, the variable's own storage, for
+                            // scope teardown; marking it moved would leak it.
+                            if arg_hb.payload_released.not() {
+                                arg_hb.ptr = bits_word(0)
+                                arg_hb.moved_out = true
+                            }
                         }
                     case:
                     }
@@ -10943,14 +10949,12 @@ priv h_free := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Context) return
             hb.payload_released = true
             return true
         }
-        if raw_type_is_prim(hb_type(hb), ctx) {
-            // Compiled `free(own scalar)` frees only the boxing temporary
-            // the scalar->Dynamic coercion allocates; the variable's own
-            // storage is untouched and dies at scope exit. Nothing to free.
-            return true
-        }
-        // Aggregate value binding (a Str header, a struct block): the
+        // Value binding (a scalar, a Str header, a struct block): the
         // binding's storage is the value; free it once and consume it.
+        // A scalar is no exception: compiled code passes an own scalar
+        // parameter by pointer, and `free(own self)` frees that storage
+        // (I64.delete releasing an owning Any's payload). A local's slot
+        // is the interpreter's own, consumed here instead of at teardown.
         mut owned_heap_data : Dynamic = heap_data
         EvalHeap.heap_free(own owned_heap_data)
         hb.ptr = bits_word(0)

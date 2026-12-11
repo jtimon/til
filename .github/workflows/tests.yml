@@ -1658,6 +1658,11 @@ jobs:
           cp bin/til_x86 bin/til
           file bin/til | grep -q -E "Intel (80386|i386)"
           ./bin/til -v
+          # Issue #431: this til interprets too, libffi calls and struct
+          # layouts included.
+          ./bin/til interpret examples/hello_script.til | grep -q "Hello World"
+          ./bin/til interpret test/ext_libc.til
+          ./bin/til interpret test/structs.til
       - name: Write the hash lists from the x86 host
         run: |
           mkdir -p tmp/hashes
@@ -1878,6 +1883,11 @@ jobs:
           cp bin/til_arm32 bin/til
           file bin/til | grep -q "ARM"
           QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til -v
+          # Issue #431: this til interprets too, libffi calls and struct
+          # layouts included.
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til interpret examples/hello_script.til | grep -q "Hello World"
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til interpret test/ext_libc.til
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til interpret test/structs.til
       - name: Write the hash lists from the arm32 host
         run: |
           mkdir -p tmp/hashes
@@ -2093,6 +2103,11 @@ jobs:
           cp bin/til_riscv32 bin/til
           file bin/til | grep -q "RISC-V"
           QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til -v
+          # Issue #431: this til interprets too, libffi calls and struct
+          # layouts included.
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til interpret examples/hello_script.til | grep -q "Hello World"
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til interpret test/ext_libc.til
+          QEMU_LD_PREFIX="$LINUX_SYSROOT" ./bin/til interpret test/structs.til
       - name: Write the hash lists from the riscv32 host
         run: |
           mkdir -p tmp/hashes

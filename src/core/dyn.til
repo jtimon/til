@@ -324,16 +324,23 @@ priv any_move_payload := func(T: Type, own value: T) returns Dynamic {
     return p
 }
 
+// Move a payload out of its heap block and free the block. Returned like
+// Vec.pop's element: passing the raw-alloc local straight to a constructor
+// instead skipped freeing its block when the value was a literal Str.
+priv any_take_payload := func(T: Type, own payload: Dynamic) returns T {
+    mut value: T = malloc(T.size().to_uptr())
+    adopt_from(value, payload, T.size().to_uptr())
+    free(own payload)
+    return value
+}
+
 /// Move the matching payload out of an owning box. A miss does not change it.
 take_as := func(mut box: Any, T: Type) returns Option(T) {
     mut tag := til_type_name(T)
     if tag.is_empty() { tag = dyn_type_to_str(T) }
     if box.iface_type_name != tag { return Option(T).None }
     payload: Dynamic = box.iface_val
-    mut value: T = malloc(T.size().to_uptr())
-    memcpy(value, payload, T.size().to_uptr())
-    free(own payload)
     box.iface_type_name = ""
     memset(box, 0, Any.size().to_uptr())
-    return Option(T).Some(value)
+    return Option(T).Some(any_take_payload(T, own payload))
 }

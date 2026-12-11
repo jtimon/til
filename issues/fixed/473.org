@@ -144,7 +144,7 @@ executing the compiler.
   wasm32 and TempleOS. FASM/MLIR are separate backend selections; theme is
   mode-selected. Target support is not evidence of support as a build host.
 - QEMU runs the cross-built Linux programs. Compiler/interpreter cross
-  probes exist for arm64/riscv64; 32-bit compiler coverage remains [[../open/431.org][#431]].
+  probes exist for arm64/riscv64; 32-bit compiler coverage remains [[./431.org][#431]].
 - Linux-built Windows x64/x86 programs run on Windows. Linux-built macOS
   programs run on both Macs. Mac-host cross outputs run on Windows/Linux.
   These consumers do not independently rebuild and hash the same artifacts.
