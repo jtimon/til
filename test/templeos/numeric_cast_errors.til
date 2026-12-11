@@ -2,7 +2,7 @@ mode cli
 import("numeric_cast_reference")
 
 main := proc(bits: Str, options: ..Str) {
-    // TEMPORARY (#464): the regular suite keeps all diagnostics but no ASAN.
+    // ASAN follows the suite's mode (--asan); diagnostics are the same either way.
     mut asan := false
     for option : Str in options {
         if option != "--asan" { panic("unknown numeric-cast test option: ", option) }

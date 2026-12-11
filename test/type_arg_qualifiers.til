@@ -1160,7 +1160,7 @@ main := proc(args: ..Str) {
     ref compiler: Str = args[0]
     mut family := "all"
     if args.len() > 1 { family = args[1].borrowed_view() }
-    // TEMPORARY (#464): sanitizer coverage is selected by the suite.
+    // Sanitizer coverage is selected by the suite (--asan from make test).
     mut asan := false
     if args.len() > 2 {
         if args[2] != "--asan" { panic("unknown qualifier test option: ", args[2]) }

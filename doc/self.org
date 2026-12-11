@@ -2273,12 +2273,10 @@
   the options.
 
   - ~make test~ builds + runs the full test suite (uses xvfb-run). Commit
-    includes boot/. TEMPORARY (issue #464): without ASAN until #313 is
-    settled; ~make test_asan~ is the ASAN suite (~bin/til_asan~, ASAN
-    programs, the cage's leak report), which CI's native linux jobs run.
-    Layout checks and nested VM, qualifier, numeric-cast and JNI drivers
-    follow this selection too; the default performs no sanitizer builds.
-    Restoration steps are in [[../issues/open/464.org][#464]].
+    includes boot/. It runs under ASAN (~bin/til_asan~, ASAN programs, the
+    cage's leak report), the same as ~make test_asan~; layout checks and
+    nested VM, qualifier, numeric-cast and JNI drivers follow it.
+    ~make test_fast~ is the same suite without ASAN.
   - ~make two_pass~ builds, then rebuilds with the freshly-built ~bin/til~
     so ~boot/til.c~ reflects the new compiler self-applied. Use for
     "Two-pass: "-prefixed commits.

@@ -34,7 +34,7 @@ main := proc(args: ..Str) returns I64 {
     if args.len() > 3 { panic("expected fixture, optional build/family action, and optional --asan") }
     mut fixture := "tilvm"
     mut action := "all"
-    // TEMPORARY (#464): native unless the suite explicitly requests ASAN.
+    // Native unless the suite passes --asan (make test does; test_fast not).
     mut asan := false
     if args.len() > 0 { fixture = args[0].borrowed_view() }
     if args.len() > 1 { action = args[1].borrowed_view() }

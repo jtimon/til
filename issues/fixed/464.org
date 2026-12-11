@@ -1,6 +1,33 @@
 # priority: medium
 # category: cleanups
-** OPEN #464 Restore ASAN as the default of make test (temporarily off since #313)
+** FIXED #464 Restore ASAN as the default of make test (temporarily off since #313)
+
+*** Post-mortem
+
+Not a bug: a deliberate, temporary switch. With the cage (#313) the
+sanitizer's bookkeeping became the dominant cost of every merge-time run,
+so ~make test~ and ~make test_two_pass~ ran the suite natively while #313's
+follow-ups settled, and ASAN coverage stayed only in CI (~make test_asan~
+on the native linux jobs and Windows) and in the explicit target. The
+nested drivers were taught to follow the suite's mode rather than hard-code
+~--asan~, which is what made restoring it a matter of the defaults.
+
+Restored on Jorge's call (2026-12-10), with #313 itself still open: the
+merge-time runs need ASAN back now that #472/#473's CI work is done.
+~run_test~ runs ~run_test_asan~; ~run_test_two_pass~ builds ~bin/til_asan~
+from the self-applied compiler, runs ~layout_regressions(b, true)~ and the
+suite with ~--til-bin bin/til_asan --asan~; ~run_test_fast~ stays native.
+CI keeps ~make test_asan~ (the same thing now). The TEMPORARY notes in
+make.til, src/tests.til, the nested drivers, doc/self.org,
+doc/concepts/ownership.org and the bot instructions describe the
+permanent behaviour now. The retired self-asan benchmark stays retired.
+
+Verified: ~make clean && make test~ 689/689 under ASAN (the leak_report
+row and the other ASAN-only rows run again; nested VM, qualifier,
+numeric-cast, namespace and JNI drivers get ~--asan~), and ~make clean &&
+make test_two_pass~ 689/689 under the self-applied ~bin/til_asan~. In a
+remote session the ASAN build needs the pinned LLVM first on PATH (as in
+CI): Ubuntu's clang 18 there has no sanitizer headers.
 
 TEMPORARY state, introduced on purpose: ~make test~ (and ~make test_two_pass~,
 which the merge script runs for "Two-pass: " commits) runs the suite WITHOUT

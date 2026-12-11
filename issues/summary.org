@@ -17,7 +17,6 @@
 *** [[./open/272.org][#272]] Garbager system: single ownership authority, no manual memory outside core
 ** Medium
 *** [[./open/455.org][#455]] Replace --usize with source-level configuration while preserving cross-width use cases
-*** [[./open/464.org][#464]] Restore ASAN as the default of make test (temporarily off since #313)
 *** [[./open/478.org][#478]] Replace Str CAP_VIEW views with a typed borrowed slice
 *** [[./open/523.org][#523]] Track purity, argument mutation and constant folding across C bindings
 *** [[./open/530.org][#530]] Separate compiler AST helpers from core reflection

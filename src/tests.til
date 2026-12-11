@@ -811,7 +811,7 @@ main := proc(args: ..Str) returns I64 {
     mut asan_flag := ""
     if asan == 1 { asan_flag = " --asan" }
     // Nested drivers parse ASAN separately from their own layout matrices.
-    // TEMPORARY (#464): the native default passes no sanitizer argument.
+    // The suite's mode: --asan (make test) or none (make test_fast).
     driver_asan_arg := asan_flag.clone()
     // An explicit --usize=32|64 -- the whole layout, one flag (doc/self.org)
     // -- rides along with the ASAN flag into every compiled program's build

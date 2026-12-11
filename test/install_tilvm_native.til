@@ -72,7 +72,7 @@ main := proc(args: ..Str) returns I64 {
     if args.len() > 3 { panic("expected fixture, optional build/family action, and optional --asan") }
     mut fixture := "tilvm_native"
     mut action := "all"
-    // TEMPORARY (#464): libraries and host inherit explicit suite ASAN mode.
+    // Libraries and host inherit the suite's ASAN mode (--asan).
     mut asan := false
     if args.len() > 0 { fixture = args[0].borrowed_view() }
     if args.len() > 1 { action = args[1].borrowed_view() }

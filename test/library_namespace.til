@@ -133,7 +133,7 @@ check_binding_composition := proc(compiler: Str) {
 main := proc(args: ..Str) {
     // --no-jvm (bin/tests --no-jvm): a host without a JDK skips the JNI run.
     mut run_jvm := true
-    // TEMPORARY (#464): nested C/JNI sanitizer work follows suite mode.
+    // Nested C/JNI sanitizer work follows the suite's mode (--asan).
     mut asan := false
     for arg : Str in args {
         if arg == "--no-jvm" { run_jvm = false }
