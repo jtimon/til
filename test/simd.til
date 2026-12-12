@@ -258,8 +258,16 @@ simd_baseline_integer := proc(T:Type,V:Type,values:Vec(T),shape:V) {
     noop_proc()
     width:=shape.len()
     all_bits := T.MIN.bxor(T.MAX)
+    // b's lanes step through values by 3, so with every starting offset for
+    // a, b needs only one starting offset per residue that stepping by 3
+    // cannot reach: 3 when the count is a multiple of 3, else 1. That already
+    // pairs every value with every value (checked for 12 values at 4, 8 and
+    // 16 lanes and 5 values at 8 and 32 lanes); trying every offset for b
+    // repeated those pairs, quadratically.
+    mut b_offsets:USize=1
+    if values.len()%3==0 { b_offsets=3 }
     for first in 0..values.len() {
-        for second in 0..values.len() {
+        for second in 0..b_offsets {
             mut a:=shape
             mut b:=shape
             for lane in 0..width {

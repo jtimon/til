@@ -346,26 +346,28 @@ test_hashmap_hashing := test() {
 test_hashmap_collisions := test() {
     HashMap(I64,I64).hasher = collision_hash
     mut numbers := HashMap(I64,I64).new()
+    // Every key collides, so each lookup walks one chain: keep it short.
+    // 32 keys still grow the 16 initial buckets twice (0.75 load factor).
     if numbers.len() != 0 || numbers.has(1) || numbers.remove(1) { panic("empty HashMap") }
-    for i in 0..128 { numbers.set(i,own i.clone()) }
-    if numbers.len() != 128 { panic("HashMap growth") }
-    for i in 0..128 {
+    for i in 0..32 { numbers.set(i,own i.clone()) }
+    if numbers.len() != 32 { panic("HashMap growth") }
+    for i in 0..32 {
         if numbers.get(i)! != i || numbers.stored_hash(i)! != 0 { panic("HashMap collision lookup") }
     }
-    for i in 0..128 { numbers.set(i,own i.add(1000)) }
-    if numbers.len() != 128 { panic("HashMap replacement count") }
-    for i in 0..128 { if numbers.get(i)! != i+1000 { panic("HashMap replacement") } }
+    for i in 0..32 { numbers.set(i,own i.add(1000)) }
+    if numbers.len() != 32 { panic("HashMap replacement count") }
+    for i in 0..32 { if numbers.get(i)! != i+1000 { panic("HashMap replacement") } }
     mut copy := numbers.clone()
-    for i in 0..64 { if numbers.remove(i).not() { panic("HashMap removal") } }
-    if numbers.len() != 64 || numbers.has(0) || numbers.remove(0) { panic("HashMap missing removal") }
-    for i in 64..128 { if numbers.get(i)! != i+1000 { panic("HashMap swap removal chains") } }
-    if copy.len() != 128 || copy.get(0)! != 1000 { panic("HashMap clone independence") }
+    for i in 0..16 { if numbers.remove(i).not() { panic("HashMap removal") } }
+    if numbers.len() != 16 || numbers.has(0) || numbers.remove(0) { panic("HashMap missing removal") }
+    for i in 16..32 { if numbers.get(i)! != i+1000 { panic("HashMap swap removal chains") } }
+    if copy.len() != 32 || copy.get(0)! != 1000 { panic("HashMap clone independence") }
     mut caught := false
     ref _ : I64 = numbers.get(0)?
     catch (err: KeyNotFound) { caught = true }
     if caught.not() { panic("HashMap missing-key error") }
     numbers.clear()
-    if numbers.len() != 0 || numbers.has(127) { panic("HashMap clear") }
+    if numbers.len() != 0 || numbers.has(31) { panic("HashMap clear") }
     numbers.set(7,own 77)
     if numbers.get(7)! != 77 { panic("HashMap reuse") }
     copy.clear()
@@ -374,25 +376,25 @@ test_hashmap_collisions := test() {
 
 test_hashmap_owned_strings := test() {
     HashMap(Str,Str).hasher = collision_hash
-    mut words := HashMap(Str,Str).with_capacity(64)
-    for i in 0..64 {
+    mut words := HashMap(Str,Str).with_capacity(16)
+    for i in 0..16 {
         key := format("key",i.to_str())
         value := format("value",i.to_str())
         words.set(key,own value)
     }
-    for i in 0..64 {
+    for i in 0..16 {
         key := format("key",i.to_str())
         if words.get(key)! != format("value",i.to_str()) { panic("owned HashMap strings") }
     }
     mut words_copy := words.clone()
-    for i in 0..64 {
+    for i in 0..16 {
         key := format("key",i.to_str())
         value := format("replacement",i.to_str())
         words.set(key,own value)
     }
     if words_copy.get("key0")! != "value0" || words.get("key0")! != "replacement0" { panic("HashMap string clone/replacement") }
-    for i in 0..32 { if words.remove(format("key",i.to_str())).not() { panic("HashMap string removal") } }
-    for i in 32..64 { if words.get(format("key",i.to_str()))! != format("replacement",i.to_str()) { panic("HashMap string chain repair") } }
+    for i in 0..8 { if words.remove(format("key",i.to_str())).not() { panic("HashMap string removal") } }
+    for i in 8..16 { if words.get(format("key",i.to_str()))! != format("replacement",i.to_str()) { panic("HashMap string chain repair") } }
     words.clear()
     words.set("fresh",own format("new value"))
     if words.len() != 1 || words.get("fresh")! != "new value" { panic("HashMap string reuse") }
@@ -402,7 +404,8 @@ test_hashmap_owned_strings := test() {
 
 test_hashmap_owned_records := test() {
     // Owned aggregate values transfer, replace, clone and drop their strings.
-    for round in 0..8 {
+    // A second round checks the values start over.
+    for round in 0..2 {
         mut values := HashMap(Str,OwnedValue).new()
         for i in 0..32 { values.set(format("key",i.to_str()),own OwnedValue(text = format("value",i.to_str()),number = i)) }
         snapshot := values.clone()

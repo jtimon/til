@@ -143,24 +143,26 @@ test_hashset_hashing := test() {
 test_hashset_collisions := test() {
     HashSet(I64).hasher = collision_hash
     mut numbers := HashSet(I64).new()
-    for i in 0..128 { numbers.add(own i.clone()) }
-    for i in 0..128 { numbers.add(own i.clone()) }
-    if numbers.len() != 128 || numbers.buckets.count <= HASHMAP_INIT_BUCKETS { panic("HashSet growth/duplicates") }
-    for i in 0..128 {
+    // Every key collides, so each lookup walks one chain: keep it short.
+    // 32 keys still grow the 16 initial buckets twice (0.75 load factor).
+    for i in 0..32 { numbers.add(own i.clone()) }
+    for i in 0..32 { numbers.add(own i.clone()) }
+    if numbers.len() != 32 || numbers.buckets.count <= HASHMAP_INIT_BUCKETS { panic("HashSet growth/duplicates") }
+    for i in 0..32 {
         if numbers.has(i).not() || numbers.stored_hash(i)! != 0 { panic("HashSet collision lookup") }
     }
     mut snapshot := numbers.clone()
     // Remove a chain tail, a relocated entry, a middle and a head before
     // removing the rest; every dense swap must repair the collision chain.
-    for key : I64 in I64.[0, 127, 63, 126] {
+    for key : I64 in I64.[0, 31, 15, 30] {
         if numbers.remove(key).not() || numbers.has(key) || numbers.remove(key) { panic("HashSet swap removal") }
     }
-    for i in 0..128 {
-        if i != 0 && i != 127 && i != 63 && i != 126 {
+    for i in 0..32 {
+        if i != 0 && i != 31 && i != 15 && i != 30 {
             if numbers.has(i).not() || numbers.remove(i).not() { panic("HashSet remaining collision chain") }
         }
     }
-    if numbers.len() != 0 || snapshot.len() != 128 || snapshot.has(0).not() { panic("HashSet clone independence") }
+    if numbers.len() != 0 || snapshot.len() != 32 || snapshot.has(0).not() { panic("HashSet clone independence") }
     mut caught := false
     _ := numbers.stored_hash(7)?
     catch (err: KeyNotFound) { caught = true }
@@ -174,25 +176,25 @@ test_hashset_collisions := test() {
 
 priv check_owned_collision_strings := func() {
     HashSet(Str).hasher = collision_hash
-    mut words := HashSet(Str).with_capacity(64)
+    mut words := HashSet(Str).with_capacity(16)
     capacity := words.keys.cap.clone()
     buckets := words.buckets.count.clone()
-    for i in 0..64 { words.add(own format("word", i.to_str())) }
+    for i in 0..16 { words.add(own format("word", i.to_str())) }
     if words.keys.cap != capacity || words.buckets.count != buckets { panic("HashSet preallocation") }
     // Each duplicate owns a fresh string buffer. Discard the incoming value,
     // keeping the original element and its cached hash alive.
-    for i in 0..64 { words.add(own format("word", i.to_str())) }
-    if words.len() != 64 { panic("HashSet string duplicates") }
-    for i in 0..64 {
+    for i in 0..16 { words.add(own format("word", i.to_str())) }
+    if words.len() != 16 { panic("HashSet string duplicates") }
+    for i in 0..16 {
         key := format("word", i.to_str())
         if words.has(key).not() || words.stored_hash(key)! != 0 { panic("HashSet owned string lookup") }
     }
     mut snapshot := words.clone()
-    for i in 0..32 { if words.remove(format("word", i.to_str())).not() { panic("HashSet string removal") } }
-    for i in 32..64 { if words.has(format("word", i.to_str())).not() { panic("HashSet string chain repair") } }
+    for i in 0..8 { if words.remove(format("word", i.to_str())).not() { panic("HashSet string removal") } }
+    for i in 8..16 { if words.has(format("word", i.to_str())).not() { panic("HashSet string chain repair") } }
     words.clear()
     words.add(own format("fresh"))
-    if words.len() != 1 || words.has("fresh").not() || snapshot.len() != 64 || snapshot.has("word0").not() {
+    if words.len() != 1 || words.has("fresh").not() || snapshot.len() != 16 || snapshot.has("word0").not() {
         panic("HashSet string clone independence/reuse")
     }
     snapshot.clear()
@@ -200,7 +202,8 @@ priv check_owned_collision_strings := func() {
 }
 
 test_hashset_owned_collisions := test() {
-    for _ in 0..8 { check_owned_collision_strings() }
+    // A second run checks the hasher and the preallocation start over.
+    for _ in 0..2 { check_owned_collision_strings() }
 }
 
 
