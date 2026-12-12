@@ -40,13 +40,15 @@ call that writes to a file instead needs ~ext_proc~.
   ~test/teardown_borrow_error.til~ distinguishes a field released by teardown
   from a sibling that borrows storage supplied by the caller.
 
-Remaining audit targets:
-- Check ~ImageResizeCanvas~, ~ImageFlipHorizontal~, ~WaveCrop~ and ~WaveFormat~
-  against their C implementations, including logging on error paths, before
-  deciding whether their writes are confined to the image or wave argument.
-- Review ownership together for ~LoadCodepoints~/~UnloadCodepoints~,
-  ~LoadUTF8~/~UnloadUTF8~ and ~LoadWaveSamples~/~UnloadWaveSamples~: check who
-  owns the allocation, how its length is determined and when it can be NULL.
+- ~ImageResizeCanvas~ and ~ImageFlipHorizontal~ warn on mipmaps or compressed
+  formats; ~WaveCrop~ warns on an invalid range and ~WaveFormat~ on failed
+  conversion. All four stay ~ext_proc~ because the log callback is observable.
+- ~LoadWaveSamples~ returns one interleaved float per frame per channel;
+  ~LoadCodepoints~ reports the number of I32 elements in its out argument.
+  With zero elements either allocation may be NULL. ~LoadUTF8~ returns NULL
+  for no input and otherwise returns allocated, NUL-terminated bytes. Release
+  each original allocation once with its matching unloader. The windowless
+  ~test/raylib_native_arrays.til~ exercises all three pairs.
 
 References: [[file:../../doc/concepts/functions.org::*func / proc][func / proc]],
 [[file:../../doc/concepts/qualifiers.org][argument qualifiers]], [[file:../../doc/ffi.org::*The audit checklist][binding audit checklist]].

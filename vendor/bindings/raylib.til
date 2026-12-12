@@ -1410,9 +1410,11 @@ GetGlyphAtlasRec := ext_func(shallow font : Font, shallow codepoint : I32) retur
 
 // Text codepoints management functions (unicode characters)
 // Encoding calls CodepointToUTF8 and overwrites its static buffer.
-LoadUTF8 := ext_proc(codepoints : I32, shallow length : I32) returns ref I8 {}
+// Non-positive length returns NULL. Release successful NUL-terminated text once with UnloadUTF8.
+LoadUTF8 := ext_proc(codepoints : I32, shallow length : I32) returns ref mut I8 {}
 UnloadUTF8 := ext_proc(mut text : I8) {}
-LoadCodepoints := ext_func(text : I8, mut count : I32) returns ref I32 {}
+// The count is in codepoints, not UTF-8 bytes. Release the original non-NULL pointer once.
+LoadCodepoints := ext_func(text : I8, mut count : I32) returns ref mut I32 {}
 UnloadCodepoints := ext_proc(mut codepoints : I32) {}
 GetCodepointCount := ext_func(text : I8) returns shallow I32 {}
 GetCodepoint := ext_func(text : I8, mut codepointSize : I32) returns shallow I32 {}
@@ -1588,7 +1590,8 @@ SetSoundPan := ext_proc(shallow sound : Sound, shallow pan : F32) {}
 WaveCopy := ext_func(shallow wave : Wave) returns shallow Wave {}
 WaveCrop := ext_proc(mut wave : Wave, shallow initFrame : I32, shallow finalFrame : I32) {}
 WaveFormat := ext_proc(mut wave : Wave, shallow sampleRate : I32, shallow sampleSize : I32, shallow channels : I32) {}
-LoadWaveSamples := ext_func(shallow wave : Wave) returns ref F32 {}
+// frameCount * channels interleaved floats. Release the original non-NULL pointer once with UnloadWaveSamples.
+LoadWaveSamples := ext_func(shallow wave : Wave) returns ref mut F32 {}
 UnloadWaveSamples := ext_proc(mut samples : F32) {}
 
 // Music management functions

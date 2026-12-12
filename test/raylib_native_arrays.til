@@ -1,0 +1,27 @@
+mode gui
+
+main := proc() {
+    // Two stereo frames of unsigned 8-bit PCM: L0 R0 L1 R1.
+    pcm := [4]U8.[0, 64, 128, 192]
+    wave := Wave(frameCount = 2, sampleRate = 8000, sampleSize = 8, channels = 2, data = to_ptr(pcm[0]))
+    ref mut samples: F32 = LoadWaveSamples(wave)
+    expected := [4]F32.[-1.0, -0.5, 0.0, 0.5]
+    assert_eq(USize, (wave.frameCount * wave.channels).to_usize(), expected.len())
+    for i, want: F32 in expected {
+        ref got: F32 = ptr_add(samples, i.to_uptr() * F32.size().to_uptr())
+        assert_eq(F32, got, want)
+    }
+    UnloadWaveSamples(samples)
+
+    input := format("A", Str.from_codepoint(233))
+    mut count: I32 = 0
+    ref mut points: I32 = LoadCodepoints(input.c_str, count)
+    assert_eq(I32, count, 2)
+    ref second: I32 = ptr_add(points, I32.size().to_uptr())
+    assert_eq(I32, second, 233)
+    ref mut text: I8 = LoadUTF8(points, count)
+    assert_eq(Str, Str.from_c_str(text), input)
+    UnloadUTF8(text)
+    assert(LoadUTF8(points, 0).is_null())
+    UnloadCodepoints(points)
+}

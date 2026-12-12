@@ -2270,6 +2270,8 @@ main := proc(args: ..Str) returns I64 {
             "", 0, "", til_bin, asan_flag)
         add_cli_pair(tests, "raylib_file_buffers", "test/raylib_file_buffers.til",
             "", 0, "", til_bin, asan_flag)
+        add_cli_pair(tests, "raylib_native_arrays", "test/raylib_native_arrays.til",
+            "", 0, "", til_bin, asan_flag)
         add_count(tests, "gui_color_buffer_error", "typer", "use of 'colors' after ownership transfer", 1,
             format(til_bin, " translate test/gui_color_buffer_error.til"))
         add_counts(tests, "raylib_effects_error", "typer",
