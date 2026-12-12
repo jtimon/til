@@ -12,6 +12,39 @@ priv checked := proc(command: Cmd, work: Str) {
     expect(status == 0, command.render(), "\n", command.out(), command.err())
 }
 
+priv check_link_directives := proc(compiler : Str, work : Str) {
+    File.writefile(format(work, "/link_dependency.c"),
+        "#include <stdint.h>\nint64_t link_bias(int8_t delta) { return (int64_t)delta * 5; }\n")!
+    checked(Cmd.new("clang-18", "-fPIC", "-c", "link_dependency.c", "-o", "link_dependency.o"), work)
+    checked(Cmd.new("ar", "rcs", "liblink_dependency.a", "link_dependency.o"), work)
+    File.writefile(format(work, "/link_bridge.c"), format(
+        "#include <stdint.h>\n_Static_assert(sizeof(USize) == 8, \"wrong runtime layout\");\n",
+        "extern int64_t link_bias(int8_t);\n",
+        "int8_t link_bridge_update(int64_t *slot, int8_t delta) {\n",
+        "    *slot += link_bias(delta);\n    return (int8_t)(delta - 1);\n}\n"))!
+    fixture := format("link(\"./liblink_dependency.a\", \"linux-x64\")\n",
+        "link(\"./missing-other-target.a\", \"linux-arm64\")\nlink_c(\"link_bridge.c\")\n",
+        "update := ext_proc(mut slot: I64, shallow delta: I8) returns shallow I8 ext_symbol \"link_bridge_update\" {}\n",
+        "link_probe := proc() returns I64 {\n    mut slot : I64 = 70\n    result := update(slot, -8)\n",
+        "    return slot + result.cast(I64)\n}\n")
+    File.writefile(format(work, "/link_program.til"), format("mode cli\n", fixture,
+        "main := proc() { println(link_probe().to_str()) }\n"))!
+    for backend : Str in Str.["c", "mlir"] {
+        run := Cmd.new(compiler, "run", format("--backend=", backend), "--usize=64", "--opt=2",
+            "--force-rebuild", "link_program.til")
+        checked(run, work)
+        expect(run.out() == "21\n", run.out(), run.err())
+    }
+    File.writefile(format(work, "/link_library.til"), format("mode lib\n", fixture))!
+    checked(Cmd.new(compiler, "build", "--backend=mlir", "--usize=64", "--opt=2", "link_library.til"), work)
+    File.writefile(format(work, "/link_caller.c"), format("#include <assert.h>\n#include <stdint.h>\n",
+        "extern int64_t link_probe(void);\nint main(void) { assert(link_probe() == 21); return 0; }\n"))!
+    checked(Cmd.new("clang-18", "link_caller.c", "gen/lib/liblink_library.a", "liblink_dependency.a", "-lm", "-o", "link_caller"), work)
+    checked(Cmd.new("./link_caller"), work)
+    checked(Cmd.new("clang-18", "link_caller.c", "gen/lib/liblink_library.so", "-o", "link_caller_shared"), work)
+    checked(Cmd.new("./link_caller_shared"), work)
+}
+
 priv check_owned_arrays_callables := proc(compiler : Str, work : Str) {
     source := realpath_str("test/imports/containers_callbacks.til")
     caller := realpath_str("test/imports/containers_callbacks_caller.c")
@@ -1995,6 +2028,7 @@ main := proc(compiler_arg: Str) {
     compiler := realpath_str(compiler_arg)
     work := "tmp/mlir_integration"
     mkdir_p(work)
+    check_link_directives(compiler, work)
     check_owned_arrays_callables(compiler, work)
     check_preann_example(compiler, work)
     check_vector_widths(compiler, work)

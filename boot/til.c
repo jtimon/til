@@ -7281,7 +7281,7 @@ static Str priv___src_self_codegen_c_codegen_til__c_header_ident_before(Str * li
 static void priv___src_self_codegen_c_codegen_til__c_lib_collect_header_names(Str * content, Vec__Str * names, Set__Str * seen);
 static void priv___src_self_codegen_c_codegen_til__c_lib_collect_c_source_names(Str * content, Vec__Str * names, Set__Str * seen);
 static Str priv___src_self_codegen_c_codegen_til__lib_c_mapped_name(Str * name, Context * ctx);
-static Str priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(Str * name, Context * ctx);
+static Str lib_c_resolved_name(Str * name, Context * ctx);
 static void priv___src_self_codegen_c_codegen_til__emit_lib_c_name_map(priv___src_self_codegen_c_codegen_til__COutput * f, Context * ctx);
 static void priv___src_self_codegen_c_codegen_til__emit_lib_c_name_unmap(priv___src_self_codegen_c_codegen_til__COutput * f, Context * ctx);
 static void priv___src_self_codegen_c_codegen_til__prepare_lib_c_namespace(LoadedProgram * lp, Str * fwd_path, Str * lib_name);
@@ -9563,7 +9563,6 @@ static struct {
     Str h2acf834c7e8f;
     Str hb32fe9a2eab8;
     Str h00000b87411b;
-    Str h00000b874121;
     Str h00017c6f67f5;
     Str h0d846e70c7e2;
     Str hb3ed5644b3e2;
@@ -10026,12 +10025,14 @@ static struct {
     Str h000000597075;
     Str h00310b669b74;
     Str h2160a89d0db1;
+    Str he4d29dbcc7b6;
     Str h00000059707e;
     Str h00000b8780ab;
     Str h7f44db6d6646;
     Str h00017c779724;
     Str h000000597081;
     Str h000000597088;
+    Str h00000059708a;
     Str h00000002b5d3;
     Str h937b30de5575;
     Str h615afa832ba0;
@@ -10601,7 +10602,6 @@ static struct {
     Str hd0b0e91d74ac;
     Str h00017c9477da;
     Str he6de2b59bea8;
-    Str h00017c947883;
     Str h1de0aa76bfc2;
     Str he6e0876e3053;
     Str h00017c94af58;
@@ -11124,7 +11124,6 @@ static struct {
     Str h232e2986f2d7;
     Str he769257283cf;
     Str h0653145df490;
-    Str he76b77c2622f;
     Str h00000b889e14;
     Str h075a72e23ce4;
     Str hc88f81e1f9af;
@@ -11741,7 +11740,6 @@ static void til_str_lits_init(void) {
         {offsetof(__typeof__(*_til_str_lits_cage), h2acf834c7e8f), " -DTIL_BUILD_STAMP=", 19ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), hb32fe9a2eab8), " -DTIL_USIZE64", 14ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000b87411b), " -I", 3ULL},
-        {offsetof(__typeof__(*_til_str_lits_cage), h00000b874121), " -O", 3ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00017c6f67f5), " -c ", 4ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h0d846e70c7e2), " -fPIC -DTIL_LIBRARY_BUILD -include ", 36ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), hb3ed5644b3e2), " -fdebug-prefix-map=", 20ULL},
@@ -12204,12 +12202,14 @@ static void til_str_lits_init(void) {
         {offsetof(__typeof__(*_til_str_lits_cage), h000000597075), "-c", 2ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00310b669b74), "-fPIC", 5ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h2160a89d0db1), "-ffp-contract=off", 17ULL},
+        {offsetof(__typeof__(*_til_str_lits_cage), he4d29dbcc7b6), "-include", 8ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000059707e), "-l", 2ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000b8780ab), "-lm", 3ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h7f44db6d6646), "-lpthread", 9ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00017c779724), "-lrt", 4ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h000000597081), "-o", 2ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h000000597088), "-v", 2ULL},
+        {offsetof(__typeof__(*_til_str_lits_cage), h00000059708a), "-x", 2ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000002b5d3), ".", 1ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h937b30de5575), ". Do not edit.\n", 15ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h615afa832ba0), ". in front of the literal or by declaring it as [..]", 52ULL},
@@ -12779,7 +12779,6 @@ static void til_str_lits_init(void) {
         {offsetof(__typeof__(*_til_str_lits_cage), hd0b0e91d74ac), "b->data", 7ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00017c9477da), "band", 4ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), he6de2b59bea8), "baseline", 8ULL},
-        {offsetof(__typeof__(*_til_str_lits_cage), h00017c947883), "bash", 4ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h1de0aa76bfc2), "binding default cannot name private field: ", 43ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), he6e0876e3053), "bindings", 8ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00017c94af58), "bnot", 4ULL},
@@ -13302,7 +13301,6 @@ static void til_str_lits_init(void) {
         {offsetof(__typeof__(*_til_str_lits_cage), h232e2986f2d7), "pass:android", 12ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), he769257283cf), "payload ", 8ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h0653145df490), "pcmpgt", 6ULL},
-        {offsetof(__typeof__(*_til_str_lits_cage), he76b77c2622f), "pipefail", 8ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000b889e14), "pop", 3ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h075a72e23ce4), "positional argument after named argument", 40ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), hc88f81e1f9af), "precomputed sequence has non-sequence type: ", 44ULL},
@@ -14237,7 +14235,7 @@ static struct {
     Str hoisted__Str_load_program_69;
     Str hoisted__Str_load_program_73;
     Str hoisted__Str_lower_guard_bang_calls_3;
-    Str hoisted__Str_main_367;
+    Str hoisted__Str_main_358;
     Str hoisted__Str_make_switch_case_condition_11;
     Str hoisted__Str_make_switch_case_condition_111;
     Str hoisted__Str_make_switch_case_condition_118;
@@ -14522,13 +14520,13 @@ static struct {
     Str hoisted__Str_self_builder_compile_lib_40;
     Str hoisted__Str_self_builder_compile_lib_49;
     Str hoisted__Str_self_builder_compile_lib_64;
-    Str hoisted__Str_self_builder_compile_mlir_59;
-    Str hoisted__Str_self_builder_compile_mlir_63;
-    Str hoisted__Str_self_builder_compile_mlir_74;
-    Str hoisted__Str_self_builder_compile_mlir_78;
-    Str hoisted__Str_self_builder_compile_mlir_82;
-    Str hoisted__Str_self_builder_compile_mlir_86;
-    Str hoisted__Str_self_builder_compile_mlir_96;
+    Str hoisted__Str_self_builder_compile_mlir_123;
+    Str hoisted__Str_self_builder_compile_mlir_127;
+    Str hoisted__Str_self_builder_compile_mlir_138;
+    Str hoisted__Str_self_builder_compile_mlir_142;
+    Str hoisted__Str_self_builder_compile_mlir_183;
+    Str hoisted__Str_self_builder_compile_mlir_187;
+    Str hoisted__Str_self_builder_compile_mlir_207;
     Str hoisted__Str_self_builder_derive_build_paths_11;
     Str hoisted__Str_self_builder_derive_build_paths_71;
     Str hoisted__Str_self_builder_doc_catalog_lookup_12;
@@ -16633,11 +16631,11 @@ static struct {
     Str hoisted__Str_self_codegen_mlir_codegen_mlir_require_function_5;
     Str hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_3;
     Str hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_7;
-    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_243;
+    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_150;
+    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_159;
+    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_163;
     Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_3;
-    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_81;
-    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_90;
-    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_94;
+    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_310;
     Str hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_11;
     Str hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_16;
     Str hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_21;
@@ -20374,9 +20372,9 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_57), "./src/self/codegen/fasm_codegen.til:3041:61", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_87), "./src/self/codegen/fasm_codegen.til:3047:41", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_9), "./src/self/codegen/fasm_codegen.til:3014:37", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_67), "./src/self/builder.til:1352:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_76), "./src/self/builder.til:1357:38", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_83), "./src/self/builder.til:1360:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_67), "./src/self/builder.til:1382:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_76), "./src/self/builder.til:1387:38", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_83), "./src/self/builder.til:1390:10", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_source_declarations_2), "./src/self/codegen/fasm_codegen.til:2152:61", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_14), "./src/self/typer.til:13674:53", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_22), "./src/self/typer.til:13675:70", 29ULL},
@@ -20646,7 +20644,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_load_program_69), "./src/self/loader.til:1383:13", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_load_program_73), "./src/self/loader.til:1386:21", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_lower_guard_bang_calls_3), "./src/self/desugarer.til:454:53", 31ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_main_367), "src/til.til:1356:13", 19ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_main_358), "src/til.til:1352:13", 19ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_make_switch_case_condition_11), "./src/self/desugarer.til:3521:51", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_make_switch_case_condition_111), "./src/self/desugarer.til:3620:45", 32ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_make_switch_case_condition_118), "./src/self/desugarer.til:3636:71", 32ULL},
@@ -20685,29 +20683,29 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mark_binding_referenced_6), "./src/self/typer.til:7096:13", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mark_fcall_direct_3), "./src/self/context.til:4298:28", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mark_fcall_direct_9), "./src/self/context.til:4299:11", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_100), "./src/self/codegen/mlir_codegen.til:2966:25", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_15), "./src/self/codegen/mlir_codegen.til:2930:51", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_208), "./src/self/codegen/mlir_codegen.til:3004:38", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_223), "./src/self/codegen/mlir_codegen.til:3008:10", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_3), "./src/self/codegen/mlir_codegen.til:2918:26", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_59), "./src/self/codegen/mlir_codegen.til:2945:56", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_63), "./src/self/codegen/mlir_codegen.til:2945:13", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_70), "./src/self/codegen/mlir_codegen.til:2949:32", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_74), "./src/self/codegen/mlir_codegen.til:2950:45", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_88), "./src/self/codegen/mlir_codegen.til:2958:43", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_96), "./src/self/codegen/mlir_codegen.til:2963:33", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_113), "./src/self/codegen/mlir_codegen.til:3157:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_121), "./src/self/codegen/mlir_codegen.til:3161:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_153), "./src/self/codegen/mlir_codegen.til:3165:64", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_162), "./src/self/codegen/mlir_codegen.til:3168:70", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_187), "./src/self/codegen/mlir_codegen.til:3176:58", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_192), "./src/self/codegen/mlir_codegen.til:3179:44", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_85), "./src/self/codegen/mlir_codegen.til:3145:25", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_89), "./src/self/codegen/mlir_codegen.til:3148:63", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_95), "./src/self/codegen/mlir_codegen.til:3151:29", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_source_declarations_11), "./src/self/codegen/mlir_codegen.til:1047:21", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_source_declarations_31), "./src/self/codegen/mlir_codegen.til:1043:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_source_declarations_5), "./src/self/codegen/mlir_codegen.til:1041:43", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_100), "./src/self/codegen/mlir_codegen.til:2989:25", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_15), "./src/self/codegen/mlir_codegen.til:2953:51", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_208), "./src/self/codegen/mlir_codegen.til:3027:38", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_223), "./src/self/codegen/mlir_codegen.til:3031:10", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_3), "./src/self/codegen/mlir_codegen.til:2941:26", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_59), "./src/self/codegen/mlir_codegen.til:2968:56", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_63), "./src/self/codegen/mlir_codegen.til:2968:13", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_70), "./src/self/codegen/mlir_codegen.til:2972:32", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_74), "./src/self/codegen/mlir_codegen.til:2973:45", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_88), "./src/self/codegen/mlir_codegen.til:2981:43", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_codegen_translate_96), "./src/self/codegen/mlir_codegen.til:2986:33", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_113), "./src/self/codegen/mlir_codegen.til:3180:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_121), "./src/self/codegen/mlir_codegen.til:3184:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_153), "./src/self/codegen/mlir_codegen.til:3188:64", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_162), "./src/self/codegen/mlir_codegen.til:3191:70", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_187), "./src/self/codegen/mlir_codegen.til:3199:58", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_192), "./src/self/codegen/mlir_codegen.til:3202:44", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_85), "./src/self/codegen/mlir_codegen.til:3168:25", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_89), "./src/self/codegen/mlir_codegen.til:3171:63", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_llvm_call_attributes_95), "./src/self/codegen/mlir_codegen.til:3174:29", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_source_declarations_11), "./src/self/codegen/mlir_codegen.til:1070:21", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_source_declarations_31), "./src/self/codegen/mlir_codegen.til:1066:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_mlir_source_declarations_5), "./src/self/codegen/mlir_codegen.til:1064:43", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_module_import_call_3), "./src/self/context.til:1529:43", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_module_import_call_mut_3), "./src/self/context.til:1534:43", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_module_instance_suffix_118), "./src/self/context.til:1573:55", 30ULL},
@@ -20800,7 +20798,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_resolve_link_path_10), "./src/self/loader.til:83:81", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_resolve_target_cpu_36), "./src/self/targets.til:163:24", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_resolve_target_cpu_50), "./src/self/targets.til:168:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_reuse_translation_4), "./src/self/builder.til:2284:81", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_reuse_translation_4), "./src/self/builder.til:2314:81", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_allocator_call_5), "./src/self/context.til:3945:22", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_clone_fcall_5), "./src/self/typer.til:11292:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_payload_binding_12), "./src/self/typer.til:17312:68", 29ULL},
@@ -20873,55 +20871,55 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_binder_walk_header_278), "./src/self/binder.til:1648:25", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_binder_walk_header_346), "./src/self/binder.til:1697:17", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_binder_walk_header_4), "./src/self/binder.til:1403:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_16), "./src/self/builder.til:1443:26", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_2), "./src/self/builder.til:1433:33", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_debug_key_2), "./src/self/builder.til:1470:26", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_debug_key_6), "./src/self/builder.til:1472:28", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_2), "./src/self/builder.til:1449:33", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_21), "./src/self/builder.til:1461:44", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_60), "./src/self/builder.til:1464:30", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_8), "./src/self/builder.til:1456:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_sdk_root_2), "./src/self/builder.til:1423:30", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_sdk_root_20), "./src/self/builder.til:1427:34", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_27), "./src/self/builder.til:1416:17", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_31), "./src/self/builder.til:1416:47", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_35), "./src/self/builder.til:1416:74", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_body_19), "./src/self/builder.til:3142:34", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_11), "./src/self/builder.til:2985:27", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_15), "./src/self/builder.til:2988:25", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_19), "./src/self/builder.til:2992:30", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_23), "./src/self/builder.til:2993:28", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_3), "./src/self/builder.til:2980:18", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_7), "./src/self/builder.til:2984:28", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_sidebar_page_3), "./src/self/builder.til:3271:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_verbatim_block_13), "./src/self/builder.til:3104:26", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_102), "./src/self/builder.til:1700:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_111), "./src/self/builder.til:1704:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_45), "./src/self/builder.til:1660:30", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_49), "./src/self/builder.til:1662:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_53), "./src/self/builder.til:1668:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_60), "./src/self/builder.til:1679:41", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_63), "./src/self/builder.til:1679:35", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_69), "./src/self/builder.til:1688:18", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_94), "./src/self/builder.til:1695:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_98), "./src/self/builder.til:1698:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_program_54), "./src/self/builder.til:1725:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_16), "./src/self/builder.til:1473:26", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_2), "./src/self/builder.til:1463:33", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_debug_key_2), "./src/self/builder.til:1500:26", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_debug_key_6), "./src/self/builder.til:1502:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_2), "./src/self/builder.til:1479:33", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_21), "./src/self/builder.til:1491:44", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_60), "./src/self/builder.til:1494:30", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_8), "./src/self/builder.til:1486:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_sdk_root_2), "./src/self/builder.til:1453:30", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_sdk_root_20), "./src/self/builder.til:1457:34", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_27), "./src/self/builder.til:1446:17", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_31), "./src/self/builder.til:1446:47", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_35), "./src/self/builder.til:1446:74", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_body_19), "./src/self/builder.til:3172:34", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_11), "./src/self/builder.til:3015:27", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_15), "./src/self/builder.til:3018:25", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_19), "./src/self/builder.til:3022:30", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_23), "./src/self/builder.til:3023:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_3), "./src/self/builder.til:3010:18", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_7), "./src/self/builder.til:3014:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_sidebar_page_3), "./src/self/builder.til:3301:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_verbatim_block_13), "./src/self/builder.til:3134:26", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_102), "./src/self/builder.til:1730:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_111), "./src/self/builder.til:1734:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_45), "./src/self/builder.til:1690:30", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_49), "./src/self/builder.til:1692:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_53), "./src/self/builder.til:1698:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_60), "./src/self/builder.til:1709:41", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_63), "./src/self/builder.til:1709:35", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_69), "./src/self/builder.til:1718:18", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_94), "./src/self/builder.til:1725:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_98), "./src/self/builder.til:1728:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_program_54), "./src/self/builder.til:1755:9", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_check_generated_sizes_for_target_in_13), "./src/self/builder.til:897:13", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_check_generated_sizes_for_target_in_28), "./src/self/builder.til:890:12", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_check_generated_sizes_for_target_in_34), "./src/self/builder.til:894:31", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_check_generated_sizes_for_target_in_5), "./src/self/builder.til:884:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_c_includes_5), "./src/self/builder.til:1875:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_16), "./src/self/builder.til:2621:36", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_3), "./src/self/builder.til:2617:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_9), "./src/self/builder.til:2627:41", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_139), "./src/self/builder.til:1582:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_23), "./src/self/builder.til:1502:31", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_37), "./src/self/builder.til:1506:73", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_45), "./src/self/builder.til:1519:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_48), "./src/self/builder.til:1521:29", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_73), "./src/self/builder.til:1527:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_c_includes_5), "./src/self/builder.til:1905:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_16), "./src/self/builder.til:2651:36", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_3), "./src/self/builder.til:2647:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_9), "./src/self/builder.til:2657:41", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_139), "./src/self/builder.til:1612:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_23), "./src/self/builder.til:1532:31", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_37), "./src/self/builder.til:1536:73", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_45), "./src/self/builder.til:1549:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_48), "./src/self/builder.til:1551:29", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_73), "./src/self/builder.til:1557:10", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_ast_8), "./src/self/builder.til:1103:11", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_fasm_4), "./src/self/builder.til:1370:35", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_fasm_4), "./src/self/builder.til:1400:35", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_12), "./src/self/builder.til:153:14", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_16), "./src/self/builder.til:163:18", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_25), "./src/self/builder.til:173:18", 29ULL},
@@ -20931,32 +20929,32 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_40), "./src/self/builder.til:194:18", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_49), "./src/self/builder.til:207:18", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_64), "./src/self/builder.til:217:14", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_59), "./src/self/builder.til:1273:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_63), "./src/self/builder.til:1274:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_74), "./src/self/builder.til:1278:5", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_78), "./src/self/builder.til:1279:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_82), "./src/self/builder.til:1284:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_86), "./src/self/builder.til:1286:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_96), "./src/self/builder.til:1298:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_123), "./src/self/builder.til:1288:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_127), "./src/self/builder.til:1289:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_138), "./src/self/builder.til:1293:5", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_142), "./src/self/builder.til:1294:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_183), "./src/self/builder.til:1310:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_187), "./src/self/builder.til:1312:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_207), "./src/self/builder.til:1327:14", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_derive_build_paths_11), "./src/self/builder.til:665:32", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_derive_build_paths_71), "./src/self/builder.til:714:11", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_lookup_12), "./src/self/builder.til:2656:5", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_page_first_3), "./src/self/builder.til:3258:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_page_first_9), "./src/self/builder.til:3260:13", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_expand_til_links_21), "./src/self/builder.til:2726:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_expand_til_links_25), "./src/self/builder.til:2727:31", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_find_link_end_11), "./src/self/builder.til:2670:5", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_html_path_3), "./src/self/builder.til:2955:43", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_index_3), "./src/self/builder.til:3551:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_index_7), "./src/self/builder.til:3558:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_search_3), "./src/self/builder.til:3542:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_unit_doc_3), "./src/self/builder.til:3606:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_unit_doc_7), "./src/self/builder.til:3611:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_ensure_parent_dir_3), "./src/self/builder.til:3599:28", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_inputs_3), "./src/self/builder.til:1931:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_is_current_17), "./src/self/builder.til:2227:17", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_is_current_5), "./src/self/builder.til:2220:21", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_expand_doc_catalog_links_11), "./src/self/builder.til:2741:17", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_lookup_12), "./src/self/builder.til:2686:5", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_page_first_3), "./src/self/builder.til:3288:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_page_first_9), "./src/self/builder.til:3290:13", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_expand_til_links_21), "./src/self/builder.til:2756:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_expand_til_links_25), "./src/self/builder.til:2757:31", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_find_link_end_11), "./src/self/builder.til:2700:5", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_html_path_3), "./src/self/builder.til:2985:43", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_index_3), "./src/self/builder.til:3581:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_index_7), "./src/self/builder.til:3588:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_search_3), "./src/self/builder.til:3572:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_unit_doc_3), "./src/self/builder.til:3636:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_unit_doc_7), "./src/self/builder.til:3641:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_ensure_parent_dir_3), "./src/self/builder.til:3629:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_inputs_3), "./src/self/builder.til:1961:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_is_current_17), "./src/self/builder.til:2257:17", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_is_current_5), "./src/self/builder.til:2250:21", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_expand_doc_catalog_links_11), "./src/self/builder.til:2771:17", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_fold_generated_sizes_in_5), "./src/self/builder.til:826:44", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_fold_generated_sizes_to_target_13), "./src/self/builder.til:858:60", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_fold_generated_sizes_to_target_5), "./src/self/builder.til:856:48", 29ULL},
@@ -20969,17 +20967,17 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_make_build_dirs_33), "./src/self/builder.til:751:37", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_make_build_dirs_4), "./src/self/builder.til:724:38", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_make_build_dirs_52), "./src/self/builder.til:759:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_20), "./src/self/builder.til:2041:69", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_24), "./src/self/builder.til:2041:91", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_52), "./src/self/builder.til:2047:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_66), "./src/self/builder.til:2047:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_20), "./src/self/builder.til:2071:69", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_24), "./src/self/builder.til:2071:91", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_52), "./src/self/builder.til:2077:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_66), "./src/self/builder.til:2077:32", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_11), "./src/self/builder.til:67:18", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_22), "./src/self/builder.til:71:10", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_3), "./src/self/builder.til:66:17", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_7), "./src/self/builder.til:66:42", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_program_declares_value_macro_19), "./src/self/builder.til:1822:33", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_program_declares_value_macro_5), "./src/self/builder.til:1819:13", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_require_doc_output_5), "./src/self/builder.til:3194:42", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_program_declares_value_macro_19), "./src/self/builder.til:1852:33", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_program_declares_value_macro_5), "./src/self/builder.til:1849:13", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_require_doc_output_5), "./src/self/builder.til:3224:42", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_retarget_generated_hashes_in_14), "./src/self/builder.til:927:25", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_retarget_generated_hashes_in_18), "./src/self/builder.til:931:17", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_retarget_generated_hashes_in_33), "./src/self/builder.til:940:16", 29ULL},
@@ -20990,20 +20988,20 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_size_for_target_calls_to_size_38), "./src/self/builder.til:967:15", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_size_for_target_calls_to_size_41), "./src/self/builder.til:960:8", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_size_for_target_calls_to_size_48), "./src/self/builder.til:963:8", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_10), "./src/self/builder.til:2262:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_21), "./src/self/builder.til:2265:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_3), "./src/self/builder.til:2259:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_10), "./src/self/builder.til:2292:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_21), "./src/self/builder.til:2295:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_3), "./src/self/builder.til:2289:28", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_target_size_literal_18), "./src/self/builder.til:785:17", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_target_size_literal_3), "./src/self/builder.til:774:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_target_size_literal_40), "./src/self/builder.til:779:32", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_target_size_literal_48), "./src/self/builder.til:808:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_til_doc_out_path_4), "./src/self/builder.til:3579:13", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_til_doc_out_path_4), "./src/self/builder.til:3609:13", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translate_ast_10), "./src/self/builder.til:1001:11", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translate_ast_22), "./src/self/builder.til:1006:47", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translate_ast_28), "./src/self/builder.til:1008:37", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translation_stamp_line_13), "./src/self/builder.til:2064:11", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_unit_file_path_3), "./src/self/builder.til:1911:41", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_verify_doc_html_body_renderer_3), "./src/self/builder.til:3209:75", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translation_stamp_line_13), "./src/self/builder.til:2094:11", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_unit_file_path_3), "./src/self/builder.til:1941:41", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_verify_doc_html_body_renderer_3), "./src/self/builder.til:3239:75", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_c_codegen_binding_mark_imports_3), "./src/self/codegen/c_codegen.til:8869:9", 39ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_c_codegen_binding_relative_import_13), "./src/self/codegen/c_codegen.til:8847:52", 40ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_c_codegen_binding_relative_import_26), "./src/self/codegen/c_codegen.til:8852:24", 40ULL},
@@ -22754,308 +22752,308 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_type_to_str_definition_65), "./src/self/codegen/holyc_codegen.til:2083:24", 44ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_value_ctype_23), "./src/self/codegen/holyc_codegen.til:171:32", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_holyc_codegen_holyc_value_ctype_6), "./src/self/codegen/holyc_codegen.til:168:62", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_array_address_3), "./src/self/codegen/mlir_codegen.til:1342:60", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_115), "./src/self/codegen/mlir_codegen.til:2461:51", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_168), "./src/self/codegen/mlir_codegen.til:2471:37", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_17), "./src/self/codegen/mlir_codegen.til:2443:91", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_183), "./src/self/codegen/mlir_codegen.til:2482:70", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_201), "./src/self/codegen/mlir_codegen.til:2487:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_205), "./src/self/codegen/mlir_codegen.til:2488:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_209), "./src/self/codegen/mlir_codegen.til:2489:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_21), "./src/self/codegen/mlir_codegen.til:2443:67", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_213), "./src/self/codegen/mlir_codegen.til:2490:58", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_217), "./src/self/codegen/mlir_codegen.til:2491:63", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_221), "./src/self/codegen/mlir_codegen.til:2492:61", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_280), "./src/self/codegen/mlir_codegen.til:2513:21", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_29), "./src/self/codegen/mlir_codegen.til:2446:112", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_322), "./src/self/codegen/mlir_codegen.til:2516:51", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_326), "./src/self/codegen/mlir_codegen.til:2517:64", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_343), "./src/self/codegen/mlir_codegen.til:2519:98", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_347), "./src/self/codegen/mlir_codegen.til:2520:66", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_351), "./src/self/codegen/mlir_codegen.til:2520:17", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_362), "./src/self/codegen/mlir_codegen.til:2525:60", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_372), "./src/self/codegen/mlir_codegen.til:2527:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_394), "./src/self/codegen/mlir_codegen.til:2538:43", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_398), "./src/self/codegen/mlir_codegen.til:2539:56", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_429), "./src/self/codegen/mlir_codegen.til:2519:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_457), "./src/self/codegen/mlir_codegen.til:2554:17", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_469), "./src/self/codegen/mlir_codegen.til:2556:84", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_482), "./src/self/codegen/mlir_codegen.til:2557:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_521), "./src/self/codegen/mlir_codegen.til:2572:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_525), "./src/self/codegen/mlir_codegen.til:2573:58", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_543), "./src/self/codegen/mlir_codegen.til:2579:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_551), "./src/self/codegen/mlir_codegen.til:2582:51", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_593), "./src/self/codegen/mlir_codegen.til:2591:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_606), "./src/self/codegen/mlir_codegen.til:2595:47", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_610), "./src/self/codegen/mlir_codegen.til:2595:98", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_628), "./src/self/codegen/mlir_codegen.til:2599:53", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_632), "./src/self/codegen/mlir_codegen.til:2600:57", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_636), "./src/self/codegen/mlir_codegen.til:2604:37", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_640), "./src/self/codegen/mlir_codegen.til:2607:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_644), "./src/self/codegen/mlir_codegen.til:2608:62", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_648), "./src/self/codegen/mlir_codegen.til:2609:56", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_65), "./src/self/codegen/mlir_codegen.til:2453:51", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_674), "./src/self/codegen/mlir_codegen.til:2626:51", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_69), "./src/self/codegen/mlir_codegen.til:2454:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_7), "./src/self/codegen/mlir_codegen.til:2443:29", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_721), "./src/self/codegen/mlir_codegen.til:2644:48", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_725), "./src/self/codegen/mlir_codegen.til:2645:63", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_729), "./src/self/codegen/mlir_codegen.til:2646:61", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_734), "./src/self/codegen/mlir_codegen.til:2650:44", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_741), "./src/self/codegen/mlir_codegen.til:2652:75", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_752), "./src/self/codegen/mlir_codegen.til:2654:53", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_757), "./src/self/codegen/mlir_codegen.til:2664:40", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_762), "./src/self/codegen/mlir_codegen.til:2673:70", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_823), "./src/self/codegen/mlir_codegen.til:2684:48", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_829), "./src/self/codegen/mlir_codegen.til:2699:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_833), "./src/self/codegen/mlir_codegen.til:2702:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_13), "./src/self/codegen/mlir_codegen.til:860:17", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_17), "./src/self/codegen/mlir_codegen.til:864:43", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_21), "./src/self/codegen/mlir_codegen.til:868:57", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_25), "./src/self/codegen/mlir_codegen.til:869:57", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_5), "./src/self/codegen/mlir_codegen.til:857:78", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_expr_14), "./src/self/codegen/mlir_codegen.til:1070:45", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_expr_18), "./src/self/codegen/mlir_codegen.til:1070:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_expr_3), "./src/self/codegen/mlir_codegen.til:1067:9", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_expr_7), "./src/self/codegen/mlir_codegen.til:1069:30", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_187), "./src/self/codegen/mlir_codegen.til:1160:44", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_20), "./src/self/codegen/mlir_codegen.til:1128:29", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_206), "./src/self/codegen/mlir_codegen.til:1127:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_221), "./src/self/codegen/mlir_codegen.til:1171:38", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_239), "./src/self/codegen/mlir_codegen.til:1173:91", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_24), "./src/self/codegen/mlir_codegen.til:1131:33", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_28), "./src/self/codegen/mlir_codegen.til:1132:64", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_305), "./src/self/codegen/mlir_codegen.til:1174:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_321), "./src/self/codegen/mlir_codegen.til:1190:17", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_423), "./src/self/codegen/mlir_codegen.til:1211:24", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_426), "./src/self/codegen/mlir_codegen.til:1212:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_453), "./src/self/codegen/mlir_codegen.til:1187:32", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_5), "./src/self/codegen/mlir_codegen.til:1124:42", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_66), "./src/self/codegen/mlir_codegen.til:1132:40", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_82), "./src/self/codegen/mlir_codegen.til:1145:21", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_signature_3), "./src/self/codegen/mlir_codegen.til:80:28", 41ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_signature_7), "./src/self/codegen/mlir_codegen.til:81:69", 41ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_cast_177), "./src/self/codegen/mlir_codegen.til:1520:45", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_cast_23), "./src/self/codegen/mlir_codegen.til:1524:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_cast_3), "./src/self/codegen/mlir_codegen.til:1519:40", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_cast_7), "./src/self/codegen/mlir_codegen.til:1520:64", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_11), "./src/self/codegen/mlir_codegen.til:1441:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_15), "./src/self/codegen/mlir_codegen.til:1443:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_3), "./src/self/codegen/mlir_codegen.til:1439:37", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_32), "./src/self/codegen/mlir_codegen.til:1451:37", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_7), "./src/self/codegen/mlir_codegen.til:1440:37", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_147), "./src/self/codegen/mlir_codegen.til:1396:84", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_156), "./src/self/codegen/mlir_codegen.til:1405:29", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_160), "./src/self/codegen/mlir_codegen.til:1407:60", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_22), "./src/self/codegen/mlir_codegen.til:1352:56", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_26), "./src/self/codegen/mlir_codegen.til:1353:48", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_41), "./src/self/codegen/mlir_codegen.til:1355:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_45), "./src/self/codegen/mlir_codegen.til:1358:22", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_5), "./src/self/codegen/mlir_codegen.til:1352:56", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_59), "./src/self/codegen/mlir_codegen.til:1366:9", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_63), "./src/self/codegen/mlir_codegen.til:1367:9", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_67), "./src/self/codegen/mlir_codegen.til:1368:51", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_71), "./src/self/codegen/mlir_codegen.til:1375:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_9), "./src/self/codegen/mlir_codegen.til:1353:48", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_115), "./src/self/codegen/mlir_codegen.til:1287:74", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_124), "./src/self/codegen/mlir_codegen.til:1287:22", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_146), "./src/self/codegen/mlir_codegen.til:1298:17", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_155), "./src/self/codegen/mlir_codegen.til:1300:20", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_164), "./src/self/codegen/mlir_codegen.til:1301:20", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_172), "./src/self/codegen/mlir_codegen.til:1302:45", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_176), "./src/self/codegen/mlir_codegen.til:1303:72", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_205), "./src/self/codegen/mlir_codegen.til:1303:53", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_37), "./src/self/codegen/mlir_codegen.til:1255:80", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_41), "./src/self/codegen/mlir_codegen.til:1257:64", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_45), "./src/self/codegen/mlir_codegen.til:1257:17", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_73), "./src/self/codegen/mlir_codegen.til:1256:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_81), "./src/self/codegen/mlir_codegen.til:1271:48", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_5), "./src/self/codegen/mlir_codegen.til:889:37", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_pod_13), "./src/self/codegen/mlir_codegen.til:1778:42", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_pod_32), "./src/self/codegen/mlir_codegen.til:1783:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_pod_36), "./src/self/codegen/mlir_codegen.til:1784:49", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_pod_92), "./src/self/codegen/mlir_codegen.til:1773:26", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_drop_saved_15), "./src/self/codegen/mlir_codegen.til:167:8", 41ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_drop_saved_7), "./src/self/codegen/mlir_codegen.til:168:39", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1027), "./src/self/codegen/mlir_codegen.til:2143:55", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1031), "./src/self/codegen/mlir_codegen.til:2144:69", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_108), "./src/self/codegen/mlir_codegen.til:1861:134", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1096), "./src/self/codegen/mlir_codegen.til:2157:38", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1102), "./src/self/codegen/mlir_codegen.til:2161:29", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1112), "./src/self/codegen/mlir_codegen.til:2169:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_114), "./src/self/codegen/mlir_codegen.til:1861:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1160), "./src/self/codegen/mlir_codegen.til:2180:44", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1164), "./src/self/codegen/mlir_codegen.til:2181:44", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1243), "./src/self/codegen/mlir_codegen.til:2193:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1247), "./src/self/codegen/mlir_codegen.til:2194:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1251), "./src/self/codegen/mlir_codegen.til:2195:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1312), "./src/self/codegen/mlir_codegen.til:2199:48", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1316), "./src/self/codegen/mlir_codegen.til:2200:52", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1320), "./src/self/codegen/mlir_codegen.til:2201:48", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1324), "./src/self/codegen/mlir_codegen.til:2202:52", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_136), "./src/self/codegen/mlir_codegen.til:1853:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1395), "./src/self/codegen/mlir_codegen.til:2210:52", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1399), "./src/self/codegen/mlir_codegen.til:2211:57", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1403), "./src/self/codegen/mlir_codegen.til:2212:52", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1407), "./src/self/codegen/mlir_codegen.til:2213:57", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1462), "./src/self/codegen/mlir_codegen.til:2220:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1491), "./src/self/codegen/mlir_codegen.til:2236:56", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1495), "./src/self/codegen/mlir_codegen.til:2237:61", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1499), "./src/self/codegen/mlir_codegen.til:2238:56", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1503), "./src/self/codegen/mlir_codegen.til:2239:61", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1615), "./src/self/codegen/mlir_codegen.til:2258:53", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1619), "./src/self/codegen/mlir_codegen.til:2259:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1623), "./src/self/codegen/mlir_codegen.til:2260:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_17), "./src/self/codegen/mlir_codegen.til:1818:21", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1704), "./src/self/codegen/mlir_codegen.til:2268:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1740), "./src/self/codegen/mlir_codegen.til:2272:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1744), "./src/self/codegen/mlir_codegen.til:2273:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_175), "./src/self/codegen/mlir_codegen.til:1877:26", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1780), "./src/self/codegen/mlir_codegen.til:2280:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1823), "./src/self/codegen/mlir_codegen.til:2286:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1857), "./src/self/codegen/mlir_codegen.til:2293:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1861), "./src/self/codegen/mlir_codegen.til:2294:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1889), "./src/self/codegen/mlir_codegen.til:2298:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1980), "./src/self/codegen/mlir_codegen.til:2313:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_201), "./src/self/codegen/mlir_codegen.til:1894:60", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2018), "./src/self/codegen/mlir_codegen.til:2318:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2036), "./src/self/codegen/mlir_codegen.til:2328:85", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2040), "./src/self/codegen/mlir_codegen.til:2328:101", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2044), "./src/self/codegen/mlir_codegen.til:2329:39", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2065), "./src/self/codegen/mlir_codegen.til:2333:37", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2088), "./src/self/codegen/mlir_codegen.til:2339:28", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2093), "./src/self/codegen/mlir_codegen.til:2343:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2097), "./src/self/codegen/mlir_codegen.til:2344:57", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2119), "./src/self/codegen/mlir_codegen.til:2347:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2123), "./src/self/codegen/mlir_codegen.til:2348:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_213), "./src/self/codegen/mlir_codegen.til:1896:91", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_217), "./src/self/codegen/mlir_codegen.til:1897:62", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2191), "./src/self/codegen/mlir_codegen.til:2363:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2199), "./src/self/codegen/mlir_codegen.til:2365:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_221), "./src/self/codegen/mlir_codegen.til:1897:13", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2230), "./src/self/codegen/mlir_codegen.til:2376:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_225), "./src/self/codegen/mlir_codegen.til:1899:53", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2261), "./src/self/codegen/mlir_codegen.til:2383:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2283), "./src/self/codegen/mlir_codegen.til:2391:55", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2307), "./src/self/codegen/mlir_codegen.til:2374:20", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2336), "./src/self/codegen/mlir_codegen.til:2409:47", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_265), "./src/self/codegen/mlir_codegen.til:1896:30", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_330), "./src/self/codegen/mlir_codegen.til:1937:13", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_340), "./src/self/codegen/mlir_codegen.til:1938:64", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_349), "./src/self/codegen/mlir_codegen.til:1938:12", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_355), "./src/self/codegen/mlir_codegen.til:1941:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_359), "./src/self/codegen/mlir_codegen.til:1942:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_363), "./src/self/codegen/mlir_codegen.til:1943:41", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_367), "./src/self/codegen/mlir_codegen.til:1948:30", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_371), "./src/self/codegen/mlir_codegen.til:1950:32", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_432), "./src/self/codegen/mlir_codegen.til:1975:39", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_508), "./src/self/codegen/mlir_codegen.til:1996:21", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_559), "./src/self/codegen/mlir_codegen.til:2006:58", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_583), "./src/self/codegen/mlir_codegen.til:2012:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_587), "./src/self/codegen/mlir_codegen.til:2013:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_597), "./src/self/codegen/mlir_codegen.til:2015:35", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_69), "./src/self/codegen/mlir_codegen.til:1851:45", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_698), "./src/self/codegen/mlir_codegen.til:2060:38", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_751), "./src/self/codegen/mlir_codegen.til:1963:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_772), "./src/self/codegen/mlir_codegen.til:2085:17", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_788), "./src/self/codegen/mlir_codegen.til:2094:74", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_86), "./src/self/codegen/mlir_codegen.til:1856:21", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_917), "./src/self/codegen/mlir_codegen.til:2117:103", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_958), "./src/self/codegen/mlir_codegen.til:2128:55", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_962), "./src/self/codegen/mlir_codegen.til:2129:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_98), "./src/self/codegen/mlir_codegen.til:1859:25", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_985), "./src/self/codegen/mlir_codegen.til:2134:55", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_989), "./src/self/codegen/mlir_codegen.til:2135:54", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_993), "./src/self/codegen/mlir_codegen.til:2136:52", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_997), "./src/self/codegen/mlir_codegen.til:2137:61", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_210), "./src/self/codegen/mlir_codegen.til:2793:27", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_28), "./src/self/codegen/mlir_codegen.til:2742:68", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_332), "./src/self/codegen/mlir_codegen.til:2831:21", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_349), "./src/self/codegen/mlir_codegen.til:2836:17", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_433), "./src/self/codegen/mlir_codegen.til:2854:79", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_499), "./src/self/codegen/mlir_codegen.til:2879:38", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_616), "./src/self/codegen/mlir_codegen.til:2911:89", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_623), "./src/self/codegen/mlir_codegen.til:2736:28", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_value_17), "./src/self/codegen/mlir_codegen.til:118:28", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_value_7), "./src/self/codegen/mlir_codegen.til:117:9", 41ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_generic_source_34), "./src/self/codegen/mlir_codegen.til:1083:5", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_generic_source_4), "./src/self/codegen/mlir_codegen.til:1078:28", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_integer_15), "./src/self/codegen/mlir_codegen.til:815:77", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_legacy_numeric_conversion_3), "./src/self/codegen/mlir_codegen.til:1580:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_legacy_numeric_conversion_45), "./src/self/codegen/mlir_codegen.til:1579:28", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_legacy_numeric_conversion_7), "./src/self/codegen/mlir_codegen.til:1584:32", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_llvm_close_24), "./src/self/codegen/mlir_codegen.til:3044:5", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_llvm_parameter_abi_14), "./src/self/codegen/mlir_codegen.til:3107:27", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_llvm_parameters_62), "./src/self/codegen/mlir_codegen.til:3085:31", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_llvm_signature_86), "./src/self/codegen/mlir_codegen.til:3065:5", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_124), "./src/self/codegen/mlir_codegen.til:1695:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_131), "./src/self/codegen/mlir_codegen.til:1698:37", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_172), "./src/self/codegen/mlir_codegen.til:1710:41", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_190), "./src/self/codegen/mlir_codegen.til:1714:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_206), "./src/self/codegen/mlir_codegen.til:1720:61", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_210), "./src/self/codegen/mlir_codegen.til:1721:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_214), "./src/self/codegen/mlir_codegen.til:1722:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_222), "./src/self/codegen/mlir_codegen.til:1719:28", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_249), "./src/self/codegen/mlir_codegen.til:1729:26", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_253), "./src/self/codegen/mlir_codegen.til:1731:17", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_262), "./src/self/codegen/mlir_codegen.til:1732:46", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_279), "./src/self/codegen/mlir_codegen.til:1736:36", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_3), "./src/self/codegen/mlir_codegen.til:1674:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_304), "./src/self/codegen/mlir_codegen.til:1744:67", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_308), "./src/self/codegen/mlir_codegen.til:1744:114", 44ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_319), "./src/self/codegen/mlir_codegen.til:1745:38", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_327), "./src/self/codegen/mlir_codegen.til:1746:32", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_337), "./src/self/codegen/mlir_codegen.til:1752:50", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_51), "./src/self/codegen/mlir_codegen.til:1687:40", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_7), "./src/self/codegen/mlir_codegen.til:1675:41", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_82), "./src/self/codegen/mlir_codegen.til:1687:40", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_parameter_type_3), "./src/self/codegen/mlir_codegen.til:428:9", 41ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_abi_11), "./src/self/codegen/mlir_codegen.til:398:42", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_abi_15), "./src/self/codegen/mlir_codegen.til:398:58", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_abi_3), "./src/self/codegen/mlir_codegen.til:397:39", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_10), "./src/self/codegen/mlir_codegen.til:360:43", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_14), "./src/self/codegen/mlir_codegen.til:360:67", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_26), "./src/self/codegen/mlir_codegen.til:361:29", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_43), "./src/self/codegen/mlir_codegen.til:365:45", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_54), "./src/self/codegen/mlir_codegen.til:369:41", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_58), "./src/self/codegen/mlir_codegen.til:369:68", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_70), "./src/self/codegen/mlir_codegen.til:370:26", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_88), "./src/self/codegen/mlir_codegen.til:340:26", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_field_address_11), "./src/self/codegen/mlir_codegen.til:1604:9", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_field_address_18), "./src/self/codegen/mlir_codegen.til:1603:26", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_print_call_13), "./src/self/codegen/mlir_codegen.til:1654:39", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_10), "./src/self/codegen/mlir_codegen.til:497:26", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_14), "./src/self/codegen/mlir_codegen.til:500:56", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_18), "./src/self/codegen/mlir_codegen.til:500:97", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_28), "./src/self/codegen/mlir_codegen.til:503:36", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_32), "./src/self/codegen/mlir_codegen.til:505:36", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_81), "./src/self/codegen/mlir_codegen.til:522:32", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_23), "./src/self/codegen/mlir_codegen.til:1013:45", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_27), "./src/self/codegen/mlir_codegen.til:1013:55", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_3), "./src/self/codegen/mlir_codegen.til:1004:34", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_31), "./src/self/codegen/mlir_codegen.til:1014:19", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_45), "./src/self/codegen/mlir_codegen.til:1018:17", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reference_rhs_18), "./src/self/codegen/mlir_codegen.til:697:52", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reference_rhs_32), "./src/self/codegen/mlir_codegen.til:701:37", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reference_rhs_9), "./src/self/codegen/mlir_codegen.til:695:55", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_require_function_19), "./src/self/codegen/mlir_codegen.til:1227:5", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_require_function_5), "./src/self/codegen/mlir_codegen.til:1223:21", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_3), "./src/self/codegen/mlir_codegen.til:60:22", 41ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_7), "./src/self/codegen/mlir_codegen.til:64:17", 41ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_243), "./src/self/codegen/mlir_codegen.til:625:26", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_3), "./src/self/codegen/mlir_codegen.til:548:121", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_81), "./src/self/codegen/mlir_codegen.til:580:41", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_90), "./src/self/codegen/mlir_codegen.til:583:40", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_94), "./src/self/codegen/mlir_codegen.til:584:48", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_11), "./src/self/codegen/mlir_codegen.til:836:26", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_16), "./src/self/codegen/mlir_codegen.til:839:30", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_21), "./src/self/codegen/mlir_codegen.til:842:48", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_type_139), "./src/self/codegen/mlir_codegen.til:237:34", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_type_31), "./src/self/codegen/mlir_codegen.til:240:48", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_type_40), "./src/self/codegen/mlir_codegen.til:241:48", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_type_49), "./src/self/codegen/mlir_codegen.til:242:62", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_unsigned_vector_3), "./src/self/codegen/mlir_codegen.til:205:62", 42ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_unsigned_vector_6), "./src/self/codegen/mlir_codegen.til:205:31", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_array_address_3), "./src/self/codegen/mlir_codegen.til:1365:60", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_115), "./src/self/codegen/mlir_codegen.til:2484:51", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_168), "./src/self/codegen/mlir_codegen.til:2494:37", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_17), "./src/self/codegen/mlir_codegen.til:2466:91", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_183), "./src/self/codegen/mlir_codegen.til:2505:70", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_201), "./src/self/codegen/mlir_codegen.til:2510:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_205), "./src/self/codegen/mlir_codegen.til:2511:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_209), "./src/self/codegen/mlir_codegen.til:2512:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_21), "./src/self/codegen/mlir_codegen.til:2466:67", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_213), "./src/self/codegen/mlir_codegen.til:2513:58", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_217), "./src/self/codegen/mlir_codegen.til:2514:63", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_221), "./src/self/codegen/mlir_codegen.til:2515:61", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_280), "./src/self/codegen/mlir_codegen.til:2536:21", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_29), "./src/self/codegen/mlir_codegen.til:2469:112", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_322), "./src/self/codegen/mlir_codegen.til:2539:51", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_326), "./src/self/codegen/mlir_codegen.til:2540:64", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_343), "./src/self/codegen/mlir_codegen.til:2542:98", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_347), "./src/self/codegen/mlir_codegen.til:2543:66", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_351), "./src/self/codegen/mlir_codegen.til:2543:17", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_362), "./src/self/codegen/mlir_codegen.til:2548:60", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_372), "./src/self/codegen/mlir_codegen.til:2550:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_394), "./src/self/codegen/mlir_codegen.til:2561:43", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_398), "./src/self/codegen/mlir_codegen.til:2562:56", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_429), "./src/self/codegen/mlir_codegen.til:2542:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_457), "./src/self/codegen/mlir_codegen.til:2577:17", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_469), "./src/self/codegen/mlir_codegen.til:2579:84", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_482), "./src/self/codegen/mlir_codegen.til:2580:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_521), "./src/self/codegen/mlir_codegen.til:2595:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_525), "./src/self/codegen/mlir_codegen.til:2596:58", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_543), "./src/self/codegen/mlir_codegen.til:2602:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_551), "./src/self/codegen/mlir_codegen.til:2605:51", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_593), "./src/self/codegen/mlir_codegen.til:2614:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_606), "./src/self/codegen/mlir_codegen.til:2618:47", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_610), "./src/self/codegen/mlir_codegen.til:2618:98", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_628), "./src/self/codegen/mlir_codegen.til:2622:53", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_632), "./src/self/codegen/mlir_codegen.til:2623:57", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_636), "./src/self/codegen/mlir_codegen.til:2627:37", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_640), "./src/self/codegen/mlir_codegen.til:2630:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_644), "./src/self/codegen/mlir_codegen.til:2631:62", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_648), "./src/self/codegen/mlir_codegen.til:2632:56", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_65), "./src/self/codegen/mlir_codegen.til:2476:51", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_674), "./src/self/codegen/mlir_codegen.til:2649:51", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_69), "./src/self/codegen/mlir_codegen.til:2477:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_7), "./src/self/codegen/mlir_codegen.til:2466:29", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_721), "./src/self/codegen/mlir_codegen.til:2667:48", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_725), "./src/self/codegen/mlir_codegen.til:2668:63", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_729), "./src/self/codegen/mlir_codegen.til:2669:61", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_734), "./src/self/codegen/mlir_codegen.til:2673:44", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_741), "./src/self/codegen/mlir_codegen.til:2675:75", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_752), "./src/self/codegen/mlir_codegen.til:2677:53", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_757), "./src/self/codegen/mlir_codegen.til:2687:40", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_762), "./src/self/codegen/mlir_codegen.til:2696:70", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_823), "./src/self/codegen/mlir_codegen.til:2707:48", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_829), "./src/self/codegen/mlir_codegen.til:2722:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_body_833), "./src/self/codegen/mlir_codegen.til:2725:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_13), "./src/self/codegen/mlir_codegen.til:883:17", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_17), "./src/self/codegen/mlir_codegen.til:887:43", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_21), "./src/self/codegen/mlir_codegen.til:891:57", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_25), "./src/self/codegen/mlir_codegen.til:892:57", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_boolean_5), "./src/self/codegen/mlir_codegen.til:880:78", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_expr_14), "./src/self/codegen/mlir_codegen.til:1093:45", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_expr_18), "./src/self/codegen/mlir_codegen.til:1093:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_expr_3), "./src/self/codegen/mlir_codegen.til:1090:9", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_expr_7), "./src/self/codegen/mlir_codegen.til:1092:30", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_187), "./src/self/codegen/mlir_codegen.til:1183:44", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_20), "./src/self/codegen/mlir_codegen.til:1151:29", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_206), "./src/self/codegen/mlir_codegen.til:1150:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_221), "./src/self/codegen/mlir_codegen.til:1194:38", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_239), "./src/self/codegen/mlir_codegen.til:1196:91", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_24), "./src/self/codegen/mlir_codegen.til:1154:33", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_28), "./src/self/codegen/mlir_codegen.til:1155:64", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_305), "./src/self/codegen/mlir_codegen.til:1197:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_321), "./src/self/codegen/mlir_codegen.til:1213:17", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_423), "./src/self/codegen/mlir_codegen.til:1234:24", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_426), "./src/self/codegen/mlir_codegen.til:1235:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_453), "./src/self/codegen/mlir_codegen.til:1210:32", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_5), "./src/self/codegen/mlir_codegen.til:1147:42", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_66), "./src/self/codegen/mlir_codegen.til:1155:40", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_inventory_82), "./src/self/codegen/mlir_codegen.til:1168:21", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_signature_3), "./src/self/codegen/mlir_codegen.til:81:28", 41ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_callable_signature_7), "./src/self/codegen/mlir_codegen.til:82:69", 41ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_cast_177), "./src/self/codegen/mlir_codegen.til:1543:45", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_cast_23), "./src/self/codegen/mlir_codegen.til:1547:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_cast_3), "./src/self/codegen/mlir_codegen.til:1542:40", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_cast_7), "./src/self/codegen/mlir_codegen.til:1543:64", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_11), "./src/self/codegen/mlir_codegen.til:1464:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_15), "./src/self/codegen/mlir_codegen.til:1466:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_3), "./src/self/codegen/mlir_codegen.til:1462:37", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_32), "./src/self/codegen/mlir_codegen.til:1474:37", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_lane_7), "./src/self/codegen/mlir_codegen.til:1463:37", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_147), "./src/self/codegen/mlir_codegen.til:1419:84", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_156), "./src/self/codegen/mlir_codegen.til:1428:29", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_160), "./src/self/codegen/mlir_codegen.til:1430:60", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_22), "./src/self/codegen/mlir_codegen.til:1375:56", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_26), "./src/self/codegen/mlir_codegen.til:1376:48", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_41), "./src/self/codegen/mlir_codegen.til:1378:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_45), "./src/self/codegen/mlir_codegen.til:1381:22", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_5), "./src/self/codegen/mlir_codegen.til:1375:56", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_59), "./src/self/codegen/mlir_codegen.til:1389:9", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_63), "./src/self/codegen/mlir_codegen.til:1390:9", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_67), "./src/self/codegen/mlir_codegen.til:1391:51", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_71), "./src/self/codegen/mlir_codegen.til:1398:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_checked_memory_9), "./src/self/codegen/mlir_codegen.til:1376:48", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_115), "./src/self/codegen/mlir_codegen.til:1310:74", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_124), "./src/self/codegen/mlir_codegen.til:1310:22", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_146), "./src/self/codegen/mlir_codegen.til:1321:17", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_155), "./src/self/codegen/mlir_codegen.til:1323:20", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_164), "./src/self/codegen/mlir_codegen.til:1324:20", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_172), "./src/self/codegen/mlir_codegen.til:1325:45", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_176), "./src/self/codegen/mlir_codegen.til:1326:72", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_205), "./src/self/codegen/mlir_codegen.til:1326:53", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_37), "./src/self/codegen/mlir_codegen.til:1278:80", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_41), "./src/self/codegen/mlir_codegen.til:1280:64", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_45), "./src/self/codegen/mlir_codegen.til:1280:17", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_73), "./src/self/codegen/mlir_codegen.til:1279:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_collect_calls_81), "./src/self/codegen/mlir_codegen.til:1294:48", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_5), "./src/self/codegen/mlir_codegen.til:912:37", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_pod_13), "./src/self/codegen/mlir_codegen.til:1801:42", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_pod_32), "./src/self/codegen/mlir_codegen.til:1806:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_pod_36), "./src/self/codegen/mlir_codegen.til:1807:49", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_construct_pod_92), "./src/self/codegen/mlir_codegen.til:1796:26", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_drop_saved_15), "./src/self/codegen/mlir_codegen.til:168:8", 41ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_drop_saved_7), "./src/self/codegen/mlir_codegen.til:169:39", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1027), "./src/self/codegen/mlir_codegen.til:2166:55", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1031), "./src/self/codegen/mlir_codegen.til:2167:69", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_108), "./src/self/codegen/mlir_codegen.til:1884:134", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1096), "./src/self/codegen/mlir_codegen.til:2180:38", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1102), "./src/self/codegen/mlir_codegen.til:2184:29", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1112), "./src/self/codegen/mlir_codegen.til:2192:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_114), "./src/self/codegen/mlir_codegen.til:1884:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1160), "./src/self/codegen/mlir_codegen.til:2203:44", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1164), "./src/self/codegen/mlir_codegen.til:2204:44", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1243), "./src/self/codegen/mlir_codegen.til:2216:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1247), "./src/self/codegen/mlir_codegen.til:2217:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1251), "./src/self/codegen/mlir_codegen.til:2218:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1312), "./src/self/codegen/mlir_codegen.til:2222:48", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1316), "./src/self/codegen/mlir_codegen.til:2223:52", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1320), "./src/self/codegen/mlir_codegen.til:2224:48", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1324), "./src/self/codegen/mlir_codegen.til:2225:52", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_136), "./src/self/codegen/mlir_codegen.til:1876:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1395), "./src/self/codegen/mlir_codegen.til:2233:52", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1399), "./src/self/codegen/mlir_codegen.til:2234:57", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1403), "./src/self/codegen/mlir_codegen.til:2235:52", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1407), "./src/self/codegen/mlir_codegen.til:2236:57", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1462), "./src/self/codegen/mlir_codegen.til:2243:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1491), "./src/self/codegen/mlir_codegen.til:2259:56", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1495), "./src/self/codegen/mlir_codegen.til:2260:61", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1499), "./src/self/codegen/mlir_codegen.til:2261:56", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1503), "./src/self/codegen/mlir_codegen.til:2262:61", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1615), "./src/self/codegen/mlir_codegen.til:2281:53", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1619), "./src/self/codegen/mlir_codegen.til:2282:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1623), "./src/self/codegen/mlir_codegen.til:2283:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_17), "./src/self/codegen/mlir_codegen.til:1841:21", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1704), "./src/self/codegen/mlir_codegen.til:2291:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1740), "./src/self/codegen/mlir_codegen.til:2295:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1744), "./src/self/codegen/mlir_codegen.til:2296:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_175), "./src/self/codegen/mlir_codegen.til:1900:26", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1780), "./src/self/codegen/mlir_codegen.til:2303:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1823), "./src/self/codegen/mlir_codegen.til:2309:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1857), "./src/self/codegen/mlir_codegen.til:2316:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1861), "./src/self/codegen/mlir_codegen.til:2317:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1889), "./src/self/codegen/mlir_codegen.til:2321:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_1980), "./src/self/codegen/mlir_codegen.til:2336:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_201), "./src/self/codegen/mlir_codegen.til:1917:60", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2018), "./src/self/codegen/mlir_codegen.til:2341:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2036), "./src/self/codegen/mlir_codegen.til:2351:85", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2040), "./src/self/codegen/mlir_codegen.til:2351:101", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2044), "./src/self/codegen/mlir_codegen.til:2352:39", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2065), "./src/self/codegen/mlir_codegen.til:2356:37", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2088), "./src/self/codegen/mlir_codegen.til:2362:28", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2093), "./src/self/codegen/mlir_codegen.til:2366:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2097), "./src/self/codegen/mlir_codegen.til:2367:57", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2119), "./src/self/codegen/mlir_codegen.til:2370:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2123), "./src/self/codegen/mlir_codegen.til:2371:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_213), "./src/self/codegen/mlir_codegen.til:1919:91", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_217), "./src/self/codegen/mlir_codegen.til:1920:62", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2191), "./src/self/codegen/mlir_codegen.til:2386:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2199), "./src/self/codegen/mlir_codegen.til:2388:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_221), "./src/self/codegen/mlir_codegen.til:1920:13", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2230), "./src/self/codegen/mlir_codegen.til:2399:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_225), "./src/self/codegen/mlir_codegen.til:1922:53", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2261), "./src/self/codegen/mlir_codegen.til:2406:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2283), "./src/self/codegen/mlir_codegen.til:2414:55", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2307), "./src/self/codegen/mlir_codegen.til:2397:20", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_2336), "./src/self/codegen/mlir_codegen.til:2432:47", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_265), "./src/self/codegen/mlir_codegen.til:1919:30", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_330), "./src/self/codegen/mlir_codegen.til:1960:13", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_340), "./src/self/codegen/mlir_codegen.til:1961:64", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_349), "./src/self/codegen/mlir_codegen.til:1961:12", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_355), "./src/self/codegen/mlir_codegen.til:1964:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_359), "./src/self/codegen/mlir_codegen.til:1965:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_363), "./src/self/codegen/mlir_codegen.til:1966:41", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_367), "./src/self/codegen/mlir_codegen.til:1971:30", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_371), "./src/self/codegen/mlir_codegen.til:1973:32", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_432), "./src/self/codegen/mlir_codegen.til:1998:39", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_508), "./src/self/codegen/mlir_codegen.til:2019:21", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_559), "./src/self/codegen/mlir_codegen.til:2029:58", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_583), "./src/self/codegen/mlir_codegen.til:2035:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_587), "./src/self/codegen/mlir_codegen.til:2036:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_597), "./src/self/codegen/mlir_codegen.til:2038:35", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_69), "./src/self/codegen/mlir_codegen.til:1874:45", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_698), "./src/self/codegen/mlir_codegen.til:2083:38", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_751), "./src/self/codegen/mlir_codegen.til:1986:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_772), "./src/self/codegen/mlir_codegen.til:2108:17", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_788), "./src/self/codegen/mlir_codegen.til:2117:74", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_86), "./src/self/codegen/mlir_codegen.til:1879:21", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_917), "./src/self/codegen/mlir_codegen.til:2140:103", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_958), "./src/self/codegen/mlir_codegen.til:2151:55", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_962), "./src/self/codegen/mlir_codegen.til:2152:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_98), "./src/self/codegen/mlir_codegen.til:1882:25", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_985), "./src/self/codegen/mlir_codegen.til:2157:55", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_989), "./src/self/codegen/mlir_codegen.til:2158:54", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_993), "./src/self/codegen/mlir_codegen.til:2159:52", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_expr_997), "./src/self/codegen/mlir_codegen.til:2160:61", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_210), "./src/self/codegen/mlir_codegen.til:2816:27", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_28), "./src/self/codegen/mlir_codegen.til:2765:68", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_332), "./src/self/codegen/mlir_codegen.til:2854:21", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_349), "./src/self/codegen/mlir_codegen.til:2859:17", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_433), "./src/self/codegen/mlir_codegen.til:2877:79", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_499), "./src/self/codegen/mlir_codegen.til:2902:38", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_616), "./src/self/codegen/mlir_codegen.til:2934:89", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_623), "./src/self/codegen/mlir_codegen.til:2759:28", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_value_17), "./src/self/codegen/mlir_codegen.til:119:28", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_function_value_7), "./src/self/codegen/mlir_codegen.til:118:9", 41ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_generic_source_34), "./src/self/codegen/mlir_codegen.til:1106:5", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_generic_source_4), "./src/self/codegen/mlir_codegen.til:1101:28", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_integer_15), "./src/self/codegen/mlir_codegen.til:838:77", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_legacy_numeric_conversion_3), "./src/self/codegen/mlir_codegen.til:1603:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_legacy_numeric_conversion_45), "./src/self/codegen/mlir_codegen.til:1602:28", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_legacy_numeric_conversion_7), "./src/self/codegen/mlir_codegen.til:1607:32", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_llvm_close_24), "./src/self/codegen/mlir_codegen.til:3067:5", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_llvm_parameter_abi_14), "./src/self/codegen/mlir_codegen.til:3130:27", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_llvm_parameters_62), "./src/self/codegen/mlir_codegen.til:3108:31", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_llvm_signature_86), "./src/self/codegen/mlir_codegen.til:3088:5", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_124), "./src/self/codegen/mlir_codegen.til:1718:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_131), "./src/self/codegen/mlir_codegen.til:1721:37", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_172), "./src/self/codegen/mlir_codegen.til:1733:41", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_190), "./src/self/codegen/mlir_codegen.til:1737:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_206), "./src/self/codegen/mlir_codegen.til:1743:61", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_210), "./src/self/codegen/mlir_codegen.til:1744:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_214), "./src/self/codegen/mlir_codegen.til:1745:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_222), "./src/self/codegen/mlir_codegen.til:1742:28", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_249), "./src/self/codegen/mlir_codegen.til:1752:26", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_253), "./src/self/codegen/mlir_codegen.til:1754:17", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_262), "./src/self/codegen/mlir_codegen.til:1755:46", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_279), "./src/self/codegen/mlir_codegen.til:1759:36", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_3), "./src/self/codegen/mlir_codegen.til:1697:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_304), "./src/self/codegen/mlir_codegen.til:1767:67", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_308), "./src/self/codegen/mlir_codegen.til:1767:114", 44ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_319), "./src/self/codegen/mlir_codegen.til:1768:38", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_327), "./src/self/codegen/mlir_codegen.til:1769:32", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_337), "./src/self/codegen/mlir_codegen.til:1775:50", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_51), "./src/self/codegen/mlir_codegen.til:1710:40", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_7), "./src/self/codegen/mlir_codegen.til:1698:41", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_memory_call_82), "./src/self/codegen/mlir_codegen.til:1710:40", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_parameter_type_3), "./src/self/codegen/mlir_codegen.til:429:9", 41ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_abi_11), "./src/self/codegen/mlir_codegen.til:399:42", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_abi_15), "./src/self/codegen/mlir_codegen.til:399:58", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_abi_3), "./src/self/codegen/mlir_codegen.til:398:39", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_10), "./src/self/codegen/mlir_codegen.til:361:43", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_14), "./src/self/codegen/mlir_codegen.til:361:67", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_26), "./src/self/codegen/mlir_codegen.til:362:29", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_43), "./src/self/codegen/mlir_codegen.til:366:45", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_54), "./src/self/codegen/mlir_codegen.til:370:41", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_58), "./src/self/codegen/mlir_codegen.til:370:68", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_70), "./src/self/codegen/mlir_codegen.til:371:26", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_classify_88), "./src/self/codegen/mlir_codegen.til:341:26", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_field_address_11), "./src/self/codegen/mlir_codegen.til:1627:9", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_pod_field_address_18), "./src/self/codegen/mlir_codegen.til:1626:26", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_print_call_13), "./src/self/codegen/mlir_codegen.til:1677:39", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_10), "./src/self/codegen/mlir_codegen.til:498:26", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_14), "./src/self/codegen/mlir_codegen.til:501:56", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_18), "./src/self/codegen/mlir_codegen.til:501:97", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_28), "./src/self/codegen/mlir_codegen.til:504:36", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_32), "./src/self/codegen/mlir_codegen.til:506:36", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_record_arg_81), "./src/self/codegen/mlir_codegen.til:523:32", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_23), "./src/self/codegen/mlir_codegen.til:1036:45", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_27), "./src/self/codegen/mlir_codegen.til:1036:55", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_3), "./src/self/codegen/mlir_codegen.til:1027:34", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_31), "./src/self/codegen/mlir_codegen.til:1037:19", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reduce_minmax_45), "./src/self/codegen/mlir_codegen.til:1041:17", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reference_rhs_18), "./src/self/codegen/mlir_codegen.til:720:52", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reference_rhs_32), "./src/self/codegen/mlir_codegen.til:724:37", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_reference_rhs_9), "./src/self/codegen/mlir_codegen.til:718:55", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_require_function_19), "./src/self/codegen/mlir_codegen.til:1250:5", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_require_function_5), "./src/self/codegen/mlir_codegen.til:1246:21", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_3), "./src/self/codegen/mlir_codegen.til:61:22", 41ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_7), "./src/self/codegen/mlir_codegen.til:65:17", 41ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_150), "./src/self/codegen/mlir_codegen.til:603:41", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_159), "./src/self/codegen/mlir_codegen.til:606:40", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_163), "./src/self/codegen/mlir_codegen.til:607:48", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_3), "./src/self/codegen/mlir_codegen.til:550:121", 43ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_310), "./src/self/codegen/mlir_codegen.til:648:26", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_11), "./src/self/codegen/mlir_codegen.til:859:26", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_16), "./src/self/codegen/mlir_codegen.til:862:30", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_21), "./src/self/codegen/mlir_codegen.til:865:48", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_type_139), "./src/self/codegen/mlir_codegen.til:238:34", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_type_31), "./src/self/codegen/mlir_codegen.til:241:48", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_type_40), "./src/self/codegen/mlir_codegen.til:242:48", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_type_49), "./src/self/codegen/mlir_codegen.til:243:62", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_unsigned_vector_3), "./src/self/codegen/mlir_codegen.til:206:62", 42ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_mlir_codegen_mlir_unsigned_vector_6), "./src/self/codegen/mlir_codegen.til:206:31", 42ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_theme_codegen_theme_add_color_13), "./src/self/codegen/theme_codegen.til:108:55", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_theme_codegen_theme_add_color_9), "./src/self/codegen/theme_codegen.til:106:54", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_theme_codegen_theme_call_is_13), "./src/self/codegen/theme_codegen.til:54:22", 42ULL},
@@ -26440,7 +26438,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_4), "./src/self/typer.til:11840:34", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_42), "./src/self/typer.til:11858:41", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_49), "./src/self/typer.til:11875:74", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_translation_is_current_20), "./src/self/builder.til:2209:17", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_translation_is_current_20), "./src/self/builder.til:2239:17", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_type_arg_query_name_11), "./src/self/context.til:2711:24", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_type_name_mentions_param_22), "./src/self/context.til:1388:20", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_type_name_mentions_param_32), "./src/self/context.til:1393:43", 30ULL},
@@ -27058,7 +27056,7 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_load_program_69 (_til_loc_lits_cage->hoisted__Str_load_program_69)
 #define hoisted__Str_load_program_73 (_til_loc_lits_cage->hoisted__Str_load_program_73)
 #define hoisted__Str_lower_guard_bang_calls_3 (_til_loc_lits_cage->hoisted__Str_lower_guard_bang_calls_3)
-#define hoisted__Str_main_367 (_til_loc_lits_cage->hoisted__Str_main_367)
+#define hoisted__Str_main_358 (_til_loc_lits_cage->hoisted__Str_main_358)
 #define hoisted__Str_make_switch_case_condition_11 (_til_loc_lits_cage->hoisted__Str_make_switch_case_condition_11)
 #define hoisted__Str_make_switch_case_condition_111 (_til_loc_lits_cage->hoisted__Str_make_switch_case_condition_111)
 #define hoisted__Str_make_switch_case_condition_118 (_til_loc_lits_cage->hoisted__Str_make_switch_case_condition_118)
@@ -27343,13 +27341,13 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_builder_compile_lib_40 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_lib_40)
 #define hoisted__Str_self_builder_compile_lib_49 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_lib_49)
 #define hoisted__Str_self_builder_compile_lib_64 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_lib_64)
-#define hoisted__Str_self_builder_compile_mlir_59 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_59)
-#define hoisted__Str_self_builder_compile_mlir_63 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_63)
-#define hoisted__Str_self_builder_compile_mlir_74 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_74)
-#define hoisted__Str_self_builder_compile_mlir_78 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_78)
-#define hoisted__Str_self_builder_compile_mlir_82 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_82)
-#define hoisted__Str_self_builder_compile_mlir_86 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_86)
-#define hoisted__Str_self_builder_compile_mlir_96 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_96)
+#define hoisted__Str_self_builder_compile_mlir_123 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_123)
+#define hoisted__Str_self_builder_compile_mlir_127 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_127)
+#define hoisted__Str_self_builder_compile_mlir_138 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_138)
+#define hoisted__Str_self_builder_compile_mlir_142 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_142)
+#define hoisted__Str_self_builder_compile_mlir_183 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_183)
+#define hoisted__Str_self_builder_compile_mlir_187 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_187)
+#define hoisted__Str_self_builder_compile_mlir_207 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_mlir_207)
 #define hoisted__Str_self_builder_derive_build_paths_11 (_til_loc_lits_cage->hoisted__Str_self_builder_derive_build_paths_11)
 #define hoisted__Str_self_builder_derive_build_paths_71 (_til_loc_lits_cage->hoisted__Str_self_builder_derive_build_paths_71)
 #define hoisted__Str_self_builder_doc_catalog_lookup_12 (_til_loc_lits_cage->hoisted__Str_self_builder_doc_catalog_lookup_12)
@@ -29454,11 +29452,11 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_codegen_mlir_codegen_mlir_require_function_5 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_require_function_5)
 #define hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_3 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_3)
 #define hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_7 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_resolve_call_7)
-#define hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_243 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_243)
+#define hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_150 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_150)
+#define hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_159 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_159)
+#define hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_163 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_163)
 #define hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_3 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_3)
-#define hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_81 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_81)
-#define hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_90 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_90)
-#define hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_94 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_94)
+#define hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_310 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_310)
 #define hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_11 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_11)
 #define hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_16 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_16)
 #define hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_21 (_til_loc_lits_cage->hoisted__Str_self_codegen_mlir_codegen_mlir_tests_error_value_21)
@@ -43733,20 +43731,20 @@ static Vec__Str *_til_precomputed_sequence_1327_get(void) {
     }
     return &t;
 }
-static Vec__DocEntry *_til_precomputed_sequence_1328_get(void) {
-    static Vec__DocEntry t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__DocEntry){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1329_get(void) {
+static Vec__Str *_til_precomputed_sequence_1328_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
         t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__DocEntry *_til_precomputed_sequence_1329_get(void) {
+    static Vec__DocEntry t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__DocEntry){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -43787,20 +43785,20 @@ static Vec__Str *_til_precomputed_sequence_1333_get(void) {
     }
     return &t;
 }
-static Vec__SourceDiagnostic *_til_precomputed_sequence_1334_get(void) {
-    static Vec__SourceDiagnostic t;
+static Vec__Str *_til_precomputed_sequence_1334_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__USize *_til_precomputed_sequence_1335_get(void) {
-    static Vec__USize t;
+static Vec__SourceDiagnostic *_til_precomputed_sequence_1335_get(void) {
+    static Vec__SourceDiagnostic t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__USize){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -43823,20 +43821,20 @@ static Vec__USize *_til_precomputed_sequence_1337_get(void) {
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1338_get(void) {
-    static Vec__I64 t;
+static Vec__USize *_til_precomputed_sequence_1338_get(void) {
+    static Vec__USize t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__USize){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1339_get(void) {
-    static Vec__Str t;
+static Vec__I64 *_til_precomputed_sequence_1339_get(void) {
+    static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -43859,16 +43857,7 @@ static Vec__Str *_til_precomputed_sequence_1341_get(void) {
     }
     return &t;
 }
-static Vec__priv___src_self_binder_til__AuditedDecl *_til_precomputed_sequence_1342_get(void) {
-    static Vec__priv___src_self_binder_til__AuditedDecl t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__priv___src_self_binder_til__AuditedDecl){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1343_get(void) {
+static Vec__Str *_til_precomputed_sequence_1342_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -43877,20 +43866,29 @@ static Vec__Str *_til_precomputed_sequence_1343_get(void) {
     }
     return &t;
 }
-static Vec__priv___src_self_binder_til__DataPointer *_til_precomputed_sequence_1344_get(void) {
-    static Vec__priv___src_self_binder_til__DataPointer t;
+static Vec__priv___src_self_binder_til__AuditedDecl *_til_precomputed_sequence_1343_get(void) {
+    static Vec__priv___src_self_binder_til__AuditedDecl t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__priv___src_self_binder_til__DataPointer){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__priv___src_self_binder_til__AuditedDecl){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__SourceDiagnostic *_til_precomputed_sequence_1349_get(void) {
-    static Vec__SourceDiagnostic t;
+static Vec__Str *_til_precomputed_sequence_1344_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__priv___src_self_binder_til__DataPointer *_til_precomputed_sequence_1345_get(void) {
+    static Vec__priv___src_self_binder_til__DataPointer t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__priv___src_self_binder_til__DataPointer){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -43913,20 +43911,20 @@ static Vec__SourceDiagnostic *_til_precomputed_sequence_1351_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1352_get(void) {
-    static Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__SourceDiagnostic *_til_precomputed_sequence_1353_get(void) {
+static Vec__SourceDiagnostic *_til_precomputed_sequence_1352_get(void) {
     static Vec__SourceDiagnostic t;
     static Bool built;
     if (built == 0) {
         t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__Str *_til_precomputed_sequence_1353_get(void) {
+    static Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -43940,7 +43938,16 @@ static Vec__SourceDiagnostic *_til_precomputed_sequence_1354_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1355_get(void) {
+static Vec__SourceDiagnostic *_til_precomputed_sequence_1355_get(void) {
+    static Vec__SourceDiagnostic t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__Str *_til_precomputed_sequence_1356_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -43949,7 +43956,7 @@ static Vec__Str *_til_precomputed_sequence_1355_get(void) {
     }
     return &t;
 }
-static Vec__Vec__Str *_til_precomputed_sequence_1356_get(void) {
+static Vec__Vec__Str *_til_precomputed_sequence_1357_get(void) {
     static Vec__Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -43958,20 +43965,11 @@ static Vec__Vec__Str *_til_precomputed_sequence_1356_get(void) {
     }
     return &t;
 }
-static Vec__U32 *_til_precomputed_sequence_1357_get(void) {
+static Vec__U32 *_til_precomputed_sequence_1358_get(void) {
     static Vec__U32 t;
     static Bool built;
     if (built == 0) {
         t = (Vec__U32){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__SourceDiagnostic *_til_precomputed_sequence_1358_get(void) {
-    static Vec__SourceDiagnostic t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -43994,11 +43992,11 @@ static Vec__SourceDiagnostic *_til_precomputed_sequence_1360_get(void) {
     }
     return &t;
 }
-static Vec__ProgramUnit *_til_precomputed_sequence_1361_get(void) {
-    static Vec__ProgramUnit t;
+static Vec__SourceDiagnostic *_til_precomputed_sequence_1361_get(void) {
+    static Vec__SourceDiagnostic t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__ProgramUnit){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44012,20 +44010,20 @@ static Vec__ProgramUnit *_til_precomputed_sequence_1362_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1363_get(void) {
-    static Vec__Str t;
+static Vec__ProgramUnit *_til_precomputed_sequence_1363_get(void) {
+    static Vec__ProgramUnit t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__ProgramUnit){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__SourceDiagnostic *_til_precomputed_sequence_1364_get(void) {
-    static Vec__SourceDiagnostic t;
+static Vec__Str *_til_precomputed_sequence_1364_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44039,7 +44037,16 @@ static Vec__SourceDiagnostic *_til_precomputed_sequence_1365_get(void) {
     }
     return &t;
 }
-static Vec__TestErrorCase *_til_precomputed_sequence_1366_get(void) {
+static Vec__SourceDiagnostic *_til_precomputed_sequence_1366_get(void) {
+    static Vec__SourceDiagnostic t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__TestErrorCase *_til_precomputed_sequence_1367_get(void) {
     static Vec__TestErrorCase t;
     static Bool built;
     if (built == 0) {
@@ -44048,7 +44055,7 @@ static Vec__TestErrorCase *_til_precomputed_sequence_1366_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1367_get(void) {
+static Vec__Str *_til_precomputed_sequence_1368_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44057,7 +44064,7 @@ static Vec__Str *_til_precomputed_sequence_1367_get(void) {
     }
     return &t;
 }
-static Vec__Mode *_til_precomputed_sequence_1368_get(void) {
+static Vec__Mode *_til_precomputed_sequence_1369_get(void) {
     static Vec__Mode t;
     static Bool built;
     if (built == 0) {
@@ -44066,7 +44073,7 @@ static Vec__Mode *_til_precomputed_sequence_1368_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1369_get(void) {
+static Vec__Str *_til_precomputed_sequence_1370_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44075,7 +44082,7 @@ static Vec__Str *_til_precomputed_sequence_1369_get(void) {
     }
     return &t;
 }
-static Vec__Mode *_til_precomputed_sequence_1370_get(void) {
+static Vec__Mode *_til_precomputed_sequence_1371_get(void) {
     static Vec__Mode t;
     static Bool built;
     if (built == 0) {
@@ -44084,7 +44091,7 @@ static Vec__Mode *_til_precomputed_sequence_1370_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1371_get(void) {
+static Vec__Str *_til_precomputed_sequence_1372_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44093,7 +44100,7 @@ static Vec__Str *_til_precomputed_sequence_1371_get(void) {
     }
     return &t;
 }
-static Vec__FuncType *_til_precomputed_sequence_1372_get(void) {
+static Vec__FuncType *_til_precomputed_sequence_1373_get(void) {
     static Vec__FuncType t;
     static Bool built;
     if (built == 0) {
@@ -44102,7 +44109,7 @@ static Vec__FuncType *_til_precomputed_sequence_1372_get(void) {
     }
     return &t;
 }
-static Vec__UPtr *_til_precomputed_sequence_1373_get(void) {
+static Vec__UPtr *_til_precomputed_sequence_1374_get(void) {
     static Vec__UPtr t;
     static Bool built;
     if (built == 0) {
@@ -44111,7 +44118,7 @@ static Vec__UPtr *_til_precomputed_sequence_1373_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1374_get(void) {
+static Vec__Str *_til_precomputed_sequence_1375_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44120,7 +44127,7 @@ static Vec__Str *_til_precomputed_sequence_1374_get(void) {
     }
     return &t;
 }
-static Vec__InterpOutputEvent *_til_precomputed_sequence_1375_get(void) {
+static Vec__InterpOutputEvent *_til_precomputed_sequence_1376_get(void) {
     static Vec__InterpOutputEvent t;
     static Bool built;
     if (built == 0) {
@@ -44129,7 +44136,7 @@ static Vec__InterpOutputEvent *_til_precomputed_sequence_1375_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1376_get(void) {
+static Vec__Str *_til_precomputed_sequence_1377_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44138,7 +44145,7 @@ static Vec__Str *_til_precomputed_sequence_1376_get(void) {
     }
     return &t;
 }
-static Vec__Vec__TypeInstanceArg *_til_precomputed_sequence_1377_get(void) {
+static Vec__Vec__TypeInstanceArg *_til_precomputed_sequence_1378_get(void) {
     static Vec__Vec__TypeInstanceArg t;
     static Bool built;
     if (built == 0) {
@@ -44147,7 +44154,7 @@ static Vec__Vec__TypeInstanceArg *_til_precomputed_sequence_1377_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1378_get(void) {
+static Vec__Str *_til_precomputed_sequence_1379_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44156,7 +44163,7 @@ static Vec__Str *_til_precomputed_sequence_1378_get(void) {
     }
     return &t;
 }
-static Vec__Vec__I64 *_til_precomputed_sequence_1379_get(void) {
+static Vec__Vec__I64 *_til_precomputed_sequence_1380_get(void) {
     static Vec__Vec__I64 t;
     static Bool built;
     if (built == 0) {
@@ -44165,7 +44172,7 @@ static Vec__Vec__I64 *_til_precomputed_sequence_1379_get(void) {
     }
     return &t;
 }
-static Vec__UPtr *_til_precomputed_sequence_1380_get(void) {
+static Vec__UPtr *_til_precomputed_sequence_1381_get(void) {
     static Vec__UPtr t;
     static Bool built;
     if (built == 0) {
@@ -44174,7 +44181,7 @@ static Vec__UPtr *_til_precomputed_sequence_1380_get(void) {
     }
     return &t;
 }
-static Vec__RootBits *_til_precomputed_sequence_1381_get(void) {
+static Vec__RootBits *_til_precomputed_sequence_1382_get(void) {
     static Vec__RootBits t;
     static Bool built;
     if (built == 0) {
@@ -44183,7 +44190,7 @@ static Vec__RootBits *_til_precomputed_sequence_1381_get(void) {
     }
     return &t;
 }
-static Vec__UPtr *_til_precomputed_sequence_1382_get(void) {
+static Vec__UPtr *_til_precomputed_sequence_1383_get(void) {
     static Vec__UPtr t;
     static Bool built;
     if (built == 0) {
@@ -44192,7 +44199,7 @@ static Vec__UPtr *_til_precomputed_sequence_1382_get(void) {
     }
     return &t;
 }
-static Vec__ParameterEffects *_til_precomputed_sequence_1383_get(void) {
+static Vec__ParameterEffects *_til_precomputed_sequence_1384_get(void) {
     static Vec__ParameterEffects t;
     static Bool built;
     if (built == 0) {
@@ -44201,7 +44208,7 @@ static Vec__ParameterEffects *_til_precomputed_sequence_1383_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1384_get(void) {
+static Vec__Str *_til_precomputed_sequence_1385_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44210,7 +44217,7 @@ static Vec__Str *_til_precomputed_sequence_1384_get(void) {
     }
     return &t;
 }
-static Vec__Type *_til_precomputed_sequence_1385_get(void) {
+static Vec__Type *_til_precomputed_sequence_1386_get(void) {
     static Vec__Type t;
     static Bool built;
     if (built == 0) {
@@ -44219,7 +44226,7 @@ static Vec__Type *_til_precomputed_sequence_1385_get(void) {
     }
     return &t;
 }
-static Vec__U32 *_til_precomputed_sequence_1386_get(void) {
+static Vec__U32 *_til_precomputed_sequence_1387_get(void) {
     static Vec__U32 t;
     static Bool built;
     if (built == 0) {
@@ -44228,20 +44235,11 @@ static Vec__U32 *_til_precomputed_sequence_1386_get(void) {
     }
     return &t;
 }
-static Vec__TypeBinding *_til_precomputed_sequence_1387_get(void) {
+static Vec__TypeBinding *_til_precomputed_sequence_1388_get(void) {
     static Vec__TypeBinding t;
     static Bool built;
     if (built == 0) {
         t = (Vec__TypeBinding){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__U32 *_til_precomputed_sequence_1388_get(void) {
-    static Vec__U32 t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__U32){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44255,16 +44253,7 @@ static Vec__U32 *_til_precomputed_sequence_1389_get(void) {
     }
     return &t;
 }
-static Vec__Option__ref_mut_Expr *_til_precomputed_sequence_1390_get(void) {
-    static Vec__Option__ref_mut_Expr t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Option__ref_mut_Expr){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__U32 *_til_precomputed_sequence_1391_get(void) {
+static Vec__U32 *_til_precomputed_sequence_1390_get(void) {
     static Vec__U32 t;
     static Bool built;
     if (built == 0) {
@@ -44273,11 +44262,20 @@ static Vec__U32 *_til_precomputed_sequence_1391_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1392_get(void) {
-    static Vec__Str t;
+static Vec__Option__ref_mut_Expr *_til_precomputed_sequence_1391_get(void) {
+    static Vec__Option__ref_mut_Expr t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Option__ref_mut_Expr){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__U32 *_til_precomputed_sequence_1392_get(void) {
+    static Vec__U32 t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__U32){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44300,7 +44298,16 @@ static Vec__Str *_til_precomputed_sequence_1394_get(void) {
     }
     return &t;
 }
-static Vec__Bool *_til_precomputed_sequence_1395_get(void) {
+static Vec__Str *_til_precomputed_sequence_1395_get(void) {
+    static Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__Bool *_til_precomputed_sequence_1396_get(void) {
     static Vec__Bool t;
     static Bool built;
     if (built == 0) {
@@ -44309,7 +44316,7 @@ static Vec__Bool *_til_precomputed_sequence_1395_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1396_get(void) {
+static Vec__Str *_til_precomputed_sequence_1397_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44318,20 +44325,11 @@ static Vec__Str *_til_precomputed_sequence_1396_get(void) {
     }
     return &t;
 }
-static Vec__StructLayout *_til_precomputed_sequence_1397_get(void) {
+static Vec__StructLayout *_til_precomputed_sequence_1398_get(void) {
     static Vec__StructLayout t;
     static Bool built;
     if (built == 0) {
         t = (Vec__StructLayout){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1398_get(void) {
-    static Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44345,16 +44343,7 @@ static Vec__Str *_til_precomputed_sequence_1399_get(void) {
     }
     return &t;
 }
-static Vec__Vec__Str *_til_precomputed_sequence_1400_get(void) {
-    static Vec__Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1401_get(void) {
+static Vec__Str *_til_precomputed_sequence_1400_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44363,7 +44352,25 @@ static Vec__Str *_til_precomputed_sequence_1401_get(void) {
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1402_get(void) {
+static Vec__Vec__Str *_til_precomputed_sequence_1401_get(void) {
+    static Vec__Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__Str *_til_precomputed_sequence_1402_get(void) {
+    static Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__I64 *_til_precomputed_sequence_1403_get(void) {
     static Vec__I64 t;
     static Bool built;
     if (built == 0) {
@@ -44372,7 +44379,7 @@ static Vec__I64 *_til_precomputed_sequence_1402_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1403_get(void) {
+static Vec__Str *_til_precomputed_sequence_1404_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44381,7 +44388,7 @@ static Vec__Str *_til_precomputed_sequence_1403_get(void) {
     }
     return &t;
 }
-static Vec__Vec__Str *_til_precomputed_sequence_1404_get(void) {
+static Vec__Vec__Str *_til_precomputed_sequence_1405_get(void) {
     static Vec__Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44390,20 +44397,11 @@ static Vec__Vec__Str *_til_precomputed_sequence_1404_get(void) {
     }
     return &t;
 }
-static Vec__U32 *_til_precomputed_sequence_1405_get(void) {
+static Vec__U32 *_til_precomputed_sequence_1406_get(void) {
     static Vec__U32 t;
     static Bool built;
     if (built == 0) {
         t = (Vec__U32){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1406_get(void) {
-    static Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44426,11 +44424,11 @@ static Vec__Str *_til_precomputed_sequence_1408_get(void) {
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1409_get(void) {
-    static Vec__I64 t;
+static Vec__Str *_til_precomputed_sequence_1409_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44444,20 +44442,20 @@ static Vec__I64 *_til_precomputed_sequence_1410_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1411_get(void) {
-    static Vec__U64 t;
+static Vec__I64 *_til_precomputed_sequence_1411_get(void) {
+    static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1412_get(void) {
-    static Vec__Str t;
+static Vec__U64 *_til_precomputed_sequence_1412_get(void) {
+    static Vec__U64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44480,11 +44478,11 @@ static Vec__Str *_til_precomputed_sequence_1414_get(void) {
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1415_get(void) {
-    static Vec__I64 t;
+static Vec__Str *_til_precomputed_sequence_1415_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44498,7 +44496,16 @@ static Vec__I64 *_til_precomputed_sequence_1416_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1417_get(void) {
+static Vec__I64 *_til_precomputed_sequence_1417_get(void) {
+    static Vec__I64 t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__U64 *_til_precomputed_sequence_1418_get(void) {
     static Vec__U64 t;
     static Bool built;
     if (built == 0) {
@@ -44507,7 +44514,7 @@ static Vec__U64 *_til_precomputed_sequence_1417_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1418_get(void) {
+static Vec__Str *_til_precomputed_sequence_1419_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44516,20 +44523,11 @@ static Vec__Str *_til_precomputed_sequence_1418_get(void) {
     }
     return &t;
 }
-static Vec__USize *_til_precomputed_sequence_1419_get(void) {
+static Vec__USize *_til_precomputed_sequence_1420_get(void) {
     static Vec__USize t;
     static Bool built;
     if (built == 0) {
         t = (Vec__USize){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__I64 *_til_precomputed_sequence_1420_get(void) {
-    static Vec__I64 t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44543,20 +44541,20 @@ static Vec__I64 *_til_precomputed_sequence_1421_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1422_get(void) {
-    static Vec__U64 t;
+static Vec__I64 *_til_precomputed_sequence_1422_get(void) {
+    static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1423_get(void) {
-    static Vec__Str t;
+static Vec__U64 *_til_precomputed_sequence_1423_get(void) {
+    static Vec__U64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44570,11 +44568,11 @@ static Vec__Str *_til_precomputed_sequence_1424_get(void) {
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1425_get(void) {
-    static Vec__I64 t;
+static Vec__Str *_til_precomputed_sequence_1425_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44588,20 +44586,20 @@ static Vec__I64 *_til_precomputed_sequence_1426_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1427_get(void) {
-    static Vec__U64 t;
+static Vec__I64 *_til_precomputed_sequence_1427_get(void) {
+    static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1428_get(void) {
-    static Vec__Str t;
+static Vec__U64 *_til_precomputed_sequence_1428_get(void) {
+    static Vec__U64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44615,20 +44613,20 @@ static Vec__Str *_til_precomputed_sequence_1429_get(void) {
     }
     return &t;
 }
-static Vec__USize *_til_precomputed_sequence_1430_get(void) {
-    static Vec__USize t;
+static Vec__Str *_til_precomputed_sequence_1430_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__USize){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1431_get(void) {
-    static Vec__I64 t;
+static Vec__USize *_til_precomputed_sequence_1431_get(void) {
+    static Vec__USize t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__USize){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44642,7 +44640,16 @@ static Vec__I64 *_til_precomputed_sequence_1432_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1433_get(void) {
+static Vec__I64 *_til_precomputed_sequence_1433_get(void) {
+    static Vec__I64 t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__U64 *_til_precomputed_sequence_1434_get(void) {
     static Vec__U64 t;
     static Bool built;
     if (built == 0) {
@@ -44651,7 +44658,7 @@ static Vec__U64 *_til_precomputed_sequence_1433_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1434_get(void) {
+static Vec__Str *_til_precomputed_sequence_1435_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44660,20 +44667,11 @@ static Vec__Str *_til_precomputed_sequence_1434_get(void) {
     }
     return &t;
 }
-static Vec__Bool *_til_precomputed_sequence_1435_get(void) {
+static Vec__Bool *_til_precomputed_sequence_1436_get(void) {
     static Vec__Bool t;
     static Bool built;
     if (built == 0) {
         t = (Vec__Bool){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1436_get(void) {
-    static Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44705,20 +44703,20 @@ static Vec__Str *_til_precomputed_sequence_1439_get(void) {
     }
     return &t;
 }
-static Vec__FuncSig *_til_precomputed_sequence_1440_get(void) {
-    static Vec__FuncSig t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__FuncSig){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1441_get(void) {
+static Vec__Str *_til_precomputed_sequence_1440_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
         t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__FuncSig *_til_precomputed_sequence_1441_get(void) {
+    static Vec__FuncSig t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__FuncSig){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44777,7 +44775,16 @@ static Vec__Str *_til_precomputed_sequence_1447_get(void) {
     }
     return &t;
 }
-static Vec__Vec__Str *_til_precomputed_sequence_1448_get(void) {
+static Vec__Str *_til_precomputed_sequence_1448_get(void) {
+    static Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__Vec__Str *_til_precomputed_sequence_1449_get(void) {
     static Vec__Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44786,20 +44793,11 @@ static Vec__Vec__Str *_til_precomputed_sequence_1448_get(void) {
     }
     return &t;
 }
-static Vec__U32 *_til_precomputed_sequence_1449_get(void) {
+static Vec__U32 *_til_precomputed_sequence_1450_get(void) {
     static Vec__U32 t;
     static Bool built;
     if (built == 0) {
         t = (Vec__U32){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1450_get(void) {
-    static Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44813,20 +44811,20 @@ static Vec__Str *_til_precomputed_sequence_1451_get(void) {
     }
     return &t;
 }
-static Vec__TargetLink *_til_precomputed_sequence_1452_get(void) {
-    static Vec__TargetLink t;
+static Vec__Str *_til_precomputed_sequence_1452_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__TargetLink){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__ProgramUnit *_til_precomputed_sequence_1453_get(void) {
-    static Vec__ProgramUnit t;
+static Vec__TargetLink *_til_precomputed_sequence_1453_get(void) {
+    static Vec__TargetLink t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__ProgramUnit){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__TargetLink){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44840,20 +44838,20 @@ static Vec__ProgramUnit *_til_precomputed_sequence_1454_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1455_get(void) {
-    static Vec__Str t;
+static Vec__ProgramUnit *_til_precomputed_sequence_1455_get(void) {
+    static Vec__ProgramUnit t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__ProgramUnit){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__SourceDiagnostic *_til_precomputed_sequence_1456_get(void) {
-    static Vec__SourceDiagnostic t;
+static Vec__Str *_til_precomputed_sequence_1456_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -44867,7 +44865,16 @@ static Vec__SourceDiagnostic *_til_precomputed_sequence_1457_get(void) {
     }
     return &t;
 }
-static Vec__TestErrorCase *_til_precomputed_sequence_1458_get(void) {
+static Vec__SourceDiagnostic *_til_precomputed_sequence_1458_get(void) {
+    static Vec__SourceDiagnostic t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__SourceDiagnostic){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__TestErrorCase *_til_precomputed_sequence_1459_get(void) {
     static Vec__TestErrorCase t;
     static Bool built;
     if (built == 0) {
@@ -44876,7 +44883,7 @@ static Vec__TestErrorCase *_til_precomputed_sequence_1458_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1459_get(void) {
+static Vec__Str *_til_precomputed_sequence_1460_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44885,7 +44892,7 @@ static Vec__Str *_til_precomputed_sequence_1459_get(void) {
     }
     return &t;
 }
-static Vec__Mode *_til_precomputed_sequence_1460_get(void) {
+static Vec__Mode *_til_precomputed_sequence_1461_get(void) {
     static Vec__Mode t;
     static Bool built;
     if (built == 0) {
@@ -44894,7 +44901,7 @@ static Vec__Mode *_til_precomputed_sequence_1460_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1461_get(void) {
+static Vec__Str *_til_precomputed_sequence_1462_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44903,7 +44910,7 @@ static Vec__Str *_til_precomputed_sequence_1461_get(void) {
     }
     return &t;
 }
-static Vec__Mode *_til_precomputed_sequence_1462_get(void) {
+static Vec__Mode *_til_precomputed_sequence_1463_get(void) {
     static Vec__Mode t;
     static Bool built;
     if (built == 0) {
@@ -44912,7 +44919,7 @@ static Vec__Mode *_til_precomputed_sequence_1462_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1463_get(void) {
+static Vec__Str *_til_precomputed_sequence_1464_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44921,7 +44928,7 @@ static Vec__Str *_til_precomputed_sequence_1463_get(void) {
     }
     return &t;
 }
-static Vec__FuncType *_til_precomputed_sequence_1464_get(void) {
+static Vec__FuncType *_til_precomputed_sequence_1465_get(void) {
     static Vec__FuncType t;
     static Bool built;
     if (built == 0) {
@@ -44930,7 +44937,7 @@ static Vec__FuncType *_til_precomputed_sequence_1464_get(void) {
     }
     return &t;
 }
-static Vec__UPtr *_til_precomputed_sequence_1465_get(void) {
+static Vec__UPtr *_til_precomputed_sequence_1466_get(void) {
     static Vec__UPtr t;
     static Bool built;
     if (built == 0) {
@@ -44939,7 +44946,7 @@ static Vec__UPtr *_til_precomputed_sequence_1465_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1466_get(void) {
+static Vec__Str *_til_precomputed_sequence_1467_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44948,7 +44955,7 @@ static Vec__Str *_til_precomputed_sequence_1466_get(void) {
     }
     return &t;
 }
-static Vec__InterpOutputEvent *_til_precomputed_sequence_1467_get(void) {
+static Vec__InterpOutputEvent *_til_precomputed_sequence_1468_get(void) {
     static Vec__InterpOutputEvent t;
     static Bool built;
     if (built == 0) {
@@ -44957,7 +44964,7 @@ static Vec__InterpOutputEvent *_til_precomputed_sequence_1467_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1468_get(void) {
+static Vec__Str *_til_precomputed_sequence_1469_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44966,7 +44973,7 @@ static Vec__Str *_til_precomputed_sequence_1468_get(void) {
     }
     return &t;
 }
-static Vec__Vec__TypeInstanceArg *_til_precomputed_sequence_1469_get(void) {
+static Vec__Vec__TypeInstanceArg *_til_precomputed_sequence_1470_get(void) {
     static Vec__Vec__TypeInstanceArg t;
     static Bool built;
     if (built == 0) {
@@ -44975,7 +44982,7 @@ static Vec__Vec__TypeInstanceArg *_til_precomputed_sequence_1469_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1470_get(void) {
+static Vec__Str *_til_precomputed_sequence_1471_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -44984,7 +44991,7 @@ static Vec__Str *_til_precomputed_sequence_1470_get(void) {
     }
     return &t;
 }
-static Vec__Vec__I64 *_til_precomputed_sequence_1471_get(void) {
+static Vec__Vec__I64 *_til_precomputed_sequence_1472_get(void) {
     static Vec__Vec__I64 t;
     static Bool built;
     if (built == 0) {
@@ -44993,7 +45000,7 @@ static Vec__Vec__I64 *_til_precomputed_sequence_1471_get(void) {
     }
     return &t;
 }
-static Vec__UPtr *_til_precomputed_sequence_1472_get(void) {
+static Vec__UPtr *_til_precomputed_sequence_1473_get(void) {
     static Vec__UPtr t;
     static Bool built;
     if (built == 0) {
@@ -45002,7 +45009,7 @@ static Vec__UPtr *_til_precomputed_sequence_1472_get(void) {
     }
     return &t;
 }
-static Vec__RootBits *_til_precomputed_sequence_1473_get(void) {
+static Vec__RootBits *_til_precomputed_sequence_1474_get(void) {
     static Vec__RootBits t;
     static Bool built;
     if (built == 0) {
@@ -45011,7 +45018,7 @@ static Vec__RootBits *_til_precomputed_sequence_1473_get(void) {
     }
     return &t;
 }
-static Vec__UPtr *_til_precomputed_sequence_1474_get(void) {
+static Vec__UPtr *_til_precomputed_sequence_1475_get(void) {
     static Vec__UPtr t;
     static Bool built;
     if (built == 0) {
@@ -45020,7 +45027,7 @@ static Vec__UPtr *_til_precomputed_sequence_1474_get(void) {
     }
     return &t;
 }
-static Vec__ParameterEffects *_til_precomputed_sequence_1475_get(void) {
+static Vec__ParameterEffects *_til_precomputed_sequence_1476_get(void) {
     static Vec__ParameterEffects t;
     static Bool built;
     if (built == 0) {
@@ -45029,7 +45036,7 @@ static Vec__ParameterEffects *_til_precomputed_sequence_1475_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1476_get(void) {
+static Vec__Str *_til_precomputed_sequence_1477_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -45038,7 +45045,7 @@ static Vec__Str *_til_precomputed_sequence_1476_get(void) {
     }
     return &t;
 }
-static Vec__Type *_til_precomputed_sequence_1477_get(void) {
+static Vec__Type *_til_precomputed_sequence_1478_get(void) {
     static Vec__Type t;
     static Bool built;
     if (built == 0) {
@@ -45047,7 +45054,7 @@ static Vec__Type *_til_precomputed_sequence_1477_get(void) {
     }
     return &t;
 }
-static Vec__U32 *_til_precomputed_sequence_1478_get(void) {
+static Vec__U32 *_til_precomputed_sequence_1479_get(void) {
     static Vec__U32 t;
     static Bool built;
     if (built == 0) {
@@ -45056,20 +45063,11 @@ static Vec__U32 *_til_precomputed_sequence_1478_get(void) {
     }
     return &t;
 }
-static Vec__TypeBinding *_til_precomputed_sequence_1479_get(void) {
+static Vec__TypeBinding *_til_precomputed_sequence_1480_get(void) {
     static Vec__TypeBinding t;
     static Bool built;
     if (built == 0) {
         t = (Vec__TypeBinding){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__U32 *_til_precomputed_sequence_1480_get(void) {
-    static Vec__U32 t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__U32){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45083,16 +45081,7 @@ static Vec__U32 *_til_precomputed_sequence_1481_get(void) {
     }
     return &t;
 }
-static Vec__Option__ref_mut_Expr *_til_precomputed_sequence_1482_get(void) {
-    static Vec__Option__ref_mut_Expr t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Option__ref_mut_Expr){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__U32 *_til_precomputed_sequence_1483_get(void) {
+static Vec__U32 *_til_precomputed_sequence_1482_get(void) {
     static Vec__U32 t;
     static Bool built;
     if (built == 0) {
@@ -45101,11 +45090,20 @@ static Vec__U32 *_til_precomputed_sequence_1483_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1484_get(void) {
-    static Vec__Str t;
+static Vec__Option__ref_mut_Expr *_til_precomputed_sequence_1483_get(void) {
+    static Vec__Option__ref_mut_Expr t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Option__ref_mut_Expr){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__U32 *_til_precomputed_sequence_1484_get(void) {
+    static Vec__U32 t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__U32){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45128,7 +45126,16 @@ static Vec__Str *_til_precomputed_sequence_1486_get(void) {
     }
     return &t;
 }
-static Vec__Bool *_til_precomputed_sequence_1487_get(void) {
+static Vec__Str *_til_precomputed_sequence_1487_get(void) {
+    static Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__Bool *_til_precomputed_sequence_1488_get(void) {
     static Vec__Bool t;
     static Bool built;
     if (built == 0) {
@@ -45137,7 +45144,7 @@ static Vec__Bool *_til_precomputed_sequence_1487_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1488_get(void) {
+static Vec__Str *_til_precomputed_sequence_1489_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -45146,20 +45153,11 @@ static Vec__Str *_til_precomputed_sequence_1488_get(void) {
     }
     return &t;
 }
-static Vec__StructLayout *_til_precomputed_sequence_1489_get(void) {
+static Vec__StructLayout *_til_precomputed_sequence_1490_get(void) {
     static Vec__StructLayout t;
     static Bool built;
     if (built == 0) {
         t = (Vec__StructLayout){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1490_get(void) {
-    static Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45173,16 +45171,7 @@ static Vec__Str *_til_precomputed_sequence_1491_get(void) {
     }
     return &t;
 }
-static Vec__Vec__Str *_til_precomputed_sequence_1492_get(void) {
-    static Vec__Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1493_get(void) {
+static Vec__Str *_til_precomputed_sequence_1492_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -45191,7 +45180,25 @@ static Vec__Str *_til_precomputed_sequence_1493_get(void) {
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1494_get(void) {
+static Vec__Vec__Str *_til_precomputed_sequence_1493_get(void) {
+    static Vec__Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__Str *_til_precomputed_sequence_1494_get(void) {
+    static Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__I64 *_til_precomputed_sequence_1495_get(void) {
     static Vec__I64 t;
     static Bool built;
     if (built == 0) {
@@ -45200,7 +45207,7 @@ static Vec__I64 *_til_precomputed_sequence_1494_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1495_get(void) {
+static Vec__Str *_til_precomputed_sequence_1496_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -45209,7 +45216,7 @@ static Vec__Str *_til_precomputed_sequence_1495_get(void) {
     }
     return &t;
 }
-static Vec__Vec__Str *_til_precomputed_sequence_1496_get(void) {
+static Vec__Vec__Str *_til_precomputed_sequence_1497_get(void) {
     static Vec__Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -45218,20 +45225,11 @@ static Vec__Vec__Str *_til_precomputed_sequence_1496_get(void) {
     }
     return &t;
 }
-static Vec__U32 *_til_precomputed_sequence_1497_get(void) {
+static Vec__U32 *_til_precomputed_sequence_1498_get(void) {
     static Vec__U32 t;
     static Bool built;
     if (built == 0) {
         t = (Vec__U32){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1498_get(void) {
-    static Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45254,11 +45252,11 @@ static Vec__Str *_til_precomputed_sequence_1500_get(void) {
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1501_get(void) {
-    static Vec__I64 t;
+static Vec__Str *_til_precomputed_sequence_1501_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45272,20 +45270,20 @@ static Vec__I64 *_til_precomputed_sequence_1502_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1503_get(void) {
-    static Vec__U64 t;
+static Vec__I64 *_til_precomputed_sequence_1503_get(void) {
+    static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1504_get(void) {
-    static Vec__Str t;
+static Vec__U64 *_til_precomputed_sequence_1504_get(void) {
+    static Vec__U64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45308,11 +45306,11 @@ static Vec__Str *_til_precomputed_sequence_1506_get(void) {
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1507_get(void) {
-    static Vec__I64 t;
+static Vec__Str *_til_precomputed_sequence_1507_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45326,7 +45324,16 @@ static Vec__I64 *_til_precomputed_sequence_1508_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1509_get(void) {
+static Vec__I64 *_til_precomputed_sequence_1509_get(void) {
+    static Vec__I64 t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__U64 *_til_precomputed_sequence_1510_get(void) {
     static Vec__U64 t;
     static Bool built;
     if (built == 0) {
@@ -45335,7 +45342,7 @@ static Vec__U64 *_til_precomputed_sequence_1509_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1510_get(void) {
+static Vec__Str *_til_precomputed_sequence_1511_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -45344,20 +45351,11 @@ static Vec__Str *_til_precomputed_sequence_1510_get(void) {
     }
     return &t;
 }
-static Vec__USize *_til_precomputed_sequence_1511_get(void) {
+static Vec__USize *_til_precomputed_sequence_1512_get(void) {
     static Vec__USize t;
     static Bool built;
     if (built == 0) {
         t = (Vec__USize){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__I64 *_til_precomputed_sequence_1512_get(void) {
-    static Vec__I64 t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45371,20 +45369,20 @@ static Vec__I64 *_til_precomputed_sequence_1513_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1514_get(void) {
-    static Vec__U64 t;
+static Vec__I64 *_til_precomputed_sequence_1514_get(void) {
+    static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1515_get(void) {
-    static Vec__Str t;
+static Vec__U64 *_til_precomputed_sequence_1515_get(void) {
+    static Vec__U64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45398,11 +45396,11 @@ static Vec__Str *_til_precomputed_sequence_1516_get(void) {
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1517_get(void) {
-    static Vec__I64 t;
+static Vec__Str *_til_precomputed_sequence_1517_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45416,20 +45414,20 @@ static Vec__I64 *_til_precomputed_sequence_1518_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1519_get(void) {
-    static Vec__U64 t;
+static Vec__I64 *_til_precomputed_sequence_1519_get(void) {
+    static Vec__I64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1520_get(void) {
-    static Vec__Str t;
+static Vec__U64 *_til_precomputed_sequence_1520_get(void) {
+    static Vec__U64 t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__U64){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45443,20 +45441,20 @@ static Vec__Str *_til_precomputed_sequence_1521_get(void) {
     }
     return &t;
 }
-static Vec__USize *_til_precomputed_sequence_1522_get(void) {
-    static Vec__USize t;
+static Vec__Str *_til_precomputed_sequence_1522_get(void) {
+    static Vec__Str t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__USize){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
 }
-static Vec__I64 *_til_precomputed_sequence_1523_get(void) {
-    static Vec__I64 t;
+static Vec__USize *_til_precomputed_sequence_1523_get(void) {
+    static Vec__USize t;
     static Bool built;
     if (built == 0) {
-        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        t = (Vec__USize){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45470,7 +45468,16 @@ static Vec__I64 *_til_precomputed_sequence_1524_get(void) {
     }
     return &t;
 }
-static Vec__U64 *_til_precomputed_sequence_1525_get(void) {
+static Vec__I64 *_til_precomputed_sequence_1525_get(void) {
+    static Vec__I64 t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__I64){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__U64 *_til_precomputed_sequence_1526_get(void) {
     static Vec__U64 t;
     static Bool built;
     if (built == 0) {
@@ -45479,7 +45486,7 @@ static Vec__U64 *_til_precomputed_sequence_1525_get(void) {
     }
     return &t;
 }
-static Vec__Str *_til_precomputed_sequence_1526_get(void) {
+static Vec__Str *_til_precomputed_sequence_1527_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -45488,20 +45495,11 @@ static Vec__Str *_til_precomputed_sequence_1526_get(void) {
     }
     return &t;
 }
-static Vec__Bool *_til_precomputed_sequence_1527_get(void) {
+static Vec__Bool *_til_precomputed_sequence_1528_get(void) {
     static Vec__Bool t;
     static Bool built;
     if (built == 0) {
         t = (Vec__Bool){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1528_get(void) {
-    static Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45533,20 +45531,20 @@ static Vec__Str *_til_precomputed_sequence_1531_get(void) {
     }
     return &t;
 }
-static Vec__FuncSig *_til_precomputed_sequence_1532_get(void) {
-    static Vec__FuncSig t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__FuncSig){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1533_get(void) {
+static Vec__Str *_til_precomputed_sequence_1532_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
         t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__FuncSig *_til_precomputed_sequence_1533_get(void) {
+    static Vec__FuncSig t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__FuncSig){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45605,7 +45603,16 @@ static Vec__Str *_til_precomputed_sequence_1539_get(void) {
     }
     return &t;
 }
-static Vec__Vec__Str *_til_precomputed_sequence_1540_get(void) {
+static Vec__Str *_til_precomputed_sequence_1540_get(void) {
+    static Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__Vec__Str *_til_precomputed_sequence_1541_get(void) {
     static Vec__Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -45614,20 +45621,11 @@ static Vec__Vec__Str *_til_precomputed_sequence_1540_get(void) {
     }
     return &t;
 }
-static Vec__U32 *_til_precomputed_sequence_1541_get(void) {
+static Vec__U32 *_til_precomputed_sequence_1542_get(void) {
     static Vec__U32 t;
     static Bool built;
     if (built == 0) {
         t = (Vec__U32){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1542_get(void) {
-    static Vec__Str t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45641,20 +45639,20 @@ static Vec__Str *_til_precomputed_sequence_1543_get(void) {
     }
     return &t;
 }
-static Vec__TargetLink *_til_precomputed_sequence_1544_get(void) {
-    static Vec__TargetLink t;
-    static Bool built;
-    if (built == 0) {
-        t = (Vec__TargetLink){.data = {0}, .count = 0ULL, .cap = 0ULL};
-        built = 1;
-    }
-    return &t;
-}
-static Vec__Str *_til_precomputed_sequence_1545_get(void) {
+static Vec__Str *_til_precomputed_sequence_1544_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
         t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__TargetLink *_til_precomputed_sequence_1545_get(void) {
+    static Vec__TargetLink t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__TargetLink){.data = {0}, .count = 0ULL, .cap = 0ULL};
         built = 1;
     }
     return &t;
@@ -45669,6 +45667,15 @@ static Vec__Str *_til_precomputed_sequence_1546_get(void) {
     return &t;
 }
 static Vec__Str *_til_precomputed_sequence_1547_get(void) {
+    static Vec__Str t;
+    static Bool built;
+    if (built == 0) {
+        t = (Vec__Str){.data = {0}, .count = 0ULL, .cap = 0ULL};
+        built = 1;
+    }
+    return &t;
+}
+static Vec__Str *_til_precomputed_sequence_1548_get(void) {
     static Vec__Str t;
     static Bool built;
     if (built == 0) {
@@ -292189,13 +292196,13 @@ static Str priv___src_self_codegen_c_codegen_til__lib_c_mapped_name(Str * name, 
     { Str _ret = hoisted__Str_self_codegen_c_codegen_lib_c_mapped_name_27; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
-static Str priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(Str * name, Context * ctx) {
+static Str lib_c_resolved_name(Str * name, Context * ctx) {
     U32 hoisted__U32_8 = ((ctx->builder_lib_c_prefix.count));
     U32 hoisted__U32_9 = 0;
     Bool hoisted__Bool_10 = ((Bool)(hoisted__U32_8 == hoisted__U32_9));
     if (hoisted__Bool_10) {
-        Str hoisted__Str_self_codegen_c_codegen_lib_c_resolved_name_0 = Str_clone(name);
-        { Str _ret = hoisted__Str_self_codegen_c_codegen_lib_c_resolved_name_0; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+        Str hoisted__Str_lib_c_resolved_name_0 = Str_clone(name);
+        { Str _ret = hoisted__Str_lib_c_resolved_name_0; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
     }
     {
         Vec__Str *_fc_Vec__Str_1 = &ctx->builder_lib_c_names;
@@ -292212,13 +292219,13 @@ static Str priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(Str * name
             _fi_USize_1 = hoisted__U32_6;
             Bool hoisted__Bool_7 = Str_eq(mapped, name);
             if (hoisted__Bool_7) {
-                Str hoisted__Str_self_codegen_c_codegen_lib_c_resolved_name_3 = priv___src_self_codegen_c_codegen_til__lib_c_mapped_name(name, ctx);
-                { Str _ret = hoisted__Str_self_codegen_c_codegen_lib_c_resolved_name_3; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+                Str hoisted__Str_lib_c_resolved_name_3 = priv___src_self_codegen_c_codegen_til__lib_c_mapped_name(name, ctx);
+                { Str _ret = hoisted__Str_lib_c_resolved_name_3; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
             }
         }
     }
-    Str hoisted__Str_self_codegen_c_codegen_lib_c_resolved_name_11 = Str_clone(name);
-    { Str _ret = hoisted__Str_self_codegen_c_codegen_lib_c_resolved_name_11; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+    Str hoisted__Str_lib_c_resolved_name_11 = Str_clone(name);
+    { Str _ret = hoisted__Str_lib_c_resolved_name_11; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
 static void priv___src_self_codegen_c_codegen_til__emit_lib_c_name_map(priv___src_self_codegen_c_codegen_til__COutput * f, Context * ctx) {
@@ -297820,7 +297827,7 @@ static priv___src_self_codegen_c_codegen_til__JniErrSlot priv___src_self_codegen
     case NodeType_TAG_StructDef: {
         StructDef *sdd = ((void *)((U8 *)(&def->node_type) + offsetof(NodeType, data)));
         { Str _old = slot.c_type;
-        slot.c_type = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(type_name, ctx);
+        slot.c_type = lib_c_resolved_name(type_name, ctx);
         Str_delete(&_old, (Bool){0}); }
         {
             Vec__Declaration *_fc_Vec__Declaration_7 = TIL_OWN_GET(Vec__Declaration, (sdd->fields));
@@ -297880,7 +297887,7 @@ static priv___src_self_codegen_c_codegen_til__JniErrSlot priv___src_self_codegen
             U32 hoisted__U32_29 = 4;
             Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_29);
             Str hoisted__Str_self_codegen_c_codegen_jni_err_slot_30 = format(&_va_Vec_4);
-            Str hoisted__Str_self_codegen_c_codegen_jni_err_slot_31 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_jni_err_slot_30, ctx);
+            Str hoisted__Str_self_codegen_c_codegen_jni_err_slot_31 = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_jni_err_slot_30, ctx);
             Str_delete(&hoisted__Str_self_codegen_c_codegen_jni_err_slot_30, 0);
             Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_codegen_c_codegen_jni_err_slot_31);
             Vec__Str_push(&_va_Vec_5, &_til_str_lits.h000000596f93);
@@ -298365,7 +298372,7 @@ static Str priv___src_self_codegen_c_codegen_til__jni_til_c_type(Str * type_name
         }
     }
     if (_m_Bool_2) {
-        Str hoisted__Str_self_codegen_c_codegen_jni_til_c_type_15 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(type_name, ctx);
+        Str hoisted__Str_self_codegen_c_codegen_jni_til_c_type_15 = lib_c_resolved_name(type_name, ctx);
         Str_delete(&kind, 0);
         { Str _ret = hoisted__Str_self_codegen_c_codegen_jni_til_c_type_15; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
     }
@@ -298627,7 +298634,7 @@ static Str priv___src_self_codegen_c_codegen_til__jni_c_delete(Str * kind, Str *
         U32 hoisted__U32_18 = 6;
         Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_18);
         Str hoisted__Str_self_codegen_c_codegen_jni_c_delete_19 = format(&_va_Vec_1);
-        Str hoisted__Str_self_codegen_c_codegen_jni_c_delete_20 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_jni_c_delete_19, ctx);
+        Str hoisted__Str_self_codegen_c_codegen_jni_c_delete_20 = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_jni_c_delete_19, ctx);
         Str_delete(&hoisted__Str_self_codegen_c_codegen_jni_c_delete_19, 0);
         Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_codegen_c_codegen_jni_c_delete_20);
         Vec__Str_push(&_va_Vec_2, &_til_str_lits.h000000596f93);
@@ -298846,11 +298853,11 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_delete_proto(priv___
     Vec__Str_push(&_va_Vec_0, &_til_str_lits.hd0b08540a8b7);
     Str hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_4 = format(&_va_Vec_0);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_5 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &_til_str_lits.h00311094f557);
-    Str hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_6 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_4, ctx);
+    Str hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_6 = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_4, ctx);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_4, 0);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_7 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_5, &hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_6);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_9 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_7, &_til_str_lits.h00000002b5cd);
-    Str hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_10 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(type_name, ctx);
+    Str hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_10 = lib_c_resolved_name(type_name, ctx);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_11 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_9, &hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_10);
     priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_11, &_til_str_lits.hf8bbaff15f9c);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_delete_proto_10, 0);
@@ -300485,7 +300492,7 @@ static Str priv___src_self_codegen_c_codegen_til__emit_jni_function(priv___src_s
             }
             Bool hoisted__Bool_844 = Str_eq(&kind, &_til_str_lits.h06530190d871);
             if (hoisted__Bool_844) {
-                Str c_type = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&tn, ctx);
+                Str c_type = lib_c_resolved_name(&tn, ctx);
                 U32 hoisted__U32_567 = 2;
                 Vec__Str _va_Vec_65 = Vec__Str_with_capacity(hoisted__U32_567);
                 Vec__Str_push(&_va_Vec_65, &_til_str_lits.h00000002b615);
@@ -301977,7 +301984,7 @@ static Str priv___src_self_codegen_c_codegen_til__emit_jni_member(priv___src_sel
     Str hoisted__Str_self_codegen_c_codegen_emit_jni_member_95 = Str_clone(&m->name);
     Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_codegen_c_codegen_emit_jni_member_95);
     Str setter = format(&_va_Vec_5);
-    Str owner_c = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&m->owner, ctx);
+    Str owner_c = lib_c_resolved_name(&m->owner, ctx);
     U32 hoisted__U32_96 = 3;
     Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_96);
     Vec__Str_push(&_va_Vec_6, &_til_str_lits.h000000596f95);
@@ -302166,7 +302173,7 @@ static Str priv___src_self_codegen_c_codegen_til__emit_jni_member(priv___src_sel
 
 static void priv___src_self_codegen_c_codegen_til__emit_jni_handle_class(priv___src_self_codegen_c_codegen_til__COutput * jf, priv___src_self_codegen_c_codegen_til__COutput * cf, Str * name, Expr * def, priv___src_self_codegen_c_codegen_til__JniTypes * types, Context * ctx) {
     Str jcls = priv___src_self_codegen_c_codegen_til__jni_java_ident(name);
-    Str c_type = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(name, ctx);
+    Str c_type = lib_c_resolved_name(name, ctx);
     U32 hoisted__U32_282 = 3;
     Vec__Str _va_Vec_27 = Vec__Str_with_capacity(hoisted__U32_282);
     Vec__Str_push(&_va_Vec_27, &_til_str_lits.h00000059780c);
@@ -302312,7 +302319,7 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_handle_class(priv___
         Vec__Str_push(&_va_Vec_0, &_til_str_lits.hd0b08540a8b7);
         Str hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_5 = format(&_va_Vec_0);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_6 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &_til_str_lits.h00017c6f2805);
-        Str hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_7 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_5, ctx);
+        Str hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_7 = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_5, ctx);
         Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_5, 0);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_8 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_6, &hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_7);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_10 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_8, &_til_str_lits.h000000596f95);
@@ -302709,7 +302716,7 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_handle_class(priv___
                 }
             }
             Str hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_166 = priv___src_self_codegen_c_codegen_til__niche_cptr_pointee(def, ctx);
-            Str tag_pointee = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_166, ctx);
+            Str tag_pointee = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_166, ctx);
             Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_166, 0);
             priv___src_self_codegen_c_codegen_til__COutput_write(cf, &_til_str_lits.hb5c86b989be5);
             priv___src_self_codegen_c_codegen_til__emit_cptr_get_open(cf, &tag_pointee);
@@ -302818,7 +302825,7 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_handle_class(priv___
                 m.guard = _til_str_lits.h000000001505;
                 if (niche) {
                     Str hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_215 = priv___src_self_codegen_c_codegen_til__niche_cptr_pointee(def, ctx);
-                    Str jni_pointee = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_215, ctx);
+                    Str jni_pointee = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_215, ctx);
                     Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_handle_class_215, 0);
                     U32 hoisted__U32_216 = ((jni_pointee.count));
                     U32 hoisted__U32_217 = 0;
@@ -305722,7 +305729,7 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_global(priv___src_se
 }
 
 static void priv___src_self_codegen_c_codegen_til__emit_jni_alloc_alias(priv___src_self_codegen_c_codegen_til__COutput * cf, Str * name, Context * ctx) {
-    Str resolved = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(name, ctx);
+    Str resolved = lib_c_resolved_name(name, ctx);
     Bool hoisted__Bool_7 = Str_neq(&resolved, name);
     if (hoisted__Bool_7) {
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_1 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &_til_str_lits.he46dcd7d5ff3);
@@ -306091,13 +306098,13 @@ static I32 priv___src_self_codegen_c_codegen_til__build_jni_binding(LoadedProgra
     types.hvecs = Set__Str_new();
     Bool _m_Bool_0 = 0;
     {
-        Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_8 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&_til_str_lits.he66826661c5a, &lp->ctx);
+        Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_8 = lib_c_resolved_name(&_til_str_lits.he66826661c5a, &lp->ctx);
         Bool _sw_Bool_1 = Str_neq(&hoisted__Str_self_codegen_c_codegen_build_jni_binding_8, &_til_str_lits.he66826661c5a);
         Str_delete(&hoisted__Str_self_codegen_c_codegen_build_jni_binding_8, 0);
         Bool hoisted__Bool_10 = 1;
         Bool hoisted__Bool_11 = ((Bool)(_sw_Bool_1 == hoisted__Bool_10));
         if (hoisted__Bool_11) {
-            Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_3 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&_til_str_lits.ha2adfb947e6c, &lp->ctx);
+            Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_3 = lib_c_resolved_name(&_til_str_lits.ha2adfb947e6c, &lp->ctx);
             Bool hoisted__Bool_5 = Str_neq(&hoisted__Str_self_codegen_c_codegen_build_jni_binding_3, &_til_str_lits.ha2adfb947e6c);
             Str_delete(&hoisted__Str_self_codegen_c_codegen_build_jni_binding_3, 0);
             _m_Bool_0 = hoisted__Bool_5;
@@ -306648,27 +306655,27 @@ static I32 priv___src_self_codegen_c_codegen_til__build_jni_binding(LoadedProgra
     Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_584 = (Str){.c_str = TIL_OWN_LIT("#define TIL_JNI_HELPER static inline __attribute__((unused))\n\n", 62ULL), .count = 62ULL, .cap = TIL_CAP_LIT};
     priv___src_self_codegen_c_codegen_til__COutput_write(&cf, &hoisted__Str_self_codegen_c_codegen_build_jni_binding_584);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_587 = priv___src_self_codegen_c_codegen_til__COutput_write(&cf, &_til_str_lits.he797f86c7956);
-    Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_588 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&_til_str_lits.h00000b88235e, &lp->ctx);
+    Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_588 = lib_c_resolved_name(&_til_str_lits.h00000b88235e, &lp->ctx);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_589 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_587, &hoisted__Str_self_codegen_c_codegen_build_jni_binding_588);
     Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_590 = (Str){.c_str = TIL_OWN_LIT(" TilJniStr;\n", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
     priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_589, &hoisted__Str_self_codegen_c_codegen_build_jni_binding_590);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_build_jni_binding_588, 0);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_593 = priv___src_self_codegen_c_codegen_til__COutput_write(&cf, &_til_str_lits.h00311094f557);
-    Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_594 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&_til_str_lits.hb62e044ff8f0, &lp->ctx);
+    Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_594 = lib_c_resolved_name(&_til_str_lits.hb62e044ff8f0, &lp->ctx);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_595 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_593, &hoisted__Str_self_codegen_c_codegen_build_jni_binding_594);
     Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_596 = (Str){.c_str = TIL_OWN_LIT("(TilJniStr *self, Bool call_free);\n", 35ULL), .count = 35ULL, .cap = TIL_CAP_LIT};
     priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_595, &hoisted__Str_self_codegen_c_codegen_build_jni_binding_596);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_build_jni_binding_594, 0);
     Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_597 = (Str){.c_str = TIL_OWN_LIT("#define TIL_JNI_STR_DELETE ", 27ULL), .count = 27ULL, .cap = TIL_CAP_LIT};
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_599 = priv___src_self_codegen_c_codegen_til__COutput_write(&cf, &hoisted__Str_self_codegen_c_codegen_build_jni_binding_597);
-    Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_600 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&_til_str_lits.hb62e044ff8f0, &lp->ctx);
+    Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_600 = lib_c_resolved_name(&_til_str_lits.hb62e044ff8f0, &lp->ctx);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_601 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_599, &hoisted__Str_self_codegen_c_codegen_build_jni_binding_600);
     priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_601, &_til_str_lits.h000000596b99);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_build_jni_binding_600, 0);
     priv___src_self_codegen_c_codegen_til__emit_jni_bridge_prelude(&cf, &types.class_path);
     if (lp->ctx.builder_closure_rt_used) {
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_193 = priv___src_self_codegen_c_codegen_til__COutput_write(&cf, &_til_str_lits.he797f86c7956);
-        Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_194 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&_til_str_lits.hd20e257a612b, &lp->ctx);
+        Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_194 = lib_c_resolved_name(&_til_str_lits.hd20e257a612b, &lp->ctx);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_195 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_193, &hoisted__Str_self_codegen_c_codegen_build_jni_binding_194);
         Str hoisted__Str_self_codegen_c_codegen_build_jni_binding_196 = (Str){.c_str = TIL_OWN_LIT(" TilJniClosure;\n\n", 17ULL), .count = 17ULL, .cap = TIL_CAP_LIT};
         priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_195, &hoisted__Str_self_codegen_c_codegen_build_jni_binding_196);
@@ -307415,11 +307422,11 @@ static I32 priv___src_self_codegen_c_codegen_til__build_jni_binding(LoadedProgra
 }
 
 static void priv___src_self_codegen_c_codegen_til__emit_jni_vec_helpers(priv___src_self_codegen_c_codegen_til__COutput * cf, Str * name, Bool is_handle, priv___src_self_codegen_c_codegen_til__JniTypes * types, Context * ctx) {
-    Str vt = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(name, ctx);
+    Str vt = lib_c_resolved_name(name, ctx);
     Str elem = priv___src_self_codegen_c_codegen_til__jni_vec_elem(name);
     Str et = Str_clone(&elem);
     if (is_handle) {
-        { Str _new = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&elem, ctx); Str_delete(&et, (Bool){0}); et = _new; }
+        { Str _new = lib_c_resolved_name(&elem, ctx); Str_delete(&et, (Bool){0}); et = _new; }
     }
     Str jt = priv___src_self_codegen_c_codegen_til__jni_c_type(name, types, ctx);
     U32 hoisted__U32_170 = 2;
@@ -307429,7 +307436,7 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_vec_helpers(priv___s
     Vec__Str_push(&_va_Vec_2, &_til_str_lits.hd0b08540a8b7);
     Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_174 = format(&_va_Vec_2);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_175 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &_til_str_lits.h00311094f557);
-    Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_176 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_174, ctx);
+    Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_176 = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_174, ctx);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_174, 0);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_177 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_175, &hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_176);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_179 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_177, &_til_str_lits.h00000002b5cd);
@@ -307445,7 +307452,7 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_vec_helpers(priv___s
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_3 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &et);
         Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_5 = format(&_va_Vec_0);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_6 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_3, &_til_str_lits.h00000002b5c5);
-        Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_7 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_5, ctx);
+        Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_7 = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_5, ctx);
         Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_5, 0);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_8 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_6, &hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_7);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_10 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_8, &_til_str_lits.h00000002b5cd);
@@ -307489,7 +307496,7 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_vec_helpers(priv___s
         Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_19 = (Str){.c_str = TIL_OWN_LIT("        for (jsize i = 0; i < n; i++) { data[i] = ", 50ULL), .count = 50ULL, .cap = TIL_CAP_LIT};
         Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_20 = format(&_va_Vec_1);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_21 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_19);
-        Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_22 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_20, ctx);
+        Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_22 = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_20, ctx);
         Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_20, 0);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_23 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_21, &hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_22);
         priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_25 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_23, &_til_str_lits.h000000596f95);
@@ -307721,7 +307728,7 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_vec_helpers(priv___s
     Vec__Str_push(&_va_Vec_4, &_til_str_lits.hd0b08540a8b7);
     Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_269 = format(&_va_Vec_4);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_270 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &_til_str_lits.h00017c6f2805);
-    Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_271 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_269, ctx);
+    Str hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_271 = lib_c_resolved_name(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_269, ctx);
     Str_delete(&elem, 0);
     Str_delete(&et, 0);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_vec_helpers_269, 0);
@@ -307735,20 +307742,20 @@ static void priv___src_self_codegen_c_codegen_til__emit_jni_vec_helpers(priv___s
 
 static void priv___src_self_codegen_c_codegen_til__emit_jni_strvec_prelude(priv___src_self_codegen_c_codegen_til__COutput * cf, Context * ctx) {
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_2 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &_til_str_lits.he797f86c7956);
-    Str hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_3 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&_til_str_lits.he66826661c5a, ctx);
+    Str hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_3 = lib_c_resolved_name(&_til_str_lits.he66826661c5a, ctx);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_4 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_2, &hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_3);
     Str hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_5 = (Str){.c_str = TIL_OWN_LIT(" TilJniVecStr;\n", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
     priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_4, &hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_5);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_3, 0);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_8 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &_til_str_lits.h00311094f557);
-    Str hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_9 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&_til_str_lits.ha2adfb947e6c, ctx);
+    Str hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_9 = lib_c_resolved_name(&_til_str_lits.ha2adfb947e6c, ctx);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_10 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_8, &hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_9);
     Str hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_11 = (Str){.c_str = TIL_OWN_LIT("(TilJniVecStr *self, Bool call_free);\n", 38ULL), .count = 38ULL, .cap = TIL_CAP_LIT};
     priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_10, &hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_11);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_9, 0);
     Str hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_12 = (Str){.c_str = TIL_OWN_LIT("#define TIL_JNI_VECSTR_DELETE ", 30ULL), .count = 30ULL, .cap = TIL_CAP_LIT};
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_14 = priv___src_self_codegen_c_codegen_til__COutput_write(cf, &hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_12);
-    Str hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_15 = priv___src_self_codegen_c_codegen_til__lib_c_resolved_name(&_til_str_lits.ha2adfb947e6c, ctx);
+    Str hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_15 = lib_c_resolved_name(&_til_str_lits.ha2adfb947e6c, ctx);
     priv___src_self_codegen_c_codegen_til__COutput *hoisted__priv___src_self_codegen_c_codegen_til__COutput_16 = priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_14, &hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_15);
     priv___src_self_codegen_c_codegen_til__COutput_write(hoisted__priv___src_self_codegen_c_codegen_til__COutput_16, &_til_str_lits.h000000596b99);
     Str_delete(&hoisted__Str_self_codegen_c_codegen_emit_jni_strvec_prelude_15, 0);
@@ -328798,8 +328805,9 @@ static Str priv___src_self_codegen_mlir_codegen_til__mlir_string_literal(Str * t
 static Str priv___src_self_codegen_mlir_codegen_til__mlir_runtime_call(Expr * e, Str * name, FunctionDef * fd, priv___src_self_codegen_mlir_codegen_til__MlirState * state, LoadedProgram * lp, Bool borrow) {
     I64 _err_kind = 0;
     Str symbol = Str_clone(name);
-    Bool hoisted__Bool_255 = Map__Str_Str_has(&lp->ctx.builder_core_c_names, name);
-    if (hoisted__Bool_255) {
+    Bool foreign = 0;
+    Bool hoisted__Bool_322 = Map__Str_Str_has(&lp->ctx.builder_core_c_names, name);
+    if (hoisted__Bool_322) {
         Str *_bang_ret_0 = Map__Str_Str_get(&lp->ctx.builder_core_c_names, name, &_err_kind);
         I64 hoisted__I64_4 = 4;
         Bool hoisted__Bool_5 = ((Bool)(_err_kind == hoisted__I64_4));
@@ -328819,8 +328827,8 @@ static Str priv___src_self_codegen_mlir_codegen_til__mlir_runtime_call(Expr * e,
         Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_8);
         { Str _new = format(&_va_Vec_1); Str_delete(&symbol, (Bool){0}); symbol = _new; }
     } else {
-        Bool hoisted__Bool_18 = Set__Str_has(&lp->ctx.builder_runtime_c_names, name);
-        if (hoisted__Bool_18) {
+        Bool hoisted__Bool_39 = Set__Str_has(&lp->ctx.builder_runtime_c_names, name);
+        if (hoisted__Bool_39) {
             U32 hoisted__U32_9 = 2;
             Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_9);
             Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_10 = Str_clone(&lp->ctx.builder_runtime_c_prefix);
@@ -328829,103 +328837,209 @@ static Str priv___src_self_codegen_mlir_codegen_til__mlir_runtime_call(Expr * e,
             Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_11);
             { Str _new = format(&_va_Vec_2); Str_delete(&symbol, (Bool){0}); symbol = _new; }
         } else {
-            U32 hoisted__U32_12 = 3;
-            Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_12);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_13 = (Str){.c_str = TIL_OWN_LIT("unsupported runtime symbol '", 28ULL), .count = 28ULL, .cap = TIL_CAP_LIT};
-            Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_13);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_14 = Str_clone(name);
-            Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_14);
-            Vec__Str_push(&_va_Vec_3, &_til_str_lits.h00000002b5cc);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_16 = format(&_va_Vec_3);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_17 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_16, lp);
-            Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_16, 0);
-            Str_delete(&symbol, 0);
-            { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_17; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+            Bool hoisted__Bool_38 = FuncType_is_ext(&fd->sig.func_type);
+            if (hoisted__Bool_38) {
+                Bool hoisted__Bool_28 = 1;
+                foreign = hoisted__Bool_28;
+                U32 hoisted__U32_29 = ((fd->sig.ext_symbol.count));
+                U32 hoisted__U32_30 = 0;
+                Bool hoisted__Bool_31 = ((Bool)(hoisted__U32_29 > hoisted__U32_30));
+                if (hoisted__Bool_31) {
+                    { Str _new = Str_clone(&fd->sig.ext_symbol); Str_delete(&symbol, (Bool){0}); symbol = _new; }
+                }
+                { Str _new = lib_c_resolved_name(&symbol, &lp->ctx); Str_delete(&symbol, (Bool){0}); symbol = _new; }
+                Bool _m_Bool_12 = 0;
+                {
+                    {
+                        I32 hoisted__I32_17 = 0;
+                        Bool _sw_Bool_13 = ((Bool)(fd->sig.variadic_index >= hoisted__I32_17));
+                        Bool hoisted__Bool_18 = 1;
+                        Bool hoisted__Bool_19 = ((Bool)(_sw_Bool_13 == hoisted__Bool_18));
+                        if (hoisted__Bool_19) {
+                            Bool hoisted__Bool_14 = 1;
+                            _m_Bool_12 = hoisted__Bool_14;
+                        } else {
+                            I32 hoisted__I32_15 = 0;
+                            Bool hoisted__Bool_16 = ((Bool)(fd->sig.kwargs_index >= hoisted__I32_15));
+                            _m_Bool_12 = hoisted__Bool_16;
+                        }
+                    }
+                    Bool hoisted__Bool_24 = 1;
+                    Bool hoisted__Bool_25 = ((Bool)(_m_Bool_12 == hoisted__Bool_24));
+                    if (hoisted__Bool_25) {
+                        Bool hoisted__Bool_20 = 1;
+                        _m_Bool_12 = hoisted__Bool_20;
+                    } else {
+                        U32 hoisted__U32_21 = ((fd->sig.throw_types.count));
+                        U32 hoisted__U32_22 = 0;
+                        Bool hoisted__Bool_23 = ((Bool)(hoisted__U32_21 > hoisted__U32_22));
+                        _m_Bool_12 = hoisted__Bool_23;
+                    }
+                }
+                if (_m_Bool_12) {
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_26 = (Str){.c_str = TIL_OWN_LIT("unsupported foreign call signature", 34ULL), .count = 34ULL, .cap = TIL_CAP_LIT};
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_27 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_26, lp);
+                    Str_delete(&symbol, 0);
+                    { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_27; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+                }
+            } else {
+                U32 hoisted__U32_32 = 3;
+                Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_32);
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_33 = (Str){.c_str = TIL_OWN_LIT("unsupported runtime symbol '", 28ULL), .count = 28ULL, .cap = TIL_CAP_LIT};
+                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_33);
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_34 = Str_clone(name);
+                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_34);
+                Vec__Str_push(&_va_Vec_3, &_til_str_lits.h00000002b5cc);
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_36 = format(&_va_Vec_3);
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_37 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_36, lp);
+                Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_36, 0);
+                Str_delete(&symbol, 0);
+                { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_37; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+            }
         }
     }
     Str ret = (Str){.c_str = TIL_OWN_LIT("void", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
-    U32 hoisted__U32_256 = ((fd->sig.return_type.count));
-    U32 hoisted__U32_257 = 0;
-    Bool hoisted__Bool_258 = ((Bool)(hoisted__U32_256 > hoisted__U32_257));
-    if (hoisted__Bool_258) {
-        Type hoisted__Type_19 = type_from_name_init_name(&fd->sig.return_type, &lp->ctx.scope, &lp->ctx.symbols);
-        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_type(hoisted__Type_19, lp); Str_delete(&ret, (Bool){0}); ret = _new; }
-        Type_delete(&hoisted__Type_19, 0);
+    U32 hoisted__U32_323 = ((fd->sig.return_type.count));
+    U32 hoisted__U32_324 = 0;
+    Bool hoisted__Bool_325 = ((Bool)(hoisted__U32_323 > hoisted__U32_324));
+    if (hoisted__Bool_325) {
+        Type hoisted__Type_40 = type_from_name_init_name(&fd->sig.return_type, &lp->ctx.scope, &lp->ctx.symbols);
+        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_type(hoisted__Type_40, lp); Str_delete(&ret, (Bool){0}); ret = _new; }
+        Type_delete(&hoisted__Type_40, 0);
     }
-    U32 hoisted__U32_259 = ((ret.count));
-    U32 hoisted__U32_260 = 0;
-    Bool hoisted__Bool_261 = ((Bool)(hoisted__U32_259 == hoisted__U32_260));
-    if (hoisted__Bool_261) {
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_20 = (Str){.c_str = TIL_OWN_LIT("unsupported runtime return type", 31ULL), .count = 31ULL, .cap = TIL_CAP_LIT};
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_21 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_20, lp);
+    U32 hoisted__U32_326 = ((ret.count));
+    U32 hoisted__U32_327 = 0;
+    Bool hoisted__Bool_328 = ((Bool)(hoisted__U32_326 == hoisted__U32_327));
+    if (hoisted__Bool_328) {
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_41 = (Str){.c_str = TIL_OWN_LIT("unsupported runtime return type", 31ULL), .count = 31ULL, .cap = TIL_CAP_LIT};
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_42 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_41, lp);
         Str_delete(&ret, 0);
         Str_delete(&symbol, 0);
-        { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_21; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+        { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_42; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
     }
-    Bool _m_Bool_22 = 0;
+    Bool _m_Bool_43 = 0;
     {
         {
-            Bool _sw_Bool_23 = priv___src_self_codegen_mlir_codegen_til__mlir_record(&ret);
-            Bool hoisted__Bool_26 = 1;
-            Bool hoisted__Bool_27 = ((Bool)(_sw_Bool_23 == hoisted__Bool_26));
-            if (hoisted__Bool_27) {
-                Bool hoisted__Bool_24 = is_bodyless(&fd->sig.func_type);
-                _m_Bool_22 = hoisted__Bool_24;
+            Bool hoisted__Bool_47 = 1;
+            Bool hoisted__Bool_48 = ((Bool)(foreign == hoisted__Bool_47));
+            if (hoisted__Bool_48) {
+                Bool hoisted__Bool_45 = Str_neq(&ret, &_til_str_lits.h00017c9faa57);
+                _m_Bool_43 = hoisted__Bool_45;
             } else {
-                Bool hoisted__Bool_25 = 0;
-                _m_Bool_22 = hoisted__Bool_25;
+                Bool hoisted__Bool_46 = 0;
+                _m_Bool_43 = hoisted__Bool_46;
             }
         }
-        Bool hoisted__Bool_36 = 1;
-        Bool hoisted__Bool_37 = ((Bool)(_m_Bool_22 == hoisted__Bool_36));
-        if (hoisted__Bool_37) {
-            Bool _m_Bool_28 = 0;
+        Bool hoisted__Bool_52 = 1;
+        Bool hoisted__Bool_53 = ((Bool)(_m_Bool_43 == hoisted__Bool_52));
+        if (hoisted__Bool_53) {
+            Bool hoisted__Bool_49 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
+            Bool hoisted__Bool_50 = ((Bool)(!(hoisted__Bool_49)));
+            _m_Bool_43 = hoisted__Bool_50;
+        } else {
+            Bool hoisted__Bool_51 = 0;
+            _m_Bool_43 = hoisted__Bool_51;
+        }
+    }
+    if (_m_Bool_43) {
+        Bool hoisted__Bool_68 = func_returns_c_value(fd);
+        if (hoisted__Bool_68) {
+            Bool _m_Bool_54 = 0;
             {
-                Bool _sw_Bool_29 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Shallow));
-                Bool hoisted__Bool_32 = 1;
-                Bool hoisted__Bool_33 = ((Bool)(_sw_Bool_29 == hoisted__Bool_32));
-                if (hoisted__Bool_33) {
-                    Bool hoisted__Bool_30 = 1;
-                    _m_Bool_28 = hoisted__Bool_30;
+                Bool _sw_Bool_55 = priv___src_self_codegen_mlir_codegen_til__mlir_scalar(&ret);
+                Bool hoisted__Bool_59 = 1;
+                Bool hoisted__Bool_60 = ((Bool)(_sw_Bool_55 == hoisted__Bool_59));
+                if (hoisted__Bool_60) {
+                    Bool hoisted__Bool_56 = 1;
+                    _m_Bool_54 = hoisted__Bool_56;
                 } else {
-                    Bool hoisted__Bool_31 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
-                    _m_Bool_28 = hoisted__Bool_31;
+                    Bool hoisted__Bool_58 = Str_eq(&ret, &_til_str_lits.h6fea368eda85);
+                    _m_Bool_54 = hoisted__Bool_58;
                 }
             }
-            Bool hoisted__Bool_34 = ((Bool)(!(_m_Bool_28)));
-            _m_Bool_22 = hoisted__Bool_34;
+            Bool hoisted__Bool_63 = ((Bool)(!(_m_Bool_54)));
+            if (hoisted__Bool_63) {
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_61 = (Str){.c_str = TIL_OWN_LIT("unsupported foreign by-value result", 35ULL), .count = 35ULL, .cap = TIL_CAP_LIT};
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_62 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_61, lp);
+                Str_delete(&ret, 0);
+                Str_delete(&symbol, 0);
+                { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_62; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+            }
         } else {
-            Bool hoisted__Bool_35 = 0;
-            _m_Bool_22 = hoisted__Bool_35;
-        }
-    }
-    Bool boxed_return = (_m_Bool_22);
-    Bool _m_Bool_38 = 0;
-    {
-        {
-            Bool _sw_Bool_39 = priv___src_self_codegen_mlir_codegen_til__mlir_sret(&ret);
-            Bool hoisted__Bool_42 = 1;
-            Bool hoisted__Bool_43 = ((Bool)(_sw_Bool_39 == hoisted__Bool_42));
-            if (hoisted__Bool_43) {
-                Bool hoisted__Bool_40 = ((Bool)(!(boxed_return)));
-                _m_Bool_38 = hoisted__Bool_40;
-            } else {
-                Bool hoisted__Bool_41 = 0;
-                _m_Bool_38 = hoisted__Bool_41;
+            Bool hoisted__Bool_67 = Str_neq(&ret, &_til_str_lits.h6fea368eda85);
+            if (hoisted__Bool_67) {
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_64 = (Str){.c_str = TIL_OWN_LIT("unsupported foreign owned result", 32ULL), .count = 32ULL, .cap = TIL_CAP_LIT};
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_65 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_64, lp);
+                Str_delete(&ret, 0);
+                Str_delete(&symbol, 0);
+                { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_65; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
             }
         }
-        Bool hoisted__Bool_47 = 1;
-        Bool hoisted__Bool_48 = ((Bool)(_m_Bool_38 == hoisted__Bool_47));
-        if (hoisted__Bool_48) {
-            Bool hoisted__Bool_44 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
-            Bool hoisted__Bool_45 = ((Bool)(!(hoisted__Bool_44)));
-            _m_Bool_38 = hoisted__Bool_45;
+    }
+    Bool _m_Bool_69 = 0;
+    {
+        {
+            Bool _sw_Bool_70 = priv___src_self_codegen_mlir_codegen_til__mlir_record(&ret);
+            Bool hoisted__Bool_73 = 1;
+            Bool hoisted__Bool_74 = ((Bool)(_sw_Bool_70 == hoisted__Bool_73));
+            if (hoisted__Bool_74) {
+                Bool hoisted__Bool_71 = is_bodyless(&fd->sig.func_type);
+                _m_Bool_69 = hoisted__Bool_71;
+            } else {
+                Bool hoisted__Bool_72 = 0;
+                _m_Bool_69 = hoisted__Bool_72;
+            }
+        }
+        Bool hoisted__Bool_83 = 1;
+        Bool hoisted__Bool_84 = ((Bool)(_m_Bool_69 == hoisted__Bool_83));
+        if (hoisted__Bool_84) {
+            Bool _m_Bool_75 = 0;
+            {
+                Bool _sw_Bool_76 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Shallow));
+                Bool hoisted__Bool_79 = 1;
+                Bool hoisted__Bool_80 = ((Bool)(_sw_Bool_76 == hoisted__Bool_79));
+                if (hoisted__Bool_80) {
+                    Bool hoisted__Bool_77 = 1;
+                    _m_Bool_75 = hoisted__Bool_77;
+                } else {
+                    Bool hoisted__Bool_78 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
+                    _m_Bool_75 = hoisted__Bool_78;
+                }
+            }
+            Bool hoisted__Bool_81 = ((Bool)(!(_m_Bool_75)));
+            _m_Bool_69 = hoisted__Bool_81;
         } else {
-            Bool hoisted__Bool_46 = 0;
-            _m_Bool_38 = hoisted__Bool_46;
+            Bool hoisted__Bool_82 = 0;
+            _m_Bool_69 = hoisted__Bool_82;
         }
     }
-    Bool sret = (_m_Bool_38);
+    Bool boxed_return = (_m_Bool_69);
+    Bool _m_Bool_85 = 0;
+    {
+        {
+            Bool _sw_Bool_86 = priv___src_self_codegen_mlir_codegen_til__mlir_sret(&ret);
+            Bool hoisted__Bool_89 = 1;
+            Bool hoisted__Bool_90 = ((Bool)(_sw_Bool_86 == hoisted__Bool_89));
+            if (hoisted__Bool_90) {
+                Bool hoisted__Bool_87 = ((Bool)(!(boxed_return)));
+                _m_Bool_85 = hoisted__Bool_87;
+            } else {
+                Bool hoisted__Bool_88 = 0;
+                _m_Bool_85 = hoisted__Bool_88;
+            }
+        }
+        Bool hoisted__Bool_94 = 1;
+        Bool hoisted__Bool_95 = ((Bool)(_m_Bool_85 == hoisted__Bool_94));
+        if (hoisted__Bool_95) {
+            Bool hoisted__Bool_91 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
+            Bool hoisted__Bool_92 = ((Bool)(!(hoisted__Bool_91)));
+            _m_Bool_85 = hoisted__Bool_92;
+        } else {
+            Bool hoisted__Bool_93 = 0;
+            _m_Bool_85 = hoisted__Bool_93;
+        }
+    }
+    Bool sret = (_m_Bool_85);
     Str args = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     Str types = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     Str declaration = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
@@ -328934,53 +329048,53 @@ static Str priv___src_self_codegen_mlir_codegen_til__mlir_runtime_call(Expr * e,
         { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_slot(&ret, state, &_til_str_lits.h000000001505); Str_delete(&result_slot, (Bool){0}); result_slot = _new; }
         { Str _new = Str_clone(&result_slot); Str_delete(&args, (Bool){0}); args = _new; }
         { Str _new = _til_str_lits.h6fea368eda85; Str_delete(&types, (Bool){0}); types = _new; }
-        U32 hoisted__U32_50 = 3;
-        Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_50);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_51 = (Str){.c_str = TIL_OWN_LIT("!llvm.ptr {llvm.sret = ", 23ULL), .count = 23ULL, .cap = TIL_CAP_LIT};
-        Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_51);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_52 = Str_clone(&ret);
-        Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_52);
+        U32 hoisted__U32_97 = 3;
+        Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_97);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_98 = (Str){.c_str = TIL_OWN_LIT("!llvm.ptr {llvm.sret = ", 23ULL), .count = 23ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_98);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_99 = Str_clone(&ret);
+        Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_99);
         Vec__Str_push(&_va_Vec_4, &_til_str_lits.h00000002b622);
         { Str _new = format(&_va_Vec_4); Str_delete(&declaration, (Bool){0}); declaration = _new; }
     }
     {
-        Vec__Declaration *_fc_Vec__Declaration_54 = &fd->sig.params;
-        USize _fi_USize_54 = 0;
+        Vec__Declaration *_fc_Vec__Declaration_101 = &fd->sig.params;
+        USize _fi_USize_101 = 0;
         while (1) {
-            U32 hoisted__U32_130 = ((_fc_Vec__Declaration_54->count));
-            Bool _wcond_Bool_55 = ((Bool)(_fi_USize_54 < hoisted__U32_130));
-            if (!(_wcond_Bool_55)) {
+            U32 hoisted__U32_198 = ((_fc_Vec__Declaration_101->count));
+            Bool _wcond_Bool_102 = ((Bool)(_fi_USize_101 < hoisted__U32_198));
+            if (!(_wcond_Bool_102)) {
                 break;
             }
-            USize i = (_fi_USize_54);
-            Declaration *p = (((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_54->data))) + (((U64)(((U64)(_fi_USize_54)) * ((U64)(136)))))))));
-            U32 hoisted__U32_131 = 1;
-            U32 hoisted__U32_132 = ((U32)(_fi_USize_54 + hoisted__U32_131));
-            _fi_USize_54 = hoisted__U32_132;
-            Type hoisted__Type_133 = declaration_resolved_type(p, &lp->ctx.scope, &lp->ctx.symbols);
-            Str t = priv___src_self_codegen_mlir_codegen_til__mlir_type(hoisted__Type_133, lp);
-            Type_delete(&hoisted__Type_133, 0);
-            Bool _m_Bool_56 = 0;
+            USize i = (_fi_USize_101);
+            Declaration *p = (((Declaration *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Declaration_101->data))) + (((U64)(((U64)(_fi_USize_101)) * ((U64)(136)))))))));
+            U32 hoisted__U32_199 = 1;
+            U32 hoisted__U32_200 = ((U32)(_fi_USize_101 + hoisted__U32_199));
+            _fi_USize_101 = hoisted__U32_200;
+            Type pt = declaration_resolved_type(p, &lp->ctx.scope, &lp->ctx.symbols);
+            Str t = priv___src_self_codegen_mlir_codegen_til__mlir_type(pt, lp);
+            Bool _m_Bool_103 = 0;
             {
-                I32 hoisted__I32_61 = 0;
-                Bool _sw_Bool_57 = ((Bool)(fd->sig.variadic_index >= hoisted__I32_61));
-                Bool hoisted__Bool_62 = 1;
-                Bool hoisted__Bool_63 = ((Bool)(_sw_Bool_57 == hoisted__Bool_62));
-                if (hoisted__Bool_63) {
-                    U32 hoisted__U32_58 = I32_to_usize(fd->sig.variadic_index);
-                    Bool hoisted__Bool_59 = ((Bool)(i == hoisted__U32_58));
-                    _m_Bool_56 = hoisted__Bool_59;
+                I32 hoisted__I32_108 = 0;
+                Bool _sw_Bool_104 = ((Bool)(fd->sig.variadic_index >= hoisted__I32_108));
+                Bool hoisted__Bool_109 = 1;
+                Bool hoisted__Bool_110 = ((Bool)(_sw_Bool_104 == hoisted__Bool_109));
+                if (hoisted__Bool_110) {
+                    U32 hoisted__U32_105 = I32_to_usize(fd->sig.variadic_index);
+                    Bool hoisted__Bool_106 = ((Bool)(i == hoisted__U32_105));
+                    _m_Bool_103 = hoisted__Bool_106;
                 } else {
-                    Bool hoisted__Bool_60 = 0;
-                    _m_Bool_56 = hoisted__Bool_60;
+                    Bool hoisted__Bool_107 = 0;
+                    _m_Bool_103 = hoisted__Bool_107;
                 }
             }
-            if (_m_Bool_56) {
-                Str *hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_66 = decl_type_name_ref(p, &lp->ctx.symbols);
-                Bool hoisted__Bool_68 = Str_neq(hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_66, &_til_str_lits.h00000b88235e);
-                if (hoisted__Bool_68) {
-                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_64 = (Str){.c_str = TIL_OWN_LIT("only Str runtime variadics are supported", 40ULL), .count = 40ULL, .cap = TIL_CAP_LIT};
-                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_65 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_64, lp);
+            if (_m_Bool_103) {
+                Str *hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_113 = decl_type_name_ref(p, &lp->ctx.symbols);
+                Bool hoisted__Bool_115 = Str_neq(hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_113, &_til_str_lits.h00000b88235e);
+                if (hoisted__Bool_115) {
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_111 = (Str){.c_str = TIL_OWN_LIT("only Str runtime variadics are supported", 40ULL), .count = 40ULL, .cap = TIL_CAP_LIT};
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_112 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_111, lp);
+                    Type_delete(&pt, 0);
                     Str_delete(&t, 0);
                     Str_delete(&args, 0);
                     Str_delete(&declaration, 0);
@@ -328988,18 +329102,19 @@ static Str priv___src_self_codegen_mlir_codegen_til__mlir_runtime_call(Expr * e,
                     Str_delete(&ret, 0);
                     Str_delete(&symbol, 0);
                     Str_delete(&types, 0);
-                    { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_65; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+                    { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_112; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
                 }
-                Type hoisted__Type_70 = type_from_name_init_name(&_til_str_lits.he66826661c5a, &lp->ctx.scope, &lp->ctx.symbols);
-                { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_type(hoisted__Type_70, lp); Str_delete(&t, (Bool){0}); t = _new; }
-                Type_delete(&hoisted__Type_70, 0);
+                Type hoisted__Type_117 = type_from_name_init_name(&_til_str_lits.he66826661c5a, &lp->ctx.scope, &lp->ctx.symbols);
+                { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_type(hoisted__Type_117, lp); Str_delete(&t, (Bool){0}); t = _new; }
+                Type_delete(&hoisted__Type_117, 0);
             }
-            U32 hoisted__U32_134 = ((t.count));
-            U32 hoisted__U32_135 = 0;
-            Bool hoisted__Bool_136 = ((Bool)(hoisted__U32_134 == hoisted__U32_135));
-            if (hoisted__Bool_136) {
-                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_71 = (Str){.c_str = TIL_OWN_LIT("unsupported runtime argument type", 33ULL), .count = 33ULL, .cap = TIL_CAP_LIT};
-                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_72 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_71, lp);
+            U32 hoisted__U32_201 = ((t.count));
+            U32 hoisted__U32_202 = 0;
+            Bool hoisted__Bool_203 = ((Bool)(hoisted__U32_201 == hoisted__U32_202));
+            if (hoisted__Bool_203) {
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_118 = (Str){.c_str = TIL_OWN_LIT("unsupported runtime argument type", 33ULL), .count = 33ULL, .cap = TIL_CAP_LIT};
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_119 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_118, lp);
+                Type_delete(&pt, 0);
                 Str_delete(&t, 0);
                 Str_delete(&args, 0);
                 Str_delete(&declaration, 0);
@@ -329007,17 +329122,73 @@ static Str priv___src_self_codegen_mlir_codegen_til__mlir_runtime_call(Expr * e,
                 Str_delete(&ret, 0);
                 Str_delete(&symbol, 0);
                 Str_delete(&types, 0);
-                { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_72; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+                { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_119; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+            }
+            Bool _m_Bool_120 = 0;
+            {
+                {
+                    Bool hoisted__Bool_124 = 1;
+                    Bool hoisted__Bool_125 = ((Bool)(foreign == hoisted__Bool_124));
+                    if (hoisted__Bool_125) {
+                        Bool hoisted__Bool_122 = Str_neq(&t, &_til_str_lits.h6fea368eda85);
+                        _m_Bool_120 = hoisted__Bool_122;
+                    } else {
+                        Bool hoisted__Bool_123 = 0;
+                        _m_Bool_120 = hoisted__Bool_123;
+                    }
+                }
+                Bool hoisted__Bool_129 = 1;
+                Bool hoisted__Bool_130 = ((Bool)(_m_Bool_120 == hoisted__Bool_129));
+                if (hoisted__Bool_130) {
+                    Bool hoisted__Bool_126 = ((Bool)((((OwnType *)(&p->own_type))->tag) == OwnType_TAG_Ref));
+                    Bool hoisted__Bool_127 = ((Bool)(!(hoisted__Bool_126)));
+                    _m_Bool_120 = hoisted__Bool_127;
+                } else {
+                    Bool hoisted__Bool_128 = 0;
+                    _m_Bool_120 = hoisted__Bool_128;
+                }
+            }
+            if (_m_Bool_120) {
+                Bool _m_Bool_131 = 0;
+                {
+                    Bool hoisted__Bool_136 = 0;
+                    Bool hoisted__Bool_137 = func_param_passes_c_value(fd, i, hoisted__Bool_136, &lp->ctx.scope, &lp->ctx.symbols);
+                    Bool _sw_Bool_132 = ((Bool)(!(hoisted__Bool_137)));
+                    Bool hoisted__Bool_138 = 1;
+                    Bool hoisted__Bool_139 = ((Bool)(_sw_Bool_132 == hoisted__Bool_138));
+                    if (hoisted__Bool_139) {
+                        Bool hoisted__Bool_133 = 1;
+                        _m_Bool_131 = hoisted__Bool_133;
+                    } else {
+                        Bool hoisted__Bool_134 = priv___src_self_codegen_mlir_codegen_til__mlir_scalar(&t);
+                        Bool hoisted__Bool_135 = ((Bool)(!(hoisted__Bool_134)));
+                        _m_Bool_131 = hoisted__Bool_135;
+                    }
+                }
+                if (_m_Bool_131) {
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_140 = (Str){.c_str = TIL_OWN_LIT("unsupported foreign parameter; expected a shallow scalar or a borrowed pointer", 78ULL), .count = 78ULL, .cap = TIL_CAP_LIT};
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_141 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_140, lp);
+                    Type_delete(&pt, 0);
+                    Str_delete(&t, 0);
+                    Str_delete(&args, 0);
+                    Str_delete(&declaration, 0);
+                    Str_delete(&result_slot, 0);
+                    Str_delete(&ret, 0);
+                    Str_delete(&symbol, 0);
+                    Str_delete(&types, 0);
+                    { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_141; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+                }
             }
             Str value = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
             Str abi = Str_clone(&t);
-            Bool hoisted__Bool_137 = priv___src_self_codegen_mlir_codegen_til__mlir_record(&t);
-            if (hoisted__Bool_137) {
-                Bool hoisted__Bool_75 = ((Bool)((((OwnType *)(&p->own_type))->tag) == OwnType_TAG_Shallow));
-                if (hoisted__Bool_75) {
-                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_73 = (Str){.c_str = TIL_OWN_LIT("shallow runtime record parameters are unsupported", 49ULL), .count = 49ULL, .cap = TIL_CAP_LIT};
-                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_74 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_73, lp);
+            Bool hoisted__Bool_204 = priv___src_self_codegen_mlir_codegen_til__mlir_record(&t);
+            if (hoisted__Bool_204) {
+                Bool hoisted__Bool_144 = ((Bool)((((OwnType *)(&p->own_type))->tag) == OwnType_TAG_Shallow));
+                if (hoisted__Bool_144) {
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_142 = (Str){.c_str = TIL_OWN_LIT("shallow runtime record parameters are unsupported", 49ULL), .count = 49ULL, .cap = TIL_CAP_LIT};
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_143 = priv___src_self_codegen_mlir_codegen_til__mlir_error(e, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_142, lp);
                     Str_delete(&abi, 0);
+                    Type_delete(&pt, 0);
                     Str_delete(&t, 0);
                     Str_delete(&value, 0);
                     Str_delete(&args, 0);
@@ -329026,403 +329197,402 @@ static Str priv___src_self_codegen_mlir_codegen_til__mlir_runtime_call(Expr * e,
                     Str_delete(&ret, 0);
                     Str_delete(&symbol, 0);
                     Str_delete(&types, 0);
-                    { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_74; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+                    { Str _ret = hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_143; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
                 }
-                U32 hoisted__U32_76 = 1;
-                U32 hoisted__U32_77 = ((U32)(i + hoisted__U32_76));
-                { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_record_arg(e, hoisted__U32_77, &t, state, lp); Str_delete(&value, (Bool){0}); value = _new; }
+                U32 hoisted__U32_145 = 1;
+                U32 hoisted__U32_146 = ((U32)(i + hoisted__U32_145));
+                { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_record_arg(e, hoisted__U32_146, &t, state, lp); Str_delete(&value, (Bool){0}); value = _new; }
                 { Str _new = _til_str_lits.h6fea368eda85; Str_delete(&abi, (Bool){0}); abi = _new; }
             } else {
-                Bool hoisted__Bool_111 = ((Bool)((((OwnType *)(&p->own_type))->tag) == OwnType_TAG_Ref));
-                if (hoisted__Bool_111) {
-                    U32 hoisted__U32_82 = 1;
-                    U32 hoisted__U32_83 = ((U32)(i + hoisted__U32_82));
-                    Expr *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_83) < e->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_83))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
-                    I64 hoisted__I64_84 = 1;
-                    Bool hoisted__Bool_85 = ((Bool)(_err_kind == hoisted__I64_84));
-                    if (hoisted__Bool_85) {
-                        I64 hoisted__I64_78 = 0;
-                        _err_kind = hoisted__I64_78;
-                        U32 hoisted__U32_79 = 1;
-                        Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_79);
+                Bool hoisted__Bool_180 = ((Bool)((((OwnType *)(&p->own_type))->tag) == OwnType_TAG_Ref));
+                if (hoisted__Bool_180) {
+                    U32 hoisted__U32_151 = 1;
+                    U32 hoisted__U32_152 = ((U32)(i + hoisted__U32_151));
+                    Expr *_bang_ret_1 = (((Bool)((U32)(hoisted__U32_152) < e->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_152))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
+                    I64 hoisted__I64_153 = 1;
+                    Bool hoisted__Bool_154 = ((Bool)(_err_kind == hoisted__I64_153));
+                    if (hoisted__Bool_154) {
+                        I64 hoisted__I64_147 = 0;
+                        _err_kind = hoisted__I64_147;
+                        U32 hoisted__U32_148 = 1;
+                        Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_148);
                         Vec__Str_push(&_va_Vec_5, &_til_str_lits.h4d3ab87300de);
-                        panic(&_va_Vec_5, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_81);
+                        panic(&_va_Vec_5, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_150);
                     }
-                    Bool hoisted__Bool_86 = 1;
-                    { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_expr(_bang_ret_1, state, lp, hoisted__Bool_86); Str_delete(&value, (Bool){0}); value = _new; }
+                    Bool hoisted__Bool_155 = 1;
+                    { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_expr(_bang_ret_1, state, lp, hoisted__Bool_155); Str_delete(&value, (Bool){0}); value = _new; }
                     { Str _new = _til_str_lits.h6fea368eda85; Str_delete(&abi, (Bool){0}); abi = _new; }
                 } else {
-                    U32 hoisted__U32_100 = 1;
-                    U32 hoisted__U32_101 = ((U32)(i + hoisted__U32_100));
-                    Expr *_bang_ret_2 = (((Bool)((U32)(hoisted__U32_101) < e->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_101))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
-                    I64 hoisted__I64_102 = 1;
-                    Bool hoisted__Bool_103 = ((Bool)(_err_kind == hoisted__I64_102));
-                    if (hoisted__Bool_103) {
-                        I64 hoisted__I64_87 = 0;
-                        _err_kind = hoisted__I64_87;
-                        U32 hoisted__U32_88 = 1;
-                        Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_88);
+                    U32 hoisted__U32_169 = 1;
+                    U32 hoisted__U32_170 = ((U32)(i + hoisted__U32_169));
+                    Expr *_bang_ret_2 = (((Bool)((U32)(hoisted__U32_170) < e->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_170))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
+                    I64 hoisted__I64_171 = 1;
+                    Bool hoisted__Bool_172 = ((Bool)(_err_kind == hoisted__I64_171));
+                    if (hoisted__Bool_172) {
+                        I64 hoisted__I64_156 = 0;
+                        _err_kind = hoisted__I64_156;
+                        U32 hoisted__U32_157 = 1;
+                        Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_157);
                         Vec__Str_push(&_va_Vec_6, &_til_str_lits.h4d3ab87300de);
-                        panic(&_va_Vec_6, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_90);
+                        panic(&_va_Vec_6, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_159);
                     }
-                    Bool hoisted__Bool_104 = 0;
-                    Str raw = priv___src_self_codegen_mlir_codegen_til__mlir_expr(_bang_ret_2, state, lp, hoisted__Bool_104);
-                    U32 hoisted__U32_105 = 1;
-                    U32 hoisted__U32_106 = ((U32)(i + hoisted__U32_105));
-                    Expr *_bang_ret_3 = (((Bool)((U32)(hoisted__U32_106) < e->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_106))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
-                    I64 hoisted__I64_107 = 1;
-                    Bool hoisted__Bool_108 = ((Bool)(_err_kind == hoisted__I64_107));
-                    if (hoisted__Bool_108) {
-                        I64 hoisted__I64_91 = 0;
-                        _err_kind = hoisted__I64_91;
-                        U32 hoisted__U32_92 = 1;
-                        Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_92);
+                    Bool hoisted__Bool_173 = 0;
+                    Str raw = priv___src_self_codegen_mlir_codegen_til__mlir_expr(_bang_ret_2, state, lp, hoisted__Bool_173);
+                    U32 hoisted__U32_174 = 1;
+                    U32 hoisted__U32_175 = ((U32)(i + hoisted__U32_174));
+                    Expr *_bang_ret_3 = (((Bool)((U32)(hoisted__U32_175) < e->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_175))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
+                    I64 hoisted__I64_176 = 1;
+                    Bool hoisted__Bool_177 = ((Bool)(_err_kind == hoisted__I64_176));
+                    if (hoisted__Bool_177) {
+                        I64 hoisted__I64_160 = 0;
+                        _err_kind = hoisted__I64_160;
+                        U32 hoisted__U32_161 = 1;
+                        Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_161);
                         Vec__Str_push(&_va_Vec_7, &_til_str_lits.h4d3ab87300de);
-                        panic(&_va_Vec_7, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_94);
+                        panic(&_va_Vec_7, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_163);
                     }
                     { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_coerce(&raw, _bang_ret_3, &t, state, lp); Str_delete(&value, (Bool){0}); value = _new; }
-                    Bool hoisted__Bool_110 = Str_eq(&t, &_til_str_lits.h0000005977ff);
-                    if (hoisted__Bool_110) {
-                        U32 hoisted__U32_95 = 3;
-                        Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_95);
+                    Bool hoisted__Bool_179 = Str_eq(&t, &_til_str_lits.h0000005977ff);
+                    if (hoisted__Bool_179) {
+                        U32 hoisted__U32_164 = 3;
+                        Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_164);
                         Vec__Str_push(&_va_Vec_8, &_til_str_lits.h93c57ce61d9a);
-                        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_97 = Str_clone(&value);
-                        Vec__Str_push(&_va_Vec_8, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_97);
+                        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_166 = Str_clone(&value);
+                        Vec__Str_push(&_va_Vec_8, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_166);
                         Vec__Str_push(&_va_Vec_8, &_til_str_lits.h020506ef055d);
-                        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_99 = format(&_va_Vec_8);
-                        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_99); Str_delete(&value, (Bool){0}); value = _new; }
-                        Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_99, 0);
+                        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_168 = format(&_va_Vec_8);
+                        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_168); Str_delete(&value, (Bool){0}); value = _new; }
+                        Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_168, 0);
                         { Str _new = _til_str_lits.h000000597806; Str_delete(&abi, (Bool){0}); abi = _new; }
                     }
                     Str_delete(&raw, 0);
                 }
             }
-            U32 hoisted__U32_138 = ((types.count));
-            U32 hoisted__U32_139 = 0;
-            Bool hoisted__Bool_140 = ((Bool)(hoisted__U32_138 > hoisted__U32_139));
-            if (hoisted__Bool_140) {
-                U32 hoisted__U32_112 = 2;
-                Vec__Str _va_Vec_9 = Vec__Str_with_capacity(hoisted__U32_112);
-                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_113 = Str_clone(&args);
-                Vec__Str_push(&_va_Vec_9, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_113);
+            U32 hoisted__U32_205 = ((types.count));
+            U32 hoisted__U32_206 = 0;
+            Bool hoisted__Bool_207 = ((Bool)(hoisted__U32_205 > hoisted__U32_206));
+            if (hoisted__Bool_207) {
+                U32 hoisted__U32_181 = 2;
+                Vec__Str _va_Vec_9 = Vec__Str_with_capacity(hoisted__U32_181);
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_182 = Str_clone(&args);
+                Vec__Str_push(&_va_Vec_9, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_182);
                 Vec__Str_push(&_va_Vec_9, &_til_str_lits.h000000597011);
                 { Str _new = format(&_va_Vec_9); Str_delete(&args, (Bool){0}); args = _new; }
-                U32 hoisted__U32_115 = 2;
-                Vec__Str _va_Vec_10 = Vec__Str_with_capacity(hoisted__U32_115);
-                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_116 = Str_clone(&types);
-                Vec__Str_push(&_va_Vec_10, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_116);
+                U32 hoisted__U32_184 = 2;
+                Vec__Str _va_Vec_10 = Vec__Str_with_capacity(hoisted__U32_184);
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_185 = Str_clone(&types);
+                Vec__Str_push(&_va_Vec_10, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_185);
                 Vec__Str_push(&_va_Vec_10, &_til_str_lits.h000000597011);
                 { Str _new = format(&_va_Vec_10); Str_delete(&types, (Bool){0}); types = _new; }
-                U32 hoisted__U32_118 = 2;
-                Vec__Str _va_Vec_11 = Vec__Str_with_capacity(hoisted__U32_118);
-                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_119 = Str_clone(&declaration);
-                Vec__Str_push(&_va_Vec_11, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_119);
+                U32 hoisted__U32_187 = 2;
+                Vec__Str _va_Vec_11 = Vec__Str_with_capacity(hoisted__U32_187);
+                Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_188 = Str_clone(&declaration);
+                Vec__Str_push(&_va_Vec_11, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_188);
                 Vec__Str_push(&_va_Vec_11, &_til_str_lits.h000000597011);
                 { Str _new = format(&_va_Vec_11); Str_delete(&declaration, (Bool){0}); declaration = _new; }
             }
-            U32 hoisted__U32_141 = 2;
-            Vec__Str _va_Vec_13 = Vec__Str_with_capacity(hoisted__U32_141);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_142 = Str_clone(&args);
-            Vec__Str_push(&_va_Vec_13, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_142);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_143 = Str_clone(&value);
-            Vec__Str_push(&_va_Vec_13, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_143);
+            U32 hoisted__U32_208 = 2;
+            Vec__Str _va_Vec_13 = Vec__Str_with_capacity(hoisted__U32_208);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_209 = Str_clone(&args);
+            Vec__Str_push(&_va_Vec_13, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_209);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_210 = Str_clone(&value);
+            Vec__Str_push(&_va_Vec_13, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_210);
             { Str _new = format(&_va_Vec_13); Str_delete(&args, (Bool){0}); args = _new; }
-            U32 hoisted__U32_144 = 2;
-            Vec__Str _va_Vec_14 = Vec__Str_with_capacity(hoisted__U32_144);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_145 = Str_clone(&types);
-            Vec__Str_push(&_va_Vec_14, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_145);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_146 = Str_clone(&abi);
-            Vec__Str_push(&_va_Vec_14, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_146);
+            U32 hoisted__U32_211 = 2;
+            Vec__Str _va_Vec_14 = Vec__Str_with_capacity(hoisted__U32_211);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_212 = Str_clone(&types);
+            Vec__Str_push(&_va_Vec_14, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_212);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_213 = Str_clone(&abi);
+            Vec__Str_push(&_va_Vec_14, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_213);
             { Str _new = format(&_va_Vec_14); Str_delete(&types, (Bool){0}); types = _new; }
-            U32 hoisted__U32_147 = 2;
-            Vec__Str _va_Vec_15 = Vec__Str_with_capacity(hoisted__U32_147);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_148 = Str_clone(&declaration);
-            Vec__Str_push(&_va_Vec_15, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_148);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_149 = Str_clone(&abi);
-            Vec__Str_push(&_va_Vec_15, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_149);
+            U32 hoisted__U32_214 = 2;
+            Vec__Str _va_Vec_15 = Vec__Str_with_capacity(hoisted__U32_214);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_215 = Str_clone(&declaration);
+            Vec__Str_push(&_va_Vec_15, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_215);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_216 = Str_clone(&abi);
+            Vec__Str_push(&_va_Vec_15, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_216);
             { Str _new = format(&_va_Vec_15); Str_delete(&declaration, (Bool){0}); declaration = _new; }
-            Bool hoisted__Bool_151 = Str_neq(&abi, &_til_str_lits.h6fea368eda85);
-            if (hoisted__Bool_151) {
-                Type hoisted__Type_126 = declaration_resolved_type(p, &lp->ctx.scope, &lp->ctx.symbols);
-                Str extension = priv___src_self_codegen_mlir_codegen_til__mlir_integer_extension(hoisted__Type_126);
-                Type_delete(&hoisted__Type_126, 0);
-                U32 hoisted__U32_127 = ((extension.count));
-                U32 hoisted__U32_128 = 0;
-                Bool hoisted__Bool_129 = ((Bool)(hoisted__U32_127 > hoisted__U32_128));
-                if (hoisted__Bool_129) {
-                    U32 hoisted__U32_121 = 4;
-                    Vec__Str _va_Vec_12 = Vec__Str_with_capacity(hoisted__U32_121);
-                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_122 = Str_clone(&declaration);
-                    Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_122);
+            Bool hoisted__Bool_218 = Str_neq(&abi, &_til_str_lits.h6fea368eda85);
+            if (hoisted__Bool_218) {
+                Str extension = priv___src_self_codegen_mlir_codegen_til__mlir_integer_extension(pt);
+                U32 hoisted__U32_195 = ((extension.count));
+                U32 hoisted__U32_196 = 0;
+                Bool hoisted__Bool_197 = ((Bool)(hoisted__U32_195 > hoisted__U32_196));
+                if (hoisted__Bool_197) {
+                    U32 hoisted__U32_190 = 4;
+                    Vec__Str _va_Vec_12 = Vec__Str_with_capacity(hoisted__U32_190);
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_191 = Str_clone(&declaration);
+                    Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_191);
                     Vec__Str_push(&_va_Vec_12, &_til_str_lits.hd09dc9d14e69);
-                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_124 = Str_clone(&extension);
-                    Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_124);
+                    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_193 = Str_clone(&extension);
+                    Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_193);
                     Vec__Str_push(&_va_Vec_12, &_til_str_lits.h00000002b622);
                     { Str _new = format(&_va_Vec_12); Str_delete(&declaration, (Bool){0}); declaration = _new; }
                 }
                 Str_delete(&extension, 0);
             }
             Str_delete(&abi, 0);
+            Type_delete(&pt, 0);
             Str_delete(&t, 0);
             Str_delete(&value, 0);
         }
     }
     Str abi_ret = Str_clone(&ret);
-    Bool hoisted__Bool_263 = Str_eq(&ret, &_til_str_lits.h0000005977ff);
-    if (hoisted__Bool_263) {
+    Bool hoisted__Bool_330 = Str_eq(&ret, &_til_str_lits.h0000005977ff);
+    if (hoisted__Bool_330) {
         { Str _new = _til_str_lits.h000000597806; Str_delete(&abi_ret, (Bool){0}); abi_ret = _new; }
     }
-    Bool hoisted__Bool_264 = priv___src_self_codegen_mlir_codegen_til__mlir_record(&ret);
-    if (hoisted__Bool_264) {
+    Bool hoisted__Bool_331 = priv___src_self_codegen_mlir_codegen_til__mlir_record(&ret);
+    if (hoisted__Bool_331) {
         { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_record_abi(&ret); Str_delete(&abi_ret, (Bool){0}); abi_ret = _new; }
     }
-    Bool _m_Bool_152 = 0;
+    Bool _m_Bool_219 = 0;
     {
-        Bool hoisted__Bool_155 = 1;
-        Bool hoisted__Bool_156 = ((Bool)(boxed_return == hoisted__Bool_155));
-        if (hoisted__Bool_156) {
-            Bool hoisted__Bool_153 = 1;
-            _m_Bool_152 = hoisted__Bool_153;
+        Bool hoisted__Bool_222 = 1;
+        Bool hoisted__Bool_223 = ((Bool)(boxed_return == hoisted__Bool_222));
+        if (hoisted__Bool_223) {
+            Bool hoisted__Bool_220 = 1;
+            _m_Bool_219 = hoisted__Bool_220;
         } else {
-            Bool hoisted__Bool_154 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
-            _m_Bool_152 = hoisted__Bool_154;
+            Bool hoisted__Bool_221 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
+            _m_Bool_219 = hoisted__Bool_221;
         }
     }
-    if (_m_Bool_152) {
+    if (_m_Bool_219) {
         { Str _new = _til_str_lits.h6fea368eda85; Str_delete(&abi_ret, (Bool){0}); abi_ret = _new; }
     }
     if (sret) {
         { Str _new = _til_str_lits.h00017c9faa57; Str_delete(&abi_ret, (Bool){0}); abi_ret = _new; }
     }
-    U32 hoisted__U32_265 = 5;
-    Vec__Str _va_Vec_26 = Vec__Str_with_capacity(hoisted__U32_265);
+    U32 hoisted__U32_332 = 5;
+    Vec__Str _va_Vec_26 = Vec__Str_with_capacity(hoisted__U32_332);
     Vec__Str_push(&_va_Vec_26, &_til_str_lits.h6472f862a55c);
-    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_267 = Str_clone(&symbol);
-    Vec__Str_push(&_va_Vec_26, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_267);
+    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_334 = Str_clone(&symbol);
+    Vec__Str_push(&_va_Vec_26, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_334);
     Vec__Str_push(&_va_Vec_26, &_til_str_lits.h000000596ecf);
-    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_269 = Str_clone(&declaration);
-    Vec__Str_push(&_va_Vec_26, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_269);
+    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_336 = Str_clone(&declaration);
+    Vec__Str_push(&_va_Vec_26, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_336);
     Vec__Str_push(&_va_Vec_26, &_til_str_lits.h00000002b5ce);
     Str signature = format(&_va_Vec_26);
     Str_delete(&declaration, 0);
-    Bool hoisted__Bool_272 = Str_neq(&abi_ret, &_til_str_lits.h00017c9faa57);
-    if (hoisted__Bool_272) {
+    Bool hoisted__Bool_339 = Str_neq(&abi_ret, &_til_str_lits.h00017c9faa57);
+    if (hoisted__Bool_339) {
         Str extension = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-        Bool _m_Bool_157 = 0;
+        Bool _m_Bool_224 = 0;
         {
             {
-                U32 hoisted__U32_162 = ((fd->sig.return_type.count));
-                U32 hoisted__U32_163 = 0;
-                Bool _sw_Bool_158 = ((Bool)(hoisted__U32_162 > hoisted__U32_163));
-                Bool hoisted__Bool_164 = 1;
-                Bool hoisted__Bool_165 = ((Bool)(_sw_Bool_158 == hoisted__Bool_164));
-                if (hoisted__Bool_165) {
-                    Bool hoisted__Bool_159 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
-                    Bool hoisted__Bool_160 = ((Bool)(!(hoisted__Bool_159)));
-                    _m_Bool_157 = hoisted__Bool_160;
+                U32 hoisted__U32_229 = ((fd->sig.return_type.count));
+                U32 hoisted__U32_230 = 0;
+                Bool _sw_Bool_225 = ((Bool)(hoisted__U32_229 > hoisted__U32_230));
+                Bool hoisted__Bool_231 = 1;
+                Bool hoisted__Bool_232 = ((Bool)(_sw_Bool_225 == hoisted__Bool_231));
+                if (hoisted__Bool_232) {
+                    Bool hoisted__Bool_226 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
+                    Bool hoisted__Bool_227 = ((Bool)(!(hoisted__Bool_226)));
+                    _m_Bool_224 = hoisted__Bool_227;
                 } else {
-                    Bool hoisted__Bool_161 = 0;
-                    _m_Bool_157 = hoisted__Bool_161;
+                    Bool hoisted__Bool_228 = 0;
+                    _m_Bool_224 = hoisted__Bool_228;
                 }
             }
-            Bool hoisted__Bool_168 = 1;
-            Bool hoisted__Bool_169 = ((Bool)(_m_Bool_157 == hoisted__Bool_168));
-            if (hoisted__Bool_169) {
-                Bool hoisted__Bool_166 = ((Bool)(!(boxed_return)));
-                _m_Bool_157 = hoisted__Bool_166;
+            Bool hoisted__Bool_235 = 1;
+            Bool hoisted__Bool_236 = ((Bool)(_m_Bool_224 == hoisted__Bool_235));
+            if (hoisted__Bool_236) {
+                Bool hoisted__Bool_233 = ((Bool)(!(boxed_return)));
+                _m_Bool_224 = hoisted__Bool_233;
             } else {
-                Bool hoisted__Bool_167 = 0;
-                _m_Bool_157 = hoisted__Bool_167;
+                Bool hoisted__Bool_234 = 0;
+                _m_Bool_224 = hoisted__Bool_234;
             }
         }
-        if (_m_Bool_157) {
-            Type hoisted__Type_170 = type_from_name_init_name(&fd->sig.return_type, &lp->ctx.scope, &lp->ctx.symbols);
-            { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_integer_extension(hoisted__Type_170); Str_delete(&extension, (Bool){0}); extension = _new; }
-            Type_delete(&hoisted__Type_170, 0);
+        if (_m_Bool_224) {
+            Type hoisted__Type_237 = type_from_name_init_name(&fd->sig.return_type, &lp->ctx.scope, &lp->ctx.symbols);
+            { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_integer_extension(hoisted__Type_237); Str_delete(&extension, (Bool){0}); extension = _new; }
+            Type_delete(&hoisted__Type_237, 0);
         }
-        U32 hoisted__U32_182 = ((extension.count));
-        U32 hoisted__U32_183 = 0;
-        Bool hoisted__Bool_184 = ((Bool)(hoisted__U32_182 > hoisted__U32_183));
-        if (hoisted__Bool_184) {
-            U32 hoisted__U32_171 = 6;
-            Vec__Str _va_Vec_16 = Vec__Str_with_capacity(hoisted__U32_171);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_172 = Str_clone(&signature);
-            Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_172);
+        U32 hoisted__U32_249 = ((extension.count));
+        U32 hoisted__U32_250 = 0;
+        Bool hoisted__Bool_251 = ((Bool)(hoisted__U32_249 > hoisted__U32_250));
+        if (hoisted__Bool_251) {
+            U32 hoisted__U32_238 = 6;
+            Vec__Str _va_Vec_16 = Vec__Str_with_capacity(hoisted__U32_238);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_239 = Str_clone(&signature);
+            Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_239);
             Vec__Str_push(&_va_Vec_16, &_til_str_lits.h00310a5bc958);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_174 = Str_clone(&abi_ret);
-            Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_174);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_241 = Str_clone(&abi_ret);
+            Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_241);
             Vec__Str_push(&_va_Vec_16, &_til_str_lits.hd09dc9d14e69);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_176 = Str_clone(&extension);
-            Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_176);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_243 = Str_clone(&extension);
+            Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_243);
             Vec__Str_push(&_va_Vec_16, &_til_str_lits.h000000597a8b);
             { Str _new = format(&_va_Vec_16); Str_delete(&signature, (Bool){0}); signature = _new; }
         } else {
-            U32 hoisted__U32_178 = 3;
-            Vec__Str _va_Vec_17 = Vec__Str_with_capacity(hoisted__U32_178);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_179 = Str_clone(&signature);
-            Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_179);
+            U32 hoisted__U32_245 = 3;
+            Vec__Str _va_Vec_17 = Vec__Str_with_capacity(hoisted__U32_245);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_246 = Str_clone(&signature);
+            Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_246);
             Vec__Str_push(&_va_Vec_17, &_til_str_lits.h00017c6f6330);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_181 = Str_clone(&abi_ret);
-            Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_181);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_248 = Str_clone(&abi_ret);
+            Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_248);
             { Str _new = format(&_va_Vec_17); Str_delete(&signature, (Bool){0}); signature = _new; }
         }
         Str_delete(&extension, 0);
     }
-    U32 hoisted__U32_273 = 2;
-    Vec__Str _va_Vec_27 = Vec__Str_with_capacity(hoisted__U32_273);
-    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_274 = Str_clone(&signature);
-    Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_274);
+    U32 hoisted__U32_340 = 2;
+    Vec__Str _va_Vec_27 = Vec__Str_with_capacity(hoisted__U32_340);
+    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_341 = Str_clone(&signature);
+    Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_341);
     Vec__Str_push(&_va_Vec_27, &_til_str_lits.h00000002b5af);
-    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_276 = format(&_va_Vec_27);
+    Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_343 = format(&_va_Vec_27);
     Str_delete(&signature, 0);
-    Map__Str_Str_set(&state->externals, &symbol, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_276);
+    Map__Str_Str_set(&state->externals, &symbol, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_343);
     Str result = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    Bool hoisted__Bool_278 = Str_eq(&abi_ret, &_til_str_lits.h00017c9faa57);
-    if (hoisted__Bool_278) {
-        U32 hoisted__U32_185 = 8;
-        Vec__Str _va_Vec_18 = Vec__Str_with_capacity(hoisted__U32_185);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_186 = Str_clone(&state->text);
-        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_186);
+    Bool hoisted__Bool_345 = Str_eq(&abi_ret, &_til_str_lits.h00017c9faa57);
+    if (hoisted__Bool_345) {
+        U32 hoisted__U32_252 = 8;
+        Vec__Str _va_Vec_18 = Vec__Str_with_capacity(hoisted__U32_252);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_253 = Str_clone(&state->text);
+        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_253);
         Vec__Str_push(&_va_Vec_18, &_til_str_lits.h8e5c83a57a6c);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_188 = Str_clone(&symbol);
-        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_188);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_255 = Str_clone(&symbol);
+        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_255);
         Vec__Str_push(&_va_Vec_18, &_til_str_lits.h000000596ecf);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_190 = Str_clone(&args);
-        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_190);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_257 = Str_clone(&args);
+        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_257);
         Vec__Str_push(&_va_Vec_18, &_til_str_lits.h00310af773f0);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_192 = Str_clone(&types);
-        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_192);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_259 = Str_clone(&types);
+        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_259);
         Vec__Str_push(&_va_Vec_18, &_til_str_lits.he4945ef24954);
         { Str _old = state->text;
         state->text = format(&_va_Vec_18);
         Str_delete(&_old, (Bool){0}); }
     } else {
-        U32 hoisted__U32_194 = 8;
-        Vec__Str _va_Vec_19 = Vec__Str_with_capacity(hoisted__U32_194);
+        U32 hoisted__U32_261 = 8;
+        Vec__Str _va_Vec_19 = Vec__Str_with_capacity(hoisted__U32_261);
         Vec__Str_push(&_va_Vec_19, &_til_str_lits.h3527db01e76c);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_196 = Str_clone(&symbol);
-        Vec__Str_push(&_va_Vec_19, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_196);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_263 = Str_clone(&symbol);
+        Vec__Str_push(&_va_Vec_19, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_263);
         Vec__Str_push(&_va_Vec_19, &_til_str_lits.h000000596ecf);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_198 = Str_clone(&args);
-        Vec__Str_push(&_va_Vec_19, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_198);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_265 = Str_clone(&args);
+        Vec__Str_push(&_va_Vec_19, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_265);
         Vec__Str_push(&_va_Vec_19, &_til_str_lits.h00310af773f0);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_200 = Str_clone(&types);
-        Vec__Str_push(&_va_Vec_19, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_200);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_267 = Str_clone(&types);
+        Vec__Str_push(&_va_Vec_19, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_267);
         Vec__Str_push(&_va_Vec_19, &_til_str_lits.h00310af74079);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_202 = Str_clone(&abi_ret);
-        Vec__Str_push(&_va_Vec_19, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_202);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_203 = format(&_va_Vec_19);
-        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_203); Str_delete(&result, (Bool){0}); result = _new; }
-        Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_203, 0);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_269 = Str_clone(&abi_ret);
+        Vec__Str_push(&_va_Vec_19, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_269);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_270 = format(&_va_Vec_19);
+        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_270); Str_delete(&result, (Bool){0}); result = _new; }
+        Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_270, 0);
     }
     Str_delete(&args, 0);
     Str_delete(&symbol, 0);
     Str_delete(&types, 0);
     if (sret) {
-        U32 hoisted__U32_204 = 4;
-        Vec__Str _va_Vec_20 = Vec__Str_with_capacity(hoisted__U32_204);
+        U32 hoisted__U32_271 = 4;
+        Vec__Str _va_Vec_20 = Vec__Str_with_capacity(hoisted__U32_271);
         Vec__Str_push(&_va_Vec_20, &_til_str_lits.hcb642eb4ee8e);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_206 = Str_clone(&result_slot);
-        Vec__Str_push(&_va_Vec_20, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_206);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_273 = Str_clone(&result_slot);
+        Vec__Str_push(&_va_Vec_20, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_273);
         Vec__Str_push(&_va_Vec_20, &_til_str_lits.hc8e18e8a5003);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_208 = Str_clone(&ret);
-        Vec__Str_push(&_va_Vec_20, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_208);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_209 = format(&_va_Vec_20);
-        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_209); Str_delete(&result, (Bool){0}); result = _new; }
-        Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_209, 0);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_275 = Str_clone(&ret);
+        Vec__Str_push(&_va_Vec_20, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_275);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_276 = format(&_va_Vec_20);
+        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_276); Str_delete(&result, (Bool){0}); result = _new; }
+        Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_276, 0);
     } else {
         if (boxed_return) {
             Str box = Str_clone(&result);
-            U32 hoisted__U32_210 = 4;
-            Vec__Str _va_Vec_21 = Vec__Str_with_capacity(hoisted__U32_210);
+            U32 hoisted__U32_277 = 4;
+            Vec__Str _va_Vec_21 = Vec__Str_with_capacity(hoisted__U32_277);
             Vec__Str_push(&_va_Vec_21, &_til_str_lits.hcb642eb4ee8e);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_212 = Str_clone(&box);
-            Vec__Str_push(&_va_Vec_21, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_212);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_279 = Str_clone(&box);
+            Vec__Str_push(&_va_Vec_21, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_279);
             Vec__Str_push(&_va_Vec_21, &_til_str_lits.hc8e18e8a5003);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_214 = Str_clone(&ret);
-            Vec__Str_push(&_va_Vec_21, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_214);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_215 = format(&_va_Vec_21);
-            { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_215); Str_delete(&result, (Bool){0}); result = _new; }
-            Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_215, 0);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_281 = Str_clone(&ret);
+            Vec__Str_push(&_va_Vec_21, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_281);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_282 = format(&_va_Vec_21);
+            { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_282); Str_delete(&result, (Bool){0}); result = _new; }
+            Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_282, 0);
             Map__Str_Str_set(&state->externals, &_til_str_lits.h00017c96f087, &_til_str_lits.h853b91b47257);
-            U32 hoisted__U32_218 = 4;
-            Vec__Str _va_Vec_22 = Vec__Str_with_capacity(hoisted__U32_218);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_219 = Str_clone(&state->text);
-            Vec__Str_push(&_va_Vec_22, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_219);
+            U32 hoisted__U32_285 = 4;
+            Vec__Str _va_Vec_22 = Vec__Str_with_capacity(hoisted__U32_285);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_286 = Str_clone(&state->text);
+            Vec__Str_push(&_va_Vec_22, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_286);
             Vec__Str_push(&_va_Vec_22, &_til_str_lits.haa987a8390b4);
-            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_221 = Str_clone(&box);
-            Vec__Str_push(&_va_Vec_22, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_221);
+            Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_288 = Str_clone(&box);
+            Vec__Str_push(&_va_Vec_22, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_288);
             Vec__Str_push(&_va_Vec_22, &_til_str_lits.h00832b5f011f);
             { Str _old = state->text;
             state->text = format(&_va_Vec_22);
             Str_delete(&_old, (Bool){0}); }
             Str_delete(&box, 0);
         } else {
-            Bool _m_Bool_223 = 0;
+            Bool _m_Bool_290 = 0;
             {
-                Bool _sw_Bool_224 = priv___src_self_codegen_mlir_codegen_til__mlir_record(&ret);
-                Bool hoisted__Bool_228 = 1;
-                Bool hoisted__Bool_229 = ((Bool)(_sw_Bool_224 == hoisted__Bool_228));
-                if (hoisted__Bool_229) {
-                    Bool hoisted__Bool_225 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
-                    Bool hoisted__Bool_226 = ((Bool)(!(hoisted__Bool_225)));
-                    _m_Bool_223 = hoisted__Bool_226;
+                Bool _sw_Bool_291 = priv___src_self_codegen_mlir_codegen_til__mlir_record(&ret);
+                Bool hoisted__Bool_295 = 1;
+                Bool hoisted__Bool_296 = ((Bool)(_sw_Bool_291 == hoisted__Bool_295));
+                if (hoisted__Bool_296) {
+                    Bool hoisted__Bool_292 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
+                    Bool hoisted__Bool_293 = ((Bool)(!(hoisted__Bool_292)));
+                    _m_Bool_290 = hoisted__Bool_293;
                 } else {
-                    Bool hoisted__Bool_227 = 0;
-                    _m_Bool_223 = hoisted__Bool_227;
+                    Bool hoisted__Bool_294 = 0;
+                    _m_Bool_290 = hoisted__Bool_294;
                 }
             }
-            if (_m_Bool_223) {
+            if (_m_Bool_290) {
                 { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_record_cast(&result, &abi_ret, &ret, state); Str_delete(&result, (Bool){0}); result = _new; }
             } else {
-                Bool hoisted__Bool_239 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
-                if (hoisted__Bool_239) {
-                    Type hoisted__Type_230 = type_from_name_init_name(&fd->sig.return_type, &lp->ctx.scope, &lp->ctx.symbols);
-                    Bool hoisted__Bool_231 = priv___src_self_codegen_mlir_codegen_til__mlir_signed(hoisted__Type_230);
-                    Type_delete(&hoisted__Type_230, 0);
-                    { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_pointer_result(&result, e, borrow, state, lp, &ret, hoisted__Bool_231); Str_delete(&result, (Bool){0}); result = _new; }
+                Bool hoisted__Bool_306 = ((Bool)((((OwnType *)(&fd->sig.return_own_type))->tag) == OwnType_TAG_Ref));
+                if (hoisted__Bool_306) {
+                    Type hoisted__Type_297 = type_from_name_init_name(&fd->sig.return_type, &lp->ctx.scope, &lp->ctx.symbols);
+                    Bool hoisted__Bool_298 = priv___src_self_codegen_mlir_codegen_til__mlir_signed(hoisted__Type_297);
+                    Type_delete(&hoisted__Type_297, 0);
+                    { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_pointer_result(&result, e, borrow, state, lp, &ret, hoisted__Bool_298); Str_delete(&result, (Bool){0}); result = _new; }
                 } else {
-                    Bool hoisted__Bool_238 = Str_eq(&ret, &_til_str_lits.h0000005977ff);
-                    if (hoisted__Bool_238) {
-                        U32 hoisted__U32_232 = 3;
-                        Vec__Str _va_Vec_23 = Vec__Str_with_capacity(hoisted__U32_232);
+                    Bool hoisted__Bool_305 = Str_eq(&ret, &_til_str_lits.h0000005977ff);
+                    if (hoisted__Bool_305) {
+                        U32 hoisted__U32_299 = 3;
+                        Vec__Str _va_Vec_23 = Vec__Str_with_capacity(hoisted__U32_299);
                         Vec__Str_push(&_va_Vec_23, &_til_str_lits.h0c798e629e40);
-                        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_234 = Str_clone(&result);
-                        Vec__Str_push(&_va_Vec_23, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_234);
+                        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_301 = Str_clone(&result);
+                        Vec__Str_push(&_va_Vec_23, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_301);
                         Vec__Str_push(&_va_Vec_23, &_til_str_lits.h020721c6ae9d);
-                        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_236 = format(&_va_Vec_23);
-                        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_236); Str_delete(&result, (Bool){0}); result = _new; }
-                        Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_236, 0);
+                        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_303 = format(&_va_Vec_23);
+                        { Str _new = priv___src_self_codegen_mlir_codegen_til__mlir_value(state, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_303); Str_delete(&result, (Bool){0}); result = _new; }
+                        Str_delete(&hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_303, 0);
                     }
                 }
             }
         }
     }
     Str_delete(&result_slot, 0);
-    U32 hoisted__U32_279 = ((fd->sig.throw_types.count));
-    U32 hoisted__U32_280 = 0;
-    Bool hoisted__Bool_281 = ((Bool)(hoisted__U32_279 > hoisted__U32_280));
-    if (hoisted__Bool_281) {
-        U32 hoisted__U32_246 = ((e->children.count));
-        U32 hoisted__U32_247 = 1;
-        U32 hoisted__U32_248 = ((U32)(hoisted__U32_246 - hoisted__U32_247));
-        Expr *_bang_ret_4 = (((Bool)((U32)(hoisted__U32_248) < e->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_248))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
-        I64 hoisted__I64_249 = 1;
-        Bool hoisted__Bool_250 = ((Bool)(_err_kind == hoisted__I64_249));
-        if (hoisted__Bool_250) {
-            I64 hoisted__I64_240 = 0;
-            _err_kind = hoisted__I64_240;
-            U32 hoisted__U32_241 = 1;
-            Vec__Str _va_Vec_24 = Vec__Str_with_capacity(hoisted__U32_241);
+    U32 hoisted__U32_346 = ((fd->sig.throw_types.count));
+    U32 hoisted__U32_347 = 0;
+    Bool hoisted__Bool_348 = ((Bool)(hoisted__U32_346 > hoisted__U32_347));
+    if (hoisted__Bool_348) {
+        U32 hoisted__U32_313 = ((e->children.count));
+        U32 hoisted__U32_314 = 1;
+        U32 hoisted__U32_315 = ((U32)(hoisted__U32_313 - hoisted__U32_314));
+        Expr *_bang_ret_4 = (((Bool)((U32)(hoisted__U32_315) < e->children.count)) ? (Expr *)(((Expr *)((void *)((U8 *)(TIL_OWN_GET(U8, (e->children.data))) + (((U64)(((U64)((U32)(hoisted__U32_315))) * ((U64)(184))))))))) : (_err_kind = 1, (Expr *)NULL));
+        I64 hoisted__I64_316 = 1;
+        Bool hoisted__Bool_317 = ((Bool)(_err_kind == hoisted__I64_316));
+        if (hoisted__Bool_317) {
+            I64 hoisted__I64_307 = 0;
+            _err_kind = hoisted__I64_307;
+            U32 hoisted__U32_308 = 1;
+            Vec__Str _va_Vec_24 = Vec__Str_with_capacity(hoisted__U32_308);
             Vec__Str_push(&_va_Vec_24, &_til_str_lits.h4d3ab87300de);
-            panic(&_va_Vec_24, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_243);
+            panic(&_va_Vec_24, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_310);
         }
         switch ((_bang_ret_4->node_type).tag) {
         case NodeType_TAG_Ident: {
             IdentData *id = ((void *)((U8 *)(&_bang_ret_4->node_type) + offsetof(NodeType, data)));
-            Str *hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_244 = ident_name(id, &lp->ctx.symbols.names);
-            Bool hoisted__Bool_245 = Str_eq(hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_244, &state->error_parameter);
-            if (hoisted__Bool_245) {
+            Str *hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_311 = ident_name(id, &lp->ctx.symbols.names);
+            Bool hoisted__Bool_312 = Str_eq(hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_311, &state->error_parameter);
+            if (hoisted__Bool_312) {
                 priv___src_self_codegen_mlir_codegen_til__mlir_error_write(state);
             }
             break;
@@ -329433,16 +329603,16 @@ static Str priv___src_self_codegen_mlir_codegen_til__mlir_runtime_call(Expr * e,
         }
     }
     if (fd->noreturn) {
-        U32 hoisted__U32_251 = 2;
-        Vec__Str _va_Vec_25 = Vec__Str_with_capacity(hoisted__U32_251);
-        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_252 = Str_clone(&state->text);
-        Vec__Str_push(&_va_Vec_25, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_252);
+        U32 hoisted__U32_318 = 2;
+        Vec__Str _va_Vec_25 = Vec__Str_with_capacity(hoisted__U32_318);
+        Str hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_319 = Str_clone(&state->text);
+        Vec__Str_push(&_va_Vec_25, &hoisted__Str_self_codegen_mlir_codegen_mlir_runtime_call_319);
         Vec__Str_push(&_va_Vec_25, &_til_str_lits.hcd0d710248d2);
         { Str _old = state->text;
         state->text = format(&_va_Vec_25);
         Str_delete(&_old, (Bool){0}); }
-        Bool hoisted__Bool_254 = 1;
-        state->terminated = hoisted__Bool_254;
+        Bool hoisted__Bool_321 = 1;
+        state->terminated = hoisted__Bool_321;
     }
     Str_delete(&abi_ret, 0);
     Str_delete(&ret, 0);
@@ -451836,7 +452006,8 @@ static Str priv___src_self_builder_til__c_build_flags(LoadedProgram * lp) {
     Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
     Str hoisted__Str_self_builder_c_build_flags_1 = Str_clone(&lp->cpu.c_flags);
     Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_c_build_flags_1);
-    Vec__Str_push(&_va_Vec_0, &_til_str_lits.h00000b874121);
+    Str hoisted__Str_self_builder_c_build_flags_2 = (Str){.c_str = TIL_OWN_LIT(" -O", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_c_build_flags_2);
     Str hoisted__Str_self_builder_c_build_flags_3 = U32_to_str(lp->opt_level);
     Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_c_build_flags_3);
     Str hoisted__Str_self_builder_c_build_flags_4 = (Str){.c_str = TIL_OWN_LIT(" -ffp-contract=off -fexcess-precision=standard", 46ULL), .count = 46ULL, .cap = TIL_CAP_LIT};
@@ -452325,93 +452496,101 @@ static I32 priv___src_self_builder_til__report_missing_target_archives(LoadedPro
 
 static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___src_self_builder_til__BuildPaths * paths) {
     I64 _err_kind = 0;
-    I32 hoisted__I32_130 = 0;
+    I32 hoisted__I32_246 = 0;
     FileError _err_FileError = {0};
     _err_FileError.operation = _til_str_lits.h000000001505;
     _err_FileError.path = _til_str_lits.h000000001505;
-    _err_FileError.code = hoisted__I32_130;
+    _err_FileError.code = hoisted__I32_246;
     _err_FileError.message = _til_str_lits.h000000001505;
+    I32 hoisted__I32_247 = priv___src_self_builder_til__report_missing_target_archives(lp);
+    I32 hoisted__I32_248 = 0;
+    Bool hoisted__Bool_249 = ((Bool)(hoisted__I32_247 != hoisted__I32_248));
+    if (hoisted__Bool_249) {
+        I32 hoisted__I32_0 = 1;
+        FileError_delete(&_err_FileError, 0);
+        return hoisted__I32_0;
+    }
     Str destination = Str_clone(&paths->bin_path);
-    U32 hoisted__U32_131 = 3;
-    Vec__Str _va_Vec_21 = Vec__Str_with_capacity(hoisted__U32_131);
-    Vec__Str_push(&_va_Vec_21, &_til_str_lits.he710ed10e1f4);
-    Str hoisted__Str_self_builder_compile_mlir_133 = LoadedProgram_runtime_stem(lp);
-    Vec__Str_push(&_va_Vec_21, &hoisted__Str_self_builder_compile_mlir_133);
-    Vec__Str_push(&_va_Vec_21, &_til_str_lits.h0000005970a2);
-    Str runtime_obj = format(&_va_Vec_21);
-    U32 hoisted__U32_135 = 3;
-    Vec__Str _va_Vec_22 = Vec__Str_with_capacity(hoisted__U32_135);
-    Vec__Str_push(&_va_Vec_22, &_til_str_lits.he710ed10e1f4);
-    Str hoisted__Str_self_builder_compile_mlir_137 = LoadedProgram_core_stem(lp);
-    Vec__Str_push(&_va_Vec_22, &hoisted__Str_self_builder_compile_mlir_137);
-    Vec__Str_push(&_va_Vec_22, &_til_str_lits.h0000005970a2);
-    Str core_obj = format(&_va_Vec_22);
+    U32 hoisted__U32_250 = 3;
+    Vec__Str _va_Vec_28 = Vec__Str_with_capacity(hoisted__U32_250);
+    Vec__Str_push(&_va_Vec_28, &_til_str_lits.he710ed10e1f4);
+    Str hoisted__Str_self_builder_compile_mlir_252 = LoadedProgram_runtime_stem(lp);
+    Vec__Str_push(&_va_Vec_28, &hoisted__Str_self_builder_compile_mlir_252);
+    Vec__Str_push(&_va_Vec_28, &_til_str_lits.h0000005970a2);
+    Str runtime_obj = format(&_va_Vec_28);
+    U32 hoisted__U32_254 = 3;
+    Vec__Str _va_Vec_29 = Vec__Str_with_capacity(hoisted__U32_254);
+    Vec__Str_push(&_va_Vec_29, &_til_str_lits.he710ed10e1f4);
+    Str hoisted__Str_self_builder_compile_mlir_256 = LoadedProgram_core_stem(lp);
+    Vec__Str_push(&_va_Vec_29, &hoisted__Str_self_builder_compile_mlir_256);
+    Vec__Str_push(&_va_Vec_29, &_til_str_lits.h0000005970a2);
+    Str core_obj = format(&_va_Vec_29);
     mkdir_p(&_til_str_lits.hd0b2efe93d25);
     mkdir_p(&_til_str_lits.h00000b88aed6);
     Str temporary_directory = ({ Str *_hp = (Str *)realpath_str(&_til_str_lits.h00000b88aed6); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
     Str usize_flag = (Str){.c_str = TIL_OWN_LIT("-DTIL_USIZE32", 13ULL), .count = 13ULL, .cap = TIL_CAP_LIT};
-    Bool hoisted__Bool_143 = Str_eq(&lp->ctx.target_usize_pname, &_til_str_lits.h00000b8823a4);
-    if (hoisted__Bool_143) {
+    Bool hoisted__Bool_262 = Str_eq(&lp->ctx.target_usize_pname, &_til_str_lits.h00000b8823a4);
+    if (hoisted__Bool_262) {
         { Str _new = (Str){.c_str = TIL_OWN_LIT("-DTIL_USIZE64", 13ULL), .count=13ULL, .cap=TIL_CAP_LIT}; Str_delete(&usize_flag, (Bool){0}); usize_flag = _new; }
     }
     if (lp->mlir_needs_core) {
-        U32 hoisted__U32_10 = 10;
-        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_10);
+        U32 hoisted__U32_11 = 10;
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_11);
         Vec__Str_push(&_va_Vec_0, &_til_str_lits.he6eb3cfe6be0);
         Vec__Str_push(&_va_Vec_0, &_til_str_lits.h00310b669b74);
-        Str hoisted__Str_self_builder_compile_mlir_13 = Str_clone(&usize_flag);
-        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_mlir_13);
+        Str hoisted__Str_self_builder_compile_mlir_14 = Str_clone(&usize_flag);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_mlir_14);
         Vec__Str_push(&_va_Vec_0, &_til_str_lits.h00000059705b);
-        Str hoisted__Str_self_builder_compile_mlir_16 = Str_strip_suffix(&lp->ext_c_path, &_til_str_lits.h06527ce8e676);
-        Str hoisted__Str_self_builder_compile_mlir_17 = Str_clone(&hoisted__Str_self_builder_compile_mlir_16);
-        Str_delete(&hoisted__Str_self_builder_compile_mlir_16, 0);
-        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_mlir_17);
-        Str hoisted__Str_self_builder_compile_mlir_18 = (Str){.c_str = TIL_OWN_LIT("-DTIL_CORE_ONLY", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
+        Str hoisted__Str_self_builder_compile_mlir_17 = Str_strip_suffix(&lp->ext_c_path, &_til_str_lits.h06527ce8e676);
+        Str hoisted__Str_self_builder_compile_mlir_18 = Str_clone(&hoisted__Str_self_builder_compile_mlir_17);
+        Str_delete(&hoisted__Str_self_builder_compile_mlir_17, 0);
         Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_mlir_18);
+        Str hoisted__Str_self_builder_compile_mlir_19 = (Str){.c_str = TIL_OWN_LIT("-DTIL_CORE_ONLY", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_mlir_19);
         Vec__Str_push(&_va_Vec_0, &_til_str_lits.h000000597075);
-        Str hoisted__Str_self_builder_compile_mlir_20 = Str_clone(&paths->runtime_c_path);
-        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_mlir_20);
+        Str hoisted__Str_self_builder_compile_mlir_21 = Str_clone(&paths->runtime_c_path);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_mlir_21);
         Vec__Str_push(&_va_Vec_0, &_til_str_lits.h000000597081);
-        Str hoisted__Str_self_builder_compile_mlir_22 = Str_clone(&core_obj);
-        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_mlir_22);
+        Str hoisted__Str_self_builder_compile_mlir_23 = Str_clone(&core_obj);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_mlir_23);
         Cmd core = Cmd_new(&_va_Vec_0);
-        U32 hoisted__U32_23 = 2;
-        Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_23);
+        U32 hoisted__U32_24 = 2;
+        Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_24);
         Vec__Str_push(&_va_Vec_1, &_til_str_lits.h000000597061);
-        Str hoisted__Str_self_builder_compile_mlir_25 = U32_to_str(lp->opt_level);
-        Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_builder_compile_mlir_25);
-        Str hoisted__Str_self_builder_compile_mlir_26 = format(&_va_Vec_1);
-        Cmd *hoisted__Cmd_27 = Cmd_arg(&core, &hoisted__Str_self_builder_compile_mlir_26);
-        Cmd *hoisted__Cmd_29 = Cmd_arg(hoisted__Cmd_27, &_til_str_lits.h2160a89d0db1);
-        Cmd_env(hoisted__Cmd_29, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
-        Str_delete(&hoisted__Str_self_builder_compile_mlir_26, 0);
+        Str hoisted__Str_self_builder_compile_mlir_26 = U32_to_str(lp->opt_level);
+        Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_builder_compile_mlir_26);
+        Str hoisted__Str_self_builder_compile_mlir_27 = format(&_va_Vec_1);
+        Cmd *hoisted__Cmd_28 = Cmd_arg(&core, &hoisted__Str_self_builder_compile_mlir_27);
+        Cmd *hoisted__Cmd_30 = Cmd_arg(hoisted__Cmd_28, &_til_str_lits.h2160a89d0db1);
+        Cmd_env(hoisted__Cmd_30, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
+        Str_delete(&hoisted__Str_self_builder_compile_mlir_27, 0);
         {
-            Vec__Str _fc_Vec__Str_0 = Str_split(&lp->cpu.c_flags, &_til_str_lits.h00000002b5c5);
-            USize _fi_USize_0 = 0;
+            Vec__Str _fc_Vec__Str_1 = Str_split(&lp->cpu.c_flags, &_til_str_lits.h00000002b5c5);
+            USize _fi_USize_1 = 0;
             while (1) {
-                U32 hoisted__U32_2 = ((_fc_Vec__Str_0.count));
-                Bool _wcond_Bool_1 = ((Bool)(_fi_USize_0 < hoisted__U32_2));
-                if (!(_wcond_Bool_1)) {
+                U32 hoisted__U32_3 = ((_fc_Vec__Str_1.count));
+                Bool _wcond_Bool_2 = ((Bool)(_fi_USize_1 < hoisted__U32_3));
+                if (!(_wcond_Bool_2)) {
                     break;
                 }
-                Str *flag = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_0.data))) + (((U64)(((U64)(_fi_USize_0)) * ((U64)(12)))))))));
-                U32 hoisted__U32_3 = 1;
-                U32 hoisted__U32_4 = ((U32)(_fi_USize_0 + hoisted__U32_3));
-                _fi_USize_0 = hoisted__U32_4;
-                U32 hoisted__U32_5 = ((flag->count));
-                U32 hoisted__U32_6 = 0;
-                Bool hoisted__Bool_7 = ((Bool)(hoisted__U32_5 > hoisted__U32_6));
-                if (hoisted__Bool_7) {
+                Str *flag = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_1.data))) + (((U64)(((U64)(_fi_USize_1)) * ((U64)(12)))))))));
+                U32 hoisted__U32_4 = 1;
+                U32 hoisted__U32_5 = ((U32)(_fi_USize_1 + hoisted__U32_4));
+                _fi_USize_1 = hoisted__U32_5;
+                U32 hoisted__U32_6 = ((flag->count));
+                U32 hoisted__U32_7 = 0;
+                Bool hoisted__Bool_8 = ((Bool)(hoisted__U32_6 > hoisted__U32_7));
+                if (hoisted__Bool_8) {
                     Cmd_arg(&core, flag);
                 }
             }
-            Vec__Str_delete(&_fc_Vec__Str_0, 0);
+            Vec__Str_delete(&_fc_Vec__Str_1, 0);
         }
-        I64 hoisted__I64_31 = Cmd_run(&core);
-        I64 hoisted__I64_32 = 0;
-        Bool hoisted__Bool_33 = ((Bool)(hoisted__I64_31 != hoisted__I64_32));
-        if (hoisted__Bool_33) {
-            I32 hoisted__I32_9 = 1;
+        I64 hoisted__I64_32 = Cmd_run(&core);
+        I64 hoisted__I64_33 = 0;
+        Bool hoisted__Bool_34 = ((Bool)(hoisted__I64_32 != hoisted__I64_33));
+        if (hoisted__Bool_34) {
+            I32 hoisted__I32_10 = 1;
             Cmd_delete(&core, 0);
             FileError_delete(&_err_FileError, 0);
             Str_delete(&core_obj, 0);
@@ -452419,410 +452598,690 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
             Str_delete(&runtime_obj, 0);
             Str_delete(&temporary_directory, 0);
             Str_delete(&usize_flag, 0);
-            return hoisted__I32_9;
+            return hoisted__I32_10;
         }
         Cmd_delete(&core, 0);
     }
-    U32 hoisted__U32_144 = 12;
-    Vec__Str _va_Vec_23 = Vec__Str_with_capacity(hoisted__U32_144);
-    Vec__Str_push(&_va_Vec_23, &_til_str_lits.he6eb3cfe6be0);
-    Vec__Str_push(&_va_Vec_23, &_til_str_lits.h00310b669b74);
-    Str hoisted__Str_self_builder_compile_mlir_147 = Str_clone(&usize_flag);
-    Vec__Str_push(&_va_Vec_23, &hoisted__Str_self_builder_compile_mlir_147);
-    Vec__Str_push(&_va_Vec_23, &_til_str_lits.h00000059705b);
-    Str hoisted__Str_self_builder_compile_mlir_150 = Str_strip_suffix(&lp->ext_c_path, &_til_str_lits.h06527ce8e676);
-    Str hoisted__Str_self_builder_compile_mlir_151 = Str_clone(&hoisted__Str_self_builder_compile_mlir_150);
-    Str_delete(&hoisted__Str_self_builder_compile_mlir_150, 0);
-    Vec__Str_push(&_va_Vec_23, &hoisted__Str_self_builder_compile_mlir_151);
-    Str hoisted__Str_self_builder_compile_mlir_152 = (Str){.c_str = TIL_OWN_LIT("-DTIL_LIBRARY_BUILD", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_23, &hoisted__Str_self_builder_compile_mlir_152);
-    Str hoisted__Str_self_builder_compile_mlir_153 = (Str){.c_str = TIL_OWN_LIT("-include", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_23, &hoisted__Str_self_builder_compile_mlir_153);
-    Str hoisted__Str_self_builder_compile_mlir_154 = Str_clone(&paths->runtime_fwd_path);
-    Vec__Str_push(&_va_Vec_23, &hoisted__Str_self_builder_compile_mlir_154);
-    Vec__Str_push(&_va_Vec_23, &_til_str_lits.h000000597075);
-    Str hoisted__Str_self_builder_compile_mlir_156 = Str_clone(&lp->ext_c_path);
-    Vec__Str_push(&_va_Vec_23, &hoisted__Str_self_builder_compile_mlir_156);
-    Vec__Str_push(&_va_Vec_23, &_til_str_lits.h000000597081);
-    Str hoisted__Str_self_builder_compile_mlir_158 = Str_clone(&runtime_obj);
-    Vec__Str_push(&_va_Vec_23, &hoisted__Str_self_builder_compile_mlir_158);
-    Cmd runtime = Cmd_new(&_va_Vec_23);
-    Str_delete(&usize_flag, 0);
-    U32 hoisted__U32_159 = 2;
-    Vec__Str _va_Vec_24 = Vec__Str_with_capacity(hoisted__U32_159);
-    Vec__Str_push(&_va_Vec_24, &_til_str_lits.h000000597061);
-    Str hoisted__Str_self_builder_compile_mlir_161 = U32_to_str(lp->opt_level);
-    Vec__Str_push(&_va_Vec_24, &hoisted__Str_self_builder_compile_mlir_161);
-    Str hoisted__Str_self_builder_compile_mlir_162 = format(&_va_Vec_24);
-    Cmd *hoisted__Cmd_163 = Cmd_arg(&runtime, &hoisted__Str_self_builder_compile_mlir_162);
-    Cmd *hoisted__Cmd_165 = Cmd_arg(hoisted__Cmd_163, &_til_str_lits.h2160a89d0db1);
-    Cmd_env(hoisted__Cmd_165, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
-    Str_delete(&hoisted__Str_self_builder_compile_mlir_162, 0);
+    U32 hoisted__U32_263 = 12;
+    Vec__Str _va_Vec_30 = Vec__Str_with_capacity(hoisted__U32_263);
+    Vec__Str_push(&_va_Vec_30, &_til_str_lits.he6eb3cfe6be0);
+    Vec__Str_push(&_va_Vec_30, &_til_str_lits.h00310b669b74);
+    Str hoisted__Str_self_builder_compile_mlir_266 = Str_clone(&usize_flag);
+    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_266);
+    Vec__Str_push(&_va_Vec_30, &_til_str_lits.h00000059705b);
+    Str hoisted__Str_self_builder_compile_mlir_269 = Str_strip_suffix(&lp->ext_c_path, &_til_str_lits.h06527ce8e676);
+    Str hoisted__Str_self_builder_compile_mlir_270 = Str_clone(&hoisted__Str_self_builder_compile_mlir_269);
+    Str_delete(&hoisted__Str_self_builder_compile_mlir_269, 0);
+    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_270);
+    Str hoisted__Str_self_builder_compile_mlir_271 = (Str){.c_str = TIL_OWN_LIT("-DTIL_LIBRARY_BUILD", 19ULL), .count = 19ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_271);
+    Vec__Str_push(&_va_Vec_30, &_til_str_lits.he4d29dbcc7b6);
+    Str hoisted__Str_self_builder_compile_mlir_273 = Str_clone(&paths->runtime_fwd_path);
+    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_273);
+    Vec__Str_push(&_va_Vec_30, &_til_str_lits.h000000597075);
+    Str hoisted__Str_self_builder_compile_mlir_275 = Str_clone(&lp->ext_c_path);
+    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_275);
+    Vec__Str_push(&_va_Vec_30, &_til_str_lits.h000000597081);
+    Str hoisted__Str_self_builder_compile_mlir_277 = Str_clone(&runtime_obj);
+    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_277);
+    Cmd runtime = Cmd_new(&_va_Vec_30);
+    U32 hoisted__U32_278 = 2;
+    Vec__Str _va_Vec_31 = Vec__Str_with_capacity(hoisted__U32_278);
+    Vec__Str_push(&_va_Vec_31, &_til_str_lits.h000000597061);
+    Str hoisted__Str_self_builder_compile_mlir_280 = U32_to_str(lp->opt_level);
+    Vec__Str_push(&_va_Vec_31, &hoisted__Str_self_builder_compile_mlir_280);
+    Str hoisted__Str_self_builder_compile_mlir_281 = format(&_va_Vec_31);
+    Cmd *hoisted__Cmd_282 = Cmd_arg(&runtime, &hoisted__Str_self_builder_compile_mlir_281);
+    Cmd *hoisted__Cmd_284 = Cmd_arg(hoisted__Cmd_282, &_til_str_lits.h2160a89d0db1);
+    Cmd_env(hoisted__Cmd_284, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
+    Str_delete(&hoisted__Str_self_builder_compile_mlir_281, 0);
     {
-        Vec__Str _fc_Vec__Str_34 = Str_split(&lp->cpu.c_flags, &_til_str_lits.h00000002b5c5);
-        USize _fi_USize_34 = 0;
+        Vec__Str _fc_Vec__Str_35 = Str_split(&lp->cpu.c_flags, &_til_str_lits.h00000002b5c5);
+        USize _fi_USize_35 = 0;
         while (1) {
-            U32 hoisted__U32_36 = ((_fc_Vec__Str_34.count));
-            Bool _wcond_Bool_35 = ((Bool)(_fi_USize_34 < hoisted__U32_36));
-            if (!(_wcond_Bool_35)) {
+            U32 hoisted__U32_37 = ((_fc_Vec__Str_35.count));
+            Bool _wcond_Bool_36 = ((Bool)(_fi_USize_35 < hoisted__U32_37));
+            if (!(_wcond_Bool_36)) {
                 break;
             }
-            Str *flag = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_34.data))) + (((U64)(((U64)(_fi_USize_34)) * ((U64)(12)))))))));
-            U32 hoisted__U32_37 = 1;
-            U32 hoisted__U32_38 = ((U32)(_fi_USize_34 + hoisted__U32_37));
-            _fi_USize_34 = hoisted__U32_38;
-            U32 hoisted__U32_39 = ((flag->count));
-            U32 hoisted__U32_40 = 0;
-            Bool hoisted__Bool_41 = ((Bool)(hoisted__U32_39 > hoisted__U32_40));
-            if (hoisted__Bool_41) {
+            Str *flag = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_35.data))) + (((U64)(((U64)(_fi_USize_35)) * ((U64)(12)))))))));
+            U32 hoisted__U32_38 = 1;
+            U32 hoisted__U32_39 = ((U32)(_fi_USize_35 + hoisted__U32_38));
+            _fi_USize_35 = hoisted__U32_39;
+            U32 hoisted__U32_40 = ((flag->count));
+            U32 hoisted__U32_41 = 0;
+            Bool hoisted__Bool_42 = ((Bool)(hoisted__U32_40 > hoisted__U32_41));
+            if (hoisted__Bool_42) {
                 Cmd_arg(&runtime, flag);
             }
         }
-        Vec__Str_delete(&_fc_Vec__Str_34, 0);
+        Vec__Str_delete(&_fc_Vec__Str_35, 0);
     }
-    U32 hoisted__U32_167 = ((lp->executable_stamp.count));
-    U32 hoisted__U32_168 = 0;
-    Bool hoisted__Bool_169 = ((Bool)(hoisted__U32_167 > hoisted__U32_168));
-    if (hoisted__Bool_169) {
-        U32 hoisted__U32_43 = 2;
-        Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_43);
-        Str hoisted__Str_self_builder_compile_mlir_44 = (Str){.c_str = TIL_OWN_LIT("-DTIL_BUILD_STAMP=", 18ULL), .count = 18ULL, .cap = TIL_CAP_LIT};
-        Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_builder_compile_mlir_44);
-        Str hoisted__Str_self_builder_compile_mlir_45 = Str_clone(&lp->executable_stamp);
+    U32 hoisted__U32_286 = ((lp->executable_stamp.count));
+    U32 hoisted__U32_287 = 0;
+    Bool hoisted__Bool_288 = ((Bool)(hoisted__U32_286 > hoisted__U32_287));
+    if (hoisted__Bool_288) {
+        U32 hoisted__U32_44 = 2;
+        Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_44);
+        Str hoisted__Str_self_builder_compile_mlir_45 = (Str){.c_str = TIL_OWN_LIT("-DTIL_BUILD_STAMP=", 18ULL), .count = 18ULL, .cap = TIL_CAP_LIT};
         Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_builder_compile_mlir_45);
-        Str hoisted__Str_self_builder_compile_mlir_46 = format(&_va_Vec_2);
-        Cmd_arg(&runtime, &hoisted__Str_self_builder_compile_mlir_46);
-        Str_delete(&hoisted__Str_self_builder_compile_mlir_46, 0);
+        Str hoisted__Str_self_builder_compile_mlir_46 = Str_clone(&lp->executable_stamp);
+        Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_builder_compile_mlir_46);
+        Str hoisted__Str_self_builder_compile_mlir_47 = format(&_va_Vec_2);
+        Cmd_arg(&runtime, &hoisted__Str_self_builder_compile_mlir_47);
+        Str_delete(&hoisted__Str_self_builder_compile_mlir_47, 0);
     }
-    I64 hoisted__I64_170 = Cmd_run(&runtime);
-    I64 hoisted__I64_171 = 0;
-    Bool hoisted__Bool_172 = ((Bool)(hoisted__I64_170 != hoisted__I64_171));
-    if (hoisted__Bool_172) {
-        I32 hoisted__I32_47 = 1;
+    I64 hoisted__I64_289 = Cmd_run(&runtime);
+    I64 hoisted__I64_290 = 0;
+    Bool hoisted__Bool_291 = ((Bool)(hoisted__I64_289 != hoisted__I64_290));
+    if (hoisted__Bool_291) {
+        I32 hoisted__I32_48 = 1;
         FileError_delete(&_err_FileError, 0);
         Str_delete(&core_obj, 0);
         Str_delete(&destination, 0);
         Cmd_delete(&runtime, 0);
         Str_delete(&runtime_obj, 0);
         Str_delete(&temporary_directory, 0);
-        return hoisted__I32_47;
+        Str_delete(&usize_flag, 0);
+        return hoisted__I32_48;
     }
-    Str support = shell_path(&runtime_obj);
-    if (lp->mlir_needs_core) {
-        U32 hoisted__U32_48 = 3;
-        Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_48);
-        Str hoisted__Str_self_builder_compile_mlir_49 = shell_path(&core_obj);
-        Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_mlir_49);
-        Vec__Str_push(&_va_Vec_3, &_til_str_lits.h00000002b5c5);
-        Str hoisted__Str_self_builder_compile_mlir_51 = Str_clone(&support);
-        Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_mlir_51);
-        { Str _new = format(&_va_Vec_3); Str_delete(&support, (Bool){0}); support = _new; }
+    Vec__Str user_objects = Vec__Str_clone(_til_precomputed_sequence_1312_get());
+    Vec__Str user_sources = Str_split(&lp->link_c_paths, &_til_str_lits.h00000002b5c5);
+    Vec__Str includes = LoadedProgram_include_dirs_for_target(lp);
+    {
+        Vec__Str *_fc_Vec__Str_49 = &user_sources;
+        USize _fi_USize_49 = 0;
+        while (1) {
+            U32 hoisted__U32_73 = ((_fc_Vec__Str_49->count));
+            Bool _wcond_Bool_50 = ((Bool)(_fi_USize_49 < hoisted__U32_73));
+            if (!(_wcond_Bool_50)) {
+                break;
+            }
+            USize i = (_fi_USize_49);
+            Str *file = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_49->data))) + (((U64)(((U64)(_fi_USize_49)) * ((U64)(12)))))))));
+            U32 hoisted__U32_74 = 1;
+            U32 hoisted__U32_75 = ((U32)(_fi_USize_49 + hoisted__U32_74));
+            _fi_USize_49 = hoisted__U32_75;
+            U32 hoisted__U32_76 = ((file->count));
+            U32 hoisted__U32_77 = 0;
+            Bool hoisted__Bool_78 = ((Bool)(hoisted__U32_76 == hoisted__U32_77));
+            if (hoisted__Bool_78) {
+                continue;
+            }
+            Str hoisted__Str_self_builder_compile_mlir_80 = Str_strip_suffix(&paths->runtime_c_path, &_til_str_lits.h000000597096);
+            Str stem = Str_clone(&hoisted__Str_self_builder_compile_mlir_80);
+            Str_delete(&hoisted__Str_self_builder_compile_mlir_80, 0);
+            if (paths->do_lib) {
+                U32 hoisted__U32_51 = 2;
+                Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_51);
+                Vec__Str_push(&_va_Vec_3, &_til_str_lits.he710ed10e1f4);
+                Str hoisted__Str_self_builder_compile_mlir_53 = Str_clone(&paths->name);
+                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_mlir_53);
+                { Str _new = format(&_va_Vec_3); Str_delete(&stem, (Bool){0}); stem = _new; }
+            }
+            U32 hoisted__U32_81 = 4;
+            Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_81);
+            Str hoisted__Str_self_builder_compile_mlir_82 = Str_clone(&stem);
+            Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_mlir_82);
+            Vec__Str_push(&_va_Vec_5, &_til_str_lits.h0652edff17c2);
+            Str hoisted__Str_self_builder_compile_mlir_84 = U32_to_str(i);
+            Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_mlir_84);
+            Vec__Str_push(&_va_Vec_5, &_til_str_lits.h0000005970a2);
+            Str object = format(&_va_Vec_5);
+            Str_delete(&stem, 0);
+            U32 hoisted__U32_86 = 10;
+            Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_86);
+            Vec__Str_push(&_va_Vec_6, &_til_str_lits.he6eb3cfe6be0);
+            Str hoisted__Str_self_builder_compile_mlir_88 = Str_clone(&usize_flag);
+            Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_mlir_88);
+            Vec__Str_push(&_va_Vec_6, &_til_str_lits.h00000059705b);
+            Str hoisted__Str_self_builder_compile_mlir_91 = Str_strip_suffix(&lp->ext_c_path, &_til_str_lits.h06527ce8e676);
+            Str hoisted__Str_self_builder_compile_mlir_92 = Str_clone(&hoisted__Str_self_builder_compile_mlir_91);
+            Str_delete(&hoisted__Str_self_builder_compile_mlir_91, 0);
+            Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_mlir_92);
+            Vec__Str_push(&_va_Vec_6, &_til_str_lits.he4d29dbcc7b6);
+            Str hoisted__Str_self_builder_compile_mlir_94 = Str_clone(&paths->runtime_fwd_path);
+            Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_mlir_94);
+            Vec__Str_push(&_va_Vec_6, &_til_str_lits.h000000597075);
+            Str hoisted__Str_self_builder_compile_mlir_96 = Str_clone(file);
+            Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_mlir_96);
+            Vec__Str_push(&_va_Vec_6, &_til_str_lits.h000000597081);
+            Str hoisted__Str_self_builder_compile_mlir_98 = Str_clone(&object);
+            Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_mlir_98);
+            Cmd bridge = Cmd_new(&_va_Vec_6);
+            if (paths->do_lib) {
+                Cmd_arg(&bridge, &_til_str_lits.h00310b669b74);
+            }
+            U32 hoisted__U32_99 = 2;
+            Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_99);
+            Vec__Str_push(&_va_Vec_7, &_til_str_lits.h000000597061);
+            Str hoisted__Str_self_builder_compile_mlir_101 = U32_to_str(lp->opt_level);
+            Vec__Str_push(&_va_Vec_7, &hoisted__Str_self_builder_compile_mlir_101);
+            Str hoisted__Str_self_builder_compile_mlir_102 = format(&_va_Vec_7);
+            Cmd *hoisted__Cmd_103 = Cmd_arg(&bridge, &hoisted__Str_self_builder_compile_mlir_102);
+            Cmd *hoisted__Cmd_105 = Cmd_arg(hoisted__Cmd_103, &_til_str_lits.h2160a89d0db1);
+            Cmd_env(hoisted__Cmd_105, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
+            Str_delete(&hoisted__Str_self_builder_compile_mlir_102, 0);
+            U32 hoisted__U32_107 = 3;
+            Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_107);
+            Str hoisted__Str_self_builder_compile_mlir_108 = (Str){.c_str = TIL_OWN_LIT("-ffile-prefix-map=", 18ULL), .count = 18ULL, .cap = TIL_CAP_LIT};
+            Vec__Str_push(&_va_Vec_8, &hoisted__Str_self_builder_compile_mlir_108);
+            Str hoisted__Str_self_builder_compile_mlir_110 = ({ Str *_hp = (Str *)realpath_str(&_til_str_lits.h00000002b5d3); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
+            Vec__Str_push(&_va_Vec_8, &hoisted__Str_self_builder_compile_mlir_110);
+            Vec__Str_push(&_va_Vec_8, &_til_str_lits.h000000597250);
+            Str hoisted__Str_self_builder_compile_mlir_112 = format(&_va_Vec_8);
+            Cmd_arg(&bridge, &hoisted__Str_self_builder_compile_mlir_112);
+            Str_delete(&hoisted__Str_self_builder_compile_mlir_112, 0);
+            {
+                Vec__Str _fc_Vec__Str_55 = Str_split(&lp->cpu.c_flags, &_til_str_lits.h00000002b5c5);
+                USize _fi_USize_55 = 0;
+                while (1) {
+                    U32 hoisted__U32_57 = ((_fc_Vec__Str_55.count));
+                    Bool _wcond_Bool_56 = ((Bool)(_fi_USize_55 < hoisted__U32_57));
+                    if (!(_wcond_Bool_56)) {
+                        break;
+                    }
+                    Str *flag = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_55.data))) + (((U64)(((U64)(_fi_USize_55)) * ((U64)(12)))))))));
+                    U32 hoisted__U32_58 = 1;
+                    U32 hoisted__U32_59 = ((U32)(_fi_USize_55 + hoisted__U32_58));
+                    _fi_USize_55 = hoisted__U32_59;
+                    U32 hoisted__U32_60 = ((flag->count));
+                    U32 hoisted__U32_61 = 0;
+                    Bool hoisted__Bool_62 = ((Bool)(hoisted__U32_60 > hoisted__U32_61));
+                    if (hoisted__Bool_62) {
+                        Cmd_arg(&bridge, flag);
+                    }
+                }
+                Vec__Str_delete(&_fc_Vec__Str_55, 0);
+            }
+            {
+                Vec__Str *_fc_Vec__Str_64 = &includes;
+                USize _fi_USize_64 = 0;
+                while (1) {
+                    U32 hoisted__U32_66 = ((_fc_Vec__Str_64->count));
+                    Bool _wcond_Bool_65 = ((Bool)(_fi_USize_64 < hoisted__U32_66));
+                    if (!(_wcond_Bool_65)) {
+                        break;
+                    }
+                    Str *directory = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_64->data))) + (((U64)(((U64)(_fi_USize_64)) * ((U64)(12)))))))));
+                    U32 hoisted__U32_67 = 1;
+                    U32 hoisted__U32_68 = ((U32)(_fi_USize_64 + hoisted__U32_67));
+                    _fi_USize_64 = hoisted__U32_68;
+                    U32 hoisted__U32_69 = 2;
+                    Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_69);
+                    Vec__Str_push(&_va_Vec_4, &_til_str_lits.h00000059705b);
+                    Str hoisted__Str_self_builder_compile_mlir_71 = Str_clone(directory);
+                    Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_mlir_71);
+                    Cmd_args(&bridge, &_va_Vec_4);
+                }
+            }
+            I64 hoisted__I64_113 = Cmd_run(&bridge);
+            I64 hoisted__I64_114 = 0;
+            Bool hoisted__Bool_115 = ((Bool)(hoisted__I64_113 != hoisted__I64_114));
+            if (hoisted__Bool_115) {
+                I32 hoisted__I32_72 = 1;
+                Cmd_delete(&bridge, 0);
+                Str_delete(&object, 0);
+                FileError_delete(&_err_FileError, 0);
+                Str_delete(&core_obj, 0);
+                Str_delete(&destination, 0);
+                Vec__Str_delete(&includes, 0);
+                Cmd_delete(&runtime, 0);
+                Str_delete(&runtime_obj, 0);
+                Str_delete(&temporary_directory, 0);
+                Vec__Str_delete(&user_objects, 0);
+                Vec__Str_delete(&user_sources, 0);
+                Str_delete(&usize_flag, 0);
+                return hoisted__I32_72;
+            }
+            Cmd_delete(&bridge, 0);
+            Vec__Str_push(&user_objects, &object);
+        }
     }
-    U32 hoisted__U32_173 = 3;
-    Vec__Str _va_Vec_25 = Vec__Str_with_capacity(hoisted__U32_173);
-    Str hoisted__Str_self_builder_compile_mlir_174 = (Str){.c_str = TIL_OWN_LIT(" -x none ", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_25, &hoisted__Str_self_builder_compile_mlir_174);
-    Str hoisted__Str_self_builder_compile_mlir_175 = Str_clone(&support);
-    Vec__Str_push(&_va_Vec_25, &hoisted__Str_self_builder_compile_mlir_175);
-    Str hoisted__Str_self_builder_compile_mlir_176 = (Str){.c_str = TIL_OWN_LIT(" -lm", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_25, &hoisted__Str_self_builder_compile_mlir_176);
-    Str flags = format(&_va_Vec_25);
-    Str_delete(&support, 0);
+    Vec__Str_delete(&includes, 0);
+    Vec__Str_delete(&user_sources, 0);
+    Str_delete(&usize_flag, 0);
+    Vec__Str hoisted__Vec__Str_293 = LoadedProgram_link_args_for_target(lp);
+    Str hoisted__Str_self_builder_compile_mlir_294 = priv___src_self_builder_til__builder_compiler_root(lp);
+    Vec__Str link_args = priv___src_self_builder_til__resolve_target_archives(&hoisted__Vec__Str_293, &hoisted__Str_self_builder_compile_mlir_294);
+    Str_delete(&hoisted__Str_self_builder_compile_mlir_294, 0);
+    Vec__Str_delete(&hoisted__Vec__Str_293, 0);
     if (paths->do_lib) {
-        U32 hoisted__U32_52 = 3;
-        Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_52);
-        Vec__Str_push(&_va_Vec_4, &_til_str_lits.he710ed10e1f4);
-        Str hoisted__Str_self_builder_compile_mlir_54 = Str_clone(&paths->name);
-        Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_mlir_54);
-        Vec__Str_push(&_va_Vec_4, &_til_str_lits.h0000005970a2);
-        { Str _new = format(&_va_Vec_4); Str_delete(&destination, (Bool){0}); destination = _new; }
-        { Str _new = (Str){.c_str = TIL_OWN_LIT(" -c -fPIC", 9ULL), .count=9ULL, .cap=TIL_CAP_LIT}; Str_delete(&flags, (Bool){0}); flags = _new; }
+        U32 hoisted__U32_116 = 3;
+        Vec__Str _va_Vec_9 = Vec__Str_with_capacity(hoisted__U32_116);
+        Vec__Str_push(&_va_Vec_9, &_til_str_lits.he710ed10e1f4);
+        Str hoisted__Str_self_builder_compile_mlir_118 = Str_clone(&paths->name);
+        Vec__Str_push(&_va_Vec_9, &hoisted__Str_self_builder_compile_mlir_118);
+        Vec__Str_push(&_va_Vec_9, &_til_str_lits.h0000005970a2);
+        { Str _new = format(&_va_Vec_9); Str_delete(&destination, (Bool){0}); destination = _new; }
     }
-    U32 hoisted__U32_177 = 3;
-    Vec__Str _va_Vec_26 = Vec__Str_with_capacity(hoisted__U32_177);
-    Str hoisted__Str_self_builder_compile_mlir_178 = (Str){.c_str = TIL_OWN_LIT("tmp/mlir-", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_26, &hoisted__Str_self_builder_compile_mlir_178);
-    I32 hoisted__I32_179 = process_id();
-    Str hoisted__Str_self_builder_compile_mlir_180 = I32_to_str(hoisted__I32_179);
-    Vec__Str_push(&_va_Vec_26, &hoisted__Str_self_builder_compile_mlir_180);
-    Str hoisted__Str_self_builder_compile_mlir_181 = (Str){.c_str = TIL_OWN_LIT(".ll", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_26, &hoisted__Str_self_builder_compile_mlir_181);
-    Str llvm_path = format(&_va_Vec_26);
-    U32 hoisted__U32_182 = 5;
-    Vec__Str _va_Vec_27 = Vec__Str_with_capacity(hoisted__U32_182);
-    Str hoisted__Str_self_builder_compile_mlir_183 = (Str){.c_str = TIL_OWN_LIT("mlir-opt-18 ", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_builder_compile_mlir_183);
-    Str hoisted__Str_self_builder_compile_mlir_184 = shell_path(&paths->c_path);
-    Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_builder_compile_mlir_184);
-    Str hoisted__Str_self_builder_compile_mlir_185 = (Str){.c_str = TIL_OWN_LIT(" --convert-vector-to-llvm --convert-arith-to-llvm --reconcile-unrealized-casts", 78ULL), .count = 78ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_builder_compile_mlir_185);
-    Str hoisted__Str_self_builder_compile_mlir_186 = (Str){.c_str = TIL_OWN_LIT(" | mlir-translate-18 --mlir-to-llvmir > ", 40ULL), .count = 40ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_builder_compile_mlir_186);
-    Str hoisted__Str_self_builder_compile_mlir_187 = shell_path(&llvm_path);
-    Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_builder_compile_mlir_187);
-    Str pipeline = format(&_va_Vec_27);
-    U32 hoisted__U32_188 = 0;
-    Vec__Str _va_Vec_28 = Vec__Str_with_capacity(hoisted__U32_188);
-    Cmd shell = Cmd_new(&_va_Vec_28);
-    U32 hoisted__U32_189 = 5;
-    Vec__Str _va_Vec_29 = Vec__Str_with_capacity(hoisted__U32_189);
-    Vec__Str_push(&_va_Vec_29, &_til_str_lits.h00017c947883);
-    Vec__Str_push(&_va_Vec_29, &_til_str_lits.h000000597081);
-    Vec__Str_push(&_va_Vec_29, &_til_str_lits.he76b77c2622f);
-    Vec__Str_push(&_va_Vec_29, &_til_str_lits.h000000597075);
-    Str hoisted__Str_self_builder_compile_mlir_194 = Str_clone(&pipeline);
-    Vec__Str_push(&_va_Vec_29, &hoisted__Str_self_builder_compile_mlir_194);
-    Cmd_args(&shell, &_va_Vec_29);
+    U32 hoisted__U32_295 = 3;
+    Vec__Str _va_Vec_32 = Vec__Str_with_capacity(hoisted__U32_295);
+    Str hoisted__Str_self_builder_compile_mlir_296 = (Str){.c_str = TIL_OWN_LIT("tmp/mlir-", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_32, &hoisted__Str_self_builder_compile_mlir_296);
+    I32 hoisted__I32_297 = process_id();
+    Str hoisted__Str_self_builder_compile_mlir_298 = I32_to_str(hoisted__I32_297);
+    Vec__Str_push(&_va_Vec_32, &hoisted__Str_self_builder_compile_mlir_298);
+    Str hoisted__Str_self_builder_compile_mlir_299 = (Str){.c_str = TIL_OWN_LIT(".ll", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_32, &hoisted__Str_self_builder_compile_mlir_299);
+    Str llvm_path = format(&_va_Vec_32);
+    U32 hoisted__U32_300 = 5;
+    Vec__Str _va_Vec_33 = Vec__Str_with_capacity(hoisted__U32_300);
+    Str hoisted__Str_self_builder_compile_mlir_301 = (Str){.c_str = TIL_OWN_LIT("mlir-opt-18 ", 12ULL), .count = 12ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_33, &hoisted__Str_self_builder_compile_mlir_301);
+    Str hoisted__Str_self_builder_compile_mlir_302 = shell_path(&paths->c_path);
+    Vec__Str_push(&_va_Vec_33, &hoisted__Str_self_builder_compile_mlir_302);
+    Str hoisted__Str_self_builder_compile_mlir_303 = (Str){.c_str = TIL_OWN_LIT(" --convert-vector-to-llvm --convert-arith-to-llvm --reconcile-unrealized-casts", 78ULL), .count = 78ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_33, &hoisted__Str_self_builder_compile_mlir_303);
+    Str hoisted__Str_self_builder_compile_mlir_304 = (Str){.c_str = TIL_OWN_LIT(" | mlir-translate-18 --mlir-to-llvmir > ", 40ULL), .count = 40ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_33, &hoisted__Str_self_builder_compile_mlir_304);
+    Str hoisted__Str_self_builder_compile_mlir_305 = shell_path(&llvm_path);
+    Vec__Str_push(&_va_Vec_33, &hoisted__Str_self_builder_compile_mlir_305);
+    Str pipeline = format(&_va_Vec_33);
+    U32 hoisted__U32_306 = 0;
+    Vec__Str _va_Vec_34 = Vec__Str_with_capacity(hoisted__U32_306);
+    Cmd shell = Cmd_new(&_va_Vec_34);
+    U32 hoisted__U32_307 = 5;
+    Vec__Str _va_Vec_35 = Vec__Str_with_capacity(hoisted__U32_307);
+    Str hoisted__Str_self_builder_compile_mlir_308 = (Str){.c_str = TIL_OWN_LIT("bash", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_35, &hoisted__Str_self_builder_compile_mlir_308);
+    Vec__Str_push(&_va_Vec_35, &_til_str_lits.h000000597081);
+    Str hoisted__Str_self_builder_compile_mlir_310 = (Str){.c_str = TIL_OWN_LIT("pipefail", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_35, &hoisted__Str_self_builder_compile_mlir_310);
+    Vec__Str_push(&_va_Vec_35, &_til_str_lits.h000000597075);
+    Str hoisted__Str_self_builder_compile_mlir_312 = Str_clone(&pipeline);
+    Vec__Str_push(&_va_Vec_35, &hoisted__Str_self_builder_compile_mlir_312);
+    Cmd_args(&shell, &_va_Vec_35);
     Cmd_env(&shell, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
-    I64 hoisted__I64_196 = Cmd_run(&shell);
-    I64 hoisted__I64_197 = 0;
-    Bool hoisted__Bool_198 = ((Bool)(hoisted__I64_196 != hoisted__I64_197));
-    if (hoisted__Bool_198) {
+    I64 hoisted__I64_314 = Cmd_run(&shell);
+    I64 hoisted__I64_315 = 0;
+    Bool hoisted__Bool_316 = ((Bool)(hoisted__I64_314 != hoisted__I64_315));
+    if (hoisted__Bool_316) {
         File_remove(&llvm_path, &_err_kind, &_err_FileError);
-        I64 hoisted__I64_64 = 8499291112387292171;
-        Bool hoisted__Bool_65 = ((Bool)(_err_kind == hoisted__I64_64));
-        if (hoisted__Bool_65) {
-            I64 hoisted__I64_56 = 0;
-            _err_kind = hoisted__I64_56;
-            U32 hoisted__U32_57 = 1;
-            Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_57);
-            Vec__Str_push(&_va_Vec_5, &_til_str_lits.hb5a75a2f3b90);
-            panic(&_va_Vec_5, &hoisted__Str_self_builder_compile_mlir_59);
+        I64 hoisted__I64_128 = 8499291112387292171;
+        Bool hoisted__Bool_129 = ((Bool)(_err_kind == hoisted__I64_128));
+        if (hoisted__Bool_129) {
+            I64 hoisted__I64_120 = 0;
+            _err_kind = hoisted__I64_120;
+            U32 hoisted__U32_121 = 1;
+            Vec__Str _va_Vec_10 = Vec__Str_with_capacity(hoisted__U32_121);
+            Vec__Str_push(&_va_Vec_10, &_til_str_lits.hb5a75a2f3b90);
+            panic(&_va_Vec_10, &hoisted__Str_self_builder_compile_mlir_123);
         }
         File_remove(&destination, &_err_kind, &_err_FileError);
-        I64 hoisted__I64_66 = 8499291112387292171;
-        Bool hoisted__Bool_67 = ((Bool)(_err_kind == hoisted__I64_66));
-        if (hoisted__Bool_67) {
-            I64 hoisted__I64_60 = 0;
-            _err_kind = hoisted__I64_60;
-            U32 hoisted__U32_61 = 1;
-            Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_61);
-            Vec__Str_push(&_va_Vec_6, &_til_str_lits.hb5a75a2f3b90);
-            panic(&_va_Vec_6, &hoisted__Str_self_builder_compile_mlir_63);
+        I64 hoisted__I64_130 = 8499291112387292171;
+        Bool hoisted__Bool_131 = ((Bool)(_err_kind == hoisted__I64_130));
+        if (hoisted__Bool_131) {
+            I64 hoisted__I64_124 = 0;
+            _err_kind = hoisted__I64_124;
+            U32 hoisted__U32_125 = 1;
+            Vec__Str _va_Vec_11 = Vec__Str_with_capacity(hoisted__U32_125);
+            Vec__Str_push(&_va_Vec_11, &_til_str_lits.hb5a75a2f3b90);
+            panic(&_va_Vec_11, &hoisted__Str_self_builder_compile_mlir_127);
         }
-        U32 hoisted__U32_68 = 1;
-        Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_68);
-        Str hoisted__Str_self_builder_compile_mlir_69 = (Str){.c_str = TIL_OWN_LIT("error: MLIR compilation failed (requires matching LLVM 18 tools)", 64ULL), .count = 64ULL, .cap = TIL_CAP_LIT};
-        Vec__Str_push(&_va_Vec_7, &hoisted__Str_self_builder_compile_mlir_69);
-        println(&_va_Vec_7);
-        I32 hoisted__I32_70 = 1;
+        U32 hoisted__U32_132 = 1;
+        Vec__Str _va_Vec_12 = Vec__Str_with_capacity(hoisted__U32_132);
+        Str hoisted__Str_self_builder_compile_mlir_133 = (Str){.c_str = TIL_OWN_LIT("error: MLIR compilation failed (requires matching LLVM 18 tools)", 64ULL), .count = 64ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_builder_compile_mlir_133);
+        println(&_va_Vec_12);
+        I32 hoisted__I32_134 = 1;
         FileError_delete(&_err_FileError, 0);
         Str_delete(&core_obj, 0);
         Str_delete(&destination, 0);
-        Str_delete(&flags, 0);
+        Vec__Str_delete(&link_args, 0);
         Str_delete(&llvm_path, 0);
         Str_delete(&pipeline, 0);
         Cmd_delete(&runtime, 0);
         Str_delete(&runtime_obj, 0);
         Cmd_delete(&shell, 0);
         Str_delete(&temporary_directory, 0);
-        return hoisted__I32_70;
+        Vec__Str_delete(&user_objects, 0);
+        return hoisted__I32_134;
     }
     Str llvm_ir = File_readfile(&llvm_path, &_err_kind, &_err_FileError);
-    I64 hoisted__I64_199 = 8499291112387292171;
-    Bool hoisted__Bool_200 = ((Bool)(_err_kind == hoisted__I64_199));
-    if (hoisted__Bool_200) {
-        I64 hoisted__I64_71 = 0;
-        _err_kind = hoisted__I64_71;
-        U32 hoisted__U32_72 = 1;
-        Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_72);
-        Vec__Str_push(&_va_Vec_8, &_til_str_lits.hb5a75a2f3b90);
-        panic(&_va_Vec_8, &hoisted__Str_self_builder_compile_mlir_74);
+    I64 hoisted__I64_317 = 8499291112387292171;
+    Bool hoisted__Bool_318 = ((Bool)(_err_kind == hoisted__I64_317));
+    if (hoisted__Bool_318) {
+        I64 hoisted__I64_135 = 0;
+        _err_kind = hoisted__I64_135;
+        U32 hoisted__U32_136 = 1;
+        Vec__Str _va_Vec_13 = Vec__Str_with_capacity(hoisted__U32_136);
+        Vec__Str_push(&_va_Vec_13, &_til_str_lits.hb5a75a2f3b90);
+        panic(&_va_Vec_13, &hoisted__Str_self_builder_compile_mlir_138);
     }
-    Str hoisted__Str_self_builder_compile_mlir_201 = mlir_llvm_call_attributes(&llvm_ir);
-    File_writefile(&llvm_path, &hoisted__Str_self_builder_compile_mlir_201, &_err_kind, &_err_FileError);
-    Str_delete(&hoisted__Str_self_builder_compile_mlir_201, 0);
-    I64 hoisted__I64_202 = 8499291112387292171;
-    Bool hoisted__Bool_203 = ((Bool)(_err_kind == hoisted__I64_202));
-    if (hoisted__Bool_203) {
-        I64 hoisted__I64_75 = 0;
-        _err_kind = hoisted__I64_75;
-        U32 hoisted__U32_76 = 1;
-        Vec__Str _va_Vec_9 = Vec__Str_with_capacity(hoisted__U32_76);
-        Vec__Str_push(&_va_Vec_9, &_til_str_lits.hb5a75a2f3b90);
-        panic(&_va_Vec_9, &hoisted__Str_self_builder_compile_mlir_78);
+    Str hoisted__Str_self_builder_compile_mlir_319 = mlir_llvm_call_attributes(&llvm_ir);
+    File_writefile(&llvm_path, &hoisted__Str_self_builder_compile_mlir_319, &_err_kind, &_err_FileError);
+    Str_delete(&hoisted__Str_self_builder_compile_mlir_319, 0);
+    I64 hoisted__I64_320 = 8499291112387292171;
+    Bool hoisted__Bool_321 = ((Bool)(_err_kind == hoisted__I64_320));
+    if (hoisted__Bool_321) {
+        I64 hoisted__I64_139 = 0;
+        _err_kind = hoisted__I64_139;
+        U32 hoisted__U32_140 = 1;
+        Vec__Str _va_Vec_14 = Vec__Str_with_capacity(hoisted__U32_140);
+        Vec__Str_push(&_va_Vec_14, &_til_str_lits.hb5a75a2f3b90);
+        panic(&_va_Vec_14, &hoisted__Str_self_builder_compile_mlir_142);
     }
-    U32 hoisted__U32_204 = 10;
-    Vec__Str _va_Vec_30 = Vec__Str_with_capacity(hoisted__U32_204);
-    Str hoisted__Str_self_builder_compile_mlir_205 = (Str){.c_str = TIL_OWN_LIT("clang-18 -x ir ", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_205);
-    Str hoisted__Str_self_builder_compile_mlir_206 = shell_path(&llvm_path);
-    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_206);
-    Vec__Str_push(&_va_Vec_30, &_til_str_lits.h00000b874121);
-    Str hoisted__Str_self_builder_compile_mlir_208 = U32_to_str(lp->opt_level);
-    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_208);
-    Vec__Str_push(&_va_Vec_30, &_til_str_lits.h00000002b5c5);
-    Str hoisted__Str_self_builder_compile_mlir_210 = Str_clone(&lp->cpu.c_flags);
-    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_210);
-    Str hoisted__Str_self_builder_compile_mlir_211 = (Str){.c_str = TIL_OWN_LIT(" -ffp-contract=off", 18ULL), .count = 18ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_211);
-    Str hoisted__Str_self_builder_compile_mlir_212 = Str_clone(&flags);
-    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_212);
-    Vec__Str_push(&_va_Vec_30, &_til_str_lits.h00017c6f6981);
-    Str hoisted__Str_self_builder_compile_mlir_214 = shell_path(&destination);
-    Vec__Str_push(&_va_Vec_30, &hoisted__Str_self_builder_compile_mlir_214);
-    U32 hoisted__U32_215 = 5;
-    Vec__Str _va_Vec_31 = Vec__Str_with_capacity(hoisted__U32_215);
-    Vec__Str_push(&_va_Vec_31, &_til_str_lits.h00017c947883);
-    Vec__Str_push(&_va_Vec_31, &_til_str_lits.h000000597081);
-    Vec__Str_push(&_va_Vec_31, &_til_str_lits.he76b77c2622f);
-    Vec__Str_push(&_va_Vec_31, &_til_str_lits.h000000597075);
-    Str hoisted__Str_self_builder_compile_mlir_220 = format(&_va_Vec_30);
-    Str_delete(&flags, 0);
-    Vec__Str_push(&_va_Vec_31, &hoisted__Str_self_builder_compile_mlir_220);
-    Cmd compile = Cmd_new(&_va_Vec_31);
+    U32 hoisted__U32_322 = 2;
+    Vec__Str _va_Vec_36 = Vec__Str_with_capacity(hoisted__U32_322);
+    Vec__Str_push(&_va_Vec_36, &_til_str_lits.h000000597061);
+    Str hoisted__Str_self_builder_compile_mlir_324 = U32_to_str(lp->opt_level);
+    Vec__Str_push(&_va_Vec_36, &hoisted__Str_self_builder_compile_mlir_324);
+    U32 hoisted__U32_325 = 8;
+    Vec__Str _va_Vec_37 = Vec__Str_with_capacity(hoisted__U32_325);
+    Vec__Str_push(&_va_Vec_37, &_til_str_lits.he6eb3cfe6be0);
+    Vec__Str_push(&_va_Vec_37, &_til_str_lits.h00000059708a);
+    Str hoisted__Str_self_builder_compile_mlir_328 = (Str){.c_str = TIL_OWN_LIT("ir", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_37, &hoisted__Str_self_builder_compile_mlir_328);
+    Str hoisted__Str_self_builder_compile_mlir_329 = Str_clone(&llvm_path);
+    Vec__Str_push(&_va_Vec_37, &hoisted__Str_self_builder_compile_mlir_329);
+    Str hoisted__Str_self_builder_compile_mlir_330 = format(&_va_Vec_36);
+    Vec__Str_push(&_va_Vec_37, &hoisted__Str_self_builder_compile_mlir_330);
+    Vec__Str_push(&_va_Vec_37, &_til_str_lits.h2160a89d0db1);
+    Vec__Str_push(&_va_Vec_37, &_til_str_lits.h000000597081);
+    Str hoisted__Str_self_builder_compile_mlir_333 = Str_clone(&destination);
+    Vec__Str_push(&_va_Vec_37, &hoisted__Str_self_builder_compile_mlir_333);
+    Cmd compile = Cmd_new(&_va_Vec_37);
+    {
+        Vec__Str _fc_Vec__Str_143 = Str_split(&lp->cpu.c_flags, &_til_str_lits.h00000002b5c5);
+        USize _fi_USize_143 = 0;
+        while (1) {
+            U32 hoisted__U32_145 = ((_fc_Vec__Str_143.count));
+            Bool _wcond_Bool_144 = ((Bool)(_fi_USize_143 < hoisted__U32_145));
+            if (!(_wcond_Bool_144)) {
+                break;
+            }
+            Str *flag = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_143.data))) + (((U64)(((U64)(_fi_USize_143)) * ((U64)(12)))))))));
+            U32 hoisted__U32_146 = 1;
+            U32 hoisted__U32_147 = ((U32)(_fi_USize_143 + hoisted__U32_146));
+            _fi_USize_143 = hoisted__U32_147;
+            U32 hoisted__U32_148 = ((flag->count));
+            U32 hoisted__U32_149 = 0;
+            Bool hoisted__Bool_150 = ((Bool)(hoisted__U32_148 > hoisted__U32_149));
+            if (hoisted__Bool_150) {
+                Cmd_arg(&compile, flag);
+            }
+        }
+        Vec__Str_delete(&_fc_Vec__Str_143, 0);
+    }
+    if (paths->do_lib) {
+        U32 hoisted__U32_152 = 2;
+        Vec__Str _va_Vec_15 = Vec__Str_with_capacity(hoisted__U32_152);
+        Vec__Str_push(&_va_Vec_15, &_til_str_lits.h000000597075);
+        Vec__Str_push(&_va_Vec_15, &_til_str_lits.h00310b669b74);
+        Cmd_args(&compile, &_va_Vec_15);
+    } else {
+        U32 hoisted__U32_176 = 2;
+        Vec__Str _va_Vec_16 = Vec__Str_with_capacity(hoisted__U32_176);
+        Vec__Str_push(&_va_Vec_16, &_til_str_lits.h00000059708a);
+        Str hoisted__Str_self_builder_compile_mlir_178 = (Str){.c_str = TIL_OWN_LIT("none", 4ULL), .count = 4ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_mlir_178);
+        Cmd_args(&compile, &_va_Vec_16);
+        if (lp->mlir_needs_core) {
+            Cmd_arg(&compile, &core_obj);
+        }
+        Cmd_arg(&compile, &runtime_obj);
+        {
+            Vec__Str *_fc_Vec__Str_155 = &user_objects;
+            USize _fi_USize_155 = 0;
+            while (1) {
+                U32 hoisted__U32_157 = ((_fc_Vec__Str_155->count));
+                Bool _wcond_Bool_156 = ((Bool)(_fi_USize_155 < hoisted__U32_157));
+                if (!(_wcond_Bool_156)) {
+                    break;
+                }
+                Str *object = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_155->data))) + (((U64)(((U64)(_fi_USize_155)) * ((U64)(12)))))))));
+                U32 hoisted__U32_158 = 1;
+                U32 hoisted__U32_159 = ((U32)(_fi_USize_155 + hoisted__U32_158));
+                _fi_USize_155 = hoisted__U32_159;
+                Cmd_arg(&compile, object);
+            }
+        }
+        Bool _m_Bool_160 = 0;
+        {
+            U32 hoisted__U32_166 = ((user_objects.count));
+            U32 hoisted__U32_167 = 0;
+            Bool _sw_Bool_161 = ((Bool)(hoisted__U32_166 > hoisted__U32_167));
+            Bool hoisted__Bool_168 = 1;
+            Bool hoisted__Bool_169 = ((Bool)(_sw_Bool_161 == hoisted__Bool_168));
+            if (hoisted__Bool_169) {
+                Bool hoisted__Bool_162 = 1;
+                _m_Bool_160 = hoisted__Bool_162;
+            } else {
+                U32 hoisted__U32_163 = ((link_args.count));
+                U32 hoisted__U32_164 = 0;
+                Bool hoisted__Bool_165 = ((Bool)(hoisted__U32_163 > hoisted__U32_164));
+                _m_Bool_160 = hoisted__Bool_165;
+            }
+        }
+        if (_m_Bool_160) {
+            Str hoisted__Str_self_builder_compile_mlir_170 = (Str){.c_str = TIL_OWN_LIT("-rdynamic", 9ULL), .count = 9ULL, .cap = TIL_CAP_LIT};
+            Cmd_arg(&compile, &hoisted__Str_self_builder_compile_mlir_170);
+        }
+        {
+            Vec__Str *_fc_Vec__Str_171 = &link_args;
+            USize _fi_USize_171 = 0;
+            while (1) {
+                U32 hoisted__U32_173 = ((_fc_Vec__Str_171->count));
+                Bool _wcond_Bool_172 = ((Bool)(_fi_USize_171 < hoisted__U32_173));
+                if (!(_wcond_Bool_172)) {
+                    break;
+                }
+                Str *arg = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_171->data))) + (((U64)(((U64)(_fi_USize_171)) * ((U64)(12)))))))));
+                U32 hoisted__U32_174 = 1;
+                U32 hoisted__U32_175 = ((U32)(_fi_USize_171 + hoisted__U32_174));
+                _fi_USize_171 = hoisted__U32_175;
+                Cmd_arg(&compile, arg);
+            }
+        }
+        Cmd_arg(&compile, &_til_str_lits.h00000b8780ab);
+    }
     Cmd_env(&compile, &_til_str_lits.h0652d16ec1b5, &temporary_directory);
     Str_delete(&temporary_directory, 0);
     I64 compile_status = Cmd_run(&compile);
     File_remove(&llvm_path, &_err_kind, &_err_FileError);
-    I64 hoisted__I64_222 = 8499291112387292171;
-    Bool hoisted__Bool_223 = ((Bool)(_err_kind == hoisted__I64_222));
-    if (hoisted__Bool_223) {
-        I64 hoisted__I64_79 = 0;
-        _err_kind = hoisted__I64_79;
-        U32 hoisted__U32_80 = 1;
-        Vec__Str _va_Vec_10 = Vec__Str_with_capacity(hoisted__U32_80);
-        Vec__Str_push(&_va_Vec_10, &_til_str_lits.hb5a75a2f3b90);
-        panic(&_va_Vec_10, &hoisted__Str_self_builder_compile_mlir_82);
+    I64 hoisted__I64_335 = 8499291112387292171;
+    Bool hoisted__Bool_336 = ((Bool)(_err_kind == hoisted__I64_335));
+    if (hoisted__Bool_336) {
+        I64 hoisted__I64_180 = 0;
+        _err_kind = hoisted__I64_180;
+        U32 hoisted__U32_181 = 1;
+        Vec__Str _va_Vec_17 = Vec__Str_with_capacity(hoisted__U32_181);
+        Vec__Str_push(&_va_Vec_17, &_til_str_lits.hb5a75a2f3b90);
+        panic(&_va_Vec_17, &hoisted__Str_self_builder_compile_mlir_183);
     }
-    I64 hoisted__I64_224 = 0;
-    Bool hoisted__Bool_225 = ((Bool)(compile_status != hoisted__I64_224));
-    if (hoisted__Bool_225) {
+    I64 hoisted__I64_337 = 0;
+    Bool hoisted__Bool_338 = ((Bool)(compile_status != hoisted__I64_337));
+    if (hoisted__Bool_338) {
         File_remove(&destination, &_err_kind, &_err_FileError);
-        I64 hoisted__I64_87 = 8499291112387292171;
-        Bool hoisted__Bool_88 = ((Bool)(_err_kind == hoisted__I64_87));
-        if (hoisted__Bool_88) {
-            I64 hoisted__I64_83 = 0;
-            _err_kind = hoisted__I64_83;
-            U32 hoisted__U32_84 = 1;
-            Vec__Str _va_Vec_11 = Vec__Str_with_capacity(hoisted__U32_84);
-            Vec__Str_push(&_va_Vec_11, &_til_str_lits.hb5a75a2f3b90);
-            panic(&_va_Vec_11, &hoisted__Str_self_builder_compile_mlir_86);
+        I64 hoisted__I64_188 = 8499291112387292171;
+        Bool hoisted__Bool_189 = ((Bool)(_err_kind == hoisted__I64_188));
+        if (hoisted__Bool_189) {
+            I64 hoisted__I64_184 = 0;
+            _err_kind = hoisted__I64_184;
+            U32 hoisted__U32_185 = 1;
+            Vec__Str _va_Vec_18 = Vec__Str_with_capacity(hoisted__U32_185);
+            Vec__Str_push(&_va_Vec_18, &_til_str_lits.hb5a75a2f3b90);
+            panic(&_va_Vec_18, &hoisted__Str_self_builder_compile_mlir_187);
         }
-        U32 hoisted__U32_89 = 1;
-        Vec__Str _va_Vec_12 = Vec__Str_with_capacity(hoisted__U32_89);
-        Str hoisted__Str_self_builder_compile_mlir_90 = (Str){.c_str = TIL_OWN_LIT("error: MLIR LLVM compilation failed", 35ULL), .count = 35ULL, .cap = TIL_CAP_LIT};
-        Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_builder_compile_mlir_90);
-        println(&_va_Vec_12);
-        I32 hoisted__I32_91 = 1;
+        U32 hoisted__U32_190 = 1;
+        Vec__Str _va_Vec_19 = Vec__Str_with_capacity(hoisted__U32_190);
+        Str hoisted__Str_self_builder_compile_mlir_191 = (Str){.c_str = TIL_OWN_LIT("error: MLIR LLVM compilation failed", 35ULL), .count = 35ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_19, &hoisted__Str_self_builder_compile_mlir_191);
+        println(&_va_Vec_19);
+        I32 hoisted__I32_192 = 1;
         FileError_delete(&_err_FileError, 0);
         Cmd_delete(&compile, 0);
         Str_delete(&core_obj, 0);
         Str_delete(&destination, 0);
+        Vec__Str_delete(&link_args, 0);
         Str_delete(&llvm_ir, 0);
         Str_delete(&llvm_path, 0);
         Str_delete(&pipeline, 0);
         Cmd_delete(&runtime, 0);
         Str_delete(&runtime_obj, 0);
         Cmd_delete(&shell, 0);
-        return hoisted__I32_91;
+        Vec__Str_delete(&user_objects, 0);
+        return hoisted__I32_192;
     }
     if (paths->do_lib) {
-        U32 hoisted__U32_98 = 3;
-        Vec__Str _va_Vec_14 = Vec__Str_with_capacity(hoisted__U32_98);
-        Vec__Str_push(&_va_Vec_14, &_til_str_lits.hcf0f0ef8e6cb);
-        Str hoisted__Str_self_builder_compile_mlir_100 = Str_clone(&paths->name);
-        Vec__Str_push(&_va_Vec_14, &hoisted__Str_self_builder_compile_mlir_100);
-        Vec__Str_push(&_va_Vec_14, &_til_str_lits.h00000b8785d5);
-        Str shared = format(&_va_Vec_14);
-        U32 hoisted__U32_102 = 3;
-        Vec__Str _va_Vec_15 = Vec__Str_with_capacity(hoisted__U32_102);
-        Vec__Str_push(&_va_Vec_15, &_til_str_lits.hcf0f0ef8e6cb);
-        Str hoisted__Str_self_builder_compile_mlir_104 = Str_clone(&paths->name);
-        Vec__Str_push(&_va_Vec_15, &hoisted__Str_self_builder_compile_mlir_104);
-        Vec__Str_push(&_va_Vec_15, &_til_str_lits.h000000597094);
-        Str archive = format(&_va_Vec_15);
-        U32 hoisted__U32_106 = 0;
-        Vec__Str _va_Vec_16 = Vec__Str_with_capacity(hoisted__U32_106);
-        Cmd linker = Cmd_new(&_va_Vec_16);
-        U32 hoisted__U32_107 = 3;
-        Vec__Str _va_Vec_17 = Vec__Str_with_capacity(hoisted__U32_107);
-        Vec__Str_push(&_va_Vec_17, &_til_str_lits.he6eb3cfe6be0);
-        Str hoisted__Str_self_builder_compile_mlir_109 = (Str){.c_str = TIL_OWN_LIT("-shared", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
-        Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_mlir_109);
-        Str hoisted__Str_self_builder_compile_mlir_110 = Str_clone(&destination);
-        Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_mlir_110);
-        Cmd_args(&linker, &_va_Vec_17);
+        U32 hoisted__U32_214 = 3;
+        Vec__Str _va_Vec_21 = Vec__Str_with_capacity(hoisted__U32_214);
+        Vec__Str_push(&_va_Vec_21, &_til_str_lits.hcf0f0ef8e6cb);
+        Str hoisted__Str_self_builder_compile_mlir_216 = Str_clone(&paths->name);
+        Vec__Str_push(&_va_Vec_21, &hoisted__Str_self_builder_compile_mlir_216);
+        Vec__Str_push(&_va_Vec_21, &_til_str_lits.h00000b8785d5);
+        Str shared = format(&_va_Vec_21);
+        U32 hoisted__U32_218 = 3;
+        Vec__Str _va_Vec_22 = Vec__Str_with_capacity(hoisted__U32_218);
+        Vec__Str_push(&_va_Vec_22, &_til_str_lits.hcf0f0ef8e6cb);
+        Str hoisted__Str_self_builder_compile_mlir_220 = Str_clone(&paths->name);
+        Vec__Str_push(&_va_Vec_22, &hoisted__Str_self_builder_compile_mlir_220);
+        Vec__Str_push(&_va_Vec_22, &_til_str_lits.h000000597094);
+        Str archive = format(&_va_Vec_22);
+        U32 hoisted__U32_222 = 0;
+        Vec__Str _va_Vec_23 = Vec__Str_with_capacity(hoisted__U32_222);
+        Cmd linker = Cmd_new(&_va_Vec_23);
+        U32 hoisted__U32_223 = 3;
+        Vec__Str _va_Vec_24 = Vec__Str_with_capacity(hoisted__U32_223);
+        Vec__Str_push(&_va_Vec_24, &_til_str_lits.he6eb3cfe6be0);
+        Str hoisted__Str_self_builder_compile_mlir_225 = (Str){.c_str = TIL_OWN_LIT("-shared", 7ULL), .count = 7ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_24, &hoisted__Str_self_builder_compile_mlir_225);
+        Str hoisted__Str_self_builder_compile_mlir_226 = Str_clone(&destination);
+        Vec__Str_push(&_va_Vec_24, &hoisted__Str_self_builder_compile_mlir_226);
+        Cmd_args(&linker, &_va_Vec_24);
         if (lp->mlir_needs_core) {
             Cmd_arg(&linker, &core_obj);
         }
-        U32 hoisted__U32_111 = 4;
-        Vec__Str _va_Vec_18 = Vec__Str_with_capacity(hoisted__U32_111);
-        Str hoisted__Str_self_builder_compile_mlir_112 = Str_clone(&runtime_obj);
-        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_builder_compile_mlir_112);
-        Vec__Str_push(&_va_Vec_18, &_til_str_lits.h000000597081);
-        Str hoisted__Str_self_builder_compile_mlir_114 = Str_clone(&shared);
-        Vec__Str_push(&_va_Vec_18, &hoisted__Str_self_builder_compile_mlir_114);
-        Vec__Str_push(&_va_Vec_18, &_til_str_lits.h00000b8780ab);
-        Cmd_args(&linker, &_va_Vec_18);
-        I64 hoisted__I64_116 = Cmd_run(&linker);
+        U32 hoisted__U32_227 = 3;
+        Vec__Str _va_Vec_25 = Vec__Str_with_capacity(hoisted__U32_227);
+        Str hoisted__Str_self_builder_compile_mlir_228 = Str_clone(&runtime_obj);
+        Vec__Str_push(&_va_Vec_25, &hoisted__Str_self_builder_compile_mlir_228);
+        Vec__Str_push(&_va_Vec_25, &_til_str_lits.h000000597081);
+        Str hoisted__Str_self_builder_compile_mlir_230 = Str_clone(&shared);
+        Vec__Str_push(&_va_Vec_25, &hoisted__Str_self_builder_compile_mlir_230);
+        Cmd_args(&linker, &_va_Vec_25);
+        {
+            Vec__Str *_fc_Vec__Str_193 = &user_objects;
+            USize _fi_USize_193 = 0;
+            while (1) {
+                U32 hoisted__U32_195 = ((_fc_Vec__Str_193->count));
+                Bool _wcond_Bool_194 = ((Bool)(_fi_USize_193 < hoisted__U32_195));
+                if (!(_wcond_Bool_194)) {
+                    break;
+                }
+                Str *object = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_193->data))) + (((U64)(((U64)(_fi_USize_193)) * ((U64)(12)))))))));
+                U32 hoisted__U32_196 = 1;
+                U32 hoisted__U32_197 = ((U32)(_fi_USize_193 + hoisted__U32_196));
+                _fi_USize_193 = hoisted__U32_197;
+                Cmd_arg(&linker, object);
+            }
+        }
+        {
+            Vec__Str *_fc_Vec__Str_198 = &link_args;
+            USize _fi_USize_198 = 0;
+            while (1) {
+                U32 hoisted__U32_200 = ((_fc_Vec__Str_198->count));
+                Bool _wcond_Bool_199 = ((Bool)(_fi_USize_198 < hoisted__U32_200));
+                if (!(_wcond_Bool_199)) {
+                    break;
+                }
+                Str *arg = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_198->data))) + (((U64)(((U64)(_fi_USize_198)) * ((U64)(12)))))))));
+                U32 hoisted__U32_201 = 1;
+                U32 hoisted__U32_202 = ((U32)(_fi_USize_198 + hoisted__U32_201));
+                _fi_USize_198 = hoisted__U32_202;
+                Cmd_arg(&linker, arg);
+            }
+        }
+        Cmd_arg(&linker, &_til_str_lits.h00000b8780ab);
+        I64 hoisted__I64_232 = Cmd_run(&linker);
         Str_delete(&shared, 0);
-        I64 hoisted__I64_117 = 0;
-        Bool hoisted__Bool_118 = ((Bool)(hoisted__I64_116 != hoisted__I64_117));
-        if (hoisted__Bool_118) {
-            I32 hoisted__I32_92 = 1;
+        I64 hoisted__I64_233 = 0;
+        Bool hoisted__Bool_234 = ((Bool)(hoisted__I64_232 != hoisted__I64_233));
+        if (hoisted__Bool_234) {
+            I32 hoisted__I32_203 = 1;
             Str_delete(&archive, 0);
             Cmd_delete(&linker, 0);
             FileError_delete(&_err_FileError, 0);
             Cmd_delete(&compile, 0);
             Str_delete(&core_obj, 0);
             Str_delete(&destination, 0);
+            Vec__Str_delete(&link_args, 0);
             Str_delete(&llvm_ir, 0);
             Str_delete(&llvm_path, 0);
             Str_delete(&pipeline, 0);
             Cmd_delete(&runtime, 0);
             Str_delete(&runtime_obj, 0);
             Cmd_delete(&shell, 0);
-            return hoisted__I32_92;
+            Vec__Str_delete(&user_objects, 0);
+            return hoisted__I32_203;
         }
         Cmd_delete(&linker, 0);
         File_remove(&archive, &_err_kind, &_err_FileError);
-        I64 hoisted__I64_119 = 8499291112387292171;
-        Bool hoisted__Bool_120 = ((Bool)(_err_kind == hoisted__I64_119));
-        if (hoisted__Bool_120) {
-            I64 hoisted__I64_93 = 0;
-            _err_kind = hoisted__I64_93;
-            U32 hoisted__U32_94 = 1;
-            Vec__Str _va_Vec_13 = Vec__Str_with_capacity(hoisted__U32_94);
-            Vec__Str_push(&_va_Vec_13, &_til_str_lits.hb5a75a2f3b90);
-            panic(&_va_Vec_13, &hoisted__Str_self_builder_compile_mlir_96);
+        I64 hoisted__I64_235 = 8499291112387292171;
+        Bool hoisted__Bool_236 = ((Bool)(_err_kind == hoisted__I64_235));
+        if (hoisted__Bool_236) {
+            I64 hoisted__I64_204 = 0;
+            _err_kind = hoisted__I64_204;
+            U32 hoisted__U32_205 = 1;
+            Vec__Str _va_Vec_20 = Vec__Str_with_capacity(hoisted__U32_205);
+            Vec__Str_push(&_va_Vec_20, &_til_str_lits.hb5a75a2f3b90);
+            panic(&_va_Vec_20, &hoisted__Str_self_builder_compile_mlir_207);
         }
-        U32 hoisted__U32_121 = 0;
-        Vec__Str _va_Vec_19 = Vec__Str_with_capacity(hoisted__U32_121);
-        Cmd archiver = Cmd_new(&_va_Vec_19);
-        U32 hoisted__U32_122 = 4;
-        Vec__Str _va_Vec_20 = Vec__Str_with_capacity(hoisted__U32_122);
-        Str hoisted__Str_self_builder_compile_mlir_123 = (Str){.c_str = TIL_OWN_LIT("ar", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
-        Vec__Str_push(&_va_Vec_20, &hoisted__Str_self_builder_compile_mlir_123);
-        Str hoisted__Str_self_builder_compile_mlir_124 = (Str){.c_str = TIL_OWN_LIT("rcs", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
-        Vec__Str_push(&_va_Vec_20, &hoisted__Str_self_builder_compile_mlir_124);
-        Str hoisted__Str_self_builder_compile_mlir_125 = Str_clone(&archive);
-        Vec__Str_push(&_va_Vec_20, &hoisted__Str_self_builder_compile_mlir_125);
-        Str hoisted__Str_self_builder_compile_mlir_126 = Str_clone(&destination);
-        Vec__Str_push(&_va_Vec_20, &hoisted__Str_self_builder_compile_mlir_126);
-        Cmd_args(&archiver, &_va_Vec_20);
+        U32 hoisted__U32_237 = 0;
+        Vec__Str _va_Vec_26 = Vec__Str_with_capacity(hoisted__U32_237);
+        Cmd archiver = Cmd_new(&_va_Vec_26);
+        U32 hoisted__U32_238 = 4;
+        Vec__Str _va_Vec_27 = Vec__Str_with_capacity(hoisted__U32_238);
+        Str hoisted__Str_self_builder_compile_mlir_239 = (Str){.c_str = TIL_OWN_LIT("ar", 2ULL), .count = 2ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_builder_compile_mlir_239);
+        Str hoisted__Str_self_builder_compile_mlir_240 = (Str){.c_str = TIL_OWN_LIT("rcs", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_builder_compile_mlir_240);
+        Str hoisted__Str_self_builder_compile_mlir_241 = Str_clone(&archive);
+        Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_builder_compile_mlir_241);
+        Str hoisted__Str_self_builder_compile_mlir_242 = Str_clone(&destination);
+        Vec__Str_push(&_va_Vec_27, &hoisted__Str_self_builder_compile_mlir_242);
+        Cmd_args(&archiver, &_va_Vec_27);
         if (lp->mlir_needs_core) {
             Cmd_arg(&archiver, &core_obj);
         }
         Cmd_arg(&archiver, &runtime_obj);
-        I64 hoisted__I64_127 = Cmd_run(&archiver);
+        {
+            Vec__Str *_fc_Vec__Str_208 = &user_objects;
+            USize _fi_USize_208 = 0;
+            while (1) {
+                U32 hoisted__U32_210 = ((_fc_Vec__Str_208->count));
+                Bool _wcond_Bool_209 = ((Bool)(_fi_USize_208 < hoisted__U32_210));
+                if (!(_wcond_Bool_209)) {
+                    break;
+                }
+                Str *object = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_208->data))) + (((U64)(((U64)(_fi_USize_208)) * ((U64)(12)))))))));
+                U32 hoisted__U32_211 = 1;
+                U32 hoisted__U32_212 = ((U32)(_fi_USize_208 + hoisted__U32_211));
+                _fi_USize_208 = hoisted__U32_212;
+                Cmd_arg(&archiver, object);
+            }
+        }
+        I64 hoisted__I64_243 = Cmd_run(&archiver);
         Str_delete(&archive, 0);
-        I64 hoisted__I64_128 = 0;
-        Bool hoisted__Bool_129 = ((Bool)(hoisted__I64_127 != hoisted__I64_128));
-        if (hoisted__Bool_129) {
-            I32 hoisted__I32_97 = 1;
+        I64 hoisted__I64_244 = 0;
+        Bool hoisted__Bool_245 = ((Bool)(hoisted__I64_243 != hoisted__I64_244));
+        if (hoisted__Bool_245) {
+            I32 hoisted__I32_213 = 1;
             Cmd_delete(&archiver, 0);
             FileError_delete(&_err_FileError, 0);
             Cmd_delete(&compile, 0);
             Str_delete(&core_obj, 0);
             Str_delete(&destination, 0);
+            Vec__Str_delete(&link_args, 0);
             Str_delete(&llvm_ir, 0);
             Str_delete(&llvm_path, 0);
             Str_delete(&pipeline, 0);
             Cmd_delete(&runtime, 0);
             Str_delete(&runtime_obj, 0);
             Cmd_delete(&shell, 0);
-            return hoisted__I32_97;
+            Vec__Str_delete(&user_objects, 0);
+            return hoisted__I32_213;
         }
         Cmd_delete(&archiver, 0);
     }
@@ -452830,14 +453289,16 @@ static I32 priv___src_self_builder_til__compile_mlir(LoadedProgram * lp, priv___
     Cmd_delete(&compile, 0);
     Str_delete(&core_obj, 0);
     Str_delete(&destination, 0);
+    Vec__Str_delete(&link_args, 0);
     Str_delete(&llvm_ir, 0);
     Str_delete(&llvm_path, 0);
     Str_delete(&pipeline, 0);
     Cmd_delete(&runtime, 0);
     Str_delete(&runtime_obj, 0);
     Cmd_delete(&shell, 0);
-    I32 hoisted__I32_226 = 0;
-    return hoisted__I32_226;
+    Vec__Str_delete(&user_objects, 0);
+    I32 hoisted__I32_339 = 0;
+    return hoisted__I32_339;
 }
 
 static I32 fasm_prepare(Str * root, Bool required) {
@@ -454358,7 +454819,7 @@ static I32 priv___src_self_builder_til__compile_android_apk(LoadedProgram * lp, 
         }
         Vec__Str_delete(&_fc_Vec__Str_74, 0);
     }
-    Vec__Str kept = Vec__Str_clone(_til_precomputed_sequence_1312_get());
+    Vec__Str kept = Vec__Str_clone(_til_precomputed_sequence_1313_get());
     {
         Vec__Str hoisted__Vec__Str_126 = LoadedProgram_link_args_for_target(lp);
         Vec__Str _fc_Vec__Str_112 = priv___src_self_builder_til__resolve_target_archives(&hoisted__Vec__Str_126, &root);
@@ -455152,7 +455613,7 @@ static I32 priv___src_self_builder_til__build_jni(LoadedProgram * lp, priv___src
         Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_builder_build_jni_62);
         panic(&_va_Vec_12, &hoisted__Str_self_builder_build_jni_63);
     }
-    Vec__Str natives = Vec__Str_clone(_til_precomputed_sequence_1313_get());
+    Vec__Str natives = Vec__Str_clone(_til_precomputed_sequence_1314_get());
     U32 hoisted__U32_227 = 2;
     Vec__Str _va_Vec_30 = Vec__Str_with_capacity(hoisted__U32_227);
     Vec__Str_push(&_va_Vec_30, &_til_str_lits.he710ed10e1f4);
@@ -456138,7 +456599,7 @@ static void priv___src_self_builder_til__collect_c_includes(Str * path, Vec__Str
                     continue;
                 }
             }
-            Vec__Str candidates = Vec__Str_clone(_til_precomputed_sequence_1314_get());
+            Vec__Str candidates = Vec__Str_clone(_til_precomputed_sequence_1315_get());
             if (quoted) {
                 U32 hoisted__U32_28 = 3;
                 Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_28);
@@ -456243,7 +456704,7 @@ static Str priv___src_self_builder_til__unit_file_path(LoadedProgram * lp, Str *
 }
 
 static Vec__Str priv___src_self_builder_til__translation_inputs(LoadedProgram * lp) {
-    Vec__Str inputs = Vec__Str_clone(_til_precomputed_sequence_1315_get());
+    Vec__Str inputs = Vec__Str_clone(_til_precomputed_sequence_1316_get());
     {
         Vec__Str _fc_Vec__Str_0 = LoadedProgram_unit_paths(lp);
         USize _fi_USize_0 = 0;
@@ -456292,7 +456753,7 @@ static Vec__Str priv___src_self_builder_til__executable_inputs(LoadedProgram * l
     _err_FileError.path = _til_str_lits.h000000001505;
     _err_FileError.code = hoisted__I32_122;
     _err_FileError.message = _til_str_lits.h000000001505;
-    Vec__Str inputs = Vec__Str_clone(_til_precomputed_sequence_1316_get());
+    Vec__Str inputs = Vec__Str_clone(_til_precomputed_sequence_1317_get());
     Str hoisted__Str_self_builder_executable_inputs_123 = Str_clone(&paths->c_path);
     Vec__Str_push(&inputs, &hoisted__Str_self_builder_executable_inputs_123);
     Str hoisted__Str_self_builder_executable_inputs_124 = priv___src_self_builder_til__compiler_executable();
@@ -456365,7 +456826,7 @@ static Vec__Str priv___src_self_builder_til__executable_inputs(LoadedProgram * l
         Str hoisted__Str_self_builder_executable_inputs_26 = Str_clone(&paths->runtime_fwd_path);
         Vec__Str_push(&inputs, &hoisted__Str_self_builder_executable_inputs_26);
     }
-    Vec__Str include_dirs = Vec__Str_clone(_til_precomputed_sequence_1317_get());
+    Vec__Str include_dirs = Vec__Str_clone(_til_precomputed_sequence_1318_get());
     Bool _m_Bool_27 = 0;
     {
         Bool _sw_Bool_28 = ((Bool)((((Target *)(&lp->target))->tag) == Target_TAG_Wasm32));
@@ -456496,7 +456957,7 @@ static Vec__Str priv___src_self_builder_til__executable_inputs(LoadedProgram * l
             Vec__Str_delete(&_fc_Vec__Str_64, 0);
         }
     }
-    Vec__Str sources = Vec__Str_clone(_til_precomputed_sequence_1318_get());
+    Vec__Str sources = Vec__Str_clone(_til_precomputed_sequence_1319_get());
     Str hoisted__Str_self_builder_executable_inputs_137 = Str_clone(&lp->ext_c_path);
     Vec__Str_push(&sources, &hoisted__Str_self_builder_executable_inputs_137);
     {
@@ -456643,7 +457104,7 @@ static Str priv___src_self_builder_til__path_absolute(Str * path) {
         Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_path_absolute_4);
         { Str _new = format(&_va_Vec_0); Str_delete(&full, (Bool){0}); full = _new; }
     }
-    Vec__Str kept = Vec__Str_clone(_til_precomputed_sequence_1319_get());
+    Vec__Str kept = Vec__Str_clone(_til_precomputed_sequence_1320_get());
     {
         Vec__Str _fc_Vec__Str_5 = Str_split(&full, &_til_str_lits.h00000002b5d4);
         USize _fi_USize_5 = 0;
@@ -457155,7 +457616,7 @@ static void set_reuse_stamps(LoadedProgram * lp, Str * command, Str * custom_bin
     Str hoisted__Str_set_reuse_stamps_78 = Str_substr(&c_abs, hoisted__U32_77, c_slash);
     Str out_dir = Str_clone(&hoisted__Str_set_reuse_stamps_78);
     Str_delete(&hoisted__Str_set_reuse_stamps_78, 0);
-    Vec__Str translation = Vec__Str_clone(_til_precomputed_sequence_1320_get());
+    Vec__Str translation = Vec__Str_clone(_til_precomputed_sequence_1321_get());
     Str hoisted__Str_set_reuse_stamps_79 = (Str){.c_str = TIL_OWN_LIT("translation", 11ULL), .count = 11ULL, .cap = TIL_CAP_LIT};
     Vec__Str_push(&translation, &hoisted__Str_set_reuse_stamps_79);
     Str hoisted__Str_set_reuse_stamps_80 = Str_clone(backend);
@@ -457258,7 +457719,7 @@ static void set_reuse_stamps(LoadedProgram * lp, Str * command, Str * custom_bin
     Str hoisted__Str_set_reuse_stamps_106 = Str_substr(&bin_abs, hoisted__U32_105, bin_slash);
     Str bin_dir = Str_clone(&hoisted__Str_set_reuse_stamps_106);
     Str_delete(&hoisted__Str_set_reuse_stamps_106, 0);
-    Vec__Str executable = Vec__Str_clone(_til_precomputed_sequence_1321_get());
+    Vec__Str executable = Vec__Str_clone(_til_precomputed_sequence_1322_get());
     Str hoisted__Str_set_reuse_stamps_107 = (Str){.c_str = TIL_OWN_LIT("executable", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
     Vec__Str_push(&executable, &hoisted__Str_set_reuse_stamps_107);
     Str hoisted__Str_set_reuse_stamps_108 = Str_clone(&lp->translation_stamp);
@@ -457337,7 +457798,7 @@ static Str priv___src_self_builder_til__compiled_output_path(priv___src_self_bui
 }
 
 static Vec__Str priv___src_self_builder_til__library_translation_files(priv___src_self_builder_til__BuildPaths * paths) {
-    Vec__Str files = Vec__Str_clone(_til_precomputed_sequence_1322_get());
+    Vec__Str files = Vec__Str_clone(_til_precomputed_sequence_1323_get());
     Str hoisted__Str_self_builder_library_translation_files_0 = Str_clone(&paths->h_path);
     Vec__Str_push(&files, &hoisted__Str_self_builder_library_translation_files_0);
     Str hoisted__Str_self_builder_library_translation_files_1 = Str_clone(&paths->til_path);
@@ -457378,7 +457839,7 @@ static Bool translation_is_current(LoadedProgram * lp, Str * command, Str * cust
         priv___src_self_builder_til__BuildPaths_delete(&paths, 0);
         return hoisted__Bool_1;
     }
-    Vec__Str written = Vec__Str_clone(_til_precomputed_sequence_1323_get());
+    Vec__Str written = Vec__Str_clone(_til_precomputed_sequence_1324_get());
     U32 hoisted__U32_27 = ((paths.fwd_path.count));
     U32 hoisted__U32_28 = 0;
     Bool hoisted__Bool_29 = ((Bool)(hoisted__U32_27 > hoisted__U32_28));
@@ -457570,7 +458031,7 @@ static Bool priv___src_self_builder_til__executable_is_current(LoadedProgram * l
     Str_delete(&marker, 0);
     Bool hoisted__Bool_68 = LoadedProgram_uses_shared_runtime(lp);
     if (hoisted__Bool_68) {
-        Vec__Str shared = Vec__Str_clone(_til_precomputed_sequence_1324_get());
+        Vec__Str shared = Vec__Str_clone(_til_precomputed_sequence_1325_get());
         U32 hoisted__U32_54 = 2;
         Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_54);
         Vec__Str_push(&_va_Vec_5, &_til_str_lits.he710ed10e1f4);
@@ -458166,7 +458627,7 @@ static I32 cmd_install(LoadedProgram * lp, Str * install_prefix_in, Target * tar
 }
 
 static Str priv___src_self_builder_til__asan_child_options(void) {
-    Vec__Str kept = Vec__Str_clone(_til_precomputed_sequence_1325_get());
+    Vec__Str kept = Vec__Str_clone(_til_precomputed_sequence_1326_get());
     {
         Str hoisted__Str_self_builder_asan_child_options_12 = get_env(&_til_str_lits.h23a9b67263b3);
         Vec__Str _fc_Vec__Str_0 = Str_split(&hoisted__Str_self_builder_asan_child_options_12, &_til_str_lits.h00000002b5df);
@@ -458342,7 +458803,7 @@ static I32 cmd_run(LoadedProgram * lp, Str * custom_bin, Str * custom_c, Vec__St
 }
 
 static I32 cmd_test_build_run(LoadedProgram * lp, Str * custom_bin, Str * custom_c, Target * target, Str * cc_override, Bool asan, Bool prof, Str * backend, Set__Str * functions, Vec__Str * argv) {
-    Vec__Str compiled_argv = Vec__Str_clone(_til_precomputed_sequence_1326_get());
+    Vec__Str compiled_argv = Vec__Str_clone(_til_precomputed_sequence_1327_get());
     Bool hoisted__Bool_1 = Str_eq(backend, &_til_str_lits.h00017c96aa0c);
     if (hoisted__Bool_1) {
         { Vec__Str _new = Vec__Str_clone(argv); Vec__Str_delete(&compiled_argv, (Bool){0}); compiled_argv = _new; }
@@ -459153,7 +459614,7 @@ static Str priv___src_self_builder_til__doc_expand_til_links(Str * body, DocCata
 
 static void priv___src_self_builder_til__expand_doc_catalog_links(DocCatalog * catalog) {
     I64 _err_kind = 0;
-    Vec__Str expanded = Vec__Str_clone(_til_precomputed_sequence_1327_get());
+    Vec__Str expanded = Vec__Str_clone(_til_precomputed_sequence_1328_get());
     {
         Vec__DocEntry *_fc_Vec__DocEntry_0 = &catalog->entries;
         USize _fi_USize_0 = 0;
@@ -459206,7 +459667,7 @@ static void priv___src_self_builder_til__expand_doc_catalog_links(DocCatalog * c
 
 static DocCatalog priv___src_self_builder_til__build_doc_catalog(LoadedProgram * lp) {
     DocCatalog catalog = {0};
-    catalog.entries = Vec__DocEntry_clone(_til_precomputed_sequence_1328_get());
+    catalog.entries = Vec__DocEntry_clone(_til_precomputed_sequence_1329_get());
     catalog.support_dir = Str_clone(&lp->ctx.import_support_dir);
     Bool hoisted__Bool_10 = ((Bool)(!(lp->skip_core)));
     if (hoisted__Bool_10) {
@@ -459611,7 +460072,7 @@ static void priv___src_self_builder_til__doc_index_add_group_if_present(Vec__Str
 }
 
 static Vec__Str priv___src_self_builder_til__doc_index_collect_groups(DocCatalog * catalog) {
-    Vec__Str groups = Vec__Str_clone(_til_precomputed_sequence_1329_get());
+    Vec__Str groups = Vec__Str_clone(_til_precomputed_sequence_1330_get());
     priv___src_self_builder_til__doc_index_add_group_if_present(&groups, catalog, &_til_str_lits.h00017c83b42e);
     priv___src_self_builder_til__doc_index_add_group_if_present(&groups, catalog, &_til_str_lits.hc8f52ff9d26b);
     priv___src_self_builder_til__doc_index_add_group_if_present(&groups, catalog, &_til_str_lits.h71b945eacf60);
@@ -462430,7 +462891,7 @@ static Str priv___src_self_observer_til__storage_text(GcStorage * storage) {
 }
 
 static Vec__Str priv___src_self_observer_til__start_record(USize depth, Str * kind) {
-    Vec__Str line = Vec__Str_clone(_til_precomputed_sequence_1330_get());
+    Vec__Str line = Vec__Str_clone(_til_precomputed_sequence_1331_get());
     Str hoisted__Str_self_observer_start_record_0 = U32_to_str(depth);
     Vec__Str_push(&line, &hoisted__Str_self_observer_start_record_0);
     Str hoisted__Str_self_observer_start_record_1 = Str_clone(kind);
@@ -462887,7 +463348,7 @@ static Str priv___src_self_observer_til__member_name(Map__Str_USize * index, USi
 }
 
 static void observe_expr(Expr * e, USize depth, Str * role, Vec__Str * names, Bool sized) {
-    Vec__Str line = Vec__Str_clone(_til_precomputed_sequence_1331_get());
+    Vec__Str line = Vec__Str_clone(_til_precomputed_sequence_1332_get());
     Str kind = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     switch ((e->node_type).tag) {
     case NodeType_TAG_Body: {
@@ -463383,7 +463844,7 @@ static void observe_expr(Expr * e, USize depth, Str * role, Vec__Str * names, Bo
 }
 
 static void priv___src_self_observer_til__observe_header(LoadedProgram * lp, Str * phase, Target * target, Str * backend) {
-    Vec__Str line = Vec__Str_clone(_til_precomputed_sequence_1332_get());
+    Vec__Str line = Vec__Str_clone(_til_precomputed_sequence_1333_get());
     Str hoisted__Str_self_observer_observe_header_0 = (Str){.c_str = TIL_OWN_LIT("til-observation", 15ULL), .count = 15ULL, .cap = TIL_CAP_LIT};
     Vec__Str_push(&line, &hoisted__Str_self_observer_observe_header_0);
     Str hoisted__Str_self_observer_observe_header_1 = (Str){.c_str = TIL_OWN_LIT("phase", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
@@ -463411,7 +463872,7 @@ static void priv___src_self_observer_til__observe_header(LoadedProgram * lp, Str
 }
 
 static void priv___src_self_observer_til__observe_layout(LoadedProgram * lp) {
-    Vec__Str line = Vec__Str_clone(_til_precomputed_sequence_1333_get());
+    Vec__Str line = Vec__Str_clone(_til_precomputed_sequence_1334_get());
     Str hoisted__Str_self_observer_observe_layout_0 = (Str){.c_str = TIL_OWN_LIT("layout", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
     Vec__Str_push(&line, &hoisted__Str_self_observer_observe_layout_0);
     Str hoisted__Str_self_observer_observe_layout_1 = (Str){.c_str = TIL_OWN_LIT("usize", 5ULL), .count = 5ULL, .cap = TIL_CAP_LIT};
@@ -463515,7 +463976,7 @@ static void priv___src_self_observer_til__observe_tokens(LoadedProgram * lp) {
             }
             {
                 Bool hoisted__Bool_21 = 1;
-                Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_22 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1334_get());
+                Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_22 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1335_get());
                 Vec__Token _fc_Vec__Token_6 = tokenize(&source, path, hoisted__Bool_21, &hoisted__Vec__SourceDiagnostic_22);
                 Vec__SourceDiagnostic_delete(&hoisted__Vec__SourceDiagnostic_22, 0);
                 USize _fi_USize_6 = 0;
@@ -466298,10 +466759,10 @@ static USize priv___src_self_binder_til__emit_typedef_enum(priv___src_self_binde
         Str_delete(&hoisted__Str_self_binder_emit_typedef_enum_29, 0);
     }
     I64 next_val = 0;
-    Vec__USize prev_line = Vec__USize_clone(_til_precomputed_sequence_1335_get());
-    Vec__USize prev_start = Vec__USize_clone(_til_precomputed_sequence_1336_get());
-    Vec__USize prev_end = Vec__USize_clone(_til_precomputed_sequence_1337_get());
-    Vec__I64 prev_val = Vec__I64_clone(_til_precomputed_sequence_1338_get());
+    Vec__USize prev_line = Vec__USize_clone(_til_precomputed_sequence_1336_get());
+    Vec__USize prev_start = Vec__USize_clone(_til_precomputed_sequence_1337_get());
+    Vec__USize prev_end = Vec__USize_clone(_til_precomputed_sequence_1338_get());
+    Vec__I64 prev_val = Vec__I64_clone(_til_precomputed_sequence_1339_get());
     {
         U32 _re_U32_30 = (close);
         U32 hoisted__U32_217 = 1;
@@ -469968,7 +470429,7 @@ static Bool priv___src_self_binder_til__looks_like_macro_fragment(Str * line) {
 
 static Vec__Str priv___src_self_binder_til__filter_preprocessed(Str * pre, Str * incdir) {
     I64 _err_kind = 0;
-    Vec__Str raw = Vec__Str_clone(_til_precomputed_sequence_1339_get());
+    Vec__Str raw = Vec__Str_clone(_til_precomputed_sequence_1340_get());
     Bool keep = 0;
     Bool from_sys = 0;
     Vec__Str lines = Str_split(pre, &_til_str_lits.h00000002b5af);
@@ -470168,7 +470629,7 @@ static Vec__Str priv___src_self_binder_til__filter_preprocessed(Str * pre, Str *
         }
     }
     Vec__Str_delete(&lines, 0);
-    Vec__Str out = Vec__Str_clone(_til_precomputed_sequence_1340_get());
+    Vec__Str out = Vec__Str_clone(_til_precomputed_sequence_1341_get());
     Str carry = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     Bool in_block = 0;
     U32 n_raw = ((raw.count));
@@ -470971,8 +471432,8 @@ static Bool priv___src_self_binder_til__line_is_comment(Str * line) {
 
 static Map__Str_priv___src_self_binder_til__AuditedDecl priv___src_self_binder_til__load_audited_decls(Str * source) {
     Map__Str_priv___src_self_binder_til__AuditedDecl prev = {0};
-    prev.keys = Vec__Str_clone(_til_precomputed_sequence_1341_get());
-    prev.values = Vec__priv___src_self_binder_til__AuditedDecl_clone(_til_precomputed_sequence_1342_get());
+    prev.keys = Vec__Str_clone(_til_precomputed_sequence_1342_get());
+    prev.values = Vec__priv___src_self_binder_til__AuditedDecl_clone(_til_precomputed_sequence_1343_get());
     USize cb_start = 0;
     USize owner_start = 0;
     USize owner_len = 0;
@@ -471477,8 +471938,8 @@ static void generate_bindings(Str * in_path, Str * out_path) {
     bs.alias_to_primitive = _til_str_lits.h00000002b621;
     bs.alias_to_dynamic = _til_str_lits.h00000002b621;
     bs.const_aliases = Set__Str_new();
-    bs.data_pointers = ({ Map__Str_priv___src_self_binder_til__DataPointer _sc1 = {0};     _sc1.keys = Vec__Str_clone(_til_precomputed_sequence_1343_get());
-    _sc1.values = Vec__priv___src_self_binder_til__DataPointer_clone(_til_precomputed_sequence_1344_get());
+    bs.data_pointers = ({ Map__Str_priv___src_self_binder_til__DataPointer _sc1 = {0};     _sc1.keys = Vec__Str_clone(_til_precomputed_sequence_1344_get());
+    _sc1.values = Vec__priv___src_self_binder_til__DataPointer_clone(_til_precomputed_sequence_1345_get());
  _sc1; });
     priv___src_self_binder_til__walk_header(&bs, &out, &lines);
     priv___src_self_binder_til__BinderState_delete(&bs, 0);
@@ -473998,7 +474459,7 @@ static Str repl_read_block(ReplEditor * ed, Str * mode_name, Bool * eof) {
     }
     while (1) {
         Bool hoisted__Bool_3 = 0;
-        Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_4 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1349_get());
+        Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_4 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1350_get());
         Vec__Token hoisted__Vec__Token_5 = tokenize(&block, &_til_str_lits.h06529c1cc0d2, hoisted__Bool_3, &hoisted__Vec__SourceDiagnostic_4);
         Vec__SourceDiagnostic_delete(&hoisted__Vec__SourceDiagnostic_4, 0);
         I64 hoisted__I64_6 = priv__src_til_til__repl_tokens_open_depth(&hoisted__Vec__Token_5);
@@ -474382,7 +474843,7 @@ static Bool repl_ast_has_known_variadic_call(Expr * e, SymbolPool * symbols) {
 
 static Expr repl_delta_from_source(Str * path, Str * source, I64 * anon_type_counter, SymbolPool * symbols, I32 * parse_errors) {
     Bool hoisted__Bool_0 = 0;
-    Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_1 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1350_get());
+    Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_1 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1351_get());
     Vec__Token tokens = tokenize(source, path, hoisted__Bool_0, &hoisted__Vec__SourceDiagnostic_1);
     Vec__SourceDiagnostic_delete(&hoisted__Vec__SourceDiagnostic_1, 0);
     Str mode_out = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
@@ -474390,7 +474851,7 @@ static Expr repl_delta_from_source(Str * path, Str * source, I64 * anon_type_cou
     U32 hoisted__U32_3 = 0;
     Bool hoisted__Bool_4 = 1;
     Bool hoisted__Bool_5 = 0;
-    Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_6 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1351_get());
+    Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_6 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1352_get());
     Map__Str_Expr hoisted__Map__Str_Expr_7 = Map__Str_Expr_new();
     SourceDiagnostic hoisted__SourceDiagnostic_8 = {0};
     hoisted__SourceDiagnostic_8.phase = (DiagnosticPhase){.tag = DiagnosticPhase_TAG_Unknown};
@@ -474987,7 +475448,7 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
     Str user_docs_cache = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     Bool user_docs_dirty = 0;
     Bool docs_active = 0;
-    Vec__Str user_argv = Vec__Str_clone(_til_precomputed_sequence_1352_get());
+    Vec__Str user_argv = Vec__Str_clone(_til_precomputed_sequence_1353_get());
     Bool hoisted__Bool_545 = 0;
     Bool hoisted__Bool_546 = 0;
     Bool hoisted__Bool_547 = 0;
@@ -475093,7 +475554,7 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
         }
         Str peek_source = Str_clone(&block);
         Bool hoisted__Bool_511 = 0;
-        Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_512 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1353_get());
+        Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_512 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1354_get());
         Vec__Token peek_tokens = tokenize(&peek_source, &_til_str_lits.h06529c1cc0d2, hoisted__Bool_511, &hoisted__Vec__SourceDiagnostic_512);
         Vec__SourceDiagnostic_delete(&hoisted__Vec__SourceDiagnostic_512, 0);
         Bool wrapped = repl_peek_needs_expr_wrap(&block, &peek_tokens);
@@ -475106,7 +475567,7 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             Vec__Str_push(&_va_Vec_4, &_til_str_lits.h00000002b5ce);
             { Str _new = format(&_va_Vec_4); Str_delete(&peek_source, (Bool){0}); peek_source = _new; }
             Bool hoisted__Bool_17 = 0;
-            Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_18 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1354_get());
+            Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_18 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1355_get());
             { Vec__Token _new = tokenize(&peek_source, &_til_str_lits.h06529c1cc0d2, hoisted__Bool_17, &hoisted__Vec__SourceDiagnostic_18); Vec__Token_delete(&peek_tokens, (Bool){0}); peek_tokens = _new; }
             Vec__SourceDiagnostic_delete(&hoisted__Vec__SourceDiagnostic_18, 0);
         }
@@ -475114,14 +475575,14 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
         I32 peek_parse_errors = 0;
         U32 hoisted__U32_513 = 1;
         SymbolPool peek_symbols = {0};
-        peek_symbols.names = Vec__Str_clone(_til_precomputed_sequence_1355_get());
-        peek_symbols.retired_names = Vec__Vec__Str_clone(_til_precomputed_sequence_1356_get());
-        peek_symbols.buckets = Vec__U32_clone(_til_precomputed_sequence_1357_get());
+        peek_symbols.names = Vec__Str_clone(_til_precomputed_sequence_1356_get());
+        peek_symbols.retired_names = Vec__Vec__Str_clone(_til_precomputed_sequence_1357_get());
+        peek_symbols.buckets = Vec__U32_clone(_til_precomputed_sequence_1358_get());
         peek_symbols.next = hoisted__U32_513;
         U32 hoisted__U32_514 = 0;
         U32 hoisted__U32_515 = 0;
         Bool hoisted__Bool_516 = 1;
-        Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_518 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1358_get());
+        Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_518 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1359_get());
         Map__Str_Expr hoisted__Map__Str_Expr_519 = Map__Str_Expr_new();
         SourceDiagnostic hoisted__SourceDiagnostic_520 = {0};
         hoisted__SourceDiagnostic_520.phase = (DiagnosticPhase){.tag = DiagnosticPhase_TAG_Unknown};
@@ -475152,7 +475613,7 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
         if (_m_Bool_19) {
             { Str _new = Str_clone(&block); Str_delete(&peek_source, (Bool){0}); peek_source = _new; }
             Bool hoisted__Bool_27 = 0;
-            Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_28 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1359_get());
+            Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_28 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1360_get());
             { Vec__Token _new = tokenize(&peek_source, &_til_str_lits.h06529c1cc0d2, hoisted__Bool_27, &hoisted__Vec__SourceDiagnostic_28); Vec__Token_delete(&peek_tokens, (Bool){0}); peek_tokens = _new; }
             Vec__SourceDiagnostic_delete(&hoisted__Vec__SourceDiagnostic_28, 0);
             I32 hoisted__I32_29 = 0;
@@ -475161,7 +475622,7 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             U32 hoisted__U32_31 = 0;
             Bool hoisted__Bool_32 = 1;
             Bool hoisted__Bool_34 = 0;
-            Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_35 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1360_get());
+            Vec__SourceDiagnostic hoisted__Vec__SourceDiagnostic_35 = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1361_get());
             Map__Str_Expr hoisted__Map__Str_Expr_36 = Map__Str_Expr_new();
             SourceDiagnostic hoisted__SourceDiagnostic_37 = {0};
             hoisted__SourceDiagnostic_37.phase = (DiagnosticPhase){.tag = DiagnosticPhase_TAG_Unknown};
@@ -475557,8 +476018,8 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             Bool hoisted__Bool_272 = 0;
             Bool hoisted__Bool_273 = 0;
             Bool hoisted__Bool_274 = 0;
-            Vec__ProgramUnit hoisted__Vec__ProgramUnit_275 = Vec__ProgramUnit_clone(_til_precomputed_sequence_1361_get());
-            Vec__ProgramUnit hoisted__Vec__ProgramUnit_276 = Vec__ProgramUnit_clone(_til_precomputed_sequence_1362_get());
+            Vec__ProgramUnit hoisted__Vec__ProgramUnit_275 = Vec__ProgramUnit_clone(_til_precomputed_sequence_1362_get());
+            Vec__ProgramUnit hoisted__Vec__ProgramUnit_276 = Vec__ProgramUnit_clone(_til_precomputed_sequence_1363_get());
             Bool hoisted__Bool_277 = 0;
             Bool hoisted__Bool_278 = 0;
             Bool hoisted__Bool_279 = 0;
@@ -475571,7 +476032,7 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             LoadedProgram run_lp = {0};
             TIL_OWN_SET((run_lp.core_units), (({ Vec__ProgramUnit *_oa = malloc(TIL_BOX(Vec__ProgramUnit)); *_oa = hoisted__Vec__ProgramUnit_275; _oa; })));
             TIL_OWN_SET((run_lp.units), (({ Vec__ProgramUnit *_oa = malloc(TIL_BOX(Vec__ProgramUnit)); *_oa = hoisted__Vec__ProgramUnit_276; _oa; })));
-            run_lp.mode_files = Vec__Str_clone(_til_precomputed_sequence_1363_get());
+            run_lp.mode_files = Vec__Str_clone(_til_precomputed_sequence_1364_get());
             run_lp.target = (Target){.tag = Target_TAG_LinuxX64};
             run_lp.cpu = ({ TargetCpu _sc1 = {0};             _sc1.name = _til_str_lits.he6de2b59bea8;
             _sc1.simd_bits = 0;
@@ -475600,16 +476061,16 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
  _sc4; });
             _sc3.path = _til_str_lits.h000000001505;
             _sc3.collect_diagnostics = hoisted__Bool_247;
-            _sc3.diagnostics = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1364_get());
-            _sc3.deferred_errors = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1365_get());
-            _sc3.test_errors = Vec__TestErrorCase_clone(_til_precomputed_sequence_1366_get());
+            _sc3.diagnostics = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1365_get());
+            _sc3.deferred_errors = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1366_get());
+            _sc3.test_errors = Vec__TestErrorCase_clone(_til_precomputed_sequence_1367_get());
             _sc3.test_error_claimed_last = hoisted__Bool_248;
             _sc3.test_error_pending_claims = hoisted__I32_249;
-            _sc3.path_modes = ({ Map__Str_Mode _sc5 = {0};             _sc5.keys = Vec__Str_clone(_til_precomputed_sequence_1367_get());
-            _sc5.values = Vec__Mode_clone(_til_precomputed_sequence_1368_get());
+            _sc3.path_modes = ({ Map__Str_Mode _sc5 = {0};             _sc5.keys = Vec__Str_clone(_til_precomputed_sequence_1368_get());
+            _sc5.values = Vec__Mode_clone(_til_precomputed_sequence_1369_get());
  _sc5; });
-            _sc3.mode_registry = ({ Map__Str_Mode _sc6 = {0};             _sc6.keys = Vec__Str_clone(_til_precomputed_sequence_1369_get());
-            _sc6.values = Vec__Mode_clone(_til_precomputed_sequence_1370_get());
+            _sc3.mode_registry = ({ Map__Str_Mode _sc6 = {0};             _sc6.keys = Vec__Str_clone(_til_precomputed_sequence_1370_get());
+            _sc6.values = Vec__Mode_clone(_til_precomputed_sequence_1371_get());
  _sc6; });
             _sc3.eval_heap = ({ EvalHeap _sc7 = {0};             _sc7.unused = 0;
  _sc7; });
@@ -475623,8 +476084,8 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc3.target_scalar64_align = 8;
             _sc3.anon_type_counter = hoisted__I64_251;
             _sc3.compile_mode = hoisted__Bool_252;
-            _sc3.constfolder_foldables = ({ Map__Str_FuncType _sc8 = {0};             _sc8.keys = Vec__Str_clone(_til_precomputed_sequence_1371_get());
-            _sc8.values = Vec__FuncType_clone(_til_precomputed_sequence_1372_get());
+            _sc3.constfolder_foldables = ({ Map__Str_FuncType _sc8 = {0};             _sc8.keys = Vec__Str_clone(_til_precomputed_sequence_1372_get());
+            _sc8.values = Vec__FuncType_clone(_til_precomputed_sequence_1373_get());
  _sc8; });
             _sc3.constfolder_known = (Option__Scope){.data = {0}};
             _sc3.constfolder_assigned = Set__Str_new();
@@ -475659,11 +476120,11 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc10.located = hoisted__Bool_211;
  _sc10; });
             _sc9.guest_output = _til_str_lits.h000000001505;
-            _sc9.function_paths = ({ Map__UPtr_Str _sc11 = {0};             _sc11.keys = Vec__UPtr_clone(_til_precomputed_sequence_1373_get());
-            _sc11.values = Vec__Str_clone(_til_precomputed_sequence_1374_get());
+            _sc9.function_paths = ({ Map__UPtr_Str _sc11 = {0};             _sc11.keys = Vec__UPtr_clone(_til_precomputed_sequence_1374_get());
+            _sc11.values = Vec__Str_clone(_til_precomputed_sequence_1375_get());
  _sc11; });
             _sc9.capture_output = hoisted__Bool_226;
-            _sc9.output = Vec__InterpOutputEvent_clone(_til_precomputed_sequence_1375_get());
+            _sc9.output = Vec__InterpOutputEvent_clone(_til_precomputed_sequence_1376_get());
             _sc9.ns_fields = (Option__Scope){.data = {0}};
             _sc9.foreign_places = Map__UPtr_ForeignPlace_new();
             TIL_OWN_SET((_sc9.foreign_cleanup_dirty), (hoisted__U8_227));
@@ -475683,22 +476144,22 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc3.imports_typer_bodies_done = Set__Str_new();
             _sc3.infer_struct_fields_only = hoisted__Bool_254;
             _sc3.type_gen_synths = Set__Str_new();
-            _sc3.type_instance_args = ({ Map__Str_Vec__TypeInstanceArg _sc12 = {0};             _sc12.keys = Vec__Str_clone(_til_precomputed_sequence_1376_get());
-            _sc12.values = Vec__Vec__TypeInstanceArg_clone(_til_precomputed_sequence_1377_get());
+            _sc3.type_instance_args = ({ Map__Str_Vec__TypeInstanceArg _sc12 = {0};             _sc12.keys = Vec__Str_clone(_til_precomputed_sequence_1377_get());
+            _sc12.values = Vec__Vec__TypeInstanceArg_clone(_til_precomputed_sequence_1378_get());
  _sc12; });
-            _sc3.type_instance_integers = ({ Map__Str_Vec__I64 _sc13 = {0};             _sc13.keys = Vec__Str_clone(_til_precomputed_sequence_1378_get());
-            _sc13.values = Vec__Vec__I64_clone(_til_precomputed_sequence_1379_get());
+            _sc3.type_instance_integers = ({ Map__Str_Vec__I64 _sc13 = {0};             _sc13.keys = Vec__Str_clone(_til_precomputed_sequence_1379_get());
+            _sc13.values = Vec__Vec__I64_clone(_til_precomputed_sequence_1380_get());
  _sc13; });
             _sc3.generic_funcs = Map__Str_Expr_new();
-            _sc3.global_borrow_escapes = ({ Map__UPtr_RootBits _sc14 = {0};             _sc14.keys = Vec__UPtr_clone(_til_precomputed_sequence_1380_get());
-            _sc14.values = Vec__RootBits_clone(_til_precomputed_sequence_1381_get());
+            _sc3.global_borrow_escapes = ({ Map__UPtr_RootBits _sc14 = {0};             _sc14.keys = Vec__UPtr_clone(_til_precomputed_sequence_1381_get());
+            _sc14.values = Vec__RootBits_clone(_til_precomputed_sequence_1382_get());
  _sc14; });
-            _sc3.parameter_effects = ({ Map__UPtr_ParameterEffects _sc15 = {0};             _sc15.keys = Vec__UPtr_clone(_til_precomputed_sequence_1382_get());
-            _sc15.values = Vec__ParameterEffects_clone(_til_precomputed_sequence_1383_get());
+            _sc3.parameter_effects = ({ Map__UPtr_ParameterEffects _sc15 = {0};             _sc15.keys = Vec__UPtr_clone(_til_precomputed_sequence_1383_get());
+            _sc15.values = Vec__ParameterEffects_clone(_til_precomputed_sequence_1384_get());
  _sc15; });
             _sc3.global_escape_names = Set__Str_new();
-            _sc3.global_escape_types = ({ Map__Str_Type _sc16 = {0};             _sc16.keys = Vec__Str_clone(_til_precomputed_sequence_1384_get());
-            _sc16.values = Vec__Type_clone(_til_precomputed_sequence_1385_get());
+            _sc3.global_escape_types = ({ Map__Str_Type _sc16 = {0};             _sc16.keys = Vec__Str_clone(_til_precomputed_sequence_1385_get());
+            _sc16.values = Vec__Type_clone(_til_precomputed_sequence_1386_get());
  _sc16; });
             _sc3.generic_func_synths = Set__Str_new();
             _sc3.generic_func_synth_names = Set__Str_new();
@@ -475707,16 +476168,16 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             TIL_OWN_SET((_sc3.func_gen_twins), (({ Expr *_oa = malloc(TIL_BOX(Expr)); *_oa = hoisted__Expr_256; _oa; })));
             _sc3.generic_expected_type = _til_str_lits.h000000001505;
             _sc3.generic_expected_for = NULL;
-            _sc3.scope = ({ TypeScope _sc17 = {0};             _sc17.bindings = ({ SymMap__TypeBinding _sc18 = {0};             _sc18.keys = Vec__U32_clone(_til_precomputed_sequence_1386_get());
-            _sc18.values = Vec__TypeBinding_clone(_til_precomputed_sequence_1387_get());
-            _sc18.slots = Vec__U32_clone(_til_precomputed_sequence_1388_get());
+            _sc3.scope = ({ TypeScope _sc17 = {0};             _sc17.bindings = ({ SymMap__TypeBinding _sc18 = {0};             _sc18.keys = Vec__U32_clone(_til_precomputed_sequence_1387_get());
+            _sc18.values = Vec__TypeBinding_clone(_til_precomputed_sequence_1388_get());
+            _sc18.slots = Vec__U32_clone(_til_precomputed_sequence_1389_get());
  _sc18; });
             _sc17.target_usize_pname = _til_str_lits.h00000b8823a4;
             _sc17.target_uptr_pname = _til_str_lits.h00000b8823a4;
             _sc17.func_defs = SymMap__Dynamic_new();
-            _sc17.struct_defs = ({ SymMap__Option__ref_mut_Expr _sc19 = {0};             _sc19.keys = Vec__U32_clone(_til_precomputed_sequence_1389_get());
-            _sc19.values = Vec__Option__ref_mut_Expr_clone(_til_precomputed_sequence_1390_get());
-            _sc19.slots = Vec__U32_clone(_til_precomputed_sequence_1391_get());
+            _sc17.struct_defs = ({ SymMap__Option__ref_mut_Expr _sc19 = {0};             _sc19.keys = Vec__U32_clone(_til_precomputed_sequence_1390_get());
+            _sc19.values = Vec__Option__ref_mut_Expr_clone(_til_precomputed_sequence_1391_get());
+            _sc19.slots = Vec__U32_clone(_til_precomputed_sequence_1392_get());
  _sc19; });
             _sc17.parent = (Option__ref_mut_TypeScope){.data = NULL};
             _sc17.is_func_root = hoisted__Bool_236;
@@ -475728,18 +476189,18 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc20.proc_def_depth = hoisted__I32_233;
             _sc20.auto_gen_depth = hoisted__I32_234;
             _sc20.throw_used_local_names = Set__Str_new();
-            _sc20.lowering_param_types = ({ Map__Str_Str _sc21 = {0};             _sc21.keys = Vec__Str_clone(_til_precomputed_sequence_1392_get());
-            _sc21.values = Vec__Str_clone(_til_precomputed_sequence_1393_get());
+            _sc20.lowering_param_types = ({ Map__Str_Str _sc21 = {0};             _sc21.keys = Vec__Str_clone(_til_precomputed_sequence_1393_get());
+            _sc21.values = Vec__Str_clone(_til_precomputed_sequence_1394_get());
  _sc21; });
             _sc20.deferred_dependent_throw = hoisted__Bool_235;
-            _sc20.capture_permissions = ({ Map__Str_Bool _sc22 = {0};             _sc22.keys = Vec__Str_clone(_til_precomputed_sequence_1394_get());
-            _sc22.values = Vec__Bool_clone(_til_precomputed_sequence_1395_get());
+            _sc20.capture_permissions = ({ Map__Str_Bool _sc22 = {0};             _sc22.keys = Vec__Str_clone(_til_precomputed_sequence_1395_get());
+            _sc22.values = Vec__Bool_clone(_til_precomputed_sequence_1396_get());
  _sc22; });
  _sc20; });
  _sc17; });
             _sc3.is_repl = hoisted__Bool_257;
-            _sc3.struct_layouts = ({ Map__Str_StructLayout _sc23 = {0};             _sc23.keys = Vec__Str_clone(_til_precomputed_sequence_1396_get());
-            _sc23.values = Vec__StructLayout_clone(_til_precomputed_sequence_1397_get());
+            _sc3.struct_layouts = ({ Map__Str_StructLayout _sc23 = {0};             _sc23.keys = Vec__Str_clone(_til_precomputed_sequence_1397_get());
+            _sc23.values = Vec__StructLayout_clone(_til_precomputed_sequence_1398_get());
  _sc23; });
             _sc3.closure_emit_env = _til_str_lits.h000000001505;
             _sc3.closure_emit_captures = Set__U32_new();
@@ -475748,9 +476209,9 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc3.script_globals = Set__U32_new();
             _sc3.ref_globals = Set__U32_new();
             _sc3.builder_global_mentions = Set__U32_new();
-            _sc3.throw_type_registry = Vec__Str_clone(_til_precomputed_sequence_1398_get());
-            _sc3.throws_global = ({ Map__Str_Vec__Str _sc24 = {0};             _sc24.keys = Vec__Str_clone(_til_precomputed_sequence_1399_get());
-            _sc24.values = Vec__Vec__Str_clone(_til_precomputed_sequence_1400_get());
+            _sc3.throw_type_registry = Vec__Str_clone(_til_precomputed_sequence_1399_get());
+            _sc3.throws_global = ({ Map__Str_Vec__Str _sc24 = {0};             _sc24.keys = Vec__Str_clone(_til_precomputed_sequence_1400_get());
+            _sc24.values = Vec__Vec__Str_clone(_til_precomputed_sequence_1401_get());
  _sc24; });
             _sc3.bang_counter = hoisted__I64_258;
             _sc3.hoist_counter = hoisted__I32_259;
@@ -475758,21 +476219,21 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc3.kw_counter = hoisted__I32_261;
             _sc3.coll_counter = hoisted__I32_262;
             _sc3.synth_owner = _til_str_lits.h000000001505;
-            _sc3.synth_symbol_seq = ({ Map__Str_I64 _sc25 = {0};             _sc25.keys = Vec__Str_clone(_til_precomputed_sequence_1401_get());
-            _sc25.values = Vec__I64_clone(_til_precomputed_sequence_1402_get());
+            _sc3.synth_symbol_seq = ({ Map__Str_I64 _sc25 = {0};             _sc25.keys = Vec__Str_clone(_til_precomputed_sequence_1402_get());
+            _sc25.values = Vec__I64_clone(_til_precomputed_sequence_1403_get());
  _sc25; });
             _sc3.lazy_stmt_temp_counter = hoisted__I64_263;
             _sc3.errors = hoisted__I32_264;
-            _sc3.priv_ref_edges = ({ Map__Str_Vec__Str _sc26 = {0};             _sc26.keys = Vec__Str_clone(_til_precomputed_sequence_1403_get());
-            _sc26.values = Vec__Vec__Str_clone(_til_precomputed_sequence_1404_get());
+            _sc3.priv_ref_edges = ({ Map__Str_Vec__Str _sc26 = {0};             _sc26.keys = Vec__Str_clone(_til_precomputed_sequence_1404_get());
+            _sc26.values = Vec__Vec__Str_clone(_til_precomputed_sequence_1405_get());
  _sc26; });
             _sc3.builder_func = ({ BuilderFuncScratch _sc27 = {0};             _sc27.local_fn_sigs = Map__Str_Dynamic_new();
             _sc27.body_refs = Set__U32_new();
             _sc27.body_multi_decls = Set__U32_new();
             _sc27.stack_locals = Set__U32_new();
             _sc27.heap_locals = Set__U32_new();
-            _sc27.stack_local_types = ({ Map__U32_Str _sc28 = {0};             _sc28.keys = Vec__U32_clone(_til_precomputed_sequence_1405_get());
-            _sc28.values = Vec__Str_clone(_til_precomputed_sequence_1406_get());
+            _sc27.stack_local_types = ({ Map__U32_Str _sc28 = {0};             _sc28.keys = Vec__U32_clone(_til_precomputed_sequence_1406_get());
+            _sc28.values = Vec__Str_clone(_til_precomputed_sequence_1407_get());
  _sc28; });
             _sc27.stack_lit_str_locals = Set__U32_new();
             _sc27.force_heap_stack_lit_str_own = hoisted__Bool_237;
@@ -475787,37 +476248,37 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc27.in_main_func = hoisted__Bool_241;
             _sc27.current_fdef = (Option__ref_Expr){.data = NULL};
  _sc27; });
-            _sc3.builder_str_lit_symbols = ({ HashMap__Str_Str _sc29 = {0};             _sc29.keys = Vec__Str_clone(_til_precomputed_sequence_1407_get());
-            _sc29.values = Vec__Str_clone(_til_precomputed_sequence_1408_get());
-            _sc29.buckets = Vec__I64_clone(_til_precomputed_sequence_1409_get());
-            _sc29.nexts = Vec__I64_clone(_til_precomputed_sequence_1410_get());
-            _sc29.hashes = Vec__U64_clone(_til_precomputed_sequence_1411_get());
+            _sc3.builder_str_lit_symbols = ({ HashMap__Str_Str _sc29 = {0};             _sc29.keys = Vec__Str_clone(_til_precomputed_sequence_1408_get());
+            _sc29.values = Vec__Str_clone(_til_precomputed_sequence_1409_get());
+            _sc29.buckets = Vec__I64_clone(_til_precomputed_sequence_1410_get());
+            _sc29.nexts = Vec__I64_clone(_til_precomputed_sequence_1411_get());
+            _sc29.hashes = Vec__U64_clone(_til_precomputed_sequence_1412_get());
  _sc29; });
-            _sc3.builder_str_lit_values = Vec__Str_clone(_til_precomputed_sequence_1412_get());
-            _sc3.builder_str_lit_ident_symbols = ({ HashMap__Str_Str _sc30 = {0};             _sc30.keys = Vec__Str_clone(_til_precomputed_sequence_1413_get());
-            _sc30.values = Vec__Str_clone(_til_precomputed_sequence_1414_get());
-            _sc30.buckets = Vec__I64_clone(_til_precomputed_sequence_1415_get());
-            _sc30.nexts = Vec__I64_clone(_til_precomputed_sequence_1416_get());
-            _sc30.hashes = Vec__U64_clone(_til_precomputed_sequence_1417_get());
+            _sc3.builder_str_lit_values = Vec__Str_clone(_til_precomputed_sequence_1413_get());
+            _sc3.builder_str_lit_ident_symbols = ({ HashMap__Str_Str _sc30 = {0};             _sc30.keys = Vec__Str_clone(_til_precomputed_sequence_1414_get());
+            _sc30.values = Vec__Str_clone(_til_precomputed_sequence_1415_get());
+            _sc30.buckets = Vec__I64_clone(_til_precomputed_sequence_1416_get());
+            _sc30.nexts = Vec__I64_clone(_til_precomputed_sequence_1417_get());
+            _sc30.hashes = Vec__U64_clone(_til_precomputed_sequence_1418_get());
  _sc30; });
-            _sc3.builder_str_lit_counts = ({ HashMap__Str_USize _sc31 = {0};             _sc31.keys = Vec__Str_clone(_til_precomputed_sequence_1418_get());
-            _sc31.values = Vec__USize_clone(_til_precomputed_sequence_1419_get());
-            _sc31.buckets = Vec__I64_clone(_til_precomputed_sequence_1420_get());
-            _sc31.nexts = Vec__I64_clone(_til_precomputed_sequence_1421_get());
-            _sc31.hashes = Vec__U64_clone(_til_precomputed_sequence_1422_get());
+            _sc3.builder_str_lit_counts = ({ HashMap__Str_USize _sc31 = {0};             _sc31.keys = Vec__Str_clone(_til_precomputed_sequence_1419_get());
+            _sc31.values = Vec__USize_clone(_til_precomputed_sequence_1420_get());
+            _sc31.buckets = Vec__I64_clone(_til_precomputed_sequence_1421_get());
+            _sc31.nexts = Vec__I64_clone(_til_precomputed_sequence_1422_get());
+            _sc31.hashes = Vec__U64_clone(_til_precomputed_sequence_1423_get());
  _sc31; });
-            _sc3.builder_str_lit_ident_contents = ({ HashMap__Str_Str _sc32 = {0};             _sc32.keys = Vec__Str_clone(_til_precomputed_sequence_1423_get());
-            _sc32.values = Vec__Str_clone(_til_precomputed_sequence_1424_get());
-            _sc32.buckets = Vec__I64_clone(_til_precomputed_sequence_1425_get());
-            _sc32.nexts = Vec__I64_clone(_til_precomputed_sequence_1426_get());
-            _sc32.hashes = Vec__U64_clone(_til_precomputed_sequence_1427_get());
+            _sc3.builder_str_lit_ident_contents = ({ HashMap__Str_Str _sc32 = {0};             _sc32.keys = Vec__Str_clone(_til_precomputed_sequence_1424_get());
+            _sc32.values = Vec__Str_clone(_til_precomputed_sequence_1425_get());
+            _sc32.buckets = Vec__I64_clone(_til_precomputed_sequence_1426_get());
+            _sc32.nexts = Vec__I64_clone(_til_precomputed_sequence_1427_get());
+            _sc32.hashes = Vec__U64_clone(_til_precomputed_sequence_1428_get());
  _sc32; });
-            _sc3.builder_str_lit_members = Vec__Str_clone(_til_precomputed_sequence_1428_get());
-            _sc3.builder_str_lit_member_seq = ({ HashMap__Str_USize _sc33 = {0};             _sc33.keys = Vec__Str_clone(_til_precomputed_sequence_1429_get());
-            _sc33.values = Vec__USize_clone(_til_precomputed_sequence_1430_get());
-            _sc33.buckets = Vec__I64_clone(_til_precomputed_sequence_1431_get());
-            _sc33.nexts = Vec__I64_clone(_til_precomputed_sequence_1432_get());
-            _sc33.hashes = Vec__U64_clone(_til_precomputed_sequence_1433_get());
+            _sc3.builder_str_lit_members = Vec__Str_clone(_til_precomputed_sequence_1429_get());
+            _sc3.builder_str_lit_member_seq = ({ HashMap__Str_USize _sc33 = {0};             _sc33.keys = Vec__Str_clone(_til_precomputed_sequence_1430_get());
+            _sc33.values = Vec__USize_clone(_til_precomputed_sequence_1431_get());
+            _sc33.buckets = Vec__I64_clone(_til_precomputed_sequence_1432_get());
+            _sc33.nexts = Vec__I64_clone(_til_precomputed_sequence_1433_get());
+            _sc33.hashes = Vec__U64_clone(_til_precomputed_sequence_1434_get());
  _sc33; });
             _sc3.builder_reflect_inventory = Set__Str_new();
             _sc3.builder_dyn_fn_targets = Set__Str_new();
@@ -475828,19 +476289,19 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc3.builder_used_ctypes = Set__Str_new();
             _sc3.builder_omitted_core_funcs = Set__Str_new();
             _sc3.builder_forward_declared = Set__Str_new();
-            _sc3.builder_free_only_delete = ({ Map__Str_Bool _sc34 = {0};             _sc34.keys = Vec__Str_clone(_til_precomputed_sequence_1434_get());
-            _sc34.values = Vec__Bool_clone(_til_precomputed_sequence_1435_get());
+            _sc3.builder_free_only_delete = ({ Map__Str_Bool _sc34 = {0};             _sc34.keys = Vec__Str_clone(_til_precomputed_sequence_1435_get());
+            _sc34.values = Vec__Bool_clone(_til_precomputed_sequence_1436_get());
  _sc34; });
             _sc3.builder_static_ok = hoisted__Bool_266;
             _sc3.param_value_abi_ok = hoisted__Bool_267;
             _sc3.builder_keep_all_exports = hoisted__Bool_268;
             _sc3.builder_lib_c_prefix = _til_str_lits.h000000001505;
-            _sc3.builder_lib_c_names = Vec__Str_clone(_til_precomputed_sequence_1436_get());
+            _sc3.builder_lib_c_names = Vec__Str_clone(_til_precomputed_sequence_1437_get());
             _sc3.builder_runtime_c_prefix = _til_str_lits.h000000001505;
             _sc3.builder_runtime_c_names = Set__Str_new();
             _sc3.builder_core_c_prefix = _til_str_lits.h000000001505;
-            _sc3.builder_core_c_names = ({ Map__Str_Str _sc35 = {0};             _sc35.keys = Vec__Str_clone(_til_precomputed_sequence_1437_get());
-            _sc35.values = Vec__Str_clone(_til_precomputed_sequence_1438_get());
+            _sc3.builder_core_c_names = ({ Map__Str_Str _sc35 = {0};             _sc35.keys = Vec__Str_clone(_til_precomputed_sequence_1438_get());
+            _sc35.values = Vec__Str_clone(_til_precomputed_sequence_1439_get());
  _sc35; });
             _sc3.builder_emitting_shared_core = hoisted__Bool_269;
             _sc3.builder_public_header = hoisted__Bool_270;
@@ -475865,23 +476326,23 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc37.type_cache = Map__Str_FFITypePtrBox_new();
             _sc37.type_cache_inited = hoisted__Bool_245;
             _sc37.callable_thunks = Map__Str_NativeCallableThunk_new();
-            _sc37.callable_signatures = ({ Map__Str_FuncSig _sc38 = {0};             _sc38.keys = Vec__Str_clone(_til_precomputed_sequence_1439_get());
-            _sc38.values = Vec__FuncSig_clone(_til_precomputed_sequence_1440_get());
+            _sc37.callable_signatures = ({ Map__Str_FuncSig _sc38 = {0};             _sc38.keys = Vec__Str_clone(_til_precomputed_sequence_1440_get());
+            _sc38.values = Vec__FuncSig_clone(_til_precomputed_sequence_1441_get());
  _sc38; });
-            _sc37.failed_links = ({ Map__Str_Str _sc39 = {0};             _sc39.keys = Vec__Str_clone(_til_precomputed_sequence_1441_get());
-            _sc39.values = Vec__Str_clone(_til_precomputed_sequence_1442_get());
+            _sc37.failed_links = ({ Map__Str_Str _sc39 = {0};             _sc39.keys = Vec__Str_clone(_til_precomputed_sequence_1442_get());
+            _sc39.values = Vec__Str_clone(_til_precomputed_sequence_1443_get());
  _sc39; });
  _sc37; });
             _sc3.type_gen_binding_sources = Map__Str_Expr_new();
-            _sc3.builder_external_globals = ({ Map__Str_Str _sc40 = {0};             _sc40.keys = Vec__Str_clone(_til_precomputed_sequence_1443_get());
-            _sc40.values = Vec__Str_clone(_til_precomputed_sequence_1444_get());
+            _sc3.builder_external_globals = ({ Map__Str_Str _sc40 = {0};             _sc40.keys = Vec__Str_clone(_til_precomputed_sequence_1444_get());
+            _sc40.values = Vec__Str_clone(_til_precomputed_sequence_1445_get());
  _sc40; });
-            _sc3.builder_ext_func_symbols = ({ Map__Str_Str _sc41 = {0};             _sc41.keys = Vec__Str_clone(_til_precomputed_sequence_1445_get());
-            _sc41.values = Vec__Str_clone(_til_precomputed_sequence_1446_get());
+            _sc3.builder_ext_func_symbols = ({ Map__Str_Str _sc41 = {0};             _sc41.keys = Vec__Str_clone(_til_precomputed_sequence_1446_get());
+            _sc41.values = Vec__Str_clone(_til_precomputed_sequence_1447_get());
  _sc41; });
-            _sc3.symbols = ({ SymbolPool _sc42 = {0};             _sc42.names = Vec__Str_clone(_til_precomputed_sequence_1447_get());
-            _sc42.retired_names = Vec__Vec__Str_clone(_til_precomputed_sequence_1448_get());
-            _sc42.buckets = Vec__U32_clone(_til_precomputed_sequence_1449_get());
+            _sc3.symbols = ({ SymbolPool _sc42 = {0};             _sc42.names = Vec__Str_clone(_til_precomputed_sequence_1448_get());
+            _sc42.retired_names = Vec__Vec__Str_clone(_til_precomputed_sequence_1449_get());
+            _sc42.buckets = Vec__U32_clone(_til_precomputed_sequence_1450_get());
             _sc42.next = hoisted__U32_246;
  _sc42; });
  _sc3; });
@@ -475889,9 +476350,9 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             run_lp.mode_str = _til_str_lits.h000000001505;
             run_lp.path = _til_str_lits.h000000001505;
             run_lp.ext_c_path = _til_str_lits.h000000001505;
-            run_lp.link_args = Vec__Str_clone(_til_precomputed_sequence_1450_get());
-            run_lp.include_dirs = Vec__Str_clone(_til_precomputed_sequence_1451_get());
-            run_lp.target_links = Vec__TargetLink_clone(_til_precomputed_sequence_1452_get());
+            run_lp.link_args = Vec__Str_clone(_til_precomputed_sequence_1451_get());
+            run_lp.include_dirs = Vec__Str_clone(_til_precomputed_sequence_1452_get());
+            run_lp.target_links = Vec__TargetLink_clone(_til_precomputed_sequence_1453_get());
             run_lp.macos_frameworks = _til_str_lits.h000000001505;
             run_lp.link_c_paths = _til_str_lits.h000000001505;
             run_lp.compiler_revision = _til_str_lits.h000000001505;
@@ -476204,8 +476665,8 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             Bool hoisted__Bool_450 = 0;
             Bool hoisted__Bool_451 = 0;
             Bool hoisted__Bool_452 = 0;
-            Vec__ProgramUnit hoisted__Vec__ProgramUnit_453 = Vec__ProgramUnit_clone(_til_precomputed_sequence_1453_get());
-            Vec__ProgramUnit hoisted__Vec__ProgramUnit_454 = Vec__ProgramUnit_clone(_til_precomputed_sequence_1454_get());
+            Vec__ProgramUnit hoisted__Vec__ProgramUnit_453 = Vec__ProgramUnit_clone(_til_precomputed_sequence_1454_get());
+            Vec__ProgramUnit hoisted__Vec__ProgramUnit_454 = Vec__ProgramUnit_clone(_til_precomputed_sequence_1455_get());
             Bool hoisted__Bool_455 = 0;
             Bool hoisted__Bool_456 = 0;
             Bool hoisted__Bool_457 = 0;
@@ -476218,7 +476679,7 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             LoadedProgram typed_lp = {0};
             TIL_OWN_SET((typed_lp.core_units), (({ Vec__ProgramUnit *_oa = malloc(TIL_BOX(Vec__ProgramUnit)); *_oa = hoisted__Vec__ProgramUnit_453; _oa; })));
             TIL_OWN_SET((typed_lp.units), (({ Vec__ProgramUnit *_oa = malloc(TIL_BOX(Vec__ProgramUnit)); *_oa = hoisted__Vec__ProgramUnit_454; _oa; })));
-            typed_lp.mode_files = Vec__Str_clone(_til_precomputed_sequence_1455_get());
+            typed_lp.mode_files = Vec__Str_clone(_til_precomputed_sequence_1456_get());
             typed_lp.target = (Target){.tag = Target_TAG_LinuxX64};
             typed_lp.cpu = ({ TargetCpu _sc43 = {0};             _sc43.name = _til_str_lits.he6de2b59bea8;
             _sc43.simd_bits = 0;
@@ -476247,16 +476708,16 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
  _sc46; });
             _sc45.path = _til_str_lits.h000000001505;
             _sc45.collect_diagnostics = hoisted__Bool_425;
-            _sc45.diagnostics = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1456_get());
-            _sc45.deferred_errors = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1457_get());
-            _sc45.test_errors = Vec__TestErrorCase_clone(_til_precomputed_sequence_1458_get());
+            _sc45.diagnostics = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1457_get());
+            _sc45.deferred_errors = Vec__SourceDiagnostic_clone(_til_precomputed_sequence_1458_get());
+            _sc45.test_errors = Vec__TestErrorCase_clone(_til_precomputed_sequence_1459_get());
             _sc45.test_error_claimed_last = hoisted__Bool_426;
             _sc45.test_error_pending_claims = hoisted__I32_427;
-            _sc45.path_modes = ({ Map__Str_Mode _sc47 = {0};             _sc47.keys = Vec__Str_clone(_til_precomputed_sequence_1459_get());
-            _sc47.values = Vec__Mode_clone(_til_precomputed_sequence_1460_get());
+            _sc45.path_modes = ({ Map__Str_Mode _sc47 = {0};             _sc47.keys = Vec__Str_clone(_til_precomputed_sequence_1460_get());
+            _sc47.values = Vec__Mode_clone(_til_precomputed_sequence_1461_get());
  _sc47; });
-            _sc45.mode_registry = ({ Map__Str_Mode _sc48 = {0};             _sc48.keys = Vec__Str_clone(_til_precomputed_sequence_1461_get());
-            _sc48.values = Vec__Mode_clone(_til_precomputed_sequence_1462_get());
+            _sc45.mode_registry = ({ Map__Str_Mode _sc48 = {0};             _sc48.keys = Vec__Str_clone(_til_precomputed_sequence_1462_get());
+            _sc48.values = Vec__Mode_clone(_til_precomputed_sequence_1463_get());
  _sc48; });
             _sc45.eval_heap = ({ EvalHeap _sc49 = {0};             _sc49.unused = 0;
  _sc49; });
@@ -476270,8 +476731,8 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc45.target_scalar64_align = 8;
             _sc45.anon_type_counter = hoisted__I64_429;
             _sc45.compile_mode = hoisted__Bool_430;
-            _sc45.constfolder_foldables = ({ Map__Str_FuncType _sc50 = {0};             _sc50.keys = Vec__Str_clone(_til_precomputed_sequence_1463_get());
-            _sc50.values = Vec__FuncType_clone(_til_precomputed_sequence_1464_get());
+            _sc45.constfolder_foldables = ({ Map__Str_FuncType _sc50 = {0};             _sc50.keys = Vec__Str_clone(_til_precomputed_sequence_1464_get());
+            _sc50.values = Vec__FuncType_clone(_til_precomputed_sequence_1465_get());
  _sc50; });
             _sc45.constfolder_known = (Option__Scope){.data = {0}};
             _sc45.constfolder_assigned = Set__Str_new();
@@ -476306,11 +476767,11 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc52.located = hoisted__Bool_389;
  _sc52; });
             _sc51.guest_output = _til_str_lits.h000000001505;
-            _sc51.function_paths = ({ Map__UPtr_Str _sc53 = {0};             _sc53.keys = Vec__UPtr_clone(_til_precomputed_sequence_1465_get());
-            _sc53.values = Vec__Str_clone(_til_precomputed_sequence_1466_get());
+            _sc51.function_paths = ({ Map__UPtr_Str _sc53 = {0};             _sc53.keys = Vec__UPtr_clone(_til_precomputed_sequence_1466_get());
+            _sc53.values = Vec__Str_clone(_til_precomputed_sequence_1467_get());
  _sc53; });
             _sc51.capture_output = hoisted__Bool_404;
-            _sc51.output = Vec__InterpOutputEvent_clone(_til_precomputed_sequence_1467_get());
+            _sc51.output = Vec__InterpOutputEvent_clone(_til_precomputed_sequence_1468_get());
             _sc51.ns_fields = (Option__Scope){.data = {0}};
             _sc51.foreign_places = Map__UPtr_ForeignPlace_new();
             TIL_OWN_SET((_sc51.foreign_cleanup_dirty), (hoisted__U8_405));
@@ -476330,22 +476791,22 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc45.imports_typer_bodies_done = Set__Str_new();
             _sc45.infer_struct_fields_only = hoisted__Bool_432;
             _sc45.type_gen_synths = Set__Str_new();
-            _sc45.type_instance_args = ({ Map__Str_Vec__TypeInstanceArg _sc54 = {0};             _sc54.keys = Vec__Str_clone(_til_precomputed_sequence_1468_get());
-            _sc54.values = Vec__Vec__TypeInstanceArg_clone(_til_precomputed_sequence_1469_get());
+            _sc45.type_instance_args = ({ Map__Str_Vec__TypeInstanceArg _sc54 = {0};             _sc54.keys = Vec__Str_clone(_til_precomputed_sequence_1469_get());
+            _sc54.values = Vec__Vec__TypeInstanceArg_clone(_til_precomputed_sequence_1470_get());
  _sc54; });
-            _sc45.type_instance_integers = ({ Map__Str_Vec__I64 _sc55 = {0};             _sc55.keys = Vec__Str_clone(_til_precomputed_sequence_1470_get());
-            _sc55.values = Vec__Vec__I64_clone(_til_precomputed_sequence_1471_get());
+            _sc45.type_instance_integers = ({ Map__Str_Vec__I64 _sc55 = {0};             _sc55.keys = Vec__Str_clone(_til_precomputed_sequence_1471_get());
+            _sc55.values = Vec__Vec__I64_clone(_til_precomputed_sequence_1472_get());
  _sc55; });
             _sc45.generic_funcs = Map__Str_Expr_new();
-            _sc45.global_borrow_escapes = ({ Map__UPtr_RootBits _sc56 = {0};             _sc56.keys = Vec__UPtr_clone(_til_precomputed_sequence_1472_get());
-            _sc56.values = Vec__RootBits_clone(_til_precomputed_sequence_1473_get());
+            _sc45.global_borrow_escapes = ({ Map__UPtr_RootBits _sc56 = {0};             _sc56.keys = Vec__UPtr_clone(_til_precomputed_sequence_1473_get());
+            _sc56.values = Vec__RootBits_clone(_til_precomputed_sequence_1474_get());
  _sc56; });
-            _sc45.parameter_effects = ({ Map__UPtr_ParameterEffects _sc57 = {0};             _sc57.keys = Vec__UPtr_clone(_til_precomputed_sequence_1474_get());
-            _sc57.values = Vec__ParameterEffects_clone(_til_precomputed_sequence_1475_get());
+            _sc45.parameter_effects = ({ Map__UPtr_ParameterEffects _sc57 = {0};             _sc57.keys = Vec__UPtr_clone(_til_precomputed_sequence_1475_get());
+            _sc57.values = Vec__ParameterEffects_clone(_til_precomputed_sequence_1476_get());
  _sc57; });
             _sc45.global_escape_names = Set__Str_new();
-            _sc45.global_escape_types = ({ Map__Str_Type _sc58 = {0};             _sc58.keys = Vec__Str_clone(_til_precomputed_sequence_1476_get());
-            _sc58.values = Vec__Type_clone(_til_precomputed_sequence_1477_get());
+            _sc45.global_escape_types = ({ Map__Str_Type _sc58 = {0};             _sc58.keys = Vec__Str_clone(_til_precomputed_sequence_1477_get());
+            _sc58.values = Vec__Type_clone(_til_precomputed_sequence_1478_get());
  _sc58; });
             _sc45.generic_func_synths = Set__Str_new();
             _sc45.generic_func_synth_names = Set__Str_new();
@@ -476354,16 +476815,16 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             TIL_OWN_SET((_sc45.func_gen_twins), (({ Expr *_oa = malloc(TIL_BOX(Expr)); *_oa = hoisted__Expr_434; _oa; })));
             _sc45.generic_expected_type = _til_str_lits.h000000001505;
             _sc45.generic_expected_for = NULL;
-            _sc45.scope = ({ TypeScope _sc59 = {0};             _sc59.bindings = ({ SymMap__TypeBinding _sc60 = {0};             _sc60.keys = Vec__U32_clone(_til_precomputed_sequence_1478_get());
-            _sc60.values = Vec__TypeBinding_clone(_til_precomputed_sequence_1479_get());
-            _sc60.slots = Vec__U32_clone(_til_precomputed_sequence_1480_get());
+            _sc45.scope = ({ TypeScope _sc59 = {0};             _sc59.bindings = ({ SymMap__TypeBinding _sc60 = {0};             _sc60.keys = Vec__U32_clone(_til_precomputed_sequence_1479_get());
+            _sc60.values = Vec__TypeBinding_clone(_til_precomputed_sequence_1480_get());
+            _sc60.slots = Vec__U32_clone(_til_precomputed_sequence_1481_get());
  _sc60; });
             _sc59.target_usize_pname = _til_str_lits.h00000b8823a4;
             _sc59.target_uptr_pname = _til_str_lits.h00000b8823a4;
             _sc59.func_defs = SymMap__Dynamic_new();
-            _sc59.struct_defs = ({ SymMap__Option__ref_mut_Expr _sc61 = {0};             _sc61.keys = Vec__U32_clone(_til_precomputed_sequence_1481_get());
-            _sc61.values = Vec__Option__ref_mut_Expr_clone(_til_precomputed_sequence_1482_get());
-            _sc61.slots = Vec__U32_clone(_til_precomputed_sequence_1483_get());
+            _sc59.struct_defs = ({ SymMap__Option__ref_mut_Expr _sc61 = {0};             _sc61.keys = Vec__U32_clone(_til_precomputed_sequence_1482_get());
+            _sc61.values = Vec__Option__ref_mut_Expr_clone(_til_precomputed_sequence_1483_get());
+            _sc61.slots = Vec__U32_clone(_til_precomputed_sequence_1484_get());
  _sc61; });
             _sc59.parent = (Option__ref_mut_TypeScope){.data = NULL};
             _sc59.is_func_root = hoisted__Bool_414;
@@ -476375,18 +476836,18 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc62.proc_def_depth = hoisted__I32_411;
             _sc62.auto_gen_depth = hoisted__I32_412;
             _sc62.throw_used_local_names = Set__Str_new();
-            _sc62.lowering_param_types = ({ Map__Str_Str _sc63 = {0};             _sc63.keys = Vec__Str_clone(_til_precomputed_sequence_1484_get());
-            _sc63.values = Vec__Str_clone(_til_precomputed_sequence_1485_get());
+            _sc62.lowering_param_types = ({ Map__Str_Str _sc63 = {0};             _sc63.keys = Vec__Str_clone(_til_precomputed_sequence_1485_get());
+            _sc63.values = Vec__Str_clone(_til_precomputed_sequence_1486_get());
  _sc63; });
             _sc62.deferred_dependent_throw = hoisted__Bool_413;
-            _sc62.capture_permissions = ({ Map__Str_Bool _sc64 = {0};             _sc64.keys = Vec__Str_clone(_til_precomputed_sequence_1486_get());
-            _sc64.values = Vec__Bool_clone(_til_precomputed_sequence_1487_get());
+            _sc62.capture_permissions = ({ Map__Str_Bool _sc64 = {0};             _sc64.keys = Vec__Str_clone(_til_precomputed_sequence_1487_get());
+            _sc64.values = Vec__Bool_clone(_til_precomputed_sequence_1488_get());
  _sc64; });
  _sc62; });
  _sc59; });
             _sc45.is_repl = hoisted__Bool_435;
-            _sc45.struct_layouts = ({ Map__Str_StructLayout _sc65 = {0};             _sc65.keys = Vec__Str_clone(_til_precomputed_sequence_1488_get());
-            _sc65.values = Vec__StructLayout_clone(_til_precomputed_sequence_1489_get());
+            _sc45.struct_layouts = ({ Map__Str_StructLayout _sc65 = {0};             _sc65.keys = Vec__Str_clone(_til_precomputed_sequence_1489_get());
+            _sc65.values = Vec__StructLayout_clone(_til_precomputed_sequence_1490_get());
  _sc65; });
             _sc45.closure_emit_env = _til_str_lits.h000000001505;
             _sc45.closure_emit_captures = Set__U32_new();
@@ -476395,9 +476856,9 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc45.script_globals = Set__U32_new();
             _sc45.ref_globals = Set__U32_new();
             _sc45.builder_global_mentions = Set__U32_new();
-            _sc45.throw_type_registry = Vec__Str_clone(_til_precomputed_sequence_1490_get());
-            _sc45.throws_global = ({ Map__Str_Vec__Str _sc66 = {0};             _sc66.keys = Vec__Str_clone(_til_precomputed_sequence_1491_get());
-            _sc66.values = Vec__Vec__Str_clone(_til_precomputed_sequence_1492_get());
+            _sc45.throw_type_registry = Vec__Str_clone(_til_precomputed_sequence_1491_get());
+            _sc45.throws_global = ({ Map__Str_Vec__Str _sc66 = {0};             _sc66.keys = Vec__Str_clone(_til_precomputed_sequence_1492_get());
+            _sc66.values = Vec__Vec__Str_clone(_til_precomputed_sequence_1493_get());
  _sc66; });
             _sc45.bang_counter = hoisted__I64_436;
             _sc45.hoist_counter = hoisted__I32_437;
@@ -476405,21 +476866,21 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc45.kw_counter = hoisted__I32_439;
             _sc45.coll_counter = hoisted__I32_440;
             _sc45.synth_owner = _til_str_lits.h000000001505;
-            _sc45.synth_symbol_seq = ({ Map__Str_I64 _sc67 = {0};             _sc67.keys = Vec__Str_clone(_til_precomputed_sequence_1493_get());
-            _sc67.values = Vec__I64_clone(_til_precomputed_sequence_1494_get());
+            _sc45.synth_symbol_seq = ({ Map__Str_I64 _sc67 = {0};             _sc67.keys = Vec__Str_clone(_til_precomputed_sequence_1494_get());
+            _sc67.values = Vec__I64_clone(_til_precomputed_sequence_1495_get());
  _sc67; });
             _sc45.lazy_stmt_temp_counter = hoisted__I64_441;
             _sc45.errors = hoisted__I32_442;
-            _sc45.priv_ref_edges = ({ Map__Str_Vec__Str _sc68 = {0};             _sc68.keys = Vec__Str_clone(_til_precomputed_sequence_1495_get());
-            _sc68.values = Vec__Vec__Str_clone(_til_precomputed_sequence_1496_get());
+            _sc45.priv_ref_edges = ({ Map__Str_Vec__Str _sc68 = {0};             _sc68.keys = Vec__Str_clone(_til_precomputed_sequence_1496_get());
+            _sc68.values = Vec__Vec__Str_clone(_til_precomputed_sequence_1497_get());
  _sc68; });
             _sc45.builder_func = ({ BuilderFuncScratch _sc69 = {0};             _sc69.local_fn_sigs = Map__Str_Dynamic_new();
             _sc69.body_refs = Set__U32_new();
             _sc69.body_multi_decls = Set__U32_new();
             _sc69.stack_locals = Set__U32_new();
             _sc69.heap_locals = Set__U32_new();
-            _sc69.stack_local_types = ({ Map__U32_Str _sc70 = {0};             _sc70.keys = Vec__U32_clone(_til_precomputed_sequence_1497_get());
-            _sc70.values = Vec__Str_clone(_til_precomputed_sequence_1498_get());
+            _sc69.stack_local_types = ({ Map__U32_Str _sc70 = {0};             _sc70.keys = Vec__U32_clone(_til_precomputed_sequence_1498_get());
+            _sc70.values = Vec__Str_clone(_til_precomputed_sequence_1499_get());
  _sc70; });
             _sc69.stack_lit_str_locals = Set__U32_new();
             _sc69.force_heap_stack_lit_str_own = hoisted__Bool_415;
@@ -476434,37 +476895,37 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc69.in_main_func = hoisted__Bool_419;
             _sc69.current_fdef = (Option__ref_Expr){.data = NULL};
  _sc69; });
-            _sc45.builder_str_lit_symbols = ({ HashMap__Str_Str _sc71 = {0};             _sc71.keys = Vec__Str_clone(_til_precomputed_sequence_1499_get());
-            _sc71.values = Vec__Str_clone(_til_precomputed_sequence_1500_get());
-            _sc71.buckets = Vec__I64_clone(_til_precomputed_sequence_1501_get());
-            _sc71.nexts = Vec__I64_clone(_til_precomputed_sequence_1502_get());
-            _sc71.hashes = Vec__U64_clone(_til_precomputed_sequence_1503_get());
+            _sc45.builder_str_lit_symbols = ({ HashMap__Str_Str _sc71 = {0};             _sc71.keys = Vec__Str_clone(_til_precomputed_sequence_1500_get());
+            _sc71.values = Vec__Str_clone(_til_precomputed_sequence_1501_get());
+            _sc71.buckets = Vec__I64_clone(_til_precomputed_sequence_1502_get());
+            _sc71.nexts = Vec__I64_clone(_til_precomputed_sequence_1503_get());
+            _sc71.hashes = Vec__U64_clone(_til_precomputed_sequence_1504_get());
  _sc71; });
-            _sc45.builder_str_lit_values = Vec__Str_clone(_til_precomputed_sequence_1504_get());
-            _sc45.builder_str_lit_ident_symbols = ({ HashMap__Str_Str _sc72 = {0};             _sc72.keys = Vec__Str_clone(_til_precomputed_sequence_1505_get());
-            _sc72.values = Vec__Str_clone(_til_precomputed_sequence_1506_get());
-            _sc72.buckets = Vec__I64_clone(_til_precomputed_sequence_1507_get());
-            _sc72.nexts = Vec__I64_clone(_til_precomputed_sequence_1508_get());
-            _sc72.hashes = Vec__U64_clone(_til_precomputed_sequence_1509_get());
+            _sc45.builder_str_lit_values = Vec__Str_clone(_til_precomputed_sequence_1505_get());
+            _sc45.builder_str_lit_ident_symbols = ({ HashMap__Str_Str _sc72 = {0};             _sc72.keys = Vec__Str_clone(_til_precomputed_sequence_1506_get());
+            _sc72.values = Vec__Str_clone(_til_precomputed_sequence_1507_get());
+            _sc72.buckets = Vec__I64_clone(_til_precomputed_sequence_1508_get());
+            _sc72.nexts = Vec__I64_clone(_til_precomputed_sequence_1509_get());
+            _sc72.hashes = Vec__U64_clone(_til_precomputed_sequence_1510_get());
  _sc72; });
-            _sc45.builder_str_lit_counts = ({ HashMap__Str_USize _sc73 = {0};             _sc73.keys = Vec__Str_clone(_til_precomputed_sequence_1510_get());
-            _sc73.values = Vec__USize_clone(_til_precomputed_sequence_1511_get());
-            _sc73.buckets = Vec__I64_clone(_til_precomputed_sequence_1512_get());
-            _sc73.nexts = Vec__I64_clone(_til_precomputed_sequence_1513_get());
-            _sc73.hashes = Vec__U64_clone(_til_precomputed_sequence_1514_get());
+            _sc45.builder_str_lit_counts = ({ HashMap__Str_USize _sc73 = {0};             _sc73.keys = Vec__Str_clone(_til_precomputed_sequence_1511_get());
+            _sc73.values = Vec__USize_clone(_til_precomputed_sequence_1512_get());
+            _sc73.buckets = Vec__I64_clone(_til_precomputed_sequence_1513_get());
+            _sc73.nexts = Vec__I64_clone(_til_precomputed_sequence_1514_get());
+            _sc73.hashes = Vec__U64_clone(_til_precomputed_sequence_1515_get());
  _sc73; });
-            _sc45.builder_str_lit_ident_contents = ({ HashMap__Str_Str _sc74 = {0};             _sc74.keys = Vec__Str_clone(_til_precomputed_sequence_1515_get());
-            _sc74.values = Vec__Str_clone(_til_precomputed_sequence_1516_get());
-            _sc74.buckets = Vec__I64_clone(_til_precomputed_sequence_1517_get());
-            _sc74.nexts = Vec__I64_clone(_til_precomputed_sequence_1518_get());
-            _sc74.hashes = Vec__U64_clone(_til_precomputed_sequence_1519_get());
+            _sc45.builder_str_lit_ident_contents = ({ HashMap__Str_Str _sc74 = {0};             _sc74.keys = Vec__Str_clone(_til_precomputed_sequence_1516_get());
+            _sc74.values = Vec__Str_clone(_til_precomputed_sequence_1517_get());
+            _sc74.buckets = Vec__I64_clone(_til_precomputed_sequence_1518_get());
+            _sc74.nexts = Vec__I64_clone(_til_precomputed_sequence_1519_get());
+            _sc74.hashes = Vec__U64_clone(_til_precomputed_sequence_1520_get());
  _sc74; });
-            _sc45.builder_str_lit_members = Vec__Str_clone(_til_precomputed_sequence_1520_get());
-            _sc45.builder_str_lit_member_seq = ({ HashMap__Str_USize _sc75 = {0};             _sc75.keys = Vec__Str_clone(_til_precomputed_sequence_1521_get());
-            _sc75.values = Vec__USize_clone(_til_precomputed_sequence_1522_get());
-            _sc75.buckets = Vec__I64_clone(_til_precomputed_sequence_1523_get());
-            _sc75.nexts = Vec__I64_clone(_til_precomputed_sequence_1524_get());
-            _sc75.hashes = Vec__U64_clone(_til_precomputed_sequence_1525_get());
+            _sc45.builder_str_lit_members = Vec__Str_clone(_til_precomputed_sequence_1521_get());
+            _sc45.builder_str_lit_member_seq = ({ HashMap__Str_USize _sc75 = {0};             _sc75.keys = Vec__Str_clone(_til_precomputed_sequence_1522_get());
+            _sc75.values = Vec__USize_clone(_til_precomputed_sequence_1523_get());
+            _sc75.buckets = Vec__I64_clone(_til_precomputed_sequence_1524_get());
+            _sc75.nexts = Vec__I64_clone(_til_precomputed_sequence_1525_get());
+            _sc75.hashes = Vec__U64_clone(_til_precomputed_sequence_1526_get());
  _sc75; });
             _sc45.builder_reflect_inventory = Set__Str_new();
             _sc45.builder_dyn_fn_targets = Set__Str_new();
@@ -476475,19 +476936,19 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc45.builder_used_ctypes = Set__Str_new();
             _sc45.builder_omitted_core_funcs = Set__Str_new();
             _sc45.builder_forward_declared = Set__Str_new();
-            _sc45.builder_free_only_delete = ({ Map__Str_Bool _sc76 = {0};             _sc76.keys = Vec__Str_clone(_til_precomputed_sequence_1526_get());
-            _sc76.values = Vec__Bool_clone(_til_precomputed_sequence_1527_get());
+            _sc45.builder_free_only_delete = ({ Map__Str_Bool _sc76 = {0};             _sc76.keys = Vec__Str_clone(_til_precomputed_sequence_1527_get());
+            _sc76.values = Vec__Bool_clone(_til_precomputed_sequence_1528_get());
  _sc76; });
             _sc45.builder_static_ok = hoisted__Bool_444;
             _sc45.param_value_abi_ok = hoisted__Bool_445;
             _sc45.builder_keep_all_exports = hoisted__Bool_446;
             _sc45.builder_lib_c_prefix = _til_str_lits.h000000001505;
-            _sc45.builder_lib_c_names = Vec__Str_clone(_til_precomputed_sequence_1528_get());
+            _sc45.builder_lib_c_names = Vec__Str_clone(_til_precomputed_sequence_1529_get());
             _sc45.builder_runtime_c_prefix = _til_str_lits.h000000001505;
             _sc45.builder_runtime_c_names = Set__Str_new();
             _sc45.builder_core_c_prefix = _til_str_lits.h000000001505;
-            _sc45.builder_core_c_names = ({ Map__Str_Str _sc77 = {0};             _sc77.keys = Vec__Str_clone(_til_precomputed_sequence_1529_get());
-            _sc77.values = Vec__Str_clone(_til_precomputed_sequence_1530_get());
+            _sc45.builder_core_c_names = ({ Map__Str_Str _sc77 = {0};             _sc77.keys = Vec__Str_clone(_til_precomputed_sequence_1530_get());
+            _sc77.values = Vec__Str_clone(_til_precomputed_sequence_1531_get());
  _sc77; });
             _sc45.builder_emitting_shared_core = hoisted__Bool_447;
             _sc45.builder_public_header = hoisted__Bool_448;
@@ -476512,23 +476973,23 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             _sc79.type_cache = Map__Str_FFITypePtrBox_new();
             _sc79.type_cache_inited = hoisted__Bool_423;
             _sc79.callable_thunks = Map__Str_NativeCallableThunk_new();
-            _sc79.callable_signatures = ({ Map__Str_FuncSig _sc80 = {0};             _sc80.keys = Vec__Str_clone(_til_precomputed_sequence_1531_get());
-            _sc80.values = Vec__FuncSig_clone(_til_precomputed_sequence_1532_get());
+            _sc79.callable_signatures = ({ Map__Str_FuncSig _sc80 = {0};             _sc80.keys = Vec__Str_clone(_til_precomputed_sequence_1532_get());
+            _sc80.values = Vec__FuncSig_clone(_til_precomputed_sequence_1533_get());
  _sc80; });
-            _sc79.failed_links = ({ Map__Str_Str _sc81 = {0};             _sc81.keys = Vec__Str_clone(_til_precomputed_sequence_1533_get());
-            _sc81.values = Vec__Str_clone(_til_precomputed_sequence_1534_get());
+            _sc79.failed_links = ({ Map__Str_Str _sc81 = {0};             _sc81.keys = Vec__Str_clone(_til_precomputed_sequence_1534_get());
+            _sc81.values = Vec__Str_clone(_til_precomputed_sequence_1535_get());
  _sc81; });
  _sc79; });
             _sc45.type_gen_binding_sources = Map__Str_Expr_new();
-            _sc45.builder_external_globals = ({ Map__Str_Str _sc82 = {0};             _sc82.keys = Vec__Str_clone(_til_precomputed_sequence_1535_get());
-            _sc82.values = Vec__Str_clone(_til_precomputed_sequence_1536_get());
+            _sc45.builder_external_globals = ({ Map__Str_Str _sc82 = {0};             _sc82.keys = Vec__Str_clone(_til_precomputed_sequence_1536_get());
+            _sc82.values = Vec__Str_clone(_til_precomputed_sequence_1537_get());
  _sc82; });
-            _sc45.builder_ext_func_symbols = ({ Map__Str_Str _sc83 = {0};             _sc83.keys = Vec__Str_clone(_til_precomputed_sequence_1537_get());
-            _sc83.values = Vec__Str_clone(_til_precomputed_sequence_1538_get());
+            _sc45.builder_ext_func_symbols = ({ Map__Str_Str _sc83 = {0};             _sc83.keys = Vec__Str_clone(_til_precomputed_sequence_1538_get());
+            _sc83.values = Vec__Str_clone(_til_precomputed_sequence_1539_get());
  _sc83; });
-            _sc45.symbols = ({ SymbolPool _sc84 = {0};             _sc84.names = Vec__Str_clone(_til_precomputed_sequence_1539_get());
-            _sc84.retired_names = Vec__Vec__Str_clone(_til_precomputed_sequence_1540_get());
-            _sc84.buckets = Vec__U32_clone(_til_precomputed_sequence_1541_get());
+            _sc45.symbols = ({ SymbolPool _sc84 = {0};             _sc84.names = Vec__Str_clone(_til_precomputed_sequence_1540_get());
+            _sc84.retired_names = Vec__Vec__Str_clone(_til_precomputed_sequence_1541_get());
+            _sc84.buckets = Vec__U32_clone(_til_precomputed_sequence_1542_get());
             _sc84.next = hoisted__U32_424;
  _sc84; });
  _sc45; });
@@ -476536,9 +476997,9 @@ static void run_repl_session(ReplEditor * ed, Str * mode_name_in, Str * next_mod
             typed_lp.mode_str = _til_str_lits.h000000001505;
             typed_lp.path = _til_str_lits.h000000001505;
             typed_lp.ext_c_path = _til_str_lits.h000000001505;
-            typed_lp.link_args = Vec__Str_clone(_til_precomputed_sequence_1542_get());
-            typed_lp.include_dirs = Vec__Str_clone(_til_precomputed_sequence_1543_get());
-            typed_lp.target_links = Vec__TargetLink_clone(_til_precomputed_sequence_1544_get());
+            typed_lp.link_args = Vec__Str_clone(_til_precomputed_sequence_1543_get());
+            typed_lp.include_dirs = Vec__Str_clone(_til_precomputed_sequence_1544_get());
+            typed_lp.target_links = Vec__TargetLink_clone(_til_precomputed_sequence_1545_get());
             typed_lp.macos_frameworks = _til_str_lits.h000000001505;
             typed_lp.link_c_paths = _til_str_lits.h000000001505;
             typed_lp.compiler_revision = _til_str_lits.h000000001505;
@@ -476847,7 +477308,7 @@ static void run_repl(Str * initial_mode, Vec__Str * extra_modes) {
     println(&_va_Vec_1);
     Bool hoisted__Bool_9 = 0;
     Bool hoisted__Bool_10 = 0;
-    Vec__Str hoisted__Vec__Str_11 = Vec__Str_clone(_til_precomputed_sequence_1545_get());
+    Vec__Str hoisted__Vec__Str_11 = Vec__Str_clone(_til_precomputed_sequence_1546_get());
     Bool hoisted__Bool_12 = 0;
     I64 hoisted__I64_13 = -1;
     ReplEditor editor = {0};
@@ -477230,7 +477691,7 @@ static CliArgs parse_args(Slice__Str * args) {
     Bool hoisted__Bool_393 = 0;
     I64 hoisted__I64_394 = 0;
     Bool hoisted__Bool_395 = 1;
-    Vec__Str hoisted__Vec__Str_396 = Vec__Str_clone(_til_precomputed_sequence_1546_get());
+    Vec__Str hoisted__Vec__Str_396 = Vec__Str_clone(_til_precomputed_sequence_1547_get());
     CliArgs cli = {0};
     cli.command = _til_str_lits.h000000001505;
     cli.path = _til_str_lits.h000000001505;
@@ -478261,7 +478722,7 @@ static void priv__src_til_til__validate_theme_cli(CliArgs * cli, LoadedProgram *
 
 static Vec__Str collect_user_argv(LoadedProgram * lp, Slice__Str * args, USize start_idx) {
     I64 _err_kind = 0;
-    Vec__Str user_argv = Vec__Str_clone(_til_precomputed_sequence_1547_get());
+    Vec__Str user_argv = Vec__Str_clone(_til_precomputed_sequence_1548_get());
     U32 ai = (start_idx);
     while (1) {
         U32 hoisted__U32_28 = ((args->count));
@@ -478450,8 +478911,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-832fed6ea", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("832fed6eaf41afbbc02eb04e034fd29bb6f007be", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-e3d9975b9", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("e3d9975b9dc2ca024333ce4d966a8b474eb0888f", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Vec__Str _va_main_args = {0};
@@ -478466,8 +478927,8 @@ int main(int argc, char **argv) {
         memset(_val, 0, (UPtr)sizeof(Str));
         Str_delete(_val, 1);
     }
-    Slice__Str hoisted__Slice__Str_399 = Vec__Str_as_slice(args);
-    CliArgs cli = parse_args(&hoisted__Slice__Str_399);
+    Slice__Str hoisted__Slice__Str_390 = Vec__Str_as_slice(args);
+    CliArgs cli = parse_args(&hoisted__Slice__Str_390);
     if (cli.early_return) {
         Vec__Str_delete(args, 0);
         CliArgs_delete(&cli, 0);
@@ -478745,8 +479206,8 @@ int main(int argc, char **argv) {
             exit(hoisted__I64_123);
         }
     }
-    Bool hoisted__Bool_401 = Str_eq(&cli.command, &_til_str_lits.he6e0876e3053);
-    if (hoisted__Bool_401) {
+    Bool hoisted__Bool_392 = Str_eq(&cli.command, &_til_str_lits.he6e0876e3053);
+    if (hoisted__Bool_392) {
         U32 hoisted__U32_128 = ((cli.custom_bin.count));
         U32 hoisted__U32_129 = 0;
         Bool hoisted__Bool_130 = ((Bool)(hoisted__U32_128 == hoisted__U32_129));
@@ -478768,10 +479229,10 @@ int main(int argc, char **argv) {
     Str bin_dir = ({ Str *_hp = (Str *)get_bin_dir(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
     Str cwd = ({ Str *_hp = (Str *)get_cwd_str(); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
     Target target = detect_current_target();
-    U32 hoisted__U32_402 = ((cli.target_str.count));
-    U32 hoisted__U32_403 = 0;
-    Bool hoisted__Bool_404 = ((Bool)(hoisted__U32_402 > hoisted__U32_403));
-    if (hoisted__Bool_404) {
+    U32 hoisted__U32_393 = ((cli.target_str.count));
+    U32 hoisted__U32_394 = 0;
+    Bool hoisted__Bool_395 = ((Bool)(hoisted__U32_393 > hoisted__U32_394));
+    if (hoisted__Bool_395) {
         { Target _new = target_from_str(&cli.target_str); Target_delete(&target, (Bool){0}); target = _new; }
     }
     priv__src_til_til__validate_target_flags(&cli, &target);
@@ -478839,8 +479300,8 @@ int main(int argc, char **argv) {
         I64 hoisted__I64_158 = 1;
         exit(hoisted__I64_158);
     }
-    Bool hoisted__Bool_406 = Str_eq(&cli.backend, &_til_str_lits.h00017c9aae39);
-    if (hoisted__Bool_406) {
+    Bool hoisted__Bool_397 = Str_eq(&cli.backend, &_til_str_lits.h00017c9aae39);
+    if (hoisted__Bool_397) {
         Bool _m_Bool_159 = 0;
         {
             Bool hoisted__Bool_165 = ((Bool)((((Target *)(&target))->tag) == Target_TAG_LinuxX64));
@@ -478908,8 +479369,8 @@ int main(int argc, char **argv) {
         }
     }
     TargetCpu cpu = resolve_target_cpu(&target, &cli.cpu_profile);
-    Bool hoisted__Bool_408 = Str_eq(&cli.backend, &_til_str_lits.h00017c96aa0c);
-    if (hoisted__Bool_408) {
+    Bool hoisted__Bool_399 = Str_eq(&cli.backend, &_til_str_lits.h00017c96aa0c);
+    if (hoisted__Bool_399) {
         Bool _m_Bool_184 = 0;
         {
             Bool hoisted__Bool_190 = ((Bool)((((Target *)(&target))->tag) == Target_TAG_LinuxX64));
@@ -478996,16 +479457,16 @@ int main(int argc, char **argv) {
             exit(hoisted__I64_214);
         }
     }
-    Bool hoisted__Bool_410 = 0;
-    LoadedProgram lp = load_program(&cli.path, &bin_dir, &cwd, TIL_OWN_GET(Vec__Str, (cli.extra_modes)), &_til_str_lits.h000000001505, &hoisted__Bool_410, &_til_str_lits.h000000001505, &_til_str_lits.h000000001505, &_til_str_lits.h000000001505);
+    Bool hoisted__Bool_401 = 0;
+    LoadedProgram lp = load_program(&cli.path, &bin_dir, &cwd, TIL_OWN_GET(Vec__Str, (cli.extra_modes)), &_til_str_lits.h000000001505, &hoisted__Bool_401, &_til_str_lits.h000000001505, &_til_str_lits.h000000001505, &_til_str_lits.h000000001505);
     { Str _old = lp.compiler_revision;
     lp.compiler_revision = Str_clone(&COMPILER_REVISION);
     Str_delete(&_old, (Bool){0}); }
     lp.asan_build = cli.asan;
     lp.jni_build = cli.jni;
-    I32 hoisted__I32_414 = 0;
-    Bool hoisted__Bool_415 = ((Bool)(lp.load_errors > hoisted__I32_414));
-    if (hoisted__Bool_415) {
+    I32 hoisted__I32_405 = 0;
+    Bool hoisted__Bool_406 = ((Bool)(lp.load_errors > hoisted__I32_405));
+    if (hoisted__Bool_406) {
         I64 hoisted__I64_215 = 1;
         exit(hoisted__I64_215);
     }
@@ -479128,8 +479589,8 @@ int main(int argc, char **argv) {
     }
     Bool c_target64 = (_m_Bool_252);
     I64 usize_bits = cli.usize_bits;
-    Bool hoisted__Bool_417 = Str_eq(&cli.backend, &_til_str_lits.h00017c9aae39);
-    if (hoisted__Bool_417) {
+    Bool hoisted__Bool_408 = Str_eq(&cli.backend, &_til_str_lits.h00017c9aae39);
+    if (hoisted__Bool_408) {
         I64 hoisted__I64_269 = 32;
         Bool hoisted__Bool_270 = ((Bool)(usize_bits == hoisted__I64_269));
         if (hoisted__Bool_270) {
@@ -479211,10 +479672,10 @@ int main(int argc, char **argv) {
     lp.cptr32 = (_m_Bool_290);
     lp.ctx.target_cptr32 = lp.cptr32;
     lp.ctx.check_unused_imports = cli.check_unused_imports;
-    U32 hoisted__U32_418 = 1;
-    Slice__Str hoisted__Slice__Str_419 = Vec__Str_as_slice(args);
-    U32 hoisted__U32_420 = ((U32)(cli.path_idx + hoisted__U32_418));
-    Vec__Str user_argv = collect_user_argv(&lp, &hoisted__Slice__Str_419, hoisted__U32_420);
+    U32 hoisted__U32_409 = 1;
+    Slice__Str hoisted__Slice__Str_410 = Vec__Str_as_slice(args);
+    U32 hoisted__U32_411 = ((U32)(cli.path_idx + hoisted__U32_409));
+    Vec__Str user_argv = collect_user_argv(&lp, &hoisted__Slice__Str_410, hoisted__U32_411);
     Bool _m_Bool_302 = 0;
     {
         Bool _sw_Bool_303 = Str_eq(&cli.command, &_til_str_lits.h00000b885ecd);
@@ -479240,8 +479701,8 @@ int main(int argc, char **argv) {
         Vec__Str_delete(&user_argv, 0);
         return 0;
     }
-    Bool hoisted__Bool_422 = Str_eq(&cli.command, &_til_str_lits.h00000b886afb);
-    if (hoisted__Bool_422) {
+    Bool hoisted__Bool_413 = Str_eq(&cli.command, &_til_str_lits.h00000b886afb);
+    if (hoisted__Bool_413) {
         Bool hoisted__Bool_312 = 0;
         init_and_type_program(&lp, hoisted__Bool_312);
         I32 result = cmd_doc(&lp, &VERSION);
@@ -479272,10 +479733,10 @@ int main(int argc, char **argv) {
             _m_Bool_315 = hoisted__Bool_319;
         }
     }
-    Bool hoisted__Bool_423 = ((Bool)(!(_m_Bool_315)));
-    lp.ctx.compile_mode = hoisted__Bool_423;
-    U32 hoisted__U32_424 = ((user_argv.count));
-    set_reuse_stamps(&lp, &cli.command, &cli.custom_bin, &cli.custom_c, &target, &cli.backend, &cli.cc, cli.asan, cli.prof, hoisted__U32_424);
+    Bool hoisted__Bool_414 = ((Bool)(!(_m_Bool_315)));
+    lp.ctx.compile_mode = hoisted__Bool_414;
+    U32 hoisted__U32_415 = ((user_argv.count));
+    set_reuse_stamps(&lp, &cli.command, &cli.custom_bin, &cli.custom_c, &target, &cli.backend, &cli.cc, cli.asan, cli.prof, hoisted__U32_415);
     Bool _m_Bool_323 = 0;
     {
         Bool _sw_Bool_324 = ((Bool)(!(cli.force_rebuild)));
@@ -479308,20 +479769,20 @@ int main(int argc, char **argv) {
         return 0;
     }
     Set__Str backend_functions = Set__Str_new();
-    Bool hoisted__Bool_426 = Str_eq(&cli.backend, &_til_str_lits.h00017c9aae39);
-    if (hoisted__Bool_426) {
+    Bool hoisted__Bool_417 = Str_eq(&cli.backend, &_til_str_lits.h00017c9aae39);
+    if (hoisted__Bool_417) {
         { Set__Str _new = mlir_source_declarations(&lp); Set__Str_delete(&backend_functions, (Bool){0}); backend_functions = _new; }
         Bool hoisted__Bool_332 = 1;
         lp.mlir_runtime = hoisted__Bool_332;
         Bool hoisted__Bool_333 = 0;
         lp.ctx.param_value_abi_ok = hoisted__Bool_333;
     }
-    Bool hoisted__Bool_428 = Str_eq(&cli.backend, &_til_str_lits.h00017c96aa0c);
-    if (hoisted__Bool_428) {
+    Bool hoisted__Bool_419 = Str_eq(&cli.backend, &_til_str_lits.h00017c96aa0c);
+    if (hoisted__Bool_419) {
         { Set__Str _new = fasm_source_declarations(&lp); Set__Str_delete(&backend_functions, (Bool){0}); backend_functions = _new; }
     }
-    Bool hoisted__Bool_430 = Str_eq(&cli.command, &_til_str_lits.h00000b885ecd);
-    if (hoisted__Bool_430) {
+    Bool hoisted__Bool_421 = Str_eq(&cli.command, &_til_str_lits.h00000b885ecd);
+    if (hoisted__Bool_421) {
         I32 observed = cmd_observe(&lp, &cli.phase, &target, &cli.backend);
         ffi_cleanup(&lp.ctx);
         lexer_cleanup();
@@ -479340,130 +479801,110 @@ int main(int argc, char **argv) {
         Vec__Str_delete(&user_argv, 0);
         return 0;
     }
-    Bool hoisted__Bool_432 = Str_eq(&cli.command, &_til_str_lits.h00017c9e6865);
-    prepare_program(&lp, hoisted__Bool_432);
+    Bool hoisted__Bool_423 = Str_eq(&cli.command, &_til_str_lits.h00017c9e6865);
+    prepare_program(&lp, hoisted__Bool_423);
     Bool _m_Bool_337 = 0;
     {
-        {
-            Bool _sw_Bool_338 = Str_eq(&cli.backend, &_til_str_lits.h00017c96aa0c);
-            Bool hoisted__Bool_343 = 1;
-            Bool hoisted__Bool_344 = ((Bool)(_sw_Bool_338 == hoisted__Bool_343));
-            if (hoisted__Bool_344) {
-                Bool hoisted__Bool_339 = 1;
-                _m_Bool_337 = hoisted__Bool_339;
-            } else {
-                Bool hoisted__Bool_341 = Str_eq(&cli.backend, &_til_str_lits.h00017c9aae39);
-                _m_Bool_337 = hoisted__Bool_341;
-            }
-        }
-        Bool hoisted__Bool_356 = 1;
-        Bool hoisted__Bool_357 = ((Bool)(_m_Bool_337 == hoisted__Bool_356));
-        if (hoisted__Bool_357) {
+        Bool _sw_Bool_338 = Str_eq(&cli.backend, &_til_str_lits.h00017c96aa0c);
+        Bool hoisted__Bool_351 = 1;
+        Bool hoisted__Bool_352 = ((Bool)(_sw_Bool_338 == hoisted__Bool_351));
+        if (hoisted__Bool_352) {
             {
-                U32 hoisted__U32_351 = ((lp.link_c_paths.count));
-                U32 hoisted__U32_352 = 0;
-                Bool _sw_Bool_345 = ((Bool)(hoisted__U32_351 > hoisted__U32_352));
-                Bool hoisted__Bool_353 = 1;
-                Bool hoisted__Bool_354 = ((Bool)(_sw_Bool_345 == hoisted__Bool_353));
-                if (hoisted__Bool_354) {
-                    Bool hoisted__Bool_346 = 1;
-                    _m_Bool_337 = hoisted__Bool_346;
+                U32 hoisted__U32_345 = ((lp.link_c_paths.count));
+                U32 hoisted__U32_346 = 0;
+                Bool _sw_Bool_339 = ((Bool)(hoisted__U32_345 > hoisted__U32_346));
+                Bool hoisted__Bool_347 = 1;
+                Bool hoisted__Bool_348 = ((Bool)(_sw_Bool_339 == hoisted__Bool_347));
+                if (hoisted__Bool_348) {
+                    Bool hoisted__Bool_340 = 1;
+                    _m_Bool_337 = hoisted__Bool_340;
                 } else {
-                    Vec__Str hoisted__Vec__Str_347 = LoadedProgram_link_args_for_target(&lp);
-                    U32 hoisted__U32_348 = ((hoisted__Vec__Str_347.count));
-                    Vec__Str_delete(&hoisted__Vec__Str_347, 0);
-                    U32 hoisted__U32_349 = 0;
-                    Bool hoisted__Bool_350 = ((Bool)(hoisted__U32_348 > hoisted__U32_349));
-                    _m_Bool_337 = hoisted__Bool_350;
+                    Vec__Str hoisted__Vec__Str_341 = LoadedProgram_link_args_for_target(&lp);
+                    U32 hoisted__U32_342 = ((hoisted__Vec__Str_341.count));
+                    Vec__Str_delete(&hoisted__Vec__Str_341, 0);
+                    U32 hoisted__U32_343 = 0;
+                    Bool hoisted__Bool_344 = ((Bool)(hoisted__U32_342 > hoisted__U32_343));
+                    _m_Bool_337 = hoisted__Bool_344;
                 }
             }
         } else {
-            Bool hoisted__Bool_355 = 0;
-            _m_Bool_337 = hoisted__Bool_355;
+            Bool hoisted__Bool_349 = 0;
+            _m_Bool_337 = hoisted__Bool_349;
         }
     }
     if (_m_Bool_337) {
-        Bool hoisted__Bool_363 = Str_eq(&cli.backend, &_til_str_lits.h00017c96aa0c);
-        if (hoisted__Bool_363) {
-            U32 hoisted__U32_358 = 1;
-            Vec__Str _va_Vec_19 = Vec__Str_with_capacity(hoisted__U32_358);
-            Str hoisted__Str_main_359 = (Str){.c_str = TIL_OWN_LIT("error: FASM backend does not yet support link_c or link flags", 61ULL), .count = 61ULL, .cap = TIL_CAP_LIT};
-            Vec__Str_push(&_va_Vec_19, &hoisted__Str_main_359);
-            println(&_va_Vec_19);
-        } else {
-            U32 hoisted__U32_360 = 1;
-            Vec__Str _va_Vec_20 = Vec__Str_with_capacity(hoisted__U32_360);
-            Str hoisted__Str_main_361 = (Str){.c_str = TIL_OWN_LIT("error: MLIR backend does not yet support link_c or link flags", 61ULL), .count = 61ULL, .cap = TIL_CAP_LIT};
-            Vec__Str_push(&_va_Vec_20, &hoisted__Str_main_361);
-            println(&_va_Vec_20);
-        }
-        I64 hoisted__I64_364 = 1;
-        exit(hoisted__I64_364);
+        U32 hoisted__U32_353 = 1;
+        Vec__Str _va_Vec_19 = Vec__Str_with_capacity(hoisted__U32_353);
+        Str hoisted__Str_main_354 = (Str){.c_str = TIL_OWN_LIT("error: FASM backend does not yet support link_c or link flags", 61ULL), .count = 61ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_19, &hoisted__Str_main_354);
+        println(&_va_Vec_19);
+        I64 hoisted__I64_355 = 1;
+        exit(hoisted__I64_355);
     }
     I32 result = 0;
     {
-        Bool hoisted__Bool_397 = Str_eq(&cli.command, &_til_str_lits.hcc1912bb3202);
-        if (hoisted__Bool_397) {
+        Bool hoisted__Bool_388 = Str_eq(&cli.command, &_til_str_lits.hcc1912bb3202);
+        if (hoisted__Bool_388) {
             if (lp.cur_mode.is_library) {
-                U32 hoisted__U32_365 = 1;
-                Vec__Str _va_Vec_21 = Vec__Str_with_capacity(hoisted__U32_365);
-                Str hoisted__Str_main_366 = (Str){.c_str = TIL_OWN_LIT("cannot interpret a library -- use translate or build", 52ULL), .count = 52ULL, .cap = TIL_CAP_LIT};
-                Vec__Str_push(&_va_Vec_21, &hoisted__Str_main_366);
-                panic(&_va_Vec_21, &hoisted__Str_main_367);
+                U32 hoisted__U32_356 = 1;
+                Vec__Str _va_Vec_20 = Vec__Str_with_capacity(hoisted__U32_356);
+                Str hoisted__Str_main_357 = (Str){.c_str = TIL_OWN_LIT("cannot interpret a library -- use translate or build", 52ULL), .count = 52ULL, .cap = TIL_CAP_LIT};
+                Vec__Str_push(&_va_Vec_20, &hoisted__Str_main_357);
+                panic(&_va_Vec_20, &hoisted__Str_main_358);
             }
-            I32 hoisted__I32_368 = cmd_interpret(&lp, &user_argv);
-            result = hoisted__I32_368;
+            I32 hoisted__I32_359 = cmd_interpret(&lp, &user_argv);
+            result = hoisted__I32_359;
         } else {
-            Bool hoisted__Bool_395 = Str_eq(&cli.command, &_til_str_lits.h00017c9e6865);
-            if (hoisted__Bool_395) {
-                Str hoisted__Str_main_371 = (Str){.c_str = TIL_OWN_LIT("=== interpret ===\n", 18ULL), .count = 18ULL, .cap = TIL_CAP_LIT};
-                eprint_single(&hoisted__Str_main_371);
-                I32 hoisted__I32_372 = cmd_interpret(&lp, &user_argv);
-                result = hoisted__I32_372;
-                I32 hoisted__I32_373 = 0;
-                Bool hoisted__Bool_374 = ((Bool)(result == hoisted__I32_373));
-                if (hoisted__Bool_374) {
-                    Str hoisted__Str_main_369 = (Str){.c_str = TIL_OWN_LIT("=== compile + run ===\n", 22ULL), .count = 22ULL, .cap = TIL_CAP_LIT};
-                    eprint_single(&hoisted__Str_main_369);
-                    I32 hoisted__I32_370 = cmd_test_build_run(&lp, &cli.custom_bin, &cli.custom_c, &target, &cli.cc, cli.asan, cli.prof, &cli.backend, &backend_functions, &user_argv);
-                    result = hoisted__I32_370;
+            Bool hoisted__Bool_386 = Str_eq(&cli.command, &_til_str_lits.h00017c9e6865);
+            if (hoisted__Bool_386) {
+                Str hoisted__Str_main_362 = (Str){.c_str = TIL_OWN_LIT("=== interpret ===\n", 18ULL), .count = 18ULL, .cap = TIL_CAP_LIT};
+                eprint_single(&hoisted__Str_main_362);
+                I32 hoisted__I32_363 = cmd_interpret(&lp, &user_argv);
+                result = hoisted__I32_363;
+                I32 hoisted__I32_364 = 0;
+                Bool hoisted__Bool_365 = ((Bool)(result == hoisted__I32_364));
+                if (hoisted__Bool_365) {
+                    Str hoisted__Str_main_360 = (Str){.c_str = TIL_OWN_LIT("=== compile + run ===\n", 22ULL), .count = 22ULL, .cap = TIL_CAP_LIT};
+                    eprint_single(&hoisted__Str_main_360);
+                    I32 hoisted__I32_361 = cmd_test_build_run(&lp, &cli.custom_bin, &cli.custom_c, &target, &cli.cc, cli.asan, cli.prof, &cli.backend, &backend_functions, &user_argv);
+                    result = hoisted__I32_361;
                 }
             } else {
-                Bool hoisted__Bool_393 = Str_eq(&cli.command, &_til_str_lits.hda4d2396ec73);
-                if (hoisted__Bool_393) {
-                    I32 hoisted__I32_375 = cmd_translate(&lp, &cli.custom_bin, &cli.custom_c, &target, &cli.backend, &backend_functions, &user_argv);
-                    result = hoisted__I32_375;
+                Bool hoisted__Bool_384 = Str_eq(&cli.command, &_til_str_lits.hda4d2396ec73);
+                if (hoisted__Bool_384) {
+                    I32 hoisted__I32_366 = cmd_translate(&lp, &cli.custom_bin, &cli.custom_c, &target, &cli.backend, &backend_functions, &user_argv);
+                    result = hoisted__I32_366;
                 } else {
-                    Bool hoisted__Bool_391 = Str_eq(&cli.command, &_til_str_lits.h00310f2e56d5);
-                    if (hoisted__Bool_391) {
-                        I32 hoisted__I32_376 = cmd_build(&lp, &cli.custom_bin, &cli.custom_c, &target, &cli.cc, cli.asan, cli.prof, &cli.backend, &backend_functions, &user_argv);
-                        result = hoisted__I32_376;
+                    Bool hoisted__Bool_382 = Str_eq(&cli.command, &_til_str_lits.h00310f2e56d5);
+                    if (hoisted__Bool_382) {
+                        I32 hoisted__I32_367 = cmd_build(&lp, &cli.custom_bin, &cli.custom_c, &target, &cli.cc, cli.asan, cli.prof, &cli.backend, &backend_functions, &user_argv);
+                        result = hoisted__I32_367;
                     } else {
-                        Bool hoisted__Bool_389 = Str_eq(&cli.command, &_til_str_lits.hd0b39f5c469c);
-                        if (hoisted__Bool_389) {
-                            I32 hoisted__I32_377 = cmd_install(&lp, &cli.install_prefix, &target, &cli.cc, cli.asan, cli.prof);
-                            result = hoisted__I32_377;
+                        Bool hoisted__Bool_380 = Str_eq(&cli.command, &_til_str_lits.hd0b39f5c469c);
+                        if (hoisted__Bool_380) {
+                            I32 hoisted__I32_368 = cmd_install(&lp, &cli.install_prefix, &target, &cli.cc, cli.asan, cli.prof);
+                            result = hoisted__I32_368;
                         } else {
-                            Bool hoisted__Bool_387 = Str_eq(&cli.command, &_til_str_lits.h00000b88a75a);
-                            if (hoisted__Bool_387) {
-                                I32 hoisted__I32_378 = cmd_run(&lp, &cli.custom_bin, &cli.custom_c, &user_argv, &target, &cli.cc, cli.asan, cli.prof, &cli.backend, &backend_functions);
-                                result = hoisted__I32_378;
+                            Bool hoisted__Bool_378 = Str_eq(&cli.command, &_til_str_lits.h00000b88a75a);
+                            if (hoisted__Bool_378) {
+                                I32 hoisted__I32_369 = cmd_run(&lp, &cli.custom_bin, &cli.custom_c, &user_argv, &target, &cli.cc, cli.asan, cli.prof, &cli.backend, &backend_functions);
+                                result = hoisted__I32_369;
                             } else {
-                                U32 hoisted__U32_379 = 3;
-                                Vec__Str _va_Vec_22 = Vec__Str_with_capacity(hoisted__U32_379);
-                                Str hoisted__Str_main_380 = (Str){.c_str = TIL_OWN_LIT("error: unknown command '", 24ULL), .count = 24ULL, .cap = TIL_CAP_LIT};
-                                Vec__Str_push(&_va_Vec_22, &hoisted__Str_main_380);
-                                Str hoisted__Str_main_381 = Str_clone(&cli.command);
-                                Vec__Str_push(&_va_Vec_22, &hoisted__Str_main_381);
-                                Vec__Str_push(&_va_Vec_22, &_til_str_lits.h00000002b5cc);
-                                U32 hoisted__U32_383 = 1;
-                                Vec__Str _va_Vec_23 = Vec__Str_with_capacity(hoisted__U32_383);
-                                Str hoisted__Str_main_384 = format(&_va_Vec_22);
-                                Vec__Str_push(&_va_Vec_23, &hoisted__Str_main_384);
-                                println(&_va_Vec_23);
+                                U32 hoisted__U32_370 = 3;
+                                Vec__Str _va_Vec_21 = Vec__Str_with_capacity(hoisted__U32_370);
+                                Str hoisted__Str_main_371 = (Str){.c_str = TIL_OWN_LIT("error: unknown command '", 24ULL), .count = 24ULL, .cap = TIL_CAP_LIT};
+                                Vec__Str_push(&_va_Vec_21, &hoisted__Str_main_371);
+                                Str hoisted__Str_main_372 = Str_clone(&cli.command);
+                                Vec__Str_push(&_va_Vec_21, &hoisted__Str_main_372);
+                                Vec__Str_push(&_va_Vec_21, &_til_str_lits.h00000002b5cc);
+                                U32 hoisted__U32_374 = 1;
+                                Vec__Str _va_Vec_22 = Vec__Str_with_capacity(hoisted__U32_374);
+                                Str hoisted__Str_main_375 = format(&_va_Vec_21);
+                                Vec__Str_push(&_va_Vec_22, &hoisted__Str_main_375);
+                                println(&_va_Vec_22);
                                 usage();
-                                I32 hoisted__I32_385 = 1;
-                                result = hoisted__I32_385;
+                                I32 hoisted__I32_376 = 1;
+                                result = hoisted__I32_376;
                             }
                         }
                     }
@@ -479474,11 +479915,11 @@ int main(int argc, char **argv) {
     Set__Str_delete(&backend_functions, 0);
     ffi_cleanup(&lp.ctx);
     lexer_cleanup();
-    I32 hoisted__I32_433 = 0;
-    Bool hoisted__Bool_434 = ((Bool)(result != hoisted__I32_433));
-    if (hoisted__Bool_434) {
-        I64 hoisted__I64_398 = (I64)(result);
-        exit(hoisted__I64_398);
+    I32 hoisted__I32_424 = 0;
+    Bool hoisted__Bool_425 = ((Bool)(result != hoisted__I32_424));
+    if (hoisted__Bool_425) {
+        I64 hoisted__I64_389 = (I64)(result);
+        exit(hoisted__I64_389);
     }
     Vec__Str_delete(args, 0);
     Str_delete(&bin_dir, 0);

@@ -1,6 +1,7 @@
 mode lib
 import("../loader")
 import("../../std/file")
+import("c_codegen", lib_c_resolved_name)
 
 // Value/control-flow MLIR slice, with the Linux x86-64
 // SysV ABI used by the C backend. Vector registers are not the public ABI.
@@ -545,12 +546,28 @@ priv mlir_string_literal := func(text: Str, mut state: MlirState, lp: LoadedProg
 
 priv mlir_runtime_call := proc(e: Expr, name: Str, fd: FunctionDef, mut state: MlirState, mut lp: LoadedProgram, borrow: Bool) returns Str {
     mut symbol := name.clone()
+    mut foreign := false
     if lp.ctx.builder_core_c_names.has(name) { symbol = format(lp.ctx.builder_core_c_prefix, lp.ctx.builder_core_c_names[name]) }
     else if lp.ctx.builder_runtime_c_names.has(name) { symbol = format(lp.ctx.builder_runtime_c_prefix, name) }
+    else if fd.sig.func_type.is_ext() {
+        foreign = true
+        if fd.sig.ext_symbol.len() > 0 { symbol = fd.sig.ext_symbol.clone() }
+        // The helper includes the C forward header, which may rename its
+        // definitions into the program/library namespace.
+        symbol = lib_c_resolved_name(symbol, lp.ctx)
+        if fd.sig.variadic_index >= 0 || fd.sig.kwargs_index >= 0 || fd.sig.throw_types.len() > 0 {
+            return mlir_error(e, "unsupported foreign call signature", lp)
+        }
+    }
     else { return mlir_error(e, format("unsupported runtime symbol '", name, "'"), lp) }
     mut ret := "void"
     if fd.sig.return_type.len() > 0 { ret = mlir_type(type_from_name_init_name(fd.sig.return_type, lp.ctx.scope, lp.ctx.symbols), lp) }
     if ret.len() == 0 { return mlir_error(e, "unsupported runtime return type", lp) }
+    if foreign && ret != "void" && fd.sig.return_own_type.is(OwnType.Ref).not() {
+        if func_returns_c_value(fd) {
+            if mlir_scalar(ret).or(ret == "!llvm.ptr").not() { return mlir_error(e, "unsupported foreign by-value result", lp) }
+        } else if ret != "!llvm.ptr" { return mlir_error(e, "unsupported foreign owned result", lp) }
+    }
     boxed_return := mlir_record(ret).and(fd.sig.func_type.is_bodyless()).and(fd.sig.return_own_type.is(OwnType.Shallow).or(fd.sig.return_own_type.is(OwnType.Ref)).not())
     sret := mlir_sret(ret).and(boxed_return.not()).and(fd.sig.return_own_type.is(OwnType.Ref).not())
     mut args := ""
@@ -564,12 +581,18 @@ priv mlir_runtime_call := proc(e: Expr, name: Str, fd: FunctionDef, mut state: M
         declaration = format("!llvm.ptr {llvm.sret = ", ret, "}")
     }
     for i, p : Declaration in fd.sig.params {
-        mut t := mlir_type(declaration_resolved_type(p, lp.ctx.scope, lp.ctx.symbols), lp)
+        pt := declaration_resolved_type(p, lp.ctx.scope, lp.ctx.symbols)
+        mut t := mlir_type(pt, lp)
         if fd.sig.variadic_index >= 0 && i == fd.sig.variadic_index.to_usize() {
             if decl_type_name_ref(p, lp.ctx.symbols) != "Str" { return mlir_error(e, "only Str runtime variadics are supported", lp) }
             t = mlir_type(type_from_name_init_name("Vec__Str", lp.ctx.scope, lp.ctx.symbols), lp)
         }
         if t.len() == 0 { return mlir_error(e, "unsupported runtime argument type", lp) }
+        if foreign && t != "!llvm.ptr" && p.own_type.is(OwnType.Ref).not() {
+            if func_param_passes_c_value(fd, i, false, lp.ctx.scope, lp.ctx.symbols).not().or(mlir_scalar(t).not()) {
+                return mlir_error(e, "unsupported foreign parameter; expected a shallow scalar or a borrowed pointer", lp)
+            }
+        }
         mut value := ""
         mut abi := t.clone()
         if mlir_record(t) {
@@ -587,7 +610,7 @@ priv mlir_runtime_call := proc(e: Expr, name: Str, fd: FunctionDef, mut state: M
         if types.len() > 0 { args = format(args, ", "); types = format(types, ", "); declaration = format(declaration, ", ") }
         args = format(args, value); types = format(types, abi); declaration = format(declaration, abi)
         if abi != "!llvm.ptr" {
-            extension := mlir_integer_extension(declaration_resolved_type(p,lp.ctx.scope,lp.ctx.symbols))
+            extension := mlir_integer_extension(pt)
             if extension.len()>0 {declaration=format(declaration," {llvm.",extension,"}")}
         }
     }

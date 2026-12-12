@@ -1230,6 +1230,7 @@ priv report_missing_target_archives := proc(lp: LoadedProgram) returns I32 {
 }
 
 priv compile_mlir := proc(lp: LoadedProgram, paths: BuildPaths) returns I32 {
+    if report_missing_target_archives(lp) != 0 { return 1 }
     mut destination := paths.bin_path.clone()
     runtime_obj := format("gen/lib/", lp.runtime_stem(), ".o")
     core_obj := format("gen/lib/", lp.core_stem(), ".o")
@@ -1251,14 +1252,28 @@ priv compile_mlir := proc(lp: LoadedProgram, paths: BuildPaths) returns I32 {
     // the stamp into til_build_stamp, as for a C-backend executable.
     if lp.executable_stamp.len() > 0 { runtime.arg(format("-DTIL_BUILD_STAMP=", lp.executable_stamp)) }
     if runtime.run() != 0 { return 1 }
-    // LLVM may lower explicit FMA to fmaf on CPUs without a hardware FMA.
-    mut support := shell_path(runtime_obj)
-    if lp.mlir_needs_core { support = format(shell_path(core_obj), " ", support) }
-    mut flags := format(" -x none ", support, " -lm")
-    if paths.do_lib {
-        destination = format("gen/lib/", paths.name, ".o")
-        flags = " -c -fPIC"
+    // Same user object paths as C builds. The support forward header carries
+    // the native layout declarations for C helpers on either backend.
+    mut user_objects := Vec(Str).new()
+    user_sources := lp.link_c_paths.split(" ")
+    includes := lp.include_dirs_for_target()
+    for i, file : Str in user_sources {
+        if file.len() == 0 { continue }
+        mut stem := paths.runtime_c_path.strip_suffix(".c").clone()
+        if paths.do_lib { stem = format("gen/lib/", paths.name) }
+        object := format(stem, "_user_", i.to_str(), ".o")
+        bridge := Cmd.new("clang-18", usize_flag, "-I", lp.ext_c_path.strip_suffix("/ext.c"),
+            "-include", paths.runtime_fwd_path, "-c", file, "-o", object)
+        if paths.do_lib { bridge.arg("-fPIC") }
+        bridge.arg(format("-O", lp.opt_level.to_str())).arg("-ffp-contract=off").env("TMPDIR", temporary_directory)
+        bridge.arg(format("-ffile-prefix-map=", realpath_str("."), "=."))
+        for flag : Str in lp.cpu.c_flags.split(" ") { if flag.len() > 0 { bridge.arg(flag) } }
+        for directory : Str in includes { bridge.args("-I", directory) }
+        if bridge.run() != 0 { return 1 }
+        user_objects.push(own object)
     }
+    link_args := resolve_target_archives(lp.link_args_for_target(), builder_compiler_root(lp))
+    if paths.do_lib { destination = format("gen/lib/", paths.name, ".o") }
     // LLVM 18 drops call-site ABI attributes. Stage its exported IR under the
     // caller's tmp/, restore those attributes from declarations, then optimize.
     // This is regenerated scratch storage, not a compilation cache.
@@ -1277,8 +1292,19 @@ priv compile_mlir := proc(lp: LoadedProgram, paths: BuildPaths) returns I32 {
     }
     llvm_ir := File.readfile(llvm_path)!
     File.writefile(llvm_path,mlir_llvm_call_attributes(llvm_ir))!
-    compile := Cmd.new("bash","-o","pipefail","-c",format("clang-18 -x ir ",shell_path(llvm_path),
-        " -O",lp.opt_level.to_str()," ",lp.cpu.c_flags," -ffp-contract=off",flags," -o ",shell_path(destination)))
+    compile := Cmd.new("clang-18", "-x", "ir", llvm_path, format("-O", lp.opt_level.to_str()), "-ffp-contract=off", "-o", destination)
+    for flag : Str in lp.cpu.c_flags.split(" ") { if flag.len() > 0 { compile.arg(flag) } }
+    if paths.do_lib { compile.args("-c", "-fPIC") }
+    else {
+        compile.args("-x", "none")
+        if lp.mlir_needs_core { compile.arg(core_obj) }
+        compile.arg(runtime_obj)
+        for object : Str in user_objects { compile.arg(object) }
+        if user_objects.len() > 0 || link_args.len() > 0 { compile.arg("-rdynamic") }
+        for arg : Str in link_args { compile.arg(arg) }
+        // LLVM may lower explicit FMA to fmaf on CPUs without hardware FMA.
+        compile.arg("-lm")
+    }
     compile.env("TMPDIR",temporary_directory)
     compile_status := compile.run()
     File.remove(llvm_path)!
@@ -1293,13 +1319,17 @@ priv compile_mlir := proc(lp: LoadedProgram, paths: BuildPaths) returns I32 {
         linker := Cmd.new()
         linker.args("clang-18", "-shared", destination)
         if lp.mlir_needs_core { linker.arg(core_obj) }
-        linker.args(runtime_obj, "-o", shared, "-lm")
+        linker.args(runtime_obj, "-o", shared)
+        for object : Str in user_objects { linker.arg(object) }
+        for arg : Str in link_args { linker.arg(arg) }
+        linker.arg("-lm")
         if linker.run() != 0 { return 1 }
         File.remove(archive)!
         archiver := Cmd.new()
         archiver.args("ar", "rcs", archive, destination)
         if lp.mlir_needs_core { archiver.arg(core_obj) }
         archiver.arg(runtime_obj)
+        for object : Str in user_objects { archiver.arg(object) }
         if archiver.run() != 0 { return 1 }
     }
     return 0

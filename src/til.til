@@ -1340,12 +1340,8 @@ main := proc(args: ..Str) {
     }
     prepare_program(lp, cli.command == "test")
 
-    if cli.backend.eq("fasm").or(cli.backend.eq("mlir")) && (lp.link_c_paths.len() > 0 || lp.link_args_for_target().len() > 0) {
-        if cli.backend == "fasm" {
-            println("error: FASM backend does not yet support link_c or link flags")
-        } else {
-            println("error: MLIR backend does not yet support link_c or link flags")
-        }
+    if cli.backend == "fasm" && (lp.link_c_paths.len() > 0 || lp.link_args_for_target().len() > 0) {
+        println("error: FASM backend does not yet support link_c or link flags")
         exit(1)
     }
 

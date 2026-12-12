@@ -1308,8 +1308,17 @@
   struct by value; til ~ext_func~ bindings must explicitly use ~shallow~ on
   those value parameters and returns, as for other by-value C aggregates.
 
+  Existing ~link_c~ and ~link(...)~ directives work for native MLIR builds.
+  Clang compiles each C helper with the emitted forward header, the same
+  target layout, optimization and CPU profile as the program, and the
+  applicable include directories. User objects become members of the static
+  archive and inputs to the executable or shared-library link. External link
+  dependencies are link inputs, not copied into the static archive. Direct
+  ~ext_func~/~ext_proc~ calls support shallow scalars and pointers to supported
+  types, including ~ext_symbol~ aliases. Other foreign ABIs are diagnosed.
+
   ~--cpu~ and ~--opt~ retain their existing meanings. ~-c~, ~--cc~, ~--asan~,
-  ~--prof~, ~link_c~ and link flags are rejected for this initial backend.
+  and ~--prof~ are rejected for this initial backend.
   ~interpret~, ~test~, ~install~, ~ast~, ~doc~, ~bindings~ and REPL do not
   accept ~--backend~. Normal C/bootstrap builds never invoke the MLIR tools.
   Optional package/version instructions are in [[../README.org::*Optional LLVM/MLIR development tools][README]].

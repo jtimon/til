@@ -7823,7 +7823,7 @@ priv lib_c_mapped_name := func(name: Str, ctx: Context) returns Str {
 
 // What `name` means to C code including a library header: the header #undefs
 // its short names at its end, so a consumer spells the mapped symbol.
-priv lib_c_resolved_name := func(name: Str, ctx: Context) returns Str {
+lib_c_resolved_name := func(name: Str, ctx: Context) returns Str {
     if ctx.builder_lib_c_prefix.len() == 0 { return name.clone() }
     for mapped : Str in ctx.builder_lib_c_names {
         if mapped == name { return lib_c_mapped_name(name, ctx) }
