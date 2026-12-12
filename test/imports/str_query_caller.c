@@ -1,0 +1,15 @@
+#include <assert.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
+typedef struct{int8_t*data;uint64_t count,cap;}Text;extern uint64_t str_len(const Text*),str_cap(const Text*);extern int64_t str_cmp(const Text*,const Text*),str_value(const Text*,uint64_t);extern bool str_eq(const Text*,const Text*),str_null(const Text*),str_order(int64_t*,const Text*,const Text*);extern const int8_t*str_byte(const Text*,uint64_t),*str_forward(const Text*,uint64_t),*str_data(const Text*),*str_reselect(const Text*,const Text*,bool);
+static int reference(const Text*a,const Text*b){uint64_t n=a->count<b->count?a->count:b->count;int c=n?memcmp(a->data,b->data,n):0;if(c)return c<0?-1:1;return (a->count>b->count)-(a->count<b->count);}
+static void pair(const Text*a,const Text*b){int expected=reference(a,b);assert(str_cmp(a,b)==expected);assert(str_eq(a,b)==(expected==0));int64_t order=0;assert(str_order(&order,a,b)==(expected==0) && order==12);}
+int main(int argc,char**argv){(void)argv;if(argc>1){Text empty={0,0,0};return (int)str_value(&empty,0);}
+int8_t data[64][32];Text values[64];uint64_t seed=UINT64_C(0xc57329016fab48de);for(unsigned i=0;i<64;i++){for(unsigned j=0;j<32;j++){seed=seed*UINT64_C(6364136223846793005)+1;data[i][j]=(int8_t)(seed>>32);}values[i]=(Text){data[i],i%32,UINT64_MAX-1};if(i>=32)memcpy(data[i],data[i-32],32);assert(str_len(values+i)==i%32 && str_cap(values+i)==UINT64_MAX-1 && str_data(values+i)==data[i]);for(unsigned j=0;j<i%32;j++){assert(str_byte(values+i,j)==data[i]+j && str_forward(values+i,j)==data[i]+j && str_value(values+i,j)==data[i][j]);}for(unsigned j=0;j<=i;j++){pair(values+i,values+j);pair(values+j,values+i);}}
+for(unsigned a=0;a<256;a++){for(unsigned b=0;b<256;b++){int8_t x=(int8_t)a,y=(int8_t)b;Text left={&x,1,0},right={&y,1,UINT64_MAX};pair(&left,&right);}}
+int8_t aa[]={97,0,-128,122},bb[]={97,0,-128,122};Text a={aa,4,4},b={bb,4,4};pair(&a,&b);bb[2]=-1;pair(&a,&b);bb[2]=-128;bb[1]=1;pair(&a,&b);bb[1]=0;bb[3]=121;pair(&a,&b);b.count=3;pair(&a,&b);b=a;pair(&a,&b);assert(str_reselect(&a,&values[1],false)==aa && str_reselect(&a,&values[1],true)==values[1].data);const int8_t*borrow=str_forward(&a,2);aa[2]=-7;assert(*borrow==-7 && str_value(&a,2)==-7);assert(a.data==aa && a.count==4 && a.cap==4);
+Text wide={0,UINT64_C(0x100000003),UINT64_C(0x9000000000000007)},empty={0,0,0};assert(str_len(&wide)==wide.count && str_cap(&wide)==wide.cap && str_null(&wide));assert(str_len(&empty)==0 && str_data(&empty)==0 && str_byte(&empty,0)==0 && str_null(&empty));assert(str_eq(&empty,&empty));
+long page=sysconf(_SC_PAGESIZE);assert(page>0);int8_t*region=mmap(0,(size_t)page*2,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);assert(region!=MAP_FAILED);assert(mprotect(region+page,(size_t)page,PROT_NONE)==0);for(unsigned n=0;n<32;n++){int8_t copy[32];for(unsigned i=0;i<n;i++)copy[i]=region[page-n+i]=(int8_t)(i*79);Text view={region+page-n,n,UINT64_MAX-1},other={copy,n,UINT64_MAX};pair(&view,&other);for(unsigned i=0;i<n;i++)assert(str_value(&view,i)==copy[i]);}assert(munmap(region,(size_t)page*2)==0);return 0;}

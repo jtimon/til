@@ -1,0 +1,14 @@
+mode lib
+str_len:=func(s:Str) returns USize{return s.len()}
+str_cmp:=func(a:Str,b:Str) returns I64{return a.cmp(b)}
+str_eq:=func(a:Str,b:Str) returns Bool{return a.eq(b)}
+str_byte:=func(s:Str,shallow i:USize) returns ref I8{return s.unsafe_get(i)}
+str_forward:=func(s:Str,shallow i:USize) returns ref I8{return str_byte(s,i)}
+str_value:=func(s:Str,i:USize) returns I64{ref v:I8=s.unsafe_get(i);return v.cast(I64)}
+str_data:=func(s:Str) returns ref I8{return s.c_str}
+str_cap:=func(s:Str) returns USize{return s.cap}
+str_null:=func(s:Str) returns Bool{return s.c_str.is_null()}
+// REM: #490: a rebindable read-only reference is 'mut ref'.
+str_reselect:=func(a:Str,b:Str,shallow choose:Bool) returns ref I8{mut ref p:I8=a.c_str;if choose{p=b.c_str};return p}
+priv str_mark:=func(mut order:I64,s:Str,shallow tag:I64) returns ref Str{order=order*10+tag;return s}
+str_order:=func(mut order:I64,a:Str,b:Str) returns Bool{return str_mark(order,a,1).eq(str_mark(order,b,2))}
