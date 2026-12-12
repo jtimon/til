@@ -2228,6 +2228,132 @@ rt_cfile_remove_checked:
     neg eax
     leave
     ret
+; Walk with one mutable pathname. Linux accepts fewer than 4096 bytes per
+; syscall, so an accepted directory plus one component fits in 4352 bytes.
+; On error leave the failing entry in the buffer for FileError.path.
+rt_cremove_tree_checked:
+    frame 48
+    mov [rbp-8], rdi
+    mov [rbp-16], rsi
+    load_size rdx, [rdi+8]
+    mov [rbp-24], rdx
+    lea rdi, [rdx+4352]
+    call rt_malloc
+    test rax, rax
+    jz rt_file_fail
+    mov [rbp-32], rax
+    mov rdi, rax
+    mov rsi, [rbp-8]
+    mov rsi, [rsi]
+    mov rdx, [rbp-24]
+    mov byte [rdi+rdx], 0
+    call rt_memcpy
+    mov rdi, [rbp-32]
+    mov rsi, [rbp-24]
+    call rt_remove_entry
+    test rax, rax
+    jnz .failed
+    mov rdi, [rbp-32]
+    call rt_free
+    xor eax, eax
+    leave
+    ret
+.failed:
+    mov [rbp-40], rax
+    mov rdi, [rbp-32]
+    call rt_c_str_len
+    mov rdx, [rbp-16]
+    mov [rdx], rdi
+    store_size [rdx+8], rax
+    store_size [rdx+STR_CAP], rax
+    mov rax, [rbp-40]
+    neg eax
+    leave
+    ret
+
+; rdi = NUL-terminated path, rsi = length. Return zero or negative errno.
+rt_remove_entry:
+    frame 576
+    mov [rbp-8], rdi
+    mov [rbp-16], rsi
+    mov eax, 87 ; unlink removes a symlink without following it
+    syscall
+    cmp rax, -2 ; ENOENT
+    jne .check_dir
+    xor eax, eax
+.check_dir:
+    cmp rax, -21 ; EISDIR
+    jne .return
+    mov esi, 30000h ; O_DIRECTORY | O_NOFOLLOW
+    mov eax, 2
+    syscall
+    test rax, rax
+    js .return
+    mov [rbp-24], rax
+.read:
+    mov rdi, [rbp-24]
+    lea rsi, [rbp-576]
+    mov edx, 512
+    mov eax, 217 ; getdents64
+    syscall
+    test rax, rax
+    jle .close
+    add rax, rsi
+    mov [rbp-32], rax
+.entry:
+    ; linux_dirent64: d_reclen at byte 16, d_name at byte 19.
+    movzx ecx, word [rsi+16]
+    add rcx, rsi
+    mov [rbp-40], rcx
+    add rsi, 19
+    cmp word [rsi], '.'
+    je .next
+    cmp word [rsi], '..'
+    jne .child
+    cmp byte [rsi+2], 0
+    je .next
+.child:
+    mov rdi, [rbp-8]
+    add rdi, [rbp-16]
+    cmp byte [rdi-1], '/'
+    je .copy
+    mov al, '/'
+    stosb
+.copy:
+    lodsb
+    stosb
+    test al, al
+    jnz .copy
+    lea rsi, [rdi-1]
+    mov rdi, [rbp-8]
+    sub rsi, rdi
+    call rt_remove_entry
+    test rax, rax
+    jnz .close
+    mov rdi, [rbp-8]
+    mov rsi, [rbp-16]
+    mov byte [rdi+rsi], 0
+.next:
+    mov rsi, [rbp-40]
+    cmp rsi, [rbp-32]
+    jb .entry
+    jmp .read
+.close:
+    mov r8, rax
+    mov rdi, [rbp-24]
+    mov eax, 3
+    syscall
+    test r8, r8
+    cmovnz rax, r8
+    test rax, rax
+    jnz .return
+    mov rdi, [rbp-8]
+    mov eax, 84 ; rmdir
+    syscall
+.return:
+    leave
+    ret
+
 rt_crename_path:
     frame 32
     mov [rbp-8], rsi

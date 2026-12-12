@@ -122,7 +122,7 @@ if File.exists("src/self/codegen/ext.HC") {
     fs_data = "tmp/TILFS/DATA.HC"
     fs_moved = "tmp/TILFS/MOVED.HC"
 }
-File.remove_tree(fs_dir)
+File.remove_tree(fs_dir)!
 if mkdir_p("tmp") != 0 { panic("could not create fixture directory") }
 {
     first := File.temp_path()!
@@ -223,7 +223,7 @@ File.writefile(tree_leaf, "leaf")!
 File.rename(tree_src, tree_dst)!
 if File.is_dir(tree_src).not().and(File.is_file(moved_leaf)) { println("directory rename") }
 println(File.readfile(moved_leaf)!)
-File.remove_tree(fs_dir)
+File.remove_tree(fs_dir)!
 if File.exists(fs_dir).not() { println("tree cleanup") }
 
 mut sector_content := Str.with_capacity(1030)

@@ -14,8 +14,8 @@ PREFIX := "tmp/install_tilvm_errors"
 WORK := "tmp/install_tilvm_errors_work"
 
 main := proc() returns I64 {
-    File.remove_tree(PREFIX)
-    File.remove_tree(WORK)
+    File.remove_tree(PREFIX)!
+    File.remove_tree(WORK)!
     mkdir_p(WORK)
     if install_executable(format("bin/til", EXE), format(PREFIX, "/bin/til", EXE), ".", PREFIX) != 0 {
         panic("copy-only TilVm compiler installation failed")

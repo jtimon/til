@@ -199,7 +199,7 @@ main := proc(args: ..Str) {
     // Session A's Up-three-times step counts entries from THIS session,
     // so a history file left by an earlier run would make it recall a
     // different line. Start from nothing every time.
-    File.remove_tree(STATE)
+    File.remove_tree(STATE)!
 
     if wincon_begin().not() {
         println("repl_wincon FAIL: could not allocate a console")

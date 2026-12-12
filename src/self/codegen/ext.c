@@ -4262,105 +4262,108 @@ Bool cpath_is_file(const Str *path) {
 // The failing ENTRY, not the tree root: a `make clean` that died on
 // `remove_tree: failed for 'bin/c': Permission denied` could not say which
 // of bin/c's children was root-owned, and the reader had to go looking.
-// Reported at the point of failure, where the path is in hand; the callers
-// above only propagate the status.
-static void report_remove_failure(const char *path) {
-    fprintf(stderr, "remove_tree: could not remove '%s': %s\n", path, strerror(errno));
+// Copy it before the walker frees the child name or closes the directory.
+static int remove_failure(const char *path, int code, Str *failed) {
+    if (failed) repl_str_assign(failed, path, strlen(path));
+    else fprintf(stderr, "remove_tree: could not remove '%s': %s\n", path, strerror(code));
+    return code;
 }
 
-static int remove_tree_cstr(const char *path) {
-    struct stat st;
+#ifdef _WIN32
+static int til_win32_errno(DWORD code);
+#endif
+
+static int remove_tree_cstr(const char *path, Str *failed) {
 #ifdef _WIN32
     // A directory symlink must be removed, not walked into. Windows
     // reports one through the reparse-point attribute rather than stat.
     DWORD attrs = GetFileAttributesA(path);
-    if (attrs == INVALID_FILE_ATTRIBUTES) return 0;
-    if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) {
-        if (attrs & FILE_ATTRIBUTE_DIRECTORY) {
-            if (RemoveDirectoryA(path)) return 0;
-            report_remove_failure(path);
-            return 1;
-        }
-        if (DeleteFileA(path)) return 0;
-        report_remove_failure(path);
-        return 1;
+    if (attrs == INVALID_FILE_ATTRIBUTES) {
+        DWORD error = GetLastError();
+        if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) return 0;
+        return remove_failure(path, til_win32_errno(error), failed);
     }
-    if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) {
-        if (DeleteFileA(path)) return 0;
-        report_remove_failure(path);
-        return 1;
+    if ((attrs & FILE_ATTRIBUTE_REPARSE_POINT) || !(attrs & FILE_ATTRIBUTE_DIRECTORY)) {
+        if ((attrs & FILE_ATTRIBUTE_DIRECTORY) ? RemoveDirectoryA(path) : DeleteFileA(path)) return 0;
+        return remove_failure(path, til_win32_errno(GetLastError()), failed);
     }
 #else
     // lstat, not stat: a symlink to a directory is unlinked, never
     // followed. `rm -rf link-to-tree` removes the link; walking through
     // it would delete somebody else's files.
-    if (lstat(path, &st) != 0) return 0;
+    struct stat st;
+    if (lstat(path, &st) != 0) return errno == ENOENT ? 0 : remove_failure(path, errno, failed);
     if (!S_ISDIR(st.st_mode)) {
         if (unlink(path) == 0) return 0;
-        report_remove_failure(path);
-        return 1;
+        return remove_failure(path, errno, failed);
     }
 #endif
-    (void)st;
 
     int rc = 0;
 #ifdef _WIN32
     char *pattern = path_join(path, "*");
-    if (!pattern) return 1;
+    if (!pattern) return remove_failure(path, ENOMEM, failed);
     normalize_windows_path(pattern);
     WIN32_FIND_DATAA data;
     HANDLE h = FindFirstFileA(pattern, &data);
+    DWORD error = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
     free(pattern);
-    if (h == INVALID_HANDLE_VALUE) { report_remove_failure(path); return 1; }
-    do {
-        if (path_is_dot_entry(data.cFileName)) continue;
-        char *child = path_join(path, data.cFileName);
-        if (!child) { rc = 1; break; }
-        rc = remove_tree_cstr(child);
-        free(child);
-        if (rc != 0) break;
-    } while (FindNextFileA(h, &data));
-    FindClose(h);
-    if (rc != 0) return rc;
+    if (h == INVALID_HANDLE_VALUE) {
+        if (error != ERROR_FILE_NOT_FOUND) return remove_failure(path, til_win32_errno(error), failed);
+    } else {
+        do {
+            if (path_is_dot_entry(data.cFileName)) continue;
+            char *child = path_join(path, data.cFileName);
+            if (!child) { rc = remove_failure(path, ENOMEM, failed); break; }
+            rc = remove_tree_cstr(child, failed);
+            free(child);
+            if (rc != 0) break;
+        } while (FindNextFileA(h, &data));
+        error = GetLastError();
+        FindClose(h);
+        if (rc != 0) return rc;
+        if (error != ERROR_NO_MORE_FILES) return remove_failure(path, til_win32_errno(error), failed);
+    }
     if (RemoveDirectoryA(path)) return 0;
-    report_remove_failure(path);
-    return 1;
+    return remove_failure(path, til_win32_errno(GetLastError()), failed);
 #elif defined(__EMSCRIPTEN__)
     (void)rc;
-    return 1;
+    return remove_failure(path, ENOSYS, failed);
 #else
     DIR *dir = opendir(path);
-    if (!dir) { report_remove_failure(path); return 1; }
+    if (!dir) return remove_failure(path, errno, failed);
     struct dirent *ent = NULL;
     // errno tells the end of the directory from a failed read.
     errno = 0;
     while ((ent = readdir(dir)) != NULL) {
         if (path_is_dot_entry(ent->d_name)) continue;
         char *child = path_join(path, ent->d_name);
-        if (!child) { rc = 1; break; }
-        rc = remove_tree_cstr(child);
+        if (!child) { rc = remove_failure(path, ENOMEM, failed); break; }
+        rc = remove_tree_cstr(child, failed);
         free(child);
         if (rc != 0) break;
         errno = 0;
     }
-    if (rc == 0 && errno != 0) { report_remove_failure(path); rc = 1; }
-    closedir(dir);
+    if (rc == 0 && errno != 0) rc = remove_failure(path, errno, failed);
+    if (closedir(dir) != 0 && rc == 0) rc = remove_failure(path, errno, failed);
     if (rc != 0) return rc;
     if (rmdir(path) == 0) return 0;
-    report_remove_failure(path);
-    return 1;
+    return remove_failure(path, errno, failed);
 #endif
 }
 
 // `rm -rf`: remove a file, or a directory with everything under it. A
 // path that does not exist is already removed, so that is success --
-// every other failure (a permission denied halfway down, a non-empty
-// directory left behind) has already been reported, naming the entry.
-I32 cremove_tree(const Str *path) {
+// every other failure identifies the entry at which the walk stopped.
+I32 cremove_tree_checked(const Str *path, Str *failed) {
     char *p = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
-    int rc = remove_tree_cstr(p);
+    int rc = remove_tree_cstr(p, failed);
     free(p);
     return (I32)rc;
+}
+
+I32 cremove_tree(const Str *path) {
+    return cremove_tree_checked(path, NULL) != 0;
 }
 
 #ifdef _WIN32
@@ -4391,6 +4394,80 @@ static int til_win32_errno(DWORD code) {
     default: return EINVAL;
     }
 }
+
+static DWORD directory_identity(const char *path, BY_HANDLE_FILE_INFORMATION *info) {
+    HANDLE h = CreateFileA(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (h == INVALID_HANDLE_VALUE) return GetLastError();
+    DWORD err = GetFileInformationByHandle(h, info) ? 0 : GetLastError();
+    CloseHandle(h);
+    return err;
+}
+
+static DWORD require_empty_directory(const char *path) {
+    char *pattern = path_join(path, "*");
+    if (!pattern) return ERROR_NOT_ENOUGH_MEMORY;
+    normalize_windows_path(pattern);
+    WIN32_FIND_DATAA data;
+    HANDLE h = FindFirstFileA(pattern, &data);
+    DWORD err = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    free(pattern);
+    if (h == INVALID_HANDLE_VALUE) return err == ERROR_FILE_NOT_FOUND ? 0 : err;
+    do {
+        if (!path_is_dot_entry(data.cFileName)) { err = ERROR_DIR_NOT_EMPTY; break; }
+    } while (FindNextFileA(h, &data));
+    if (!err) {
+        err = GetLastError();
+        if (err == ERROR_NO_MORE_FILES) err = 0;
+    }
+    FindClose(h);
+    return err;
+}
+
+// MoveFileEx cannot replace a directory. Reserve the existing directory
+// itself by moving it to a sibling (without REPLACE_EXISTING). A failed
+// source move restores that directory, including its identity and ACL.
+static DWORD replace_windows_directory(const char *src, const char *dst, Str *detail) {
+    BY_HANDLE_FILE_INFORMATION a, b;
+    DWORD err = directory_identity(src, &a);
+    if (err) return err;
+    err = directory_identity(dst, &b);
+    if (err) return err;
+    if (a.dwVolumeSerialNumber == b.dwVolumeSerialNumber && a.nFileIndexHigh == b.nFileIndexHigh &&
+        a.nFileIndexLow == b.nFileIndexLow && (a.nFileIndexLow || a.nFileIndexHigh)) return 0;
+    if (b.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) return ERROR_ACCESS_DENIED;
+    err = require_empty_directory(dst);
+    if (err) return err;
+    DWORD cap = GetFullPathNameA(dst, 0, NULL, NULL);
+    if (!cap) return GetLastError();
+    char *saved = malloc((size_t)cap + 48);
+    if (!saved) return ERROR_NOT_ENOUGH_MEMORY;
+    DWORD len = GetFullPathNameA(dst, cap, saved, NULL);
+    if (!len || len >= cap) { err = len ? ERROR_INSUFFICIENT_BUFFER : GetLastError(); free(saved); return err; }
+    while (len && (saved[len-1] == '/' || saved[len-1] == '\\')) len--;
+    for (unsigned attempt = 0;; attempt++) {
+        snprintf(saved + len, 48, ".til-%lu-%u", (unsigned long)GetCurrentProcessId(), attempt);
+        if (MoveFileExA(dst, saved, 0)) break;
+        err = GetLastError();
+        if (err != ERROR_ALREADY_EXISTS && err != ERROR_FILE_EXISTS) { free(saved); return err; }
+    }
+    err = require_empty_directory(saved);
+    if (!err && !MoveFileExA(src, dst, 0)) err = GetLastError();
+    DWORD cleanup = 0;
+    if (err) {
+        if (!MoveFileExA(saved, dst, 0)) cleanup = GetLastError();
+    } else if (!RemoveDirectoryA(saved)) cleanup = GetLastError();
+    if (cleanup && detail) {
+        size_t size = strlen(saved) + 128;
+        char *msg = malloc(size);
+        if (!msg) { fprintf(stderr, "rename: allocation failed\n"); exit(1); }
+        snprintf(msg, size, "; %s '%s' (Win32 %lu)", err ? "could not restore directory from" : "move completed; could not remove", saved, (unsigned long)cleanup);
+        repl_str_assign(detail, msg, strlen(msg));
+        free(msg);
+    }
+    free(saved);
+    return err ? err : cleanup;
+}
 #endif
 
 // Move `src` onto `dst`, replacing whatever `dst` was. This is the
@@ -4400,37 +4477,31 @@ static int til_win32_errno(DWORD code) {
 // needs MOVEFILE_REPLACE_EXISTING to overwrite at all, and refuses
 // outright while the target is a RUNNING executable -- callers rename
 // the old binary out of the way first.
-I32 crename_path(const Str *src, const Str *dst) {
+I32 crename_path_detail(const Str *src, const Str *dst, Str *detail) {
     char *s = dup_n((const char *)TIL_OWN_GET(I8, src->c_str), src->count);
     char *d = dup_n((const char *)TIL_OWN_GET(I8, dst->c_str), dst->count);
 #ifdef _WIN32
-    // rename(2) also replaces an EMPTY directory with a directory;
-    // MoveFileEx replaces files only. RemoveDirectory refuses a non-empty
-    // one, which is where rename(2) fails too (ENOTEMPTY).
     DWORD src_attr = GetFileAttributesA(s);
     DWORD dst_attr = GetFileAttributesA(d);
     int both_dirs = src_attr != INVALID_FILE_ATTRIBUTES && (src_attr & FILE_ATTRIBUTE_DIRECTORY) &&
         dst_attr != INVALID_FILE_ATTRIBUTES && (dst_attr & FILE_ATTRIBUTE_DIRECTORY);
-    int rc = (both_dirs && !RemoveDirectoryA(d)) ? 1 : (MoveFileExA(s, d, MOVEFILE_REPLACE_EXISTING) ? 0 : 1);
+    DWORD error = both_dirs ? replace_windows_directory(s, d, detail) :
+                  (MoveFileExA(s, d, MOVEFILE_REPLACE_EXISTING) ? 0 : GetLastError());
+    int rc = error ? til_win32_errno(error) : 0;
 #else
+    (void)detail;
     int rc = rename(s, d) == 0 ? 0 : errno;
-#endif
-#ifdef _WIN32
-    if (rc != 0) rc = til_win32_errno(GetLastError());
 #endif
     free(s);
     free(d);
     return (I32)rc;
 }
 
-// --- Argv-based process execution (issue #345) ---
-// Host rename has one failure, reported by errno; the copy-and-delete guest
-// can additionally report rollback or source cleanup in detail.
-I32 crename_path_detail(const Str *src, const Str *dst, Str *detail) {
-    (void)detail;
-    return crename_path(src, dst);
+I32 crename_path(const Str *src, const Str *dst) {
+    return crename_path_detail(src, dst, NULL);
 }
 
+// --- Argv-based process execution (issue #345) ---
 //
 // system_cmd/spawn_cmd above hand a STRING to /bin/sh (or cmd.exe /c):
 // the shell re-splits it on whitespace, expands $VAR, globs, and the

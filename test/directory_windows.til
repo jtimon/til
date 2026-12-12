@@ -1,0 +1,48 @@
+mode script
+
+import("std/file")
+import("std/sys")
+link_c("test/directory_windows.c")
+
+hold_directory := ext_proc(path: I8) returns shallow Bool {}
+release_directory := ext_proc() returns shallow Bool {}
+
+root := "tmp/rename-win"
+source := "tmp/rename-win/src"
+target := "tmp/rename-win/dst"
+child := "tmp/rename-win/src/child"
+File.remove_tree(root)!
+assert(mkdir_p(source) == 0)
+File.rename(source, source)!
+File.rename(source, "tmp/rename-win/./src")!
+assert(File.is_dir(source))
+assert(mkdir_p(target) == 0)
+assert(mkdir_p(child) == 0)
+File.writefile("tmp/rename-win/src/data", "original")!
+
+// Holding the source without FILE_SHARE_DELETE forces MoveFileEx to fail.
+assert(hold_directory(source.c_str))
+mut refused := false
+File.rename(source, target)?
+catch (err: FileError) { refused = err.operation == "rename" && err.code != 0 && err.path == source }
+assert(release_directory())
+assert(refused)
+assert(File.is_dir(target) && File.is_dir(child))
+assert_eq(Str, File.readfile("tmp/rename-win/src/data")!, "original")
+assert_eq(USize, Dir.list(root).len(), 2)
+
+// Releasing the lock allows the same move to complete.
+File.rename(source, target)!
+assert(File.exists(source).not())
+assert_eq(Str, File.readfile("tmp/rename-win/dst/data")!, "original")
+assert_eq(USize, Dir.list(root).len(), 1)
+locked := "tmp/rename-win/dst/child"
+assert(hold_directory(locked.c_str))
+mut failed := false
+File.remove_tree(target)?
+catch (err: FileError) {
+    failed = err.operation == "remove_tree" && err.path.replace("\\", "/") == locked && err.code != 0
+}
+assert(release_directory())
+assert(failed)
+File.remove_tree(root)!

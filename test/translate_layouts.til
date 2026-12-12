@@ -184,7 +184,7 @@ main := proc(args: ..Str) {
     // of them by a compiler built with ASAN, so large tests stay out.
     corpus := Str.["examples/hello_script.til", "test/layout_corpus.til", "test/float_fold.til",
         "test/option.til", "test/hashmaps.til"]
-    File.remove_tree(WORK)
+    File.remove_tree(WORK)!
     mut jobs := Vec(Job).new()
     for target : Str in targets {
         for width : Str in widths {

@@ -141,7 +141,7 @@ priv check_dynamic_widths := proc(compiler: Str) {
 
 main := proc(args: ..Str) {
     compiler := realpath_str(args[0])
-    File.remove_tree(WORK)
+    File.remove_tree(WORK)!
     mkdir_p(WORK)
     check_dynamic_widths(compiler)
     // A well-typed runtime value is not a compile-time input. Failure must

@@ -131,7 +131,7 @@ check_browser_shell := proc(compiler: Str) {
 
 main := proc(args: ..Str) {
     compiler := realpath_str(args[0])
-    File.remove_tree(WORK)
+    File.remove_tree(WORK)!
     mkdir_p(format(WORK, "/foo"))
     mkdir_p(format(WORK, "/bar"))
     File.writefile(format(WORK, "/foo/main.til"), "mode script\nprintln(\"first406\")\n")!

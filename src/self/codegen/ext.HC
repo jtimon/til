@@ -1170,7 +1170,7 @@ U0 TilRenameNote(TilStr *detail,U8 *phase,U8 *path)
   }
 }
 
-I32 TilRemoveTreeDetail(TilStr *path,TilStr *detail)
+public I32 cremove_tree_checked(TilStr *path,TilStr *failed)
 {
   U8 *name=TilMAlloc(path->count+1);
   CDirContext *dir;
@@ -1186,21 +1186,21 @@ I32 TilRemoveTreeDetail(TilStr *path,TilStr *detail)
     while (entry) {
       if (StrCmp(entry->name,".") && StrCmp(entry->name,"..")) {
         TilStrInitLit(&child,entry->full_name,StrLen(entry->full_name));
-        if (TilRemoveTreeDetail(&child,detail)) { DirTreeDel(entries); TilFree(name); return 2; }
+        if (cremove_tree_checked(&child,failed)) { DirTreeDel(entries); TilFree(name); return 2; }
       }
       entry=entry->next;
     }
     DirTreeDel(entries);
     Del(name,FALSE,TRUE,FALSE);
     removed=IsDir(name);
-    if (removed) TilRenameNote(detail,"copy complete; source cleanup failed at",name);
+    if (removed && failed) TilStrClone(failed,path);
     TilFree(name);
     if (removed) return 2;
     return 0;
   }
   if (!FileFind(name,NULL,FUF_JUST_FILES)) { TilFree(name); return 0; }
   removed=Del(name,FALSE,FALSE,FALSE);
-  if (removed!=1) TilRenameNote(detail,"copy complete; source cleanup failed at",name);
+  if (removed!=1 && failed) TilStrClone(failed,path);
   TilFree(name);
   if (removed==1) return 0;
   return 2;
@@ -1208,7 +1208,7 @@ I32 TilRemoveTreeDetail(TilStr *path,TilStr *detail)
 
 public I32 TilRemoveTree(TilStr *path)
 {
-  return TilRemoveTreeDetail(path,NULL);
+  return cremove_tree_checked(path,NULL);
 }
 
 public I32 TilMakeDirs(TilStr *path)
@@ -1393,7 +1393,13 @@ public I32 crename_path_detail(TilStr *src,TilStr *dst,TilStr *detail)
     created=next;
   }
   if (result || same) return result;
-  return TilRemoveTreeDetail(src,detail);
+  TilStr failed;
+  result=cremove_tree_checked(src,&failed);
+  if (result) {
+    TilRenameNote(detail,"copy complete; source cleanup failed at",failed.c_str);
+    TilStrDelete(&failed,FALSE);
+  }
+  return result;
 }
 
 public I32 TilFileRename(TilStr *src,TilStr *dst)

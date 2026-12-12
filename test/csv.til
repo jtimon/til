@@ -120,3 +120,18 @@ assert_eq(Str, Csv.encode_row(lf_row, line_ending = "\n"), "\"left\r\nright\",ta
 Csv.write(path, [..]Vec(Str).[lf_row], line_ending = "\n")!
 assert_eq(Str, File.readfile(path)!, "\"left\r\nright\",tail\n")
 File.remove(path)!
+
+expect_header_error := func(header: CsvHeader, row: Vec(Str), name: Str, expected: Str) {
+    header.field(row, name)?
+    catch (err: Str) { assert_eq(Str, err, expected); return }
+    panic("expected header lookup to fail for ", name)
+}
+
+names := CsvHeader.new([..]Str.["item", "price", "tag", "tag", "note"])
+short_row := [..]Str.["apple", "", "one", "two"]
+assert_eq(Str, names.field(short_row, "price")!, "")
+assert_eq(Str, names.field(short_row, "item")!, "apple")
+expect_header_error(names, short_row, "Price", "CSV: unknown column 'Price'")
+expect_header_error(names, short_row, "tag", "CSV: ambiguous column 'tag'")
+expect_header_error(names, short_row, "note", "CSV: row has no field for column 'note'")
+assert_eq(Str, short_row.get(3)!, "two")

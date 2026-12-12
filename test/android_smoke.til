@@ -428,7 +428,7 @@ main := proc(args: ..Str) {
     mut records := ""
     for width : Str in Str.["32", "64"] {
         stage := android_smoke_stage(width)
-        File.remove_tree(stage)
+        File.remove_tree(stage)!
         if mkdir_p(stage) != 0 { panic("cannot create ", stage) }
         apk := format(stage, "/checkers.apk")
         record := build_checkers_record("bin/til", target, width, "tested-apk")

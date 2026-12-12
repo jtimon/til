@@ -61,7 +61,7 @@ write_c_probe := proc(width: USize, optimized: Bool) {
 
 main := proc(args: ..Str) {
     compiler := realpath_str(args[0])
-    File.remove_tree(WORK)
+    File.remove_tree(WORK)!
     mkdir_p(WORK)
     // Share the SIMD and unfused-arithmetic probe so each optimization level
     // compiles one program. Runtime arguments prevent constant folding:

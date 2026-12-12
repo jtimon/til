@@ -1,0 +1,43 @@
+# priority: high
+# category: features
+** WIP #532 Track remaining std/file improvements
+
+CSV fixture support landed in #521. This issue tracks the reusable file
+operations that came up while implementing it. FileError for open, read,
+write, close, cursor operations, remove and rename, and exclusive creation
+and temporary paths are already available.
+
+*** Windows directory rename
+- [X] Compare directory identities before replacing a directory. Previously
+  removing the destination first could delete the source for ~dir~ to ~./dir~.
+- [X] Move an empty destination aside and restore it if the move fails.
+  ~test/directory_windows.til~ denies delete sharing on the source, then
+  retries after releasing it. ~test/files.til~ also checks rejection of a
+  nonempty destination. If restoration itself fails, report the saved path.
+- [X] Document catchable ~File.rename~ failures and POSIX atomicity.
+
+*** Recoverable directory errors
+- [X] ~File.remove_tree~ throws ~FileError~ with the failing entry and OS
+  cause. A missing tree remains a no-op. Tests cover a locked child on
+  Windows, an invalid intermediate component on Linux and partial removal
+  in the TempleOS guest.
+- [ ] Review directory enumeration (~Dir.open~, ~next~ and ~list~) for
+  catchable errors distinct from end-of-directory.
+
+*** Generalization candidates (design still open)
+- [ ] Evaluate extracting the safe replacement used by ~replace_totals~ in
+  ~src/test_scheduler.til~. A caller writes to an exclusively created sibling,
+  closes it before publishing, and can distinguish the original failure from
+  any cleanup failure, including the path left behind. Preserve the existing
+  history on write or close failure. Ordinary ~File.writefile~ need not change.
+- [ ] Identify a second text consumer besides CSV before designing shared
+  reader/writer interfaces. Demonstrate the same consumer reading chunks from
+  an open file and from memory, and the same producer writing to an open file
+  or a memory buffer. Opening, appending and closing stay with the caller.
+
+*** Related CSV work (#521)
+- [X] Reuse ~CsvHeader~ for named fields and plot series. Unknown names,
+  ambiguous names and short rows are errors, unlike present empty fields.
+- [ ] Consider writing by column name, additional quoting and escaping
+  rules, format detection, and conversion of non-string values on write.
+  Catch-all error handling is tracked separately in #522.

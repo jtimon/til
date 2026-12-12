@@ -150,7 +150,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
         // core imported libtilrt-....dll.tmp.<pid>, which no host can load
         // (CI run 3133).
         stage := format("gen/lib/stage_", process_id().to_str())
-        File.remove_tree(stage)
+        File.remove_tree(stage)!
         mkdir_p(stage)
         runtime_obj_tmp := format(stage, "/", runtime_stem, ".o")
         runtime_shared_tmp := format(stage, "/", runtime_basename)
@@ -160,7 +160,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
             " -c ", ext_c_arg, " -o ", runtime_obj_tmp)
         result = system_cmd(cmd)
         if result != 0 {
-            File.remove_tree(stage)
+            File.remove_tree(stage)!
             println("error: shared runtime compilation failed")
             return 1
         }
@@ -170,7 +170,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
             identity_args, " ", target_system_libs(target))
         result = system_cmd(cmd)
         if result != 0 {
-            File.remove_tree(stage)
+            File.remove_tree(stage)!
             println("error: shared runtime creation failed")
             return 1
         }
@@ -191,7 +191,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
             " -DTIL_CORE_ONLY -I", ext_dir, " -c ", c_path, " -o ", core_obj_tmp)
         result = system_cmd(cmd)
         if result != 0 {
-            File.remove_tree(stage)
+            File.remove_tree(stage)!
             println("error: shared core compilation failed")
             return 1
         }
@@ -204,7 +204,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
             " ", target_system_libs(target))
         result = system_cmd(cmd)
         if result != 0 {
-            File.remove_tree(stage)
+            File.remove_tree(stage)!
             println("error: shared core creation failed")
             return 1
         }
@@ -214,7 +214,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
             place_staged(core_import_tmp, core_import_path)
         }
         place_staged(core_shared_tmp, core_shared_path)
-        File.remove_tree(stage)
+        File.remove_tree(stage)!
 
         shared_obj_path = format("gen/lib/", lib_name, "_shared.o")
         cmd = compiler.format(extra, werr, asan_flags, usize_flags, stamp_flag,
@@ -1659,13 +1659,13 @@ priv build_jni := proc(lp: LoadedProgram, paths: BuildPaths, target: Target, cc_
 
     if mkdir_p("tmp") != 0 { panic("failed to create tmp") }
     stage := format("tmp/jni-", process_id().to_str(), "-", paths.name)
-    File.remove_tree(stage)
+    File.remove_tree(stage)!
     // REM -encoding: the binding is written as UTF-8, and javac otherwise
     // reads sources in the platform's charset (windows-1252 on Windows).
     javac := Cmd.new(format(java_home, "/bin/javac"), "--release", "8", "-encoding", "UTF-8", "-Xlint:all", "-Xlint:-options",
         "-Werror", "-d", stage, paths.java_path)
     if javac.run() != 0 {
-        File.remove_tree(stage)
+        File.remove_tree(stage)!
         println("error: compiling the Java binding failed")
         return 1
     }
@@ -1685,7 +1685,7 @@ priv build_jni := proc(lp: LoadedProgram, paths: BuildPaths, target: Target, cc_
     for native : Str in natives {
         dst := format(native_dir, "/", native.strip_prefix("gen/lib/"))
         if copy_file(native, dst) != 0 {
-            File.remove_tree(stage)
+            File.remove_tree(stage)!
             println(format("error: copying ", native, " into the Java binding's jar failed"))
             return 1
         }
@@ -1695,7 +1695,7 @@ priv build_jni := proc(lp: LoadedProgram, paths: BuildPaths, target: Target, cc_
     File.remove(jar_tmp)!
     jar := Cmd.new(format(java_home, "/bin/jar"), "cf", jar_tmp, "-C", stage, ".")
     jar_status := jar.run()
-    File.remove_tree(stage)
+    File.remove_tree(stage)!
     if jar_status != 0 {
         File.remove(jar_tmp)!
         println("error: creating the Java binding's jar failed")

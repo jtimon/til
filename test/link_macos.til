@@ -24,7 +24,7 @@ build := proc(compiler: Str, target: Str, source: Str) returns Cmd {
 main := proc(args: ..Str) {
     compiler := realpath_str(args[0])
     root := realpath_str(".")
-    File.remove_tree(WORK)
+    File.remove_tree(WORK)!
     mkdir_p(format(WORK, "/bin"))
     File.writefile(format(WORK, "/probe.til"), format(
         "mode script\n",

@@ -200,7 +200,7 @@ check_test_command := proc(compiler: Str, work: Str) {
 check_rebuild := proc(compiler: Str, work: Str) {
     root := compiler.substr(0, compiler.rfind("/bin/").to_usize())
     stage := format(work, "/rebuild tools")
-    File.remove_tree(stage)
+    File.remove_tree(stage)!
     mkdir_p(format(stage, "/vendor/fasm"))
     expect(copy_tree(format(root, "/vendor/fasm/source"), format(stage, "/vendor/fasm/source")) == 0, "copy FASM sources")
     tool := format(stage, "/vendor/fasm/fasm")

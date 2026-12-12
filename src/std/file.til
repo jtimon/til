@@ -58,6 +58,7 @@ cdir_close := ext_func(handle: Dynamic) {}
 cpath_is_dir := ext_proc(path: Str) returns shallow Bool {}
 cpath_is_file := ext_proc(path: Str) returns shallow Bool {}
 cremove_tree := ext_proc(path: Str) returns shallow I32 {}
+cremove_tree_checked := ext_proc(path: Str, mut failed: Str) returns shallow I32 {}
 crename_path := ext_proc(src: Str, dst: Str) returns shallow I32 {}
 crename_path_detail := ext_proc(src: Str, dst: Str, mut detail: Str) returns shallow I32 {}
 
@@ -178,18 +179,17 @@ namespace:
     /// Remove ~path~ and everything under it, like ~rm -rf~: a file, or a
     /// directory with its whole subtree. A path that does not exist is
     /// already removed and reports success; a symlink is unlinked, never
-    /// followed. Any other failure is fatal.
-    remove_tree := proc(path: Str) {
-        if cremove_tree(path) != 0 {
-            panic("File.remove_tree: could not remove '", path, "'")
-        }
+    /// followed. On failure, ~FileError.path~ identifies the entry where
+    /// removal stopped. Entries already removed are not restored.
+    remove_tree := proc(path: Str) throws FileError {
+        mut failed := ""
+        code := cremove_tree_checked(path, failed)
+        if code != 0 { throw FileError.new("remove_tree", failed, code) }
     }
 
-    /// Move ~src~ onto ~dst~, replacing whatever ~dst~ was. On POSIX the
-    /// replacement is atomic, which is what makes it safe to build a new
-    /// executable beside the running one and swap it in. Fatal on
-    /// failure -- notably when the two paths are on different file
-    /// systems, where a rename cannot happen and a copy is the answer.
+    /// Move ~src~ onto ~dst~. A directory can replace an empty directory.
+    /// On POSIX the replacement is atomic. If the move fails, throw
+    /// ~FileError~ with the source path and a diagnostic naming the destination.
     rename := proc(src: Str, dst: Str) throws FileError {
         mut detail := ""
         code := crename_path_detail(src, dst, detail)

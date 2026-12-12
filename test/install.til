@@ -78,13 +78,13 @@ main := proc(args: ..Str) returns I64 {
         // The support checks below reinstall from bin/til, independently of
         // this rebuild. A separate prefix lets both phases run concurrently.
         prefix := "tmp/install_rebuild_test"
-        File.remove_tree(prefix)
+        File.remove_tree(prefix)!
         rebuild_install(prefix)
         println("install rebuild PASS")
         return 0
     }
-    File.remove_tree(PREFIX)
-    File.remove_tree(WORK)
+    File.remove_tree(PREFIX)!
+    File.remove_tree(WORK)!
     mkdir_p(WORK)
 
     // Preserve the standalone all-in-one command's original sequence.
@@ -96,7 +96,7 @@ main := proc(args: ..Str) returns I64 {
     binary_time := file_mtime(TIL)
     c_time := file_mtime("gen/til/til.c")
     boot_time := file_mtime("boot/til.c")
-    File.remove_tree(PREFIX)
+    File.remove_tree(PREFIX)!
     // What a killed copy leaves behind: copy_file's "<name>.tmp.<pid>".
     // The next install removes them, for the executable and in the tree.
     stale_binary := format(PREFIX, "/bin/til", EXE, ".tmp.99999")

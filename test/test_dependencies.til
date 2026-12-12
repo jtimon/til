@@ -106,7 +106,7 @@ check_execution := proc(compiler: Str, worker: Str, root: Str, j: USize, build_f
 test_prerequisites := test() {
     compiler := "bin/til"
     root := "tmp/test_dependencies"
-    File.remove_tree(root)
+    File.remove_tree(root)!
     mkdir_p(root)
     mkdir_p("gen/out/results")
     mkdir_p("gen/out/single")
@@ -152,7 +152,7 @@ test_timing_csv_bytes := test() {
 test_totals_failed_write_preserves_history := test() {
     if host_os() == "windows" { return } // POSIX file-size limit
     root := "tmp/test_totals_replacement"
-    File.remove_tree(root)
+    File.remove_tree(root)!
     mkdir_p(root)
     path := format(root, "/totals.csv")
     original := "commit,time\nold,7\n"
@@ -199,7 +199,7 @@ test_benchmark_csv := test() {
 test_totals_failed_stage_removal := test() {
     if host_os() != "linux" { return }
     root := "tmp/test_totals_unlink"
-    File.remove_tree(root)
+    File.remove_tree(root)!
     mkdir_p(root)
     path := format(root, "/totals.csv")
     bad := "commit,time\r\nold,7\r\nlast,\"unfinished"

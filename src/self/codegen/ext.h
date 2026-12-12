@@ -405,6 +405,7 @@ void cdir_close(const void *handle);
 Bool cpath_is_dir(const Str *path);
 Bool cpath_is_file(const Str *path);
 I32 cremove_tree(const Str *path);
+I32 cremove_tree_checked(const Str *path, Str *failed);
 I32 crename_path(const Str *src, const Str *dst);
 I32 crename_path_detail(const Str *src, const Str *dst, Str *detail);
 I32 cfile_remove_checked(const Str *path);

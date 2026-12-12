@@ -51,7 +51,7 @@ check_std_pages := proc(directory: Str, output: Str) returns USize {
 main := proc(compiler_path: Str) {
     mut compiler := compiler_path.clone()
     if File.is_absolute(compiler).not() { compiler = format("../../", compiler) }
-    File.remove_tree(WORK)
+    File.remove_tree(WORK)!
     mkdir_p(WORK)
     // Runtime Type parameters must not become generic just because a private
     // signature type's encoded source path contains the parameter's spelling.

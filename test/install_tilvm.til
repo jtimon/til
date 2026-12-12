@@ -16,7 +16,7 @@ EXE := executable_extension(detect_current_target())
 
 run_family := proc(work: Str, fixture: Str, family: Str) {
     directory := format(work, "/", family)
-    File.remove_tree(directory)
+    File.remove_tree(directory)!
     mkdir_p(directory)
     child := Cmd.new("../bin/tilvm_host", format("../../install_", fixture, "/lib/til"), family)
     child.cwd(directory)
@@ -53,8 +53,8 @@ main := proc(args: ..Str) returns I64 {
         case: panic("unknown TilVm family: ", action)
         }
     }
-    File.remove_tree(prefix)
-    File.remove_tree(work)
+    File.remove_tree(prefix)!
+    File.remove_tree(work)!
     mkdir_p(work)
     if install_executable(format("bin/til", EXE), format(prefix, "/bin/til", EXE), ".", prefix) != 0 {
         panic("copy-only TilVm compiler installation failed")

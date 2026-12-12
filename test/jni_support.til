@@ -102,7 +102,7 @@ jni_til_build := proc(source: Str, asan: Bool) {
 // reads them in the platform's charset: windows-1252 on Windows, where
 // jni_str_len then counted 8 bytes for that 6-byte word (CI run 3186).
 jni_javac := proc(java_home: Str, classes: Str, jar: Str, sources: ..Str) {
-    File.remove_tree(classes)
+    File.remove_tree(classes)!
     cmd := Cmd.new(format(java_home, "/bin/javac"), "--release", "8", "-encoding", "UTF-8", "-Xlint:all", "-Xlint:-options",
         "-Werror", "-cp", jar, "-d", classes)
     for source : Str in sources { cmd.arg(source) }

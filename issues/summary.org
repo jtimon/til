@@ -32,6 +32,8 @@
 *** [[./open/405.org][#405]] Avoid owning Array(Str) and formatting allocations in panic
 *** [[./open/409.org][#409]] CPU SIMD feature targeting and performance validation
 * Features
+** High
+*** [[./open/532.org][#532]] Track remaining std/file improvements
 ** Medium
 *** [[./open/329.org][#329]] Add borrowed Slice(T) views and slicing
 *** [[./open/330.org][#330]] Parse Jai/Odin-style Array, Slice, and Vec type sugar

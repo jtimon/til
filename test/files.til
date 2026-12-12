@@ -357,7 +357,7 @@ test_file_append := test() {
 // whether to walk a path or compile it.
 test_file_path_types := test() {
     dir := "tmp/_test_path_types"
-    File.remove_tree(dir)
+    File.remove_tree(dir)!
     mkdir_p(dir)
     path := format(dir, "/plain.txt")
     File.writefile(path, "x")!
@@ -374,7 +374,7 @@ test_file_path_types := test() {
     assert(File.is_dir(missing).not())
     assert(File.is_file(missing).not())
 
-    File.remove_tree(dir)
+    File.remove_tree(dir)!
 }
 
 // File.is_absolute asks about the STRING, so unlike everything else in
@@ -422,7 +422,7 @@ test_path_is_absolute_relative_stays_relative := test() {
 // caller that forgot to skip those walked its own parent.
 test_dir_list := test() {
     dir := "tmp/_test_dir_list"
-    File.remove_tree(dir)
+    File.remove_tree(dir)!
     mkdir_p(format(dir, "/sub"))
     File.writefile(format(dir, "/a.txt"), "a")!
     File.writefile(format(dir, "/b.txt"), "b")!
@@ -451,31 +451,71 @@ test_dir_list := test() {
     }
     assert_eq(USize, streamed, 3)
 
-    File.remove_tree(dir)
+    File.remove_tree(dir)!
 }
 
 // remove_tree is `rm -rf`: a whole subtree, and a missing path is
 // already removed rather than an error.
 test_file_remove_tree := test() {
     dir := "tmp/_test_remove_tree"
-    File.remove_tree(dir)
+    File.remove_tree(dir)!
     mkdir_p(format(dir, "/one/two"))
     File.writefile(format(dir, "/top.txt"), "top")!
     File.writefile(format(dir, "/one/mid.txt"), "mid")!
     File.writefile(format(dir, "/one/two/deep.txt"), "deep")!
     assert(File.is_dir(dir))
 
-    File.remove_tree(dir)
+    File.remove_tree(dir)!
     assert(File.exists(dir).not())
 
     // Removing what is not there is a no-op, not a failure.
-    File.remove_tree(dir)
+    File.remove_tree(dir)!
 
     // A single file is a tree of one.
     lone := "tmp/_test_remove_tree_file.txt"
     File.writefile(lone, "x")!
-    File.remove_tree(lone)
+    File.remove_tree(lone)!
     assert(File.exists(lone).not())
+}
+
+test_file_directory_rename := test() {
+    root := "tmp/_test_directory_rename"
+    src := format(root, "/source")
+    dst := format(root, "/target")
+    File.remove_tree(root)!
+    assert(mkdir_p(src) == 0)
+    File.rename(src, src)!
+    File.rename(src, format(root, "/./source"))!
+    assert(File.is_dir(src))
+    assert(mkdir_p(dst) == 0)
+    File.writefile(format(src, "/payload"), "source")!
+    File.writefile(format(dst, "/old"), "target")!
+    mut caught := false
+    File.rename(src, dst)?
+    catch (err: FileError) { caught = err.operation == "rename" && err.code != 0 }
+    assert(caught)
+    assert_eq(Str, File.readfile(format(src, "/payload"))!, "source")
+    assert_eq(Str, File.readfile(format(dst, "/old"))!, "target")
+    File.remove(format(dst, "/old"))!
+    File.rename(src, dst)!
+    assert(File.exists(src).not())
+    assert_eq(Str, File.readfile(format(dst, "/payload"))!, "source")
+    assert_eq(USize, Dir.list(root).len(), 1)
+    File.remove_tree(root)!
+}
+
+test_file_remove_tree_error := test() {
+    if host_os() == "windows" { return } // See directory_windows.til.
+    // A regular file in the middle of a path is ENOTDIR, not ENOENT.
+    file := File.temp_path()!
+    invalid := format(file, "/child")
+    mut caught := false
+    File.remove_tree(invalid)?
+    catch (err: FileError) {
+        caught = err.operation == "remove_tree" && err.path == invalid && err.code != 0 && err.message.len() > 0
+    }
+    assert(caught && File.is_file(file))
+    File.remove(file)!
 }
 
 // The self-rebuild primitive: a new file is built beside the old one

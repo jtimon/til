@@ -84,6 +84,7 @@ plot_rows := func(records: Vec(Vec(Str))) returns Vec(Row) {
 
 resolve_series := func(specs: Vec(Str), headers: Vec(Str)) returns Vec(Series) {
     mut series := Vec(Series).new()
+    header := CsvHeader.new(headers)
     for si, spec : Str in specs {
         parts := spec.split(":")
         if parts.len().eq(3).not() {
@@ -97,17 +98,9 @@ resolve_series := func(specs: Vec(Str), headers: Vec(Str)) returns Vec(Series) {
             panic(__LOC__, "plot: --series column and label must not be empty")
         }
 
-        mut found := false
-        mut column_index : USize = 0
-        for hi, header : Str in headers {
-            if hi.eq(0) { continue }
-            if header.eq(column) {
-                found = true
-                column_index = hi.sub(1)
-                break
-            }
-        }
-        if found.not() {
+        position := header.index(column)?
+        catch (err: Str) { panic(__LOC__, "plot: ", err) }
+        if position == 0 {
             panic(__LOC__, "plot: CSV has no numeric column '", column, "'")
         }
 
@@ -118,7 +111,7 @@ resolve_series := func(specs: Vec(Str), headers: Vec(Str)) returns Vec(Series) {
             panic(__LOC__, "plot: invalid axis '", axis, "' in --series '", spec, "'")
         }
         series.push(own Series(
-            column_index = column_index,
+            column_index = position.sub(1),
             label = label.clone(),
             right_axis = right_axis,
             color = series_color(si)

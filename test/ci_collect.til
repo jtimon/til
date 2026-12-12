@@ -63,7 +63,7 @@ main := proc(args: ..Str) {
         if target_to_str(target_from_str(name)) != name { panic("target_names(): ", name, " is not a target's own name") }
     }
 
-    File.remove_tree(WORK)
+    File.remove_tree(WORK)!
     mkdir_p(WORK)
     collector := format(WORK, "/ci_collect")
     Cmd.new(args[0], "build", "-o", collector, "-c", format(WORK, "/ci_collect.c"), "examples/ci_collect.til").run_checked()

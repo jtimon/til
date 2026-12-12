@@ -840,6 +840,13 @@ main := proc() {
                 format(setup, "DirMk(\"SRCDIR\"); DirMk(\"SRCDIR/SUB\"); TilStr p,s; TilStrInitLit(&p,\"SRCDIR/SUB/A.HC\",15); TilStrInitLit(&s,\"alpha\",5); TilFileWrite(&p,&s); TilStrInitLit(&p,\"SRCDIR/SUB/B.HC\",15); TilStrInitLit(&s,\"beta\",4); TilFileWrite(&p,&s); TilTestFailWrite=2;"), outcome = "pass")
         }
         seed_children := "DirMk(\"SRCDIR\"); TilStr p,s; TilStrInitLit(&p,\"SRCDIR/A.HC\",11); TilStrInitLit(&s,\"alpha\",5); TilFileWrite(&p,&s); TilStrInitLit(&p,\"SRCDIR/B.HC\",11); TilStrInitLit(&s,\"beta\",4); TilFileWrite(&p,&s);"
+        runtime_case(identity, bits, "remove_tree_refused", format(
+            "mut failed := \"\"\nFile.remove_tree(\"SRCDIR\")?\n",
+            "catch (err: FileError) { assert(err.operation == \"remove_tree\" && err.code != 0); failed = err.path.clone() }\n",
+            "a := File.exists(\"SRCDIR/A.HC\"); b := File.exists(\"SRCDIR/B.HC\"); assert(a != b)\n",
+            "if a { assert(failed.ends_with(\"SRCDIR/A.HC\")) } else { assert(failed.ends_with(\"SRCDIR/B.HC\")) }\n",
+            "assert(File.exists(failed)); File.remove_tree(\"SRCDIR\")!\n"), "",
+            format(seed_children, "TilTestFailRemove=2;"), outcome = "pass")
         runtime_case(identity, bits, "rename_rollback_refused", format(
             "mut diagnostic := \"\"\nFile.rename(\"SRCDIR\",\"DSTDIR\")?\n",
             "catch (err: FileError) { assert(err.code == 2 && err.path == \"SRCDIR\"); diagnostic = err.to_str() }\n",

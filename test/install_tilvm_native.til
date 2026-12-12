@@ -46,7 +46,7 @@ check_native_output := func(fixture: Str, output: Str, errors: Str) {
 
 run_native_family := proc(work: Str, fixture: Str, family: Str) {
     directory := format(work, "/", family)
-    File.remove_tree(directory)
+    File.remove_tree(directory)!
     mkdir_p(format(directory, "/gen/til"))
     mkdir_p(format(directory, "/home"))
     File.writefile(format(directory, "/gen/til/vm_native.til"), File.readfile(format(work, "/gen/til/vm_native.til"))!)!
@@ -92,8 +92,8 @@ main := proc(args: ..Str) returns I64 {
         case: panic("unknown native TilVm family: ", action)
         }
     }
-    File.remove_tree(prefix)
-    File.remove_tree(work)
+    File.remove_tree(prefix)!
+    File.remove_tree(work)!
     mkdir_p(work)
     if install_executable(format("bin/til", EXE), format(prefix, "/bin/til", EXE), ".", prefix) != 0 {
         panic("copy-only TilVm compiler installation failed")

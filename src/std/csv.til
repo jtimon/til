@@ -80,6 +80,48 @@ namespace:
     }
 }
 
+/// A reusable, case-sensitive index of header names. Positional rows are
+/// unchanged. Duplicate names are ambiguous only when requested by name.
+///
+/// #+begin_src til
+/// mode script
+/// import("std/csv")
+/// rows : Vec(Vec(Str)) = Csv.parse("name,city\nAna,Lima\nJo,Madrid\n")!
+/// header := CsvHeader.new(rows.get(0)!)
+/// for i, row : Vec(Str) in rows {
+///     if i == 0 { continue }
+///     println(header.field(row, "city")!)
+/// }
+/// #+end_src
+CsvHeader := struct {
+    // Missing key: unknown. Present key with no unique index: ambiguous.
+    positions := Map(Str, Option(USize)).new()
+namespace:
+    new := func(names: Vec(Str)) returns CsvHeader {
+        mut header := CsvHeader()
+        for i, name : Str in names {
+            if header.positions.has(name) { header.positions.set(name, own Option(USize).None) }
+            else { header.positions.set(name, own Option(USize).Some(i)) }
+        }
+        return header
+    }
+
+    index := func(self: CsvHeader, name: Str) returns USize throws Str {
+        ref position : Option(USize) = self.positions.get(name)?
+        catch (err: KeyNotFound) { throw format("CSV: unknown column '", name, "'") }
+        if position.is_none() { throw format("CSV: ambiguous column '", name, "'") }
+        return position.unwrap().clone()
+    }
+
+    /// Borrow the named field. An empty field returns the empty string;
+    /// a short row that has no field at the named position throws.
+    field := func(self: CsvHeader, row: Vec(Str), name: Str) returns ref Str throws Str {
+        i := self.index(name)?
+        if i >= row.len() { throw format("CSV: row has no field for column '", name, "'") }
+        return row.get(i)!
+    }
+}
+
 /// Cursor for one open file. Reuse it across calls; ~next~ replaces ~row~
 /// and returns false at EOF. A blank record is a successful, empty row.
 CsvReader := struct {

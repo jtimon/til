@@ -291,7 +291,7 @@ linux_pinned := proc(target: Str) returns Bool {
 LINUX_PINNED_STAMP := ".til-linux-pinned"
 
 linux_pinned_build_dir := proc(dir: Str, target: Str) {
-    if linux_pinned(target) != File.exists(format(dir, "/", LINUX_PINNED_STAMP)) { File.remove_tree(dir) }
+    if linux_pinned(target) != File.exists(format(dir, "/", LINUX_PINNED_STAMP)) { File.remove_tree(dir)! }
 }
 
 /// The tuple a pinned linux target's tree is named with (Bootlin's).
@@ -1105,7 +1105,7 @@ run_test_templeos := proc(mut b: Build) {
 run_doc := proc(mut b: Build) {
     if b.begin("doc").not() { return }
     build_til(b)
-    File.remove_tree("doc/gen")
+    File.remove_tree("doc/gen")!
     run(TIL, "doc", "imports_for_docs.til")
     run(TIL, "run", "examples/uml.til")
 }
@@ -1214,7 +1214,7 @@ run_clean := proc(mut b: Build) {
     }
     clear_dir("bin")
     clear_dir("gen")
-    File.remove_tree("tmp/boot")
+    File.remove_tree("tmp/boot")!
 }
 
 /// Remove the vendored libraries' build artifacts so the next build
@@ -1238,7 +1238,7 @@ run_clean_vendor := proc(mut b: Build) {
 clear_dir := proc(dir: Str) {
     if File.is_dir(dir).not() { return }
     for name : Str in Dir.list(dir) {
-        File.remove_tree(format(dir, "/", name))
+        File.remove_tree(format(dir, "/", name))!
     }
 }
 
@@ -1399,7 +1399,7 @@ build_gui_raylib := proc(mut b: Build, target: Str) {
     if is_host.or(pinned_linux).not() { require_gui_cc(t) }
 
     stage := format("tmp/raylib-", target)
-    File.remove_tree(stage)
+    File.remove_tree(stage)!
     mkdir_p(stage)
     if copy_tree("vendor/raylib/src", stage) != 0 {
         panic("could not stage raylib sources in ", stage)
@@ -1735,7 +1735,7 @@ build_libffi_out_of_tree := proc(mut b: Build, name: Str) {
         // clean keeps vendor builds) is not the host's: the Makefile took
         // its .built for its own, so its rule is run again here.
         if File.exists(format(t.dir(), "/", LINUX_PINNED_STAMP)) {
-            File.remove_tree(t.dir())
+            File.remove_tree(t.dir())!
             run(GNU_MAKE, format(t.dir(), "/.built"))
         }
         require_libffi(b)
@@ -1904,7 +1904,7 @@ build_nng_target := proc(mut b: Build, target: Str) {
         // WITHOUT this command line's variables: no target, no sysroot.
         // The linux-arm64 archive was then x86-64 objects, and only a
         // later link said so.
-        File.remove_tree(dir)
+        File.remove_tree(dir)!
     }
     mut argv := Vec(Str).new()
     argv.push(own "cmake")
@@ -2095,7 +2095,7 @@ build_secp256k1_target := proc(mut b: Build, target: Str) {
     // REM A cross build is configured in an empty directory, as for nng
     // (build_nng_target): cmake drops this command line's variables when
     // the directory was configured with another compiler.
-    if is_host.not() { File.remove_tree(t.dir()) }
+    if is_host.not() { File.remove_tree(t.dir())! }
     mut argv := secp256k1_cmake_configure(t.dir())
     if is_host {
         argv.push(own "-DCMAKE_POSITION_INDEPENDENT_CODE=ON")
@@ -2432,7 +2432,7 @@ build_mac_raylib := proc(mut b: Build, arch: Str) {
     if needs_rebuild(output, no_inputs()).not() { return }
 
     stage := format("tmp/raylib-macos-", arch)
-    File.remove_tree(stage)
+    File.remove_tree(stage)!
     mkdir_p(stage)
     mut objects := Vec(Str).new()
     for module : Str in mac_raylib_modules() {
@@ -2483,7 +2483,7 @@ build_mac_framework_stubs := proc(mut b: Build) {
     inputs.push(own raylib_lib("macos-x64"))
     inputs.push(own "examples/gen_framework_stubs.til")
     if needs_rebuild(MAC_STUBS_STAMP, inputs).not() { return }
-    File.remove_tree("vendor/macos/frameworks")
+    File.remove_tree("vendor/macos/frameworks")!
     mkdir_p("vendor/macos/frameworks")
     run(TIL, "run", "examples/gen_framework_stubs.til", "--linux-map",
         "vendor/macos/frameworks", raylib_lib("macos-arm64"), raylib_lib("macos-x64"))
@@ -2622,7 +2622,7 @@ build_llvm_mingw := proc(mut b: Build) {
     stamp := format(LLVM_MINGW_DIR, "/.til-llvm-mingw-", LLVM_MINGW_RELEASE, "-", LLVM_MINGW_LAYOUT)
     if File.exists(stamp) { return }
     archive := llvm_mingw_archive_for(b.host)
-    File.remove_tree(LLVM_MINGW_DIR)
+    File.remove_tree(LLVM_MINGW_DIR)!
     mkdir_p(LLVM_MINGW_DIR)
     download := format(LLVM_MINGW_DIR, "/", archive.file)
     run("curl", "-sSL", "--fail", "-o", download,
@@ -2679,12 +2679,12 @@ build_llvm_mingw := proc(mut b: Build) {
             if own_side.contains("*") {
                 // REM lib/clang/<version>/lib/windows: one version in a package.
                 for version : Str in Dir.list(format(LLVM_MINGW_DIR, "/lib/clang")) {
-                    File.remove_tree(format(LLVM_MINGW_DIR, "/lib/clang/", version, "/lib/windows"))
+                    File.remove_tree(format(LLVM_MINGW_DIR, "/lib/clang/", version, "/lib/windows"))!
                 }
                 continue
             }
             if File.is_dir(own_side).not() { panic(own_side, " is not in the llvm-mingw package") }
-            File.remove_tree(own_side)
+            File.remove_tree(own_side)!
         }
         // REM A Mac's bsdtar matches member patterns without being asked.
         unpack := Cmd.new("tar", "-xf", linux_download, "-C", LLVM_MINGW_DIR, "--strip-components=1")
@@ -2753,7 +2753,7 @@ build_llvm := proc(mut b: Build) {
     stamp := format(LLVM_DIR, "/.til-llvm-", LLVM_RELEASE)
     if File.exists(stamp) { return }
     archive := llvm_archive_for(b.host)
-    File.remove_tree(LLVM_DIR)
+    File.remove_tree(LLVM_DIR)!
     mkdir_p(LLVM_DIR)
     download := format(LLVM_DIR, "/", archive.file)
     run("curl", "-sSL", "--fail", "-o", download,
@@ -2863,7 +2863,7 @@ build_linux_sysroot := proc(mut b: Build, target: Str) {
     if found.not() { panic("no pinned C library for --target=", target) }
     stamp := format(t.dir(), "/.til-bootlin-", t.release)
     if File.exists(stamp) { return }
-    File.remove_tree(t.dir())
+    File.remove_tree(t.dir())!
     mkdir_p(t.dir())
     download := format(t.dir(), "/", t.file())
     run("curl", "-sSL", "--fail", "-o", download,
@@ -2898,7 +2898,7 @@ build_raylib_web := proc(mut b: Build) {
     output := raylib_lib("wasm32")
     if needs_rebuild(output, no_inputs()).not() { return }
     stage := "tmp/raylib-web"
-    File.remove_tree(stage)
+    File.remove_tree(stage)!
     mkdir_p(stage)
     if copy_tree("vendor/raylib/src", stage) != 0 {
         panic("could not stage raylib sources in ", stage)

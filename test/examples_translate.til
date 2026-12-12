@@ -21,7 +21,7 @@ BATCH : USize = 4
 main := proc(args: ..Str) {
     if args.len() != 1 { panic("usage: examples_translate <compiler under test>") }
     compiler := args[0].clone()
-    File.remove_tree(WORK)
+    File.remove_tree(WORK)!
     mkdir_p(WORK)
 
     mut sources := Vec(Str).new()

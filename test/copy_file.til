@@ -10,7 +10,7 @@ import("../src/std/sys")
 DIR := "tmp/_test_copy_file"
 
 test_copy_file_creates_and_replaces := test() {
-    File.remove_tree(DIR)
+    File.remove_tree(DIR)!
     mkdir_p(DIR)
     src := format(DIR, "/src.txt")
     dst := format(DIR, "/dst.txt")
@@ -38,7 +38,7 @@ test_copy_file_creates_parent_directories := test() {
 // The temporary is renamed away, not left beside the destination.
 test_copy_file_leaves_no_temporary := test() {
     dir := format(DIR, "/clean")
-    File.remove_tree(dir)
+    File.remove_tree(dir)!
     mkdir_p(dir)
     src := format(DIR, "/clean_src.txt")
     File.writefile(src, "x")!

@@ -24,7 +24,7 @@ build := proc(compiler: Str, cc: Str) returns Cmd {
 
 main := proc(args: ..Str) {
     compiler := realpath_str(args[0])
-    File.remove_tree(WORK)
+    File.remove_tree(WORK)!
     mkdir_p(format(WORK, "/shadow/include"))
     mkdir_p(format(WORK, "/shadow/lib"))
     // The program's own fpu_control.h, a name /usr/include/x86_64-linux-gnu

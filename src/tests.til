@@ -273,7 +273,7 @@ write_tutorial_file_doctests := proc() returns Vec(Str) {
         panic("tutorial doctest header regression: file block mistaken for wrapped block")
     }
 
-    File.remove_tree(TUTORIAL_DOCTEST_DIR)
+    File.remove_tree(TUTORIAL_DOCTEST_DIR)!
     if mkdir_p(TUTORIAL_DOCTEST_DIR) != 0 {
         panic("could not create ", TUTORIAL_DOCTEST_DIR)
     }
@@ -2455,6 +2455,7 @@ main := proc(args: ..Str) returns I64 {
     add_both(tests, "test/regression.til", flags)
     add_both(tests, "test/repl_editor.til", flags)
     add_both(tests, "test/files.til", flags)
+    if host_os() == "windows" { add_both(tests, "test/directory_windows.til", flags) }
     add_both(tests, "test/csv.til", flags)
     add_both(tests, "test/copy_file.til", flags)
     add_both(tests, "test/c_reserved_names.til", flags)
@@ -3950,6 +3951,12 @@ main := proc(args: ..Str) returns I64 {
     // --- Plot test (stays sequential) ---
 
     plot_start := clock_ms()
+    File.writefile("tmp/_test_plot.csv", "sample,value,value\na,1,2\nb,3,4\n")!
+    ambiguous := Cmd.new(PLOT, "tmp/_test_plot.csv", "tmp/_test_plot.svg", "0", "--series", "value:work:left")
+    ambiguous.stderr_to_stdout().capture_out()
+    ambiguous_status := ambiguous.run()
+    expect(ambiguous_status == 1 && ambiguous.out().contains("ambiguous column 'value'"),
+        "expected plot to reject an ambiguous series name: ", ambiguous.out())
     test_csv := format("sample,requests,heap_bytes,ignored,later,archive", NL,
         "\"R&D,\n<west>\",10500,5000000000,70", NL,
         "beta,23456,38000000000,90,1000000000", NL,
