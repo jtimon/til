@@ -301,13 +301,14 @@ priv check_str_composition := proc(compiler:Str,work:Str) {
     }
     invalid:=Str.["-1","55296","57343","1114112"]
     mut messages:=Vec(Str).new()
-    for i, codepoint : Str in invalid {
-        name:=format("codepoint_failure_",i.to_str(),".til")
-        File.writefile(format(work,"/",name),format("mode cli\nmain:=proc(){mut code:I64=",codepoint,";code=code+0;s:=Str.from_codepoint(code);println(s)}\n"))!
-        reference:=Cmd.new(compiler,"run","--usize=64",name)
+    fixture := realpath_str("test/imports/codepoint_failure.til")
+    checked(Cmd.new(compiler,"build","--usize=64","-o","codepoint_failure",fixture),work)
+    for codepoint : Str in invalid {
+        reference:=Cmd.new("./codepoint_failure",codepoint)
         reference.cwd(work).capture()
         expect(reference.run()==1 && reference.err().len()==0,reference.out(),reference.err())
-        interpreted:=Cmd.new(compiler,"interpret","--usize=64",name)
+        expect(reference.out().contains(": panic: "),reference.out())
+        interpreted:=Cmd.new(compiler,"interpret","--usize=64",fixture,codepoint)
         interpreted.cwd(work).capture()
         expect(interpreted.run()==1 && interpreted.err().len()==0,interpreted.out(),interpreted.err())
         assert_eq(Str,interpreted.out(),reference.out())
@@ -325,8 +326,8 @@ priv check_str_composition := proc(compiler:Str,work:Str) {
         // Use the pinned LLVM toolchain for this caller, with ASAN enabled.
         consumer:=Cmd.new(compiler,"run","--cc=clang-18","--usize=64","--asan",format("--opt=",level),"str_composition_consumer.til")
         checked(consumer,work)
-        for i in 0..invalid.len() {
-            failure:=Cmd.new(compiler,"run","--backend=mlir",format("--opt=",level),format("codepoint_failure_",i.to_str(),".til"))
+        for i, codepoint : Str in invalid {
+            failure:=Cmd.new("./str_composition_caller",codepoint)
             failure.cwd(work).capture()
             expect(failure.run()==1 && failure.err().len()==0,failure.out(),failure.err())
             assert_eq(Str,failure.out(),messages[i])

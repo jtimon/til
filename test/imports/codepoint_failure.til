@@ -1,0 +1,4 @@
+mode cli
+import("str_composition", encode_point)
+
+main := proc(codepoint: I64) { println(encode_point(codepoint)) }
