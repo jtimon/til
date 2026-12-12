@@ -11,6 +11,6 @@ main := proc() {
     by_variable := Array(I64, n).new()
     by_call := Array(I64, n.to_str().len().to_i64()).new()
     by_bracket := [n]I64.new()
-    odin : [dynamic]I64 = vec(I64, 1)
+    odin : [dynamic]I64 = [..]I64.[1]
     println(by_variable.len().to_str(), by_call.len().to_str(), by_bracket.len().to_str(), odin.len().to_str())
 }

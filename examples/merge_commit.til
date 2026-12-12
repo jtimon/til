@@ -129,9 +129,9 @@ report_hashmap_benchmarks := proc() {
     // Run after the suite has finished, outside its parallel test workers.
     // Both compilers build the same source with matching options. During the
     // merge soft reset, til_boot is the parent and til is the tested compiler.
-    for bits : Str in array(Str, "32", "64") {
-        for opt : Str in array(Str, "0", "2") {
-            for compiler : Str in array(Str, "bin/til_boot", "bin/til") {
+    for bits : Str in Str.["32", "64"] {
+        for opt : Str in Str.["0", "2"] {
+            for compiler : Str in Str.["bin/til_boot", "bin/til"] {
                 command := Cmd.new(compiler, "run", format("--usize=", bits),
                     format("--opt=", opt), "examples/bench_hashmap.til")
                 command.capture()

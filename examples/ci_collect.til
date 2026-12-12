@@ -166,7 +166,7 @@ produce_source := proc(compiler: Str, source: Str, target: Str, width: Str, mut 
     }
     mut names := Vec(Str).new()
     mut paths := Vec(Str).new()
-    for file : Str in array(Str, format(stem, ".c"), format(stem, "_forward.h")) {
+    for file : Str in Str.[format(stem, ".c"), format(stem, "_forward.h")] {
         path := format(directory, "/", file)
         if File.is_file(path).not() { continue }
         stripped := format(path, ".compared")
@@ -341,16 +341,16 @@ toolchain_identity := proc(target: Str) returns Str {
 // The sections of a target's executable worth telling apart.
 binary_sections := func(target: Str) returns Vec(Str) {
     if target.starts_with("macos-") {
-        return vec(Str, "__TEXT,__text", "__TEXT,__const", "__TEXT,__cstring", "__TEXT,__unwind_info",
-            "__DATA,__data", "__DATA,__const", "__DATA_CONST,__const", "__DATA_CONST,__got")
+        return [..]Str.["__TEXT,__text", "__TEXT,__const", "__TEXT,__cstring", "__TEXT,__unwind_info",
+            "__DATA,__data", "__DATA,__const", "__DATA_CONST,__const", "__DATA_CONST,__got"]
     }
     if target.starts_with("windows-") {
-        return vec(Str, ".text", ".data", ".rdata", ".pdata", ".xdata", ".edata", ".idata", ".CRT", ".tls",
-            ".reloc", ".debug_info", ".debug_abbrev", ".debug_line", ".debug_str", ".debug_line_str")
+        return [..]Str.[".text", ".data", ".rdata", ".pdata", ".xdata", ".edata", ".idata", ".CRT", ".tls",
+            ".reloc", ".debug_info", ".debug_abbrev", ".debug_line", ".debug_str", ".debug_line_str"]
     }
-    return vec(Str, ".interp", ".note.gnu.build-id", ".dynsym", ".dynstr", ".rela.dyn", ".text", ".rodata",
+    return [..]Str.[".interp", ".note.gnu.build-id", ".dynsym", ".dynstr", ".rela.dyn", ".text", ".rodata",
         ".eh_frame", ".init_array", ".data.rel.ro", ".data", ".comment", ".debug_info", ".debug_abbrev",
-        ".debug_line", ".debug_str", ".debug_line_str")
+        ".debug_line", ".debug_str", ".debug_line_str"]
 }
 
 // A binary by section, so that a difference between producers names the
@@ -399,7 +399,7 @@ list_debug_map := proc(producer: Str, target: Str, level: Str, binary: Str, labe
     }
     path := format(scratch, "_debug_map")
     File.writefile(path, format(join(kept, "\n"), "\n"))!
-    hashes := sha256_of(vec(Str, path.clone()))
+    hashes := sha256_of([..]Str.[path.clone()])
     lines.push(own format(hashes[0], " ", level, " ", target, " c 32 ", label, ":debug-map"))
 }
 
@@ -460,10 +460,10 @@ produce_android_binary := proc(compiler: Str, target: Str, mut lines: Vec(Str), 
     sdk := android_apk_sdk()
     if sdk.len() > 0 { android_apk_inputs(sdk) }
     else { println("ci_collect: ", target, " APK payload not produced: no Android SDK") }
-    for width : Str in array(Str, "32", "64") {
-        mut paths := vec(Str, identity_path.clone(), archive.clone())
-        mut items := vec(Str, "- toolchain", "vendor libraylib.a")
-        for source : Str in array(Str, "examples/hello_script.til", "test/layout_corpus.til") {
+    for width : Str in Str.["32", "64"] {
+        mut paths := [..]Str.[identity_path.clone(), archive.clone()]
+        mut items := [..]Str.["- toolchain", "vendor libraylib.a"]
+        for source : Str in Str.["examples/hello_script.til", "test/layout_corpus.til"] {
             stem := file_stem(source)
             binary := format(directory, "/", stem, "_", width)
             emitted := format(binary, ".c")
@@ -498,7 +498,7 @@ produce_android_binary := proc(compiler: Str, target: Str, mut lines: Vec(Str), 
             }
         }
         if dependencies != 2 { fail(format("Android library did not report its runtime and core:\n", build.out())) }
-        for name : Str in array(Str, "jni_lib.o", "libjni_lib.a", "libjni_lib.so", "libjni_lib_jni.so") {
+        for name : Str in Str.["jni_lib.o", "libjni_lib.a", "libjni_lib.so", "libjni_lib_jni.so"] {
             path := format("gen/lib/", name)
             paths.push(own path.clone())
             items.push(own format("test/jni_lib.til ", name))
@@ -510,7 +510,7 @@ produce_android_binary := proc(compiler: Str, target: Str, mut lines: Vec(Str), 
         File.writefile(compared, without_stamp(File.readfile(emitted)!))!
         paths.push(own compared)
         items.push(own "test/jni_lib.til jni_lib.c")
-        for path : Str in array(Str, "gen/til/jni_lib.h", "gen/til/jni_lib_jni.c", "gen/til/java/til/jni_lib/JniLib.java") {
+        for path : Str in Str.["gen/til/jni_lib.h", "gen/til/jni_lib_jni.c", "gen/til/java/til/jni_lib/JniLib.java"] {
             paths.push(own path.clone())
             items.push(own format("test/jni_lib.til ", path.strip_prefix("gen/til/")))
         }
@@ -529,8 +529,8 @@ produce_android_binary := proc(compiler: Str, target: Str, mut lines: Vec(Str), 
             // The library is part of the proven APK payload. Its record also
             // keeps an SDK producer in the group if its APK record is lost,
             // so missing APKs fail rather than becoming single-producer data.
-            apk_paths := vec(Str, format(stage, "/aligned.apk"), format(stage, "/lib/", abi, "/libhello_gui.so"))
-            apk_items := array(Str, "aligned.apk", "libhello_gui.so")
+            apk_paths := [..]Str.[format(stage, "/aligned.apk"), format(stage, "/lib/", abi, "/libhello_gui.so")]
+            apk_items := Str.["aligned.apk", "libhello_gui.so"]
             apk_hashes := sha256_of(apk_paths)
             for i, hash : Str in apk_hashes {
                 lines.push(own format(hash, " ", apk_level, " ", target, " c ", width, " examples/hello_gui.til ", apk_items[i]))
@@ -631,10 +631,10 @@ produce_wasm_binary := proc(compiler: Str, mut lines: Vec(Str)) {
     File.writefile(identity_path, identity)!
     directory := format(WORK, "/binary_wasm32")
     mkdir_p(directory)
-    for width : Str in array(Str, "32", "64") {
-        mut paths := vec(Str, identity_path.clone())
-        mut items := vec(Str, "- toolchain")
-        for source : Str in array(Str, "examples/hello_script.til", "test/layout_corpus.til") {
+    for width : Str in Str.["32", "64"] {
+        mut paths := [..]Str.[identity_path.clone()]
+        mut items := [..]Str.["- toolchain"]
+        for source : Str in Str.["examples/hello_script.til", "test/layout_corpus.til"] {
             stem := file_stem(source)
             binary := format(directory, "/", stem, "_", width, ".js")
             build := build_command(compiler, "wasm32")
@@ -721,11 +721,11 @@ priv list_mlir_build := proc(compiler : Str, directory : Str, library : Str, mut
     Cmd.new(compiler, "build", "--backend=mlir", "--target=linux-x64", "--usize=64", "--opt=2",
         "--force-rebuild", library).run_checked()
 
-    paths := vec(Str, binary, format("gen/mlir/", directory, "/ci_mlir.mlir"),
+    paths := [..]Str.[binary, format("gen/mlir/", directory, "/ci_mlir.mlir"),
         format("gen/mlir/", directory, "/ci_binary_lib.mlir"), "gen/lib/ci_binary_lib.o",
-        "gen/lib/libci_binary_lib.a", "gen/lib/libci_binary_lib.so")
-    items := vec(Str, "ci_mlir.til ci_mlir", "ci_mlir.til ci_mlir.mlir", "ci_binary_lib.til ci_binary_lib.mlir",
-        "ci_binary_lib.til ci_binary_lib.o", "ci_binary_lib.til libci_binary_lib.a", "ci_binary_lib.til libci_binary_lib.so")
+        "gen/lib/libci_binary_lib.a", "gen/lib/libci_binary_lib.so"]
+    items := [..]Str.["ci_mlir.til ci_mlir", "ci_mlir.til ci_mlir.mlir", "ci_binary_lib.til ci_binary_lib.mlir",
+        "ci_binary_lib.til ci_binary_lib.o", "ci_binary_lib.til libci_binary_lib.a", "ci_binary_lib.til libci_binary_lib.so"]
     for i, hash : Str in sha256_of(paths) { lines.push(own format(hash, " binary-trial linux-x64 mlir 64 ", items[i])) }
 }
 
@@ -787,7 +787,7 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
         if target.starts_with("windows-") { extension = ".exe" }
         // Two programs: the smallest one, and one with every kind of type
         // layout in it.
-        for source : Str in array(Str, "examples/hello_script.til", "test/layout_corpus.til") {
+        for source : Str in Str.["examples/hello_script.til", "test/layout_corpus.til"] {
             stem := file_stem(source)
             binary := format(directory, "/", stem)
             build := build_command(compiler, target)
@@ -811,7 +811,7 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
         mut shared := "libci_binary_lib.so"
         if target.starts_with("macos-") { shared = "libci_binary_lib.dylib" }
         if target.starts_with("windows-") { shared = "libci_binary_lib.dll" }
-        for file : Str in array(Str, "libci_binary_lib.a", "ci_binary_lib.o", shared) {
+        for file : Str in Str.["libci_binary_lib.a", "ci_binary_lib.o", shared] {
             built := format("gen/lib/", file)
             if File.is_file(built).not() { fail(format("the library build for ", target, " wrote no ", built)) }
             // REM The next target's build writes the same names.
@@ -828,7 +828,7 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
         // every host for every target, the emulated riscv64 one included).
         // Their names carry the revision, so the item is named without it;
         // none, or two of one kind (a stale gen/lib), fails the list.
-        for kind : Str in array(Str, "libtilrt", "libtilcore") {
+        for kind : Str in Str.["libtilrt", "libtilcore"] {
             mut found := Vec(Str).new()
             for name : Str in Dir.list("gen/lib") {
                 if name.starts_with(format(kind, "-")).and(name.contains(format("-", target, "-U32."))).and(name.ends_with(".a").not()) {
@@ -847,8 +847,8 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
         // The vendored archives til links, as bin/make built them for the
         // target, and then til itself (#472: the binary that matters).
         // If an archive differs between producers, til cannot match.
-        for archive : Str in array(Str, format("vendor/libffi/build-", target, "/.libs/libffi.a"),
-            format("vendor/nng/build-", target, "/libnng.a")) {
+        for archive : Str in Str.[format("vendor/libffi/build-", target, "/.libs/libffi.a"),
+            format("vendor/nng/build-", target, "/libnng.a")] {
             if File.is_file(archive).not() { fail(format(archive, " is not built; run bin/make ", archive, " first")) }
             levels.push(own target_level.clone())
             items.push(own format("vendor ", file_stem(format(archive, ".til"))))
@@ -947,19 +947,19 @@ produce := proc(producer: Str, list: Str, compiler: Str) {
     mut lines := Vec(Str).new()
     // REM The corpus of test/observe.til: control flow, a diamond of
     // imports, generics, closures, ownership, layouts, constant evaluation.
-    for source : Str in array(Str, "examples/hello_script.til", "test/loops.til", "test/import_diamond.til",
+    for source : Str in Str.["examples/hello_script.til", "test/loops.til", "test/import_diamond.til",
         "test/templ_vec.til", "test/closures.til", "test/ownership_shapes.til", "test/layout_corpus.til",
-        "test/constfold.til") {
-        for phase : Str in array(Str, "tokens", "parsed", "typed", "owned", "prepared") {
+        "test/constfold.til"] {
+        for phase : Str in Str.["tokens", "parsed", "typed", "owned", "prepared"] {
             produce_frontend(compiler, source, phase, lines)
         }
     }
     // REM The corpus of test/translate_layouts.til, and the JNI test library
     // (its bindings above).
     for target : Str in target_names() {
-        for width : Str in array(Str, "32", "64") {
-            for source : Str in array(Str, "examples/hello_script.til", "test/layout_corpus.til",
-                "test/float_fold.til", "test/option.til", "test/hashmaps.til", "test/jni_lib.til") {
+        for width : Str in Str.["32", "64"] {
+            for source : Str in Str.["examples/hello_script.til", "test/layout_corpus.til",
+                "test/float_fold.til", "test/option.til", "test/hashmaps.til", "test/jni_lib.til"] {
                 produce_source(compiler, source, target, width, lines)
             }
         }

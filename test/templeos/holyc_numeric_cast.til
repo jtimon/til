@@ -87,7 +87,7 @@ float_to_integer(F64,U8,wide_float,0)
 float_to_integer(F64,U16,wide_float,0)
 float_to_integer(F64,U32,wide_float,0)
 float_to_integer(F64,U64,wide_float,0)
-borrowed_values := array(F64,-128.99,255.99)
+borrowed_values := F64.[-128.99,255.99]
 if borrowed_values[0].cast(I8) != -128 || borrowed_values[1].cast(U8) != 255 { panic("numeric cast borrowed value") }
 
 single = -0.0

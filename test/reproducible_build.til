@@ -72,10 +72,10 @@ same_file := proc(what: Str, first: Str, second: Str) {
 
 check_layout := proc(compiler: Str, target_flag: Str, width: Str) {
     android := target_flag.contains("android-")
-    program := "mode script\nfirst := import(\"reproducible_ops\", N = 8)\nsecond := import(\"reproducible_ops\", N = 16)\nwords := vec(Str, \"same\", \"bytes\")\nprintln(words[0], \" \", words[1], first.add(1).to_str(), second.add(1).to_str())\n"
+    program := "mode script\nfirst := import(\"reproducible_ops\", N = 8)\nsecond := import(\"reproducible_ops\", N = 16)\nwords := [..]Str.[\"same\", \"bytes\"]\nprintln(words[0], \" \", words[1], first.add(1).to_str(), second.add(1).to_str())\n"
     module_source := "mode lib<N: I64>\nadd := func(x: I64) returns I64 { return x + N }\n"
     library := "mode lib\nreproducible_sum := func(a: I64, b: I64) returns I64 { return a + b }\n"
-    for root : Str in array(Str, ".", SECOND) {
+    for root : Str in Str.[".", SECOND] {
         mkdir_p(format(root, "/", WORK, "/case"))
         File.writefile(format(root, "/", WORK, "/case/program.til"), program)!
         File.writefile(format(root, "/", WORK, "/case/reproducible_ops.til"), module_source)!
@@ -88,8 +88,8 @@ check_layout := proc(compiler: Str, target_flag: Str, width: Str) {
     mut shared_extension := ".so"
     if target_flag.contains("macos") { shared_extension = ".dylib" }
     if target_flag.contains("windows") { shared_extension = ".dll" }
-    mut library_outputs := vec(Str, "gen/lib/libreproducible_lib.a", "gen/lib/reproducible_lib.o",
-        format("gen/lib/libreproducible_lib", shared_extension))
+    mut library_outputs := [..]Str.["gen/lib/libreproducible_lib.a", "gen/lib/reproducible_lib.o",
+        format("gen/lib/libreproducible_lib", shared_extension)]
 
     // Here, then twice in the second root with a pause between: file
     // times are whole seconds on some file systems.
@@ -153,7 +153,7 @@ check_apk := proc(compiler: Str, target: Str, width: Str, sdk: Str) {
     generated := format(WORK, "/case/apk_program.c")
     aligned := format(android_apk_stage(generated, target, width), "/aligned.apk")
     program := "mode gui\nmain := proc() {\nInitWindow(320, 240, \"reproducible APK\".c_str)\nwhile WindowShouldClose().not() {\nBeginDrawing()\nEndDrawing()\n}\nCloseWindow()\n}\n"
-    for root : Str in array(Str, ".", SECOND) { File.writefile(format(root, "/", source), program)! }
+    for root : Str in Str.[".", SECOND] { File.writefile(format(root, "/", source), program)! }
     compile_apk(".", compiler, target, width, source, binary, generated, sdk)
     compile_apk(SECOND, compiler, target, width, source, binary, generated, sdk)
     same_file("APK checkout roots, signed", binary, format(SECOND, "/", binary))
@@ -180,7 +180,7 @@ prepare_apk_root := proc(target: Str) {
     Cmd.new("bin/make", archive).run_checked()
     // Use the existing build program in the second checkout, with independent
     // archives. Copy it last so its inputs do not trigger a self-rebuild there.
-    for path : Str in array(Str, "vendor/raylib/src", "vendor/bindings", "examples/lib") {
+    for path : Str in Str.["vendor/raylib/src", "vendor/bindings", "examples/lib"] {
         copy_tree_checked(path, format(SECOND, "/", path))
     }
     copy_checked("make.til", format(SECOND, "/make.til"))
@@ -227,7 +227,7 @@ main := proc(args: ..Str) {
         } else {
             println("APK checks not run: no Android SDK; checking native artifacts only")
         }
-        for width : Str in array(Str, "32", "64") {
+        for width : Str in Str.["32", "64"] {
             check_layout(compiler, target_flag, width)
             if sdk.len() > 0 { check_apk(compiler, args[1], width, sdk) }
         }

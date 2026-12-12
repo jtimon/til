@@ -1,0 +1,25 @@
+# priority: low
+# category: cleanups
+** OPEN #531 Deprecate the array() and vec() builtins in favor of list literals
+
+   Every call site in the repository now writes a list literal instead:
+   ~array(Str, "a", "b")~ is ~Str.["a", "b"]~ (or ~["a", "b"]~ when the
+   first element already has the type), and ~vec(I64, 1, 2)~ is
+   ~[..]I64.[1, 2]~. A ~..~ element works the same way:
+   ~[..]I64.[0, ..tail]~.
+
+   The builtins stay for now, because the parser lowers every list literal
+   to an ~array(T, ...)~ / ~vec(T, ...)~ call and the rest of the compiler
+   works on that form. Deprecating them means rejecting only calls the user
+   writes:
+
+   - A warning first (or straight to an error) on a written ~array(~ /
+     ~vec(~ call, naming the literal to write instead.
+   - The tests that exercise the builtins themselves move to the literal or
+     go: ~test/typer_errors.til~ (the ~terr_arr_*~ / ~terr_vec_*~ cases
+     and the ~..Dynamic~ element checks), ~test/list_literal_error.til~.
+   - The ~array~ / ~vec~ ~ext_func~ declarations in ~src/core/array.til~ and
+     ~src/core/vec.til~ become internal, or the parser lowers literals to a
+     name a user cannot write.
+   - doc/gen and the issue notes still show the builtin form; doc/gen
+     regenerates from the sources.

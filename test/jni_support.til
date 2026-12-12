@@ -52,7 +52,7 @@ build_checkers_record := proc(compiler: Str, target: Str, width: Str, level: Str
 
 android_apk_inputs := proc(sdk: Str) {
     println("APK SDK: ", sdk)
-    for kind : Str in array(Str, "build-tools", "platforms") {
+    for kind : Str in Str.["build-tools", "platforms"] {
         for name : Str in Dir.list(format(sdk, "/", kind)) {
             properties := format(sdk, "/", kind, "/", name, "/source.properties")
             if File.is_file(properties) { println(kind, "/", name, ":\n", File.readfile(properties)!) }

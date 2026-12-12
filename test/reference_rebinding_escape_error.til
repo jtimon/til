@@ -3,7 +3,7 @@ mode cli
 // Global retention must keep the referent alive, not just copy/move its carrier.
 GlobalEscapeRef := enum { None, Some: ref I64 }
 GlobalEscapeRecord := struct { ref value: I64 }
-global_escape_owner := vec(I64, 0)
+global_escape_owner := [..]I64.[0]
 mut global_escape_saved := GlobalEscapeRef.None
 mut global_escape_record := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
 mut global_escape_many: Vec(GlobalEscapeRef) = Vec(GlobalEscapeRef).new()
@@ -42,46 +42,46 @@ GlobalEscapeNamespace := namespace {
 }
 
 bad_global_clone := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     store_global_clone(GlobalEscapeRef.Some(local.unsafe_get(0)))
 }
 bad_global_owned := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     carrier := GlobalEscapeRef.Some(local.unsafe_get(0))
     store_global_owned(own carrier)
 }
 bad_global_forward := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     forward_global(GlobalEscapeRef.Some(local.unsafe_get(0)))
 }
 bad_global_generic := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     store_global_generic(GlobalEscapeRef)(GlobalEscapeRef.Some(local.unsafe_get(0)))
 }
 bad_global_namespace := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     GlobalEscapeNamespace.store(GlobalEscapeRef.Some(local.unsafe_get(0)))
 }
 bad_global_container := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     append_global(own GlobalEscapeRef.Some(local.unsafe_get(0)))
 }
 bad_global_direct := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     noop_proc()
     global_escape_saved = GlobalEscapeRef.Some(local.unsafe_get(0))
 }
 bad_global_temporary := proc() { store_global_number(41) }
 bad_global_alias := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     store_global_alias(GlobalEscapeRef.Some(local.unsafe_get(0)))
 }
 bad_global_getter := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     store_global_getter(GlobalEscapeRef.Some(local.unsafe_get(0)))
 }
 bad_global_runtime_type := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     store_global_runtime_type(I64, GlobalEscapeRef.Some(local.unsafe_get(0)))
 }
 
@@ -89,11 +89,11 @@ bad_global_runtime_type := proc(n: I64) {
 // Parameter-relative escape summaries alone cannot diagnose these writes.
 bad_global_getter_direct := proc(n: I64) {
     noop_proc()
-    local := vec(I64, n)
+    local := [..]I64.[n]
     global_record_target().value = local.unsafe_get(0)
 }
 bad_global_getter_alias := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     ref mut target: GlobalEscapeRecord = global_record_target()
     ref mut alias: GlobalEscapeRecord = target
     noop_proc()
@@ -102,13 +102,13 @@ bad_global_getter_alias := proc(n: I64) {
 global_record_identity := func(mut value: GlobalEscapeRecord) returns ref mut GlobalEscapeRecord { return value }
 bad_global_getter_wrapper := proc(n: I64) {
     noop_proc()
-    local := vec(I64, n)
+    local := [..]I64.[n]
     ref mut alias: GlobalEscapeRecord = global_record_identity(global_record_target())
     alias.value = local.unsafe_get(0)
 }
 bad_global_getter_rebind := proc(n: I64) {
     noop_proc()
-    local := vec(I64, n)
+    local := [..]I64.[n]
     mut holder := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
     mut ref mut alias: GlobalEscapeRecord = holder
     alias.value = global_escape_owner.unsafe_get(0)
@@ -118,14 +118,14 @@ bad_global_getter_rebind := proc(n: I64) {
 global_many_target := func() returns ref mut Vec(GlobalEscapeRef) { return global_escape_many }
 bad_global_getter_assign := proc(n: I64) {
     noop_proc()
-    local := vec(I64, n)
+    local := [..]I64.[n]
     carrier := GlobalEscapeRecord(value = local.unsafe_get(0))
     ref mut alias: GlobalEscapeRecord = global_record_target()
     alias = carrier
 }
 bad_global_getter_container := proc(n: I64) {
     noop_proc()
-    local := vec(I64, n)
+    local := [..]I64.[n]
     global_many_target().push(own GlobalEscapeRef.Some(local.unsafe_get(0)))
 }
 
@@ -156,7 +156,7 @@ store_through_rebound_alias := proc(value: I64) {
     alias.value = value
 }
 bad_global_helper_rebindings := proc(n: I64) {
-    local := vec(I64, n)
+    local := [..]I64.[n]
     store_through_rebound_getter(local.unsafe_get(0))
     store_through_conditional_getter(local.unsafe_get(0), true)
     store_through_rebound_alias(local.unsafe_get(0))

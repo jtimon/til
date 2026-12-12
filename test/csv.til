@@ -19,10 +19,10 @@ other := File.temp_path()!
 assert(path != other)
 File.remove(other)!
 mut rows := Vec(Vec(Str)).new()
-rows.push(own vec(Str, "name", "city", "note"))
-rows.push(own vec(Str, "Ana", "Lima, Peru", "a\"b\r\nc"))
+rows.push(own [..]Str.["name", "city", "note"])
+rows.push(own [..]Str.["Ana", "Lima, Peru", "a\"b\r\nc"])
 rows.push(own Vec(Str).new())
-rows.push(own vec(Str, ""))
+rows.push(own [..]Str.[""])
 Csv.write(path, rows)!
 assert_eq(Str, File.readfile(path)!, "name,city,note\r\nAna,\"Lima, Peru\",\"a\"\"b\r\nc\"\r\n\r\n\"\"\r\n")
 actual : Vec(Vec(Str)) = Csv.read(path)!
@@ -83,24 +83,24 @@ assert(parse_caught)
     assert(caught)
     file.close()!
 }
-header := vec(Str, "name", "city")
-person := vec(Str, "Ana", "Lima, Peru")
-Csv.write(path, vec(Vec(Str), header, person))!
+header := [..]Str.["name", "city"]
+person := [..]Str.["Ana", "Lima, Peru"]
+Csv.write(path, [..]Vec(Str).[header, person])!
 {
     file := File.append(path)!
-    row := vec(Str, "left,right", "say \"hi\"")
+    row := [..]Str.["left,right", "say \"hi\""]
     record := Csv.encode_row(row)
     assert_eq(Str, record, "\"left,right\",\"say \"\"hi\"\"\"\r\n")
     file.write(record)!
-    file.write(Csv.encode_row(vec(Str, "last")))!
+    file.write(Csv.encode_row([..]Str.["last"]))!
 }
 assert_eq(Str, File.readfile(path)!, "name,city\r\nAna,\"Lima, Peru\"\r\n\"left,right\",\"say \"\"hi\"\"\"\r\nlast\r\n")
 // With a tab delimiter a comma is ordinary data, whereas a tab in a
 // field must be quoted. Keep the final empty field at the end of the row.
-tsv_row := vec(Str, "one,two", "three\tfour", "")
+tsv_row := [..]Str.["one,two", "three\tfour", ""]
 tsv_bytes := "one,two\t\"three\tfour\"\t\r\n"
 assert_eq(Str, Csv.encode_row(tsv_row, delimiter = "\t"), tsv_bytes)
-Csv.write(path, vec(Vec(Str), tsv_row), delimiter = "\t")!
+Csv.write(path, [..]Vec(Str).[tsv_row], delimiter = "\t")!
 assert_eq(Str, File.readfile(path)!, tsv_bytes)
 disk_tsv : Vec(Vec(Str)) = Csv.read(path, delimiter = "\t")!
 text_tsv : Vec(Vec(Str)) = Csv.parse(tsv_bytes, delimiter = "\t")!
@@ -114,9 +114,9 @@ for i, value : Str in tsv_row {
     assert_eq(Str, disk_row.get(i)!, value)
     assert_eq(Str, text_row.get(i)!, value)
 }
-lf_row := vec(Str, "left\r\nright", "tail")
+lf_row := [..]Str.["left\r\nright", "tail"]
 assert_eq(Str, Csv.encode_row(lf_row), "\"left\r\nright\",tail\r\n")
 assert_eq(Str, Csv.encode_row(lf_row, line_ending = "\n"), "\"left\r\nright\",tail\n")
-Csv.write(path, vec(Vec(Str), lf_row), line_ending = "\n")!
+Csv.write(path, [..]Vec(Str).[lf_row], line_ending = "\n")!
 assert_eq(Str, File.readfile(path)!, "\"left\r\nright\",tail\n")
 File.remove(path)!

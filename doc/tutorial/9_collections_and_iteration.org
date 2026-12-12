@@ -5,11 +5,12 @@ the same method, indexing, and iteration conventions as user-defined types.
 
 ** Arrays and vectors
 
-~array~ creates a fixed collection. ~vec~ creates a growable ~Vec~:
+A list literal creates a fixed array. With ~[..]T.~ in front it creates a
+growable ~Vec~ instead:
 
 #+begin_src til :doctest
-fixed := array(I64, 10, 20, 30)
-mut numbers := vec(I64, 10, 20)
+fixed := [10, 20, 30]
+mut numbers := [..]I64.[10, 20]
 numbers.push(own 30)
 assert_eq(I64, fixed[0], 10)
 assert_eq(USize, numbers.len(), 3)
@@ -27,10 +28,9 @@ assert_eq(USize, names.len(), 2)
 ~push~ takes ownership of its new element, which is why the call says ~own~.
 Chapter 10 explains ownership transfer in detail.
 
-A list literal is a shorter spelling of the same two calls. Written bare it
-is an array, and its elements have the type of the first one. A declared
-type makes it a vector instead, and a ~T.~ prefix names the element type
-when the default is not the one wanted:
+Written bare, a literal is an array whose elements have the type of the
+first one. A declared type makes it a vector too, and a ~T.~ prefix names
+the element type when the default is not the one wanted:
 
 #+begin_src til :doctest
 fixed := [10, 20, 30]
@@ -65,14 +65,15 @@ assert_eq(USize, blank.len(), 3)
 assert_eq(USize, view.len(), 3)
 #+end_src
 
-A literal's prefix may also be a whole list type. ~[N]T.[...]~ is an array
-whose element count is checked against ~N~ (just ~T.[...]~ lets the compiler
-count), and ~[..]T.[...]~ is a vector, which may splice in another list's
-elements with ~..~. A slice has no literal: it borrows elements some other
-value owns, so ~[]T.[...]~ is an error that suggests the other two:
+A literal's prefix may also be a whole list type. ~[2]I64.[4, 5]~ is an
+array whose element count is checked against the 2 (~I64.[4, 5]~ lets the
+compiler count), and ~[..]I64.[1, ..tail]~ is a vector, which may splice in
+another list's elements with ~..~. A slice has no literal: it borrows
+elements some other value owns, so ~[]I64.[4, 5]~ is an error that suggests
+the other two:
 
 #+begin_src til :doctest
-tail := vec(I64, 2, 3)
+tail := [..]I64.[2, 3]
 grown := [..]I64.[1, ..tail]
 pair := [2]I64.[4, 5]
 assert_eq(USize, grown.len(), 3)
@@ -124,7 +125,7 @@ type to write. ~break~ and ~continue~ work as they do in range loops.
 Two bindings give the zero-based index followed by the element:
 
 #+begin_src til :doctest
-mut values := vec(I64, 10, 20, 30)
+mut values := [..]I64.[10, 20, 30]
 for i, mut value : I64 in values {
     value = value + i.to_i64()
 }

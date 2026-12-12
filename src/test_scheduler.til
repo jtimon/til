@@ -177,8 +177,8 @@ write_benchmark_csv := proc(path: Str, commit: Str, jobs: Vec(Test)) throws File
     for job : Test in jobs {
         switch job.kind {
         case .Both(data):
-            row := vec(Str, commit, job.label, data.interp_ms.to_str(), data.compile_ms.to_str(),
-                data.run_ms.to_str(), data.interp_ok.to_str(), data.compile_ok.to_str(), data.run_ok.to_str())
+            row := [..]Str.[commit, job.label, data.interp_ms.to_str(), data.compile_ms.to_str(),
+                data.run_ms.to_str(), data.interp_ok.to_str(), data.compile_ok.to_str(), data.run_ok.to_str()]
             out.write(Csv.encode_row(row, line_ending = "\n"))?
         case:
         }

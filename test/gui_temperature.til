@@ -204,7 +204,7 @@ main := proc() {
     mut fields := controls(form); tab(form, fields)
     for input: FormInput in form.inputs { println("label:", input.label) }
     for out: TemperatureOutput in form.outputs { println("label:", out.label) }
-    for sample: Str in array(Str, "0", "-40", "7", "-7", "2.5", "-2.5", "7.0") {
+    for sample: Str in Str.["0", "-40", "7", "-7", "2.5", "-2.5", "7.0"] {
         type_sample(sample)
         println("reading:", frame(form, fields))
         while fields.fields[0].text().len() > 0 {
@@ -297,7 +297,7 @@ main := proc() {
     gui_keyboard_key(KEY_RIGHT, 1); frame(sale, sale_fields)
     gui_keyboard_key(KEY_RIGHT, 0); frame(sale, sale_fields)
     tab(sale, sale_fields); tab(sale, sale_fields); assert(sale_fields.note.focused)
-    for ch: I32 in array(I32, 84, 0xe9) {
+    for ch: I32 in I32.[84, 0xe9] {
         gui_keyboard_char(ch); frame(sale, sale_fields)
         if ch == 0xe9 { assert_eq(Str, sale_fields.applied.note, "T") }
         gui_keyboard_key(KEY_ENTER, 1); frame(sale, sale_fields)

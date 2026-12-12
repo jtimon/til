@@ -450,7 +450,7 @@ make_enum_capture_clone := func(mut counts:CaptureCloneCounts,number:I64) return
 }
 test_callable_clone_runs_nested_record_and_enum_clones := test() {
     mut counts:=CaptureCloneCounts()
-    original:=array(Thunk295,make_enum_capture_clone(counts,3))
+    original:=Thunk295.[make_enum_capture_clone(counts,3)]
     copy:=original.clone()
     assert(counts.clones==1)
     assert(original[0]()==3)

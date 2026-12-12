@@ -131,7 +131,7 @@ test_list_literal_nested := test() {
     grid : [2][3]I64 = [[1, 2, 3], [4, 5, 6]]
     assert_eq(USize, grid.len(), 2)
     mut rows : Vec(Vec(U8)) = [[1], [2, 3]]
-    rows.push(own vec(U8, 4))
+    rows.push(own [..]U8.[4])
     assert_eq(USize, rows.len(), 3)
     // The slice spelling composes with the named types.
     parts : [][3]I64 = grid[..1]
@@ -163,7 +163,7 @@ test_list_bracket_types := test() {
     grid : [2][3]I64 = [[1, 2, 3], [4, 5, 6]]
     assert_eq(USize, grid.len(), 2)
     mut rows : [..][..]U8 = [[1], [2, 3]]
-    rows.push(own vec(U8, 4))
+    rows.push(own [..]U8.[4])
     deep : [..][..][..]Str = [[["a"], ["b", "c"]]]
     spelled : Vec(Vec(Vec(Str))) = deep.clone()
     assert_eq(USize, spelled.len(), 1)
@@ -236,12 +236,12 @@ test_list_literal_capture_lists_still_parse := test() {
     assert_eq(I64, ran, 5)
 }
 
-// #330: a literal's prefix may be a whole collection type. `[..]T.[...]`
-// is a Vec (a `..` element is allowed), `[N]T.[...]` an Array whose
-// element count is checked against N, and `T.[...]` an Array the compiler
-// counts. A declared `[N]T` with a constant length checks a bare literal.
+// #330: a literal's prefix may be a whole collection type. `[..]I64.[1, 2]`
+// is a Vec (a `..` element is allowed), `[2]I64.[1, 2]` an Array whose
+// element count is checked against the 2, and `I64.[1, 2]` an Array the
+// compiler counts. A declared `[N]T` with a constant length checks a bare literal.
 test_list_collection_type_prefix := test() {
-    tail := vec(I64, 2, 3)
+    tail := [..]I64.[2, 3]
     grown := [..]I64.[0, ..tail]
     assert_eq(USize, grown.len(), 3)
     assert_eq(I64, grown[2], 3)
@@ -253,7 +253,7 @@ test_list_collection_type_prefix := test() {
     assert_eq(USize, fixed.len(), 3)
     grid := [2][2]I64.[[1, 2], [3, 4]]
     assert_eq(I64, grid[1][0], 3)
-    nested := [..]Vec(Str).[vec(Str, "a")]
+    nested := [..]Vec(Str).[[..]Str.["a"]]
     assert_eq(Str, nested[0][0], "a")
     counted := U8.[2, 4]
     assert_eq(USize, counted.len(), 2)
@@ -262,4 +262,13 @@ test_list_collection_type_prefix := test() {
     assert_eq(I64, by_name[1], 6)
     spelled : Array(I64, BRACKET_LEN) = [7, 8]
     assert_eq(I64, spelled[0], 7)
+}
+
+// A loop over a literal with a list-type prefix: the prefix makes it an
+// ordinary expression, not the bare literal the loop types itself.
+test_list_type_prefix_in_loop_header := test() {
+    mut total : I64 = 0
+    for n : I64 in [..]I64.[1, 2] { total = total + n }
+    for n : I64 in [2]I64.[3, 4] { total = total + n }
+    assert_eq(I64, total, 10)
 }

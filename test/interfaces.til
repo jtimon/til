@@ -1555,7 +1555,7 @@ test_bounded_generator_ufcs := test() {
     assert_eq(Str, circle.angle_pair(badge), "circle/label")
     assert_eq(Str, badge.angle_both(), "badge label/label")
     assert_eq(Str, circle.angle_suffix(own format("!")), "circle!")
-    parts := array(Str, "a", "b")
+    parts := Str.["a", "b"]
     assert_eq(Str, circle.angle_parts(":", ..parts), "circle:ab")
     assert_eq(Str, circle.hidden_angle(), "circle")
     box := BoundedBox(Circle)(value = Circle())

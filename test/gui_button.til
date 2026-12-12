@@ -20,7 +20,7 @@ main := proc() {
     gui_mouse_move(30, 20); gui_mouse_button(0, 1)
     assert(!frame(button)); assert(!frame(button))
     gui_mouse_button(0, 0); assert(frame(button)); assert(!frame(button))
-    for key: I32 in array(I32, KEY_SPACE, KEY_ENTER) {
+    for key: I32 in I32.[KEY_SPACE, KEY_ENTER] {
         gui_keyboard_key(key, 1); assert(frame(button)); assert(!frame(button))
         gui_keyboard_key(key, 2); assert(!frame(button))
         gui_keyboard_key(key, 0); assert(!frame(button))

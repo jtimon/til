@@ -219,8 +219,8 @@ priv reject_source := proc(source : Str, root : Str) {
 
 priv native_output := proc(first : JitModule, second : JitModule) returns Str {
     mut output := ""
-    for a : I64 in array(I64, I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX) {
-        for b : I64 in array(I64, I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX) {
+    for a : I64 in I64.[I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX] {
+        for b : I64 in I64.[I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX] {
             output = format(output, first.call(a, b).to_str(), "\n", second.call(a, b).to_str(), "\n")
         }
     }
@@ -246,7 +246,7 @@ priv reference_output := proc(compiler : Str, width : Str, wrapper : Str) return
     expect(interpreted_status == 0, "interpreter reference", interpreted.out(), interpreted.err())
     interpreter_timing := interpreted.err()
     println("  interpreter cold prepare/run: ", clock_ms() - start, " ms; ", interpreter_timing.trim())
-    for backend : Str in array(Str, "c", "fasm") {
+    for backend : Str in Str.["c", "fasm"] {
         binary := format("tmp/fasm_jit/reference-", backend, "-", width)
         mut input := wrapper.clone()
         if backend == "c" { input = timed_wrapper.clone() }
@@ -348,11 +348,11 @@ priv rejection_checks := proc(image : Str, assembly : Str, object : Str) {
     reject_object("", "truncated ELF header")
     reject_object(image.substr(0, 63), "truncated ELF header")
     reject_object(image.substr(0, image.len() - 1), "outside object")
-    offsets := array(U64, 4, 5, 16, 18, 24, 40, 58, 62)
-    values := array(U64, 1, 2, 2, 183, 1, U64.MAX, 63, 65535)
-    sizes := array(U64, 1, 1, 2, 2, 8, 8, 2, 2)
-    messages := array(Str, "little-endian ELF64", "little-endian ELF64", "relocatable object", "x86-64 ELF machine",
-        "process entry", "outside object", "header sizes", "section table")
+    offsets := U64.[4, 5, 16, 18, 24, 40, 58, 62]
+    values := U64.[1, 2, 2, 183, 1, U64.MAX, 63, 65535]
+    sizes := U64.[1, 1, 2, 2, 8, 8, 2, 2]
+    messages := Str.["little-endian ELF64", "little-endian ELF64", "relocatable object", "x86-64 ELF machine",
+        "process entry", "outside object", "header sizes", "section table"]
     for i, offset : U64 in offsets {
         mut changed := image.clone()
         patch_word(changed, offset, values[i], sizes[i])
@@ -363,11 +363,11 @@ priv rejection_checks := proc(image : Str, assembly : Str, object : Str) {
     symtab := sections + 128
     symbols := elf_word(image, symtab + 24, 8)!
     entry := symbols + 48 // inspected FASM object: null, local section, global entry
-    more_offsets := array(U64, text + 24, text + 32, text + 8, text + 48, symtab + 56, symtab + 40, entry + 6, entry + 8)
-    more_values := array(U64, U64.MAX, U64.MAX, 7, 8192, 8, 65535, 0, U64.MAX)
-    more_sizes := array(U64, 8, 8, 8, 8, 8, 4, 2, 8)
-    more_messages := array(Str, "outside object", "outside object", "allocatable section", "text alignment", "symbol entry size",
-        "string table link", "unresolved ELF symbol", "entry outside text")
+    more_offsets := U64.[text + 24, text + 32, text + 8, text + 48, symtab + 56, symtab + 40, entry + 6, entry + 8]
+    more_values := U64.[U64.MAX, U64.MAX, 7, 8192, 8, 65535, 0, U64.MAX]
+    more_sizes := U64.[8, 8, 8, 8, 8, 4, 2, 8]
+    more_messages := Str.["outside object", "outside object", "allocatable section", "text alignment", "symbol entry size",
+        "string table link", "unresolved ELF symbol", "entry outside text"]
     for i, more_offset : U64 in more_offsets {
         mut changed := image.clone()
         patch_word(changed, more_offset, more_values[i], more_sizes[i])
@@ -426,7 +426,7 @@ priv abi_checks := proc(assembly : Str, object : Str) {
     expect(aligned.call(0, 0) == 8, "SysV entry stack is not aligned")
     // Corrupt each preserved register in a child, so a broken ABI cannot
     // corrupt the test runner. The bridge must identify the actual failure.
-    for reg : Str in array(Str, "rbp", "rbx", "r12", "r13", "r14", "r15") {
+    for reg : Str in Str.["rbp", "rbx", "r12", "r13", "r14", "r15"] {
         File.writefile(assembly, format("format ELF64\nsection '.text' executable\npublic til_jit_entry\ntil_jit_entry:\n xor ", reg, ",", reg, "\n xor eax,eax\n ret\n"))!
         assemble(assembly, object)!
         child := Cmd.new("timeout", "10s", get_exe_path(), object)
@@ -458,11 +458,11 @@ main := proc(compiler_arg : Str) {
     wrapper := "tmp/fasm_jit/reference.til"
     File.writefile(wrapper, format("mode cli\nimport(\"./source\")\n",
         "runtime := proc(value : I64) returns I64 { noop_proc(); return value }\n",
-        "main := proc() { for a : I64 in array(I64, I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX) {\n",
-        "for b : I64 in array(I64, I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX) {\n",
+        "main := proc() { for a : I64 in I64.[I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX] {\n",
+        "for b : I64 in I64.[I64.MIN, -4294967297, -257, -1, 0, 1, 255, 4294967297, I64.MAX] {\n",
         "mut input := runtime(a); println(calculate(input, runtime(b))); println(mutating(input, runtime(b))) } };\n",
         "mut checksum : I64 = 0; mut i : I64 = 0; while i < 100000 { checksum = checksum + calculate(i, 50000 - i); i++ }; println(checksum) }\n"))!
-    for width : Str in array(Str, "32", "64") {
+    for width : Str in Str.["32", "64"] {
         println("JIT target USize", width, " (host USize", USize.size() * 8, ")")
         cold_start := clock_ms()
         emission := emit_module(source, "calculate", width.to_i32(), assembly)

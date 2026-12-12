@@ -52,7 +52,7 @@ main := proc() {
     assert(grapheme_count("", 0, 0) == 0 && grapheme_offset("", 0, 0, 10) == 0)
 
     // Cover every word/tail offset, including counted NUL and high bytes.
-    for fill : Str in array(Str, "x", Str.from_byte(0), Str.from_byte(0xff)) {
+    for fill : Str in Str.["x", Str.from_byte(0), Str.from_byte(0xff)] {
         for n in 0..16 {
             size := n.to_usize()
             mut line := Str.with_capacity(size + 1)
@@ -67,9 +67,9 @@ main := proc() {
 
     // Independent GCB values at Hangul syllable/block boundaries, including
     // the first and last blocks and code points immediately outside them.
-    hangul_codes := array(USize, 0xabff, 0xac00, 0xac01, 0xac1b, 0xac1c, 0xac1d,
-        0xb098, 0xd787, 0xd788, 0xd789, 0xd7a3, 0xd7a4)
-    hangul_properties := array(USize, 0, 12, 13, 13, 12, 13, 12, 13, 12, 13, 13, 0)
+    hangul_codes := USize.[0xabff, 0xac00, 0xac01, 0xac1b, 0xac1c, 0xac1d,
+        0xb098, 0xd787, 0xd788, 0xd789, 0xd7a3, 0xd7a4]
+    hangul_properties := USize.[0, 12, 13, 13, 12, 13, 12, 13, 12, 13, 13, 0]
     for i, hangul_code : USize in hangul_codes {
         assert(unicode_grapheme_property(hangul_code.to_i64()) == hangul_properties[i].to_i64())
     }
@@ -79,6 +79,6 @@ main := proc() {
     flags := format(Str.from_codepoint(0x1f1e6), Str.from_codepoint(0x1f1e7), Str.from_codepoint(0x1f1e8))
     malformed := format(Str.from_byte(0xe2), Str.from_byte(0x82), Str.from_codepoint(0x301), Str.from_byte(0x80), "Z")
     text := format("A", accent, emoji, "\r\n\n", flags, malformed, "\rQ")
-    check_unicode_navigation(text, array(USize, 0, 1, 4, 15, 17, 18, 26, 30, 34, 35, 36, 37, 38))
+    check_unicode_navigation(text, USize.[0, 1, 4, 15, 17, 18, 26, 30, 34, 35, 36, 37, 38])
     check_unicode_cases()
 }

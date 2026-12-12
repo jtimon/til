@@ -6,7 +6,7 @@ gui_keyboard_key := ext_proc(shallow key: I32, shallow action: I32) {}
 gui_mouse_move := ext_proc(shallow x: I32, shallow y: I32) {}
 gui_mouse_button := ext_proc(shallow button: I32, shallow action: I32) {}
 
-choices := array(Str, "One", "Two", "Three")
+choices := Str.["One", "Two", "Three"]
 
 priv frame := proc(mut group: RadioGroup) returns Bool {
     changed := group.update()

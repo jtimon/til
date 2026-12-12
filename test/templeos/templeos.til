@@ -580,7 +580,7 @@ test_mode_checks := proc(identity: Str, bits: Str) {
         "ImportedTests := struct { namespace:\n",
         "test_order := test() { visits++; assert_eq(2, visits) }\n}\n"))!
     expected := "  pass: test_imported\n  pass: ImportedTests.test_order\n  pass: test_root\n3/3 tests passed\n"
-    for mode : Str in array(Str, "test", "lib", "cli", "script") {
+    for mode : Str in Str.["test", "lib", "cli", "script"] {
         path := format(WORK, "/test_mode_", mode, ".til")
         mut entry := ""
         if mode == "cli" { entry = "main := proc() { panic(\"test invoked main\") }\n" }
@@ -638,9 +638,9 @@ owned_collection_checks := proc(identity: Str, bits: Str) {
         runtime.replace("=MAlloc(", "=TilTestMAlloc(")
             .replace("=CAlloc(", "=TilTestCAlloc(").replace(" Free(", " TilTestFree("))
     File.writefile(format(WORK, "/Ext.HC"), ledger)!
-    sources := array(Str, "test/templeos/holyc_owned_primitives.til", "test/maps.til", "test/sets.til", "test/hashmaps.til",
-        "test/hashsets.til", "test/test_in_namespace.til", "test/option.til")
-    names := array(Str, "owned_primitives", "maps", "sets", "hashmaps", "hashsets", "namespace_tests", "options")
+    sources := Str.["test/templeos/holyc_owned_primitives.til", "test/maps.til", "test/sets.til", "test/hashmaps.til",
+        "test/hashsets.til", "test/test_in_namespace.til", "test/option.til"]
+    names := Str.["owned_primitives", "maps", "sets", "hashmaps", "hashsets", "namespace_tests", "options"]
     mut cases := Vec(GuestCase).new()
     for i, source : Str in sources {
         expected := test_reference_output(source, bits)
@@ -658,7 +658,7 @@ owned_collection_checks := proc(identity: Str, bits: Str) {
 
 common_language_checks := proc(identity: Str, bits: Str) {
     mut cases := Vec(GuestCase).new()
-    for suite : Str in array(Str, "asting", "enums", "ref") {
+    for suite : Str in Str.["asting", "enums", "ref"] {
         source := format("test/", suite, ".til")
         expected := test_reference_output(source, bits)
         Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
@@ -681,17 +681,17 @@ main := proc() {
     File.writefile(format(WORK, "/Once.HC"), File.readfile("test/templeos/templeos.HC")!)!
     File.writefile(format(WORK, "/Ext.HC"), File.readfile("src/self/codegen/ext.HC")!)!
 
-    sources := array(Str, "examples/hello_script.til", "examples/fizzbuzz.til",
+    sources := Str.["examples/hello_script.til", "examples/fizzbuzz.til",
         "examples/templeos_calls.til", "examples/templeos_scalars.til",
         "test/templeos/script_raw_alloc.til", "test/templeos/script_dynamic_free.til",
         "test/templeos/script_str_runtime.til", "test/templeos/script_struct_runtime.til",
         "test/templeos/holyc_f64.til", "test/templeos/holyc_continue.til",
         "test/templeos/holyc_primitives.til", "test/templeos/holyc_float_primitives.til",
-        "test/scalar_control.til", "test/templeos/holyc_sized_array.til")
-    goldens := array(Str, "", "test/fizzbuzz.expected", "", "",
+        "test/scalar_control.til", "test/templeos/holyc_sized_array.til"]
+    goldens := Str.["", "test/fizzbuzz.expected", "", "",
         "test/templeos/script_raw_alloc.expected", "test/templeos/script_dynamic_free.expected",
-        "test/templeos/script_str_runtime.expected", "test/templeos/script_struct_runtime.expected", "", "", "", "", "", "")
-    for bits : Str in array(Str, "32", "64") {
+        "test/templeos/script_str_runtime.expected", "test/templeos/script_struct_runtime.expected", "", "", "", "", "", ""]
+    for bits : Str in Str.["32", "64"] {
         mut cases := Vec(GuestCase).new()
         for i, source : Str in sources {
             host := Cmd.new("timeout", "120", "bin/til", "interpret", format("--usize=", bits), source)
@@ -822,7 +822,7 @@ main := proc() {
             "assert_eq(Str, File.readfile(\"SRC.HC\")!, expected)\n",
             "assert_eq(Str, File.readfile(\"DST.HC\")!, \"old destination\")\n"), "caught rename\n",
             "I64 i; TilStr p,s; TilStrInitLit(&p,\"SRC.HC\",6); s.c_str=CAlloc(1025); s.count=1024; s.cap=1024; for(i=0;i<1024;i+=2){s.c_str[i]='a';s.c_str[i+1]='b';} TilFileWrite(&p,&s); Free(s.c_str); TilStrInitLit(&p,\"DST.HC\",6); TilStrInitLit(&s,\"old destination\",15); TilFileWrite(&p,&s); TilTestFailWrite=2;", outcome = "pass")
-        for existing : Bool in array(Bool, false, true) {
+        for existing : Bool in Bool.[false, true] {
             mut setup := ""
             if existing { setup = "DirMk(\"DSTDIR\");" }
             runtime_case(identity, bits, format("rename_directory_copy_error_", existing.to_str()), format(

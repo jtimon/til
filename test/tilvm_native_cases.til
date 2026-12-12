@@ -213,8 +213,8 @@ native_config_test := proc(root: Str) {
         "empty := proc() { ref mut config : NativeConfig = native_config_ref(); config.title = \"\" }\n",
         "record := proc() { noop_proc(); native_config_state = NativeConfig(title = \"record literal\") }\n",
         "taken := proc() { native_config_take(own \"taken literal\") }\n"))!
-    methods := vec(Str, "literal", "borrowed", "view", "empty", "record", "taken")
-    expected := vec(Str, "literal title", "borrowed literal", "slice 48", "", "record literal", "taken literal")
+    methods := [..]Str.["literal", "borrowed", "view", "empty", "record", "taken"]
+    expected := [..]Str.["literal title", "borrowed literal", "slice 48", "", "record literal", "taken literal"]
     for i, method : Str in methods {
         native.native_config_reset()
         mut strings_vm := TilVm.new(root)
@@ -303,7 +303,7 @@ host_prelude_test := proc(root: Str) {
         source, "host-api", base)
     assert(graph.load_errors == 0)
     assert(graph.ctx.imported[path].prelude_import == "host-api")
-    for helper : Str in vec(Str, "first", "second") {
+    for helper : Str in Str.["first", "second"] {
         identity := display_path(format(config_dir, "/helpers/", helper, ".til"), cwd)
         assert(graph.ctx.imported[identity].prelude_import == "host-api")
     }
@@ -473,7 +473,7 @@ native_enum_test := proc(root: Str) {
     install_action.call()!
     assert(til_vm_x5fnative__native_action_run_bridge(1)! == 11)
     assert(til_vm_x5fnative__native_action_run_bridge(1)! == 12)
-    for amount: I64 in array(I64, -4, -2, -3) {
+    for amount: I64 in I64.[-4, -2, -3] {
         mut caught := false
         til_vm_x5fnative__native_action_run_bridge(amount)?
         catch (error: NativeError) { assert(amount == -4 && error.code == 29); caught = true }
@@ -593,7 +593,7 @@ native_state_tests := proc(root: Str, with_config_and_reload: Bool = false) {
     expect_load_error(first, "mode lib\nlink(\"./invalid_native.so\")\n", "invalid_native.so")
     assert_eq(I64, native.native_get(), 41)
     first.load_file("native_guest.til")!
-    for entry: Str in array(Str, "bare_static", "bare_capture") {
+    for entry: Str in Str.["bare_static", "bare_capture"] {
         mut action := first.lookup(entry)!
         action.call()?
         catch (err: TilVmError) { panic(err.to_str()) }

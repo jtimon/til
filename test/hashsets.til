@@ -152,7 +152,7 @@ test_hashset_collisions := test() {
     mut snapshot := numbers.clone()
     // Remove a chain tail, a relocated entry, a middle and a head before
     // removing the rest; every dense swap must repair the collision chain.
-    for key : I64 in array(I64, 0, 127, 63, 126) {
+    for key : I64 in I64.[0, 127, 63, 126] {
         if numbers.remove(key).not() || numbers.has(key) || numbers.remove(key) { panic("HashSet swap removal") }
     }
     for i in 0..128 {

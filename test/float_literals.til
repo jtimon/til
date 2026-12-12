@@ -194,7 +194,7 @@ test_float_interface_and_templates:=test() {
     assert_eq(F64,view.read(),2.5)
     assert_eq(F32,view.add(0.5),1.75)
     assert_eq(F32,meter.small,1.75)
-    values:=array(F32,1.25,2.5,3.75)
+    values:=F32.[1.25,2.5,3.75]
     copied:=values.clone()
     assert_eq(F32,copied[0]+copied[1]+copied[2],7.5)
     large:=runtime_f32(16777216.0)

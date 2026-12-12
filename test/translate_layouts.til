@@ -62,7 +62,7 @@ translation := proc(compiler: Str, job: Job, side: Str) returns Cmd {
 // one comment line; FASM's comment line follows the executable's marker, a
 // read-only data segment of two lines derived from the same stamp.
 without_stamp := func(text: Str) returns Str {
-    for opener : Str in array(Str, "/* til-translation-stamp: ", "// til-translation-stamp: ", "; til-translation-stamp: ") {
+    for opener : Str in Str.["/* til-translation-stamp: ", "// til-translation-stamp: ", "; til-translation-stamp: "] {
         at := text.rfind(opener)
         if at < 0 { continue }
         start := at.to_usize()
@@ -177,13 +177,13 @@ main := proc(args: ..Str) {
     tested := args[0].clone()
     reference := args[1].clone()
     targets := target_names()
-    widths := array(Str, "32", "64")
+    widths := Str.["32", "64"]
     // REM test/layout_corpus.til is the one written for this: awkward layouts,
     // sizes read while folding, sizes baked by macros. The rest add floats,
     // niche enums and containers. Every program is translated 48 times, half
     // of them by a compiler built with ASAN, so large tests stay out.
-    corpus := array(Str, "examples/hello_script.til", "test/layout_corpus.til", "test/float_fold.til",
-        "test/option.til", "test/hashmaps.til")
+    corpus := Str.["examples/hello_script.til", "test/layout_corpus.til", "test/float_fold.til",
+        "test/option.til", "test/hashmaps.til"]
     File.remove_tree(WORK)
     mut jobs := Vec(Job).new()
     for target : Str in targets {
@@ -257,18 +257,18 @@ main := proc(args: ..Str) {
         // corpus above: that one calls the C library's modf since #523 and
         // FASM links no C library ("unsupported external operation 'modf'",
         // the --usize=64 job from CI run 3330 on).
-        for source : Str in array(Str, "examples/hello_script.til", "test/float_literals.til", "test/loops.til", "test/match.til") {
+        for source : Str in Str.["examples/hello_script.til", "test/float_literals.til", "test/loops.til", "test/match.til"] {
             label := format("fasm-", width, "-", source.replace("/", "_"))
             in_place = in_place + compare_in_place(label, tested_path, reference_path, source, "--backend=fasm", usize)
         }
-        for target : Str in array(Str, "linux-x64", "linux-x86") {
+        for target : Str in Str.["linux-x64", "linux-x86"] {
             label := format("bindings-", target, "-", width)
             // REM The library names two C files with link_c, and translating
             // it opens them.
-            for side : Str in array(Str, "reference", "tested") {
+            for side : Str in Str.["reference", "tested"] {
                 side_dir := format(WORK, "/", label, "/", side)
                 mkdir_p(side_dir)
-                for companion : Str in array(Str, "library_namespace_a_link.c", "library_namespace_a_extra_link.c") {
+                for companion : Str in Str.["library_namespace_a_link.c", "library_namespace_a_extra_link.c"] {
                     if copy_file(format("test/", companion), format(side_dir, "/", companion)) != 0 {
                         panic("cannot copy test/", companion)
                     }
@@ -284,7 +284,7 @@ main := proc(args: ..Str) {
         "mode pure\nF4 := Simd(F32,4)\nadd := func(a: F4, b: F4) returns F4 { return a + b }\n")!
     File.writefile(format(WORK, "/mlir-sources/count.til"),
         "mode pure\ncount := func(n: USize) returns USize { mut i: USize = 0; mut total: USize = 0; while i < n { i++; if i == 2 { continue }; total = total + i }; return total }\n")!
-    for name : Str in array(Str, "lanes", "count") {
+    for name : Str in Str.["lanes", "count"] {
         in_place = in_place + compare_in_place(format("mlir-", name), tested_path, reference_path,
             format(WORK, "/mlir-sources/", name, ".til"), "--backend=mlir", "--usize=64")
     }

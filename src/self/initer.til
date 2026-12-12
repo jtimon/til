@@ -5148,7 +5148,7 @@ priv init_const_integer := proc(e: Expr, program: Expr, mut visiting: Set(Str), 
 }
 
 priv init_integer_param_type := func(name: Str) returns Bool {
-    for integer : Str in array(Str, "I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "USize", "UPtr") {
+    for integer : Str in Str.["I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "USize", "UPtr"] {
         if name == integer { return true }
     }
     return false
@@ -5245,7 +5245,7 @@ priv init_expand_simd := proc(mut stmt: Expr, scope: TypeScope, mut ctx: Context
     case:
     }
     mut valid := false
-    for scalar : Str in array(Str, "I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "F32", "F64", "Bool") {
+    for scalar : Str in Str.["I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "F32", "F64", "Bool"] {
         if elem == scalar { valid = true }
     }
     if valid.not() {
@@ -5305,7 +5305,7 @@ priv init_expand_simd := proc(mut stmt: Expr, scope: TypeScope, mut ctx: Context
     source = format(source, "throw OutOfBounds()\n}\nset := func(mut self: ", name, ", i: USize, own value: ", elem, ") throws OutOfBounds {\n")
     for i in 0..width { source = format(source, "if i == ", i.to_str(), " { self.lane", i.to_str(), " = value; return }\n") }
     source = format(source, "throw OutOfBounds()\n}\n")
-    for op : Str in array(Str, "eq", "neq", "lt", "lte", "gt", "gte", "add", "sub", "mul", "band", "bor", "bxor") {
+    for op : Str in Str.["eq", "neq", "lt", "lte", "gt", "gte", "add", "sub", "mul", "band", "bor", "bxor"] {
         if elem == "Bool" {
             if op.eq("eq").or(op.eq("neq")).not() { continue }
         }
@@ -5319,7 +5319,7 @@ priv init_expand_simd := proc(mut stmt: Expr, scope: TypeScope, mut ctx: Context
             ", shallow c: ", name, ") returns shallow ", name, " {}\n")
     }
     if elem == "Bool" {
-        for reduction : Str in array(Str, "all", "any") {
+        for reduction : Str in Str.["all", "any"] {
             mut op := "and"
             if reduction == "any" { op = "or" }
             // Keep adjacent lanes in source order, but balance the lazy tree.
@@ -5336,7 +5336,7 @@ priv init_expand_simd := proc(mut stmt: Expr, scope: TypeScope, mut ctx: Context
             }
             source = format(source, reduction, " := func(self: ", name, ") returns Bool { return ", expressions[0], " }\n")
         }
-        for bit_op : Str in array(Str, "band", "bor", "bxor") {
+        for bit_op : Str in Str.["band", "bor", "bxor"] {
             mut bool_op := "and"
             if bit_op == "bor" { bool_op = "or" }
             if bit_op == "bxor" { bool_op = "neq" }
@@ -5393,7 +5393,7 @@ priv init_expand_simd := proc(mut stmt: Expr, scope: TypeScope, mut ctx: Context
             source = format(source, "bnot := func(self: ", name, ") returns ", name,
                 " { return self.bxor(", name, ".splat(", all_bits, ")) }\n")
         }
-        for reduction : Str in array(Str, "reduce_min", "reduce_max") {
+        for reduction : Str in Str.["reduce_min", "reduce_max"] {
             source = format(source, reduction, " := core_func(shallow self: ", name, ") returns shallow ", elem, " {}\n")
         }
     }

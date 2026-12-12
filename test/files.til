@@ -144,9 +144,9 @@ test_file_fwrite := test() {
     path := "tmp/_test_file_fwrite.txt"
     mut f := File.new(path, true)!
     f.fwrite("x=", 3, ", y=", 4, "\n")!
-    parts := array(Str, "a", "b")
+    parts := Str.["a", "b"]
     f.fwrite(..parts)!
-    tail_parts := array(Str, "a", "b")
+    tail_parts := Str.["a", "b"]
     f.fwrite(..parts)!.fwrite(..tail_parts)!
     f.close()!
 

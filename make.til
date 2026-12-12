@@ -1472,7 +1472,7 @@ android_source_inputs := proc(mut inputs: Vec(Str), dir: Str) {
 build_android_raylib := proc(mut b: Build, name: Str) {
     if b.begin(format("raylib-", name)).not() { return }
     output := raylib_lib(name)
-    mut inputs := vec(Str, "make.til")
+    mut inputs := [..]Str.["make.til"]
     android_source_inputs(inputs, "vendor/raylib/src")
     android_source_inputs(inputs, "vendor/android/native_app_glue")
     android_source_inputs(inputs, "vendor/android/sysroot/usr/include")
@@ -1494,10 +1494,10 @@ build_android_raylib := proc(mut b: Build, name: Str) {
     stage := format("tmp/raylib-", name)
     mkdir_p(stage)
     mut objects := Vec(Str).new()
-    for source : Str in array(Str, "vendor/raylib/src/rcore.c", "vendor/raylib/src/rshapes.c",
+    for source : Str in Str.["vendor/raylib/src/rcore.c", "vendor/raylib/src/rshapes.c",
             "vendor/raylib/src/rtextures.c", "vendor/raylib/src/rtext.c",
             "vendor/raylib/src/rmodels.c", "vendor/raylib/src/raudio.c",
-            "vendor/android/native_app_glue/android_native_app_glue.c") {
+            "vendor/android/native_app_glue/android_native_app_glue.c"] {
         stem := source.strip_suffix(".c").replace("/", "_")
         object := format(stage, "/", stem, ".o")
         cmd := Cmd.new(compiler)
@@ -1512,14 +1512,14 @@ build_android_raylib := proc(mut b: Build, name: Str) {
         // were equal). A map whose prefix ends at the join respells it, as
         // for a pinned linux target (targets.til, clang_resource_map_args);
         // on the other hosts it maps a prefix to itself.
-        for flag : Str in vec(Str, "-ffile-prefix-map=vendor/raylib/src/=vendor/raylib/src/",
-            "-ffile-prefix-map=vendor/raylib/src/external/=vendor/raylib/src/external/") {
+        for flag : Str in Str.["-ffile-prefix-map=vendor/raylib/src/=vendor/raylib/src/",
+            "-ffile-prefix-map=vendor/raylib/src/external/=vendor/raylib/src/external/"] {
             cmd.arg(flag)
         }
-        for flag : Str in vec(Str, "-O1", "-std=c99", "-D_GNU_SOURCE", "-DPLATFORM_ANDROID",
+        for flag : Str in Str.["-O1", "-std=c99", "-D_GNU_SOURCE", "-DPLATFORM_ANDROID",
             "-DGRAPHICS_API_OPENGL_ES2", "-fPIC", "-fvisibility=hidden",
             "-ffunction-sections", "-fdata-sections", "-fno-strict-aliasing",
-            "-Ivendor/raylib/src", "-Ivendor/android/native_app_glue", "-c", source, "-o", object) {
+            "-Ivendor/raylib/src", "-Ivendor/android/native_app_glue", "-c", source, "-o", object] {
             cmd.arg(flag)
         }
         cmd.run_checked()
@@ -1746,7 +1746,7 @@ build_libffi_out_of_tree := proc(mut b: Build, name: Str) {
     }
     if t.sdkless_mac { check_mac_cross_tools(b) }
     linux_pinned_build_dir(t.dir(), name)
-    if needs_rebuild(t.lib(), vec(Str, "vendor/libffi/src/prep_cif.c", "vendor/libffi/include/ffi.h.in", "vendor/libffi/libffi.map.in")).not() { return }
+    if needs_rebuild(t.lib(), [..]Str.["vendor/libffi/src/prep_cif.c", "vendor/libffi/include/ffi.h.in", "vendor/libffi/libffi.map.in"]).not() { return }
     require_cross_cc(t.cc, t.cc_option, t.dir())
     if mkdir_p(t.dir()) != 0 { panic("could not create ", t.dir()) }
     // --disable-multi-os-directory: the archive is linked from the build
@@ -2647,7 +2647,7 @@ build_llvm_mingw := proc(mut b: Build) {
     // targets: a windows-x86 program built on Windows named include/ where
     // the other hosts' named i686-w64-mingw32/include (CI run 3217).
     if b.host.os == "windows" {
-        for arch : Str in array(Str, "x86_64", "i686") {
+        for arch : Str in Str.["x86_64", "i686"] {
             arch_include := format(LLVM_MINGW_DIR, "/", arch, "-w64-mingw32/include")
             if File.exists(arch_include) { panic(arch_include, " is already in the llvm-mingw package") }
             if copy_tree(format(LLVM_MINGW_DIR, "/include"), arch_include) != 0 {
@@ -3370,7 +3370,7 @@ build_user_command := proc(uid: Str) returns Cmd {
         "-g", format("#", get_env("SUDO_GID")), "--", "env")
     // sudo resets the environment, so carry the existing build settings
     // explicitly instead of losing cross-toolchain selections.
-    for name : Str in array(Str, "RISCV32_CC", "LINUX_X64_CC", "EMCC", "EMAR", "EMRANLIB") {
+    for name : Str in Str.["RISCV32_CC", "LINUX_X64_CC", "EMCC", "EMAR", "EMRANLIB"] {
         env_name := name.clone()
         value := get_env(env_name)
         if value.len() > 0 { command.arg(format(name, "=", value)) }

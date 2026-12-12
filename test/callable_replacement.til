@@ -20,7 +20,7 @@ make_action := func(mut counts: DropCounts, value: I64) returns Action {
 
 test_callable_element_replacement_releases_environment := test() {
     mut counts := DropCounts()
-    mut actions := vec(Action, make_action(counts, 7))
+    mut actions := [..]Action.[make_action(counts, 7)]
     before := counts.drops
     actions[0] = func() returns I64 { return 9 }
     assert(counts.drops == before + 1)
@@ -46,7 +46,7 @@ test_local_callable_replacement_releases_each_capture := test() {
 
 test_callable_ref_replacement_releases_environment := test() {
     mut counts := DropCounts()
-    mut actions := vec(Action, make_action(counts, 7))
+    mut actions := [..]Action.[make_action(counts, 7)]
     ref mut slot: Action = actions[0]
     before := counts.drops
     slot = func() returns I64 { return 9 }
@@ -74,7 +74,7 @@ test_callable_field_self_assignment_preserves_capture := test() {
 
 test_nested_callable_ref_replacement_releases_environment := test() {
     mut counts := DropCounts()
-    mut actions := vec(Action, make_action(counts, 7))
+    mut actions := [..]Action.[make_action(counts, 7)]
     ref mut slot: Action = actions[0]
     before := counts.drops
     if before == 0 { slot = func() returns I64 { return 9 } }

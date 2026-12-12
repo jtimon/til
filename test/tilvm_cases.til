@@ -39,7 +39,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
         "mode lib\nSharedScalar := enum { None, Some: ref mut I64 }\n",
         "SharedTagged := enum(U8) { Empty = 5, Cell: ref I64 = 7, Number: I64 = 9 }\n",
         "TransformError := struct { code: I32 = 0; message := \"\" }\n",
-        "mut saved := SharedScalar.None\nmut calls := 0\nmut other := vec(I64, 123)\n",
+        "mut saved := SharedScalar.None\nmut calls := 0\nmut other := [..]I64.[123]\n",
         "retain_cell := proc(value: SharedScalar) { noop_proc(); calls = calls + 1; saved = value.clone() }\n",
         "read_calls := proc() returns I64 { noop_proc(); return calls }\n",
         "tick := proc() returns I64 { noop_proc(); switch saved { case .Some(n): n = n + 1; return n; case: return -1 } }\n",
@@ -215,7 +215,7 @@ retain_shared_record := proc(mut callback: TilVmCallback, mut vm: TilVm) {
 shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
     schema := "SharedRecordData := struct { text := \"\"; marker: I32 = 0 }\nSharedRecord := struct { label := \"\"; byte: U8 = 0; ref mut first: I64; data := SharedRecordData(); ref second: I64; count: I32 = 0 }\n"
     File.writefile("guest.til", format("mode lib\n", schema,
-        "SharedRecordError := struct { message := \"\" }\nmut other := vec(I64, 123)\nmut calls := 0\n",
+        "SharedRecordError := struct { message := \"\" }\nmut other := [..]I64.[123]\nmut calls := 0\n",
         "mut saved := SharedRecord(first = other.unsafe_get(0), second = other.unsafe_get(0))\n",
         "retain_record := proc(value: SharedRecord) { noop_proc(); calls = calls + 1; saved = value.clone() }\n",
         "read_calls := proc() returns I64 { noop_proc(); return calls }\n",
@@ -360,9 +360,9 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
     ref owned_text: Str = owned_result.get(0)
     assert(owned_text == "owned label")
     // Each schema mismatch must be caught before the guest is invoked.
-    for fields: Str in array(Str,
+    for fields: Str in Str.[
         schema.replace("ref mut first: I64", "ref mut first: U64"),
-        schema.replace("ref mut first: I64", "first: I64 = 0")) {
+        schema.replace("ref mut first: I64", "first: I64 = 0")] {
         File.writefile("guest.til", format("mode lib\n", fields,
             "retain_record := proc(value: SharedRecord) { noop_proc(); assert(value.count == 0) }\n"))!
         mut bad_schema := TilVm.new(root)
@@ -600,22 +600,22 @@ reference_permission_schema_tests := proc(root: Str) {
     own vm.delete()
     // Each edit changes only referent permission: slot mutability, nominal
     // type, layout and ownership remain identical. Validate inputs AND results.
-    for invalid : Str in array(Str,
+    for invalid : Str in Str.[
         record_schema.replace("ref read: I64", "ref mut read: I64"),
         record_schema.replace("ref mut write: I64", "ref write: I64"),
         record_schema.replace("const ref fixed_read: I64", "const ref mut fixed_read: I64"),
-        record_schema.replace("const ref mut fixed_write: I64", "const ref fixed_write: I64")) {
+        record_schema.replace("const ref mut fixed_write: I64", "const ref fixed_write: I64")] {
         File.writefile("guest.til", format("mode lib\n", invalid, enum_schema, functions))!
         mut mismatch := TilVm.new(root)
         mismatch.load_file("guest.til")!
         expect_lookup_failure(mismatch, "record_round", "argument schema", signature = ReferenceRoundtrip490)
         expect_lookup_failure(mismatch, "read_record", "result schema", signature = ReferenceRead490)
     }
-    for invalid : Str in array(Str,
+    for invalid : Str in Str.[
         enum_schema.replace("\nRead: ref I64", "\nRead: ref mut I64"),
         enum_schema.replace("\nWrite: ref mut I64", "\nWrite: ref I64"),
         enum_schema.replace("const FixedRead: ref I64", "const FixedRead: ref mut I64"),
-        enum_schema.replace("const FixedWrite: ref mut I64", "const FixedWrite: ref I64")) {
+        enum_schema.replace("const FixedWrite: ref mut I64", "const FixedWrite: ref I64")] {
         File.writefile("guest.til", format("mode lib\n", record_schema, invalid, functions))!
         mut mismatch := TilVm.new(root)
         mismatch.load_file("guest.til")!
@@ -1313,8 +1313,8 @@ throwing_callback_tests := proc(root: Str) {
 throwing_schema_tests := proc(root: Str) {
     primitive_throwing_callback_tests(root)
     // Identical type names do not excuse differing field types or ownership.
-    for fields : Str in array(Str, "code: I64 = 0; message := \"\"",
-        "code: I32 = 0; ref message: Str = \"\"") {
+    for fields : Str in Str.["code: I64 = 0; message := \"\"",
+        "code: I32 = 0; ref message: Str = \"\""] {
         File.writefile("guest.til", format("mode lib\nTransformError := struct { ", fields, " }\n",
             "transform := proc(mut text: Str, action: I64) returns Str throws TransformError {\n",
             "noop_proc(); text = \"executed\"; if action == 1 { throw TransformError() }; return text.clone() }\n"))!
@@ -1511,10 +1511,10 @@ record_callback_tests := proc(root: Str) {
     assert(view.number == 43 && view.text == "literal")
     assert(again.number == 6 && again.text == "host owned!")
 
-    for fields : Str in array(Str,
+    for fields : Str in Str.[
         "number: I64 = 0; enabled := false; text := \"\"",
         "number: I32 = 0; enabled := false; ref text: Str = \"\"",
-        "number: I32 = 0; enabled := false; text := Nested()") {
+        "number: I32 = 0; enabled := false; text := Nested()"] {
         File.writefile("guest.til", format(
             "mode lib\nNested := struct { text := \"\" }\nCallbackRecord := struct { ", fields, " }\n",
             "consume := proc(own mut value: CallbackRecord) returns CallbackRecord { noop_proc(); value.number = 99; return value.clone() }\n",
@@ -1655,9 +1655,9 @@ owned_field_callback_tests := proc(root: Str) {
     assert(success.byte == 11 && success.last == 23 && guest_literal.byte == 11 && guest_literal.last == 23)
 
     // The pointee schema and the own qualifier both remain part of lookup.
-    for invalid : Str in array(Str,
+    for invalid : Str in Str.[
         schema.replace("own number: I64", "own number: U64"),
-        schema.replace("own number: I64", "number: I64")) {
+        schema.replace("own number: I64", "number: I64")] {
         File.writefile("guest.til", format("mode lib\n", invalid,
             "reader := func() returns OwnedFieldRecord { return OwnedFieldRecord() }\n"))!
         mut mismatch := TilVm.new(root)
@@ -1738,7 +1738,7 @@ callable_enum_callback_tests := proc(root: Str) {
         result := factory.call(arguments)!
         ref original: NativeActionEnum = result.get(0)
         copy := original.clone()
-        mut table := vec(NativeActionEnum, original.clone())
+        mut table := [..]NativeActionEnum.[original.clone()]
         copied_table := table.clone()
         table.set(0, own NativeActionEnum.None)!
         switch copied_table[0] {
@@ -1815,7 +1815,7 @@ callable_enum_callback_tests := proc(root: Str) {
         again := call_throwing(TransformError)(invoke, packet)!
         ref unchanged: I64 = again.get(0)
         assert(unchanged == 105)
-        for expected: I64 in array(I64, 105, 110) {
+        for expected: I64 in I64.[105, 110] {
             borrowed := call_throwing(TransformError)(borrow_invoke, packet)!
             ref value: I64 = borrowed.get(0)
             assert(value == expected)
@@ -1974,8 +1974,8 @@ enum_callback_tests := proc(root: Str) {
     state_result := state.call(state_args)?
     catch (error: TilVmError) { panic(error.to_str()) }
     mut saved := Vec(Tuple).new()
-    for value : CallbackEnum in array(CallbackEnum, CallbackEnum.Empty, CallbackEnum.Number(73),
-        CallbackEnum.Text(format("host ", "text")), CallbackEnum.Record(CallbackRecord(number = 8, text = format("record ", "text")))) {
+    for value : CallbackEnum in CallbackEnum.[CallbackEnum.Empty, CallbackEnum.Number(73),
+        CallbackEnum.Text(format("host ", "text")), CallbackEnum.Record(CallbackRecord(number = 8, text = format("record ", "text")))] {
         mut args := Tuple.new()
         args.push(CallbackEnum, own value.clone())
         result := roundtrip.call(args)!
@@ -2041,10 +2041,10 @@ enum_callback_tests := proc(root: Str) {
     assert(boxed == CallbackMaybe.Some(CallbackRecord(number = 91, text = "boxed text")))
     assert(absent.is(CallbackMaybe.None))
     // A different tag width can have the SAME overall union size.
-    for declaration : Str in array(Str,
+    for declaration : Str in Str.[
         "enum(U32) { Empty = 5, Number: I64 = 7, Text: Str = 9, Record: CallbackRecord = 11 }",
         "enum(U8) { Empty = 6, Number: I64 = 7, Text: Str = 9, Record: CallbackRecord = 11 }",
-        "enum(U8) { Empty = 5, Number: I64 = 7, Text: ref Str = 9, Record: CallbackRecord = 11 }") {
+        "enum(U8) { Empty = 5, Number: I64 = 7, Text: ref Str = 9, Record: CallbackRecord = 11 }"] {
         File.writefile("guest.til", format("mode lib\nCallbackRecord := struct { number: I32 = 0; enabled := false; text := \"\" }\n",
             "CallbackEnum := ", declaration, "\nroundtrip := func(value: CallbackEnum) returns CallbackEnum { return value.clone() }\n"))!
         mut invalid := TilVm.new(root)
@@ -2152,10 +2152,10 @@ nested_callback_tests := proc(root: Str) {
     case .Some(child): assert(child.text == "child text" && child.number == 42 && child.next.is(CallbackLink.None))
     case: panic("nested owned box was not preserved")
     }
-    for bad_schema : Str in array(Str,
+    for bad_schema : Str in Str.[
         schemas.replace("marker: I32", "marker: I64"),
         schemas.replace("enum(U16)", "enum(U32)"),
-        schemas.replace("text := \"\"", "ref text: Str = \"\"")) {
+        schemas.replace("text := \"\"", "ref text: Str = \"\"")] {
         File.writefile("guest.til", format("mode lib\n", bad_schema,
             "consume := proc(own mut value: NestedOuter) returns NestedOuter { noop_proc(); value.left.marker = 99; return value.clone() }\n",
             "reader := func() returns NestedOuter { return NestedOuter() }\n",
@@ -2223,7 +2223,7 @@ variadic_callback_tests := proc(root: Str) {
     assert(count == 0)
     mut saved_error := TransformError()
     mut saved := Tuple.new()
-    for suffix: Str in array(Str, "!", "error", "panic", "exit") {
+    for suffix: Str in Str.["!", "error", "panic", "exit"] {
         mut args := Tuple.new()
         args.push(Str, own format("pre", "fix"))
         args.push(Str, own format("tail", "1"))
@@ -2375,7 +2375,7 @@ kwargs_callback_tests := proc(root: Str) {
     assert(missing_fixed)
     mut kept := Tuple.new()
     mut kept_error := TransformError()
-    for mode: Str in array(Str, "ok", "error", "panic", "exit") {
+    for mode: Str in Str.["ok", "error", "panic", "exit"] {
         mut args := Tuple.new()
         args.push(Str, own format("pre", "fix"))
         args.push(Str, own format(" tail", "1"))
@@ -2481,7 +2481,7 @@ lifecycle_tests := proc(root: Str) returns I64 {
     expect_failure(vm, "mode lib\nexit(1)\n", "eval", "status 1", 2)
     expect_failure(vm, "mode lib\ncode := proc() returns I64 { noop_proc(); exit(13); return 0 }\nexit(code())\n", "eval", "status 13", 2)
     expect_failure(vm, "mode lib\npanic(\"vm panic detail\")\n", "eval", "vm panic detail", 2)
-    expect_failure(vm, "mode lib\nvalues := vec(I64, 1)\nprintln(values[5].to_str())\n", "eval", "OutOfBounds", 3)
+    expect_failure(vm, "mode lib\nvalues := [..]I64.[1]\nprintln(values[5].to_str())\n", "eval", "OutOfBounds", 3)
     expect_failure(vm, "mode lib\nfail := proc(own a: Str, own b: Str) { noop_proc(); panic(a, b) }\nfail(own format(\"first\", \" argument\"), own format(\"second\", \" argument\"))\n", "eval", "first argument", 2)
     expect_failure(vm, "mode lib\nprintln(dyn_size_of(\"NoSuchType\").to_str())\n", "eval", "unknown type", 2)
     expect_failure(vm, "mode lib\nprintln(struct_field_count(\"NoSuchType\").to_str())\n", "eval", "not found", 2)

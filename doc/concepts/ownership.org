@@ -875,7 +875,7 @@ a second look. It is one of two things:
 
      A ~Dynamic~ slot is ONE WORD, so a POINTER is all it can hold. Putting a
      wider value in one -- ~Array(Dynamic).set(own s)~ on a 16-byte ~Str~, an
-     ~array(Dynamic, "hello")~ literal, a plain ~d : Dynamic = s~ binding --
+     ~Dynamic.["hello"]~ literal, a plain ~d : Dynamic = s~ binding --
      used to keep the first eight bytes and lose the rest, silently and in
      both backends; [[../../issues/fixed/392.org][#392]] stages B and C
      reject all three. ~ref~ and ~own~ are the spellings that DO fit, because

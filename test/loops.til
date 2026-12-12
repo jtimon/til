@@ -19,7 +19,7 @@ test_for_in_str_explicit := test() {
 }
 
 test_for_in_vec := test() {
-    v := vec(I64, 10, 20, 30)
+    v := [..]I64.[10, 20, 30]
     mut sum := 0
     for x : I64 in v {
         sum = sum.add(x)
@@ -28,7 +28,7 @@ test_for_in_vec := test() {
 }
 
 test_for_in_array := test() {
-    a := array(I64, 1, 2, 3, 4, 5)
+    a := I64.[1, 2, 3, 4, 5]
     mut sum := 0
     for x : I64 in a {
         sum = sum.add(x)
@@ -37,7 +37,7 @@ test_for_in_array := test() {
 }
 
 test_for_index_value := test() {
-    values := vec(I64, 10, 20, 30, 40)
+    values := [..]I64.[10, 20, 30, 40]
     mut visited : USize = 0
     for i, value : I64 in values {
         assert_eq(USize, i, visited)
@@ -48,7 +48,7 @@ test_for_index_value := test() {
     }
     assert_eq(USize, visited, 3)
 
-    fixed := array(I64, 10, 20, 30)
+    fixed := I64.[10, 20, 30]
     mut total := 0
     for i : USize, value : I64 in fixed {
         total = total + i.to_i64() + value
@@ -59,12 +59,12 @@ test_for_index_value := test() {
 // #514: the second binding of the indexed form takes a type annotation,
 // like the single-binding form.
 test_for_index_value_typed := test() {
-    values := vec(I64, 10, 20, 30)
+    values := [..]I64.[10, 20, 30]
     mut total := 0
     for i, value : I64 in values { total = total + i.to_i64() + value }
     assert_eq(I64, total, 63)
 
-    mut scaled := vec(I64, 1, 2)
+    mut scaled := [..]I64.[1, 2]
     for i : USize, mut value : I64 in scaled { value = value * 10 + i.to_i64() }
     assert_eq(I64, scaled[0], 10)
     assert_eq(I64, scaled[1], 21)
@@ -83,13 +83,13 @@ priv LoopPoint := struct {
 }
 
 test_for_index_mut_value := test() {
-    mut values := vec(I64, 10, 20, 30)
+    mut values := [..]I64.[10, 20, 30]
     for i, mut value : I64 in values { value = value + i.to_i64() }
     assert_eq(I64, values[0], 10)
     assert_eq(I64, values[1], 21)
     assert_eq(I64, values[2], 32)
 
-    mut fixed := array(I64, 1, 2)
+    mut fixed := I64.[1, 2]
     for _, mut value : I64 in fixed { value = value * 10 }
     assert_eq(I64, fixed[0], 10)
     assert_eq(I64, fixed[1], 20)
@@ -108,8 +108,8 @@ test_for_index_str_empty_nested := test() {
     empty := Vec(I64).new()
     for _, _ in empty { panic("empty indexed iteration ran") }
 
-    outer := array(I64, 1, 2)
-    inner := array(I64, 3, 4)
+    outer := I64.[1, 2]
+    inner := I64.[3, 4]
     mut sum := 0
     for i, a : I64 in outer {
         for j, b : I64 in inner { sum = sum + a * b + i.to_i64() + j.to_i64() }
@@ -179,7 +179,7 @@ test_for_in_empty := test() {
     }
     assert_eq(I64, count, 0)
 
-    v := vec(I64)
+    v := [..]I64.[]
     mut sum := 0
     for x : I64 in v {
         sum = sum.add(x)
@@ -345,7 +345,7 @@ test_while_continue := test() {
 
 // #160: 'for mut x : T in coll' makes the loop variable mutable
 test_for_in_mut_collection := test() {
-    mut v := vec(I64, 1, 2, 3)
+    mut v := [..]I64.[1, 2, 3]
     mut sum := 0
     for mut x : I64 in v {
         x = x.mul(10)
@@ -371,7 +371,7 @@ test_for_in_mut_range := test() {
 // (not be flagged "redundant 'mut' ... never written through"). `vec(...)`
 // init does not mark the local written, so the loop is the sole writer.
 test_for_in_mut_collection_marks_written := test() {
-    mut v := vec(I64, 10, 20, 30)
+    mut v := [..]I64.[10, 20, 30]
     for mut x : I64 in v {
         x = x.add(5)
     }

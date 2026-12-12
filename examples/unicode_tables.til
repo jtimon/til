@@ -94,7 +94,7 @@ main := proc() {
     File.writefile("tmp/unicode-emoji.txt", emoji)!
     File.writefile("tmp/unicode-derived.txt", derived)!
     assert(gcb.contains("GraphemeBreakProperty-17.0.0") && tests.contains("GraphemeBreakTest-17.0.0"))
-    properties := array(Str, "CR", "LF", "Control", "Extend", "ZWJ", "Regional_Indicator", "Prepend", "SpacingMark", "L", "V", "T", "LV", "LVT")
+    properties := Str.["CR", "LF", "Control", "Extend", "ZWJ", "Regional_Indicator", "Prepend", "SpacingMark", "L", "V", "T", "LV", "LVT"]
     mut names := Vec(Str).new(); for name : Str in properties { names.push(own name.clone()) }
     mut ep := Vec(Str).new(); ep.push(own "Extended_Pictographic")
     mut incb := Vec(Str).new(); incb.push(own "Consonant"); incb.push(own "Extend"); incb.push(own "Linker")

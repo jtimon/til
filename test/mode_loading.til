@@ -137,7 +137,7 @@ main := proc(args: ..Str) {
     root := realpath_str(".")
     compiler := realpath_str(args[0])
     asan := args.len() > 1
-    for command : Str in array(Str, "interpret", "run") {
+    for command : Str in Str.["interpret", "run"] {
         check_mode_loading(compiler, root, command, "imports/mode_definitions.til",
             "mode support initialized\nmode layer initialized\n42\n", true, asan)
         check_mode_loading(compiler, root, command, "imports/no_such_modes_63.til",
@@ -153,7 +153,7 @@ main := proc(args: ..Str) {
         check_mode_loading(compiler, root, command, "imports/mode_bad_targets.til",
             "Unknown target 'linux-x46'", false, asan)
     }
-    for command : Str in array(Str, "interpret", "translate") {
+    for command : Str in Str.["interpret", "translate"] {
         check_mode_policy(compiler, root, command, "mode_raylib_no_gui.til", "undefined symbol 'Colors'", false)
         check_mode_policy(compiler, root, command, "mode_decls_only_bad.til",
             "mode allows declarations and imports only", false)

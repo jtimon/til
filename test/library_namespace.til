@@ -113,7 +113,7 @@ check_binding_composition := proc(compiler: Str) {
     // Relocate the existing binding assets together. Imports must follow the
     // packaged modules rather than an absolute compiler-checkout pathname.
     mkdir_p("tmp/library_namespace_package")
-    for name : Str in vec(Str, "library_namespace_a", "library_namespace_layer", "library_namespace_outer") {
+    for name : Str in Str.["library_namespace_a", "library_namespace_layer", "library_namespace_outer"] {
         assert(copy_file(format("gen/til/", name, ".til"),
             format("tmp/library_namespace_package/", name, ".til")) == 0)
     }
@@ -122,7 +122,7 @@ check_binding_composition := proc(compiler: Str) {
         "point := layer_alias(); assert(point.point.scalar == 91)\n",
         "other := outer_point(); assert(other.point.scalar == 91)\n",
         "before := library_namespace_a_state; layer_bump(); outer_bump(); assert(library_namespace_a_state == before + 2)\n"))!
-    for action : Str in vec(Str, "run", "interpret") {
+    for action : Str in Str.["run", "interpret"] {
         consumer := Cmd.new(compiler, action, "tmp/library_namespace_package/consumer.til")
         consumer.env("LIBRARY_PATH", "gen/lib")
         library_search_in(consumer, "gen/lib")
@@ -180,14 +180,14 @@ main := proc(args: ..Str) {
     require_contains(core_clone_a, "til_tilcore_x2d")
     // #330: Vec__Str is the collector of every `..Str` variadic (format,
     // println, panic), as Array__Str was, so its builders are shared core.
-    for core_name : Str in array(Str, "Vec__Str_with_capacity", "Vec__Str_delete",
+    for core_name : Str in Str.["Vec__Str_with_capacity", "Vec__Str_delete",
             "adopt__Str", "panic", "format", "println", "print_single",
             "print_flush", "Str_get", "Str_push_str", "Str_replace", "concat3",
             "Str_to_i64", "Str_to_u64", "Str_to_i8", "Str_to_u8", "Str_to_i16", "Str_to_u16",
             "Str_to_i32", "Str_to_u32", "Str_to_usize", "Str_to_f32", "Str_to_f64",
             "digit_value", "I64_MIN", "I64_MAX", "U64_MAX",
             "Vec__Str", "Vec__Str_len", "Vec__Str_unsafe_get", "Vec__Str_push",
-            "Vec__Str_clone", "Str_split", "join") {
+            "Vec__Str_clone", "Str_split", "join"] {
         prefix := format("#define ", core_name, " ")
         alias_a := line_starting_with(fwd_a, prefix)
         alias_b := line_starting_with(fwd_b, prefix)

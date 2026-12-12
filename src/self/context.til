@@ -2721,9 +2721,9 @@ align_up := func(offset: USize, align: USize) returns USize {
 // scalar. Keep these outside core: global arrays in core add initialization to
 // ordinary user programs. Membership tests use is_scalar_type_name instead.
 // The fixed-width names are ext.h typedefs; USize/UPtr are per-build aliases.
-PRIM_NAMES := array(Str, "I8", "U8", "I16", "U16", "I32", "U32",
-                    "I64", "U64", "F32", "F64", "Bool")
-WIDTH_ALIAS_NAMES := array(Str, "USize", "UPtr")
+PRIM_NAMES := Str.["I8", "U8", "I16", "U16", "I32", "U32",
+                    "I64", "U64", "F32", "F64", "Bool"]
+WIDTH_ALIAS_NAMES := Str.["USize", "UPtr"]
 
 // The name a RESOLVED type is spelled with, primitives included --
 // til_type_name only carries the struct/enum/custom payload and returns ""

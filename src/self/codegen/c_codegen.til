@@ -4416,7 +4416,7 @@ priv emit_simd_core := proc(f: COutput, e: Expr, sname: Str, op: Str, flat: Str,
         for chunk in 0..(simd.simd_width / chunk_lanes) {
             first := chunk * chunk_lanes
             f.write("{ ")
-            for side : Str in array(Str, "a", "b", "c") {
+            for side : Str in Str.["a", "b", "c"] {
                 f.write("til_simd_v til_simd_").write(side).write("_v = {")
                 for i in 0..chunk_lanes {
                     if i > 0 { f.write(", ") }
@@ -4475,7 +4475,7 @@ priv emit_simd_core := proc(f: COutput, e: Expr, sname: Str, op: Str, flat: Str,
             if chunk_lanes * lane_bytes >= 64 {
                 // As with arithmetic, avoid addressable 64-byte vector
                 // locals: GCC's ASAN fake stack can under-align them.
-                for side : Str in array(Str, "a", "b") {
+                for side : Str in Str.["a", "b"] {
                     for i in 0..chunk_lanes {
                         word := format("til_simd_", side, i.to_str())
                         f.write(lane_c).write(" ").write(word).write("; memcpy(&").write(word).write(", &til_simd_").write(side).write(".lane").write((first + i).to_str()).write(", sizeof(").write(word).write(")); ")
@@ -13346,7 +13346,7 @@ priv emit_struct_field_branches := proc(f: COutput, kind: I32, shared_lookup: Bo
 // family key says the metadata is needed, not that every query body is.
 priv emit_struct_introspection_bodies := proc(f: COutput, mut lp: LoadedProgram) {
     mut queries : USize = 0
-    for name : Str in array(Str, "struct_field_count", "struct_field_name", "struct_field_type", "struct_field_is_mut", "struct_field_own_type", "struct_field_referent_mut") {
+    for name : Str in Str.["struct_field_count", "struct_field_name", "struct_field_type", "struct_field_is_mut", "struct_field_own_type", "struct_field_referent_mut"] {
         if builder_needs_reflect(name, lp.ctx) { queries = queries.add(1) }
     }
     shared_lookup := queries > 1

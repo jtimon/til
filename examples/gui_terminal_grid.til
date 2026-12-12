@@ -32,7 +32,7 @@ grid_check_glyph := proc(image: Image, x: I32, y: I32, ink: Color) {
 main := proc() {
     InitWindow(640, 480, "til terminal grid".c_str)
     SetTargetFPS(30)
-    rows := array(Str, "READY>", "GREEN", "CURSOR")
+    rows := Str.["READY>", "GREEN", "CURSOR"]
     for frame in 0..30 {
         BeginDrawing()
         ClearBackground(BLACK)

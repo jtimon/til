@@ -579,7 +579,7 @@ priv holyc_struct_eq_walk := func(type_name: Str, ctx: Context,
         }
         return true
     case .EnumDef(ed):
-        for method : Str in array(Str, "eq", "cmp") {
+        for method : Str in Str.["eq", "cmp"] {
             if ed.ns_index.has(method) {
                 ref member : Declaration = ed.member_at(ed.ns_index[method])
                 switch member.default_expr().node_type {
@@ -1619,7 +1619,7 @@ priv holyc_register_runtime_type := func(name: Str, ctx: Context,
         if c_enum_niche_owns_payload(def) {
             payload := enum_variant_type(def, enum_niche_some_index(def))
             if state.enum_types.has(payload).and(state.payload_enum_names.has(payload).not()) {
-                for method : Str in array(Str, "clone", "delete", "eq") {
+                for method : Str in Str.["clone", "delete", "eq"] {
                     if holyc_struct_method_is_generated(payload, method, ctx).not() {
                         holyc_register_method(payload, method, ctx, state, error)
                     }
@@ -1842,8 +1842,8 @@ priv holyc_scan_reflection := func(e: Expr, ctx: Context, mut state: HolyCEmitSt
 
 priv holyc_reflection_names := func(state: HolyCEmitState) returns Set(Str) {
     mut names := Set(Str).new()
-    for name : Str in array(Str, "I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "F32", "F64", "Bool",
-        "USize", "UPtr", "Str", "Dynamic", "Fn", "Body") { names.add(own name.clone()) }
+    for name : Str in Str.["I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "F32", "F64", "Bool",
+        "USize", "UPtr", "Str", "Dynamic", "Fn", "Body"] { names.add(own name.clone()) }
     for name : Str in state.struct_names { names.add(own name.clone()) }
     for name : Str in state.enum_types.keys { names.add(own name.clone()) }
     for name : Str in state.funcsig_names { names.add(own name.clone()) }
@@ -1911,7 +1911,7 @@ priv holyc_prepare_dyn_methods := func(ctx: Context, mut state: HolyCEmitState, 
 
 priv holyc_dyn_request_matches := func(method: Str, got: FunctionDef, ctx: Context,
     state: HolyCEmitState) returns Bool {
-    for key : Str in array(Str, method, "*") {
+    for key : Str in Str.[method, "*"] {
         if state.dyn_target_sigs.has(key).not() { continue }
         for name : Str in state.dyn_target_sigs[key] {
             if name.len() == 0 { return true }
@@ -2114,7 +2114,7 @@ priv holyc_basic_reflection := func(ctx: Context, state: HolyCEmitState) returns
     }
     if state.reflection_uses.has("type_storage_kind").or(state.reflection_uses.has("type_name_storage_kind")) {
         out = format(out, state.usize_ctype, " TilNameStorageKind(TilStr *name)\n{\n")
-        for name : Str in array(Str, "I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "F32", "F64", "Bool", "USize", "UPtr", "Dynamic") {
+        for name : Str in Str.["I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "F32", "F64", "Bool", "USize", "UPtr", "Dynamic"] {
             out = format(out, "  if (TilStrNameEq(name,\"", name, "\")) return 0;\n")
         }
         out = format(out, "  if (TilStrNameEq(name,\"Fn\") || TilStrNameEq(name,\"Body\")) return 2;\n  return 1;\n}\n\n")
@@ -2133,7 +2133,7 @@ priv holyc_basic_reflection := func(ctx: Context, state: HolyCEmitState) returns
         out = format(out, "  }\n  TilStr name;\n  TilTypeToStr(&name,type);\n  ", state.usize_ctype,
             " result=TilNameStorageKind(&name);\n  TilStrDelete(&name,FALSE);\n  return result;\n}\n\n")
     }
-    for who : Str in array(Str, "dyn_size_of", "dyn_storage_kind") {
+    for who : Str in Str.["dyn_size_of", "dyn_storage_kind"] {
         if state.reflection_uses.has(who).not() { continue }
         mut function_name := "TilDynSize"
         if who == "dyn_storage_kind" { function_name = "TilDynStorageKind" }
@@ -4737,7 +4737,7 @@ priv holyc_enum_definition := func(name: Str, def: Expr, ctx: Context,
                 name, "_Literal_", variant.name, ".tag = ", variant.tag_value.to_str(), ";\n\n")
         }
     }
-    for method : Str in array(Str, "CopyValue", "Clone", "Delete", "Eq") {
+    for method : Str in Str.["CopyValue", "Clone", "Delete", "Eq"] {
         if state.needed_methods.has(name) {
             if method.eq("Clone").and(state.needed_methods[name].has("clone")) { continue }
             if method.eq("Delete").and(state.needed_methods[name].has("delete")) { continue }
@@ -6039,7 +6039,7 @@ holyc_codegen_translate := proc(mut lp: LoadedProgram, output_path: Str) returns
             if state.struct_names.has(name).or(state.payload_enum_names.has(name)).not() { continue }
             if state.collection_elements.has(name).or(state.map_keys.has(name)).or(state.set_elements.has(name)) { continue }
             ref def : Expr = lp.ctx.scope.get_struct(name, lp.ctx.symbols).unwrap()
-            for method : Str in array(Str, "clone", "delete") {
+            for method : Str in Str.["clone", "delete"] {
                 if def_ns_has(def, method).and(holyc_struct_method_is_generated(name, method, lp.ctx).not()) {
                     holyc_register_method(name, method, lp.ctx, state, validation_error)
                     if validation_error.len() > 0 {

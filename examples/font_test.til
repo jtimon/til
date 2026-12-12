@@ -3,7 +3,7 @@ import("../src/modes/gui", Colors.*)
 
 // Font comparison -- click to cycle through fonts
 
-FONTS := array(Str,
+FONTS := Str.[
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
@@ -25,7 +25,7 @@ FONTS := array(Str,
     "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
     "/usr/share/fonts/truetype/andika/Andika-Regular.ttf"
-)
+]
 NUM_FONTS : USize = 21
 
 main := proc() {

@@ -367,13 +367,13 @@ test_dyn_alias_struct_field := test() {
 ElemAlias := I64
 
 test_alias_vec_literal_elem := test() {
-    v := vec(ElemAlias, 7, 8, 9)
+    v := [..]ElemAlias.[7, 8, 9]
     assert_eq(USize, v.len(), 3)
     assert_eq(I64, v.unsafe_get(0), 7)
 }
 
 test_alias_array_literal_elem := test() {
-    a := array(ElemAlias, 4, 5)
+    a := ElemAlias.[4, 5]
     assert_eq(USize, a.len(), 2)
     assert_eq(I64, a.unsafe_get(1), 5)
 }
@@ -388,8 +388,8 @@ test_alias_variadic_param_elem := test() {
 
 # The alias and its target name one instance, so values flow between them.
 test_alias_and_target_same_instance := test() {
-    v := vec(ElemAlias, 1)
-    w := vec(I64, 2)
+    v := [..]ElemAlias.[1]
+    w := [..]I64.[2]
     assert_eq(USize, v.len(), w.len())
 }
 
@@ -400,13 +400,13 @@ test_alias_and_target_same_instance := test() {
 # was never lowered -- "missing argument for parameter '_err_kind'" on
 # code that compiles fine when the element type is spelled I64 directly.
 alias_elem_first := func() returns I64 {
-    v := vec(ElemAlias, 7, 8)
+    v := [..]ElemAlias.[7, 8]
     ref x : I64 = v[0]
     return x.clone()
 }
 
 alias_elem_array_first := func() returns I64 {
-    a := array(ElemAlias, 4, 5)
+    a := ElemAlias.[4, 5]
     ref x : I64 = a[1]
     return x.clone()
 }

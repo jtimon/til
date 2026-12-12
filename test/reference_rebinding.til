@@ -131,14 +131,14 @@ scoped_borrow := func(seed: I64) {
 
 named_rhs : I64 = 9
 write_named_values := func(seed: I64) {
-    mut nums := vec(I64, 1, 2)
+    mut nums := [..]I64.[1, 2]
     ref mut n := nums[0]
     n = named_rhs
     assert(nums[0] == 9 && ptr_eq(n, nums[0]))
     n = named_rhs + seed
     assert(nums[0] == 9 + seed && ptr_eq(n, nums[0]))
 
-    mut names := vec(Str, format("old", seed.to_str()))
+    mut names := [..]Str.[format("old", seed.to_str())]
     ref mut name := names[0]
     mut source := Str.with_capacity(32)
     source.push_str("new")

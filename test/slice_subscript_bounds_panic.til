@@ -3,6 +3,6 @@ mode cli
 // #329: a slicing subscript panics on a bad bound, as an index does; the
 // method call (`names.slice(1, 9)?`) is the form that can be caught.
 main := proc() {
-    names := vec(Str, "a", "b", "c")
+    names := [..]Str.["a", "b", "c"]
     println(names[1..9].len().to_str())
 }

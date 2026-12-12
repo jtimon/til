@@ -1279,12 +1279,12 @@ owned_joined472 := format("ab", "cd")
 OwnedNames472 := struct { namespace:
     joined := "xyz"
     count := func() returns USize {
-        parts := array(Str, "p", "q", "r")
+        parts := Str.["p", "q", "r"]
         return parts.len() + OwnedNames472.joined.len()
     }
 }
 owned_locals472 := func() returns USize {
-    records := array(OwnedRecord472, OwnedRecord472(address = 11, byte = 3), OwnedRecord472(address = 22, byte = 5))
+    records := OwnedRecord472.[OwnedRecord472(address = 11, byte = 3), OwnedRecord472(address = 22, byte = 5)]
     mut words := Vec(Str).new()
     words.push(own format("a", "b"))
     words.push(own format("ta", "il"))

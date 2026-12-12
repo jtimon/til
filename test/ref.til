@@ -137,7 +137,7 @@ throw_required_borrow := func(mut value: I64, fail: Bool) returns I64 throws Ref
 }
 
 test_own_carrier_keeps_borrowed_referent := test() {
-    mut values := vec(I64, 41)
+    mut values := [..]I64.[41]
     ref mut n: I64 = values.unsafe_get(0)
     copied := copy_owned_carrier(own RefOwnedCarrier(label = format("owned ", "carrier"), value = n))
     ref alias: I64 = copied.value
@@ -155,7 +155,7 @@ test_own_carrier_keeps_borrowed_referent := test() {
 }
 
 GlobalSafeRef := enum { None, Some: ref I64 }
-global_safe_owner := vec(I64, 41)
+global_safe_owner := [..]I64.[41]
 mut global_safe_saved := GlobalSafeRef.None
 mut global_safe_holder := RefOwnedCarrier(value = global_safe_owner.unsafe_get(0))
 mut global_safe_many: Vec(GlobalSafeRef) = Vec(GlobalSafeRef).new()
@@ -198,7 +198,7 @@ test_global_retention_uses_referent_owner := test() {
 }
 
 test_local_shadow_is_not_a_global_escape := test() {
-    local_owner := vec(I64, 99)
+    local_owner := [..]I64.[99]
     mut global_safe_saved := GlobalSafeRef.None
     global_safe_saved = GlobalSafeRef.Some(local_owner.unsafe_get(0))
     switch global_safe_saved {
@@ -219,7 +219,7 @@ test_global_getter_destination := test() {
 
     // Copying the global's carrier creates local storage. Its ref field may
     // borrow a local owner that outlives the copy.
-    local := vec(I64, 73)
+    local := [..]I64.[73]
     mut copy := global_safe_target().clone()
     ref mut local_alias: RefOwnedCarrier = safe_holder_identity(copy)
     local_alias.value = local.unsafe_get(0)

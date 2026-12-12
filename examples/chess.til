@@ -36,10 +36,10 @@ DIFF_BTN_W : I32 = 30
 // Black: 7=pawn 8=knight 9=bishop 10=rook 11=queen 12=king
 // Color: pieces 1-6 are white, 7-12 are black
 
-PIECE_NAMES := array(Str, ".", "P", "N", "B", "R", "Q", "K", "p", "n", "b", "r", "q", "k")
+PIECE_NAMES := Str.[".", "P", "N", "B", "R", "Q", "K", "p", "n", "b", "r", "q", "k"]
 
 // Initial board (row 0 = top = rank 8, black side)
-INIT_BOARD := array(I64,
+INIT_BOARD := I64.[
     10, 8, 9, 11, 12, 9, 8, 10,
      7, 7, 7,  7,  7, 7, 7,  7,
      0, 0, 0,  0,  0, 0, 0,  0,
@@ -48,7 +48,7 @@ INIT_BOARD := array(I64,
      0, 0, 0,  0,  0, 0, 0,  0,
      1, 1, 1,  1,  1, 1, 1,  1,
      4, 2, 3,  5,  6, 3, 2,  4
-)
+]
 
 // Returns true if piece belongs to white (1-6)
 is_white := func(piece: I64) returns Bool {
@@ -89,8 +89,8 @@ copy_board := func(mut dst: [64]I64, src: [64]I64) {
 is_attacked := func(board: [64]I64, r: I64, c: I64, by_side: I64) returns Bool {
     // Check knight attacks
     mut ki := 0
-    KN_DR := array(I64, -2, -2, -1, -1, 1, 1, 2, 2)
-    KN_DC := array(I64, -1, 1, -2, 2, -2, 2, -1, 1)
+    KN_DR := I64.[-2, -2, -1, -1, 1, 1, 2, 2]
+    KN_DC := I64.[-1, 1, -2, 2, -2, 2, -1, 1]
     while ki.lt(8) {
         ref dr : I64 = KN_DR[ki.to_usize()]
         ref dc : I64 = KN_DC[ki.to_usize()]
@@ -140,8 +140,8 @@ is_attacked := func(board: [64]I64, r: I64, c: I64, by_side: I64) returns Bool {
     }
 
     // Check rook/queen attacks (straight lines)
-    DIRS_R := array(I64, -1, 1, 0, 0)
-    DIRS_C := array(I64, 0, 0, -1, 1)
+    DIRS_R := I64.[-1, 1, 0, 0]
+    DIRS_C := I64.[0, 0, -1, 1]
     mut di := 0
     while di.lt(4) {
         ref sdr : I64 = DIRS_R[di.to_usize()]
@@ -167,8 +167,8 @@ is_attacked := func(board: [64]I64, r: I64, c: I64, by_side: I64) returns Bool {
     }
 
     // Check bishop/queen attacks (diagonals)
-    DIAG_R := array(I64, -1, -1, 1, 1)
-    DIAG_C := array(I64, -1, 1, -1, 1)
+    DIAG_R := I64.[-1, -1, 1, 1]
+    DIAG_C := I64.[-1, 1, -1, 1]
     mut bi := 0
     while bi.lt(4) {
         ref bdr : I64 = DIAG_R[bi.to_usize()]
@@ -330,8 +330,8 @@ gen_moves := func(board: [64]I64, mut tmp: [64]I64, idx: I64, side: I64,
 
     if pt.eq(2) {
         // Knight
-        KN_DR := array(I64, -2, -2, -1, -1, 1, 1, 2, 2)
-        KN_DC := array(I64, -1, 1, -2, 2, -2, 2, -1, 1)
+        KN_DR := I64.[-2, -2, -1, -1, 1, 1, 2, 2]
+        KN_DC := I64.[-1, 1, -2, 2, -2, 2, -1, 1]
         mut ki := 0
         while ki.lt(8) {
             ref dr : I64 = KN_DR[ki.to_usize()]
@@ -353,8 +353,8 @@ gen_moves := func(board: [64]I64, mut tmp: [64]I64, idx: I64, side: I64,
 
     if pt.eq(3).or(pt.eq(5)) {
         // Bishop or Queen (diagonals)
-        DIAG_R := array(I64, -1, -1, 1, 1)
-        DIAG_C := array(I64, -1, 1, -1, 1)
+        DIAG_R := I64.[-1, -1, 1, 1]
+        DIAG_C := I64.[-1, 1, -1, 1]
         mut di := 0
         while di.lt(4) {
             ref sdr : I64 = DIAG_R[di.to_usize()]
@@ -390,8 +390,8 @@ gen_moves := func(board: [64]I64, mut tmp: [64]I64, idx: I64, side: I64,
 
     if pt.eq(4).or(pt.eq(5)) {
         // Rook or Queen (straight lines)
-        DIRS_R := array(I64, -1, 1, 0, 0)
-        DIRS_C := array(I64, 0, 0, -1, 1)
+        DIRS_R := I64.[-1, 1, 0, 0]
+        DIRS_C := I64.[0, 0, -1, 1]
         mut di := 0
         while di.lt(4) {
             ref sdr : I64 = DIRS_R[di.to_usize()]
@@ -637,7 +637,7 @@ chess_unpack_cf := func(b: Board) returns [6]I64 {
 chess_heuristic : Heuristic = (b) {
     ref cb : Board = b
     side := chess_unpack_side(cb)
-    WEIGHTS := array(I64, 0, 1, 3, 3, 5, 10, 0)
+    WEIGHTS := I64.[0, 1, 3, 3, 5, 10, 0]
     mut score := 0
     mut i := 0
     while i.lt(64) {
@@ -1113,7 +1113,7 @@ main := proc() {
         }
 
         // File labels (a-h)
-        FILE_LABELS := array(Str, "a", "b", "c", "d", "e", "f", "g", "h")
+        FILE_LABELS := Str.["a", "b", "c", "d", "e", "f", "g", "h"]
         mut fi : I32 = 0
         while fi < 8 {
             DrawText(FILE_LABELS[fi.to_usize()].c_str, fi * CELL + CELL / 2 - 4, BOARD_Y + CELL * 8 + 5, 16, GRAY_100)

@@ -4,12 +4,12 @@ mode cli
 main := proc() {
     // Independent byte oracle: a matching encoder/decoder bug must not pass
     // merely because the round trip below returns its input.
-    expected := array(U8,
+    expected := U8.[
         0x00, 0x01, 0x7f, 0xc2, 0x80, 0xc3, 0xbf, 0xdf, 0xbf,
         0xe0, 0xa0, 0x80, 0xed, 0x9f, 0xbf, 0xee, 0x80, 0x80,
-        0xef, 0xbf, 0xbf, 0xf0, 0x90, 0x80, 0x80, 0xf4, 0x8f, 0xbf, 0xbf)
+        0xef, 0xbf, 0xbf, 0xf0, 0x90, 0x80, 0x80, 0xf4, 0x8f, 0xbf, 0xbf]
     mut offset : USize = 0
-    for code : I64 in array(I64, 0, 1, 127, 128, 255, 2047, 2048, 0xd7ff, 0xe000, 0xffff, 0x10000, 0x10ffff) {
+    for code : I64 in I64.[0, 1, 127, 128, 255, 2047, 2048, 0xd7ff, 0xe000, 0xffff, 0x10000, 0x10ffff] {
         text := Str.from_codepoint(code)
         for i in 0..text.len() {
             assert(text.get(i).cast(U8) == expected[offset])
@@ -43,7 +43,7 @@ main := proc() {
         if first >= 128 { assert(decoded.value == 0xfffd) }
         assert(text.read_utf8(decoded.end).value == 65)
     }
-    for first : I64 in array(I64, 0xe0, 0xed, 0xf0, 0xf4) {
+    for first : I64 in I64.[0xe0, 0xed, 0xf0, 0xf4] {
         mut second : U8 = 0x80
         if first == 0xed { second = 0xa0 }
         if first == 0xf4 { second = 0x90 }

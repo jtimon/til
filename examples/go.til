@@ -806,7 +806,7 @@ main := proc() {
 
         // Star points (hoshi)
         if board_size == 9 {
-            HOSHI := array(I64, 2, 2, 2, 6, 4, 4, 6, 2, 6, 6)
+            HOSHI := I64.[2, 2, 2, 6, 4, 4, 6, 2, 6, 6]
             mut hi : I32 = 0
             while hi < 10 {
                 ref hr : I64 = HOSHI[hi.to_usize()]
@@ -816,7 +816,7 @@ main := proc() {
             }
         }
         if board_size == 13 {
-            HOSHI := array(I64, 3, 3, 3, 9, 6, 6, 9, 3, 9, 9)
+            HOSHI := I64.[3, 3, 3, 9, 6, 6, 9, 3, 9, 9]
             mut hi : I32 = 0
             while hi < 10 {
                 ref hr : I64 = HOSHI[hi.to_usize()]
@@ -826,7 +826,7 @@ main := proc() {
             }
         }
         if board_size == 19 {
-            HOSHI := array(I64, 3, 3, 3, 9, 3, 15, 9, 3, 9, 9, 9, 15, 15, 3, 15, 9, 15, 15)
+            HOSHI := I64.[3, 3, 3, 9, 3, 15, 9, 3, 9, 9, 9, 15, 15, 3, 15, 9, 15, 15]
             mut hi : I32 = 0
             while hi < 18 {
                 ref hr : I64 = HOSHI[hi.to_usize()]
@@ -837,7 +837,7 @@ main := proc() {
         }
 
         // Coordinate labels
-        COL_LABELS := array(Str, "A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T")
+        COL_LABELS := Str.["A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T"]
         mut ci : I32 = 0
         while ci < board_size.to_i32() {
             ref cl : Str = COL_LABELS[ci.to_usize()]

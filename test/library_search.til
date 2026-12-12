@@ -25,7 +25,7 @@ library_search_in := proc(command: Cmd, dir: Str) {
 // libunwind. Windows resolves a DLL's imports from the program's directory
 // and PATH, not from the importing DLL's directory (CI run 3217: with the
 // runtime alone beside it, a host still failed with 0xC0000135).
-WINDOWS_ASAN_DLLS := array(Str, "libclang_rt.asan_dynamic-x86_64.dll", "libc++.dll", "libunwind.dll")
+WINDOWS_ASAN_DLLS := Str.["libclang_rt.asan_dynamic-x86_64.dll", "libc++.dll", "libunwind.dll"]
 
 // Copy those DLLs beside a program built with --asan that runs with an
 // empty PATH, as such a test does the program's other DLLs. They come from

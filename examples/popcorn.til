@@ -16,7 +16,7 @@ main := proc(args: ..Str) {
 
     // Popcorn melody (Gershon Kingsley, 1969)
     // Frequencies in Hz, 0 = rest
-    notes := array(I64,
+    notes := I64.[
         // Phrase 1
         523, 587, 622, 587, 622, 523, 415, 0,
         // Phrase 1 repeat
@@ -30,7 +30,7 @@ main := proc(args: ..Str) {
         415, 523, 415, 523, 466, 415, 466, 0,
         // Phrase 1 finale
         523, 587, 622, 587, 622, 523, 415, 0
-    )
+    ]
     num_notes : I64 = 56
     note_dur : I64 = 130
     gap : I64 = 150

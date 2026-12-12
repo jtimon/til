@@ -233,7 +233,7 @@ test_match_arm_direct_bang_value := test() {
 }
 
 test_checked_bool_container_short_circuit := test() {
-    values:=array(Bool,true,false)
+    values:=Bool.[true,false]
     assert((values[0] && values[1]).not())
     assert(values[1] || values[0])
     assert(values[0].and(values[0]))

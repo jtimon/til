@@ -3088,7 +3088,7 @@ priv mlir_llvm_parameters := func(text: Str) returns Vec(Str) {
 }
 
 priv mlir_llvm_parameter_abi := func(parameter: Str) returns Str {
-    for kind : Str in array(Str,"byval","sret") {
+    for kind : Str in Str.["byval","sret"] {
         position := parameter.find(format(" ",kind,"("))
         if position < 0 { continue }
         start := position.to_usize()+1

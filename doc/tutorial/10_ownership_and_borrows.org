@@ -70,7 +70,7 @@ display(name)
 provides a common example:
 
 #+begin_src til :doctest
-names := vec(Str, "Ada", "Grace")
+names := [..]Str.["Ada", "Grace"]
 ref first : Str = names[0]
 println(first)
 #+end_src

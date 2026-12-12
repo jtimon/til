@@ -59,7 +59,7 @@ expect_output_contains := proc(command: Cmd, expected: Str) {
 // the same rule as C: an identical run rewrites nothing, another program at
 // the same -o is rebuilt, and an edit retranslates.
 check_backend_reuse := proc(compiler: Str, backend: Str, extension: Str) {
-    for which : Str in array(Str, "one", "two") {
+    for which : Str in Str.["one", "two"] {
         File.writefile(format(WORK, "/", backend, "_", which, ".til"),
             format("mode cli\nmain := proc() { println(\"", which, " ", backend, "\") }\n"))!
     }
@@ -163,7 +163,7 @@ main := proc(args: ..Str) {
     check_command(Cmd.new(compiler, "run", "bar/main.til"), "second406\n")
     mut ext := ""
     if host_os() == "windows" { ext = ".exe" }
-    for stem : Str in array(Str, "foo/main", "bar/main") {
+    for stem : Str in Str.["foo/main", "bar/main"] {
         if File.is_file(format(WORK, "/bin/", stem, ext)).not() {
             panic("missing directory-preserving executable: ", stem)
         }
@@ -193,7 +193,7 @@ main := proc(args: ..Str) {
     check_command(Cmd.new(format("./", shared)), "second406\n")
     check_command(Cmd.new(compiler, "run", "-o", shared, "foo/main.til"), "first406\n")
 
-    for source : Str in array(Str, "foo/main.til", "bar/main.til") {
+    for source : Str in Str.["foo/main.til", "bar/main.til"] {
         check_command(Cmd.new(compiler, "translate", "-c", "shared.c", source),
             "Generated: shared.c\nGenerated: shared_forward.h\n")
     }
@@ -212,7 +212,7 @@ main := proc(args: ..Str) {
     // #472: the reuse stamp is a line of the generated C. It names its
     // files as seen from the output's directory, so the same program in two
     // places translates to the same bytes.
-    for place : Str in array(Str, "place_a", "place_b") {
+    for place : Str in Str.["place_a", "place_b"] {
         mkdir_p(format(WORK, "/", place))
         File.writefile(format(WORK, "/", place, "/main.til"), "mode script\nprintln(\"placed472\")\n")!
         placed := Cmd.new(compiler, "translate", "main.til")
@@ -237,9 +237,9 @@ main := proc(args: ..Str) {
     // A bare source name must resolve link_c beside that source, just like
     // ./ and absolute spellings. A subdirectory's own C file must win over
     // the identically named file in cwd, in both execution paths.
-    for command : Str in array(Str, "interpret", "run") {
-        for source : Str in array(Str, "linked.til", "./linked.til",
-            "foo/../linked.til", realpath_str(format(WORK, "/linked.til"))) {
+    for command : Str in Str.["interpret", "run"] {
+        for source : Str in Str.["linked.til", "./linked.til",
+            "foo/../linked.til", realpath_str(format(WORK, "/linked.til"))] {
             check_command(Cmd.new(compiler, command, source), "17\n")
         }
         check_command(Cmd.new(compiler, command, "foo/linked.til"), "41\n")
@@ -358,7 +358,7 @@ main := proc(args: ..Str) {
             "if [ $compile = 1 ]; then printf 'til-build-stamp:%s;' \"$stamp\" > \"$out\"; exit 0; fi\n",
             "sleep 0.05\necho link >> links.log\ncat $objects > \"$out\"\n"))!
         check_command(Cmd.new("chmod", "+x", "fakecc.sh"), "")
-        for expected_links : Str in array(Str, "1", "1", "2", "3") {
+        for expected_links : Str in Str.["1", "1", "2", "3"] {
             if expected_links == "2" {
                 edit(format(WORK, "/vendor/macos/frameworks/TilStub.tbd"), "stub 2\n")
             } else if expected_links == "3" {
@@ -383,8 +383,8 @@ main := proc(args: ..Str) {
     File.writefile(format(WORK, "/libb/same.til"),
         "mode lib\nlib_sub442 := func(a: I64, b: I64) returns I64 { return a - b }\n")!
     lib_so := format("gen/lib/libsame", shared_lib_extension(detect_current_target()))
-    lib_files := array(Str, "gen/til/liba/same.c", "gen/til/same.h", "gen/til/same.til",
-        "gen/til/same.py", lib_so, "gen/lib/libsame.a")
+    lib_files := Str.["gen/til/liba/same.c", "gen/til/same.h", "gen/til/same.til",
+        "gen/til/same.py", lib_so, "gen/lib/libsame.a"]
     first_lib := Cmd.new(compiler, "build", "liba/same.til")
     first_lib.cwd(WORK)
     first_lib.capture()
@@ -431,10 +431,10 @@ main := proc(args: ..Str) {
         File.writefile(format(WORK, "/bar/backend.til"), "mode cli\nmain := proc() { println(\"second backend\") }\n")!
         // Translation needs neither the assembler nor LLVM tools. Every
         // backend must retain the source hierarchy and its exact reporting.
-        for backend : Str in array(Str, "fasm", "mlir") {
+        for backend : Str in Str.["fasm", "mlir"] {
             mut suffix := ".fasm"
             if backend == "mlir" { suffix = ".mlir" }
-            for directory : Str in array(Str, "foo", "bar") {
+            for directory : Str in Str.["foo", "bar"] {
                 source := format(directory, "/backend.til")
                 generated := format("gen/", backend, "/", directory, "/backend", suffix)
                 check_command(Cmd.new(compiler, "translate", format("--backend=", backend), source),

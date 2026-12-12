@@ -13,7 +13,7 @@ library_namespace_b_throwing := func(value: I64) returns I64 throws BindingPaylo
 library_link_helper := ext_func(shallow value: I64) returns shallow I64 {}
 
 library_namespace_b_value := func() returns I64 {
-    values := array(I64, 20, 22)
+    values := I64.[20, 22]
     return values[0].clone() + values[1].clone()
 }
 

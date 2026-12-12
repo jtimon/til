@@ -39,7 +39,7 @@ main := proc() returns I64 {
     private_build.cwd(WORK)
     private_build.capture()
     if private_build.run() == 0 { panic("TilVm private-member violations compiled") }
-    for member : Str in vec(Str, "TilVm.close", "TilVm.clone", "TilVmCallback.close") {
+    for member : Str in Str.["TilVm.close", "TilVm.clone", "TilVmCallback.close"] {
         diagnostic := format("'", member, "' is private to its struct")
         if private_build.out().contains(diagnostic).not() {
             panic("TilVm private-member rejection missing: ", diagnostic, "\n", private_build.out(), private_build.err())
@@ -54,8 +54,8 @@ main := proc() returns I64 {
     lifetime_build.cwd(WORK)
     lifetime_build.capture()
     if lifetime_build.run() == 0 { panic("callback lifetime violations compiled") }
-    for diagnostic : Str in vec(Str, "cannot return a borrow of local 'vm'", "use of 'vm' after ownership transfer", "use of 'callback' after ownership transfer", "use of 'second' after ownership transfer", "cannot reassign 'vm'",
-        "cannot return a borrow of local 'shared_vm'", "use of 'shared_vm' after ownership transfer", "cannot reassign 'shared_vm'") {
+    for diagnostic : Str in Str.["cannot return a borrow of local 'vm'", "use of 'vm' after ownership transfer", "use of 'callback' after ownership transfer", "use of 'second' after ownership transfer", "cannot reassign 'vm'",
+        "cannot return a borrow of local 'shared_vm'", "use of 'shared_vm' after ownership transfer", "cannot reassign 'shared_vm'"] {
         if lifetime_build.out().contains(diagnostic).not() {
             panic("callback lifetime diagnostic missing: ", diagnostic, "\n", lifetime_build.out(), lifetime_build.err())
         }

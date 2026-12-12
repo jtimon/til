@@ -3795,7 +3795,8 @@ priv infer_array_vec_fcall := proc(mut scope: TypeScope, mut e: Expr, name: Str,
             // one only at run time. Reported once, at the first such element.
             if name.eq("array").and(array_splat_reported.not()) {
                 array_splat_reported = true
-                e.children[si].type_error("a literal with a '..' element has no fixed length, so it cannot be an Array: write [..]T.[...] or vec(T, ...), or declare it as Vec(T)", ctx)
+                e.children[si].type_error(format("a literal with a '..' element has no fixed length, so it cannot be an Array: make it a Vec, with [..]",
+                    elem_type, ". in front of the literal or by declaring it as [..]", elem_type), ctx)
             }
             validate_splat_elem_type(scope, e.children[si], elem_type,
                 format("the '", elem_type, "' element type of this ", name, "() literal"), ctx)
@@ -16512,7 +16513,7 @@ priv update_parameter_effects := func(e: Expr, scope: TypeScope, self_type: Str,
     }
     if interesting.not() { return false }
     mut aliases := Map(Str, ParameterPlaces).new()
-    for pi, param : Declaration in fd.sig.params { aliases.set(param.name, own ParameterPlaces(values = vec(ParameterPlace, ParameterPlace(parameter = pi)))) }
+    for pi, param : Declaration in fd.sig.params { aliases.set(param.name, own ParameterPlaces(values = [..]ParameterPlace.[ParameterPlace(parameter = pi)])) }
     mut effects := ParameterEffects()
     parameter_effect_walk(e.children[0], aliases, effects, fd, scope, self_type, ctx)
     key := word_bits(to_ptr(fd)).to_uptr()

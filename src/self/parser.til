@@ -1312,6 +1312,34 @@ priv parser_ident_text := func(p: Parser, e: Expr) returns Str {
     return ""
 }
 
+// The source of the list literal just parsed, from its `[` to its `]`,
+// on one line: an error message shows the user's own elements.
+priv list_literal_source := func(p: Parser) returns Str {
+    close := p.pos.sub(1)
+    mut open := close
+    mut depth : I64 = 0
+    while true {
+        ref t : Token = p.tokens[open]
+        if t.type == TokenType.RBracket { depth = depth.add(1) }
+        if t.type == TokenType.LBracket {
+            depth = depth.sub(1)
+            if depth == 0 { break }
+        }
+        open = open.sub(1)
+    }
+    ref first : Token = p.tokens[open]
+    ref last : Token = p.tokens[close]
+    raw := p.source.substr(first.start, last.start.add(last.len).sub(first.start))
+    mut text := Str.with_capacity(raw.len())
+    for line : Str in raw.split("\n") {
+        part := line.trim()
+        if part.is_empty() { continue }
+        if text.is_empty().or(text.ends_with("[")).not() { text.push_str(" ") }
+        text.push_str(part)
+    }
+    return text
+}
+
 // #330: a literal whose type is a sized Array, declared or in its prefix
 // (`[3]I64.[...]`). Its length is checked against N here, where both are
 // known. (With a `..` element there is no count to check; the typer rejects
@@ -1320,9 +1348,10 @@ priv parser_ident_text := func(p: Parser, e: Expr) returns Str {
 priv finish_list_literal := func(mut p: Parser, own literal: Expr, hint: ListLiteralHint, line: U32, col: U32) returns Expr {
     if hint.slice {
         count := literal.children.len().sub(2).to_str()
-        parse_fail(p, line, col, "a slice has no literal: it borrows elements another value owns. Write [..]",
-            hint.elem_type, ".[...] for a Vec, [", count, "]", hint.elem_type, ".[...] for an Array, or just ",
-            hint.elem_type, ".[...] and the compiler counts the elements")
+        text := list_literal_source(p)
+        parse_fail(p, line, col, "a slice has no literal: it borrows elements another value owns. For a Vec write [..]",
+            hint.elem_type, ".", text, ", for an Array ", hint.elem_type, ".", text, " (the compiler counts the elements) or [",
+            count, "]", hint.elem_type, ".", text)
         return literal
     }
     if hint.length.len() == 0 { return literal }
@@ -3870,7 +3899,9 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
         // body, where `[names] {` would otherwise read as a capture list.
         // A capture block is nothing a loop can iterate, so here it is a
         // literal, and its elements have the type the loop declares.
-        if check(p, TokenType.LBracket) {
+        // A bracket type in front (`[..]Str.["a"]`, `[2][2]I64.new()`) is
+        // an ordinary expression.
+        if check(p, TokenType.LBracket).and(bracket_starts_type(p).not()) {
             node.add_child(own parse_list_literal(p, "array", for_elem, peek_line(p), peek_col(p)))
         } else {
             node.add_child(own parse_expression(p))

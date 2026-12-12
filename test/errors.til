@@ -37,7 +37,7 @@ nested_arguments := func(a: Vec(F32), mut trace: I64, mut calls: I64) returns F3
 }
 
 test_nested_question_returns_and_arguments := test() {
-    a := vec(F32, 4)
+    a := [..]F32.[4]
     empty := Vec(F32).new()
     assert_eq(F32, nested_pair(a, a)!, 8)
     mut caught := 0
@@ -56,7 +56,7 @@ test_nested_question_returns_and_arguments := test() {
 }
 
 test_nested_question_initializers_and_stores := test() {
-    a := vec(F32, 4)
+    a := [..]F32.[4]
     empty := Vec(F32).new()
     mut caught := 0
     good := a.get(0)? + a.get(0)?
@@ -94,9 +94,9 @@ nested_conditions := func(values: Vec(F32), mut branches: I64) throws OutOfBound
 }
 
 test_nested_question_callbacks_and_conditions := test() {
-    values := vec(F32, 4, 5)
+    values := [..]F32.[4, 5]
     empty := Vec(F32).new()
-    short_values := vec(F32, 4)
+    short_values := [..]F32.[4]
     assert_eq(F32, nested_callback_pair(nested_read, values)!, 9)
     mut caught := 0
     nested_callback_pair(nested_read, empty)? catch (err: OutOfBounds) { caught++ }
@@ -120,7 +120,7 @@ nested_snapshot := func(mut values: Vec(F32)) returns F32 throws OutOfBounds {
 }
 
 test_nested_question_value_snapshot := test() {
-    mut values := vec(F32, 1)
+    mut values := [..]F32.[1]
     assert_eq(F32, nested_snapshot(values)!, 12)
     assert_eq(F32, values[0], 11)
 }
@@ -145,7 +145,7 @@ nested_ref_return_bang := func(values: Vec(F32)) returns ref F32 throws OutOfBou
 }
 
 test_nested_question_reference_lifetimes := test() {
-    values := vec(F32, 4)
+    values := [..]F32.[4]
     empty := Vec(F32).new()
     assert_eq(F32, nested_ref_initializer(values)!, 4)
     assert_eq(F32, nested_ref_initializer_bang(values)!, 4)
@@ -174,7 +174,7 @@ nested_question_inside_bang := func(values: Vec(F32)) returns F32 throws OutOfBo
 }
 
 test_nested_question_variadic_and_bang := test() {
-    values := vec(F32, 4)
+    values := [..]F32.[4]
     empty := Vec(F32).new()
     assert_eq(Str, nested_format(values)!, "value 4")
     assert_eq(F32, nested_question_inside_bang(values)!, 4)
@@ -185,7 +185,7 @@ test_nested_question_variadic_and_bang := test() {
 }
 
 test_nested_question_owned_result := test() {
-    values := vec(F32, 4)
+    values := [..]F32.[4]
     empty := Vec(F32).new()
     good := nested_owned(values.get(0)?)
     assert_eq(Str, good, "value 4")
@@ -279,7 +279,7 @@ test_throwing_loop_condition := test() {
 // A bang call in a while condition runs on every iteration, not once in
 // front of the loop: `xs[i]` is a subscript bang. It used to loop forever.
 test_bang_in_loop_condition := test() {
-    xs := vec(I64, 1, 1, 2)
+    xs := [..]I64.[1, 1, 2]
     mut i : USize = 0
     while xs[i] == 1 { i = i + 1 }
     assert_eq(USize, i, 2)
@@ -297,7 +297,7 @@ throwing_bang_index := func(values: Vec(I64)) returns I64 throws AAAError {
 }
 
 test_simplest_catch := test() {
-    values := vec(I64, 42)
+    values := [..]I64.[42]
     assert(throwing_bang_index(values)! == 42)
     assert(throwing_index(values, 0)! == 42)
     mut caught_bounds := false
@@ -678,7 +678,7 @@ test_rethrow_catch_variable := test() {
 // legal. The rejected shapes (a use inside the catch, or after a catch
 // that falls through) are in test/typer_errors.til.
 ref_get_or := func(i: USize) returns I64 {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     ref x : I64 = arr.get(i)?
     catch (err: OutOfBounds) { return -1 }
     return x.clone()
@@ -1173,7 +1173,7 @@ test_i16_safe_mul_overflow := test() {
 // use after a catch that falls through. assert(false) aborts at runtime
 // but assert is conditional, not noreturn; panic is.
 test_array_get_ok := test() {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     ref v : I64 = arr.get(1)?
     catch (err: OutOfBounds) {
         panic("unexpected OutOfBounds")
@@ -1182,7 +1182,7 @@ test_array_get_ok := test() {
 }
 
 test_array_get_oob := test() {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     mut caught := false
     ref _v : I64 = arr.get(99)?
     catch (err: OutOfBounds) {
@@ -1194,13 +1194,13 @@ test_array_get_oob := test() {
 // The bang form panics on OOB (same as the old behavior). The
 // success path returns the element normally.
 test_array_get_bang_ok := test() {
-    arr := array(I64, 5, 6, 7)
+    arr := I64.[5, 6, 7]
     ref v : I64 = arr.get(2)!
     assert(v.eq(7))
 }
 
 test_vec_get_oob := test() {
-    mut v := vec(I64)
+    mut v := [..]I64.[]
     v.push(own 10)
     v.push(own 20)
     mut caught := false
@@ -1230,7 +1230,7 @@ ThrowStoreHolder := struct {
 }
 
 test_assign_from_ref_throw_oob := test() {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     mut r : I64 = -1
     r = arr.get(99)?
     catch (err: OutOfBounds) { r = 42 }
@@ -1238,7 +1238,7 @@ test_assign_from_ref_throw_oob := test() {
 }
 
 test_assign_from_ref_throw_ok := test() {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     mut r : I64 = -1
     r = arr.get(1)?
     catch (err: OutOfBounds) { r = 42 }
@@ -1248,7 +1248,7 @@ test_assign_from_ref_throw_ok := test() {
 // The throwing call nested inside the stored expression: `.add(1)` reads
 // the same null ref, so the whole store has to move under the guard.
 test_assign_from_nested_ref_throw_oob := test() {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     mut r : I64 = -1
     r = arr.get(99)?.add(1)
     catch (err: OutOfBounds) { r = 42 }
@@ -1256,7 +1256,7 @@ test_assign_from_nested_ref_throw_oob := test() {
 }
 
 test_assign_from_nested_ref_throw_ok := test() {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     mut r : I64 = -1
     r = arr.get(1)?.add(1)
     catch (err: OutOfBounds) { r = 42 }
@@ -1264,7 +1264,7 @@ test_assign_from_nested_ref_throw_ok := test() {
 }
 
 test_field_assign_from_ref_throw_oob := test() {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     mut h := ThrowStoreHolder()
     h.x = arr.get(99)?
     catch (err: OutOfBounds) { h.x = 42 }
@@ -1272,7 +1272,7 @@ test_field_assign_from_ref_throw_oob := test() {
 }
 
 test_field_assign_from_ref_throw_ok := test() {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     mut h := ThrowStoreHolder()
     h.x = arr.get(1)?
     catch (err: OutOfBounds) { h.x = 42 }
@@ -1283,7 +1283,7 @@ test_field_assign_from_ref_throw_ok := test() {
 // still copies out of the container exactly once on the success path and
 // touches nothing on the error path.
 test_assign_from_ref_throw_owned_elem := test() {
-    mut v := vec(Str)
+    mut v := [..]Str.[]
     v.push(own "hello")
     mut s := ""
     s = v.get(0)?
@@ -1297,7 +1297,7 @@ test_assign_from_ref_throw_owned_elem := test() {
 
 // The statements after the guarded store still run on the success path.
 test_assign_from_ref_throw_after_ok := test() {
-    arr := array(I64, 10, 20, 30)
+    arr := I64.[10, 20, 30]
     mut r : I64 = -1
     mut after := 0
     r = arr.get(1)?

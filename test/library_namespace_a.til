@@ -102,7 +102,7 @@ library_namespace_a_value := func() returns I64 {
 library_namespace_a_value_alias := library_namespace_a_value
 
 library_namespace_a_values := func() returns [2]I64 {
-    return array(I64, 10, 11)
+    return I64.[10, 11]
 }
 
 library_namespace_a_link_value := func() returns I64 {

@@ -79,7 +79,7 @@ main := proc(compiler_path: Str) {
 
     index := File.readfile(format(WORK, "/doc/gen/index.org"))!
     search := File.readfile(format(WORK, "/doc/gen/search.js"))!
-    for name : Str in vec(Str, "TilVm", "grapheme_next", "sha256", "DynVec", "File") {
+    for name : Str in Str.["TilVm", "grapheme_next", "sha256", "DynVec", "File"] {
         expect(count_matches(index, format("][", name, "]]\n")) == 1, "missing/duplicate index entry: ", name)
         expect(count_matches(search, format("{name:\"", name, "\",")) == 1, "missing/duplicate search entry: ", name)
     }

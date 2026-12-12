@@ -124,7 +124,7 @@ test_prerequisites := test() {
         "panic(\"unknown worker action\")\n}\n"))!
     check_readiness()
     // Self and forward prerequisites are rejected before any test is spawned.
-    for parent : USize in array(USize, 0, 1) {
+    for parent : USize in USize.[0, 1] {
         invalid := format(root, "/invalid.til")
         File.writefile(invalid, format(
             "mode test\nsuite := import(\"../../src/test_scheduler\")\nJob := suite.Test\n",
@@ -136,7 +136,7 @@ test_prerequisites := test() {
         assert(cmd.run() != 0)
         expect(cmd.out().contains("test prerequisite must be registered earlier"), cmd.out(), cmd.err())
     }
-    for j : USize in array(USize, 1, 2) {
+    for j : USize in USize.[1, 2] {
         check_execution(compiler, worker, format(root, "/ok_", j.to_str()), j, false)
         check_execution(compiler, worker, format(root, "/fail_", j.to_str()), j, true)
     }
@@ -161,7 +161,7 @@ test_totals_failed_write_preserves_history := test() {
     executable := format(root, "/worker")
     File.writefile(worker, format("mode cli\nimport(\"../../src/test_scheduler\")\n",
         "main := proc(path: Str, scenario: Str) { mut data := Str.with_capacity(8192); for _ in 0..8192 { data.push_str(\"x\") }; ",
-        "replace_totals(path, vec(Str, \"commit\", \"time\"), vec(Str, \"new\", data))?; ",
+        "replace_totals(path, [..]Str.[\"commit\", \"time\"], [..]Str.[\"new\", data])?; ",
         "catch (msg: Str) { assert(scenario == \"both\"); expected := format(path, \": record 2, field 2: unterminated quoted field; cleanup: close '\", path, \".\", process_id(), \".tmp': \"); assert(msg.starts_with(expected)); return }; ",
         "catch (err: FileError) { assert(scenario == \"write\"); println(err.operation); return }; panic(\"expected write failure\") }\n"))!
     Cmd.new("bin/til", "build", "-o", executable, worker).run_checked()
@@ -213,7 +213,7 @@ test_totals_failed_stage_removal := test() {
     worker := format(root, "/worker.til")
     executable := format(root, "/worker")
     File.writefile(worker, format("mode cli\nimport(\"../../src/test_scheduler\")\nlink_c(\"deny_stage.c\")\n",
-        "main := proc(path: Str) { println(process_id().to_str()); replace_totals(path, vec(Str, \"commit\", \"time\"), vec(Str, \"new\", \"9\"))?; ",
+        "main := proc(path: Str) { println(process_id().to_str()); replace_totals(path, [..]Str.[\"commit\", \"time\"], [..]Str.[\"new\", \"9\"])?; ",
         "catch (err: FileError) { panic(err.to_str()) }; catch (msg: Str) { println(msg); return }; panic(\"expected parse failure\") }\n"))!
     Cmd.new("bin/til", "build", "-o", executable, worker).run_checked()
     child := Cmd.new(executable, path)
@@ -237,7 +237,7 @@ test_totals_existing_stage := test() {
     File.writefile(path, "history\n")!
     File.writefile(stage, "other writer\n")!
     mut caught := false
-    suite.replace_totals(path, vec(Str, "commit"), vec(Str, "new"))?
+    suite.replace_totals(path, [..]Str.["commit"], [..]Str.["new"])?
     catch (msg: Str) { panic(msg) }
     catch (err: FileError) { caught = err.path == stage && err.operation == "open" && err.code != 0 }
     assert(caught)
@@ -252,7 +252,7 @@ test_totals_malformed_tail := test() {
     original := "commit,time\r\nold,7\r\nnew,9\r\nlast,\"unfinished"
     File.writefile(path, original)!
     mut caught := false
-    suite.replace_totals(path, vec(Str, "commit", "time"), vec(Str, "new", "10"))?
+    suite.replace_totals(path, [..]Str.["commit", "time"], [..]Str.["new", "10"])?
     catch (err: FileError) { panic(err.to_str()) }
     catch (msg: Str) { caught = msg == format(path, ": record 4, field 2: unterminated quoted field") }
     assert(caught)

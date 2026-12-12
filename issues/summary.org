@@ -24,6 +24,7 @@
 ** Low
 *** [[./open/449.org][#449]] Map and set literal nodes have no type slot; the instance name lives on the Decl
 *** [[./open/503.org][#503]] Run the C compile and link commands through Cmd, with no shell
+*** [[./open/531.org][#531]] Deprecate the array() and vec() builtins in favor of list literals
 * Optimizations
 ** Medium
 *** [[./open/461.org][#461]] Simplify borrow-aware last-use destruction and reduce analysis cost

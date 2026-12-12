@@ -114,7 +114,7 @@ sensitivity := proc(compiler: Str) {
 line_ends := proc(compiler: Str) {
     lf := "mode script\n/// A documented function.\n/// Two lines of it.\ntwice := func(n: I64) returns I64 {\n    return n +\n        n\n}\n/** A block\n * of documentation.\n */\nlabel := \"twice\"\nprintln(label, \" \", twice(21).to_str())\n"
     crlf := lf.replace("\n", "\r\n")
-    for phase : Str in array(Str, "tokens", "parsed", "typed", "owned", "prepared") {
+    for phase : Str in Str.["tokens", "parsed", "typed", "owned", "prepared"] {
         with_lf := observe_text(compiler, phase, "line_ends_lf", lf)
         with_crlf := observe_text(compiler, phase, "line_ends_crlf", crlf)
         // REM Each starts with its own unit line, which names the file.
@@ -139,12 +139,12 @@ main := proc(args: ..Str) {
     sensitivity(compiler)
     line_ends(compiler)
 
-    phases := array(Str, "tokens", "parsed", "typed", "owned", "prepared")
+    phases := Str.["tokens", "parsed", "typed", "owned", "prepared"]
     // Control flow; a diamond of imports; generics; closures; ownership
     // and throwing; sizes and layouts; constant evaluation.
-    corpus := array(Str, "examples/hello_script.til", "test/loops.til", "test/import_diamond.til",
+    corpus := Str.["examples/hello_script.til", "test/loops.til", "test/import_diamond.til",
         "test/templ_vec.til", "test/closures.til", "test/ownership_shapes.til", "test/layout_corpus.til",
-        "test/constfold.til")
+        "test/constfold.til"]
     mut observations : USize = 0
     for source : Str in corpus {
         for phase : Str in phases {

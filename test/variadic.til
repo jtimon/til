@@ -157,7 +157,7 @@ bug189_sibling_variadic := test() {
 // than relying on another statement to enable variadic argument packing.
 test_variadic_in_array_iterator := test() {
     mut count : USize = 0
-    for text : Str in array(Str, format("alpha", "beta")) {
+    for text : Str in Str.[format("alpha", "beta")] {
         assert_eq(Str, text, "alphabeta")
         count++
     }
@@ -166,7 +166,7 @@ test_variadic_in_array_iterator := test() {
 
 test_variadic_in_vec_iterator := test() {
     mut total := 0
-    for n : I64 in vec(I64, variadic_sum(1, 2), variadic_sum(3, 4)) {
+    for n : I64 in I64.[variadic_sum(1, 2), variadic_sum(3, 4)] {
         total = total + n
     }
     assert_eq(I64, total, 10)
@@ -174,8 +174,8 @@ test_variadic_in_vec_iterator := test() {
 
 test_variadic_in_nested_array_iterator := test() {
     mut count : USize = 0
-    for prefix : Str in array(Str, "alpha", "gamma") {
-        for text : Str in array(Str, variadic_concat(prefix, "beta")) {
+    for prefix : Str in Str.["alpha", "gamma"] {
+        for text : Str in Str.[variadic_concat(prefix, "beta")] {
             assert_eq(Str, text, prefix.concat3("", "beta"))
             count++
         }
@@ -206,7 +206,7 @@ test_splat_forward := test() {
 
 // Splat an array into a variadic call
 test_splat_array := test() {
-    a := array(I64, 1, 2, 3)
+    a := I64.[1, 2, 3]
     assert_eq(I64, sum(..a), 6)
 }
 
@@ -233,15 +233,15 @@ test_splat_empty := test() {
 // as a single element and the callee read its header bytes as the element
 // type (garbage output), and latterly the whole shape was a type error.
 test_mixed_splat := test() {
-    arr := array(Str, "a", "b")
+    arr := Str.["a", "b"]
     assert_eq(Str, format("<", ..arr), "<ab")
     assert_eq(Str, format(..arr, ">"), "ab>")
     assert_eq(Str, format("[", ..arr, "]"), "[ab]")
 }
 
 test_mixed_splat_multiple := test() {
-    a := array(Str, "a", "b")
-    b := array(Str, "y", "z")
+    a := Str.["a", "b"]
+    b := Str.["y", "z"]
     assert_eq(Str, format(..a, "-", ..b), "ab-yz")
     assert_eq(Str, format(..a, ..b), "abyz")
 }
@@ -249,7 +249,7 @@ test_mixed_splat_multiple := test() {
 // concat clones, so a splatted array is not moved out of the caller and can
 // be splatted again.
 test_mixed_splat_source_intact := test() {
-    a := array(Str, "a", "b")
+    a := Str.["a", "b"]
     assert_eq(Str, format("<", ..a), "<ab")
     assert_eq(Str, format("<", ..a), "<ab")
     ref a0 : Str = a[0]
@@ -273,7 +273,7 @@ namespace:
 
 test_mixed_splat_ufcs := test() {
     h := SplatHolder(tag = "T:")
-    a := array(Str, "a", "b")
+    a := Str.["a", "b"]
     assert_eq(Str, h.join("x", ..a), "T:xab")
     assert_eq(Str, h.join(..a, "x"), "T:abx")
     // the receiver written out, which never went through the shift
@@ -288,7 +288,7 @@ priv splat_generic_count := func(T: Type, parts: ..T) returns USize {
 }
 
 test_mixed_splat_generic := test() {
-    a := array(Str, "a", "b")
+    a := Str.["a", "b"]
     assert_eq(USize, splat_generic_count(Str, "x", ..a), 3)
     assert_eq(USize, splat_generic_count(Str, ..a, "x", "y"), 4)
     assert_eq(USize, splat_generic_count(Str, ..a), 2)
@@ -305,7 +305,7 @@ priv splat_deduced_prefix := func(T: Type, sep: Str, parts: ..T) returns USize {
 }
 
 test_splat_deduced_type_arg := test() {
-    a := array(Str, "a", "b")
+    a := Str.["a", "b"]
     // #359: this same private generic is also applied explicitly above;
     // deduction must reuse that concrete declaration.
     assert_eq(USize, splat_generic_count(..a), 2)
@@ -314,7 +314,7 @@ test_splat_deduced_type_arg := test() {
     // deduction still lines up when a fixed parameter precedes the run
     assert_eq(USize, splat_deduced_prefix("-", "x", ..a), 4)
     // and the element type is what is deduced, not merely Str-shaped
-    n := array(I64, 7, 8, 9)
+    n := I64.[7, 8, 9]
     assert_eq(USize, splat_generic_count(1, ..n), 4)
     assert_eq(USize, splat_generic_count(..n), 3)
 }
@@ -329,7 +329,7 @@ priv splat_sum := func(nums: ..I64) returns I64 {
 }
 
 test_splat_elem_type_accepted := test() {
-    a := array(I64, 1, 2)
+    a := I64.[1, 2]
     mut b := Array(I64, 2).new()
     b[0] = 10
     b[1] = 20
@@ -358,11 +358,11 @@ priv splat_point_sum := func(ps: ..SplatPoint) returns I64 {
 }
 
 priv splat_make_points := func() returns [2]SplatPoint {
-    return array(SplatPoint, SplatPoint(n = 2), SplatPoint(n = 3))
+    return SplatPoint.[SplatPoint(n = 2), SplatPoint(n = 3)]
 }
 
 priv splat_make_ints := func() returns [2]I64 {
-    return array(I64, 3, 4)
+    return I64.[3, 4]
 }
 
 test_splat_call_result := test() {
@@ -380,7 +380,7 @@ test_splat_call_result := test() {
 priv splat_dyn_count := func(xs: ..Dynamic) returns USize { return xs.len() }
 
 test_splat_dynamic_variadic := test() {
-    d := array(Dynamic, 1, 2)
+    d := Dynamic.[1, 2]
     assert_eq(USize, splat_dyn_count(..d), 2)
     assert_eq(USize, splat_dyn_count(9, ..d), 3)
     assert_eq(USize, splat_dyn_count(..d, 9), 3)
@@ -480,7 +480,7 @@ test_dynamic_variadic_tuple := test() {
     // the value survives the crossing, and the source outlives the call
     assert_eq(Str, dyn_first_str(v), "runtime")
     assert_eq(Str, v, "runtime")
-    d := array(Dynamic, 1, 2)
+    d := Dynamic.[1, 2]
     assert_eq(Str, dyn_type_list(9, ..d), "I64,Dynamic,Dynamic,")
     assert_eq(Str, dyn_word_list(9, ..d), "9/8,1/8,2/8,")
     assert_eq(Str, dyn_type_list(), "")

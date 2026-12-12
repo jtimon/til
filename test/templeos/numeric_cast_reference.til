@@ -6,7 +6,7 @@ import("../../src/std/sys")
 // as the native guest reference.
 numeric_cast_failure_output := proc(bits: Str, asan: Bool = true) returns Str {
     mut expected := ""
-    for phase : Str in array(Str,"interp","0","2") {
+    for phase : Str in Str.["interp","0","2"] {
         executable := format("tmp/numeric_cast_invalid_",bits,"_",phase)
         if phase != "interp" {
             build := Cmd.new("bin/til", "build")

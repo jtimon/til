@@ -291,7 +291,7 @@ test_split := test() {
     assert_eq(Str, parts4[1], "a")
     assert_eq(Str, parts4[2], "")
 
-    for delim : Str in array(Str, "", "longer") {
+    for delim : Str in Str.["", "longer"] {
         only := "abc".split(delim)
         assert_eq(USize, only.len(), 1)
         assert_eq(Str, only[0], "abc")

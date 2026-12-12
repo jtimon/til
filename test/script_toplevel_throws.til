@@ -28,7 +28,7 @@ catch (e: OutOfBounds) {
 }
 
 // A collection literal's element access goes down the same path.
-lit := vec(I64, 41, 42)
+lit := [..]I64.[41, 42]
 ref from_lit : I64 = lit[1]
 println(from_lit.to_str())
 

@@ -177,14 +177,14 @@ test_slice_array_source := test() {
 }
 
 test_slice_scalars := test() {
-    numbers := vec(I64, 10, 20, 30, 40)
+    numbers := [..]I64.[10, 20, 30, 40]
     view := numbers.slice(1, 4)!
     mut total := 0
     for n : I64 in view { total = total + n }
     assert_eq(I64, total, 90)
     assert_eq(I64, view[2], 40)
 
-    fixed := array(I64, 1, 2, 3)
+    fixed := I64.[1, 2, 3]
     assert_eq(I64, fixed.slice(2, 3)![0], 3)
 }
 
@@ -375,7 +375,7 @@ test_slice_type_sugar := test() {
     box := SliceSugarBox(Str)(items = names.slice(0, 3)!)
     assert_eq(USize, box.count(), 3)
 
-    numbers := vec(I64, 1, 2, 3)
+    numbers := [..]I64.[1, 2, 3]
     assert_eq(USize, slice_sugar_len(Str, names.slice(0, 4)!), 4)
     assert_eq(USize, slice_sugar_len(I64, numbers.slice(1, 3)!), 2)
 
@@ -433,7 +433,7 @@ test_slice_subscript_sugar := test() {
     for item : Str in holder.names[1..] { seen = format(seen, item) }
     assert_eq(Str, seen, "n1")
 
-    fixed := array(I64, 10, 20, 30, 40)
+    fixed := I64.[10, 20, 30, 40]
     mut sum := 0
     for value : I64 in fixed[1..3] { sum = sum + value }
     assert_eq(I64, sum, 50)

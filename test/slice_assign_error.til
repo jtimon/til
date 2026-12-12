@@ -2,6 +2,6 @@ mode cli
 
 // #329: a slice is a view, not a place to store into.
 main := proc() {
-    mut names := vec(Str, "a", "b", "c")
+    mut names := [..]Str.["a", "b", "c"]
     names[0..2] = names[1..3]
 }

@@ -587,7 +587,7 @@ priv compile_c_named_objects := proc(compiler: Str, extra: Str, compile_flags: S
     main_source := shell_path(realpath_str(c_path))
     mut ext_source := ext_c_path.clone()
     if ext_c_path.starts_with("\"").or(ext_c_path.starts_with("'")).not() { ext_source = shell_path(realpath_str(ext_c_path)) }
-    for pair : Str in array(Str, format(main_source, " -o ", main_object), format(ext_source, " -o ", ext_object)) {
+    for pair : Str in Str.[format(main_source, " -o ", main_object), format(ext_source, " -o ", ext_object)] {
         if system_cmd(compiler.format(extra, compile_flags, mac_debug_root_flags(), " -g -I", ext_dir, " -c ", pair)) != 0 {
             println("error: C compilation failed")
             return 1
@@ -1331,7 +1331,7 @@ fasm_prepare := proc(root: Str, required: Bool) returns I32 {
     if File.is_file(entry).not() { println("error: missing FASM build input: ", entry); return 1 }
     built := file_mtime(binary)
     mut stale := false
-    for directory : Str in array(Str, source, format(source, "/linux/x64")) {
+    for directory : Str in Str.[source, format(source, "/linux/x64")] {
         // Deleting or adding an include changes the directory mtime too.
         if file_mtime(directory) > built { stale = true }
         for name : Str in Dir.list(directory) {
@@ -1954,8 +1954,8 @@ priv executable_inputs := proc(lp: LoadedProgram, paths: BuildPaths) returns Vec
         if lp.target.is(Target.AndroidArm64) { triple = "aarch64-linux-android" }
         include_dirs.push(own format("vendor/android/sysroot/usr/include/", triple))
         include_dirs.push(own "vendor/android/sysroot/usr/include")
-        for name : Str in array(Str, "libc.so", "libm.so", "libdl.so",
-                "crtbegin_dynamic.o", "crtend_android.o") {
+        for name : Str in Str.["libc.so", "libm.so", "libdl.so",
+                "crtbegin_dynamic.o", "crtend_android.o"] {
             inputs.push(own format("vendor/android/sysroot/usr/lib/", triple, "/28/", name))
         }
         for library : Str in target_system_libs(lp.target).split(" ") {
@@ -2222,7 +2222,7 @@ priv executable_is_current := proc(lp: LoadedProgram, paths: BuildPaths) returns
     // Both of the library's own archives carry its stamp. The shared runtime
     // and core are named after everything that shapes their ABI and are
     // shared by every library of that ABI: they only have to be current.
-    for own_output : Str in array(Str, compiled_output_path(paths, lp.target), format("gen/lib/lib", paths.name, ".a")) {
+    for own_output : Str in Str.[compiled_output_path(paths, lp.target), format("gen/lib/lib", paths.name, ".a")] {
         if output_outranks_inputs(own_output, inputs).not() { return false }
         if File.readfile(own_output)!.contains(marker).not() { return false }
     }

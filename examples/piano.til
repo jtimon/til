@@ -41,13 +41,13 @@ PuzzleQuality := struct {
     middle : USize = 0
     upper : USize = 0
 }
-PUZZLE_QUALITIES := array(PuzzleQuality,
+PUZZLE_QUALITIES := PuzzleQuality.[
     PuzzleQuality(name="Minor", middle=3, upper=7),
     PuzzleQuality(name="Major", middle=4, upper=7),
     PuzzleQuality(name="Diminished", middle=3, upper=6),
     PuzzleQuality(name="Augmented", middle=4, upper=8),
     PuzzleQuality(name="Sus2", middle=2, upper=7),
-    PuzzleQuality(name="Sus4", middle=5, upper=7))
+    PuzzleQuality(name="Sus4", middle=5, upper=7)]
 
 // Grade the held pitch classes, independent of doubling, octave or inversion.
 puzzle_matches := func(held: Vec(I32), root: USize, quality: PuzzleQuality) returns Bool {
@@ -153,7 +153,7 @@ janko_note := func(key: USize) returns USize {
 
 test_janko_chords := test() {
     // Q-E-F and W-R-G: the same major triad translated one column.
-    for k : USize in array(USize, 10, 12, 23) {
+    for k : USize in USize.[10, 12, 23] {
         assert_eq(USize, janko_note(k + 1), janko_note(k) + 2)
     }
     assert_eq(USize, janko_note(12) - janko_note(10), 4)
@@ -171,13 +171,13 @@ puzzle_clue_keys := func(root: USize, quality: PuzzleQuality, janko: Bool) retur
         if bottom.lt(PIANO_C4_KEY_OFFSET) { bottom = bottom + 12 }
     }
     if (bottom + quality.upper).gte(limit) { bottom = bottom - 12 }
-    return array(USize, bottom, bottom + quality.middle, bottom + quality.upper)
+    return USize.[bottom, bottom + quality.middle, bottom + quality.upper]
 }
 
 test_puzzle_clue_voicing := test() {
     for root in 0..NUM_KEYS {
         for q, quality : PuzzleQuality in PUZZLE_QUALITIES {
-            for janko : Bool in array(Bool, false, true) {
+            for janko : Bool in Bool.[false, true] {
                 notes := puzzle_clue_keys(root, quality, janko)
                 mut held := Vec(I32).zeroed(NUM_KEYS)
                 for i : USize in notes {
@@ -287,7 +287,7 @@ main := proc() {
     BTN_INACTIVE := GRAY_50
     BUTTON_LABEL := GRAY_220
 
-    mut actions := array(Button,
+    mut actions := Button.[
         Button(label="Happy Birthday", x=SONG_BTN_X, y=TOGGLE_Y, width=SONG_BTN_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220),
         Button(label="QWERTY: Linear", x=MAP_BTN_X, y=TOGGLE_Y, width=SONG_BTN_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220),
         Button(label="Chord puzzle", x=PUZZLE_X, y=TOGGLE_Y, width=SONG_BTN_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220),
@@ -295,7 +295,7 @@ main := proc() {
         Button(label="Quality", x=TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 1, y=PUZZLE_Y, width=TOGGLE_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220),
         Button(label="Listen", x=TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 2, y=PUZZLE_Y, width=TOGGLE_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220),
         Button(label="Cheat", x=TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 3, y=PUZZLE_Y, width=TOGGLE_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220),
-        Button(label="Check (Enter)", x=TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 4, y=PUZZLE_Y, width=TOGGLE_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220))
+        Button(label="Check (Enter)", x=TOGGLE_X + (TOGGLE_W + TOGGLE_GAP) * 4, y=PUZZLE_Y, width=TOGGLE_W, height=TOGGLE_H, pad_x=12, pad_y=7, fill=GRAY_50, text=GRAY_220)]
     while !WindowShouldClose() {
         old_tonic := tonic.clone()
         old_targets := targets.value.clone()

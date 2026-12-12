@@ -15,7 +15,7 @@ priv checked := proc(command: Cmd, work: Str) {
 priv check_owned_arrays_callables := proc(compiler : Str, work : Str) {
     source := realpath_str("test/imports/containers_callbacks.til")
     caller := realpath_str("test/imports/containers_callbacks_caller.c")
-    for level : Str in array(Str, "0", "2", "3") {
+    for level : Str in Str.["0", "2", "3"] {
         build := Cmd.new(compiler, "build", "--backend=mlir", "--usize=64", format("--opt=", level), source)
         checked(build, work)
         cc := Cmd.new("clang-18", "-O2", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", caller, "gen/lib/libcontainers_callbacks.a", "-lm", "-o", "containers_callbacks_caller")
@@ -32,7 +32,7 @@ priv check_preann_example := proc(compiler : Str, work : Str) {
     native := Cmd.new("./preann_example")
     checked(native, work)
     expect(native.out().starts_with("correctness: passed\n"), native.out())
-    for shape : Str in array(Str, "17,33", "512,512", "4097,513", "8193,4096") {
+    for shape : Str in Str.["17,33", "512,512", "4097,513", "8193,4096"] {
         expect(native.out().contains(format("median,", shape, ",blocked8_packed,")), native.out())
     }
 }
@@ -42,7 +42,7 @@ priv check_vector_widths := proc(compiler : Str, work : Str) {
     fixture := realpath_str("test/imports/mlir_vector_ops.til").strip_suffix(".til").clone()
     mut declarations := "#include <assert.h>\n#include <stdint.h>\n#include <stdbool.h>\n#include <string.h>\n#include <math.h>\ntypedef struct{const float*data;uint64_t len;}FloatSlice;\n"
     mut checks := "int main(int argc,char**argv){(void)argv;if(argc>1){F16 bad;for(unsigned i=0;i<16;i++)bad.v[i]=1;bad.v[15]=2147483648.0f;cast16(bad);return 77;}\n"
-    for width : USize in array(USize, 1, 2, 8, 16, 32) {
+    for width : USize in USize.[1, 2, 8, 16, 32] {
         n := width.to_str()
         f := format("WideF", n)
         s := format("WideS", n)
@@ -86,7 +86,7 @@ priv check_vector_widths := proc(compiler : Str, work : Str) {
     }
     File.writefile(format(work, "/vector_widths.til"), source)!
     File.writefile(format(work, "/vector_width_caller.c"), format(declarations, checks, "return 0;}\n"))!
-    for level : Str in array(Str, "0", "2", "3") {
+    for level : Str in Str.["0", "2", "3"] {
         build := Cmd.new(compiler, "build", "--backend=mlir", format("--opt=", level), "vector_widths.til")
         checked(build, work)
         cc := Cmd.new("clang-18", "-O2", "-ffp-contract=off", "-fsanitize=address,undefined", "-Wall", "-Wextra", "-Werror", "vector_width_caller.c", "gen/lib/libvector_widths.a", "-lm", "-o", "vector_width_caller")
@@ -101,9 +101,9 @@ priv check_vector_widths := proc(compiler : Str, work : Str) {
 }
 
 priv check_core_bodies := proc(compiler:Str,work:Str) {
-    types:=array(Str,"I8","I16","I32","I64","U8","U16","U32","U64")
-    ctypes:=array(Str,"int8_t","int16_t","int32_t","int64_t","uint8_t","uint16_t","uint32_t","uint64_t")
-    widths:=array(Str,"8","16","32","64")
+    types:=Str.["I8","I16","I32","I64","U8","U16","U32","U64"]
+    ctypes:=Str.["int8_t","int16_t","int32_t","int64_t","uint8_t","uint16_t","uint32_t","uint64_t"]
+    widths:=Str.["8","16","32","64"]
     mut source:="mode lib\ncompare_bool:=func(a:Bool,b:Bool) returns I64{return a.cmp(b)}\n"
     unity_path := realpath_str("test/imports/integer_unity.til").strip_suffix(".til").clone()
     signed_path := realpath_str("test/imports/signed_ops.til").strip_suffix(".til").clone()
@@ -120,7 +120,7 @@ priv check_core_bodies := proc(compiler:Str,work:Str) {
         checks=format(checks,"assert(unity_",t,"((",ct,")0)==1 && unity_",t,"((",ct,")-1)==1);\n")
         if i>=4 {continue}
         source=format(source,"s",t,":=import(\"",signed_path,"\", T = ",t,")\n")
-        for operation : Str in array(Str,"neg","abs") {
+        for operation : Str in Str.["neg","abs"] {
             source=format(source,operation,"_",t,":=func(a:",t,") returns ",t,"{return s",t,".",operation,"(a)}\nforward_",operation,"_",t,":=func(a:",t,") returns I64{return s",t,".forward_",operation,"(a)}\n")
             declarations=format(declarations,"extern ",ct," ",operation,"_",t,"(",ct,");extern int64_t forward_",operation,"_",t,"(",ct,");\n")
             bindings=format(bindings,operation,"_",t,":=ext_func(shallow a:",t,") returns shallow ",t,"{}\nforward_",operation,"_",t,":=ext_func(shallow a:",t,") returns shallow I64{}\n")
@@ -138,11 +138,11 @@ priv check_core_bodies := proc(compiler:Str,work:Str) {
     assertions=format(assertions,"println(\"core bodies PASS\")}\n")
     File.writefile(format(work,"/core_body_reference.til"),format("mode cli\nimport(\"core_bodies\")\n",assertions))!
     File.writefile(format(work,"/core_body_consumer.til"),format(bindings,assertions))!
-    for execution : Str in array(Str,"interpret","run") {
+    for execution : Str in Str.["interpret","run"] {
         reference:=Cmd.new(compiler,execution,"--usize=64","core_body_reference.til")
         checked(reference,work)
     }
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"core_bodies.til")
         checked(build,work)
         // The MLIR object alone must link: none of these bodies needs C core.
@@ -186,7 +186,7 @@ priv check_str_bodies := proc(compiler:Str,work:Str) {
         "str_byte:=ext_func(s:Str,shallow i:USize) returns ref I8{}\nstr_forward:=ext_func(s:Str,shallow i:USize) returns ref I8{}\nstr_value:=ext_func(s:Str,shallow i:USize) returns shallow I64{}\nstr_data:=ext_func(s:Str) returns ref I8{}\nstr_order:=ext_func(mut order:I64,a:Str,b:Str) returns shallow Bool{}\n",checks))!
     File.writefile(format(work,"/str_query_bad.til"),"mode cli\nmain:=proc(){mut i:USize=0;i++;s:=\"x\";ref byte:I8=s.get(i);println(byte.clone().to_str())}\n")!
     mut panic_text:=""
-    for execution : Str in array(Str,"interpret","run") {
+    for execution : Str in Str.["interpret","run"] {
         reference:=Cmd.new(compiler,execution,"--usize=64","str_query_reference.til")
         checked(reference,work)
         failure:=Cmd.new(compiler,execution,"--usize=64","str_query_bad.til")
@@ -195,7 +195,7 @@ priv check_str_bodies := proc(compiler:Str,work:Str) {
         expect(failure.out().contains(": panic: Str.get: index out of bounds\n"),failure.out())
         if execution=="interpret" {panic_text=failure.out()}else{assert_eq(Str,failure.out(),panic_text)}
     }
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"str_queries.til")
         checked(build,work)
         // Borrowed Str query bodies depend only on libc, not the C-core bridge.
@@ -243,12 +243,12 @@ priv check_str_more := proc(compiler:Str,work:Str) {
     File.writefile(format(work,"/str_more_consumer.til"),format("mode cli\nlink(\"gen/lib/libstr_more_native.so\")\n",
         "s_checked:=ext_func(s:Str,shallow i:USize) returns ref I8{}\ns_empty:=ext_func(s:Str) returns shallow Bool{}\ns_first:=ext_func(s:Str,n:Str) returns shallow I64{}\ns_last:=ext_func(s:Str,n:Str) returns shallow I64{}\ns_has:=ext_func(s:Str,n:Str) returns shallow Bool{}\ns_starts:=ext_func(s:Str,n:Str) returns shallow Bool{}\ns_ends:=ext_func(s:Str,n:Str) returns shallow Bool{}\n",
         "s_decode:=ext_func(s:Str,shallow i:USize,shallow final:Bool) returns shallow Utf8Read{}\ns_decode_forward:=ext_func(s:Str,shallow i:USize,shallow final:Bool) returns shallow Utf8Read{}\ns_valid:=ext_func(s:Str) returns shallow Bool{}\ns_view:=ext_func(s:Str) returns shallow Str{}\ns_slice:=ext_func(s:Str,shallow i:USize,shallow n:USize) returns shallow Str{}\ns_trim_start:=ext_func(s:Str) returns shallow Str{}\ns_trim:=ext_func(s:Str) returns shallow Str{}\ns_reserve:=ext_func(shallow n:USize) returns shallow Str{}\ns_copy:=ext_func(s:Str) returns shallow Str{}\ns_append:=ext_func(mut s:Str,t:Str){}\ns_replace:=ext_func(mut s:Str,t:Str){}\ns_discard:=ext_func(s:Str){}\n",checks))!
-    failures:=array(Str,
+    failures:=Str.[
         "mut i:USize=0;i--;s:=\"abc\";ref b:I8=s.get(i);println(b.clone().to_str())",
         "mut i:USize=3;i++;s:=\"abc\";r:=s.read_utf8(i);println(r.value.to_str())",
         "mut s:Str=\"abc\";s.push_str(\"!\")",
         "mut n:USize=2;n++;mut s:=Str.with_capacity(n);s.push_str(\"abcd\")",
-        "base:=\"abc\";mut s:=base.borrowed_view();s.push_str(\"!\")")
+        "base:=\"abc\";mut s:=base.borrowed_view();s.push_str(\"!\")"]
     mut messages:=Vec(Str).new()
     for i, failure : Str in failures {
         name:=format("str_more_failure_",i.to_str(),".til")
@@ -262,11 +262,11 @@ priv check_str_more := proc(compiler:Str,work:Str) {
         assert_eq(Str,interpreted.out(),reference.out())
         messages.push(own reference.out())
     }
-    for execution : Str in array(Str,"interpret","run") {
+    for execution : Str in Str.["interpret","run"] {
         reference:=Cmd.new(compiler,execution,"--usize=64","str_more_reference.til")
         checked(reference,work)
     }
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"str_more_native.til")
         checked(build,work)
         native_build:=Cmd.new("clang-18","-O2","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","str_more_caller.c","gen/lib/libstr_more_native.a","-lm","-o","str_more_caller")
@@ -288,9 +288,9 @@ priv check_str_composition := proc(compiler:Str,work:Str) {
     File.writefile(format(work,"/str_composition.til"),format("mode lib\n",
         "encode_byte:=func(n:U8) returns Str{return Str.from_byte(n)}\nencode_point:=func(n:I64) returns Str{return Str.from_codepoint(n)}\nchar_at:=func(s:Str,i:USize) returns Str{return s.get_char(i)}\nstrip_pre:=func(s:Str,p:Str) returns Str{return s.strip_prefix(p)}\nstrip_suf:=func(s:Str,p:Str) returns Str{return s.strip_suffix(p)}\nreplace_bytes:=func(s:Str,a:Str,b:Str) returns Str{return s.replace(a,b)}\njoin_three:=func(a:Str,b:Str,c:Str) returns Str{return concat3(a,b,c)}\nformat_three:=func(a:Str,b:Str,c:Str) returns Str{return format(a,b,c)}\n",
                 // REM: #330: an Array's length is in its type; every Str array here is
-        // a [2]Str (array(Str,a,b) is one).
+        // a [2]Str (Str.[a,b] is one).
         "format_parts:=func(parts:[2]Str) returns Str{return format(..parts)}\nformat_forward:=func(parts:..Str) returns Str{return format(..parts)}\nformat_mixed:=func(a:[2]Str,b:[2]Str) returns Str{return format(\"[\",..a,\"|\",..b,\"]\")}\n",
-        "array_make:=func(a:Str,b:Str) returns [2]Str{return array(Str,a,b)}\narray_copy:=func(a:[2]Str) returns [2]Str{return a.clone()}\narray_length:=func(a:[2]Str) returns USize{return a.len()}\narray_read:=func(a:[2]Str,shallow i:USize) returns ref Str throws OutOfBounds{return a.get(i)?}\narray_write:=func(mut a:[2]Str,i:USize,s:Str) throws OutOfBounds{a.set(i,own s.clone())?}\narray_destroy:=func(own a:[2]Str){Array(Str,2).delete(own a)}\n",
+        "array_make:=func(a:Str,b:Str) returns [2]Str{return Str.[a,b]}\narray_copy:=func(a:[2]Str) returns [2]Str{return a.clone()}\narray_length:=func(a:[2]Str) returns USize{return a.len()}\narray_read:=func(a:[2]Str,shallow i:USize) returns ref Str throws OutOfBounds{return a.get(i)?}\narray_write:=func(mut a:[2]Str,i:USize,s:Str) throws OutOfBounds{a.set(i,own s.clone())?}\narray_destroy:=func(own a:[2]Str){Array(Str,2).delete(own a)}\n",
         "priv mark:=func(mut trace:I64,s:Str,tag:I64) returns ref Str{trace=trace*10+tag;return s}\nformat_order:=func(mut trace:I64,a:Str,b:Str,c:Str) returns Str{return format(mark(trace,a,1),mark(trace,b,2),mark(trace,c,3))}\n"))!
     File.writefile(format(work,"/str_composition_caller.c"),format(
         "#include <assert.h>\n#include <stdbool.h>\n#include <stdint.h>\n#include <stdlib.h>\n#include <string.h>\n",
@@ -318,11 +318,11 @@ priv check_str_composition := proc(compiler:Str,work:Str) {
         // The native variadic ABI consumes one Vec(Str), not C varargs.
         "forward_parts:=func(parts:..Str) returns Str{return format_forward(own parts)}\n",
         "array_make:=ext_func(a:Str,b:Str) returns shallow [2]Str{}\narray_copy:=ext_func(a:[2]Str) returns shallow [2]Str{}\narray_length:=ext_func(a:[2]Str) returns shallow USize{}\narray_read:=ext_func(a:[2]Str,shallow i:USize) returns ref Str throws OutOfBounds{}\narray_write:=ext_func(mut a:[2]Str,shallow i:USize,s:Str) throws OutOfBounds{}\n",checks.replace("format_forward(s,high)","forward_parts(s,high)")))!
-    for execution : Str in array(Str,"interpret","run") {
+    for execution : Str in Str.["interpret","run"] {
         reference:=Cmd.new(compiler,execution,"--usize=64","str_composition_reference.til")
         checked(reference,work)
     }
-    invalid:=array(Str,"-1","55296","57343","1114112")
+    invalid:=Str.["-1","55296","57343","1114112"]
     mut messages:=Vec(Str).new()
     for i, codepoint : Str in invalid {
         name:=format("codepoint_failure_",i.to_str(),".til")
@@ -336,7 +336,7 @@ priv check_str_composition := proc(compiler:Str,work:Str) {
         assert_eq(Str,interpreted.out(),reference.out())
         messages.push(own reference.out())
     }
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"str_composition.til")
         checked(build,work)
         cc:=Cmd.new("clang-18","-O2","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","str_composition_caller.c","gen/lib/libstr_composition.a","-lm","-o","str_composition_caller")
@@ -375,7 +375,7 @@ priv check_diagnostics := proc(compiler:Str,work:Str) {
     checked(interpreted,work)
     assert_eq(Str,interpreted.out(),reference.out())
     assert_eq(Str,interpreted.err(),reference.err())
-    bodies:=array(Str,
+    bodies:=Str.[
         "panic(\"default \",s)",
         "panic(\"explicit \",s,loc=\"custom:7:9\")",
         "assert(seed==0)",
@@ -388,7 +388,7 @@ priv check_diagnostics := proc(compiler:Str,work:Str) {
         "UNREACHABLE(\"owned \",s,loc=\"unreachable:site\")",
         "forward(seed)",
         "forward(seed,loc=\"forward:explicit\")",
-        "println(fatal_value(seed).to_str())")
+        "println(fatal_value(seed).to_str())"]
     mut messages:=Vec(Str).new()
     mut errors:=Vec(Str).new()
     for i, body : Str in bodies {
@@ -408,12 +408,12 @@ priv check_diagnostics := proc(compiler:Str,work:Str) {
         assert_eq(Str,interp.err(),expected.err())
         messages.push(own expected.out());errors.push(own expected.err())
     }
-    statuses:=array(I64,0,1,7,255,256,4294967297,-1)
-    exits:=array(I64,0,1,7,255,0,1,255)
+    statuses:=I64.[0,1,7,255,256,4294967297,-1]
+    exits:=I64.[0,1,7,255,0,1,255]
     for i, expected_status : I64 in statuses {
         name:=format("diagnostic_exit_",i.to_str(),".til")
         File.writefile(format(work,"/",name),format("mode cli\nimport(\"diagnostic_helpers\")\nmain:=proc(){mut status:I64=",expected_status.to_str(),";status=status+0;terminate(status)}\n"))!
-        for execution : Str in array(Str,"interpret","run") {
+        for execution : Str in Str.["interpret","run"] {
             expected:=Cmd.new(compiler,execution,"--usize=64",name)
             expected.cwd(work).capture()
             assert_eq(I64,expected.run(),exits[i])
@@ -421,7 +421,7 @@ priv check_diagnostics := proc(compiler:Str,work:Str) {
             assert_eq(Str,expected.err(),"")
         }
     }
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"diagnostic_helpers.til")
         checked(build,work)
         audit:=Cmd.new("nm","-u","gen/lib/diagnostic_helpers.o")
@@ -452,9 +452,9 @@ priv check_diagnostics := proc(compiler:Str,work:Str) {
 }
 
 priv check_swap_format_cleanup := proc(compiler:Str,work:Str) {
-    types:=array(Str,"I8","U8","I16","U16","I32","U32","I64","U64","USize","UPtr")
-    ctypes:=array(Str,"int8_t","uint8_t","int16_t","uint16_t","int32_t","uint32_t","int64_t","uint64_t","uint64_t","uint64_t")
-    widths:=array(Str,"8","8","16","16","32","32","64","64","64","64")
+    types:=Str.["I8","U8","I16","U16","I32","U32","I64","U64","USize","UPtr"]
+    ctypes:=Str.["int8_t","uint8_t","int16_t","uint16_t","int32_t","uint32_t","int64_t","uint64_t","uint64_t","uint64_t"]
+    widths:=Str.["8","8","16","16","32","32","64","64","64","64"]
     mut source:=format("mode lib\n",
         "swap_raw:=func(mut a:Dynamic,mut b:Dynamic,n:UPtr){swap_bytes(a,b,n)}\n",
         "cleanup_str:=func(s:Str,flag:Bool,n:USize) returns Str{mut out:=s.clone();mut i:USize=0;while i<n{if flag{out=out.clone()}else{out=\"literal\"};i++};return out}\n",
@@ -477,16 +477,16 @@ priv check_swap_format_cleanup := proc(compiler:Str,work:Str) {
     native_checks=format(native_checks,
         "unsigned char a[80],b[80],saved_a[80],saved_b[80],expected_a[80],expected_b[80];for(unsigned n=0;n<=64;n++){for(unsigned i=0;i<80;i++){a[i]=(unsigned char)(i*7);b[i]=(unsigned char)(255-i*3);}memcpy(saved_a,a,80);memcpy(saved_b,b,80);memcpy(expected_a,a,80);memcpy(expected_b,b,80);memcpy(expected_a+1,saved_b+3,n);memcpy(expected_b+3,saved_a+1,n);swap_raw(a+1,b+3,n);assert(!memcmp(a,expected_a,80) && !memcmp(b,expected_b,80));swap_raw(a+1,b+3,n);assert(!memcmp(a,saved_a,80) && !memcmp(b,saved_b,80));swap_raw(a+1,a+1,n);assert(!memcmp(a,saved_a,80));}swap_raw(NULL,NULL,0);\n",
         "char first[]={'a',0,'b'},second[]={'x','y','z'};Text items[]={{first,3,UINT64_MAX-1},{second,3,UINT64_MAX-1}};Parts input={items};for(unsigned k=0;k<256;k++){bool flag=k%2;uint64_t count=k%9;Text text=cleanup_str(items,flag,count);if(flag || !count)assert(text.count==3 && !memcmp(text.data,first,3));else assert(text.count==7 && text.cap==UINT64_MAX-1 && !memcmp(text.data,\"literal\",7));if(text.cap<UINT64_MAX-1)free(text.data);Parts result=cleanup_array(&input,flag,count);for(unsigned i=0;i<2;i++){assert(result.data[i].data!=items[i].data && result.data[i].count==3 && !memcmp(result.data[i].data,items[i].data,3));}Parts*box=malloc(sizeof *box);assert(box);*box=result;drop_array(box);assert(items[0].data==first && items[1].data==second && !memcmp(first,\"a\\0b\",3));}return 0;}\n")
-    checks=format(checks,"mut left:I64=11;mut right:I64=23;swap_raw(left,right,8);assert_eq(I64,left,23);assert_eq(I64,right,11);s:=format(\"a\\0\",left.to_str());a:=array(Str,s,\"other\");for n in 0..6{assert_eq(Str,cleanup_str(s,true,n.to_usize()),s);if n>0{assert_eq(Str,cleanup_str(s,false,n.to_usize()),\"literal\")};out:=cleanup_array(a,n.mod(2)==0,n.to_usize());assert_eq(Str,out[0],s);assert_eq(Str,out[1],\"other\")};println(\"swap formatting cleanup PASS\")}\n")
+    checks=format(checks,"mut left:I64=11;mut right:I64=23;swap_raw(left,right,8);assert_eq(I64,left,23);assert_eq(I64,right,11);s:=format(\"a\\0\",left.to_str());a:=Str.[s,\"other\"];for n in 0..6{assert_eq(Str,cleanup_str(s,true,n.to_usize()),s);if n>0{assert_eq(Str,cleanup_str(s,false,n.to_usize()),\"literal\")};out:=cleanup_array(a,n.mod(2)==0,n.to_usize());assert_eq(Str,out[0],s);assert_eq(Str,out[1],\"other\")};println(\"swap formatting cleanup PASS\")}\n")
     File.writefile(format(work,"/swap_format_cleanup.til"),source)!
     File.writefile(format(work,"/swap_format_cleanup_caller.c"),format(declarations,native_checks))!
     File.writefile(format(work,"/swap_format_cleanup_reference.til"),format("mode cli\nimport(\"swap_format_cleanup\")\n",checks))!
     File.writefile(format(work,"/swap_format_cleanup_consumer.til"),format(bindings,checks))!
-    for execution : Str in array(Str,"interpret","run") {
+    for execution : Str in Str.["interpret","run"] {
         reference:=Cmd.new(compiler,execution,"--usize=64","swap_format_cleanup_reference.til")
         checked(reference,work)
     }
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"swap_format_cleanup.til")
         checked(build,work)
         audit:=Cmd.new("nm","-u","gen/lib/swap_format_cleanup.o")
@@ -510,7 +510,7 @@ priv check_core_dependency := proc(compiler : Str, work : Str) {
         "typedef struct {char *data;uint64_t count,cap;} Text;extern Text render(bool);\n",
         "int main(void){Text a=render(true),b=render(false);assert(a.count==4 && b.count==5 && a.cap==UINT64_MAX-1 && b.cap==UINT64_MAX-1);assert(!memcmp(a.data,\"true\",4) && !memcmp(b.data,\"false\",5));return 0;}\n"))!
     mut core_member := ""
-    for need_core : Bool in array(Bool, true, false, true, false) {
+    for need_core : Bool in Bool.[true, false, true, false] {
         mut body := "if value { return \"true\" }; return \"false\""
         if need_core { body = "return value.to_str()" }
         File.writefile(format(directory, "/candidate.til"), format("mode lib\nrender := func(value : Bool) returns Str { ", body, " }\n"))!
@@ -543,7 +543,7 @@ priv check_core_dependency := proc(compiler : Str, work : Str) {
         shared_run := Cmd.new("./caller_shared")
         checked(shared_run, directory)
     }
-    for need_core : Bool in array(Bool, true, false) {
+    for need_core : Bool in Bool.[true, false] {
         mut body := "if value { println(\"true\") } else { println(\"false\") }"
         if need_core { body = "println(value.to_str())" }
         File.writefile(format(directory, "/candidate_exe.til"), format("mode cli\nmain := proc() { mut n : I64 = 0; n++; value := n > 0; ", body, " }\n"))!
@@ -613,13 +613,13 @@ priv check_control_flow := proc(compiler: Str, work: Str) {
         "repeat := ext_func(shallow v: F4,shallow n: USize) returns shallow F4 {}\nearly := ext_func(shallow n: I64) returns shallow I64 {}\nsigned_wrap := ext_func(shallow n: I32) returns shallow I32 {}\n",
         "choose := ext_func(shallow a: I64,shallow b: I64) returns shallow Bool {}\nunsigned_choice := ext_func(shallow a: U64,shallow b: U64) returns shallow Bool {}\ncombined := ext_func(shallow a: I64,shallow b: I64) returns shallow Bool {}\n",
         "flip := ext_func(shallow a: Bool,shallow b: Bool) returns shallow Bool {}\nbranch_local := ext_func(shallow a: Bool) returns shallow I64 {}\n", checks))!
-    for width : Str in array(Str, "64") {
+    for width : Str in Str.["64"] {
         width_flag := format("--usize=", width)
-        for command : Str in array(Str, "interpret", "run") {
+        for command : Str in Str.["interpret", "run"] {
             reference := Cmd.new(compiler, command, width_flag, "flow_reference.til")
             checked(reference, work)
         }
-        for level : Str in array(Str, "0", "2", "3") {
+        for level : Str in Str.["0", "2", "3"] {
             build := Cmd.new(compiler, "build", "--backend=mlir", width_flag, format("--opt=", level), "flow.til")
             checked(build, work)
             cc := Cmd.new("clang-18", "-O2", "-Wall", "-Wextra", "-Werror", "flow_caller.c", "gen/lib/libflow.a", "-lm", "-o", "flow_caller")
@@ -711,7 +711,7 @@ priv check_buffers := proc(compiler: Str, work: Str) {
     // load4_checked lower again.
     // checks := format(
         // "main := proc() { for n in 0..10 { mut a := Array(F32).new(n.to_usize()); mut b := Array(F32).new(n.to_usize()); mut out := Array(F32).new(n.to_usize()+1); for i in 0..n { a.set(i.to_usize(),own (i+1).to_f32())!; b.set(i.to_usize(),own 2.0)! }; out.set(n.to_usize(),own -99.0)!; add_buffers(a,b,out)!; mut expected: F32=0; for i in 0..n { assert_eq(F32,out[i.to_usize()],(i+3).to_f32()); expected=expected+(i+1).to_f32()*2 }; assert_eq(F32,out[n.to_usize()],-99); assert_eq(F32,dot_buffers(a,b)!,expected) };\n",
-        // "a := array(F32,1,2,3,4,5); b := array(F32,2,2,2,2); mut out := Array(F32).new(5); out.set(4,own -99.0)!; mut caught:=false; add_buffers(a,b,out)? catch(err:OutOfBounds){caught=true}; assert(caught); assert_eq(F32,out[0],3); assert_eq(F32,out[4],-99);\n",
+        // "a := F32.[1,2,3,4,5]; b := F32.[2,2,2,2]; mut out := Array(F32).new(5); out.set(4,own -99.0)!; mut caught:=false; add_buffers(a,b,out)? catch(err:OutOfBounds){caught=true}; assert(caught); assert_eq(F32,out[0],3); assert_eq(F32,out[4],-99);\n",
         // "mut range_error:=false; load4_checked(a,USize.MAX)? catch(err:OutOfBounds){range_error=true}; assert(range_error); println(\"buffers PASS\") }\n")
     File.writefile(format(work, "/buffer_reference.til"), format("mode cli\nimport(\"buffers\")\n", checks))!
     File.writefile(format(work, "/buffer_consumer.til"), format(
@@ -728,13 +728,13 @@ priv check_buffers := proc(compiler: Str, work: Str) {
         // "add_buffers := ext_func(a: Array(F32),b: Array(F32),mut out: Array(F32)) throws OutOfBounds {}\n",
         // "dot_buffers := ext_func(a: Array(F32),b: Array(F32)) returns shallow F32 throws OutOfBounds {}\n",
         // "load4_checked := ext_func(a: Array(F32),shallow i: USize) returns shallow F4 throws OutOfBounds {}\n", checks))!
-    for width : Str in array(Str, "64") {
+    for width : Str in Str.["64"] {
         flag := format("--usize=", width)
-        for command : Str in array(Str, "interpret", "run") {
+        for command : Str in Str.["interpret", "run"] {
             reference := Cmd.new(compiler, command, flag, "buffer_reference.til")
             checked(reference, work)
         }
-        for level : Str in array(Str, "0", "2", "3") {
+        for level : Str in Str.["0", "2", "3"] {
             build := Cmd.new(compiler, "build", "--backend=mlir", flag, format("--opt=", level), "buffers.til")
             checked(build, work)
             cc := Cmd.new("clang-18", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "buffer_caller.c", "gen/lib/libbuffers.a", "-lm", "-o", "buffer_caller")
@@ -749,8 +749,8 @@ priv check_buffers := proc(compiler: Str, work: Str) {
 }
 
 priv check_pointer_fields := proc(compiler:Str,work:Str) {
-    types:=array(Str,"I8","U8","I16","U16","I32","U32","I64","U64","F32","F64","Bool","USize","UPtr","Byte","F4","S4","U4","M4","Point")
-    ctypes:=array(Str,"char","unsigned char","short","unsigned short","int","unsigned int","long long","unsigned long long","float","double","bool","unsigned long long","unsigned long long","char","F4","S4","U4","M4","Point")
+    types:=Str.["I8","U8","I16","U16","I32","U32","I64","U64","F32","F64","Bool","USize","UPtr","Byte","F4","S4","U4","M4","Point"]
+    ctypes:=Str.["char","unsigned char","short","unsigned short","int","unsigned int","long long","unsigned long long","float","double","bool","unsigned long long","unsigned long long","char","F4","S4","U4","M4","Point"]
     names:=format("Byte:=I8\nF4:=Simd(F32,4)\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\nM4:=Simd(Bool,4)\nPoint:=struct{a:I64=0;b:I64=0}\n",
         "Raw:=struct{ref p:Dynamic=0}\nMixedRef:=struct{head:F32=0;ref p:I64}\nRefFloat:=struct{ref p:I64;tail:F64=0}\nRefPair:=struct{ref a:I64;ref b:F64}\nCountTail:=struct{count:USize=0;flag:Bool=false}\n",
         "VectorRef:=struct{ref p:I64;v:F4=F4.zero()}\nNestedRef:=struct{tag:I8=0;view:MixedRef;m:M4=M4.zero()}\nNodeRef:=struct{value:I64=0;ref next:NodeRef}\nHandles:=struct{ref text:Str;ref mut bytes:[3]U8}\n")
@@ -813,7 +813,7 @@ priv check_pointer_fields := proc(compiler:Str,work:Str) {
     bindings=format(bindings,"make_I64:=ext_func(p:Dynamic) returns shallow Box_I64{}\nread_I64:=ext_func(shallow p:Box_I64) returns shallow I64{}\nlocal_choice:=ext_func(mut p:Box_I64,mut q:Box_I64,shallow choice:Bool,shallow v:I64){}\nloop_choice:=ext_func(mut p:Box_I64,mut q:Box_I64,shallow n:USize){}\nmake_raw:=ext_func(p:Dynamic) returns shallow Raw{}\nraw_equal:=ext_func(shallow p:Raw,q:Dynamic) returns shallow Bool{}\nraw_set:=ext_func(mut p:Raw,q:Dynamic){}\nmake_handles:=ext_func(text:Dynamic,bytes:Dynamic) returns shallow Handles{}\ntext_length:=ext_func(shallow p:Handles) returns shallow USize{}\nbyte_write:=ext_func(mut p:Handles,shallow i:USize,shallow v:U8) throws OutOfBounds{}\narray_choice:=ext_func(mut p:Handles,mut q:Handles,shallow choice:Bool,shallow v:U8) throws OutOfBounds{}\n")
     // Keep mixed read-only/writable referents typed for field-specific write
     // effects. Native callers above still exercise the Dynamic factory ABI.
-    reference_checks:="main:=proc(){mut x:I64=7;x=x+0;mut y:I64=11;y=y+0;mut p:=make_I64(to_ptr(x));mut q:=make_I64(to_ptr(y));local_choice(p,q,true,17);assert_eq(I64,x,8);assert_eq(I64,y,18);loop_choice(p,q,3);assert_eq(I64,x,10);assert_eq(I64,y,21);assert_eq(I64,read_I64(p),10);mut raw:=make_raw(to_ptr(x));assert(raw_equal(raw,to_ptr(x)));raw_set(raw,to_ptr(y));assert(raw_equal(raw,to_ptr(y)));null_pointer:Dynamic=0;raw_set(raw,null_pointer);assert(raw_equal(raw,null_pointer));text:=\"pointer fields\";mut a:=array(U8,1,2,3);mut b:=array(U8,4,5,6);mut h:=Handles(text=text,bytes=a);mut j:=Handles(text=text,bytes=b);assert_eq(USize,text_length(h),14);byte_write(h,2,255)!;array_choice(h,j,true,77)!;assert_eq(U8,a[1],77);assert_eq(U8,b[0],77);assert_eq(U8,a[2],255);assert_eq(Str,text,\"pointer fields\");println(\"pointer fields PASS\")}\n"
+    reference_checks:="main:=proc(){mut x:I64=7;x=x+0;mut y:I64=11;y=y+0;mut p:=make_I64(to_ptr(x));mut q:=make_I64(to_ptr(y));local_choice(p,q,true,17);assert_eq(I64,x,8);assert_eq(I64,y,18);loop_choice(p,q,3);assert_eq(I64,x,10);assert_eq(I64,y,21);assert_eq(I64,read_I64(p),10);mut raw:=make_raw(to_ptr(x));assert(raw_equal(raw,to_ptr(x)));raw_set(raw,to_ptr(y));assert(raw_equal(raw,to_ptr(y)));null_pointer:Dynamic=0;raw_set(raw,null_pointer);assert(raw_equal(raw,null_pointer));text:=\"pointer fields\";mut a:=U8.[1,2,3];mut b:=U8.[4,5,6];mut h:=Handles(text=text,bytes=a);mut j:=Handles(text=text,bytes=b);assert_eq(USize,text_length(h),14);byte_write(h,2,255)!;array_choice(h,j,true,77)!;assert_eq(U8,a[1],77);assert_eq(U8,b[0],77);assert_eq(U8,a[2],255);assert_eq(Str,text,\"pointer fields\");println(\"pointer fields PASS\")}\n"
     File.writefile(format(work,"/pointer_fields.til"),source)!
     File.writefile(format(work,"/pointer_field_caller.c"),format(declarations,checks))!
     File.writefile(format(work,"/pointer_field_reference.til"),format("mode cli\nimport(\"pointer_fields\")\n",reference_checks))!
@@ -821,7 +821,7 @@ priv check_pointer_fields := proc(compiler:Str,work:Str) {
     reference:=Cmd.new(compiler,"run","--usize=64","pointer_field_reference.til");checked(reference,work)
     interpreted:=Cmd.new(compiler,"interpret","--usize=64","pointer_field_reference.til");checked(interpreted,work)
     assert_eq(Str,reference.out(),interpreted.out())
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"pointer_fields.til");checked(build,work)
         cc:=Cmd.new("clang-18","-O2","-fsigned-char","-fsanitize=address,undefined","-fno-sanitize-recover=all","-Wall","-Wextra","-Werror","pointer_field_caller.c","gen/lib/libpointer_fields.a","-lm","-o","pointer_field_caller");checked(cc,work)
         native:=Cmd.new("./pointer_field_caller");checked(native,work)
@@ -833,10 +833,10 @@ priv check_pointer_fields := proc(compiler:Str,work:Str) {
 }
 
 priv check_simd_fields := proc(compiler:Str,work:Str) {
-    vectors:=array(Str,"F4","S4","U4","M4")
-    boxes:=array(Str,"FBox","SBox","UBox","MBox")
-    lanes:=array(Str,"F32","I32","U32","Bool")
-    clanes:=array(Str,"float","int32_t","uint32_t","bool")
+    vectors:=Str.["F4","S4","U4","M4"]
+    boxes:=Str.["FBox","SBox","UBox","MBox"]
+    lanes:=Str.["F32","I32","U32","Bool"]
+    clanes:=Str.["float","int32_t","uint32_t","bool"]
     names:=format("F4:=Simd(F32,4)\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\nM4:=Simd(Bool,4)\n",
         "FBox:=struct{v:F4=F4.zero()}\nSBox:=struct{v:S4=S4.zero()}\nUBox:=struct{v:U4=U4.zero()}\nMBox:=struct{v:M4=M4.zero()}\n",
         "FPad:=struct{head:I8=0;v:F4=F4.zero();tail:U16=0}\nMaskLead:=struct{lead:Bool=false;v:M4=M4.zero()}\nCrossMask:=struct{head:F32=0;inner:MaskLead;tail:F32=0}\nFloatMask:=struct{head:F32=0;v:M4=M4.zero();tail:F32=0}\n",
@@ -849,8 +849,8 @@ priv check_simd_fields := proc(compiler:Str,work:Str) {
     mut bindings:=format("mode cli\nlink(\"gen/lib/libsimd_fields.so\")\n",names)
     mut reference_body:="main:=proc(){\n"
     mut checks:="int main(void){for(unsigned mask=0;mask<16;mask++){uint32_t bits[4]={0x7f800001,0xffc12345,0x80000000,1},other[4]={1,0x80000000,0x7f800001,0xffc54321};F4 f,wf;memcpy(&f,bits,16);memcpy(&wf,other,16);S4 s={{INT32_MIN,INT32_MAX,-1,17}},ws={{1,-2,3,-4}};U4 u={{UINT32_MAX,0,0x80000000,123}},wu={{1,2,3,4}};M4 m,wm;for(unsigned i=0;i<4;i++){m.v[i]=(mask>>i)&1;wm.v[i]=!m.v[i];}\n"
-    inputs:=array(Str,"f","s","u","m")
-    others:=array(Str,"wf","ws","wu","wm")
+    inputs:=Str.["f","s","u","m"]
+    others:=Str.["wf","ws","wu","wm"]
     for i, v : Str in vectors {
         ref b:Str=boxes[i];ref lane:Str=lanes[i];ref clane:Str=clanes[i]
         source=format(source,"make_",b,":=func(v:",v,") returns ",b,"{return ",b,"(v=v)}\n",
@@ -893,7 +893,7 @@ priv check_simd_fields := proc(compiler:Str,work:Str) {
     reference:=Cmd.new(compiler,"run","--usize=64","simd_field_reference.til");checked(reference,work)
     interpreted:=Cmd.new(compiler,"interpret","--usize=64","simd_field_reference.til");checked(interpreted,work)
     assert_eq(Str,reference.out(),interpreted.out())
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"simd_fields.til");checked(build,work)
         cc:=Cmd.new("clang-18","-O2","-fsigned-char","-fsanitize=address,undefined","-fno-sanitize-recover=all","-Wall","-Wextra","-Werror","simd_field_caller.c","gen/lib/libsimd_fields.a","-lm","-o","simd_field_caller");checked(cc,work)
         native:=Cmd.new("./simd_field_caller");checked(native,work)
@@ -905,8 +905,8 @@ priv check_simd_fields := proc(compiler:Str,work:Str) {
 priv check_scalar_arrays := proc(compiler:Str,work:Str) {
     // REM: #330: an Array's length is in its type; every array here is a
     // [8]T, passed to C as a one-field {data} struct.
-    types:=array(Str,"I8","U8","I16","U16","I32","U32","I64","U64","F32","F64","Bool","USize","UPtr","Byte")
-    ctypes:=array(Str,"char","unsigned char","short","unsigned short","int","unsigned int","long long","unsigned long long","float","double","bool","unsigned long long","unsigned long long","char")
+    types:=Str.["I8","U8","I16","U16","I32","U32","I64","U64","F32","F64","Bool","USize","UPtr","Byte"]
+    ctypes:=Str.["char","unsigned char","short","unsigned short","int","unsigned int","long long","unsigned long long","float","double","bool","unsigned long long","unsigned long long","char"]
     mut source:="mode lib\nByte:=I8\n"
     mut declarations:="#include <assert.h>\n#include <stdint.h>\n#include <stdbool.h>\n#include <string.h>\ntypedef struct{void*data;}Buffer;\n"
     mut native_checks:="int main(int argc,char**argv){(void)argv;if(argc>1){Buffer unset={0};bang_I16(&unset,UINT64_MAX);return 99;}\n"
@@ -977,7 +977,7 @@ priv check_scalar_arrays := proc(compiler:Str,work:Str) {
     assert_eq(Str,reference.out(),interpreted.out())
     panic_reference:=Cmd.new(compiler,"run","--usize=64","scalar_array_panic.til");panic_reference.cwd(work).capture()
     assert_eq(I64,panic_reference.run(),1)
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"./scalar_arrays.til");checked(build,work)
         cc:=Cmd.new("clang-18","-O2","-fsigned-char","-fsanitize=address,undefined","-fno-sanitize-recover=all","-Wall","-Wextra","-Werror","scalar_array_caller.c","gen/lib/libscalar_arrays.a","-lm","-o","scalar_array_caller");checked(cc,work)
         native:=Cmd.new("./scalar_array_caller");checked(native,work)
@@ -989,9 +989,9 @@ priv check_scalar_arrays := proc(compiler:Str,work:Str) {
 }
 
 priv check_integer_arithmetic := proc(compiler:Str,work:Str) {
-    types:=array(Str,"I8","U8","I16","U16","I32","U32","I64","U64")
-    ctypes:=array(Str,"char","unsigned char","short","unsigned short","int","unsigned int","long long","unsigned long long")
-    widths:=array(Str,"8","8","16","16","32","32","64","64")
+    types:=Str.["I8","U8","I16","U16","I32","U32","I64","U64"]
+    ctypes:=Str.["char","unsigned char","short","unsigned short","int","unsigned int","long long","unsigned long long"]
+    widths:=Str.["8","8","16","16","32","32","64","64"]
     mut source:="mode lib\n"
     mut declarations:="#include <stdint.h>\n#include <string.h>\n#ifdef C_REFERENCE\n#include \"gen/til/integer_ops_forward.h\"\n#endif\n#include <assert.h>\n"
     mut checks:="int main(void){const uint64_t input[]={0,1,2,3,7,8,15,16,31,32,63,64,65,127,128,255,256,32767,32768,65535,0x7fffffffULL,0x80000000ULL,0xffffffffULL,0x7fffffffffffffffULL,0x8000000000000000ULL,UINT64_MAX};\n"
@@ -999,7 +999,7 @@ priv check_integer_arithmetic := proc(compiler:Str,work:Str) {
         ref ct:Str=ctypes[i];ref bits:Str=widths[i]
         mut signed_flag:="0";mut wide:="U64";mut cwide:="unsigned long long"
         if t.starts_with("I") {signed_flag="1";wide="I64";cwide="long long"}
-        for op : Str in array(Str,"div","mod","shl","shr") {
+        for op : Str in Str.["div","mod","shl","shr"] {
             source=format(source,"num_",t,"_",op,":=func(a:",t,",b:",t,") returns ",t,"{return a.",op,"(b)}\n",
                 "num_",t,"_",op,"_relay:=func(a:",t,",b:",t,") returns ",t,"{return num_",t,"_",op,"(a,b)}\n",
                 "num_",t,"_",op,"_wide:=func(a:",t,",b:",t,") returns ",wide,"{return a.",op,"(b)}\n")
@@ -1037,8 +1037,8 @@ priv check_integer_arithmetic := proc(compiler:Str,work:Str) {
     expected:=Cmd.new(compiler,"run","--usize=64","integer_control.til");checked(expected,work)
     interpreted:=Cmd.new(compiler,"interpret","--usize=64","integer_control.til");checked(interpreted,work)
     assert_eq(Str,interpreted.out(),expected.out())
-    for level : Str in array(Str,"0","2","3") {
-        for backend : Str in array(Str,"c","mlir") {
+    for level : Str in Str.["0","2","3"] {
+        for backend : Str in Str.["c","mlir"] {
             build:=Cmd.new(compiler,"build",format("--backend=",backend),"--usize=64",format("--opt=",level))
             if backend=="c" {build.arg("--cc=clang-18 -fsanitize=undefined -fno-sanitize-recover=all");build.arg("--asan")}
             build.arg("integer_ops.til")
@@ -1054,8 +1054,8 @@ priv check_integer_arithmetic := proc(compiler:Str,work:Str) {
 }
 
 priv check_memory := proc(compiler:Str,work:Str) {
-    types:=array(Str,"I8","U8","I16","U16","I32","U32","I64","U64","F32","F64","Bool")
-    ctypes:=array(Str,"int8_t","uint8_t","int16_t","uint16_t","int32_t","uint32_t","int64_t","uint64_t","float","double","bool")
+    types:=Str.["I8","U8","I16","U16","I32","U32","I64","U64","F32","F64","Bool"]
+    ctypes:=Str.["int8_t","uint8_t","int16_t","uint16_t","int32_t","uint32_t","int64_t","uint64_t","float","double","bool"]
     File.writefile(format(work,"/memory_extra.til"),"mode lib\nkeep:=func<G>(a:G) returns ref G{return a}\nBorrow:=namespace{byte:=func(a:I8) returns ref I8{return a}}\n")!
     mut source:="mode lib\nextra:=import(\"memory_extra\")\nword_bits:=ext_func(w:Dynamic) returns shallow U64{}\n"
     mut declarations:="#include <assert.h>\n#include <stdint.h>\n#include <stdbool.h>\n#include <string.h>\n#include <stdlib.h>\n"
@@ -1116,7 +1116,7 @@ priv check_memory := proc(compiler:Str,work:Str) {
     reference:=Cmd.new(compiler,"run","--usize=64","memory_reference.til");checked(reference,work)
     interpreted:=Cmd.new(compiler,"interpret","--usize=64","memory_reference.til");checked(interpreted,work)
     assert_eq(Str,reference.out(),interpreted.out())
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"memory.til");checked(build,work)
         cc:=Cmd.new("clang-18","-O2","-fsanitize=address","-Wall","-Wextra","-Werror","memory_caller.c","gen/lib/libmemory.a","-lm","-o","memory_caller");checked(cc,work)
         native:=Cmd.new("./memory_caller");checked(native,work)
@@ -1128,10 +1128,10 @@ priv check_memory := proc(compiler:Str,work:Str) {
 }
 
 priv check_scalars := proc(compiler: Str, work: Str) {
-    elements:=array(Str,"I8","U8","I16","U16")
-    prefixes:=array(Str,"s8","u8","s16","u16")
-    ctypes:=array(Str,"int8_t","uint8_t","int16_t","uint16_t")
-    utypes:=array(Str,"uint8_t","uint8_t","uint16_t","uint16_t")
+    elements:=Str.["I8","U8","I16","U16"]
+    prefixes:=Str.["s8","u8","s16","u16"]
+    ctypes:=Str.["int8_t","uint8_t","int16_t","uint16_t"]
+    utypes:=Str.["uint8_t","uint8_t","uint16_t","uint16_t"]
     mut source:="mode lib\nextra:=import(\"scalar_extra\")\n"
     mut prototypes:="#include <assert.h>\n#include <stdint.h>\n#include <string.h>\n#include <math.h>\n#include <stdbool.h>\n#include <stdlib.h>\n"
     mut checks:="int main(int argc,char**argv){if(argc>1){double bad;uint64_t raw=0x7ff8000000001234ULL;memcpy(&bad,&raw,8);if(atoi(argv[1])==0)s8_from_double(bad);else if(atoi(argv[1])==1)u16_from_double(65536.0);else if(atoi(argv[1])==2)double_i64(0x1p63);else double_u64(0x1p64);return 99;}\n"
@@ -1142,11 +1142,11 @@ priv check_scalars := proc(compiler: Str, work: Str) {
         mut complement:="return a.bnot()"
         if i==2 {complement="return a.bxor(-1)"}
         if i==3 {complement="return a.bxor(U16.MAX)"}
-        for op : Str in array(Str,"add","sub","mul","band","bor","bxor") {
+        for op : Str in Str.["add","sub","mul","band","bor","bxor"] {
             source=format(source,prefix,"_",op,":=func(a:",t,",b:",t,") returns ",t,"{return a.",op,"(b)}\n")
             prototypes=format(prototypes,"extern ",ct," ",prefix,"_",op,"(",ct,",",ct,");\n")
         }
-        for op : Str in array(Str,"eq","neq","lt","lte","gt","gte") {
+        for op : Str in Str.["eq","neq","lt","lte","gt","gte"] {
             source=format(source,prefix,"_",op,":=func(a:",t,",b:",t,") returns Bool{return a.",op,"(b)}\n")
             prototypes=format(prototypes,"extern bool ",prefix,"_",op,"(",ct,",",ct,");\n")
         }
@@ -1205,7 +1205,7 @@ priv check_scalars := proc(compiler: Str, work: Str) {
         status:=failure.run();expect(status==1 && failure.err().len()==0,failure.out(),failure.err())
         messages.push(own failure.out())
     }
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir","--cpu=baseline",format("--opt=",level),"./scalars.til");checked(build,work)
         cc:=Cmd.new("clang-18","-O2","-ffp-contract=off","-fsanitize=address","-Wall","-Wextra","-Werror","scalar_caller.c","gen/lib/libscalars.a","-lm","-o","scalar_caller");checked(cc,work)
         native:=Cmd.new("./scalar_caller");checked(native,work)
@@ -1262,7 +1262,7 @@ priv check_modules := proc(compiler: Str, work: Str) {
     File.writefile(format(work,"/module_cli.til"),format(
         "mode cli\nentry:=import(\"module_entry\")\nunused:=import(\"module_unused\")\nmain:=proc(){mut x:I32=5;x=x+0;println(entry.compute(x).to_str());println(unused.good(x).to_str())}\n"))!
     File.writefile(format(work,"/module_panic.til"),format(
-        "mode cli\nentry:=import(\"module_entry\")\nmain:=proc(which:I64){if which==0{values:=array(I32,7,8);entry.bang_read(values,2)}else if which==1{mut raw:U32=0x7fc01234;mut value:F32=0;memcpy(to_ptr(value),to_ptr(raw),4);entry.cast_proxy(value)}else{entry.stop_proxy()}}\n"))!
+        "mode cli\nentry:=import(\"module_entry\")\nmain:=proc(which:I64){if which==0{values:=I32.[7,8];entry.bang_read(values,2)}else if which==1{mut raw:U32=0x7fc01234;mut value:F32=0;memcpy(to_ptr(value),to_ptr(raw),4);entry.cast_proxy(value)}else{entry.stop_proxy()}}\n"))!
     File.writefile(format(work,"/module_caller.c"),format(
         "#include <assert.h>\n#include <stdint.h>\n#include <stdlib.h>\n#include <string.h>\ntypedef struct{int32_t n,step,tag;}Counter;typedef struct{int64_t a,b,c;}Big;typedef struct{float v[4];}F4;typedef struct{int32_t *data;}Buffer;\n",
         "extern int32_t compute(int32_t),free_ufcs(int32_t),left_value(int32_t),right_value(int32_t),identity_left(int32_t),Counter_add(const Counter*,int32_t),Counter_static_value(int32_t),Counter_recurse(int32_t),Plain_main(int32_t),bang_read(const Buffer*,uint64_t),Counter_read_value(const Buffer*,uint64_t,int64_t*),cast_proxy(float);extern void Counter_bump(Counter*,int32_t),stop_proxy(void);extern Counter Counter_clone(const Counter*);extern Big Big_new_value(int32_t),pass_big(int32_t);extern F4 Counter_sum_vectors(F4,F4,F4,F4,F4),sum_proxy(F4,F4,F4,F4,F4);\n",
@@ -1272,7 +1272,7 @@ priv check_modules := proc(compiler: Str, work: Str) {
     assert_eq(Str,reference.out(),interpreted.out())
     cli_reference:=Cmd.new(compiler,"run","--usize=64","module_cli.til");checked(cli_reference,work)
     mut messages:=Vec(Str).new()
-    for which : Str in array(Str,"0","1","2") {
+    for which : Str in Str.["0","1","2"] {
         failure:=Cmd.new(compiler,"run","--usize=64","module_panic.til",which);failure.cwd(work).capture()
         status:=failure.run();expect(status==1,failure.out(),failure.err())
         interpreted_failure:=Cmd.new(compiler,"interpret","--usize=64","module_panic.til",which);interpreted_failure.cwd(work).capture()
@@ -1280,7 +1280,7 @@ priv check_modules := proc(compiler: Str, work: Str) {
         assert_eq(Str,failure.out(),interpreted_failure.out());assert_eq(Str,failure.err(),"");assert_eq(Str,interpreted_failure.err(),"")
         messages.push(own failure.out())
     }
-    for level : Str in array(Str,"0","2","3") {
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"./module_entry.til");checked(build,work)
         ir:=File.readfile(format(work,"/gen/mlir/module_entry.mlir"))!
         expect(ir.contains("Counter_bump") && ir.contains("Counter_clone") && ir.contains("Plain_main") && ir.contains("Big_new_value"),ir)
@@ -1320,8 +1320,8 @@ priv check_pods := proc(compiler: Str, work: Str) {
         "FPair:=struct{a:F32=1;b:F32=2}\nFTriple:=struct{a:F32=1;b:F32=2;c:F32=3}\nFQuad:=struct{a:F32=1;b:F32=2;c:F32=3;d:F32=4}\n",
         "IntFloat:=struct{a:I32=3;b:F32=2}\nFloatInt:=struct{a:F32=2;b:I32=3}\nFloatWide:=struct{a:F32=2;b:I64=3}\nWideFloat:=struct{a:I64=3;b:F32=2}\n",
         "Point:=struct{n:I32=3;enabled:Bool=true;value:F32=2}\nNested:=struct{lead:Bool=false;point:Point;tail:I64=7}\nDeep:=struct{left:Nested;flag:Bool=false;right:Point}\nPairNested:=struct{left:OneFloat;right:OneInt}\n")
-    types:=array(Str,"OneInt","OneFloat","Flag","FPair","FTriple","FQuad","IntFloat","FloatInt","FloatWide","WideFloat","Point","Nested","Deep","PairNested")
-    equalities:=array(Str,
+    types:=Str.["OneInt","OneFloat","Flag","FPair","FTriple","FQuad","IntFloat","FloatInt","FloatWide","WideFloat","Point","Nested","Deep","PairNested"]
+    equalities:=Str.[
         "assert(a->value==b->value);","assert(memcmp(&a->value,&b->value,4)==0);","assert(a->enabled==b->enabled);",
         "assert(memcmp(a,b,8)==0);","assert(memcmp(a,b,12)==0);","assert(memcmp(a,b,16)==0);",
         "assert(a->a==b->a && memcmp(&a->b,&b->b,4)==0);","assert(memcmp(&a->a,&b->a,4)==0 && a->b==b->b);",
@@ -1329,11 +1329,11 @@ priv check_pods := proc(compiler: Str, work: Str) {
         "assert(a->n==b->n && a->enabled==b->enabled && memcmp(&a->value,&b->value,4)==0);",
         "assert(a->lead==b->lead && a->tail==b->tail);equal_Point(&a->point,&b->point);",
         "equal_Nested(&a->left,&b->left);assert(a->flag==b->flag);equal_Point(&a->right,&b->right);",
-        "equal_OneFloat(&a->left,&b->left);equal_OneInt(&a->right,&b->right);")
-    initializers:=array(Str,"{-123}","{raw}","{1}","{raw,-0.0f}","{raw,-0.0f,9}","{raw,-0.0f,9,-7}","{-123,raw}","{raw,-123}","{raw,INT64_MIN+7}","{INT64_MAX-1,raw}","{-17,1,raw}","{1,{-17,1,raw},INT64_MIN+9}","{{1,{-17,1,raw},INT64_MIN+9},0,{32,0,-0.0f}}","{{raw},{INT32_MIN}}")
+        "equal_OneFloat(&a->left,&b->left);equal_OneInt(&a->right,&b->right);"]
+    initializers:=Str.["{-123}","{raw}","{1}","{raw,-0.0f}","{raw,-0.0f,9}","{raw,-0.0f,9,-7}","{-123,raw}","{raw,-123}","{raw,INT64_MIN+7}","{INT64_MAX-1,raw}","{-17,1,raw}","{1,{-17,1,raw},INT64_MIN+9}","{{1,{-17,1,raw},INT64_MIN+9},0,{32,0,-0.0f}}","{{raw},{INT32_MIN}}"]
     // The shared typer auto-shallows these small PODs; larger ordinary
     // parameters borrow. Explicit shallow cases below exercise both sizes.
-    borrowed:=array(Bool,false,false,false,false,true,true,false,false,true,true,true,true,true,false)
+    borrowed:=Bool.[false,false,false,false,true,true,false,false,true,true,true,true,true,false]
     mut source:=format("mode lib\n",definitions)
     mut consumer:=format("mode cli\nlink(\"gen/lib/libpods.so\")\n",definitions)
     mut csource:=format(
@@ -1386,8 +1386,8 @@ priv check_pods := proc(compiler: Str, work: Str) {
     File.writefile(format(work,"/pod_caller.c"),format(csource,cchecks))!
     File.writefile(format(work,"/pod_reference.til"),format("mode cli\nimport(\"pods\")\n",checks))!
     File.writefile(format(work,"/pod_consumer.til"),format(consumer,checks))!
-    for command : Str in array(Str,"interpret","run") {reference:=Cmd.new(compiler,command,"--usize=64","pod_reference.til");checked(reference,work)}
-    for level : Str in array(Str,"0","2","3") {
+    for command : Str in Str.["interpret","run"] {reference:=Cmd.new(compiler,command,"--usize=64","pod_reference.til");checked(reference,work)}
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"pods.til")
         build.cwd(work).capture()
         pid:=build.start()
@@ -1406,7 +1406,7 @@ priv check_stack_abi := proc(compiler: Str, work: Str) {
     mut native := "int main(void){F4 fa={{1,2,3,4}},fb={{10,20,30,40}};I4 ia={{INT32_MIN,-1,INT32_MAX,7}},ib={{1,2,3,4}};\n"
     mut consumer := "mode cli\nlink(\"gen/lib/libstack_abi.so\")\nF4:=Simd(F32,4)\nI4:=Simd(I32,4)\n"
     mut checks := "main:=proc(){fa:=make_f(1,2,3,4);fb:=make_f(10,20,30,40);ia:=make_i(I32.MIN,-1,I32.MAX,7);ib:=make_i(1,2,3,4);\n"
-    for bank : Str in array(Str,"f","i") {
+    for bank : Str in Str.["f","i"] {
         mut scalar := "F32"; mut vector := "F4"; mut cscalar := "float"; mut tag_type := "I64"; mut ctag := "int64_t"
         mut args_tail := "fa,fb,17,23"; mut value_tail := "fa,fb,17,23"; mut maximum : I64 = 11
         if bank=="i" {scalar="I32";vector="I4";cscalar="int32_t";tag_type="F32";ctag="float";args_tail="ia,ib,17,1";value_tail="ia,ib,17,1";maximum=9}
@@ -1483,15 +1483,15 @@ priv check_stack_abi := proc(compiler: Str, work: Str) {
         "make_f:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32,shallow d:F32) returns shallow F4 {}\nmake_i:=ext_func(shallow a:I32,shallow b:I32,shallow c:I32,shallow d:I32) returns shallow I4 {}\n",
         "sret_relay:=ext_func(shallow a:I32,shallow b:I32,shallow c:I32,shallow d:I32,shallow v:I4,shallow last:I32) returns shallow Str {}\n",
         "error_relay:=ext_func(shallow a:I32,shallow b:I32,shallow c:I32,shallow d:I32,shallow e:I32,shallow v:I4,input:[1]I32) returns shallow I4 throws OutOfBounds {}\n")
-    checks=format(checks,"assert_eq(Str,sret_relay(1,2,3,4,ib,17),\"37\");input:=array(I32,2);answer:=error_relay(1,2,3,4,5,ib,input)!;assert_eq(I32,answer[0],18);println(\"stack ABI PASS\")}\n")
+    checks=format(checks,"assert_eq(Str,sret_relay(1,2,3,4,ib,17),\"37\");input:=I32.[2];answer:=error_relay(1,2,3,4,5,ib,input)!;assert_eq(I32,answer[0],18);println(\"stack ABI PASS\")}\n")
     // REM: #330: a [1]I32 is never empty, so the OutOfBounds path is gone.
     // checks=format(checks,"empty:=Array(I32).new(0);mut caught:=false;error_relay(1,2,3,4,5,ib,empty)? catch(err:OutOfBounds){caught=true};assert(caught);")
     File.writefile(format(work,"/stack_abi.til"),source)!
     File.writefile(format(work,"/stack_caller.c"),format(prototypes,native))!
     File.writefile(format(work,"/stack_reference.til"),format("mode cli\nimport(\"stack_abi\")\n",checks))!
     File.writefile(format(work,"/stack_consumer.til"),format(consumer,checks))!
-    for command : Str in array(Str,"interpret","run") {reference:=Cmd.new(compiler,command,"--usize=64","stack_reference.til");checked(reference,work)}
-    for level : Str in array(Str,"0","2","3") {
+    for command : Str in Str.["interpret","run"] {reference:=Cmd.new(compiler,command,"--usize=64","stack_reference.til");checked(reference,work)}
+    for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),"stack_abi.til");checked(build,work)
         cc:=Cmd.new("clang-18","-O2","-fsanitize=address","-Wall","-Wextra","-Werror","stack_caller.c","gen/lib/libstack_abi.a","-lm","-o","stack_caller");checked(cc,work)
         run:=Cmd.new("./stack_caller");checked(run,work)
@@ -1526,19 +1526,19 @@ priv check_casts := proc(compiler: Str, work: Str) {
         // REM: #330: a [1]I32 is never empty, so its OutOfBounds path is gone.
         // "Buffer empty={0,0};once(&empty,v,&error);assert(error==1);\n",
         "return 0;}\n"))!
-    checks:="main:=proc(){v:=make_float(-1.75,1.75,-0.75,2147483520);s:=float_signed(v);assert_eq(I32,s[0],-1);assert_eq(I32,s[1],1);assert_eq(I32,s[2],0);u:=to_unsigned(s);assert_eq(U32,u[0],U32.MAX);back:=to_signed(u);assert_eq(I32,back[0],-1);f:=unsigned_float(u);assert_eq(F32,f[0],4294967296);positive:=float_unsigned(make_float(4294967040,2147483648,-0.75,1.75));assert_eq(U32,positive[0],4294967040);mut trace:=array(I32,0);converted:=once(trace,s)!;assert_eq(I32,trace[0],1);assert_eq(F32,converted[0],-1);println(\"conversions PASS\")}\n"
+    checks:="main:=proc(){v:=make_float(-1.75,1.75,-0.75,2147483520);s:=float_signed(v);assert_eq(I32,s[0],-1);assert_eq(I32,s[1],1);assert_eq(I32,s[2],0);u:=to_unsigned(s);assert_eq(U32,u[0],U32.MAX);back:=to_signed(u);assert_eq(I32,back[0],-1);f:=unsigned_float(u);assert_eq(F32,f[0],4294967296);positive:=float_unsigned(make_float(4294967040,2147483648,-0.75,1.75));assert_eq(U32,positive[0],4294967040);mut trace:=I32.[0];converted:=once(trace,s)!;assert_eq(I32,trace[0],1);assert_eq(F32,converted[0],-1);println(\"conversions PASS\")}\n"
     File.writefile(format(work,"/conversion_reference.til"),format("mode cli\nimport(\"conversions\")\n",checks))!
     File.writefile(format(work,"/conversion_consumer.til"),format(
         "mode cli\nlink(\"gen/lib/libconversions.so\")\nF4:=Simd(F32,4)\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\n",
         "make_float:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32,shallow d:F32) returns shallow F4 {}\nfloat_signed:=ext_func(shallow v:F4) returns shallow S4 {}\nfloat_unsigned:=ext_func(shallow v:F4) returns shallow U4 {}\nto_unsigned:=ext_func(shallow v:S4) returns shallow U4 {}\nto_signed:=ext_func(shallow v:U4) returns shallow S4 {}\nunsigned_float:=ext_func(shallow v:U4) returns shallow F4 {}\nonce:=ext_func(mut trace:[1]I32,shallow v:S4) returns shallow F4 throws OutOfBounds {}\n",checks))!
     File.writefile(format(work,"/conversion_panic.til"),format(
         "mode cli\nimport(\"conversions\")\nmain:=proc(pattern:I64,kind:I64,lane:I64){mut raw:U32=0x7fc01234;if pattern==1 {raw=0x7f800000};if pattern==2 {raw=0xff800000};if pattern==3 {raw=0x4f000000};if pattern==4 {raw=0xcf000001};if pattern==5 {raw=0x4f800000};if pattern==6 {raw=0xbf800000};mut f:F32=0;memcpy(to_ptr(f),to_ptr(raw),4);mut v:=make_float(1,2,3,4);v.set(lane.to_usize(),own f.clone())!;if kind==0 {float_signed(v)} else if kind==1 {float_unsigned(v)} else if kind==2 {scalar_i(f)} else {scalar_u(f)}}\n"))!
-    for width : Str in array(Str,"64") {
+    for width : Str in Str.["64"] {
         flag:=format("--usize=",width)
-        for command : Str in array(Str,"interpret","run") {reference:=Cmd.new(compiler,command,flag,"conversion_reference.til");checked(reference,work)}
+        for command : Str in Str.["interpret","run"] {reference:=Cmd.new(compiler,command,flag,"conversion_reference.til");checked(reference,work)}
         mut failures:=Vec(Str).new()
         // NaN and infinities in every lane; signed/unsigned boundaries and scalars.
-        for spec : Str in array(Str,"0 0 0","0 0 1","1 0 2","2 0 3","3 0 1","4 0 2","0 1 0","1 1 1","2 1 2","5 1 3","6 1 0","0 2 0","3 2 0","5 3 0","6 3 0") {
+        for spec : Str in Str.["0 0 0","0 0 1","1 0 2","2 0 3","3 0 1","4 0 2","0 1 0","1 1 1","2 1 2","5 1 3","6 1 0","0 2 0","3 2 0","5 3 0","6 3 0"] {
             args:=spec.split(" ")
             native_reference:=Cmd.new(compiler,"run",flag,"conversion_panic.til",args[0],args[1],args[2])
             native_reference.cwd(work).capture()
@@ -1553,14 +1553,14 @@ priv check_casts := proc(compiler: Str, work: Str) {
             assert_eq(Str,interpreted.err(),native_reference.err())
             failures.push(own native_reference.out())
         }
-        for level : Str in array(Str,"0","2","3") {
+        for level : Str in Str.["0","2","3"] {
             build:=Cmd.new(compiler,"build","--backend=mlir",flag,format("--opt=",level),"./conversions.til");checked(build,work)
             cc:=Cmd.new("clang-18","-O2","-fsanitize=address","-Wall","-Wextra","-Werror","conversion_caller.c","gen/lib/libconversions.a","-lm","-o","conversion_caller")
             if width=="32" {cc.arg("-DCOUNT32")};checked(cc,work)
             native:=Cmd.new("./conversion_caller");checked(native,work)
             consumer:=Cmd.new(compiler,"run","--asan",flag,"conversion_consumer.til");checked(consumer,work)
             mut i:USize=0
-            for spec : Str in array(Str,"0 0 0","0 0 1","1 0 2","2 0 3","3 0 1","4 0 2","0 1 0","1 1 1","2 1 2","5 1 3","6 1 0","0 2 0","3 2 0","5 3 0","6 3 0") {
+            for spec : Str in Str.["0 0 0","0 0 1","1 0 2","2 0 3","3 0 1","4 0 2","0 1 0","1 1 1","2 1 2","5 1 3","6 1 0","0 2 0","3 2 0","5 3 0","6 3 0"] {
                 args:=spec.split(" ")
                 failure:=Cmd.new("./conversion_caller",args[0],args[1],args[2]);failure.cwd(work).capture()
                 status:=failure.run()
@@ -1601,18 +1601,18 @@ priv check_extrema := proc(compiler: Str, work: Str) {
         "bits:=func(value:F32) returns U32 {mut out:U32=0;memcpy(to_ptr(out),to_ptr(value),4);return out}\nfrom_bits:=func(value:U32) returns F32 {mut out:F32=0;memcpy(to_ptr(out),to_ptr(value),4);return out}\n",
         "main:=proc(){s:=make_s(I32.MIN,I32.MAX,-1,0);assert_eq(I32,s_min(s),I32.MIN);assert_eq(I32,s_max(s),I32.MAX);u:=make_u(U32.MAX,0,1,2147483648);assert_eq(U32,u_min(u),0);assert_eq(U32,u_max(u),U32.MAX);\n",
         "for pattern in 0..16 {p:=pattern.to_u32();a:=from_bits(p.band(1)*2147483648);b:=from_bits(p.shr(1).band(1)*2147483648);c:=from_bits(p.shr(2).band(1)*2147483648);d:=from_bits(p.shr(3).band(1)*2147483648);v:=make_f(a,b,c,d);mut minimum:U32=0;mut maximum:U32=0;if pattern!=0 {minimum=2147483648};if pattern==15 {maximum=2147483648};assert_eq(U32,bits(f_min(v)),minimum);assert_eq(U32,bits(f_max(v)),maximum)};\n",
-        "for nan : U32 in array(U32,0x7fc00011,0x7fc00022,0x7f800033,0xff800044){for pos in 0..4 {mut a:U32=0x3f800000;mut b:U32=0xbf800000;mut c:U32=0x7f800000;mut d:U32=0xff800000;if pos==0 {a=nan};if pos==1 {b=nan};if pos==2 {c=nan};if pos==3 {d=nan};v:=make_f(from_bits(a),from_bits(b),from_bits(c),from_bits(d));assert_eq(U32,bits(f_min(v)),nan);assert_eq(U32,bits(f_max(v)),nan)}};\n",
-        "v:=make_f(1,from_bits(0x7fc00011),from_bits(0x7fc00022),2);assert_eq(U32,bits(f_min(v)),0x7fc00011);assert_eq(U32,bits(f_max(v)),0x7fc00011);mut trace:=array(I32,0);assert_eq(F32,min_once(trace)!,-7);assert_eq(F32,max_once(trace)!,5);assert_eq(I32,trace[0],2);println(\"extrema PASS\")}\n")
+        "for nan : U32 in U32.[0x7fc00011,0x7fc00022,0x7f800033,0xff800044]{for pos in 0..4 {mut a:U32=0x3f800000;mut b:U32=0xbf800000;mut c:U32=0x7f800000;mut d:U32=0xff800000;if pos==0 {a=nan};if pos==1 {b=nan};if pos==2 {c=nan};if pos==3 {d=nan};v:=make_f(from_bits(a),from_bits(b),from_bits(c),from_bits(d));assert_eq(U32,bits(f_min(v)),nan);assert_eq(U32,bits(f_max(v)),nan)}};\n",
+        "v:=make_f(1,from_bits(0x7fc00011),from_bits(0x7fc00022),2);assert_eq(U32,bits(f_min(v)),0x7fc00011);assert_eq(U32,bits(f_max(v)),0x7fc00011);mut trace:=I32.[0];assert_eq(F32,min_once(trace)!,-7);assert_eq(F32,max_once(trace)!,5);assert_eq(I32,trace[0],2);println(\"extrema PASS\")}\n")
     File.writefile(format(work,"/extrema_reference.til"),format("mode cli\nimport(\"extrema\")\n",checks))!
     File.writefile(format(work,"/extrema_consumer.til"),format(
         "mode cli\nlink(\"gen/lib/libextrema.so\")\nF4:=Simd(F32,4)\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\n",
         "f_min:=ext_func(shallow a:F4) returns shallow F32 {}\nf_max:=ext_func(shallow a:F4) returns shallow F32 {}\ns_min:=ext_func(shallow a:S4) returns shallow I32 {}\ns_max:=ext_func(shallow a:S4) returns shallow I32 {}\nu_min:=ext_func(shallow a:U4) returns shallow U32 {}\nu_max:=ext_func(shallow a:U4) returns shallow U32 {}\n",
         "make_f:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32,shallow d:F32) returns shallow F4 {}\nmake_s:=ext_func(shallow a:I32,shallow b:I32,shallow c:I32,shallow d:I32) returns shallow S4 {}\nmake_u:=ext_func(shallow a:U32,shallow b:U32,shallow c:U32,shallow d:U32) returns shallow U4 {}\n",
         "min_once:=ext_func(mut trace:[1]I32) returns shallow F32 throws OutOfBounds {}\nmax_once:=ext_func(mut trace:[1]I32) returns shallow F32 throws OutOfBounds {}\n",checks))!
-    for width : Str in array(Str,"64") {
+    for width : Str in Str.["64"] {
         flag:=format("--usize=",width)
-        for command : Str in array(Str,"interpret","run") {reference:=Cmd.new(compiler,command,flag,"extrema_reference.til");checked(reference,work)}
-        for level : Str in array(Str,"0","2","3") {
+        for command : Str in Str.["interpret","run"] {reference:=Cmd.new(compiler,command,flag,"extrema_reference.til");checked(reference,work)}
+        for level : Str in Str.["0","2","3"] {
             build:=Cmd.new(compiler,"build","--backend=mlir",flag,format("--opt=",level),"extrema.til");checked(build,work)
             cc:=Cmd.new("clang-18","-O2","-fsanitize=address","-Wall","-Wextra","-Werror","extrema_caller.c","gen/lib/libextrema.a","-lm","-o","extrema_caller")
             if width=="32" {cc.arg("-DCOUNT32")};checked(cc,work)
@@ -1625,10 +1625,10 @@ priv check_extrema := proc(compiler: Str, work: Str) {
 priv check_integer_vectors := proc(compiler: Str, work: Str) {
     mut source := "mode pure\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\nM4:=Simd(Bool,4)\nF4:=Simd(F32,4)\n"
     mut declarations := "#include <assert.h>\n#include <stdint.h>\n#include <string.h>\n#ifdef COUNT32\ntypedef uint32_t Count;\n#else\ntypedef uint64_t Count;\n#endif\ntypedef struct{int32_t v[4];}S4;typedef struct{uint32_t v[4];}U4;typedef struct{uint8_t v[4];}M4;typedef struct{float v[4];}F4;typedef struct{void *data;}Buffer;typedef struct{const void *data;Count len;}Slice;\n"
-    for element : Str in array(Str, "I32", "U32") {
+    for element : Str in Str.["I32", "U32"] {
         mut prefix := "s_"; mut vector := "S4"; mut cscalar := "int32_t"
         if element=="U32" { prefix="u_"; vector="U4"; cscalar="uint32_t" }
-        for op : Str in array(Str, "add", "sub", "mul", "div", "band", "bor", "bxor", "eq", "neq", "lt", "lte", "gt", "gte") {
+        for op : Str in Str.["add", "sub", "mul", "div", "band", "bor", "bxor", "eq", "neq", "lt", "lte", "gt", "gte"] {
             mut result := vector.clone()
             if op=="eq" || op=="neq" || op=="lt" || op=="lte" || op=="gt" || op=="gte" { result="M4" }
             source=format(source,prefix,op,":=func(a:",vector,",b:",vector,") returns ",result," {return a.",op,"(b)}\n")
@@ -1683,10 +1683,10 @@ priv check_integer_vectors := proc(compiler: Str, work: Str) {
         // REM: increment is disabled above ('ref mut' local).
         // "s_increment(&output,0,&err);assert(err==0 && out[1]==0);u_write(&output,0,0xffffffff,&err);u_increment(&output,0,&err);assert(err==0 && out[1]==0);\n",
         "memcpy(before,out,sizeof out);err=0;u_write(&output,(Count)-1,1,&err);assert(err==1 && memcmp(before,out,sizeof out)==0);err=0;s_write(&output,8,1,&err);assert(err==1 && memcmp(before,out,sizeof out)==0);return 0;}\n"))!
-    checks := "main:=proc(){a:=s_new(I32.MIN,I32.MAX,-1,0);b:=s_new(-1,1,0,1);d:=s_div(a,b);assert_eq(I32,s_lane(d,0)!,I32.MIN);assert_eq(I32,s_lane(d,2)!,0);added:=s_add(a,b);assert_eq(I32,s_lane(added,1)!,I32.MIN);u:=u_new(U32.MAX,0,1,2147483648);v:=u_splat(1);q:=u_add(u,v);assert_eq(U32,u_lane(q,0)!,0);sum:=u_sum(u);assert_eq(U32,sum,2147483648);input:=array(I32,-1,-2,3,4,5,6,7,8);assert_eq(I64,s_read(input,0)!,-1);assert_eq(I64,s_read(input,7)!,8);mut caught:=false;s_read(input,USize.MAX)? catch(err:OutOfBounds){caught=true};assert(caught);println(\"integer SIMD PASS\")}\n"
+    checks := "main:=proc(){a:=s_new(I32.MIN,I32.MAX,-1,0);b:=s_new(-1,1,0,1);d:=s_div(a,b);assert_eq(I32,s_lane(d,0)!,I32.MIN);assert_eq(I32,s_lane(d,2)!,0);added:=s_add(a,b);assert_eq(I32,s_lane(added,1)!,I32.MIN);u:=u_new(U32.MAX,0,1,2147483648);v:=u_splat(1);q:=u_add(u,v);assert_eq(U32,u_lane(q,0)!,0);sum:=u_sum(u);assert_eq(U32,sum,2147483648);input:=I32.[-1,-2,3,4,5,6,7,8];assert_eq(I64,s_read(input,0)!,-1);assert_eq(I64,s_read(input,7)!,8);mut caught:=false;s_read(input,USize.MAX)? catch(err:OutOfBounds){caught=true};assert(caught);println(\"integer SIMD PASS\")}\n"
     // REM: s_load and s_store are disabled above (Slice parameter, #329); the
     // original checks, with input an [8]I32:
-    // "mut input:=array(I32,-1,-2,3,4,5,6,7,8);loaded:=s_load(input[..],1)!;assert_eq(I32,s_lane(loaded,0)!,-2);s_store(input,0,a)!;assert_eq(I32,input[0],I32.MIN);mut caught:=false;s_load(input[..],USize.MAX)? catch(err:OutOfBounds){caught=true};assert(caught);"
+    // "mut input:=I32.[-1,-2,3,4,5,6,7,8];loaded:=s_load(input[..],1)!;assert_eq(I32,s_lane(loaded,0)!,-2);s_store(input,0,a)!;assert_eq(I32,input[0],I32.MIN);mut caught:=false;s_load(input[..],USize.MAX)? catch(err:OutOfBounds){caught=true};assert(caught);"
     File.writefile(format(work,"/integer_reference.til"),format("mode cli\nimport(\"integer_simd\")\n",checks))!
     File.writefile(format(work,"/integer_consumer.til"),format(
         "mode cli\nlink(\"gen/lib/libinteger_simd.so\")\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\n",
@@ -1696,10 +1696,10 @@ priv check_integer_vectors := proc(compiler: Str, work: Str) {
         // REM: s_load and s_store are disabled above.
         // "s_load:=ext_func(a:[]I32,shallow i:USize) returns shallow S4 throws OutOfBounds {}\ns_store:=ext_func(mut a:Array(I32),shallow i:USize,shallow v:S4) throws OutOfBounds {}\n",
         checks))!
-    for width : Str in array(Str,"64") {
+    for width : Str in Str.["64"] {
         flag:=format("--usize=",width)
-        for command : Str in array(Str,"interpret","run") { reference:=Cmd.new(compiler,command,flag,"integer_reference.til");checked(reference,work) }
-        for level : Str in array(Str,"0","2","3") {
+        for command : Str in Str.["interpret","run"] { reference:=Cmd.new(compiler,command,flag,"integer_reference.til");checked(reference,work) }
+        for level : Str in Str.["0","2","3"] {
             build:=Cmd.new(compiler,"build","--backend=mlir",flag,format("--opt=",level),"integer_simd.til");checked(build,work)
             cc:=Cmd.new("clang-18","-O2","-fsanitize=address","-Wall","-Wextra","-Werror","integer_caller.c","gen/lib/libinteger_simd.a","-lm","-o","integer_caller")
             if width=="32" {cc.arg("-DCOUNT32")};checked(cc,work)
@@ -1738,7 +1738,7 @@ priv check_runtime := proc(compiler: Str, work: Str) {
         "typedef struct{char *data;Count count,cap;}Str;extern Str decorate(Str*),replace(Str*),roundtrip(Str*),literal(void);extern Count owned_length(Str*);extern void append(Str*);\n",
         "int main(void){char input[32]=\"a\\0b\";Str s={input,3,31};for(int i=0;i<1000;i++){Str r=decorate(&s);assert(r.count==5 && memcmp(r.data,\"[a\\0b]\",5)==0);free(r.data);r=replace(&s);assert(r.count==4 && memcmp(r.data,\"a\\0b!\",4)==0);free(r.data);r=roundtrip(&s);assert(r.count==3 && memcmp(r.data,input,3)==0);free(r.data);assert(owned_length(&s)==5);r=literal();assert(r.count==7 && r.cap==(Count)-2 && memcmp(r.data,\"literal\",7)==0);}append(&s);assert(s.count==4 && input[3]=='!');return 0;}\n"))!
     File.writefile(format(work, "/runtime_panic.til"), "mode cli\nmain:=proc(){mut s:=Str.with_capacity(8);s.push_str(\"boom\");panic(\"user \",s,\"!\")}\n")!
-    for width : Str in array(Str, "64") {
+    for width : Str in Str.["64"] {
         flag := format("--usize=", width)
         reference := Cmd.new(compiler, "run", flag, "runtime_reference.til")
         checked(reference, work)
@@ -1750,7 +1750,7 @@ priv check_runtime := proc(compiler: Str, work: Str) {
         panic_reference.cwd(work).capture()
         panic_status := panic_reference.run()
         expect(panic_status==1, panic_reference.out(), panic_reference.err())
-        for level : Str in array(Str, "0", "2", "3") {
+        for level : Str in Str.["0", "2", "3"] {
             build := Cmd.new(compiler, "build", "--backend=mlir", flag, format("--opt=",level), "runtime_strings.til")
             checked(build, work)
             cc := Cmd.new("clang-18", "-O2", "-fsanitize=address", "-Wall", "-Wextra", "-Werror", "runtime_caller.c", "gen/lib/libruntime_strings.a", "-lm", "-o", "runtime_caller")
@@ -1807,13 +1807,13 @@ priv check_float_arithmetic := proc(compiler: Str, work: Str) {
         "divide:=ext_func(shallow a:F32,shallow b:F32) returns shallow F32 {}\nfused:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32) returns shallow F32 {}\nseparate:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32) returns shallow F32 {}\n",
         "divide4:=ext_func(shallow a:F4,shallow b:F4) returns shallow F4 {}\nfused4:=ext_func(shallow a:F4,shallow b:F4,shallow c:F4) returns shallow F4 {}\nseparate4:=ext_func(shallow a:F4,shallow b:F4,shallow c:F4) returns shallow F4 {}\nbroadcast:=ext_func(shallow a:F32) returns shallow F4 {}\n", checks))!
     File.writefile(format(work, "/float_main.til"), "mode cli\nF4:=Simd(F32,4)\nmain:=proc(){mut a:F32=4097;a=a+0;if a.fma(a,-16785408)!=1 { F4.zero().get(4)! }}\n")!
-    for width : Str in array(Str, "64") {
+    for width : Str in Str.["64"] {
         flag := format("--usize=", width)
-        for command : Str in array(Str, "interpret", "run") {
+        for command : Str in Str.["interpret", "run"] {
             reference := Cmd.new(compiler, command, flag, "float_reference.til")
             checked(reference, work)
         }
-        for level : Str in array(Str, "0", "2", "3") {
+        for level : Str in Str.["0", "2", "3"] {
             build := Cmd.new(compiler, "build", "--backend=mlir", "--cpu=baseline", flag, format("--opt=", level), "float_arithmetic.til")
             checked(build, work)
             cc := Cmd.new("clang-18", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "float_caller.c", "gen/lib/libfloat_arithmetic.a", "-lm", "-o", "float_caller")
@@ -1853,9 +1853,9 @@ priv check_lanes := proc(compiler: Str, work: Str) {
         "int main(int argc,char **argv){const uint32_t bits[]={0x7f800001,0xffc12345,0x80000000,1};F4 a;memcpy(&a,bits,16);M4 m={{1,0,1,0}};if(argc>1){switch(atoi(argv[1])){case 0:bang_float(a,4);break;case 1:bang_mask(m,4);break;case 2:bang_set_float(a,4);break;default:bang_set_mask(m,4);}return 99;}assert(repeated(a)==4);\n",
         "const Count indices[]={0,1,2,3,4,7,(Count)-1};for(unsigned q=0;q<7;q++){Count i=indices[q];int64_t error=0;float f=read_float(a,i,&error);assert(error==(i>=4));if(i<4){uint32_t got;memcpy(&got,&f,4);assert(got==bits[i]);}F4 out=write_float(a,i,a.v[1]);uint32_t got[4],seventeen;float value=17;memcpy(&seventeen,&value,4);memcpy(got,&out,16);for(unsigned k=0;k<4;k++)assert(got[k]==(i==k?bits[1]:(k==0?seventeen:bits[k])));\n",
         "for(unsigned pattern=0;pattern<16;pattern++){for(unsigned k=0;k<4;k++)m.v[k]=(pattern>>k)&1;error=0;uint8_t b=read_mask(m,i,&error);assert(error==(i>=4));if(i<4)assert(b==m.v[i]);for(unsigned x=0;x<2;x++){M4 n=write_mask(m,i,x);for(unsigned k=0;k<4;k++)assert(n.v[k]==(i==k?x:(k==0?1:m.v[k])));}}}return 0;}\n"))!
-    for width : Str in array(Str, "64") {
+    for width : Str in Str.["64"] {
         flag := format("--usize=", width)
-        for command : Str in array(Str, "interpret", "run") {
+        for command : Str in Str.["interpret", "run"] {
             reference := Cmd.new(compiler, command, flag, "lane_reference.til")
             checked(reference, work)
         }
@@ -1867,7 +1867,7 @@ priv check_lanes := proc(compiler: Str, work: Str) {
             assert_eq(Str, panic_output(interpreted, work), message)
             messages.push(own message)
         }
-        for level : Str in array(Str, "0", "2", "3") {
+        for level : Str in Str.["0", "2", "3"] {
             build := Cmd.new(compiler, "build", "--backend=mlir", flag, format("--opt=", level), "./lanes.til")
             checked(build, work)
             cc := Cmd.new("clang-18", "-O2", "-Wall", "-Wextra", "-Werror", "lane_caller.c", "gen/lib/liblanes.a", "-lm", "-o", "lane_caller")
@@ -1930,13 +1930,13 @@ priv check_masks := proc(compiler: Str, work: Str) {
         "same_mask:=ext_func(shallow a:M4,shallow b:M4) returns shallow M4 {}\ndifferent_mask:=ext_func(shallow a:M4,shallow b:M4) returns shallow M4 {}\n",
         "invert:=ext_func(shallow a:M4) returns shallow M4 {}\nsome:=ext_func(shallow a:M4) returns shallow Bool {}\nevery:=ext_func(shallow a:M4) returns shallow Bool {}\n",
         "construct:=ext_func(shallow a:Bool,shallow b:Bool,shallow c:Bool,shallow d:Bool) returns shallow M4 {}\n", checks))!
-    for width : Str in array(Str, "64") {
+    for width : Str in Str.["64"] {
         flag := format("--usize=", width)
-        for command : Str in array(Str, "interpret", "run") {
+        for command : Str in Str.["interpret", "run"] {
             reference := Cmd.new(compiler, command, flag, "mask_reference.til")
             checked(reference, work)
         }
-        for level : Str in array(Str, "0", "2", "3") {
+        for level : Str in Str.["0", "2", "3"] {
             build := Cmd.new(compiler, "build", "--backend=mlir", flag, format("--opt=", level), "masks.til")
             checked(build, work)
             cc := Cmd.new("clang-18", "-O2", "-Wall", "-Wextra", "-Werror", "mask_caller.c", "gen/lib/libmasks.a", "-lm", "-o", "mask_caller")
@@ -1982,7 +1982,7 @@ priv check_exceptions := proc(compiler: Str, work: Str) {
     source := realpath_str(format(work, "/exceptions.til"))
     quoted_source := source.strip_suffix(".til").replace("\\", "\\\\").replace("\"", "\\\"")
     File.writefile(format(work, "/exception_reference.til"), format(
-        "mode cli\nimport(\"", quoted_source, "\")\nmain := proc() { a:=array(F32,1,2,3,4); short_b:=array(F32,1,2); mut out:=Array(F32,4).new();\n",
+        "mode cli\nimport(\"", quoted_source, "\")\nmain := proc() { a:=F32.[1,2,3,4]; short_b:=F32.[1,2]; mut out:=Array(F32,4).new();\n",
         "assert_eq(F32,read_or(a,1,99),2); assert_eq(F32,read_or(a,4,99),99);\n",
         // REM: recover_lane is disabled above (Slice parameter).
         // "assert_eq(F32,recover_lane(a,0),3); assert_eq(F32,recover_lane(a,1),7);\n",
@@ -1994,9 +1994,9 @@ priv check_exceptions := proc(compiler: Str, work: Str) {
         "println(\"exceptions PASS\") }\n"))!
     // REM: load_bang (argument 1) is disabled above (Slice parameter).
     File.writefile(format(work, "/exception_panic.til"), format(
-        "mode cli\nimport(\"", quoted_source, "\")\nmain := proc(which: I64) { a:=array(F32,1,2,3,4); if which==0 { read_bang(a,4) }; println(\"UNREACHED\") }\n"))!
+        "mode cli\nimport(\"", quoted_source, "\")\nmain := proc(which: I64) { a:=F32.[1,2,3,4]; if which==0 { read_bang(a,4) }; println(\"UNREACHED\") }\n"))!
     // File.writefile(format(work, "/exception_panic.til"), format(
-        // "mode cli\nimport(\"", quoted_source, "\")\nmain := proc(which: I64) { a:=array(F32,1,2,3,4); if which==0 { read_bang(a,4) } else { load_bang(a[..],1) }; println(\"UNREACHED\") }\n"))!
+        // "mode cli\nimport(\"", quoted_source, "\")\nmain := proc(which: I64) { a:=F32.[1,2,3,4]; if which==0 { read_bang(a,4) } else { load_bang(a[..],1) }; println(\"UNREACHED\") }\n"))!
     File.writefile(format(work, "/exception_caller.c"), format(
         "#include <assert.h>\n#include <stdint.h>\n#include <stdlib.h>\n",
         "#ifdef COUNT32\ntypedef uint32_t Count;\n#else\ntypedef uint64_t Count;\n#endif\n",
@@ -2015,22 +2015,22 @@ priv check_exceptions := proc(compiler: Str, work: Str) {
         "assert(nested_bang(&a,4,&out)==23 && output[1]==2);assert(nested_bang(&a,0,&out)==0 && output[1]==1);assert(read_bang(&a,2)==3);\n",
         // "F4 v=load_bang(&whole,0);assert(v.x==1 && v.w==4);\n",
         "return 0;}\n"))!
-    for width : Str in array(Str, "64") {
+    for width : Str in Str.["64"] {
         flag := format("--usize=", width)
-        for command : Str in array(Str, "interpret", "run") {
+        for command : Str in Str.["interpret", "run"] {
             reference := Cmd.new(compiler, command, flag, "exception_reference.til")
             checked(reference, work)
         }
         mut messages := Vec(Str).new()
         // REM: argument "1" panicked in load_bang, disabled above.
-        for argument : Str in array(Str, "0") {
+        for argument : Str in Str.["0"] {
             reference := Cmd.new(compiler, "run", flag, "exception_panic.til", argument)
             message := panic_output(reference, work)
             interpreted := Cmd.new(compiler, "interpret", flag, "exception_panic.til", argument)
             assert_eq(Str, panic_output(interpreted, work), message)
             messages.push(own message)
         }
-        for level : Str in array(Str, "0", "2", "3") {
+        for level : Str in Str.["0", "2", "3"] {
             build := Cmd.new(compiler, "build", "--backend=mlir", flag, format("--opt=", level), "./exceptions.til")
             checked(build, work)
             cc := Cmd.new("clang-18", "-O2", "-Wall", "-Wextra", "-Werror", "exception_caller.c", "gen/lib/libexceptions.a", "-lm", "-o", "exception_caller")
@@ -2092,7 +2092,7 @@ main := proc(compiler_arg: Str) {
         "bits := func(value: F32) returns U32 { mut out: U32 = 0; memcpy(to_ptr(out),to_ptr(value),4); return out }\n",
         "from_bits := func(value: U32) returns F32 { mut out: F32 = 0; memcpy(to_ptr(out),to_ptr(value),4); return out }\n",
         "same := func(a: F32,b: F32) { if b != b { assert(a != a) } else { assert_eq(U32,bits(a),bits(b)) } }\n",
-        "main := proc() { patterns := array(U32,0,0x80000000,0x3f800000,0xc0200000,1,0x00800000,0x7f800000,0xff800000,0x7fc12345);\n",
+        "main := proc() { patterns := U32.[0,0x80000000,0x3f800000,0xc0200000,1,0x00800000,0x7f800000,0xff800000,0x7fc12345];\n",
         "for p : U32 in patterns { for q : U32 in patterns { a := from_bits(p); b := from_bits(q); va := make4(a,b,a,b); vb := splat4(b); product := a*b; square := b*b; expected := (product+product)+(square+square); same(dot4(va,vb),expected); same(reduce4(va),(a+a)+(b+b)) } }\n",
         "cancel := make4(1e20,1,-1e20,3); same(dot4(cancel,splat4(1)),4); same(reduce4(splat4(from_bits(0x80000000))),from_bits(0x80000000)); same(scalar_madd(4097,4097,-16785408),0);\n",
         "rev := reverse4(make4(1,2,3,4)); assert(rev.eq(F4.new(4,3,2,1)).all()); println(\"SIMD reference PASS\") }\n")
@@ -2106,11 +2106,11 @@ main := proc(compiler_arg: Str) {
     File.writefile(format(work, "/consumer.til"),
         "mode cli\nlink(\"gen/lib/libarithmetic.so\")\nF4 := Simd(F32,4)\nadd4 := ext_func(shallow a: F4, shallow b: F4) returns shallow F4 {}\nmain := proc() { a := F4.new(1,2,3,4); b := F4.new(4,3,2,1); result := add4(a,b); expected := F4.splat(5); assert(result.eq(expected).all()) }\n")!
     File.writefile(format(work, "/main.til"), "mode cli\npriv noop := func() {}\nmain := proc() { noop() }\n")!
-    for command : Str in array(Str, "interpret", "run") {
+    for command : Str in Str.["interpret", "run"] {
         reference := Cmd.new(compiler, command, "reference.til")
         checked(reference, work)
     }
-    for level : Str in array(Str, "0", "2", "3") {
+    for level : Str in Str.["0", "2", "3"] {
         build := Cmd.new(compiler, "build", "--backend=mlir", format("--opt=", level), "arithmetic.til")
         checked(build, work)
         cc := Cmd.new("clang-18", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "caller.c", "gen/lib/libarithmetic.a", "-lm", "-o", "caller")

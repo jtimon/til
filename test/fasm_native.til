@@ -7,12 +7,12 @@ import("../src/self/builder")
 // bin/til run test/fasm_native.til bin/til
 check_shared := proc(compiler: Str, work: Str, source: Str, expected_exit: I64 = 0, timeout: Str = "30s") {
     input := realpath_str(source)
-    for width : Str in array(Str, "32", "64") {
+    for width : Str in Str.["32", "64"] {
         interpreted := Cmd.new("timeout", timeout, compiler, "interpret", format("--usize=", width), input)
         interpreted.cwd(work).capture()
         interpreted_status := interpreted.run()
         expect(interpreted_status == expected_exit, source, width, interpreted_status, interpreted.out(), interpreted.err())
-        for backend : Str in array(Str, "c", "fasm") {
+        for backend : Str in Str.["c", "fasm"] {
             output := format("bin/shared-", backend, "-", width)
             build := Cmd.new(compiler, "build", format("--backend=", backend), format("--usize=", width), "-o", output, input)
             build.cwd(work).capture()
@@ -46,13 +46,13 @@ check_floating_point := proc(compiler: Str, work: Str) {
         "main:=proc() { mut bits:U64=1; for _ in 0..120 { bits=bits*6364136223846793005+1442695040888963407;\n",
         "value:=raw64(bits); repr:=value.to_repr(); println(value.to_str(),\"|\",repr); parsed:=repr.to_f64(); if value==value { assert(bits64(parsed)==bits) } else { assert(parsed!=parsed) };\n",
         "small:=raw32(bits.to_u32()); single:=small.to_repr(); println(small.to_str(),\"|\",single); parsed32:=single.to_f32(); if small==small { assert(bits32(parsed32)==bits.to_u32()) } else { assert(parsed32!=parsed32) } };\n",
-        "for word:U64 in array(U64,0,9223372036854775808,1,4503599627370495,4503599627370496,9218868437227405311,9218868437227405312,18442240474082181120,9221120237041090560,18444492273895866368) {\n",
+        "for word:U64 in U64.[0,9223372036854775808,1,4503599627370495,4503599627370496,9218868437227405311,9218868437227405312,18442240474082181120,9221120237041090560,18444492273895866368] {\n",
         "value:=raw64(word); repr:=value.to_repr(); println(value.to_str(),\"|\",repr); parsed:=repr.to_f64(); if value==value { assert(bits64(parsed)==word) } else { assert(parsed!=parsed) } } }\n"))!
     check_shared(compiler,work,format_path)
-    expressions:=array(Str,"runtime(128.0)","runtime(-129.0)","runtime(256.0)","runtime(-1.0)",
+    expressions:=Str.["runtime(128.0)","runtime(-129.0)","runtime(256.0)","runtime(-1.0)",
         "runtime(9223372036854775808.0)","runtime(18446744073709551616.0)",
-        "runtime(0.0)/runtime(0.0)","runtime(1.0)/runtime(0.0)","runtime(18446744073709551616.0)")
-    targets:=array(Str,"I8","I8","U8","U8","I64","U64","U64","I32","UPtr")
+        "runtime(0.0)/runtime(0.0)","runtime(1.0)/runtime(0.0)","runtime(18446744073709551616.0)"]
+    targets:=Str.["I8","I8","U8","U8","I64","U64","U64","I32","UPtr"]
     for i, expression : Str in expressions {
         path:=format(work,"/float_invalid_",i.to_str(),".til")
         File.writefile(path,format("mode cli\nruntime:=proc(value:F64) returns F64 { noop_proc(); return value }\n",
@@ -66,7 +66,7 @@ check_float_parsing := proc(compiler: Str, work: Str) {
     File.writefile(path,format(
         "mode cli\nbits64:=func(value:F64) returns U64 { mut bits:U64=0; memcpy(to_ptr(bits),to_ptr(value),8); return bits }\n",
         "bits32:=func(value:F32) returns U32 { mut bits:U32=0; memcpy(to_ptr(bits),to_ptr(value),4); return bits }\n",
-        "main:=proc() { for text:Str in array(Str,\"\",\" \t\",\"-x\",\"-.x\",\"-0\",\"+.0\",\".5\",\"12e+\",\"12tail\",\"0x\",\"-0x.p1\",\"0X1.8P+2\",\"0x1e2\",\"0x1p-1074\",\"0x1p-1075\",\"1e309\",\"-1e-400\",\"1.7976931348623157e308\",\"1.7976931348623159e308\",\"2.2250738585072012e-308\",\"5e-324\",\"3.4028235677973366e38\",\"1.1754943508222875e-38\",\"1.401298464324817e-45\",\"inf\",\"-INFINITY\",\"nan\",\"-NaN(0x123)\",\"nan(0123)\",\"nan(08)\",\"nan(payload)\",\"nan(0x)\",\"nan(1_2)\",\"nan(123!bad)\",\"nan(999999999999999999999999999999999999)\",\"1_2.5e-1\",\"i_n_f\",\"1\\x00Ze99\") {\n",
+        "main:=proc() { for text:Str in Str.[\"\",\" \t\",\"-x\",\"-.x\",\"-0\",\"+.0\",\".5\",\"12e+\",\"12tail\",\"0x\",\"-0x.p1\",\"0X1.8P+2\",\"0x1e2\",\"0x1p-1074\",\"0x1p-1075\",\"1e309\",\"-1e-400\",\"1.7976931348623157e308\",\"1.7976931348623159e308\",\"2.2250738585072012e-308\",\"5e-324\",\"3.4028235677973366e38\",\"1.1754943508222875e-38\",\"1.401298464324817e-45\",\"inf\",\"-INFINITY\",\"nan\",\"-NaN(0x123)\",\"nan(0123)\",\"nan(08)\",\"nan(payload)\",\"nan(0x)\",\"nan(1_2)\",\"nan(123!bad)\",\"nan(999999999999999999999999999999999999)\",\"1_2.5e-1\",\"i_n_f\",\"1\\x00Ze99\"] {\n",
         "println(bits64(str_parse_f64(text)).to_str(),\"|\",bits32(str_parse_f32(text)).to_str(),\"|\",bits64(text.to_f64()).to_str(),\"|\",bits32(text.to_f32()).to_str()) };\n",
         "mut bits:U64=1; for _ in 0..160 { bits=bits*6364136223846793005+1442695040888963407; exponent:=bits.mod(701).to_i64()-350;\n",
         "text:=format(bits.to_str(),\"e\",exponent.to_str()); println(bits64(text.to_f64()).to_str(),\"|\",bits32(text.to_f32()).to_str()) } }\n"))!
@@ -134,7 +134,7 @@ check_simd_narrow := proc(compiler : Str, work : Str) {
 }
 
 check_checked_bool_bounds := proc(compiler:Str,work:Str) {
-    for operation : Str in array(Str,"and","or") {
+    for operation : Str in Str.["and","or"] {
         mut first:="true"
         mut syntax:="&&"
         if operation=="or" { first="false"; syntax="||" }
@@ -164,9 +164,9 @@ check_test_command := proc(compiler: Str, work: Str) {
         "after:=test() { panic(\"must not run\",loc=\"native-test\") }\n"))!
     report := format("  pass: imported\n  pass: Library.member\n  pass: root\n",
         "  pass: Local.member\n  pass: Choice.member\n  pass: last\n6/6 tests passed\n")
-    for width : Str in array(Str,"32","64") {
-        for backend : Str in array(Str,"c","fasm") {
-            for name : Str in array(Str,"tests","cli_tests","library_tests") {
+    for width : Str in Str.["32","64"] {
+        for backend : Str in Str.["c","fasm"] {
+            for name : Str in Str.["tests","cli_tests","library_tests"] {
                 mut expected := report.clone()
                 if name=="cli_tests" { expected="  pass: inline_test\n1/1 tests passed\n" }
                 if name=="library_tests" { expected="  pass: library_test\n1/1 tests passed\n" }
@@ -242,7 +242,7 @@ main := proc(compiler_arg: Str) {
         "main := proc() {\n    mut x : I64 = 8\n    x = x + 1\n",
         "    exit_msg(choose(x,5) + choose(2,x-1), \"LOAD ERROR: \", x.to_str())\n}\n"))!
     // Independent execution paths must agree on the actual process result.
-    for execution : Str in array(Str, "interpret", "c", "fasm") {
+    for execution : Str in Str.["interpret", "c", "fasm"] {
         mut command := Cmd.new(compiler)
         if execution == "interpret" { command.args("interpret", "main.til") }
         else {
@@ -263,7 +263,7 @@ main := proc(compiler_arg: Str) {
     expect(assembly.contains("imul rax, rcx") && assembly.contains("setl al"), "test arithmetic was folded away", assembly)
     // Signed comparison, equality, Bool negation, and wrapping I64 arithmetic.
     File.writefile(format(work, "/wrap.til"), "mode cli\ncheck := func(a: I64, b: I64) returns I64 { if (a + b < 0).not() { return 1 } if a + b == -9223372036854775808 { return 37 } return 2 }\nmain := proc() { mut x : I64 = 0; x = x + 1; exit(check(9223372036854775807,x)) }\n")!
-    for execution : Str in array(Str, "interpret", "c", "fasm") {
+    for execution : Str in Str.["interpret", "c", "fasm"] {
         command := Cmd.new(compiler)
         if execution == "interpret" { command.args("interpret", "wrap.til") }
         else { command.args("run", format("--backend=", execution), "wrap.til") }
@@ -273,7 +273,7 @@ main := proc(compiler_arg: Str) {
     }
     File.writefile(format(work, "/empty.til"), "mode cli\nmain := proc() {}\n")!
     File.writefile(format(work, "/arguments.til"), "mode cli\nsum := func(a: I64,b: I64,c: I64,d: I64,e: I64,f: I64) returns I64 { return a+b+c+d+e+f }\nchoose := func(flag: Bool, x: I64) returns I64 { if flag { return x } return 1 }\nmain := proc() { mut x : I64 = 0; x = x + 1; exit(choose(sum(x,2,3,4,5,6) > 20, sum(6,5,4,3,2,x))) }\n")!
-    for execution : Str in array(Str, "interpret", "c", "fasm") {
+    for execution : Str in Str.["interpret", "c", "fasm"] {
         command := Cmd.new(compiler)
         if execution == "interpret" { command.args("interpret", "arguments.til") }
         else { command.args("run", format("--backend=", execution), "arguments.til") }
@@ -287,7 +287,7 @@ main := proc(compiler_arg: Str) {
     expect(build_status == 0, build.out(), build.err())
     run := Cmd.new(format(work, "/bin/custom output"))
     expect(run.run() == 0, "empty main failed")
-    for source : Str in array(Str, "test/templeos/holyc_continue.til", "examples/fizzbuzz.til", "examples/templeos_scalars.til", "test/scalar_control.til", "examples/templeos_calls.til", "test/aggregate_control.til", "test/reference_rebinding.til", "test/interfaces.til", "test/test_in_namespace.til", "test/float_literals.til", "test/strings.til", "test/closures.til", "test/match.til") {
+    for source : Str in Str.["test/templeos/holyc_continue.til", "examples/fizzbuzz.til", "examples/templeos_scalars.til", "test/scalar_control.til", "examples/templeos_calls.til", "test/aggregate_control.til", "test/reference_rebinding.til", "test/interfaces.til", "test/test_in_namespace.til", "test/float_literals.til", "test/strings.til", "test/closures.til", "test/match.til"] {
         check_shared(compiler, work, source)
     }
     check_shared(compiler, work, "test/script_bang_panic_msg.til", 1)

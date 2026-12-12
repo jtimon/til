@@ -25,7 +25,7 @@ NL := "\n"
 
 // Symbol prefix -> owning framework. Ordered: most specific first (no
 // `nm -m`, which only annotates linked Mach-O and only on a mac).
-STUB_PREFIXES := array(Str,
+STUB_PREFIXES := Str.[
     "___CFConstantStringClassReference", "_kCF", "_CF",
     "_kCG", "_CG",
     "_CV",
@@ -34,8 +34,8 @@ STUB_PREFIXES := array(Str,
     "_UCKeyTranslate", "_TIS", "_LMGetKbdType",
     "_AudioComponent", "_AudioOutputUnit", "_AudioUnit",
     "_AudioObject", "_AudioDevice", "_AudioHardware",
-)
-STUB_PREFIX_FW := array(Str,
+]
+STUB_PREFIX_FW := Str.[
     "CoreFoundation", "CoreFoundation", "CoreFoundation",
     "CoreGraphics", "CoreGraphics",
     "CoreVideo",
@@ -44,16 +44,16 @@ STUB_PREFIX_FW := array(Str,
     "HIToolbox", "HIToolbox", "HIToolbox",
     "AudioToolbox", "AudioToolbox", "AudioToolbox",
     "CoreAudio", "CoreAudio", "CoreAudio",
-)
+]
 
 // Framework -> install-name: the stable public paths every mac ships.
 // The Versions letter matters for the runtime LC_LOAD_DYLIB.
-INSTALL_FW := array(Str,
+INSTALL_FW := Str.[
     "OpenGL", "Cocoa", "AppKit", "Foundation", "CoreFoundation",
     "CoreGraphics", "CoreVideo", "CoreAudio", "AudioToolbox", "IOKit",
     "HIToolbox", "CoreServices", "ApplicationServices", "libobjc", "libc++",
-)
-INSTALL_PATH := array(Str,
+]
+INSTALL_PATH := Str.[
     "/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL",
     "/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa",
     "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
@@ -69,7 +69,7 @@ INSTALL_PATH := array(Str,
     "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices",
     "/usr/lib/libobjc.A.dylib",
     "/usr/lib/libc++.1.dylib",
-)
+]
 
 install_for := func(fw: Str) returns Str {
     for i, candidate : Str in INSTALL_FW {

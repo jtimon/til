@@ -232,19 +232,19 @@ Word8VecLit := struct {
 }
 
 test_vec_dynamic_literal_fits := test() {
-    v := vec(Dynamic, true, 7)
+    v := [..]Dynamic.[true, 7]
     assert_eq(USize, v.len(), 2)
     ref flag : Bool = v.unsafe_get(0)
     ref n : I64 = v.unsafe_get(1)
     assert(flag)
     assert_eq(I64, n, 7)
 
-    w := vec(Dynamic, Word8VecLit())
+    w := [..]Dynamic.[Word8VecLit()]
     ref boxed : Word8VecLit = w.unsafe_get(0)
     assert_eq(U32, boxed.a, 11)
     assert_eq(U32, boxed.b, 22)
 
-    a := array(Dynamic, Word8VecLit(), 9)
+    a := Dynamic.[Word8VecLit(), 9]
     ref from_array : Word8VecLit = a.unsafe_get(0)
     assert_eq(U32, from_array.b, 22)
 }

@@ -47,14 +47,14 @@ FABIENK_NOTE_COUNT : USize = 7
 
 // 24-TET steps from E2. These are the two Angine de Poitrine style examples
 // from the prompt: Re Ret Re# Re#t Mi Mit Fa, and Sol Lab Lap La Sib Sip Si.
-FABIENK_CLIMB_STEPS := array(I32, 44, 45, 46, 47, 48, 49, 50)
-FABIENK_HOOK_STEPS := array(I32, 54, 56, 57, 58, 60, 61, 62)
-FABIENK_DURATIONS := array(I64, 180, 180, 180, 180, 180, 180, 360)
+FABIENK_CLIMB_STEPS := I32.[44, 45, 46, 47, 48, 49, 50]
+FABIENK_HOOK_STEPS := I32.[54, 56, 57, 58, 60, 61, 62]
+FABIENK_DURATIONS := I64.[180, 180, 180, 180, 180, 180, 360]
 
 // Top-to-bottom string order, semitones above E2.
-STANDARD_OPEN := array(I32, 24, 19, 15, 10, 5, 0)
-ALL_FOURTHS_OPEN := array(I32, 25, 20, 15, 10, 5, 0)
-FRET_MARKERS := array(I32, 3, 5, 7, 9, 12, 15, 17, 19, 24)
+STANDARD_OPEN := I32.[24, 19, 15, 10, 5, 0]
+ALL_FOURTHS_OPEN := I32.[25, 20, 15, 10, 5, 0]
+FRET_MARKERS := I32.[3, 5, 7, 9, 12, 15, 17, 19, 24]
 
 guitar_rel_note := func(all_fourths: Bool, string_idx: USize, fret: I32) returns I32 {
     if all_fourths {
@@ -270,7 +270,7 @@ draw_toggle := proc(fnt: Font, x: I32, y: I32, label: Str, active: Bool, active_
     DrawTextEx(fnt, label.c_str, Vector2(x = (x + 14).to_f32(), y = (y + 8).to_f32()), FONT, 1, text_color)
 }
 
-SPACING_TETS := array(I32, 8, 12, 16, 24, 32)
+SPACING_TETS := I32.[8, 12, 16, 24, 32]
 SPACING_X : I32 = MARGIN + (BTN_W + BTN_GAP) * 7
 
 // Guitar note indices start on E2, 20 semitones below the modes' C4.
@@ -355,7 +355,7 @@ test_exact_guitar_fifth := test() {
 test_birthday_physical_reference := test() {
     // First "you", high E string, root C. Check that the ideal string
     // stopped at the displayed millimeter mark reproduces the modes pitch.
-    for fine: I32 in array(I32, 0, 24) {
+    for fine: I32 in I32.[0, 24] {
         open := fret_hz(false, false, 0, 24, fine, 0)
         stopped := fret_hz(false, false, 2, 24, fine, 0)
         length: F32 = 647.7
@@ -373,7 +373,7 @@ test_birthday_physical_reference := test() {
 }
 
 test_microtones_subdivide_tuned_frets := test() {
-    for fine: I32 in array(I32, 0, 16, 24, 32) {
+    for fine: I32 in I32.[0, 16, 24, 32] {
         nathex := fine == 16 || fine == 32
         divs := fret_subdivisions(fine)
         for open_rel: I32 in STANDARD_OPEN {
@@ -489,7 +489,7 @@ spacing_frame := proc(mut s: Spacing, fnt: Font, active: Color, inactive: Color,
 test_fret_layout := test() {
     spacing := Spacing()
     assert_eq(Str, mm_label(fret_fraction(1, grid_ratio(12, spacing.tet)) * spacing.length_mm.value().unwrap()), "323.85")
-    for decimal : Str in array(Str, "648.5", "648,5") {
+    for decimal : Str in Str.["648.5", "648,5"] {
         input := NumericInput(text = decimal.clone())
         assert_eq(Str, mm_label(fret_fraction(1, grid_ratio(12, 12)) * input.value().unwrap()), "324.25")
     }
@@ -577,12 +577,12 @@ main := proc() {
     BTN_ACTIVE := TEAL
     BTN_INACTIVE := GRAY_50
 
-    mut actions := array(Button,
+    mut actions := Button.[
         Button(label="Fret spacing", x=SPACING_X, y=TOP_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220),
         Button(label="Happy Birthday", x=SONG_BTN_X, y=ROW2_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220),
         Button(label="Fabienk climb", x=SONG_BTN_X + (BTN_W + BTN_GAP) * 1, y=ROW2_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220),
         Button(label="Fabienk hook", x=SONG_BTN_X + (BTN_W + BTN_GAP) * 2, y=ROW2_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220),
-        Button(label="Micro Happy", x=SONG_BTN_X + (BTN_W + BTN_GAP) * 3, y=ROW2_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220))
+        Button(label="Micro Happy", x=SONG_BTN_X + (BTN_W + BTN_GAP) * 3, y=ROW2_Y, width=BTN_W, height=BTN_H, pad_x=10, pad_y=6, fill=GRAY_50, text=GRAY_220)]
     while !WindowShouldClose() {
         dt : I32 = (GetFrameTime() * 1000).to_i64().to_i32()
         if !show_spacing {

@@ -41,7 +41,7 @@ replace_tracked := func(mut value: Tracked, text: Str) {
     value = make_tracked(value.counts, text)
 }
 constants := func() returns [2]Record {
-    return array(Record, Record(number=1, text="constant"), Record(number=2, text="second"))
+    return Record.[Record(number=1, text="constant"), Record(number=2, text="second")]
 }
 show_constants := proc(values: [2]Record) { println(values[0].text) }
 check_bounds := proc(values: [2]Record, index: USize) {
@@ -91,10 +91,10 @@ enum_wide_tag := func(n: I64) returns EnumWideTag {
 consume_enum := func(own value: EnumDrop) { assert(value.is(EnumDrop.Value)) }
 consume_niche := func(own value: EnumOwned) { assert(value.is(EnumOwned.Some)) }
 enum_constants := func() returns [3]EnumValue {
-    return array(EnumValue, EnumValue.Number(3), EnumValue.Text("constant enum"), EnumValue.Empty)
+    return EnumValue.[EnumValue.Number(3), EnumValue.Text("constant enum"), EnumValue.Empty]
 }
 enum_owned_constants := func() returns [2]EnumTemplate {
-    return array(EnumTemplate, EnumTemplate.Some(Record(number=3,text="owned enum")), EnumTemplate.None)
+    return EnumTemplate.[EnumTemplate.Some(Record(number=3,text="owned enum")), EnumTemplate.None]
 }
 enum_once := func(mut calls: I64, seed: I64) returns EnumValue {
     calls++
@@ -221,7 +221,7 @@ action_borrow := func(mut value: I64) returns ref mut I64 { value++; return valu
 action_record := func(number: I64) returns Record { return make_record(number,"callable record") }
 action_print := proc(text: Str) { print_single(text) }
 constant_actions := func() returns [1]ActionHolder {
-    return array(ActionHolder,ActionHolder(action=action_add))
+    return ActionHolder.[ActionHolder(action=action_add)]
 }
 invoke_action := func(action: UnaryAction, value: I64) returns I64 { return action(value) }
 invoke_body := proc(action: Body) { action(); action() }

@@ -2,11 +2,11 @@ mode test
 
 // Replacing an outer collection must outlive the literal's inner block.
 test_collection_literal_replacement := test() {
-    mut labels := array(Str, "before", "replacement")
-    mut values := vec(Str, "before")
+    mut labels := Str.["before", "replacement"]
+    mut values := [..]Str.["before"]
     for i in 0..3 {
-        labels = array(Str, format("label", i.to_str()), "end")
-        values = vec(Str, format("value", i.to_str()))
+        labels = Str.[format("label", i.to_str()), "end"]
+        values = [..]Str.[format("value", i.to_str())]
     }
     assert_eq(Str, labels[0], "label2")
     assert_eq(Str, labels[1], "end")
@@ -93,7 +93,7 @@ namespace:
 }
 
 test_array_accessor_conversions := test() {
-    mut values := array(I64, 10, 20, 30)
+    mut values := I64.[10, 20, 30]
     mut calls := 0
     ref mut middle : I64 = values[accessor_runtime_index(calls, 1)]
     assert_eq(I64, middle, 20)
@@ -101,7 +101,7 @@ test_array_accessor_conversions := test() {
     assert_eq(I64, values[1], 25)
     assert_eq(I64, values[accessor_runtime_index(calls, 1) + 1], 30)
     assert_eq(I64, calls, 2)
-    for value : I64 in array(I64, -1, 3, I64.MAX) {
+    for value : I64 in I64.[-1, 3, I64.MAX] {
         mut caught := false
         ref _invalid : I64 = values.get(accessor_runtime_index(calls, value))?
         catch (err: OutOfBounds) { caught = true }
@@ -245,7 +245,7 @@ test_array_overwrite := test() {
 // --- merged from test/array_lit.til ---
 
 test_i64_array_literal := test() {
-    arr := array(I64, 1, 2, 3)
+    arr := I64.[1, 2, 3]
     assert_eq(USize, arr.len(), 3)
     assert_eq(I64, arr[0], 1)
     assert_eq(I64, arr[1], 2)
@@ -253,7 +253,7 @@ test_i64_array_literal := test() {
 }
 
 test_i64_vec_literal := test() {
-    myvec := vec(I64, 10, 20, 30)
+    myvec := [..]I64.[10, 20, 30]
     assert_eq(USize, myvec.len(), 3)
     assert_eq(I64, myvec[0], 10)
     assert_eq(I64, myvec[1], 20)
@@ -261,7 +261,7 @@ test_i64_vec_literal := test() {
 }
 
 test_str_array_literal := test() {
-    sarr := array(Str, "hello", "world")
+    sarr := Str.["hello", "world"]
     assert_eq(USize, sarr.len(), 2)
     ref s0 : Str = sarr[0]
     ref s1 : Str = sarr[1]
@@ -270,7 +270,7 @@ test_str_array_literal := test() {
 }
 
 test_str_vec_literal := test() {
-    svec := vec(Str, "foo", "bar", "baz")
+    svec := [..]Str.["foo", "bar", "baz"]
     assert_eq(USize, svec.len(), 3)
     assert_eq(Str, svec[0], "foo")
     assert_eq(Str, svec[1], "bar")
@@ -280,7 +280,7 @@ test_str_vec_literal := test() {
 // #342: Array.to_vec -- a fresh Vec with a clone of every element, self
 // intact.
 test_to_vec := test() {
-    a := array(Str, "a", "b")
+    a := Str.["a", "b"]
     v := a.to_vec()
     assert_eq(USize, v.len(), 2)
     assert_eq(Str, v[0], "a")
@@ -305,15 +305,15 @@ test_to_vec_empty := test() {
 // array() literal with a `..` element is rejected
 // (test/list_literal_error.til).
 test_scalar_vec_literal_splat := test() {
-    inner := array(I64, 7, 8)
-    mixed := vec(I64, 1, ..inner, 9)
+    inner := I64.[7, 8]
+    mixed := [..]I64.[1, ..inner, 9]
     assert_eq(USize, mixed.len(), 4)
     assert_eq(I64, mixed[0], 1)
     assert_eq(I64, mixed[1], 7)
     assert_eq(I64, mixed[2], 8)
     assert_eq(I64, mixed[3], 9)
     // a lone splat is converted, not moved
-    pure := vec(I64, ..inner)
+    pure := [..]I64.[..inner]
     assert_eq(USize, pure.len(), 2)
     assert_eq(I64, pure[0], 7)
     // a Vec splats like an Array, and so does a declared Vec's literal
@@ -327,13 +327,13 @@ test_scalar_vec_literal_splat := test() {
 }
 
 test_vec_literal_splat := test() {
-    inner := array(Str, "b", "c")
-    mixed := vec(Str, "a", ..inner, "d")
+    inner := Str.["b", "c"]
+    mixed := [..]Str.["a", ..inner, "d"]
     assert_eq(USize, mixed.len(), 4)
     assert_eq(Str, mixed[0], "a")
     assert_eq(Str, mixed[1], "b")
     assert_eq(Str, mixed[3], "d")
-    pure := vec(Str, ..inner)
+    pure := [..]Str.[..inner]
     assert_eq(USize, pure.len(), 2)
     assert_eq(Str, pure[0], "b")
     ref i0 : Str = inner[0]
@@ -345,8 +345,8 @@ test_vec_literal_splat := test() {
 priv arg_vec_len := func(xs: Vec(I64)) returns USize { return xs.len() }
 
 test_collection_literal_splat_in_arg := test() {
-    inner := array(I64, 7, 8)
-    assert_eq(USize, arg_vec_len(vec(I64, 1, ..inner, 9)), 4)
+    inner := I64.[7, 8]
+    assert_eq(USize, arg_vec_len([..]I64.[1, ..inner, 9]), 4)
     assert_eq(USize, inner.len(), 2)
 }
 
@@ -434,7 +434,7 @@ test_sized_array := test() {
     assert_eq(Str, sized_join(names[1..]), "s1.s2.")
     assert_eq(Str, sized_join(names[..1]), "s0.")
 
-    plain := array(I64, 1, 2, 3)
+    plain := I64.[1, 2, 3]
     assert_eq(I64, plain[2], 3)
 }
 
@@ -526,14 +526,14 @@ test_sized_array_to_vec := test() {
 // the C compiler on two struct types.
 test_return_literal_of_other_length := test_error("2: return type mismatch: declared Array__I64_n1_2 but value is Array__I64_n1_1") {
     one := func(x: I64) returns [2]I64 {
-        return array(I64, x)
+        return I64.[x]
     }
     assert_eq(USize, one(7).len(), 1)
 }
 
 // The declared length is the literal's: it returns.
 test_return_literal_of_declared_length := test() {
-    one := func(x: I64) returns [1]I64 { return array(I64, x) }
+    one := func(x: I64) returns [1]I64 { return I64.[x] }
     got := one(7)
     assert_eq(I64, got[0], 7)
 }
@@ -546,7 +546,7 @@ LengthHolder := struct {
 }
 
 test_ctor_literal_of_other_length := test_error("1: 'xs' declared as Array__I64_n1_2 but value is Array__I64_n1_1") {
-    held := LengthHolder(xs = array(I64, 7))
+    held := LengthHolder(xs = I64.[7])
     assert_eq(USize, held.xs.len(), 1)
 }
 

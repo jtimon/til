@@ -123,9 +123,9 @@ test_fnv1a_unaligned_blocks_and_tails := test() {
     // Start one byte into a buffer containing a NUL and high-bit octets.
     // Fixed reference values cover empty input, block boundaries and tails.
     ref start : U8 = ptr_add(bytes.c_str, 1)
-    lengths := array(USize, 0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65)
+    lengths := USize.[0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65]
     zero : U64 = 0
-    expected := array(U64,
+    expected := U64.[
         FNV_OFFSET, zero.sub(5808498599037614437),
         670934123012774746, zero.sub(5787765325149580580),
         zero.sub(6411396087937211055), zero.sub(299750214297648605),
@@ -133,7 +133,7 @@ test_fnv1a_unaligned_blocks_and_tails := test() {
         5659021545637964660, 8864225518955740757, 6278684176491670127,
         3523728802823422880, 3634789006931186377,
         6301751478826961295, 6033111077508075168,
-        zero.sub(7153822116625471767), zero.sub(9065767969908926257))
+        zero.sub(7153822116625471767), zero.sub(9065767969908926257)]
     for i, length : USize in lengths {
         assert_eq(U64, fnv1a(start, length), expected[i])
     }

@@ -175,9 +175,9 @@ namespace:
     /// import("std/csv")
     ///
     /// path := File.temp_path()! // reserves an empty file under the existing tmp/
-    /// header := vec(Str, "name", "city")
-    /// person := vec(Str, "Ana", "Lima, Peru")
-    /// Csv.write(path, vec(Vec(Str), header, person))!
+    /// header := [..]Str.["name", "city"]
+    /// person := [..]Str.["Ana", "Lima, Peru"]
+    /// Csv.write(path, [..]Vec(Str).[header, person])!
     /// rows : Vec(Vec(Str)) = Csv.read(path)!
     /// ref entry : Vec(Str) = rows.get(1)!
     /// assert_eq(Str, entry.get(1)!, "Lima, Peru")

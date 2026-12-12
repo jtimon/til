@@ -195,7 +195,7 @@ allocated_bool = truth.clone()
 if allocated_bool.not() { panic("allocated Boolean storage") }
 own allocated_bool.delete()
 counted_index := func(mut count: I64) returns USize { count++; return 0 }
-mut values := array(I64,7)
+mut values := I64.[7]
 calls = 0
 values[counted_index(calls)].inc()
 values[counted_index(calls)].dec()
