@@ -7,6 +7,8 @@ void replace_opaque(const void **slot);
 typedef const int ReadInt;
 typedef ReadInt StillReadInt;
 int *write_result(void);
+unsigned char *write_octets(void);
+unsigned const char *read_octets(void);
 int *const write_result_fixed(void);
 int const *read_result(void);
 StillReadInt *read_alias(void);

@@ -432,7 +432,7 @@ nng_free := ext_proc(mut _arg : Dynamic, shallow _arg : USize) {}
 
 // nng_strdup duplicates the source string, using nng_alloc. The result
 // should be freed with nng_strfree (or nng_free(strlen(s)+1)).
-nng_strdup := ext_proc(_arg : I8) returns ref I8 {}
+nng_strdup := ext_proc(_arg : I8) returns ref mut I8 {}
 
 // nng_strfree is equivalent to nng_free(strlen(s)+1).
 nng_strfree := ext_proc(mut _arg : I8) {}
@@ -509,7 +509,7 @@ nng_aio_set_msg := ext_proc(mut _arg : nng_aio, mut _arg : nng_msg) {}
 
 // nng_aio_get_msg returns the message structure associated with a completed
 // receive operation.
-nng_aio_get_msg := ext_proc(mut _arg : nng_aio) returns ref nng_msg {}
+nng_aio_get_msg := ext_proc(mut _arg : nng_aio) returns ref mut nng_msg {}
 
 // nng_aio_set_input sets an input parameter at the given index.
 nng_aio_set_input := ext_proc(mut _arg : nng_aio, shallow _arg : U32, mut _arg : Dynamic) returns shallow I32 {}
@@ -842,11 +842,11 @@ nng_stats_dump := ext_proc(mut _arg : nng_stat) {}
 
 // nng_stat_next finds the next sibling for the current stat.  If there
 // are no more siblings, it returns NULL.
-nng_stat_next := ext_proc(mut _arg : nng_stat) returns ref nng_stat {}
+nng_stat_next := ext_proc(mut _arg : nng_stat) returns ref mut nng_stat {}
 
 // nng_stat_child finds the first child of the current stat.  If no children
 // exist, then NULL is returned.
-nng_stat_child := ext_proc(mut _arg : nng_stat) returns ref nng_stat {}
+nng_stat_child := ext_proc(mut _arg : nng_stat) returns ref mut nng_stat {}
 
 // nng_stat_name is used to determine the name of the statistic.
 // This is a human-readable name.  Statistic names, as well as the presence
@@ -863,16 +863,16 @@ nng_stat_type := ext_proc(mut _arg : nng_stat) returns shallow I32 {}
 
 // nng_stat_find is used to find a specific named statistic within
 // a statistic tree.  NULL is returned if no such statistic exists.
-nng_stat_find := ext_proc(mut _arg : nng_stat, _arg : I8) returns ref nng_stat {}
+nng_stat_find := ext_proc(mut _arg : nng_stat, _arg : I8) returns ref mut nng_stat {}
 
 // nng_stat_find_socket is used to find the stats for the given socket.
-nng_stat_find_socket := ext_proc(mut _arg : nng_stat, shallow _arg : nng_socket) returns ref nng_stat {}
+nng_stat_find_socket := ext_proc(mut _arg : nng_stat, shallow _arg : nng_socket) returns ref mut nng_stat {}
 
 // nng_stat_find_dialer is used to find the stats for the given dialer.
-nng_stat_find_dialer := ext_proc(mut _arg : nng_stat, shallow _arg : nng_dialer) returns ref nng_stat {}
+nng_stat_find_dialer := ext_proc(mut _arg : nng_stat, shallow _arg : nng_dialer) returns ref mut nng_stat {}
 
 // nng_stat_find_listener is used to find the stats for the given listener.
-nng_stat_find_listener := ext_proc(mut _arg : nng_stat, shallow _arg : nng_listener) returns ref nng_stat {}
+nng_stat_find_listener := ext_proc(mut _arg : nng_stat, shallow _arg : nng_listener) returns ref mut nng_stat {}
 
 // nng_stat_unit provides information about the unit for the statistic,
 // such as NNG_UNIT_BYTES or NNG_UNIT_BYTES.  If no specific unit is
@@ -1417,4 +1417,3 @@ nng_surveyor0_open := ext_proc(mut sock : nng_socket) returns shallow I32 {}
 nng_surveyor0_open_raw := ext_proc(mut sock : nng_socket) returns shallow I32 {}
 nng_respondent0_open := ext_proc(mut sock : nng_socket) returns shallow I32 {}
 nng_respondent0_open_raw := ext_proc(mut sock : nng_socket) returns shallow I32 {}
-

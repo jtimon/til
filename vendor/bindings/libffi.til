@@ -262,7 +262,7 @@ FFI_VERSION_NUMBER : I64 = 30701
 ffi_get_version := ext_func() returns ref I8 {}
 
 /* Return the version as an unsigned long value: (x * 10000 + y * 100 + z) */
-ffi_get_version_number := ext_func() returns shallow I64 {}
+ffi_get_version_number := ext_func() returns shallow U64 {}
 
 /* ---- Internals API ---------------------------------------------------- */
 
@@ -273,7 +273,7 @@ ffi_get_version_number := ext_func() returns shallow I64 {}
 // cross-built for one target carried 56 from an x64 host and 48 from an
 // arm64 host, the two sizes of ffi_closure, and on a target where the
 // closure is larger than on the host that is a short allocation).
-ffi_get_default_abi := ext_proc() returns shallow I32 {}
+ffi_get_default_abi := ext_proc() returns shallow U32 {}
 ffi_get_closure_size := ext_proc() returns shallow USize {}
 
 /* ---- Definitions for closures ----------------------------------------- */
@@ -327,7 +327,7 @@ ffi_call := ext_proc(mut cif : ffi_cif, fn : Dynamic, mut rvalue : Dynamic, mut 
    invoked concurrently from multiple threads.  */
 ffi_call_plan := ext_struct("ffi_call_plan") {}
 
-ffi_call_plan_alloc := ext_proc(mut cif : ffi_cif) returns ref ffi_call_plan {}
+ffi_call_plan_alloc := ext_proc(mut cif : ffi_cif) returns ref mut ffi_call_plan {}
 
 ffi_call_plan_invoke := ext_proc(mut plan : ffi_call_plan, fn : Dynamic, mut rvalue : Dynamic, mut avalue : Dynamic) {}
 

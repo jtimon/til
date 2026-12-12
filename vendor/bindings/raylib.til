@@ -985,7 +985,7 @@ WaitTime := ext_proc(shallow seconds : F64) {}
 // Random values generation functions
 SetRandomSeed := ext_proc(shallow seed : U32) {}
 GetRandomValue := ext_proc(shallow min : I32, shallow max : I32) returns shallow I32 {}
-LoadRandomSequence := ext_proc(shallow count : U32, shallow min : I32, shallow max : I32) returns ref I32 {}
+LoadRandomSequence := ext_proc(shallow count : U32, shallow min : I32, shallow max : I32) returns ref mut I32 {}
 UnloadRandomSequence := ext_proc(mut sequence : I32) {}
 
 // Misc. functions
@@ -1051,19 +1051,19 @@ UnloadDirectoryFiles := ext_proc(shallow files : FilePathList) {}
 IsFileDropped := ext_proc() returns shallow Bool {}
 LoadDroppedFiles := ext_proc() returns shallow FilePathList {}
 UnloadDroppedFiles := ext_proc(shallow files : FilePathList) {}
-GetDirectoryFileCount := ext_proc(dirPath : I8) returns shallow I32 {}
-GetDirectoryFileCountEx := ext_proc(basePath : I8, filter : I8, shallow scanSubdirs : Bool) returns shallow I32 {}
+GetDirectoryFileCount := ext_proc(dirPath : I8) returns shallow U32 {}
+GetDirectoryFileCountEx := ext_proc(basePath : I8, filter : I8, shallow scanSubdirs : Bool) returns shallow U32 {}
 
 // Compression/Encoding functionality
-CompressData := ext_proc(data : U8, shallow dataSize : I32, mut compDataSize : I32) returns ref I8 {}
-DecompressData := ext_proc(compData : U8, shallow compDataSize : I32, mut dataSize : I32) returns ref I8 {}
-EncodeDataBase64 := ext_proc(data : U8, shallow dataSize : I32, mut outputSize : I32) returns ref I8 {}
-DecodeDataBase64 := ext_proc(text : I8, mut outputSize : I32) returns ref I8 {}
-ComputeCRC32 := ext_func(mut data : U8, shallow dataSize : I32) returns shallow I32 {}
+CompressData := ext_proc(data : U8, shallow dataSize : I32, mut compDataSize : I32) returns ref mut U8 {}
+DecompressData := ext_proc(compData : U8, shallow compDataSize : I32, mut dataSize : I32) returns ref mut U8 {}
+EncodeDataBase64 := ext_proc(data : U8, shallow dataSize : I32, mut outputSize : I32) returns ref mut I8 {}
+DecodeDataBase64 := ext_proc(text : I8, mut outputSize : I32) returns ref mut U8 {}
+ComputeCRC32 := ext_func(mut data : U8, shallow dataSize : I32) returns shallow U32 {}
 // Each digest borrows a static array overwritten by the next call to the same routine.
-ComputeMD5 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref I32 {}
-ComputeSHA1 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref I32 {}
-ComputeSHA256 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref I32 {}
+ComputeMD5 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref U32 {}
+ComputeSHA1 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref U32 {}
+ComputeSHA256 := ext_proc(mut data : U8, shallow dataSize : I32) returns ref U32 {}
 
 // Automation events functionality
 LoadAutomationEventList := ext_proc(fileName : I8) returns shallow AutomationEventList {}
@@ -1245,7 +1245,7 @@ LoadImageFromScreen := ext_proc() returns shallow Image {}
 IsImageValid := ext_func(shallow image : Image) returns shallow Bool {}
 UnloadImage := ext_proc(shallow image : Image) {}
 ExportImage := ext_proc(shallow image : Image, fileName : I8) returns shallow Bool {}
-ExportImageToMemory := ext_proc(shallow image : Image, fileType : I8, mut fileSize : I32) returns ref I8 {}
+ExportImageToMemory := ext_proc(shallow image : Image, fileType : I8, mut fileSize : I32) returns ref mut U8 {}
 ExportImageAsCode := ext_proc(shallow image : Image, fileName : I8) returns shallow Bool {}
 
 // Image generation functions
@@ -1384,7 +1384,7 @@ LoadFontEx := ext_proc(fileName : I8, shallow fontSize : I32, shallow codepoints
 LoadFontFromImage := ext_proc(shallow image : Image, shallow key : Color, shallow firstChar : I32) returns shallow Font {}
 LoadFontFromMemory := ext_proc(fileType : I8, fileData : U8, shallow dataSize : I32, shallow fontSize : I32, codepoints : I32, shallow codepointCount : I32) returns shallow Font {}
 IsFontValid := ext_func(shallow font : Font) returns shallow Bool {}
-LoadFontData := ext_proc(fileData : U8, shallow dataSize : I32, shallow fontSize : I32, codepoints : I32, shallow codepointCount : I32, shallow type : I32, mut glyphCount : I32) returns ref GlyphInfo {}
+LoadFontData := ext_proc(fileData : U8, shallow dataSize : I32, shallow fontSize : I32, codepoints : I32, shallow codepointCount : I32, shallow type : I32, mut glyphCount : I32) returns ref mut GlyphInfo {}
 GenImageFontAtlas := ext_proc(glyphs : GlyphInfo, mut glyphRecs : Dynamic, shallow glyphCount : I32, shallow fontSize : I32, shallow padding : I32, shallow packMethod : I32) returns shallow Image {}
 UnloadFontData := ext_proc(mut glyphs : GlyphInfo, shallow glyphCount : I32) {}
 UnloadFont := ext_proc(shallow font : Font) {}
@@ -1430,13 +1430,13 @@ LoadTextLines := ext_func(text : I8, mut count : I32) returns Dynamic {}
 UnloadTextLines := ext_proc(mut text : Dynamic, shallow lineCount : I32) {}
 TextCopy := ext_func(mut dst : I8, src : I8) returns shallow I32 {}
 TextIsEqual := ext_func(text1 : I8, text2 : I8) returns shallow Bool {}
-TextLength := ext_func(text : I8) returns shallow I32 {}
+TextLength := ext_func(text : I8) returns shallow U32 {}
 TextSubtext := ext_proc(text : I8, shallow position : I32, shallow length : I32) returns ref I8 {}
 TextRemoveSpaces := ext_proc(text : I8) returns ref I8 {}
 GetTextBetween := ext_proc(text : I8, begin : I8, end : I8) returns ref I8 {}
-TextReplace := ext_func(text : I8, search : I8, replacement : I8) returns ref I8 {}
-TextReplaceBetween := ext_func(text : I8, begin : I8, end : I8, replacement : I8) returns ref I8 {}
-TextInsert := ext_func(text : I8, insert : I8, shallow position : I32) returns ref I8 {}
+TextReplace := ext_func(text : I8, search : I8, replacement : I8) returns ref mut I8 {}
+TextReplaceBetween := ext_func(text : I8, begin : I8, end : I8, replacement : I8) returns ref mut I8 {}
+TextInsert := ext_func(text : I8, insert : I8, shallow position : I32) returns ref mut I8 {}
 TextJoin := ext_proc(mut textList : Dynamic, shallow count : I32, delimiter : I8) returns ref I8 {}
 TextSplit := ext_proc(text : I8, shallow delimiter : I8, mut count : I32) returns Dynamic {}
 TextAppend := ext_func(mut text : I8, append : I8, mut position : I32) {}
@@ -1527,7 +1527,7 @@ GenMeshHeightmap := ext_proc(shallow heightmap : Image, shallow size : Vector3) 
 GenMeshCubicmap := ext_proc(shallow cubicmap : Image, shallow cubeSize : Vector3) returns shallow Mesh {}
 
 // Material loading/unloading functions
-LoadMaterials := ext_proc(fileName : I8, mut materialCount : I32) returns ref Material {}
+LoadMaterials := ext_proc(fileName : I8, mut materialCount : I32) returns ref mut Material {}
 LoadMaterialDefault := ext_proc() returns shallow Material {}
 IsMaterialValid := ext_func(shallow material : Material) returns shallow Bool {}
 UnloadMaterial := ext_proc(shallow material : Material) {}
@@ -1535,7 +1535,7 @@ SetMaterialTexture := ext_func(mut material : Material, shallow mapType : I32, s
 SetModelMeshMaterial := ext_proc(mut model : Model, shallow meshId : I32, shallow materialId : I32) {}
 
 // Model animations loading/unloading functions
-LoadModelAnimations := ext_proc(fileName : I8, mut animCount : I32) returns ref ModelAnimation {}
+LoadModelAnimations := ext_proc(fileName : I8, mut animCount : I32) returns ref mut ModelAnimation {}
 UpdateModelAnimation := ext_proc(shallow model : Model, shallow anim : ModelAnimation, shallow frame : F32) {}
 UpdateModelAnimationEx := ext_proc(shallow model : Model, shallow animA : ModelAnimation, shallow frameA : F32, shallow animB : ModelAnimation, shallow frameB : F32, shallow blend : F32) {}
 UnloadModelAnimations := ext_proc(mut animations : ModelAnimation, shallow animCount : I32) {}

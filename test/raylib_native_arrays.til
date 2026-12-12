@@ -1,6 +1,10 @@
 mode gui
 
 main := proc() {
+    ref mut sequence: I32 = LoadRandomSequence(1, 7, 7)
+    assert_eq(I32, sequence, 7)
+    UnloadRandomSequence(sequence)
+
     // Two stereo frames of unsigned 8-bit PCM: L0 R0 L1 R1.
     pcm := [4]U8.[0, 64, 128, 192]
     wave := Wave(frameCount = 2, sampleRate = 8000, sampleSize = 8, channels = 2, data = to_ptr(pcm[0]))

@@ -156,7 +156,7 @@ priv push_til_base := func(mut out: Str, c: Str) returns Bool {
     // stays U8 (raw-byte buffers).
     case "char", "signed char": out.push_str("I8"); return true
     case "unsigned char":          out.push_str("U8"); return true
-    case "short", "short int": out.push_str("I16"); return true
+    case "short", "short int", "signed short", "signed short int": out.push_str("I16"); return true
     case "unsigned short", "unsigned short int": out.push_str("U16"); return true
     case "int", "signed int", "signed": out.push_str("I32"); return true
     case "unsigned", "unsigned int": out.push_str("U32"); return true
@@ -1138,9 +1138,8 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
     // Walk [0, ret_end) of sig for the return-type's base + pointer depth.
     mut ret_ptrs : I32 = 0
     mut ret_pointee_const := false
-    mut ret_base_start : USize = 0
-    mut ret_base_end : USize = 0
-    mut ret_base_set := false
+    mut retbase := ""
+    mut compound := false
     mut rt : USize = 0
     while rt < ret_end {
         ref rc : I8 = sig.unsafe_get(rt)
@@ -1154,14 +1153,15 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
             rt = rw
             continue
         }
-        ret_base_start = rt
-        ret_base_end = rw
-        ret_base_set = true
+        word := sig.substr(rt, rw - rt)
+        // Discard leading API macros, but keep the specifiers of a
+        // multi-word base, even across a qualifier (unsigned const char).
+        if compound { retbase = format(retbase, " ", word) } else { retbase = word.clone() }
+        compound = word == "signed" || word == "unsigned" || word == "short" || word == "long"
         rt = rw
     }
-    if ret_base_set.not() { return false }
-    ret_base_len := ret_base_end - ret_base_start
-    ret_is_void := range_eq_lit(sig, ret_base_start, ret_base_end, "void")
+    if retbase.is_empty() { return false }
+    ret_is_void := retbase == "void"
 
     // Render params into a tmp buffer so a mid-signature failure can return
     // false without leaving a dangling `ext_func(` head.
@@ -1337,7 +1337,7 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
     if failed { return false }
     // #333: same refusal for a by-value double RETURN (a `double *` return
     // is a Dynamic and stays fine).
-    if ret_ptrs.eq(0).and(c_base_unsupported(sig.substr(ret_base_start, ret_base_len))) {
+    if ret_ptrs.eq(0).and(c_base_unsupported(retbase)) {
         return false
     }
 
@@ -1348,7 +1348,6 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
     out.push_str(params_buf)
     out.push_str(")")
     if ret_ptrs.eq(0).and(ret_is_void).not() {
-        retbase := sig.substr(ret_base_start, ret_base_len)
         if ret_ptrs == 0 && bs.data_pointers.has(retbase) {
             ref pointer: DataPointer = bs.data_pointers[retbase]
             if pointer.base == "void" { out.push_str(" returns Dynamic") }
@@ -1360,14 +1359,14 @@ priv emit_function := func(bs: BinderState, mut out: Str, lines: Vec(Str), start
             out.push_str(" returns Dynamic")
         } else if ret_ptrs == 0 {
             out.push_str(" returns shallow ")
-            push_til_base(out, sig.substr(ret_base_start, ret_base_len))
-        } else if ret_ptrs.eq(1).and(ret_is_void) {
+            push_til_base(out, retbase)
+        } else if ret_ptrs.eq(1).and(ret_is_void.or(c_base_unsupported(retbase))) {
             out.push_str(" returns Dynamic")
         } else if ret_ptrs == 1 && bs.data_pointers.has(retbase).not() {
-            if ret_pointee_const.or(bs.const_aliases.has(sig.substr(ret_base_start, ret_base_len))) {
+            if ret_pointee_const.or(bs.const_aliases.has(retbase)) {
                 out.push_str(" returns ref ")
             } else { out.push_str(" returns ref mut ") }
-            push_til_base(out, sig.substr(ret_base_start, ret_base_len))
+            push_til_base(out, retbase)
         } else {
             out.push_str(" returns Dynamic")
         }
