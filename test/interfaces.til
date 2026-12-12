@@ -1,6 +1,7 @@
 mode test
 
-AnyTracked := struct {
+OwnedReading := interface {}
+AnyTracked := struct implements OwnedReading {
     text := ""
 namespace:
     mut drops := 0
@@ -54,6 +55,49 @@ test_any_checked_take := test() {
     assert(box.take_as(Str).is_none())
     empty := box.clone()
     assert(empty.as_ref(Str).is_none())
+}
+
+test_move_owned_interface_to_any := test() {
+    mut values := Vec(own Any).new()
+    reading: OwnedReading = AnyTracked(text = format("owned ", "reading"))
+    AnyTracked.clones = 0
+    AnyTracked.drops = 0
+    values.push(own reading)
+    mut box := values.pop()
+    assert(box.as_ref(OwnedReading).is_none())
+    {
+        taken := box.take_as(AnyTracked)
+        assert_eq(I64, AnyTracked.drops, 0)
+        assert(taken.is_some())
+    }
+    assert_eq(I64, AnyTracked.clones, 0)
+    assert_eq(I64, AnyTracked.drops, 1)
+}
+
+test_any_take_after_last_borrow := test() {
+    mut values := Vec(own Any).new()
+    values.push(own "word")
+    mut box := values.pop()
+    borrowed := box.as_ref(Str)
+    assert_eq(Str, borrowed.unwrap(), "word")
+    assert_eq(Str, box.take_as(Str).unwrap(), "word")
+}
+
+test_any_take_with_live_borrow := test_error("cannot mutate 'box' while 'borrowed' still borrows its payload") {
+    mut values := Vec(own Any).new()
+    values.push(own "word")
+    mut box := values.pop()
+    borrowed := box.as_ref(Str)
+    box.take_as(Str)
+    assert_eq(Str, borrowed.unwrap(), "word")
+}
+
+BorrowedReading := struct implements OwnedReading { ref text: Str }
+test_any_interface_hiding_borrow := test_error("known owned, borrow-free payload", "expected Any, got OwnedReading") {
+    text := "local"
+    reading: OwnedReading = BorrowedReading(text = text)
+    mut values := Vec(own Any).new()
+    values.push(own reading)
 }
 
 test_any_take_needs_owner := test_error("mut") {

@@ -333,6 +333,9 @@ TypeBinding := struct {
     // whose copy is simply made at the owning use instead.
     iface_payload_borrowed := false
     iface_borrow_explicit := false
+    // An immutable owning interface initialized by a compiler-made box
+    // with a concrete, borrow-free payload can transfer it to Any.
+    iface_can_move_to_any := false
     is_type_alias := false
     // True when the binding denotes a function or function-signature
     // *declaration*, as opposed to a function-pointer *value* (a local,

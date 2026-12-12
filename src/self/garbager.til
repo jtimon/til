@@ -2389,6 +2389,12 @@ priv collect_call_ref_return_edges := func(e: Expr, borrower: Str, minimum_reach
                         // original carrier. Merging these masks kept the
                         // original handle live after an independent clone.
                         direct := fd.ref_return_params.band(bit).bor(fd.ref_return_into_params.band(bit))
+                        // Even a carried payload borrow depends on the Any
+                        // owner: destroying the box releases that payload.
+                        if decl_type_name_ref(fd.sig.params[pi], symbols) == "Any" && transferred.not() {
+                            src := expr_root_ident_name(arg_o.unwrap(), symbols)
+                            if src.len() > 0 { gc_add_borrow_edge(edges, src, borrower, minimum_reach, minimum_reach) }
+                        }
                         if direct.neq(0).and(transferred.not()) {
                             if gc_ref_container(fd.sig.return_type, scope, ctx) {
                                 for root : BorrowRoot in expr_borrow_roots(scope, arg_o.unwrap(), symbols) {
@@ -2649,10 +2655,49 @@ priv propagate_borrow_edges := func(edges: Vec(GcBorrowEdge), mut locals: Vec(Lo
     for mut local : LocalInfo in locals { local.last_use = reaches[local.name] }
 }
 
+// A mut Any argument may empty the box, invalidating a borrow of the
+// payload. Use the parameter contract, including through user wrappers.
+priv mutates_any_owner := func(e: Expr, owner: Str, scope: TypeScope, symbols: SymbolPool) returns Bool {
+    if e.node_type.is(NodeType.FuncDef).or(e.node_type.is(NodeType.BodyValue)) { return false }
+    if e.node_type.is(NodeType.FCall) {
+        def := fcall_callee_fdef(e, scope, symbols)
+        if def.is_some() {
+            for pi, p: Declaration in funcdef_of(def.unwrap()).sig.params {
+                if p.is_mut.not() || decl_type_name_ref(p, symbols) != "Any" { continue }
+                arg := fcall_arg_for_param(e, pi, scope, symbols)
+                if arg.is_some() {
+                    if expr_root_ident_name(arg.unwrap(), symbols) == owner { return true }
+                    for root: BorrowRoot in expr_borrow_roots(scope, arg.unwrap(), symbols) {
+                        if root.name == owner { return true }
+                    }
+                }
+            }
+        }
+    }
+    for child: Expr in e.children {
+        if mutates_any_owner(child, owner, scope, symbols) { return true }
+    }
+    return false
+}
+
 priv extend_ref_local_lifetimes := proc(body: Expr, mut locals: Vec(LocalInfo), scope: TypeScope, facts: BodyFacts, fi: FactIndex, mut ctx: Context) {
     edges := collect_borrow_edges(body, scope, facts, fi, ctx.symbols, ctx)
     if edges.len() == 0 { return }
     propagate_borrow_edges(edges, locals)
+    for edge: GcBorrowEdge in edges {
+        if edge.created_at < 0 { continue }
+        owner := scope.get_binding_name(edge.owner, ctx.symbols)
+        if owner.is_none() || type_name_ref(owner.unwrap().type, ctx.symbols) != "Any" { continue }
+        for borrower: LocalInfo in locals {
+            if borrower.name != edge.borrower || borrower.last_use <= edge.created_at + 1 { continue }
+            for j in edge.created_at.add(1)..borrower.last_use {
+                ref step: Expr = body.children[j.to_usize()]
+                if mutates_any_owner(step, edge.owner, scope, ctx.symbols) {
+                    step.type_error(format("cannot mutate '", edge.owner, "' while '", edge.borrower, "' still borrows its payload"), ctx, DiagnosticPhase.Ownership)
+                }
+            }
+        }
+    }
     for i, stmt : Expr in body.children {
         switch stmt.node_type {
         case .Assign(ad):

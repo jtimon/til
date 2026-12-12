@@ -8645,7 +8645,29 @@ priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr,
     // Project the two fields only from a named view, never evaluate a
     // ref-returning interface expression twice.
     if forward_view.and(value.node_type.is(NodeType.Ident).not()) { return }
-    move_any := explicit_move.and(iface_name.eq("Any")).and(name_is_interface(concrete_name, scope, ctx.symbols).not())
+    move_any := explicit_move.and(iface_name.eq("Any"))
+    if move_any.and(name_is_interface(concrete_name, scope, ctx.symbols)) {
+        mut permitted := false
+        switch value.node_type {
+        case .Ident(id):
+            ref binding: TypeBinding = scope.get_binding_sym(id.ident_sym()).unwrap()
+            permitted = binding.iface_can_move_to_any
+        case:
+        }
+        if permitted.not() {
+            value.type_error("moving an interface into own Any requires a known owned, borrow-free payload", ctx)
+            return
+        }
+        helper := priv_c_name(scope.get_binding_name(iface_name, ctx.symbols).unwrap().path, "any_move_interface")
+        sym := ctx.symbols.intern(helper)
+        mut call := Expr.new(own NodeType.FCall(FCallData()), value.line, value.col)
+        call.add_child(own Expr.new(own ident_node(sym), value.line, value.col))
+        call.add_child(own value.clone())
+        set_own_arg(call, 1)
+        infer_generic_fcall(scope, call, helper, sym, helper, in_func, ctx)
+        value = call
+        return
+    }
     if move_any.and(type_carries_borrow_t(scope, value.til_type(), ctx.symbols)) {
         value.type_error("cannot erase a value carrying borrows into an owning Any", ctx)
         return
@@ -9042,6 +9064,13 @@ priv finalize_decl_binding := proc(mut scope: TypeScope, mut stmt: Expr, in_type
         }
         // #302: record that this binding's value is an allocation ADDRESS.
         if raw_alloc_rhs { decl_b.is_raw_alloc = true }
+        if sdecl.is_mut.not() && rhs.node_type.is(NodeType.FCall) && fcall_of(rhs).iface_box_owns_payload {
+            switch rhs.children[1].node_type {
+            case .Literal(Literal.Str(concrete)):
+                decl_b.iface_can_move_to_any = type_carries_borrow(scope, concrete, ctx.symbols).not()
+            case:
+            }
+        }
         // #372: record that this binding is a VIEW of another binding's
         // buffer, and of which one, so a return statement can follow the
         // chain back to whoever actually owns the storage.

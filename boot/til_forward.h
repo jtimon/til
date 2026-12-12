@@ -2665,6 +2665,7 @@ typedef struct TypeBinding {
     Bool is_alias;
     Bool iface_payload_borrowed;
     Bool iface_borrow_explicit;
+    Bool iface_can_move_to_any;
     Bool is_type_alias;
     Bool is_func_decl;
     Str alias_target;

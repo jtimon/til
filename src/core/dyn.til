@@ -334,6 +334,14 @@ priv any_take_payload := func(T: Type, own payload: Dynamic) returns T {
     return value
 }
 
+// Both handles have the generated interface layout. Move the tag and
+// pointer together and leave an empty shell for the source destructor.
+priv any_move_interface := func(T: Type, own value: T) returns Any {
+    mut out: Any = malloc(Any.size().to_uptr())
+    adopt_from(out, value, Any.size().to_uptr())
+    return out
+}
+
 /// Move the matching payload out of an owning box. A miss does not change it.
 take_as := func(mut box: Any, T: Type) returns Option(T) {
     mut tag := til_type_name(T)

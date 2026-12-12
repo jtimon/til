@@ -42,5 +42,10 @@ this issue.
     ~Vec(own Any)~) transfers the concrete value without cloning. Clearing
     the vector dispatches delete for each live payload. ~box.take_as(T)~ on
     a mutable owner returns ~Option(T)~: a mismatch leaves the payload in
-    place, a match transfers it and leaves an empty box. Owning conversion
-    of interface views and values carrying borrows is not implemented.
+    place, a match transfers it and leaves an empty box. A live ~as_ref~
+    borrow prevents taking the payload until the borrow's last use.
+
+    An immutable owning interface local initialized with a known borrow-free
+    concrete value can be moved into ~own Any~. The tag and payload move
+    together. Borrowed interfaces and boxes whose concrete payload cannot
+    be proved borrow-free are not eligible for this conversion.
