@@ -786,7 +786,7 @@ mutable_view_rejections := proc(compiler: Str, root: Str) {
         "ItemReader := func(Item) returns ref Item\nedit_item := func(mut item: Item) { item.n++ }\n",
         "read_item := func(src: Item) returns ref Item { return src }\n",
         "SlotNode := struct { ref view: Item; ref mut fold: Item; history := Vec(Item).new() }\n",
-        "buffer491 := func(ref[a] src: Vec(Item)) returns ref[a] Item { return ptr_add(src.data, 0) }\nBufferBorrow491 := struct { ref mut data: U8 }\n",
+        "buffer491 := func(ref[a] src: Vec(Item)) returns ref[a] Item { return ptr_add(src.data, 0) }\nBufferBorrow491 := struct { ref data: U8 }\n",
         "FrozenBox491 := struct { const cell := Item() }\nRefBox491 := struct { const ref mut cell: Item }\n",
         "origin_global := Item()\nidentity491 := func(ref[a] src: Item) returns ref[a] Item { return src }\n",
         "main := proc() { assert(TilVm.size() > 0) }\n"))!

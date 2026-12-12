@@ -928,3 +928,26 @@ test_ref_field_assign_location := test() {
     assert_eq(I64, calls, 1)
     assert_eq(I64, value.n, 42)
 }
+
+// #329: a linked getter may index a `ref mut` byte buffer held by its
+// labelled parameter -- a view's buffer. The result is writable only
+// through a `mut` view, and the view carries its owner, so a write through
+// it still needs that owner to be `mut`.
+Bp329View := struct {
+    const ref mut data : U8
+    const count : USize = 0
+namespace:
+    at := func(ref[a] self: Bp329View, i: USize) returns ref[a] I64 {
+        return ptr_add(self.data, i.to_uptr().mul(I64.size().to_uptr()))
+    }
+}
+
+test_linked_return_through_view_buffer := test() {
+    mut values := [..]I64.[1, 2, 3]
+    mut view := Bp329View(data = values.data, count = values.len())
+    ref mut second : I64 = view.at(1)
+    second = 20
+    reader := Bp329View(data = values.data, count = values.len())
+    assert_eq(I64, values[1], 20)
+    assert_eq(I64, reader.at(1), 20)
+}

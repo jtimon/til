@@ -1898,6 +1898,13 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
             if param1.is_mut {
                 check_write_roots_mut(scope, e.children[ci], e.children[ci],
                     format("pass this to the 'mut' parameter '", param1.name, "'"), ctx)
+                // #329: the callee may write through the view it is handed.
+                if scope.typer_func_state().auto_gen_depth == 0 {
+                    problem := view_owner_problem(scope, e.children[ci], ctx.symbols)
+                    if problem.is_empty().not() {
+                        e.children[ci].type_error(format("cannot pass this to the 'mut' parameter '", param1.name, "': ", problem), ctx)
+                    }
+                }
             } else if param1.referent_mut.and(param1.own_type.is(OwnType.Ref)) {
                 // Instantiating an element parameter with ref mut T grants
                 // write access to the stored referent, even for a pure store.
@@ -6175,9 +6182,13 @@ priv linked_return_source := func(scope: TypeScope, value: Expr, name: Str, symb
         return linked_return_source(scope, value.children[0], name, symbols)
     case .FCall:
         // ptr_add computes an address in its base allocation; the offset
-        // selects the element, not its owner. Only an owned byte buffer on
-        // the proved path qualifies. A pointer loaded from it is a separate
-        // origin. The unsafe operation still requires an in-bounds offset.
+        // selects the element, not its owner. An owned byte buffer on the
+        // proved path qualifies, and so does a `ref mut` one: a view's
+        // buffer (Slice). The view's value carries its owner as a borrow
+        // root, so a write through the linked result is still checked
+        // against that owner; the link only adds the view's own `mut`.
+        // A pointer loaded from the buffer is a separate origin. The unsafe
+        // operation still requires an in-bounds offset.
         if value.children.len() == 3 {
             switch value.children[0].node_type {
             case .Ident(id):
@@ -6186,8 +6197,13 @@ priv linked_return_source := func(scope: TypeScope, value: Expr, name: Str, symb
                     if def.is_some().and(funcdef_of(def.unwrap()).sig.func_type.is(FuncType.CoreFunc)) {
                         ref base: Expr = value.children[1]
                         member := fieldaccess_field_decl(scope, base, symbols)
-                        if member.is_some() && member.unwrap().own_type.is(OwnType.Own) && type_is_primitive(declaration_resolved_type(member.unwrap(), scope, symbols), Primitive.U8) {
-                            return linked_return_source(scope, base, name, symbols)
+                        if member.is_some() && type_is_primitive(declaration_resolved_type(member.unwrap(), scope, symbols), Primitive.U8) {
+                            if member.unwrap().own_type.is(OwnType.Own) { return linked_return_source(scope, base, name, symbols) }
+                            // The pointer slot itself is not written, only
+                            // what it points to: prove the holder's path.
+                            if member.unwrap().own_type.is(OwnType.Ref).and(member.unwrap().referent_mut) {
+                                return linked_return_source(scope, base.children[0], name, symbols)
+                            }
                         }
                     }
                 }
@@ -6222,6 +6238,61 @@ priv is_checked_view := func(scope: TypeScope, value: Expr, symbols: SymbolPool)
         return fd.sig.return_own_type.is(OwnType.Ref)
     case: return false
     }
+}
+
+// #329: a view is a value whose type holds a `ref mut` field (a Slice's
+// buffer). Writing through it writes the storages it borrows, which the
+// value carries as roots, so a writable view also needs every owner it
+// carries to be writable: `mut s := frozen[..]` cannot write `frozen`.
+// Empty means every carried owner is writable.
+priv view_owner_problem := func(scope: TypeScope, value: Expr, symbols: SymbolPool) returns Str {
+    if type_is_writable_view(scope, value.til_type(), symbols).not() { return "" }
+    for root : BorrowRoot in expr_borrow_roots(scope, value, symbols) {
+        if root.carried.not() { continue }
+        // A root reached through a read-only `ref` field is not written by
+        // writing through the view (#355 tags the field it sits behind).
+        if root_behind_read_only_ref(scope, value.til_type(), root, symbols) { continue }
+        // REM: a root no scope reaches is left unjudged, as in
+        // check_writable_root_set: these diagnostics are conservative.
+        binding := lookup_binding_at(scope, root, symbols)
+        if binding.is_none() { continue }
+        if root_carries_own_qualifier(binding.unwrap(), root).not() { continue }
+        if root_is_writable(scope, binding.unwrap(), root, symbols) { continue }
+        return format("it views '", root.name, "', an immutable binding; declare it 'mut'")
+    }
+    return ""
+}
+
+priv root_behind_read_only_ref := func(scope: TypeScope, t: Type, root: BorrowRoot, symbols: SymbolPool) returns Bool {
+    if root.field.is_empty() { return false }
+    mut first := root.field.clone()
+    dot := root.field.find(".")
+    if dot >= 0 { first = root.field.substr(0, dot.to_usize()) }
+    definition := scope.get_struct(type_name_ref(t, symbols), symbols)
+    switch definition.unwrap().node_type {
+    case .StructDef(sd):
+        field := member_get(sd.fields_index, sd.fields, first)
+        if field.is_none() { return false }
+        return field.unwrap().own_type.is(OwnType.Ref).and(field.unwrap().referent_mut.not())
+    case: panic(__LOC__, "root_behind_read_only_ref: a writable view is a struct")
+    }
+    return false
+}
+
+// A struct with a `ref mut` field: writing through the value can write
+// what that field points at.
+priv type_is_writable_view := func(scope: TypeScope, t: Type, symbols: SymbolPool) returns Bool {
+    if is_struct_type(t).not() { return false }
+    definition := scope.get_struct(type_name_ref(t, symbols), symbols)
+    if definition.is_none() { return false }
+    switch definition.unwrap().node_type {
+    case .StructDef(sd):
+        for field : Declaration in sd.fields {
+            if field.own_type.is(OwnType.Ref).and(field.referent_mut) { return true }
+        }
+    case:
+    }
+    return false
 }
 
 // Empty means writable; a nonempty result explains the missing capability.
@@ -6284,7 +6355,9 @@ priv writable_borrow_problem := func(scope: TypeScope, value: Expr, symbols: Sym
         if fd.sig.return_origin_param >= 0 {
             arg := borrow_call_argument(value, fd.sig.return_origin_param.to_usize(), scope, symbols)
             if arg.is_none() { return "missing argument for linked reference result" }
-            return writable_borrow_problem(scope, arg.unwrap(), symbols)
+            problem := writable_borrow_problem(scope, arg.unwrap(), symbols)
+            if problem.len() > 0 { return problem }
+            return view_owner_problem(scope, arg.unwrap(), symbols)
         }
         if fd.sig.return_ref_mut.not() {
             switch value.children[0].node_type {
@@ -9051,6 +9124,16 @@ priv finalize_decl_binding := proc(mut scope: TypeScope, mut stmt: Expr, in_type
         // value reaches, so a later write through the carried borrow can
         // be credited to them. Callable copies also carry their borrowed
         // captures: copying the environment does not own those referents.
+        // #329: a plain copy of a view (`mut u := t`) carries what t carries.
+        if sdecl.own_type.is(OwnType.Ref).not().and(rhs.node_type.is(NodeType.Ident))
+            .and(type_is_writable_view(scope, stmt.til_type(), ctx.symbols)) {
+            source_o := scope.get_binding_sym(ident_of(rhs).ident_sym())
+            if source_o.is_some() {
+                for root : BorrowRoot in source_o.unwrap().borrow_roots {
+                    if root.carried { push_root_unique(decl_b.borrow_roots, root) }
+                }
+            }
+        }
         if sdecl.own_type.is(OwnType.Ref).not()
             .and(rhs.node_type.is(NodeType.FCall).or(type_is_callable_storage(stmt.til_type()))) {
             if type_carries_borrow_t(scope, stmt.til_type(), ctx.symbols) {
@@ -14073,6 +14156,24 @@ expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) return
                 push_root_unique(out, cr)
             }
             return out
+        }
+        // #329: an array(T, ...) / vec(T, ...) literal deposits each
+        // element, so the built collection carries what they carry: a Vec
+        // of views carries the views' owners.
+        switch e.children[0].node_type {
+        case .Ident(callee_id):
+            ref callee_name : Str = callee_id.ident_name(symbols.names)
+            if callee_name.eq("array").or(callee_name.eq("vec")) {
+                for ai in 2..e.children.len() {
+                    for root : BorrowRoot in deposit_src_roots(scope, e.children[ai], symbols) {
+                        mut cr := root.clone()
+                        cr.deposited = true
+                        push_root_unique(out, cr)
+                    }
+                }
+                return out
+            }
+        case:
         }
         fd_o := fcall_callee_fdef(e, scope, symbols)
         if fd_o.is_none() {
