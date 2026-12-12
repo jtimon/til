@@ -1,0 +1,24 @@
+mode lib
+s_checked:=func(s:Str,shallow i:USize) returns ref I8{return s.get(i)}
+s_empty:=func(s:Str) returns Bool{return s.is_empty()}
+s_first:=func(s:Str,n:Str) returns I64{return s.find(n)}
+s_last:=func(s:Str,n:Str) returns I64{return s.rfind(n)}
+s_has:=func(s:Str,n:Str) returns Bool{return s.contains(n)}
+s_starts:=func(s:Str,n:Str) returns Bool{return s.starts_with(n)}
+s_ends:=func(s:Str,n:Str) returns Bool{return s.ends_with(n)}
+s_decode:=func(s:Str,i:USize,final:Bool) returns Utf8Read{return s.read_utf8(i,final)}
+s_decode_forward:=func(s:Str,i:USize,final:Bool) returns Utf8Read{return s_decode(s,i,final)}
+s_code:=func(s:Str,i:USize) returns I64{r:=s.read_utf8(i);return r.value}
+s_valid:=func(s:Str) returns Bool{return s.is_valid_utf8()}
+s_view:=func(s:Str) returns Str{return s.borrowed_view()}
+s_slice:=func(s:Str,i:USize,n:USize) returns Str{return s.substr(i,n)}
+s_trim_start:=func(s:Str) returns Str{return s.trim_start()}
+s_trim:=func(s:Str) returns Str{return s.trim()}
+s_reserve:=func(n:USize) returns Str{return Str.with_capacity(n)}
+s_copy:=func(s:Str) returns Str{return s.clone()}
+s_append:=func(mut s:Str,t:Str){s.push_str(t)}
+s_replace:=func(mut s:Str,t:Str){s=t.clone()}
+s_discard:=func(s:Str){s.clone()}
+priv mark_string:=func(mut trace:I64,s:Str) returns ref Str{trace=trace*10+1;return s}
+priv mark_index:=func(mut trace:I64,i:USize) returns USize{trace=trace*10+2;return i}
+s_order:=func(mut trace:I64,s:Str,shallow i:USize) returns ref I8{return mark_string(trace,s).get(mark_index(trace,i))}

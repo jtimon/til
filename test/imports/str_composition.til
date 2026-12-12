@@ -1,0 +1,22 @@
+mode lib
+encode_byte:=func(n:U8) returns Str{return Str.from_byte(n)}
+encode_point:=func(n:I64) returns Str{return Str.from_codepoint(n)}
+char_at:=func(s:Str,i:USize) returns Str{return s.get_char(i)}
+strip_pre:=func(s:Str,p:Str) returns Str{return s.strip_prefix(p)}
+strip_suf:=func(s:Str,p:Str) returns Str{return s.strip_suffix(p)}
+replace_bytes:=func(s:Str,a:Str,b:Str) returns Str{return s.replace(a,b)}
+join_three:=func(a:Str,b:Str,c:Str) returns Str{return concat3(a,b,c)}
+format_three:=func(a:Str,b:Str,c:Str) returns Str{return format(a,b,c)}
+// REM: #330: an Array's length is in its type; every Str array here is
+// a [2]Str (Str.[a,b] is one).
+format_parts:=func(parts:[2]Str) returns Str{return format(..parts)}
+format_forward:=func(parts:..Str) returns Str{return format(..parts)}
+format_mixed:=func(a:[2]Str,b:[2]Str) returns Str{return format("[",..a,"|",..b,"]")}
+array_make:=func(a:Str,b:Str) returns [2]Str{return Str.[a,b]}
+array_copy:=func(a:[2]Str) returns [2]Str{return a.clone()}
+array_length:=func(a:[2]Str) returns USize{return a.len()}
+array_read:=func(a:[2]Str,shallow i:USize) returns ref Str throws OutOfBounds{return a.get(i)?}
+array_write:=func(mut a:[2]Str,i:USize,s:Str) throws OutOfBounds{a.set(i,own s.clone())?}
+array_destroy:=func(own a:[2]Str){Array(Str,2).delete(own a)}
+priv mark:=func(mut trace:I64,s:Str,tag:I64) returns ref Str{trace=trace*10+tag;return s}
+format_order:=func(mut trace:I64,a:Str,b:Str,c:Str) returns Str{return format(mark(trace,a,1),mark(trace,b,2),mark(trace,c,3))}
