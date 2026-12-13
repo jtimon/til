@@ -1,0 +1,67 @@
+mode lib
+
+Kind := enum(U16) { Ready = 17, Busy = 511, Done = 9 }
+Small := enum { Number: I64, Empty }
+Value := enum { Number: I64, Text: Str, Empty }
+Box := struct { text : Str }
+MaybeBox := enum { Full: Box, Missing }
+
+make_kind := func() returns Kind { return Kind.Busy }
+score_kind := func(shallow k : Kind) returns I64 {
+    switch k {
+    case Kind.Ready, Kind.Busy: return 1
+    case Kind.Done: return 2
+    }
+}
+
+make_small := func(n : I64) returns Small { return Small.Number(n) }
+score_small := func(shallow x : Small) returns I64 {
+    switch x {
+    case Small.Number(n): return n.clone()
+    case Small.Empty: return 0
+    }
+}
+
+make_value := func(n : I64) returns Value { return Value.Number(n) }
+score_value := func(shallow v : Value) returns I64 {
+    switch v {
+    case Value.Number(n): return n.clone()
+    case Value.Text(s): return s.len().cast(I64)
+    case Value.Empty: return 0
+    }
+}
+
+priv text_value := func(s : Str) returns Value { return Value.Text(s.clone()) }
+priv box_value := func(s : Str) returns MaybeBox { return MaybeBox.Full(Box(text = s.clone())) }
+priv box_score := func(v : MaybeBox) returns I64 {
+    switch v {
+    case MaybeBox.Full(box): return box.text.len().cast(I64)
+    case MaybeBox.Missing: return 0
+    }
+}
+
+priv tag_once := func(mut calls : I64) returns Kind { calls++; return Kind.Done }
+
+enum_ownership_probe := func() returns I64 {
+    mut calls : I64 = 0
+    switch tag_once(calls) {
+    case Kind.Done: assert(calls == 1)
+    case: assert(false)
+    }
+
+    // Keep these payloads heap-backed so the test exercises replacement
+    // and cloning of owned bytes rather than folded string literals.
+    mut first := text_value(format("123456", calls.to_str()))
+    copy := first.clone()
+    first = text_value(format("tiny", calls.to_str()))
+    assert(score_value(copy) == 7 && score_value(first) == 5)
+
+    mut maybe := box_value("1234567")
+    another := maybe.clone()
+    assert(maybe.is(MaybeBox.Full))
+    maybe = MaybeBox.Missing
+    assert(maybe.is(MaybeBox.Missing) && box_score(maybe) == 0)
+    return box_score(another)
+}
+
+test_enum_ownership := test() { assert(enum_ownership_probe() == 7) }

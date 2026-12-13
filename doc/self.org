@@ -610,7 +610,7 @@
 ** Experimental MLIR backend
 
   ~--backend=mlir~ selects the initial CPU MLIR implementation for
-  ~translate~, ~build~ and ~run~. ~--backend=c~ explicitly selects the
+  ~translate~, ~build~, ~run~ and the compiled phase of ~test~. ~--backend=c~ explicitly selects the
   existing default. Backend selection is separate from ~--target~; the
   initial MLIR ABI supports Linux x86-64 hosts and targets only.
 
@@ -1327,9 +1327,15 @@
 
   ~--cpu~ and ~--opt~ retain their existing meanings. ~-c~, ~--cc~, ~--asan~,
   and ~--prof~ are rejected for this initial backend.
-  ~interpret~, ~test~, ~install~, ~ast~, ~doc~, ~bindings~ and REPL do not
+  ~interpret~, ~install~, ~ast~, ~doc~, ~bindings~ and REPL do not
   accept ~--backend~. Normal C/bootstrap builds never invoke the MLIR tools.
   Optional package/version instructions are in [[../README.org::*Optional LLVM/MLIR development tools][README]].
+
+  Linux x86-64 CI runs the LLVM 18 integration driver (~test/mlir.til~)
+  and existing language tests via ~til test --backend=mlir --usize=64~.
+  The ordinary test declarations, including frontend ~test_error~ cases,
+  are shared with the interpreter and C backend. The test command still
+  interprets first, then builds and runs the same tests through MLIR.
 
   Minimal library source:
 

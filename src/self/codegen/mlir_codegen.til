@@ -3378,6 +3378,31 @@ priv mlir_global_code := proc(globals : Vec(MlirGlobal), init_bodies : Map(Str, 
     return text
 }
 
+priv mlir_test_report := func(message : Str, mut state : MlirState, lp : LoadedProgram) {
+    t := mlir_type(type_from_name_init_name("Str", lp.ctx.scope, lp.ctx.symbols), lp)
+    value := mlir_string_literal(message, state, lp)
+    address := mlir_value(state, format("llvm.extractvalue ", value, "[0] : ", t))
+    stderr := mlir_value(state, "arith.constant 2 : i32")
+    bytes := mlir_value(state, format("arith.constant ", message.len().to_str(), " : i64"))
+    mlir_value(state, format("llvm.call @write(", stderr, ", ", address, ", ", bytes, ") : (i32, !llvm.ptr, i64) -> i64"))
+}
+
+priv mlir_test_entry := func(tests : Vec(MlirCallable), mut externals : Map(Str, Str), lp : LoadedProgram) returns Str {
+    mut state := MlirState(symbol_prefix = "til.mlir.tests")
+    for callable : MlirCallable in tests {
+        state.text = format(state.text, "    llvm.call @\"", callable.symbol, "\"() : () -> ()\n")
+        mlir_test_report(format("  pass: ", callable.name, "\n"), state, lp)
+    }
+    if tests.len() == 0 { mlir_test_report("no tests found\n", state, lp) }
+    else {
+        count := tests.len().to_str()
+        mlir_test_report(format(count, "/", count, " tests passed\n"), state, lp)
+    }
+    externals.set("write", own "  llvm.func @write(i32, !llvm.ptr, i64) -> i64\n")
+    return format(state.globals, "  llvm.func @main() -> i32 {\n", state.text,
+        "    %status = arith.constant 0 : i32\n    llvm.return %status : i32\n  }\n")
+}
+
 mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_functions: Set(Str)) returns I32 {
     lp.mlir_needs_core = false
     mut text := "module attributes {llvm.target_triple = \"x86_64-pc-linux-gnu\"} {\n"
@@ -3390,6 +3415,7 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
     mut symbols := Map(Str,UPtr).new()
     mut selected := Set(UPtr).new()
     mut pending := Vec(UPtr).new()
+    mut tests := Vec(MlirCallable).new()
     mut storage := Map(Str, MlirBinding).new()
     globals := mlir_global_inventory(lp, source_functions, storage)
     mut init_bodies := Map(Str, Expr).new()
@@ -3404,7 +3430,9 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
         functions.set(id,own callable.clone())
         is_main := callable.path.eq(root_path).and(callable.member < 0).and(callable.name == "main")
         if is_main { has_main=true }
-        if lp.cur_mode.is_library.and(callable.exported).or(is_main) {
+        is_test := lp.run_tests && funcdef_of(function).sig.func_type.is(FuncType.Test)
+        if is_test { tests.push(own callable.clone()) }
+        if is_test || (lp.run_tests.not() && (lp.cur_mode.is_library.and(callable.exported) || is_main)) {
             selected.add(own id.clone())
             pending.push(own id.clone())
         }
@@ -3483,7 +3511,8 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
         }
     }
     context_enter_file(lp.ctx,root_path)
-    if lp.cur_mode.is_library.not() {
+    if lp.run_tests { text = format(text, mlir_test_entry(tests, externals, lp)) }
+    else if lp.cur_mode.is_library.not() {
         if has_main.not() { println("error: MLIR backend requires a no-argument main"); return 1 }
         text = format(text, "  llvm.func @main() -> i32 {\n    llvm.call @\"til.mlir.main\"() : () -> ()\n    %zero = llvm.mlir.constant(0 : i32) : i32\n    llvm.return %zero : i32\n  }\n")
     }

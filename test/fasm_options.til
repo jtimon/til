@@ -179,6 +179,6 @@ main := proc(compiler_arg: Str, part: Str) {
     wrong_command := Cmd.new(compiler, "interpret", "--backend=fasm", "main.til")
     wrong_command.cwd(work).capture()
     expect(wrong_command.run() != 0, "unsupported command accepted")
-    expect(wrong_command.out().contains("--backend requires translate, build or run"), wrong_command.out(), wrong_command.err())
+    expect(wrong_command.out().contains("--backend is not supported with 'interpret'"), wrong_command.out(), wrong_command.err())
     println("fasm_options PASS")
 }

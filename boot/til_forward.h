@@ -518,10 +518,10 @@ enum {
     Option__Bool_TAG_Some
 };
 typedef struct Option__Bool Option__Bool;
-typedef struct Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable;
 typedef struct Vec__priv___src_self_codegen_mlir_codegen_til__MlirGlobal Vec__priv___src_self_codegen_mlir_codegen_til__MlirGlobal;
 typedef struct Map__UPtr_priv___src_self_codegen_mlir_codegen_til__MlirCallable Map__UPtr_priv___src_self_codegen_mlir_codegen_til__MlirCallable;
 typedef struct Map__Str_UPtr Map__Str_UPtr;
+typedef struct Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable;
 typedef struct Map__Str_priv___src_self_codegen_mlir_codegen_til__MlirBinding Map__Str_priv___src_self_codegen_mlir_codegen_til__MlirBinding;
 typedef struct Option__priv___src_self_codegen_mlir_codegen_til__MlirLlvmSignature Option__priv___src_self_codegen_mlir_codegen_til__MlirLlvmSignature;
 typedef struct Map__Str_priv___src_self_codegen_mlir_codegen_til__MlirLlvmAbi Map__Str_priv___src_self_codegen_mlir_codegen_til__MlirLlvmAbi;
@@ -2023,13 +2023,6 @@ struct Option__Bool {
     } data;
 };
 
-typedef struct Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable {
-    TIL_OWN_PTR(U8) data;
-    USize count;
-    USize cap;
-} Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable;
-
-
 typedef struct Vec__priv___src_self_codegen_mlir_codegen_til__MlirGlobal {
     TIL_OWN_PTR(U8) data;
     USize count;
@@ -2037,16 +2030,17 @@ typedef struct Vec__priv___src_self_codegen_mlir_codegen_til__MlirGlobal {
 } Vec__priv___src_self_codegen_mlir_codegen_til__MlirGlobal;
 
 
-typedef struct Map__UPtr_priv___src_self_codegen_mlir_codegen_til__MlirCallable {
-    Vec__UPtr keys;
-    Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable values;
-} Map__UPtr_priv___src_self_codegen_mlir_codegen_til__MlirCallable;
-
-
 typedef struct Map__Str_UPtr {
     Vec__Str keys;
     Vec__UPtr values;
 } Map__Str_UPtr;
+
+
+typedef struct Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable;
 
 
 struct Option__priv___src_self_codegen_mlir_codegen_til__MlirLlvmSignature {
@@ -2981,6 +2975,12 @@ typedef struct Map__UPtr_priv___src_self_codegen_c_codegen_til__BuilderFuncSites
     Vec__UPtr keys;
     Vec__priv___src_self_codegen_c_codegen_til__BuilderFuncSites values;
 } Map__UPtr_priv___src_self_codegen_c_codegen_til__BuilderFuncSites;
+
+
+typedef struct Map__UPtr_priv___src_self_codegen_mlir_codegen_til__MlirCallable {
+    Vec__UPtr keys;
+    Vec__priv___src_self_codegen_mlir_codegen_til__MlirCallable values;
+} Map__UPtr_priv___src_self_codegen_mlir_codegen_til__MlirCallable;
 
 
 typedef struct Map__Str_priv___src_self_codegen_mlir_codegen_til__MlirBinding {

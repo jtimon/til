@@ -470,11 +470,11 @@ main := proc(compiler_arg: Str) {
         collision_status:=collision.run()
         expect(collision_status!=0 && collision.out().contains("callable symbol collision: Tools_one"),collision.out(),collision.err())
     }
-    for command_name : Str in Str.["interpret", "test", "ast", "doc", "install", "bindings"] {
+    for command_name : Str in Str.["interpret", "ast", "doc", "install", "bindings"] {
         bad := Cmd.new(compiler, command_name, "--backend=mlir", "add.til")
         bad.cwd(work).capture()
         expect(bad.run() != 0, command_name)
-        expect(bad.out().contains("--backend requires translate, build or run"), bad.out(), bad.err())
+        expect(bad.out().contains(format("--backend is not supported with '", command_name, "'")), bad.out(), bad.err())
     }
     for option : Str in Str.["--backend=unknown", "--backend"] {
         bad := Cmd.new(compiler, "translate", option, "add.til")

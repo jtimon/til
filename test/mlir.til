@@ -1,5 +1,5 @@
 mode cli
-// Opt-in LLVM 18 integration test. Not part of the tool-independent suite.
+// LLVM 18 integration driver, run by Linux x64 CI and separately from the tool-independent suite.
 // MLIR has the native layout only (--usize=64; one layout flag, doc/self.org).
 // bin/til run test/mlir.til bin/til
 import("../src/std/sys")
@@ -13,60 +13,17 @@ priv checked := proc(command: Cmd, work: Str) {
 }
 
 priv check_enums := proc(compiler : Str, work : Str) {
-    fixture := format(
-        "Kind := enum(U16) { Ready = 17, Busy = 511, Done = 9 }\n",
-        "Small := enum { Number: I64, Empty }\n",
-        "Value := enum { Number: I64, Text: Str, Empty }\n",
-        "Box := struct { text : Str }\n",
-        "MaybeBox := enum { Full: Box, Missing }\n",
-        "make_kind := func() returns Kind { return Kind.Busy }\n",
-        "score_kind := func(shallow k : Kind) returns I64 {\n",
-        "    switch k { case Kind.Ready, Kind.Busy: return 1; case Kind.Done: return 2 }\n}\n",
-        "make_small := func(n : I64) returns Small { return Small.Number(n) }\n",
-        "score_small := func(shallow x : Small) returns I64 {\n",
-        "    switch x { case Small.Number(n): return n.clone(); case Small.Empty: return 0 }\n}\n",
-        "make_value := func(n : I64) returns Value { return Value.Number(n) }\n",
-        "score_value := func(shallow v : Value) returns I64 {\n",
-        "    switch v { case Value.Number(n): return n.clone(); case Value.Text(s): return s.len().cast(I64); case Value.Empty: return 0 }\n}\n",
-        "text_value := func(s : Str) returns Value { return Value.Text(s.clone()) }\n",
-        "box_value := func(s : Str) returns MaybeBox { return MaybeBox.Full(Box(text = s.clone())) }\n",
-        "box_score := func(v : MaybeBox) returns I64 {\n",
-        "    switch v { case MaybeBox.Full(box): return box.text.len().cast(I64); case MaybeBox.Missing: return 0 }\n}\n",
-        "tag_once := func(mut calls : I64) returns Kind { calls++; return Kind.Done }\n",
-        "enum_ownership_probe := func() returns I64 {\n",
-        "    mut calls : I64 = 0\n    switch tag_once(calls) { case Kind.Done: assert(calls == 1); case: assert(false) }\n",
-        "    mut first := text_value(\"1234567\")\n    copy := first.clone()\n    first = text_value(\"short\")\n",
-        "    assert(score_value(copy) == 7 && score_value(first) == 5)\n",
-        "    mut maybe := box_value(\"1234567\")\n    another := maybe.clone()\n",
-        "    assert(maybe.is(MaybeBox.Full))\n    maybe = MaybeBox.Missing\n",
-        "    assert(maybe.is(MaybeBox.Missing) && box_score(maybe) == 0)\n    return box_score(another)\n}\n")
-    File.writefile(format(work, "/enum_program.til"), format("mode cli\n", fixture,
-        "main := proc() { assert(enum_ownership_probe() == 7); println(\"enum PASS\") }\n"))!
-    for execution : Str in Str.["interpret", "run"] {
-        run := Cmd.new(compiler, execution, "--usize=64", "enum_program.til")
+    source := realpath_str("test/imports/mlir_enums.til")
+    caller := realpath_str("test/imports/mlir_enums_caller.c")
+    for backend : Str in Str.["c", "mlir"] {
+        run := Cmd.new(compiler, "test", format("--backend=", backend), "--usize=64", "--opt=2", source)
         checked(run, work)
-        expect(run.out() == "enum PASS\n", run.out(), run.err())
+        first := run.err().find("1/1 tests passed\n")
+        expect(first >= 0 && run.err().rfind("1/1 tests passed\n") > first, run.out(), run.err())
     }
-    native := Cmd.new(compiler, "run", "--backend=mlir", "--usize=64", "--opt=2", "enum_program.til")
-    checked(native, work)
-    expect(native.out() == "enum PASS\n", native.out(), native.err())
-
-    File.writefile(format(work, "/enum_library.til"), format("mode lib\n", fixture))!
-    File.writefile(format(work, "/enum_caller.c"), format("#include <assert.h>\n#include <stdint.h>\n",
-        "typedef struct { uint16_t tag; } Kind;\n",
-        "typedef struct { uint8_t tag; union { void *align; int64_t n; } data; } Small;\n",
-        "typedef struct { uint8_t tag; union { void *align; int64_t n; struct { char *data; uint64_t len, cap; } str; } data; } Value;\n",
-        "extern Kind make_kind(void); extern int64_t score_kind(Kind);\n",
-        "extern Small make_small(int64_t); extern int64_t score_small(Small);\n",
-        "extern Value make_value(int64_t); extern int64_t score_value(Value);\n",
-        "extern int64_t enum_ownership_probe(void);\n",
-        "int main(void) { assert(make_kind().tag == 511); assert(score_kind((Kind){9}) == 2);\n",
-        "    assert(score_small(make_small(-901)) == -901);\n",
-        "    assert(score_value(make_value(0x7000000000000011LL)) == 0x7000000000000011LL);\n",
-        "    for (int i = 0; i < 32; ++i) assert(enum_ownership_probe() == 7);\n    return 0;\n}\n"))!
     for level : Str in Str.["0", "2", "3"] {
-        checked(Cmd.new(compiler, "build", "--backend=mlir", "--usize=64", format("--opt=", level), "enum_library.til"), work)
-        checked(Cmd.new("clang-18", "-fsanitize=address,undefined", "enum_caller.c", "gen/lib/libenum_library.a", "-lm", "-o", "enum_caller"), work)
+        checked(Cmd.new(compiler, "build", "--backend=mlir", "--usize=64", format("--opt=", level), source), work)
+        checked(Cmd.new("clang-18", "-fsanitize=address,undefined", caller, "gen/lib/libmlir_enums.a", "-lm", "-o", "enum_caller"), work)
         checked(Cmd.new("./enum_caller").env("ASAN_OPTIONS", "detect_leaks=1"), work)
     }
 }

@@ -1131,8 +1131,8 @@ main := proc(args: ..Str) {
     if cli.early_return { return }
 
     if cli.backend_set && cli.command != "translate" && cli.command != "build" && cli.command != "run"
-        && (cli.command != "test" || cli.backend == "mlir") {
-        println("error: --backend requires translate, build or run (also test for c/fasm)")
+        && cli.command != "test" {
+        println(format("error: --backend is not supported with '", cli.command, "'"))
         exit(1)
     }
 
