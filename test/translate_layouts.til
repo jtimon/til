@@ -263,12 +263,13 @@ main := proc(args: ..Str) {
         }
         for target : Str in Str.["linux-x64", "linux-x86"] {
             label := format("bindings-", target, "-", width)
-            // REM The library names two C files with link_c, and translating
-            // it opens them.
+            // REM The library names two C files with link_c and imports
+            // imports/str_failures.til, and translating it opens all three
+            // (the import from CI run 3432 on).
             for side : Str in Str.["reference", "tested"] {
                 side_dir := format(WORK, "/", label, "/", side)
-                mkdir_p(side_dir)
-                for companion : Str in Str.["library_namespace_a_link.c", "library_namespace_a_extra_link.c"] {
+                mkdir_p(format(side_dir, "/imports"))
+                for companion : Str in Str.["library_namespace_a_link.c", "library_namespace_a_extra_link.c", "imports/str_failures.til"] {
                     if copy_file(format("test/", companion), format(side_dir, "/", companion)) != 0 {
                         panic("cannot copy test/", companion)
                     }

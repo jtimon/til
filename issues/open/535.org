@@ -1,0 +1,81 @@
+# priority: medium
+# category: cleanups
+** OPEN #535 Make the suite's categories say what they measure, and chart all of them
+
+Every row ~src/tests.til~ registers carries a ~category~. Today it only
+decides which total the row's time is added to; it says nothing about which
+backend the row exercises, and most of the totals never reach
+~doc/totals.csv~ or ~img/totals.svg~.
+
+*** What is there today
+
+Rows registered per category (counted from ~src/tests.til~ at
+~b82fbc7a5~):
+
+| category  | rows | what a row runs                                              |
+|-----------+------+--------------------------------------------------------------|
+| both      | each ~add_both~ file | the file interpreted AND compiled, outputs compared |
+| build     | 171  | mostly driver programs calling the compiler many times       |
+| typer     | 107  | a program the typer must reject, with the expected error     |
+| parser    |  40  | the same for parse errors                                    |
+| cli       | 17 + ~add_cli_pair~ pairs | CLI/REPL rows; a pair is ~_i~ and ~_r~ |
+| interp    |  16  | interpreter-only diagnostics                                 |
+| test, library, ffi, closures, docs, self, plot | a few each | the runner itself, libraries, FFI, closures, docs, self-translate, the plot check |
+
+The suite summary prints a total per group (~interp~, ~compile~, ~run~,
+~FFI tests~, ~Typer errors~, ~CLI tests~, ~Build tests~, ~Self-translate~),
+but ~doc/totals.csv~ stores only interp, compile and run (all three from
+~both~ rows), ffi, typer, cli, wall and self, and ~img/totals.svg~ charts
+only ~inte~, ~comp~, ~run~, ~wall~ and ~self~.
+
+One native ~make clean && make test~ in a 4-core container (master
+~cd86c8ef2~ plus the nested ext prototype fix, ~b82fbc7a5~):
+
+| summary line   | time    | in totals.csv | in totals.svg |
+|----------------+---------+---------------+---------------|
+| interp         |  124 s  | yes           | yes           |
+| compile        |  176 s  | yes           | yes           |
+| CLI tests      |  148 s  | yes           | no            |
+| Typer errors   |   42 s  | yes           | no            |
+| Build tests    | 1121 s  | no            | no            |
+| Wall-clock     |  446 s  | yes           | yes           |
+
+So the chart tracks about a third of the suite's work. Shrinking ~both~
+tests moves ~inte~ and ~comp~; work in ~build~ rows (the largest cost by
+far) moves only ~wall~, and only on a host where the suite is not already
+throughput-bound.
+
+*** Problems
+
+1. ~build_ms~ (computed in ~src/tests.til~, printed as ~Build tests~) is
+   not written to ~totals.csv~, and parser, interp, docs, library, test and
+   closures rows are counted in no total at all.
+2. ~comp~ reads as "time spent compiling" but is only the compile phase of
+   ~both~ rows; most C compilation in the suite happens inside ~build~
+   rows.
+3. A category is not a backend. Only ~both~ rows and ~add_cli_pair~ pairs
+   run the same program through both backends by construction. Some
+   ~build~ drivers (~type_arg_qualifiers~, ~observe~) do it internally;
+   ~typer~/~parser~ rows stop before either backend; install, target, FASM,
+   MLIR, JNI and HolyC drivers are compiled-only by nature. None of that is
+   visible from the registration, so a gap in "same behaviour everywhere"
+   coverage cannot be read off the table.
+4. The names mix purpose (~typer~, ~ffi~, ~docs~) with mechanism (~build~,
+   ~cli~, ~test~), so a new row's category is a guess.
+
+*** Options
+
+- Write every category's total to ~totals.csv~ (at least ~build_ms~) and
+  chart it, so the dominant cost is visible and measurable.
+- Regroup the categories by what the time is spent on (front-end
+  rejections, both-backend programs, driver programs, CLI/REPL, ...), with
+  a short definition next to the registration helpers.
+- Record per row which backends it covers (interpreted, compiled, front end
+  only), and have the summary report it, so coverage gaps are explicit.
+
+*** Decisions needed
+
+- New ~totals.csv~ columns change a generated, tracked artifact's format
+  (and ~examples/plot.til~'s series list): which columns, and whether old
+  rows get empty cells.
+- Whether categories are renamed or only documented and totalled.
