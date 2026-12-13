@@ -7,7 +7,7 @@
    pointer and a length, supports checked indexing/iteration, and can view an
    ~Array(T)~, ~Vec(T)~, or another ~Slice(T)~ without copying.
 
-   This is the first of the slice issues: [[./330.org][#330]] (bracket type
+   This is the first of the slice issues: [[../fixed/330.org][#330]] (bracket type
    sugar), [[./478.org][#478]] (Str views as a typed slice) and
    [[../fixed/243.org][#243]] (value literals) all build on it.
 
@@ -35,6 +35,53 @@
    - Decided 2026-12-04: ~[]T~ stays the spelling of ~Slice(T)~, next to
      ~[..]T~ for Vec and ~[N]T~ for Array (#330). The slicing subscript is
      agreed as landed. List literals were #243, now fixed.
+   - Writable slices done (2026-12-12, on master 87794ae): decided by the
+     human as ~mut~ on the NAME, like everywhere else in til
+     (~fill := func(mut dst: []F32, v: F32)~), not a second type
+     (~[]mut T~ / ~SliceMut(T)~ was proposed and dropped). A slice writes
+     its owner's elements only when both the view and its owner are ~mut~.
+     Two commits, preparation then use (doc/self.org):
+     - Typer (src/self/typer.til). A "view" is a struct with a ~ref mut~
+       field. ~linked_return_source~ proves a ~ref[a] self~ getter that
+       returns ~ptr_add~ through a ~ref mut~ U8 buffer by proving the
+       holder's path. This reverses #491's rejection of a linked return
+       through a ~ref mut~ buffer ("crossing a reference field changes the
+       owner"): it is sound now because ~view_owner_problem~ follows the
+       view's carried roots back to its owner and rejects a read-only one
+       at the two places a view's elements get written -- a ~mut~
+       parameter and a writable linked borrow. The fixture in
+       test/type_arg_qualifiers.til now uses a read-only ~ref~ buffer.
+       The carried roots follow a slice through a plain copy
+       (~mut u := t~), a function result, and a ~[..]T.[...]~ /
+       ~T.[...]~ literal element; roots behind a read-only ~ref~ field are
+       skipped (a view inside data the caller only reads).
+     - Core (src/core/slice.til): ~data~ is ~ref mut~, the getters are
+       ~ref[a] self~ returning ~ref[a] T~, and ~set~ / ~unsafe_set~ exist,
+       so ~view[i] = v~, ~view.set(i, own v)~ and ~ref mut x = view[i]~
+       work. Simd ~store~ (generated in src/self/initer.til) takes
+       ~mut values: []T~.
+     Tests: ~test_slice_writes_owner~ and ~test_slice_writes_array_owner~
+     in test/slices.til, ~test_linked_return_through_view_buffer~ in
+     test/ref.til, the Simd store tests in test/simd.til,
+     test/mlir_options.til and (opt-in) test/fasm_runtime.til, and
+     test/slice_write_immutable_error.til (seven paths from a read-only
+     owner, seven errors).
+   - Fixed with it (2026-12-12): a slice of a call's result escaped its
+     function. ~return make()[..]~, ~return make()[..][0]~ and the same
+     through a local (~v := make()[..]; return v~) compiled and read freed
+     memory (ASAN: use-after-poison; one form segfaulted), already on
+     master. A temporary owner had no borrow root, so nothing could report
+     it. Now a borrow taken from an owned call result records a
+     ~temporary~ root (~temporary_owner_roots~), which the return check
+     reports ("cannot return a borrow of the temporary result of 'make'");
+     the other checks skip it, as they skip any root with no binding. A
+     temporary still lives to the end of its scope, so ~ref x : Str =
+     make()[..][0]~ inside a function stays valid. With it, an element of a
+     view no longer counts the view's own storage as what it points into
+     (the root is marked ~through_view~), so a local copy of a parameter's
+     slice may return ~v[0]~; that root still makes a write need a ~mut~
+     view. Tests: test/slice_temporary_escape_error.til (four forms, four
+     errors), ~test_slice_element_through_local_view~ in test/slices.til.
 
 *** What is left (2026-12-02)
 
@@ -51,8 +98,7 @@
       ~Array(ref T)~ have no ~slice~ yet), unless that is declared out of
       scope; the layout note in doc/ffi.org; the tutorial; then the
       post-mortem and the move to fixed/.
-   3. One decision that can also be answered "not in this issue":
-      writable slices.
+   3. Writable slices: done 2026-12-12, see Progress.
 
 *** Known limits (2026-12-02)
 
@@ -74,9 +120,8 @@
 
    Missing features -- each is a compile error, not a miscompile:
 
-   - Read-only. There is no ~set~: ~view[0] = x~ is "no method 'set' for
-     type 'Slice__Str'", and ~ref mut x : I64 = view[0]~ is "cannot take a
-     writable borrow". Write through the owner.
+   - (Gone 2026-12-12: slices were read-only. A ~mut~ view of a ~mut~
+     owner now writes its elements.)
    - No view of a ref-element container: ~refs[..]~ on a ~Vec(ref Str)~ is
      "no method 'as_slice' for type 'Vec__ref_Str'". Same for
      ~Array(ref T)~.
@@ -405,10 +450,8 @@
 
    Still open:
 
-   - Writable slices. Step 1 landed read-only slices (no ~set~; ~get~ /
-     ~unsafe_get~ return ~ref T~, which #491 enforces). Whether there is a
-     writable view, and how it is spelled (a second type, a qualified type
-     argument, or an origin-linked getter), is open; see "Re-check".
+   - Writable slices: decided and done 2026-12-12 (origin-linked getters,
+     ~mut~ on the name), see Progress.
    - The H2 rule. The one first recommended (any ~mut~ use of the owner)
      was measured and is not usable; the narrower proposal and the
      alternative are under "Step 3 measurement".

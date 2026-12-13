@@ -472,3 +472,56 @@ test_slice_in_index_store := test() {
     assert_eq(I64, out[0], 5)
     assert_eq(I64, out[1], 6)
 }
+
+// #329: a 'mut' view of a 'mut' owner writes the owner's elements, by
+// subscript, through set, through a 'ref mut' borrow and through a 'mut'
+// slice parameter. A read-only owner hands out read-only views only
+// (test/slice_write_immutable_error.til).
+priv fill_slice := func(mut dst: []I64, v: I64) {
+    for i in 0..dst.len() { dst[i] = v }
+}
+
+test_slice_writes_owner := test() {
+    mut buf := [..]I64.[0, 0, 0, 0]
+    fill_slice(buf[1..3], 7)
+    assert_eq(I64, buf[0], 0)
+    assert_eq(I64, buf[1], 7)
+    assert_eq(I64, buf[2], 7)
+    assert_eq(I64, buf[3], 0)
+    mut view := buf[..]
+    view[0] = 5
+    view.set(3, own 9)!
+    ref mut slot : I64 = view[1]
+    slot = 8
+    assert_eq(I64, buf[0], 5)
+    assert_eq(I64, buf[1], 8)
+    assert_eq(I64, buf[3], 9)
+    mut caught := false
+    view.set(4, own 1)? catch (err: OutOfBounds) { caught = true }
+    assert(caught)
+}
+
+test_slice_writes_array_owner := test() {
+    mut words := [3]Str.["a", "b", "c"]
+    mut tail := words[1..]
+    tail[0] = "x"
+    tail[1] = "y"
+    assert_eq(Str, words[0], "a")
+    assert_eq(Str, words[1], "x")
+    assert_eq(Str, words[2], "y")
+}
+
+// #329: an element of a view lives in the view's owner. A local copy of a
+// parameter's slice may hand one back; a temporary owner lives to the end
+// of its scope (test/slice_temporary_escape_error.til: not past it).
+priv first_of_copy := func(xs: []Str) returns ref Str {
+    v := xs
+    return v[0]
+}
+
+test_slice_element_through_local_view := test() {
+    names := slice_names()
+    assert_eq(Str, first_of_copy(names[2..]), "n2")
+    ref first : Str = slice_names()[..][1]
+    assert_eq(Str, first, "n1")
+}

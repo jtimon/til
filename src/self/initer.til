@@ -5415,7 +5415,13 @@ priv init_expand_simd := proc(mut stmt: Expr, scope: TypeScope, mut ctx: Context
         "if start <= count && count - start >= ", width.to_str(), " {\n",
         "mut result := ", name, "()\n",
         "memcpy(result, ptr_add(values.data, start.to_uptr().mul(", elem, ".size().to_uptr())), ", elem, ".size().to_uptr().mul(", width.to_str(), "))\n",
-        "return result\n}\nthrow OutOfBounds()\n}\n")
+        "return result\n}\nthrow OutOfBounds()\n}\n",
+        // #329: a writable view of a mut owner, of any length.
+        "store := func(self: ", name, ", mut values: Slice(", elem, "), start: USize) throws OutOfBounds {\n",
+        "count := values.len()\n",
+        "if start <= count && count - start >= ", width.to_str(), " {\n",
+        "memcpy(ptr_add(values.data, start.to_uptr().mul(", elem, ".size().to_uptr())), self, ", elem, ".size().to_uptr().mul(", width.to_str(), "))\n",
+        "return\n}\nthrow OutOfBounds()\n}\n")
     source = format(source, "}\n")
     tokens := tokenize(source, ctx.path)
     mut mode := ""

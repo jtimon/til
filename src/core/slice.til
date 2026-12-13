@@ -6,16 +6,20 @@ import("mem")
 import("numbers")
 import("str")
 
-/// Borrowed, read-only view of a contiguous run of elements (issue #329).
+/// Borrowed view of a contiguous run of elements (issue #329).
 /// A Slice owns neither its elements nor the buffer they live in: it is a
 /// pointer into storage owned by an Array, a Vec or whatever another
 /// Slice views, plus a length. Copying one copies the descriptor;
 /// deleting one frees nothing. The owner must outlive every view of it,
 /// and the compiler keeps it alive through the view's last use.
 ///
+/// Writing an element (~view[i] = v~, a ~ref mut~ from ~view[i]~) needs a
+/// ~mut~ view of a ~mut~ owner: like a ~ref~ local, a view carries its
+/// owner, and a write through it is a write to that owner.
+///
 /// Make one with ~owner.slice(low, high)~ rather than ~Slice(T).new~.
 Slice := struct<T: Type> {
-    const ref data : U8
+    const ref mut data : U8
     // REM: the default is for a throwing function's result placeholder,
     // which is built from field defaults; new() always supplies count.
     const count : USize = 0
@@ -35,18 +39,35 @@ namespace:
     /// Unchecked element access: ref to the element at index ~i~ with NO
     /// bounds check. The caller must prove ~i < len()~; for-in uses it
     /// because its termination test already does (issue #284).
-    unsafe_get := func(self: Slice(T), i: USize) returns ref T {
+    unsafe_get := func(ref[a] self: Slice(T), i: USize) returns ref[a] T {
         return ptr_add(self.data, i.to_uptr().mul(T.size().to_uptr()))
     }
 
     /// Ref to the element at index ~i~. Throws OutOfBounds if ~i~ is past
     /// the end; call as ~view[i]~ to panic on a bad index.
-    get := func(self: Slice(T), shallow i: USize) returns ref T throws OutOfBounds {
+    get := func(ref[a] self: Slice(T), shallow i: USize) returns ref[a] T throws OutOfBounds {
         // Throw LAST, as in Vec.get: nothing follows it to be guarded.
         if i < self.count {
             return self.unsafe_get(i)
         }
         throw OutOfBounds()
+    }
+
+    /// Overwrite the element at index ~i~ without a bounds check, dropping
+    /// the old value. The caller must prove ~i < len()~.
+    unsafe_set := func(mut self: Slice(T), i: USize, own val: T) {
+        T.delete(own self.unsafe_get(i), false)
+        adopt(T, self.unsafe_get(i), own val)
+    }
+
+    /// Overwrite the element at index ~i~. ~val~ is owned. Throws
+    /// OutOfBounds if ~i~ is past the end; call as ~view[i] = val~ to panic
+    /// on a bad index.
+    set := func(mut self: Slice(T), i: USize, own val: T) throws OutOfBounds {
+        if i >= self.count {
+            throw OutOfBounds()
+        }
+        self.unsafe_set(i, own val)
     }
 
     /// View of the elements at ~low~ up to but excluding ~high~, sharing

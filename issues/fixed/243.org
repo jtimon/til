@@ -5,7 +5,7 @@
 *** Post-mortem (2026-12-04)
 
    Closed by the human's call: the sugar for literals is resolved and ends
-   here; everything about types went to [[../open/330.org][#330]].
+   here; everything about types went to [[./330.org][#330]].
 
    What the issue asked for, and where each part ended up:
 
@@ -129,7 +129,7 @@
    Scope, set by the human on 2026-12-04: this issue is the sugar for
    LITERALS and ends there. Everything about TYPES -- the Array length in
    its template, any bracket spelling for Array or Vec, and whether the
-   ~[]T~ spelling of Slice is kept at all -- is [[../open/330.org][#330]].
+   ~[]T~ spelling of Slice is kept at all -- is [[./330.org][#330]].
 
    What was left when it closed is listed as follow-ups in the
    post-mortem.
@@ -160,7 +160,7 @@
      and ~array(I64, 1, 2, 3)~, not the historical ~"I64"~ string.
      Their declarations are in the same core files.
    - Borrowed views and slicing are tracked in [[file:../open/329.org][#329]].
-     Type-position bracket sugar is tracked in [[file:../open/330.org][#330]], which records
+     Type-position bracket sugar is tracked in [[file:./330.org][#330]], which records
      approved ~[]T~ (Slice) and ~[..]T~ (Vec) spellings, with the
      fixed-array representation behind ~[N]T~ still a separate decision.
      These type spellings do not settle bare value-literal ~[...]~ syntax.

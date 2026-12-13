@@ -305,6 +305,16 @@ BorrowRoot := struct {
     // filter, so the conservative routes keep their answers. Appended at
     // the END so the committed boot's layout stays stable.
     field := ""
+    // #329: the root is an owned call RESULT that a borrow was taken from
+    // (make()[..], make().as_slice().get(0)). It names no binding: it dies
+    // with the enclosing scope, so returning its borrow is an escape.
+    // `name` is the callee's name, line/col the call's.
+    temporary := false
+    // #329: the root is a VIEW whose element was borrowed (v[0] on a
+    // Slice). Writing the element needs a 'mut' view, so it stays a write
+    // root; but the element lives in the view's owner, whose roots come
+    // along carried, so the view's own storage is no return escape.
+    through_view := false
 namespace:
     eq := func(a: BorrowRoot, b: BorrowRoot) returns Bool {
         return a.line.eq(b.line).and(a.col == b.col).and(a.name == b.name).and(a.path == b.path).and(a.field == b.field)

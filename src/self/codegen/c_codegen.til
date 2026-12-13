@@ -4866,7 +4866,7 @@ priv emit_expr_value := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: C
                     f.write("))")
                 }
             } else if builder_is_inline_simd_memory(sname, mname.field_access_name(ctx.symbols.names), ctx) {
-                emit_inline_simd_memory(f, e, sname, flat, depth, ctx)
+                emit_inline_simd_memory(f, e, sname, mname.field_access_name(ctx.symbols.names), flat, depth, ctx)
             } else if builder_is_inline_checked_get(flat, ctx) {
                 // `v[i]`: keep the bounds check, drop the call.
                 emit_inline_checked_get(f, e, find_callee_fdef(flat, ctx).unwrap(), depth, ctx)
@@ -15561,7 +15561,7 @@ priv builder_checked_get_body_ok := func(body: Expr) returns Bool {
 }
 
 priv builder_is_inline_simd_memory := func(owner: Str, member: Str, ctx: Context) returns Bool {
-    if member.neq("load") { return false }
+    if member.eq("load").or(member.eq("store")).not() { return false }
     def := ctx.scope.get_struct(owner, ctx.symbols)
     if def.is_none() { return false }
     switch def.unwrap().node_type {
@@ -15576,24 +15576,32 @@ priv builder_is_inline_simd_memory := func(owner: Str, member: Str, ctx: Context
     }
 }
 
-// SIMD load is a checked contiguous copy out of a slice. Expose scalar-sized
-// byte copies at the direct call site: copying through the address of the
-// whole result aggregate prevents GCC's early scalar replacement, leaving
-// dead stack stores even when it later vectorizes the arithmetic. Per-lane
-// memcpy preserves exact bits (including floating NaNs) and scalar alignment;
-// the C optimizer can combine the adjacent copies into native vector moves.
-// Keep each argument's evaluation in source order.
+// SIMD load and store are a checked contiguous copy out of / into a slice.
+// Expose scalar-sized byte copies at the direct call site: copying through
+// the address of the whole result aggregate prevents GCC's early scalar
+// replacement, leaving dead stack stores even when it later vectorizes the
+// arithmetic. Per-lane memcpy preserves exact bits (including floating NaNs)
+// and scalar alignment; the C optimizer can combine the adjacent copies into
+// native vector moves. Keep each argument's evaluation and store's value
+// snapshot in source order.
 // The ordinary bodies remain available to exports and reflective dispatch.
-priv emit_inline_simd_memory := proc(f: COutput, e: Expr, owner: Str, flat: Str, depth: I32, mut ctx: Context) {
+priv emit_inline_simd_memory := proc(f: COutput, e: Expr, owner: Str, member: Str, flat: Str, depth: I32, mut ctx: Context) {
     ref definition : Expr = ctx.scope.get_struct(owner, ctx.symbols).unwrap()
     ref sd : StructDef = structdef_of(definition)
     ref fd : FunctionDef = funcdef_of(find_callee_fdef(flat, ctx).unwrap())
-    array_arg : USize = 1
+    store := member == "store"
+    mut array_arg : USize = 1
     // Explicit alignment also keeps GCC/ASAN aggregate zeroing honest when
     // AVX-512 combines lane stores. This is local scratch storage only; the
     // SIMD type and the slice's storage retain their scalar alignment and ABI.
     temporary_align := builder_simd_chunk_lanes(sd, ctx) * builder_simd_lane_bytes(sd, ctx)
-    f.write("({ ").write(owner).write(" _t_simd_mem_value __attribute__((aligned(").write(temporary_align.to_str()).write("))) = {0}")
+    f.write("({ ").write(owner).write(" _t_simd_mem_value __attribute__((aligned(").write(temporary_align.to_str()).write("))) = ")
+    if store {
+        emit_deref(f, e.children[1], depth, ctx)
+        array_arg = 2
+    } else {
+        f.write("{0}")
+    }
     f.write("; ").write(param_ctype(fd, array_arg - 1, ctx)).write(" _t_simd_mem_values = ")
     emit_as_ptr(f, e.children[array_arg], depth, false, ctx)
     f.write("; USize _t_simd_mem_start = ")
@@ -15605,18 +15613,25 @@ priv emit_inline_simd_memory := proc(f: COutput, e: Expr, owner: Str, flat: Str,
     for i in 0..sd.simd_width {
         lane := format("_t_simd_mem_value.lane", i.to_str())
         address := format("_t_simd_mem_address + ", i.to_str(), " * sizeof(", lane, ")")
-        f.write("memcpy(&").write(lane).write(", ").write(address).write(", sizeof(").write(lane).write(")); ")
+        f.write("memcpy(")
+        if store { f.write(address).write(", &").write(lane) }
+        else { f.write("&").write(lane).write(", ").write(address) }
+        f.write(", sizeof(").write(lane).write(")); ")
     }
     // Without scalar replacement, the expanded copies cost more than the
     // contiguous copy. Keep that path for -O0 and for Clang, which already
     // scalarizes the bulk form well. This also works for externally compiled
     // translations: the C compiler's own mode selects the representation.
     f.write("\n#else\nmemcpy(")
-    f.write("&_t_simd_mem_value, (U8 *)_t_simd_mem_values->data + (UPtr)_t_simd_mem_start * sizeof(_t_simd_mem_value.lane0)")
+    address := "(U8 *)_t_simd_mem_values->data + (UPtr)_t_simd_mem_start * sizeof(_t_simd_mem_value.lane0)"
+    if store { f.write(address).write(", &_t_simd_mem_value") }
+    else { f.write("&_t_simd_mem_value, ").write(address) }
     f.write(", sizeof(_t_simd_mem_value));\n#endif\n")
     // init_expand_simd declares exactly one payload-less exception:
     // OutOfBounds, whose callee-local tag is 1. Success leaves the slot alone.
-    f.write("} else { *_t_simd_mem_error = 1; } _t_simd_mem_value; })")
+    f.write("} else { *_t_simd_mem_error = 1; } ")
+    if store { f.write("(void)0; })") }
+    else { f.write("_t_simd_mem_value; })") }
 }
 
 // A default body is not the body an interface-typed call necessarily runs.

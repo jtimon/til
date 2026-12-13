@@ -1879,7 +1879,12 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
             narrow_dynamic(e.children[ci], ptype_t)
             if pi.to_i32() == fdef_data.sig.return_origin_param {
                 ref source: Expr = e.children[ci]
-                if source.node_type.is_literal_null().or(expr_is_stable_field_base(source, scope, ctx.symbols).not()) {
+                // #329: a view's linked result points into its OWNER's
+                // elements, not into the descriptor, so a temporary view
+                // (f()[i] on a returned []T) is stable storage; its carried
+                // roots are what the result borrows.
+                temp_view := type_is_writable_view(scope, source.til_type(), ctx.symbols)
+                if source.node_type.is_literal_null().or(expr_is_stable_field_base(source, scope, ctx.symbols).not().and(temp_view.not())) {
                     source.type_error("linked reference result needs stable argument storage; bind the owner before borrowing it", ctx)
                 }
             }
@@ -1896,10 +1901,10 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
                 mark_written_through(scope, e.children[ci], ctx.symbols, safe_ref(ctx.parameter_effects))
             }
             if param1.is_mut {
-                check_write_roots_mut(scope, e.children[ci], e.children[ci],
+                reported := check_write_roots_mut(scope, e.children[ci], e.children[ci],
                     format("pass this to the 'mut' parameter '", param1.name, "'"), ctx)
                 // #329: the callee may write through the view it is handed.
-                if scope.typer_func_state().auto_gen_depth == 0 {
+                if reported.not().and(scope.typer_func_state().auto_gen_depth == 0) {
                     problem := view_owner_problem(scope, e.children[ci], ctx.symbols)
                     if problem.is_empty().not() {
                         e.children[ci].type_error(format("cannot pass this to the 'mut' parameter '", param1.name, "': ", problem), ctx)
@@ -12680,6 +12685,7 @@ priv collect_direct_return_borrow_source := func(scope: TypeScope, source: Expr,
         nested := return_escape_roots(scope, source, symbols)
         for r : BorrowRoot in nested.direct { push_root_unique(out.direct, r) }
         for r : BorrowRoot in nested.indirect { push_root_unique(out.indirect, r) }
+        for r : BorrowRoot in temporary_owner_roots(scope, source, symbols) { push_root_unique(out.direct, r) }
         return
     }
     b_o := return_source_root_binding(scope, source)
@@ -12751,6 +12757,12 @@ priv return_escape_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool)
     case .FCall:
         origin := linked_borrow_argument(scope, e, symbols)
         if origin.is_some() {
+            // #329: a view's element lives in the view's owner (see the
+            // linked arm of expr_borrow_roots), not in the descriptor.
+            if type_is_writable_view(scope, origin.unwrap().til_type(), symbols) {
+                for r : BorrowRoot in expr_borrow_roots(scope, e, symbols) { push_root_unique(out.indirect, r) }
+                return out
+            }
             collect_direct_return_borrow_source(scope, origin.unwrap(), symbols, out)
             return out
         }
@@ -12841,6 +12853,13 @@ priv return_escape_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool)
 priv report_local_return_roots := proc(scope: TypeScope, stmt: Expr, tn: Str, roots: Vec(BorrowRoot), skip_carriers: Bool, raw_ref_return: Bool, mut reported: Set(Str), mut ctx: Context) {
     for r : BorrowRoot in roots {
         if reported.has(r.name) { continue }
+        if r.temporary {
+            stmt.type_error(format("cannot return a borrow of the temporary result of '", r.name, "' inside '", tn,
+                "': it dies with this call; return an owned value instead"), ctx)
+            reported.add(own r.name.clone())
+            continue
+        }
+        if r.through_view { continue }
         b_o := lookup_binding_at(scope, r, ctx.symbols)
         if b_o.is_none() { continue }
         ref b : TypeBinding = b_o.unwrap()
@@ -14113,6 +14132,34 @@ priv push_root_unique := func(mut out: Vec(BorrowRoot), r: BorrowRoot) {
 // resolved at its own declaration, so the set is always flat -- a write
 // never has to chase a second hop at marking time.
 // Also used when the garbager rebuilds local binding provenance from typed ASTs.
+// #329: a borrow taken from an owned call RESULT (make()[..], whose slice
+// points into make()'s Vec) is a borrow of a temporary: the result has no
+// binding and dies with the enclosing scope. A view's result is not such an
+// owner -- what it hands out lives in ITS owner, reached through its carried
+// roots -- and neither is a call that itself returns a borrow.
+priv temporary_owner_roots := func(scope: TypeScope, arg: Expr, symbols: SymbolPool) returns Vec(BorrowRoot) {
+    mut out := Vec(BorrowRoot).new()
+    if arg.node_type.is(NodeType.FCall).not() { return out }
+    ref t : Type = arg.til_type()
+    if t.is(Type.Dynamic).or(type_is_writable_view(scope, t, symbols)) { return out }
+    fd_o := fcall_callee_fdef(arg, scope, symbols)
+    if fd_o.is_some() {
+        switch fd_o.unwrap().node_type {
+        case .FuncDef(fd):
+            if fd.sig.return_own_type.is(OwnType.Ref) { return out }
+        case:
+        }
+    }
+    mut name := "a call"
+    switch arg.children[0].node_type {
+    case .Ident(id): name = Str.clone(id.ident_name(symbols.names))
+    case .FieldAccess(fad): name = Str.clone(fad.field_access_name(symbols.names))
+    case:
+    }
+    out.push(own BorrowRoot(name = name, line = arg.line, col = arg.col, carried = true, temporary = true))
+    return out
+}
+
 expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) returns Vec(BorrowRoot) {
     mut out := Vec(BorrowRoot).new()
     switch e.node_type {
@@ -14143,7 +14190,24 @@ expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) return
         return expr_borrow_roots(scope, e.children[0], symbols)
     case .FCall:
         origin := linked_borrow_argument(scope, e, symbols)
-        if origin.is_some() { return expr_borrow_roots(scope, origin.unwrap(), symbols) }
+        if origin.is_some() {
+            out = expr_borrow_roots(scope, origin.unwrap(), symbols)
+            // #329: what a view hands out lives in its OWNER, reached through
+            // the view's carried roots. The view's own storage stays a root,
+            // since writing the element needs a 'mut' view, but marked: it is
+            // not what the result points into, so it is no escape.
+            if type_is_writable_view(scope, origin.unwrap().til_type(), symbols) {
+                for i, r : BorrowRoot in out {
+                    if r.carried.not() {
+                        mut marked := r.clone()
+                        marked.through_view = true
+                        out[i] = marked
+                    }
+                }
+            }
+            for r : BorrowRoot in temporary_owner_roots(scope, origin.unwrap(), symbols) { push_root_unique(out, r) }
+            return out
+        }
         if fcall_is_interface_clone(e, scope, symbols) { return out }
         rso := raw_borrow_source(e, symbols)
         if rso.is_some() { return expr_borrow_roots(scope, rso.unwrap(), symbols) }
@@ -14267,6 +14331,7 @@ expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) return
                     for r : BorrowRoot in sub {
                         push_root_unique(out, r)
                     }
+                    for r : BorrowRoot in temporary_owner_roots(scope, arg_o.unwrap(), symbols) { push_root_unique(out, r) }
                 }
                 if cfd.ref_return_into_params.band(pb) != 0 {
                     sub := lvalue_write_roots(scope, arg_o.unwrap(), symbols)
@@ -14275,6 +14340,7 @@ expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) return
                         cr.carried = true
                         push_root_unique(out, cr)
                     }
+                    for r : BorrowRoot in temporary_owner_roots(scope, arg_o.unwrap(), symbols) { push_root_unique(out, r) }
                 }
                 if cfd.ref_return_carried_params.band(pb) != 0 {
                     subc := carried_roots_of(scope, expr_borrow_roots(scope, arg_o.unwrap(), symbols), "", symbols)
@@ -14593,20 +14659,22 @@ priv root_carries_own_qualifier := func(b: TypeBinding, r: BorrowRoot) returns B
 // Deliberately NOT wired to the conservative `Dynamic` argument lint:
 // handing a raw pointer to a callee is a guess about what the callee does
 // with it, and a guess must not produce a rejection.
-priv check_write_roots_mut := proc(mut scope: TypeScope, site: Expr, obj: Expr, what: Str, mut ctx: Context) {
+// Returns whether it reported an error, so a caller adding its own check
+// on the same site does not report the same storage twice.
+priv check_write_roots_mut := proc(mut scope: TypeScope, site: Expr, obj: Expr, what: Str, mut ctx: Context) returns Bool {
     if is_checked_view(scope, obj, ctx.symbols) {
         problem := writable_borrow_problem(scope, obj, ctx.symbols)
-        if problem.is_empty().not() { site.type_error(format("cannot ", what, ": ", problem), ctx); return }
+        if problem.is_empty().not() { site.type_error(format("cannot ", what, ": ", problem), ctx); return true }
     }
-    check_writable_root_set(scope, site, lvalue_write_roots(scope, obj, ctx.symbols, safe_ref(ctx.parameter_effects)), what, ctx)
+    return check_writable_root_set(scope, site, lvalue_write_roots(scope, obj, ctx.symbols, safe_ref(ctx.parameter_effects)), what, ctx)
 }
 
-priv check_writable_root_set := proc(mut scope: TypeScope, site: Expr, roots: Vec(BorrowRoot), what: Str, mut ctx: Context) {
+priv check_writable_root_set := proc(mut scope: TypeScope, site: Expr, roots: Vec(BorrowRoot), what: Str, mut ctx: Context) returns Bool {
     ref func_state : TyperFuncState = scope.typer_func_state()
     // Typer-emitted bodies (clone / delete / size / enum to_str / ...) have
     // signatures the user cannot edit, so a diagnostic on them is not
     // actionable -- the same carve-out check_unused_mut_params makes.
-    if func_state.auto_gen_depth > 0 { return }
+    if func_state.auto_gen_depth > 0 { return false }
     mut reported := Vec(BorrowRoot).new()
     for r : BorrowRoot in roots {
         // #355: eq now separates same-site roots tagged with different
@@ -14627,6 +14695,7 @@ priv check_writable_root_set := proc(mut scope: TypeScope, site: Expr, roots: Ve
             format("'", r.name, "' declared here"))
         reported.push(own r.clone())
     }
+    return reported.len() > 0
 }
 
 priv mark_name_written_name := func(mut scope: TypeScope, name: Str, symbols: SymbolPool) {

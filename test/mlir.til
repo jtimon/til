@@ -95,8 +95,9 @@ priv check_vector_widths := proc(compiler : Str, work : Str) {
             // uses: '!llvm.ptr' vs '!llvm.struct<"til.mlir.pod.Slice__F32",
             // (ptr, i64)>'". Re-enable once it borrows Slice buffers.
             // "load", n, " := func(a:[]F32,i:USize) returns ", f, " throws OutOfBounds{return ", f, ".load(a,i)?}\n",
-            // REM: Simd store waits on writable slices (#329).
-            // "store", n, " := func(a:", f, ",mut b:Array(F32),i:USize) throws OutOfBounds{a.store(b,i)?}\n",
+            // REM: Simd store writes a 'mut' []F32 (#329): the same Slice
+            // parameter blocker as load above.
+            // "store", n, " := func(a:", f, ",mut b:[]F32,i:USize) throws OutOfBounds{a.store(b,i)?}\n",
             "zero", n, " := func() returns ", f, "{return ", w, ".zero()}\nsplat", n, " := func(a:F32) returns ", f, "{return ", w, ".splat(a)}\n")
         mut arguments := ""
         for i in 0..width {
@@ -107,12 +108,12 @@ priv check_vector_widths := proc(compiler : Str, work : Str) {
         declarations = format(declarations, "typedef struct{float v[", n, "];}F", n, ";typedef struct{int32_t v[", n, "];}S", n, ";typedef struct{bool v[", n, "];}M", n, ";\n",
             "extern F", n, " forward", n, "(F", n, ",F", n, "),choose", n, "(M", n, ",F", n, ",F", n, "),float", n, "(S", n, "),zero", n, "(void),splat", n, "(float),construct", n, "(void);\n",
             "extern S", n, " divide", n, "(S", n, ",S", n, "),cast", n, "(F", n, ");extern M", n, " mask", n, "(F", n, ",F", n, "),invert", n, "(M", n, ");extern bool all", n, "(M", n, ");\nextern float sum", n, "(F", n, "),min", n, "(F", n, "),max", n, "(F", n, "),lane", n, "(F", n, ",uint64_t,int64_t*);\n")
-        // REM: load and store are disabled above (Slice parameter, #329).
+        // REM: load and store are disabled above (Slice parameter).
         // declarations = format(declarations, "extern F", n, " load", n, "(const FloatSlice*,uint64_t,int64_t*);\n")
         // declarations = format(declarations, "extern void store", n, "(F", n, ",FloatSlice*,uint64_t,int64_t*);\n")
         checks = format(checks, "{enum{N=", n, "};F", n, " a,b;S", n, " s,t;for(unsigned i=0;i<N;i++){a.v[i]=(float)((int)i-8)/4;b.v[i]=(float)(i+1);s.v[i]=i%2?INT32_MIN:INT32_MAX;t.v[i]=i%3?-1:0;}F", n, " r=forward", n, "(a,b),z=zero", n, "(),sp=splat", n, "(-0.0f),ct=construct", n, "();M", n, " m=mask", n, "(a,b),im=invert", n, "(m);F", n, " selected=choose", n, "(m,a,b);S", n, " d=divide", n, "(s,t),c=cast", n, "(a);F", n, " f=float", n, "(c);bool every=true;float tree[N];for(unsigned i=0;i<N;i++){assert(r.v[i]==a.v[i]+b.v[i] && z.v[i]==0 && ct.v[i]==(float)(i+1));assert(signbit(sp.v[i]));bool less=a.v[i]<b.v[i];every=every&&less;assert(m.v[i]==less && im.v[i]!=less && selected.v[i]==(less?a.v[i]:b.v[i]));int32_t expected=!t.v[i]?0:(s.v[i]==INT32_MIN?INT32_MIN:-s.v[i]);assert(d.v[i]==expected && c.v[i]==(int32_t)a.v[i] && f.v[i]==(float)c.v[i]);tree[i]=a.v[i];}assert(all", n, "(m)==every);for(unsigned half=N/2;half;half/=2)for(unsigned i=0;i<half;i++)tree[i]=tree[i]+tree[i+half];float total=sum", n, "(a);assert(!memcmp(&total,tree,4));float negative=sum", n, "(sp);assert(signbit(negative));assert(min", n, "(a)==a.v[0] && max", n, "(a)==a.v[N-1]);\n",
             "int64_t error=0;for(unsigned i=0;i<N;i++)assert(lane", n, "(b,i,&error)==b.v[i] && !error);error=0;lane", n, "(b,N,&error);assert(error==1);}\n")
-        // REM: load and store are disabled above (Slice parameter, #329).
+        // REM: load and store are disabled above (Slice parameter).
         // checks = format(checks, "{enum{N=", n, "};float input[N+1];for(unsigned i=0;i<N+1;i++)input[i]=(float)i;FloatSlice in={input,N+1};int64_t error=0;F", n, " loaded=load", n, "(&in,1,&error);assert(!error && !memcmp(loaded.v,input+1,N*4));for(unsigned i=0;i<N;i++)assert(lane", n, "(loaded,i,&error)==input[i+1] && !error);error=0;load", n, "(&in,2,&error);assert(error==1);error=0;load", n, "(&in,UINT64_MAX,&error);assert(error==1);}\n")
         // checks = format(checks, "{enum{N=", n, "};float input[N+1],output[N+3];for(unsigned i=0;i<N+1;i++)input[i]=(float)i;for(unsigned i=0;i<N+3;i++)output[i]=-99;FloatSlice in={input,N+1},out={output,N+3};int64_t error=0;F", n, " loaded=load", n, "(&in,1,&error);store", n, "(loaded,&out,1,&error);assert(!error && !memcmp(output+1,input+1,N*4) && output[0]==-99 && output[N+1]==-99);error=0;store", n, "(loaded,&out,UINT64_MAX,&error);assert(error==1 && output[0]==-99 && output[N+1]==-99);}\n")
         checks = format(checks, "{enum{N=", n, "};F", n, " a,b;for(unsigned i=0;i<N;i++){a.v[i]=(float)i;b.v[i]=(float)i+(i%2?-1:1);}M", n, " m=mask", n, "(a,b),im=invert", n, "(m);F", n, " chosen=choose", n, "(m,a,b);for(unsigned i=0;i<N;i++)assert(m.v[i]==!(i%2) && im.v[i]==(i%2) && chosen.v[i]==(i%2?b.v[i]:a.v[i]));for(unsigned i=0;i<N;i++)a.v[i]=i%2?0.0f:-0.0f;float lo=min", n, "(a),hi=max", n, "(a);assert(signbit(lo) && (!!signbit(hi)==(N==1)));uint32_t payload=0x7f800123;memcpy(a.v+N-1,&payload,4);lo=min", n, "(a);hi=max", n, "(a);assert(!memcmp(&lo,&payload,4) && !memcmp(&hi,&payload,4));}\n")
@@ -620,8 +621,9 @@ priv check_buffers := proc(compiler: Str, work: Str) {
     // different type than prior uses: '!llvm.ptr' vs
     // '!llvm.struct<"til.mlir.pod.Slice__F32", (ptr, i64)>'" (the parameter
     // is loaded by value where the checked access wants its address). Simd
-    // store waits on writable slices (#329). The load/store/add/dot checks
-    // are kept below, commented out, for when those land.
+    // store writes a 'mut' []F32 (#329), so it hits the same blocker. The
+    // load/store/add/dot checks are kept below, commented out, for when
+    // the backend lowers Slice parameters.
     File.writefile(format(work, "/buffers.til"), format(
         "mode pure\n",
         "buffer_len := func(a: [8]F32) returns USize { return a.len() }\n",
@@ -630,8 +632,8 @@ priv check_buffers := proc(compiler: Str, work: Str) {
         // "load4_checked := func(a: []F32, i: USize) returns F4 throws OutOfBounds { return F4.load(a,i)? }\n",
         // "forward_load := func(a: []F32, i: USize) returns F4 throws OutOfBounds { return load4_checked(a,i)? }\n",
         // "lane_checked := func(a: []F32, i: USize) returns F32 throws OutOfBounds { v := F4.load(a,i)?; return v[2] }\n",
-        // "store4_checked := func(mut a: Array(F32), i: USize, value: F4) throws OutOfBounds { value.store(a,i)? }\n",
-        // "add_buffers := func(a: []F32, b: []F32, mut out: Array(F32)) throws OutOfBounds { mut i: USize = 0; while i < a.len() { if a.len()-i >= 4 { x := F4.load(a,i)?; y := F4.load(b,i)?; sum := x+y; sum.store(out,i)?; i=i+4 } else { out.set(i,own (a.get(i)?+b.get(i)?))?; i++ } } }\n",
+        // "store4_checked := func(mut a: []F32, i: USize, value: F4) throws OutOfBounds { value.store(a,i)? }\n",
+        // "add_buffers := func(a: []F32, b: []F32, mut out: []F32) throws OutOfBounds { mut i: USize = 0; while i < a.len() { if a.len()-i >= 4 { x := F4.load(a,i)?; y := F4.load(b,i)?; sum := x+y; sum.store(out,i)?; i=i+4 } else { out.set(i,own (a.get(i)?+b.get(i)?))?; i++ } } }\n",
         // "dot_buffers := func(a: []F32, b: []F32) returns F32 throws OutOfBounds { mut sums := F4.zero(); mut i: USize = 0; while a.len()-i >= 4 { x := F4.load(a,i)?; y := F4.load(b,i)?; sums = sums+x*y; i=i+4 }; if i < a.len() { mut p0: F32=0; mut p1: F32=0; mut p2: F32=0; p0=a.get(i)?*b.get(i)?; i++; if i<a.len() { p1=a.get(i)?*b.get(i)?; i++ }; if i<a.len() { p2=a.get(i)?*b.get(i)? }; sums=sums+F4.new(p0,p1,p2,0) }; return sums.reduce_add() }\n"
         "read_checked := func(a: [8]F32, i: USize) returns F32 throws OutOfBounds { ref v: F32 = a.get(i)?; return v.clone() }\n",
         "write_checked := func(mut a: [8]F32, i: USize, value: F32) throws OutOfBounds { a.set(i, own value.clone())? }\n"))!
@@ -1631,8 +1633,9 @@ priv check_integer_vectors := proc(compiler: Str, work: Str) {
             // prior uses: '!llvm.ptr' vs '!llvm.struct<"til.mlir.pod.Slice__F32",
             // (ptr, i64)>'".
             // prefix,"load:=func(a:[]",element,",i:USize) returns ",vector," throws OutOfBounds {return ",vector,".load(a,i)?}\n",
-            // REM: Simd store waits on writable slices (#329).
-            // prefix,"store:=func(mut a:Array(",element,"),i:USize,v:",vector,") throws OutOfBounds {v.store(a,i)?}\n",
+            // REM: Simd store writes a 'mut' []T (#329): the same Slice
+            // parameter blocker as load above.
+            // prefix,"store:=func(mut a:[]",element,",i:USize,v:",vector,") throws OutOfBounds {v.store(a,i)?}\n",
             // REM: #330: the scalar accessors take an [8]T.
             prefix,"read:=func(a:[8]",element,",i:USize) returns I64 throws OutOfBounds {ref value:",element,"=a.get(i)?;return value.clone()}\n",
             prefix,"write:=func(mut a:[8]",element,",i:USize,x:",element,") throws OutOfBounds {a.set(i,own x)?}\n")
@@ -1653,7 +1656,7 @@ priv check_integer_vectors := proc(compiler: Str, work: Str) {
         "for(unsigned pattern=0;pattern<16;pattern++){M4 m;for(unsigned k=0;k<4;k++)m.v[k]=(pattern>>k)&1;U4 r=u_select(m,a,b);for(unsigned k=0;k<4;k++)assert(r.v[k]==(m.v[k]?a.v[k]:b.v[k]));bits(s_select(m,sa,sb),r);}U4 three=u_three(a,b,a);for(unsigned k=0;k<4;k++)assert(three.v[k]==a.v[k]+b.v[k]+a.v[k]);bits(s_three(sa,sb,sa),three);for(unsigned pick=0;pick<2;pick++){U4 mixed=u_mixed(0x80000000,a,pick,b);assert(mixed.v[0]==0x80000000);for(unsigned k=1;k<4;k++)assert(mixed.v[k]==(pick?a.v[k]:b.v[k]));bits(s_mixed(INT32_MIN,sa,pick,sb),mixed);F4 f={{(float)pick,0,0,0}};U4 r=u_float_mix(a,f,b);assert(memcmp(&r,pick?&add:&sub,16)==0);bits(s_float_mix(sa,f,sb),r);}\n",
         "U4 made=u_new(a.v[0],a.v[1],a.v[2],a.v[3]);assert(memcmp(&made,&a,16)==0);bits(s_new(sa.v[0],sa.v[1],sa.v[2],sa.v[3]),a);U4 spl=u_splat(a.v[0]);bits(s_splat(sa.v[0]),spl);for(unsigned k=0;k<4;k++)assert(spl.v[k]==a.v[0]);const Count indices[]={0,1,2,3,4,(Count)-1};for(unsigned q=0;q<6;q++){Count k=indices[q];int64_t err=0;uint32_t lane=u_lane(a,k,&err);assert(err==(k>=4));if(k<4)assert(lane==a.v[k]);err=0;int32_t si=s_lane(sa,k,&err);assert(err==(k>=4));if(k<4)assert(si==sa.v[k]);U4 r=u_set(a,k,0xffffffff);bits(s_set(sa,k,-1),r);for(unsigned n=0;n<4;n++)assert(r.v[n]==(n==k?0xffffffff:a.v[n]));}}\n",
         "U4 zero=u_zero();S4 sz=s_zero();uint32_t zeros[4]={0};assert(memcmp(&zero,zeros,16)==0 && memcmp(&sz,zeros,16)==0);uint32_t storage[12],out[12],before[12];for(unsigned k=0;k<12;k++){storage[k]=0x80000000+k;out[k]=0xfeedface;}Buffer input={storage+1},output={out+1};const Count starts[]={0,1,4,5,7,8,(Count)-1};for(unsigned q=0;q<7;q++){Count i=starts[q];",
-        // REM: load and store are disabled above (Slice parameter, #329).
+        // REM: load and store are disabled above (Slice parameter).
         // "int good=i<=8 && 8-i>=4;Slice whole={storage+1,8},sink={out+1,8};int64_t err=0;U4 v=u_load(&whole,i,&err);assert(err==!good);if(good)assert(memcmp(&v,storage+1+i,16)==0);err=0;S4 sv=s_load(&whole,i,&err);assert(err==!good);if(good)assert(memcmp(&sv,storage+1+i,16)==0);memcpy(before,out,sizeof out);err=0;u_store(&sink,i,u_splat(7),&err);assert(err==!good);if(good)for(unsigned k=0;k<4;k++)before[1+i+k]=7;assert(memcmp(before,out,sizeof out)==0);memcpy(before,out,sizeof out);err=0;s_store(&sink,i,s_splat(-7),&err);assert(err==!good);if(good)for(unsigned k=0;k<4;k++)before[1+i+k]=(uint32_t)-7;assert(memcmp(before,out,sizeof out)==0);",
         "int64_t err=0;int64_t sr=s_read(&input,i,&err);assert(err==(i>=8));if(i<8)assert(sr==(int32_t)storage[1+i]);err=0;int64_t ur=u_read(&input,i,&err);assert(err==(i>=8));if(i<8)assert(ur==storage[1+i]);}\n",
         // "int64_t err=0;Slice none={0,0};s_load(&none,0,&err);assert(err==1);err=0;u_load(&none,(Count)-1,&err);assert(err==1);\n",
@@ -1662,9 +1665,9 @@ priv check_integer_vectors := proc(compiler: Str, work: Str) {
         // "s_increment(&output,0,&err);assert(err==0 && out[1]==0);u_write(&output,0,0xffffffff,&err);u_increment(&output,0,&err);assert(err==0 && out[1]==0);\n",
         "memcpy(before,out,sizeof out);err=0;u_write(&output,(Count)-1,1,&err);assert(err==1 && memcmp(before,out,sizeof out)==0);err=0;s_write(&output,8,1,&err);assert(err==1 && memcmp(before,out,sizeof out)==0);return 0;}\n"))!
     checks := "main:=proc(){a:=s_new(I32.MIN,I32.MAX,-1,0);b:=s_new(-1,1,0,1);d:=s_div(a,b);assert_eq(I32,s_lane(d,0)!,I32.MIN);assert_eq(I32,s_lane(d,2)!,0);added:=s_add(a,b);assert_eq(I32,s_lane(added,1)!,I32.MIN);u:=u_new(U32.MAX,0,1,2147483648);v:=u_splat(1);q:=u_add(u,v);assert_eq(U32,u_lane(q,0)!,0);sum:=u_sum(u);assert_eq(U32,sum,2147483648);input:=I32.[-1,-2,3,4,5,6,7,8];assert_eq(I64,s_read(input,0)!,-1);assert_eq(I64,s_read(input,7)!,8);mut caught:=false;s_read(input,USize.MAX)? catch(err:OutOfBounds){caught=true};assert(caught);println(\"integer SIMD PASS\")}\n"
-    // REM: s_load and s_store are disabled above (Slice parameter, #329); the
+    // REM: s_load and s_store are disabled above (Slice parameter); the
     // original checks, with input an [8]I32:
-    // "mut input:=I32.[-1,-2,3,4,5,6,7,8];loaded:=s_load(input[..],1)!;assert_eq(I32,s_lane(loaded,0)!,-2);s_store(input,0,a)!;assert_eq(I32,input[0],I32.MIN);mut caught:=false;s_load(input[..],USize.MAX)? catch(err:OutOfBounds){caught=true};assert(caught);"
+    // "mut input:=I32.[-1,-2,3,4,5,6,7,8];loaded:=s_load(input[..],1)!;assert_eq(I32,s_lane(loaded,0)!,-2);s_store(input[..],0,a)!;assert_eq(I32,input[0],I32.MIN);mut caught:=false;s_load(input[..],USize.MAX)? catch(err:OutOfBounds){caught=true};assert(caught);"
     File.writefile(format(work,"/integer_reference.til"),format("mode cli\nimport(\"integer_simd\")\n",checks))!
     File.writefile(format(work,"/integer_consumer.til"),format(
         "mode cli\nlink(\"gen/lib/libinteger_simd.so\")\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\n",
@@ -1672,7 +1675,7 @@ priv check_integer_vectors := proc(compiler: Str, work: Str) {
         "u_new:=ext_func(shallow a:U32,shallow b:U32,shallow c:U32,shallow d:U32) returns shallow U4 {}\nu_splat:=ext_func(shallow a:U32) returns shallow U4 {}\nu_add:=ext_func(shallow a:U4,shallow b:U4) returns shallow U4 {}\nu_lane:=ext_func(shallow a:U4,shallow i:USize) returns shallow U32 throws OutOfBounds {}\nu_sum:=ext_func(shallow a:U4) returns shallow U32 {}\n",
         "s_read:=ext_func(a:[8]I32,shallow i:USize) returns shallow I64 throws OutOfBounds {}\n",
         // REM: s_load and s_store are disabled above.
-        // "s_load:=ext_func(a:[]I32,shallow i:USize) returns shallow S4 throws OutOfBounds {}\ns_store:=ext_func(mut a:Array(I32),shallow i:USize,shallow v:S4) throws OutOfBounds {}\n",
+        // "s_load:=ext_func(a:[]I32,shallow i:USize) returns shallow S4 throws OutOfBounds {}\ns_store:=ext_func(mut a:[]I32,shallow i:USize,shallow v:S4) throws OutOfBounds {}\n",
         checks))!
     for width : Str in Str.["64"] {
         flag:=format("--usize=",width)

@@ -1,6 +1,40 @@
 # priority: medium
 # category: features
-** WIP #330 Parse Jai/Odin-style Array, Slice, and Vec type sugar
+** FIXED #330 Parse Jai/Odin-style Array, Slice, and Vec type sugar
+
+*** Post-mortem (2026-12-12)
+
+   What it was: til spelled its three list types only by name, and the
+   Array's length lived in ~new(n)~, not in its type, so ~[N]T~ could not
+   mean anything a reader would expect.
+
+   What landed, in order (master): the bracket types ~[]T~ / ~[..]T~ /
+   ~[N]T~ in type positions; numbers as template arguments; the sized
+   ~Array(T, N)~ next to the old form; variadic parameters as a ~Vec~; the
+   runtime-length uses moved to a Vec or a ~[]T~; the form without a
+   number removed (e7eb23f), so an Array always has its length in its
+   type; the bracket types in value position (315fc1a); a constant as the
+   length, ~returns ref []T~, no negative length (cf778bb); the literal
+   prefixes ~[N]T.[...]~ / ~[..]T.[...]~ and no slice literal (c483f2b);
+   every ~array(T, ...)~ / ~vec(T, ...)~ call written as a literal
+   (4d09558, their deprecation is #531). The last piece was Simd's
+   ~store~, removed with the unsized Array: it came back writing a
+   ~mut values: []T~ once #329 made a ~mut~ view of a ~mut~ owner
+   writable (this commit).
+
+   Regression tests: ~test_list_bracket_types~,
+   ~test_list_bracket_types_in_value_position~ and
+   ~test_list_collection_type_prefix~ in ~test/list_literals.til~,
+   ~test_named_array_length~ in ~test/arrays.til~,
+   ~test/array_length_error.til~, ~test/bracket_length_negative_error.til~,
+   ~test/slice_type_bracket_form_error.til~,
+   ~test/slice_literal_error.til~, ~test/slice_literal_declared_error.til~,
+   and the Simd store tests in ~test/simd.til~ and
+   ~test/mlir_options.til~.
+
+   Left elsewhere: #524 (variadic parameters as a borrowed ~[]T~), #531
+   (deprecate ~array()~ / ~vec()~), inline Array storage, and MLIR
+   lowering of Slice parameters (the REMs in ~test/mlir.til~).
 
   :DEPENDENCIES: [[./329.org][#329]]
 
@@ -165,12 +199,13 @@
    2. [X] The sized form in src/core/array.til, next to the current one;
       ~[N]T~ names it; a literal builds it. Done 2026-12-04; see "Step 2
       notes".
-   3. [ ] Move the runtime-length uses off Array, a few at a time: the 35
+   3. [X] Move the runtime-length uses off Array, a few at a time: the 35
       computed ~Array(T).new(n)~ become a Vec, the 49 any-length
       parameters, fields and returns become ~[]T~ or a Vec. Done for the
       compiler itself and for Simd's ~load~, which reads a ~Slice~ (5e).
-      Left: Simd's ~store~, removed in 5e until a writable slice (#329)
-      can bring it back. See "Step 3 notes".
+      Simd's ~store~, removed in 5e, came back 2026-12-12 writing a
+      ~mut values: []T~, once #329 made a ~mut~ view of a ~mut~ owner
+      writable. See "Step 3 notes".
    4. [X] Variadic parameters stop being an Array: they are a ~Vec(T)~
       the callee owns, as it owned the Array. Done 2026-12-05; see "Step 4
       notes". Whether the callee should see a borrowed ~[]T~ instead is
@@ -388,7 +423,7 @@
        parameters before it does. And a sized constant is built at start
        (~NUMS = Array__I64_n1_3_from_array(...)~), where the other form is
        a precomputed sequence; 5d should keep the precomputed path.
-   - 5c [ ] Tests and examples move, a few files at a time, to spellings
+   - 5c [X] Tests and examples move, a few files at a time, to spellings
      that mean the same before and after: a read-only parameter is ~[]T~
      and takes ~xs[..]~; ~Array(T).new(n)~ is ~Array(T, N).new()~ when n
      is a number and ~Vec(T).zeroed(n)~ when it is computed.
@@ -585,11 +620,12 @@
      (~shallow_transfer_frees_wrapper~). Test:
      ~moved_str_into_field_in_branches~ in ~test/ownership_shapes.til~.
 
-   Waiting on the human:
+   Was waiting on the human, settled 2026-12-12:
 
    - A parameter that WRITES into a caller's array of any length (Simd's
-     ~store~, the board examples) needs a writable slice, which #329 has
-     not decided, or becomes a Vec.
+     ~store~) takes ~mut dst: []T~: the human chose ~mut~ on the name
+     over a second slice type, and #329 made such a view writable when
+     its owner is ~mut~.
 
    The scaffolding: one template, two forms, chosen by the branch the
    macro already supports.

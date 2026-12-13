@@ -2,7 +2,7 @@
 # category: reconsider
 ** OPEN #524 Variadic parameters: an owned Vec (decided) or a borrowed slice
 
-  :DEPENDENCIES: [[./330.org][#330]] [[./329.org][#329]] [[./461.org][#461]]
+  :DEPENDENCIES: [[../fixed/330.org][#330]] [[./329.org][#329]] [[./461.org][#461]]
 
 *** The decision
 

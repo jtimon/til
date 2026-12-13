@@ -2423,9 +2423,8 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " translate --target=linux-x64 --cpu=x86-64-v4 -c gen/c/simd_native512_codegen.c test/simd.til '&&' cc -E -P -O2 -U__clang__ -Isrc/self/codegen -DTIL_USIZE64 gen/c/simd_native512_codegen.c"),
         CountCheck(needle = "Simd__U32_n2_16_load(", expected_count = 0),
         CountCheck(needle = "Simd__U32_n2_16_store(", expected_count = 0),
-        // REM: 1, load's copy; store's came back as 2 once store returns with
-        // writable slices (#329).
-        CountCheck(needle = "Simd__U32_n2_16 _t_simd_mem_value __attribute__((aligned(64)))", expected_count = 1),
+        // REM: 2, load's copy and store's (#329 brought store back).
+        CountCheck(needle = "Simd__U32_n2_16 _t_simd_mem_value __attribute__((aligned(64)))", expected_count = 2),
         CountCheck(needle = "memcpy(&_t_simd_mem_value,", expected_count = 0))
     add_count(tests, "simd_holyc_unsupported", "typer",
         "SIMD is not supported by this backend", 1,
@@ -3243,6 +3242,18 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "slice_assign_error_build", "parser",
         "a slice cannot be assigned to", 1,
         format(til_bin, " build", asan_flag, " test/slice_assign_error.til"))
+    add_count(tests, "slice_write_immutable_error_interp", "typer",
+        "immutable binding; declare it 'mut'", 7,
+        format(til_bin, " interpret test/slice_write_immutable_error.til"))
+    add_count(tests, "slice_write_immutable_error_build", "typer",
+        "immutable binding; declare it 'mut'", 7,
+        format(til_bin, " build", asan_flag, " test/slice_write_immutable_error.til"))
+    add_count(tests, "slice_temporary_escape_error_interp", "typer",
+        "cannot return a borrow of the temporary result of 'make'", 4,
+        format(til_bin, " interpret test/slice_temporary_escape_error.til"))
+    add_count(tests, "slice_temporary_escape_error_build", "typer",
+        "cannot return a borrow of the temporary result of 'make'", 4,
+        format(til_bin, " build", asan_flag, " test/slice_temporary_escape_error.til"))
     add_count(tests, "slice_subscript_bounds_panic_interp", "interp",
         "panic: uncaught throw 'OutOfBounds'", 1,
         format(til_bin, " interpret test/slice_subscript_bounds_panic.til"))

@@ -80,6 +80,22 @@ assert_eq(USize, grown.len(), 3)
 assert_eq(I64, pair[1], 5)
 #+end_src
 
+A slice writes its owner's elements only when both are ~mut~: a ~mut~
+view of a ~mut~ vector or array. Like everywhere else in til, ~mut~ goes on
+the name, so a function that fills any part of a list takes
+~mut dst: []T~, and a caller hands it ~buf[1..3]~. Handing it a slice of a
+read-only owner is an error, however the slice got there (a copy, a
+function's result, an element of a vector of slices):
+
+#+begin_src til :doctest
+mut buf := [..]I64.[0, 0, 0, 0]
+mut middle := buf[1..3]
+middle[0] = 7
+middle.set(1, own 8)!
+assert_eq(I64, buf[1], 7)
+assert_eq(I64, buf[2], 8)
+#+end_src
+
 A length known only at run time is a ~Vec~. ~Vec(T).with_capacity(n)~
 allocates room for ~n~ elements up front, so ~n~ pushes never reallocate;
 ~Vec(T).zeroed(n)~ and ~Vec(T).filled(n, value)~ make ~n~ elements to index
