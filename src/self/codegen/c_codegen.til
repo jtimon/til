@@ -511,7 +511,7 @@ priv builder_fa_is_ns_with_fname := func(e: Expr, sname: Str, fname: Str, ctx: C
     return c_field_is_namespace(sname, fname, receiver_names_type, ctx)
 }
 
-priv builder_fa_is_ns := func(e: Expr, ctx: Context) returns Bool {
+builder_fa_is_ns := func(e: Expr, ctx: Context) returns Bool {
     sname := codegen_field_owner_name(e, ctx.symbols)
     switch e.node_type {
     case .FieldAccess(fname):

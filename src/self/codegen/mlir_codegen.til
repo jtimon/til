@@ -1,7 +1,7 @@
 mode lib
 import("../loader")
 import("../../std/file")
-import("c_codegen", lib_c_resolved_name)
+import("c_codegen", builder_fa_is_ns, lib_c_resolved_name)
 
 // Value/control-flow MLIR slice, with the Linux x86-64
 // SysV ABI used by the C backend. Vector registers are not the public ABI.
@@ -1274,7 +1274,9 @@ priv mlir_collect_calls := func(e: Expr, functions: Map(UPtr,MlirCallable), mut 
     }
     switch e.node_type {
     case .FieldAssign(assignment):
-        if assignment.save_old_delete {
+        // Namespace storage is not part of an instance's layout. The body
+        // emitter diagnoses namespace stores; only fields root a destructor here.
+        if assignment.save_old_delete && builder_fa_is_ns(e, lp.ctx).not() {
             ref owner : Expr = lp.ctx.scope.get_struct(type_name_ref(e.children[0].til_type(), lp.ctx.symbols), lp.ctx.symbols).unwrap()
             ref sd : StructDef = structdef_of(owner)
             ref field : Declaration = sd.fields[sd.fields_index[assignment.name]]
@@ -1914,6 +1916,9 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
             }
         case:
         }
+        if builder_fa_is_ns(e, lp.ctx) {
+            return mlir_error(e, format("unsupported namespace value access '", field.field_access_name(lp.ctx.symbols.names), "'"), lp)
+        }
         parent_type := mlir_field_container_type(e.children[0].til_type(), lp)
         if mlir_pod(parent_type).or(mlir_record(parent_type)).not() { return mlir_error(e, "field access requires a supported POD struct or runtime descriptor", lp) }
         ref sd : StructDef = structdef_of(lp.ctx.scope.get_struct(type_name_ref(e.children[0].til_type(),lp.ctx.symbols), lp.ctx.symbols).unwrap())
@@ -2536,6 +2541,10 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
             ref mut inserted : MlirBinding = state.values[local.name]
             inserted.callable_signature_id = callable_signature_id
         case .FieldAssign(assignment):
+            if builder_fa_is_ns(stmt, lp.ctx) {
+                mlir_error(stmt, format("unsupported namespace value assignment '", assignment.name, "'"), lp)
+                break
+            }
             parent_type := mlir_type(stmt.children[0].til_type(), lp)
             ref parent_name : Str = type_name_ref(stmt.children[0].til_type(),lp.ctx.symbols)
             if mlir_pod(parent_type).or(parent_name == "Str").or(mlir_value_vec(parent_name, lp)).not() { mlir_error(stmt, "field assignment requires a supported record", lp); break }
@@ -2627,7 +2636,9 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
                 switch stmt.children[0].node_type {
                 case .Ident(id):
                     ref name:Str=id.ident_name(lp.ctx.symbols.names)
-                    if state.values[name].owns_wrapper {
+                    // A returned identifier can also name a global or a core
+                    // constant. Only a lexical binding can own a local wrapper.
+                    if state.values.has(name) && state.values[name].owns_wrapper {
                         is_str := type_name_ref(stmt.children[0].til_type(), lp.ctx.symbols) == "Str"
                         mlir_release_outer(state.values[name].value, is_str, state, lp)
                     }
