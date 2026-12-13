@@ -139,6 +139,18 @@ priv exercise := proc(device: Device, folder: Str) throws Str {
     device.tap("Save a copy")?; device.wait_for(Str.[folder,"note.txt"].to_vec())?; device.tap("SAVE")?
     device.wait_for(Str.["Copy saved","Unsaved","note.txt",edited].to_vec())?
     if device.call("exec-out","cat",copy)? != edited { throw "exported bytes differ" }
+    // The provider exposes Resume write only while the export is blocked.
+    device.tap("Save a copy")?; device.tap("Show roots")?; device.tap("Delayed destination")?
+    device.wait_for(Str.["Delayed destination","note.txt"].to_vec())?; device.tap("SAVE")?
+    device.wait_for(Str.["Resume write","Unsaved",edited].to_vec())?
+    device.tap("Document text")?; device.call("shell","input","keyevent","KEYCODE_MOVE_END")?
+    device.call("shell","input","text","%slater")?
+    newer := format(edited," later")
+    device.wait_for(Str.["Resume write","Edited","Unsaved",newer].to_vec())?
+    device.call("shell","input","keyevent","BACK")?; device.tap("Resume write")?
+    device.wait_for(Str.["Copy saved","Unsaved","note.txt",newer].to_vec())?
+    delayed := format("/sdcard/Android/data/",PKG,"/files/delayed-copy")
+    if device.call("exec-out","cat",delayed)? != edited { throw "delayed copy differs from the snapshot" }
     device.picker()?; device.tap("note.txt")?
     device.wait_for(Str.["Opened","Clean","note.txt",note].to_vec())?
 }
@@ -174,5 +186,5 @@ main := proc(serial: Str) {
     }
     File.remove_tree(stage)!
     if failure.len() > 0 { panic(failure) }
-    println("PASS Android picker: Open, Cancel, read failure, refused write and Save a copy retry on ",serial," ",abi)
+    println("PASS Android picker: Open, Cancel, read failure, refused write, retry and editing during Save a copy on ",serial," ",abi)
 }

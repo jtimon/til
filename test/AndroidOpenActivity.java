@@ -19,6 +19,9 @@ import android.text.TextWatcher;
 import android.widget.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import til.android_open.AndroidOpen;
 
 /** Device-only #507 fixture. The resolver reads a grant, not a filesystem path. */
@@ -39,6 +42,14 @@ public final class AndroidOpenActivity extends Activity {
         body = new EditText(this); body.setContentDescription("Document text"); layout.addView(body);
         dirty = new TextView(this); layout.addView(dirty);
         status = new TextView(this); layout.addView(status);
+        // Only the delayed provider exposes this control, once openDocument
+        // is waiting on the worker thread. Typing remains a normal UI event.
+        Button resume = new Button(this); resume.setAllCaps(false); resume.setText("Resume write");
+        resume.setVisibility(Button.GONE); layout.addView(resume);
+        Source.paused = gate -> runOnUiThread(() -> {
+            resume.setOnClickListener(v -> { resume.setVisibility(Button.GONE); gate.countDown(); });
+            resume.setVisibility(Button.VISIBLE);
+        });
         setContentView(layout); render();
         body.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
@@ -52,6 +63,11 @@ public final class AndroidOpenActivity extends Activity {
             .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
             .putExtra(Intent.EXTRA_TITLE,AndroidOpen.document_name())
             .putExtra(DocumentsContract.EXTRA_INITIAL_URI,getIntent().getData()), 2));
+    }
+
+    @Override protected void onDestroy() {
+        Source.paused = null;
+        super.onDestroy();
     }
 
     private void render() {
@@ -80,7 +96,7 @@ public final class AndroidOpenActivity extends Activity {
                     outcome = "Copy saved";
                 } catch (IOException | SecurityException e) { outcome = "Copy failed: " + e; }
                 final String message = outcome;
-                runOnUiThread(() -> { status.setText(message); open.setEnabled(true); save.setEnabled(true); });
+                runOnUiThread(() -> { render(); status.setText(message); open.setEnabled(true); save.setEnabled(true); });
             }).start();
             return;
         }
@@ -118,21 +134,29 @@ public final class AndroidOpenActivity extends Activity {
             Root.COLUMN_FLAGS, Root.COLUMN_MIME_TYPES, Root.COLUMN_ICON};
         private static final String[] DOC = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
             Document.COLUMN_MIME_TYPE, Document.COLUMN_FLAGS, Document.COLUMN_SIZE};
-        private volatile String createdName;
+        private static volatile Consumer<CountDownLatch> paused;
+        private static final class Destination {
+            final String root, title, child;
+            volatile String name;
+            Destination(String root,String title,String child) { this.root = root; this.title = title; this.child = child; }
+            boolean contains(String id) { return root.equals(id) || (child.equals(id) && name != null); }
+        }
+        private final Destination delayed = new Destination("slow","Delayed destination","D");
+        private final Destination[] destinations = {new Destination("sink","Refusing destination","C"), delayed};
         @Override public boolean onCreate() { return true; }
         @Override public Cursor queryRoots(String[] projection) {
             MatrixCursor c = new MatrixCursor(projection == null ? ROOT : projection);
             MatrixCursor.RowBuilder r = c.newRow();
             r.add(ROOT[0],"root").add(ROOT[1],"root").add(ROOT[2],"Til test documents")
                 .add(ROOT[3],Root.FLAG_LOCAL_ONLY).add(ROOT[4],"text/plain").add(ROOT[5],android.R.drawable.ic_menu_agenda);
-            c.newRow().add(ROOT[0],"sink").add(ROOT[1],"sink").add(ROOT[2],"Refusing destination")
+            for (Destination d : destinations) c.newRow().add(ROOT[0],d.root).add(ROOT[1],d.root).add(ROOT[2],d.title)
                 .add(ROOT[3],Root.FLAG_LOCAL_ONLY | Root.FLAG_SUPPORTS_CREATE).add(ROOT[4],"text/plain").add(ROOT[5],android.R.drawable.ic_menu_agenda);
             return c;
         }
         private void row(MatrixCursor c,String id) throws FileNotFoundException {
-            if (id.equals("sink") || (id.equals("C") && createdName != null)) {
-                boolean dir = id.equals("sink");
-                c.newRow().add(DOC[0],id).add(DOC[1],dir ? "Refusing destination" : createdName)
+            for (Destination d : destinations) if (d.contains(id)) {
+                boolean dir = id.equals(d.root);
+                c.newRow().add(DOC[0],id).add(DOC[1],dir ? d.title : d.name)
                     .add(DOC[2],dir ? Document.MIME_TYPE_DIR : "text/plain")
                     .add(DOC[3],dir ? Document.FLAG_DIR_SUPPORTS_CREATE : Document.FLAG_SUPPORTS_WRITE).add(DOC[4],dir ? null : 0);
                 return;
@@ -147,24 +171,42 @@ public final class AndroidOpenActivity extends Activity {
         }
         @Override public Cursor queryChildDocuments(String parent,String[] projection,String sort) throws FileNotFoundException {
             MatrixCursor c = new MatrixCursor(projection == null ? DOC : projection);
-            if (parent.equals("sink")) { if (createdName != null) row(c,"C"); return c; }
+            for (Destination d : destinations) if (parent.equals(d.root)) {
+                if (d.name != null) row(c,d.child);
+                return c;
+            }
             if (!parent.equals("root")) throw new FileNotFoundException(parent);
             row(c,"A"); row(c,"B"); return c;
         }
         @Override public String createDocument(String parent,String mime,String name) throws FileNotFoundException {
-            if (!parent.equals("sink") || !mime.equals("text/plain") || createdName != null) throw new FileNotFoundException(name);
-            createdName = name;
-            return "C";
+            for (Destination d : destinations) if (parent.equals(d.root) && mime.equals("text/plain") && d.name == null) {
+                d.name = name;
+                return d.child;
+            }
+            throw new FileNotFoundException(name);
         }
         @Override public DocumentsContract.Path findDocumentPath(String parent, String child) throws FileNotFoundException {
-            String root = child.equals("sink") || (child.equals("C") && createdName != null) ? "sink" : "root";
+            String root = "root";
+            for (Destination d : destinations) if (d.contains(child)) root = d.root;
             if (parent != null && !parent.equals(root)) throw new FileNotFoundException(parent);
             if (root.equals("root") && !child.equals("root") && !child.equals("A") && !child.equals("B")) throw new FileNotFoundException(child);
             return new DocumentsContract.Path(parent == null ? root : null, child.equals(root)
                 ? java.util.Collections.singletonList(root) : java.util.Arrays.asList(root,child));
         }
         @Override public ParcelFileDescriptor openDocument(String id,String mode,CancellationSignal signal) throws FileNotFoundException {
-            if ("C".equals(id) && createdName != null && mode.contains("w")) throw new FileNotFoundException("output stream refused");
+            for (Destination d : destinations) if (d.child.equals(id) && d.name != null && mode.contains("w")) {
+                if (d != delayed) throw new FileNotFoundException("output stream refused");
+                CountDownLatch gate = new CountDownLatch(1);
+                paused.accept(gate);
+                try {
+                    if (!gate.await(60,TimeUnit.SECONDS)) throw new FileNotFoundException("write never resumed");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new FileNotFoundException("write interrupted");
+                }
+                File copy = new File(getContext().getExternalFilesDir(null),"delayed-copy");
+                return ParcelFileDescriptor.open(copy,ParcelFileDescriptor.parseMode(mode));
+            }
             if (!"A".equals(id) || !"r".equals(mode)) throw new FileNotFoundException("document unavailable");
             File source = new File(getContext().getFilesDir(),"probe-bytes");
             try { if (source.createNewFile()) try (OutputStream out = new FileOutputStream(source)) {
