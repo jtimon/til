@@ -184,6 +184,8 @@ namespace:
 
 /// Cursor for one open file. Reuse it across calls; ~next~ replaces ~row~
 /// and returns false at EOF. A blank record is a successful, empty row.
+/// A syntax error clears the partial row. Further reads repeat the error
+/// without consuming input, since the next record boundary is unknown.
 CsvReader := struct {
     chunk_size : I64 = 8192
     delimiter := ","
@@ -193,7 +195,19 @@ CsvReader := struct {
     skip_lf := false
     eof := false
     records_read : USize = 0
+    parse_error := Option(Str).None
 namespace:
+    /// Discard buffered input and the previous error. Keep the dialect and
+    /// chunk size; the caller supplies a fresh or rewound input.
+    reset := func(mut self: CsvReader) {
+        self.chunk = ""
+        self.pos = 0
+        self.skip_lf = false
+        self.eof = false
+        self.records_read = 0
+        self.parse_error = Option(Str).None
+    }
+
     next := proc(mut self: CsvReader, file: File, mut row: Vec(Str)) returns Bool throws FileError, Str {
         mut input := TextReader.from_file(file)
         return self.read_from(input, row)?
@@ -203,6 +217,22 @@ namespace:
     /// input and CSV cursor so any unread bytes stay available.
     read_from := proc(mut self: CsvReader, mut input: TextReader, mut row: Vec(Str)) returns Bool throws FileError, Str {
         row.clear()
+        if self.parse_error.is_some() {
+            message : Str = self.parse_error.unwrap()
+            throw message
+        }
+        else {
+            complete := self.read_record(input, row)?
+            catch (err: Str) {
+                row.clear()
+                self.parse_error = Option(Str).Some(err.clone())
+                throw err
+            }
+            return complete
+        }
+    }
+
+    priv read_record := proc(mut self: CsvReader, mut input: TextReader, mut row: Vec(Str)) returns Bool throws FileError, Str {
         mut source := "CSV"
         if input.file.is_some() { source = input.file.unwrap().path.borrowed_view() }
         mut record := CsvRecord(number = self.records_read.add(1), syntax = CsvSyntax.new(self.delimiter, self.quoting))
@@ -238,11 +268,7 @@ namespace:
     reset := func(mut self: CsvDictReader) {
         self.header = Option(CsvHeader).None
         self.header_error = Option(Str).None
-        self.reader.chunk = ""
-        self.reader.pos = 0
-        self.reader.skip_lf = false
-        self.reader.eof = false
-        self.reader.records_read = 0
+        self.reader.reset()
     }
 
     /// Replace fields with the next record, returning false at EOF.

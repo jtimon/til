@@ -275,6 +275,51 @@ assert(retry_reader.read_from(corrected, fields)!)
 assert_eq(Str, fields["city"], "Lima")
 assert_eq(USize, retry_reader.reader.records_read, 2)
 
+// After a syntax error the rest of the physical line is not a new record.
+// Neither a pending chunk nor EOF should change the error on a retry.
+check_failed_cursor := proc(text: Str, reason: Str, quoting: CsvQuoting = CsvQuoting()) {
+    mut reader := CsvReader(chunk_size = 1, delimiter = ";", quoting = quoting.clone())
+    mut input := TextReader.from_text(text)
+    mut row := Vec(Str).new()
+    mut stopped : USize = 0
+    for attempt in 0..2 {
+        mut caught := false
+        reader.read_from(input, row)?
+        catch (err: FileError) { panic(err.to_str()) }
+        catch (err: Str) {
+            assert_eq(Str, err, format("CSV: record 1, field 2: ", reason))
+            caught = true
+        }
+        assert(caught)
+        if attempt == 0 { stopped = input.pos }
+        assert_eq(USize, input.pos, stopped)
+        assert_eq(USize, reader.records_read, 0)
+        assert_eq(USize, row.len(), 0)
+    }
+    reader.reset()
+    mut valid := TextReader.from_text("x;good\n")
+    assert(reader.read_from(valid, row)!)
+    assert_eq(Str, row[1], "good")
+}
+check_failed_cursor("x;\"value\"bad\ny;good\n", "expected delimiter or newline after quoted field")
+check_failed_cursor("x;\"unfinished", "unterminated quoted field")
+check_failed_cursor("x;abc\\", "dangling escape", custom)
+
+// Buffered data following a malformed header must not become a new header.
+mut broken_dict := CsvDictReader()
+mut broken_input := TextReader.from_text("id,\"name\"bad\n1,Ana\n2,Jo\n")
+for _ in 0..2 {
+    mut failed := false
+    broken_dict.read_from(broken_input, fields)?
+    catch (err: FileError) { panic(err.to_str()) }
+    catch (err: Str) { failed = err == "CSV: record 1, field 2: expected delimiter or newline after quoted field" }
+    assert(failed && fields.len() == 0)
+}
+broken_dict.reset()
+mut fresh := TextReader.from_text("id,name\n1,Ana\n")
+assert(broken_dict.read_from(fresh, fields)!)
+assert_eq(Str, fields["name"], "Ana")
+
 // Column order comes from the header, not sorted map keys. A rejected
 // first row must leave the header pending and the output empty.
 dict_names := Csv.row("name", "home;city", "note")
@@ -296,7 +341,19 @@ CsvDictWriter.new(Csv.row("z", "z", "a"))?
 catch (err: Str) { invalid_header = err == "CSV: ambiguous column 'z'" }
 assert(invalid_header)
 
+// The '?' puts the producer in a success-only block. Its borrowed writer
+// must survive until File.replace_with has finished invoking the callback.
+save_borrowed := proc(path: Str, person: Map(Str, Str)) throws FileError, Str {
+    mut borrowed := CsvDictWriter.new(Csv.row("name", "home;city", "note"))?
+    producer : FileProducer = proc(file: File) throws FileError, Str [mut borrowed, person] {
+        CsvDictWriter.write(borrowed, file, person)?
+    }
+    File.replace_with(path, producer)?
+}
+
 written_path := File.temp_path()!
+save_borrowed(written_path, ana)!
+assert_eq(Str, File.readfile(written_path)!, "name,home;city,note\r\nAna,Lima,\r\n")
 Csv.write_dicts(written_path, dict_names, people, delimiter = ";", line_ending = "\n")!
 assert_eq(Str, File.readfile(written_path)!, expected_table)
 {

@@ -11761,8 +11761,14 @@ priv expr_contains_fcall := func(e: Expr) returns Bool {
 }
 
 expr_uses_var := func(e: Expr, name: Str, symbols: SymbolPool) returns Bool {
-    if e.node_type.is(NodeType.FuncDef) { return false }
     switch e.node_type {
+    case .FuncDef(fd):
+        // Forming a closure takes the address of each borrowed capture in
+        // the enclosing scope. The function body itself is a different scope.
+        for cap : Declaration in fd.captures {
+            if cap.own_type.is(OwnType.Ref) && cap.name == name { return true }
+        }
+        return false
     case .Ident(id):
         if id.ident_name(symbols.names) == name { return true }
     case .Assign(asgn):
@@ -13506,9 +13512,14 @@ expr_collect_stmt_facts := func(e: Expr, scope: TypeScope, want_transfers: Bool,
     case .FuncDef(fdef):
         // The shared cut. Record what each row takes from the def itself,
         // then leave the body to the escapes-only walk.
-        if want_transfers.and(transfers_on) {
-            for cap : Declaration in fdef.captures {
-                if cap.own_type.is(OwnType.Own) { fact_record_name(fi, cap.name, base, transfers) }
+        // A closure declared in an inner block (including a '?' success
+        // guard) has no binding in the outer borrow graph. Count forming
+        // the borrow here so the owner survives the enclosing statement.
+        for cap : Declaration in fdef.captures {
+            if cap.own_type.is(OwnType.Ref) {
+                fact_record_name(fi, cap.name, base, uses)
+            } else if want_transfers && transfers_on && cap.own_type.is(OwnType.Own) {
+                fact_record_name(fi, cap.name, base, transfers)
             }
         }
         if e.children.len() > 0 {

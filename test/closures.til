@@ -401,6 +401,21 @@ test_callable_clone_keeps_borrowed_capture := test() {
     assert(counts.heap_drops==0)
 }
 
+// A ref capture is a use of the owner even when the closure binding is
+// local to a branch. Check drop order independently of allocator reuse.
+test_nested_capture_lifetime := test() {
+    mut counts := CaptureCloneCounts()
+    {
+        value := make_capture_clone_value(counts, 1, 7)
+        if counts.drops == 0 {
+            read := func() returns I64 [value] { return value.number }
+            assert_eq(I64, counts.drops, 0)
+            assert_eq(I64, read(), 7)
+        }
+    }
+    assert_eq(I64, counts.drops, 1)
+}
+
 run_body_capture_clone := proc(mut counts:CaptureCloneCounts) {
     // Declaration order deliberately differs from the binding map's key order.
     z:=make_capture_clone_value(counts,1,10)
