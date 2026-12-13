@@ -352,6 +352,64 @@ case_has_guard := func(cn: Expr) returns Bool {
     return cn.children.len() > case_pattern_count(cn) + 1
 }
 
+// Lowercase/snake_case NodeType tag name, for ast_print and test output.
+node_name := func(data: NodeType) returns Str {
+    switch data {
+    case .Body:        return "body"
+    case .Literal(Literal.Str):  return "str"
+    case .Literal(Literal.Num):  return "num"
+    case .Literal(Literal.Bool): return "bool"
+    case .Literal(Literal.Null): return "null"
+    case .Ident:       return "ident"
+    case .Decl:        return "decl"
+    case .Assign:      return "assign"
+    case .FCall:       return "fcall"
+    case .FuncDef:     return "func_def"
+    case .StructDef:   return "struct_def"
+    case .EnumDef:     return "enum_def"
+    case .FieldAccess: return "field_access"
+    case .FieldAssign: return "field_assign"
+    case .Return:      return "return"
+    case .If:          return "if"
+    case .While:       return "while"
+    case .ForIn:       return "for_in"
+    case .NamedArg:    return "named_arg"
+    case .Break:       return "break"
+    case .Continue:    return "continue"
+    case .Literal(Literal.MapLit):      return "map_lit"
+    case .Literal(Literal.SetLit):      return "set_lit"
+    case .Switch:      return "switch"
+    case .Match:       return "match"
+    case .Case:        return "case"
+    case .Loc:         return "loc"
+    case .Throw:       return "throw"
+    case .Catch:       return "catch"
+    case .CaptureBlock: return "capture_block"
+    case .BodyValue: return "body_value"
+    case .PrecomputedSequence: return "precomputed_sequence"
+    case: return "?"
+    }
+}
+
+// The til keyword as written in source; FuncType.variant_name instead
+// returns the enum variant spelling for AST debug output.
+func_type_name := func(ft: FuncType) returns Str {
+    switch ft {
+    case .Func:    return "func"
+    case .Proc:    return "proc"
+    case .Test:    return "test"
+    case .Macro:   return "macro"
+    case .ExtFunc: return "ext_func"
+    case .ExtProc: return "ext_proc"
+    case .LazyFunc: return "lazy_func"
+    case .LazyProc: return "lazy_proc"
+    case .CoreFunc: return "core_func"
+    case .CoreProc: return "core_proc"
+    case .CoreLazyFunc: return "core_lazy_func"
+    case .TestError: return "test_error"
+    }
+}
+
 // Render the node's variant and inline payload, resolving interned names
 // against the same table as the rest of the tree.
 head_str := func(self: NodeType, names: Vec(Str)) returns Str {
@@ -439,4 +497,525 @@ todo_error := proc(self: Expr, path: Str, msg: Str) {
 lang_error := proc(self: Expr, path: Str, msg: Str) {
     expr_error(self, path, msg)
     println("  note: this is a bug in the language, please report it")
+}
+
+// Enum-variant-name form (as written in the FuncType enum above), for
+// AST debug output. Distinct from func_type_name
+// (src/self/ast_helpers.til) which returns the til keyword (snake_case).
+variant_name := func(self: FuncType) returns Str {
+    switch self {
+    case .Func:    return "Func"
+    case .Proc:    return "Proc"
+    case .Test:    return "Test"
+    case .Macro:   return "Macro"
+    case .ExtFunc: return "ExtFunc"
+    case .ExtProc: return "ExtProc"
+    case .LazyFunc: return "LazyFunc"
+    case .LazyProc: return "LazyProc"
+    case .CoreFunc: return "CoreFunc"
+    case .CoreProc: return "CoreProc"
+    case .CoreLazyFunc: return "CoreLazyFunc"
+    case .TestError: return "TestError"
+    }
+}
+// ext_func / ext_proc: the FFI boundary. The body is user-written C, so
+// nothing here is emitted, walked, or auto-cleaned.
+is_ext := func(self: FuncType) returns Bool {
+    switch self {
+    case .ExtFunc, .ExtProc: return true
+    case: return false
+    }
+}
+// core_func / core_proc / core_lazy_func: primitive intrinsics. Every
+// backend lowers them natively (no symbol emitted) and none can be
+// indirected through a FuncPtr or dyn_fn.
+is_core := func(self: FuncType) returns Bool {
+    switch self {
+    case .CoreFunc, .CoreProc, .CoreLazyFunc: return true
+    case: return false
+    }
+}
+// lazy_func / lazy_proc: USER-DEFINED call-by-name declarations, whose
+// own body the loader splices into each call site.
+// core_lazy_func is call-by-name too but is deliberately NOT here: it is
+// bodyless, so the loader splices a compiler-known expansion instead
+// (and/or -> a short-circuiting match). The two are the if / else-if
+// branches of expand_lazy_in_expr, so folding CoreLazyFunc into this set
+// would send and/or down the user-lazy path. It lives in is_core.
+is_lazy := func(self: FuncType) returns Bool {
+    switch self {
+    case .LazyFunc, .LazyProc: return true
+    case: return false
+    }
+}
+// An ordinary til-bodied func / proc -- the declarations that get
+// auto-shallow inference and auto-generated methods.
+is_plain := func(self: FuncType) returns Bool {
+    switch self {
+    case .Func, .Proc: return true
+    case: return false
+    }
+}
+// Every proc flavour: a callee that may have side effects, which is what
+// the "func cannot call proc" rule and the proc_calls_count bookkeeping
+// test for.
+// LazyProc is absent on purpose and is NOT a gap: the loader rewrites a
+// spliced lazy_proc back to FuncType.Proc (expand_lazy_in_expr), so no
+// LazyProc callee survives to the typer, where every one of these checks
+// runs.
+is_proc := func(self: FuncType) returns Bool {
+    switch self {
+    case .Proc, .ExtProc, .CoreProc: return true
+    case: return false
+    }
+}
+
+literal_num_text := func(self: LiteralNumData) returns ref Str { return self.text }
+
+// take_expr: move the value out of `e`, leaving `e` an empty Body node, and
+// return the moved-out value. The postfix builders use this to reparent the
+// current expression under a new access/call node without aliasing it --
+// `e = wrap(own take_expr(e))` is the safe spelling of a fold that would
+// otherwise delete the value it just moved (see make_nested_subject's
+// warning in desugarer.til). Public since #334: the typer's multi-pattern
+// or() fold needs the same move.
+take_expr := func(mut e: Expr) returns Expr {
+    // Swapped out, not copied: `taken := e` binds an owned local to a
+    // borrowed value, which deep-CLONES the whole subtree -- and the
+    // two lines that used to follow immediately blanked the original,
+    // so every node of that copy was thrown away. The swap leaves `e`
+    // holding the same empty Body it was left holding before, with its
+    // own line and col.
+    mut taken := Expr.new(own NodeType.Body, e.line, e.col)
+    swap(Expr, e, taken)
+    return taken
+}
+
+// #342: how many child positions the per-argument bitmaps below can address.
+// own_args / ref_args / splat_args / keep_outer_args are each a U64 indexed by
+// child position, so position 64 and beyond have no bit: the shift that builds
+// one overflows to zero and the set silently does nothing. parse_call_args
+// refuses a source-written qualifier there rather than let it be dropped.
+FCALL_ARG_BITS : USize = 64
+
+set_own_arg := func(mut fcall: Expr, arg_index: USize) {
+    ref mut fcd : FCallData = fcall_of_mut(fcall)
+    mut bit : U64 = 1
+    for _ in 0..arg_index { bit = bit * 2 }
+    fcd.own_args = fcd.own_args.bor(bit)
+}
+
+get_own_arg := func(fcall: Expr, arg_index: USize) returns Bool {
+    ref fcd : FCallData = fcall_of(fcall)
+    mut bit : U64 = 1
+    for _ in 0..arg_index { bit = bit * 2 }
+    return fcd.own_args.band(bit) > 0
+}
+
+// #320: ref-qualified TYPE argument markers (`make_opt(ref T)`), same
+// bit indexing as own_args.
+// #342: record which argument carried `..`; nonzero also means some did.
+set_splat_arg := func(mut fcall: Expr, arg_index: USize) {
+    ref mut fcd : FCallData = fcall_of_mut(fcall)
+    mut bit : U64 = 1
+    for _ in 0..arg_index { bit = bit * 2 }
+    fcd.splat_args = fcd.splat_args.bor(bit)
+}
+
+// #342: did the argument at `arg_index` carry `..`? Every pass that inserts,
+// drops or reorders call children must renumber this bitmap exactly as it
+// renumbers own_args, or the lowering reads the wrong argument's bit.
+get_splat_arg := func(fcall: Expr, arg_index: USize) returns Bool {
+    ref fcd : FCallData = fcall_of(fcall)
+    mut bit : U64 = 1
+    for _ in 0..arg_index { bit = bit * 2 }
+    return fcd.splat_args.band(bit) > 0
+}
+
+set_ref_arg := func(mut fcall: Expr, arg_index: USize, referent_mut: Bool = false) {
+    ref mut fcd : FCallData = fcall_of_mut(fcall)
+    mut bit : U64 = 1
+    for _ in 0..arg_index { bit = bit * 2 }
+    fcd.ref_args = fcd.ref_args.bor(bit)
+    if referent_mut { fcd.ref_mut_args = fcd.ref_mut_args.bor(bit) }
+}
+
+get_ref_arg := func(fcall: Expr, arg_index: USize, writable: Bool = false) returns Bool {
+    ref fcd : FCallData = fcall_of(fcall)
+    mut bit : U64 = 1
+    for _ in 0..arg_index { bit = bit * 2 }
+    if writable { return fcd.ref_mut_args.band(bit) > 0 }
+    return fcd.ref_args.band(bit) > 0
+}
+
+fcall_has_ref_args := func(fcall: Expr) returns Bool {
+    ref fcd : FCallData = fcall_of(fcall)
+    return fcd.ref_args > 0
+}
+
+// True when a call carries any per-argument marker the PARSER can set, so a
+// parse-time rewrite that rebuilds the argument list knows it would drop
+// meaning it cannot carry over.
+//
+// ~keep_outer_args~ is deliberately not tested: nothing writes it while
+// parsing (the constfolder propagates it and the garbager records it), so at
+// parse time it is always zero, and including it would suggest a parse-time
+// rewrite has to reason about it.
+fcall_data_has_arg_markers := func(fcd: FCallData) returns Bool {
+    return fcd.own_args.neq(0).or(fcd.ref_args.neq(0)).or(fcd.splat_args.neq(0))
+}
+
+set_keep_outer_arg := func(mut fcall: Expr, arg_index: USize) {
+    ref mut fcd : FCallData = fcall_of_mut(fcall)
+    mut bit : U64 = 1
+    for _ in 0..arg_index { bit = bit * 2 }
+    fcd.keep_outer_args = fcd.keep_outer_args.bor(bit)
+}
+
+get_keep_outer_arg := func(fcall: Expr, arg_index: USize) returns Bool {
+    ref fcd : FCallData = fcall_of(fcall)
+    mut bit : U64 = 1
+    for _ in 0..arg_index { bit = bit * 2 }
+    return fcd.keep_outer_args.band(bit) > 0
+}
+
+priv is_decl_with_child := func(stmt: Expr) returns Bool {
+    return stmt.node_type.is(NodeType.Decl).and(stmt.children.len().gt(0))
+}
+
+is_struct_or_enum := func(stmt: Expr) returns Bool {
+    if is_decl_with_child(stmt).not() { return false }
+    ref def : Expr = stmt.children[0]
+    return def.node_type.is(NodeType.StructDef).or(def.node_type.is(NodeType.EnumDef))
+}
+
+is_func_decl := func(stmt: Expr) returns Bool {
+    if is_decl_with_child(stmt).not() { return false }
+    return stmt.children[0].node_type.is(NodeType.FuncDef)
+}
+
+is_def := func(stmt: Expr) returns Bool {
+    if is_decl_with_child(stmt).not() { return false }
+    ref def : Expr = stmt.children[0]
+    return def.node_type.is(NodeType.FuncDef)
+    .or(def.node_type.is(NodeType.StructDef))
+    .or(def.node_type.is(NodeType.EnumDef))
+}
+
+// #307: single-probe member lookup -- one binary search, None on miss.
+// The get()?/catch shape avoids both the has()+[] double probe and the
+// checked subscript's __LOC__ Str allocation (KeyNotFound is fieldless,
+// so the throw itself is free per #316). Same leaf shape as
+// func_defs_lookup_one above.
+member_get := func(idx: Map(Str, USize), v: Vec(Declaration), name: Str) returns Option(ref Declaration) {
+    ref p : USize = idx.get(name)?
+    catch (e: KeyNotFound) { return Option(ref Declaration).None }
+    ref d : Declaration = v.unsafe_get(p)
+    return safe_ref(d)
+}
+
+member_get_mut := func(idx: Map(Str, USize), mut v: Vec(Declaration), name: Str) returns Option(ref mut Declaration) {
+    ref p: USize = idx.get(name)?
+    catch (e: KeyNotFound) { return Option(ref mut Declaration).None }
+    return Option(ref mut Declaration).Some(v.unsafe_get(p))
+}
+
+// #307: members are declaration-ordered Vecs with a name -> position
+// index Map beside them (see ast.til StructDef doc). This is the
+// Expr-level access API over both def kinds: the decl Vec itself (walk
+// it with a plain for-in), positional name lookup, and name-keyed
+// member lookup.
+def_ns_decls := func(sdef: Expr) returns ref Vec(Declaration) {
+    switch sdef.node_type {
+    case .StructDef(sd):
+        return sd.ns_decls
+    case .EnumDef(ed):
+        return ed.ns_decls
+    case:
+        panic(__LOC__, "def_ns_decls: node is neither a StructDef nor an EnumDef")
+    }
+}
+
+def_ns_decls_mut := func(mut sdef: Expr) returns ref mut Vec(Declaration) {
+    switch sdef.node_type {
+    case .StructDef(sd): return sd.ns_decls
+    case .EnumDef(ed): return ed.ns_decls
+    case: panic(__LOC__, "def_ns_decls: node is neither a StructDef nor an EnumDef")
+    }
+}
+
+// Member name at declaration-order position i (the map key).
+def_ns_name_at := func(sdef: Expr, i: USize) returns ref Str {
+    switch sdef.node_type {
+    case .StructDef(sd):
+        return sd.member_name_at(i)
+    case .EnumDef(ed):
+        return ed.member_name_at(i)
+    case:
+        panic(__LOC__, "def_ns_name_at: node is neither a StructDef nor an EnumDef")
+    }
+}
+
+def_ns_has := func(sdef: Expr, name: Str) returns Bool {
+    switch sdef.node_type {
+    case .StructDef(sd):
+        return sd.ns_index.has(name)
+    case .EnumDef(ed):
+        return ed.ns_index.has(name)
+    case:
+        UNREACHABLE("expected StructDef or EnumDef")
+        return false
+    }
+}
+
+// Member Declaration by name; None when the def has no such member.
+// Single probe via member_get.
+def_ns_get := func(sdef: Expr, name: Str) returns Option(ref Declaration) {
+    switch sdef.node_type {
+    case .StructDef(sd):
+        return member_get(sd.ns_index, sd.ns_decls, name)
+    case .EnumDef(ed):
+        return member_get(ed.ns_index, ed.ns_decls, name)
+    case:
+        UNREACHABLE("expected StructDef or EnumDef")
+        return Option(ref Declaration).None
+    }
+}
+
+def_ns_get_mut := func(mut sdef: Expr, name: Str) returns Option(ref mut Declaration) {
+    switch sdef.node_type {
+    case .StructDef(sd): return member_get_mut(sd.ns_index, sd.ns_decls, name)
+    case .EnumDef(ed): return member_get_mut(ed.ns_index, ed.ns_decls, name)
+    case: UNREACHABLE("expected StructDef or EnumDef")
+    }
+}
+
+// #307 follow-up: declaration-order position of a named member, -1 when
+// absent. The position twin of member_get.
+priv member_pos := func(idx: Map(Str, USize), name: Str) returns I64 {
+    ref p : USize = idx.get(name)?
+    catch (e: KeyNotFound) { return -1 }
+    return p.to_i64()
+}
+
+def_ns_pos := func(sdef: Expr, name: Str) returns I64 {
+    switch sdef.node_type {
+    case .StructDef(sd):
+        return member_pos(sd.ns_index, name)
+    case .EnumDef(ed):
+        return member_pos(ed.ns_index, name)
+    case:
+        UNREACHABLE("expected StructDef or EnumDef")
+        return -1
+    }
+}
+
+enum_has_payloads := func(enum_def: Expr) returns Bool {
+    ref edd : EnumDef = enumdef_of(enum_def)
+    for vd : VariantDef in edd.variants {
+        if vd.payload_type.len() > 0 { return true }
+    }
+    return false
+}
+
+// #264: the enum's discriminant (tag) type. Empty tag_type means the
+// declaration omitted `(Type)`, defaulting to U8 (a 1-byte tag) for
+// compactness; `enum(Type)` overrides the width.
+enum_tag_type := func(enum_def: Expr) returns Str {
+    ref edd : EnumDef = enumdef_of(enum_def)
+    if edd.tag_type.len() > 0 { return edd.tag_type.clone() }
+    return "U8"
+}
+
+// The discriminant VALUE of a variant. With explicit `= N` tags this is the
+// assigned value; otherwise the declaration index (enum_def_of fills
+// tag_value with the index for FFI-built defs).
+enum_variant_tag := func(enum_def: Expr, variant_name: Str) returns I64 {
+    ref edd : EnumDef = enumdef_of(enum_def)
+    for vd : VariantDef in edd.variants {
+        if vd.name == variant_name { return vd.tag_value.clone() }
+    }
+    return -1
+}
+
+// The tag VALUE of a variant by its declaration INDEX (the index-keyed
+// twin of enum_variant_tag, for callers that already hold a position --
+// e.g. the niche layout's derived discriminant).
+enum_variant_tag_at := func(enum_def: Expr, idx: I32) returns I64 {
+    ref edd : EnumDef = enumdef_of(enum_def)
+    idx_u := idx.to_usize()
+    if idx_u < edd.variants.len() {
+        ref vd : VariantDef = edd.variants[idx_u]
+        return vd.tag_value.clone()
+    }
+    return -1
+}
+
+// The declaration INDEX whose discriminant equals `tag`. Explicit tags make
+// this distinct from using the tag itself as an index.
+enum_variant_index_for_tag := func(enum_def: Expr, tag: I64) returns I32 {
+    ref edd : EnumDef = enumdef_of(enum_def)
+    for i, vd : VariantDef in edd.variants {
+        if vd.tag_value == tag { return i.to_i32() }
+    }
+    return -1
+}
+
+// The declaration INDEX of a variant (0-based). Distinct from the tag VALUE
+// once explicit tags are used. Payload lookups by position must use this,
+// NOT enum_variant_tag.
+enum_variant_index := func(enum_def: Expr, variant_name: Str) returns I32 {
+    ref edd : EnumDef = enumdef_of(enum_def)
+    for i, vd : VariantDef in edd.variants {
+        if vd.name == variant_name { return i.to_i32() }
+    }
+    return -1
+}
+
+// Payload type of a variant by its declaration INDEX. Callers holding a tag
+// VALUE must convert via enum_variant_index -- do NOT pass a tag here.
+enum_variant_type := func(enum_def: Expr, idx: I32) returns Str {
+    ref edd : EnumDef = enumdef_of(enum_def)
+    idx_u := idx.to_usize()
+    if idx_u < edd.variants.len() {
+        ref vd : VariantDef = edd.variants[idx_u]
+        return vd.payload_type.clone()
+    }
+    return ""
+}
+
+// Payload-const flag of a variant by its declaration INDEX. Like
+// enum_variant_type, callers with a tag VALUE convert via
+// enum_variant_index first.
+enum_variant_payload_const := func(enum_def: Expr, idx: I32) returns Bool {
+    ref edd : EnumDef = enumdef_of(enum_def)
+    idx_u := idx.to_usize()
+    if idx_u < edd.variants.len() {
+        ref vd : VariantDef = edd.variants[idx_u]
+        return vd.payload_const
+    }
+    return false
+}
+
+// True when ~t~ is one of the scalar primitive types. Every scalar now
+// lives under ~Type.Primitive(Primitive)~, so this is a single tag check.
+is_primitive := func(t: Type) returns Bool {
+    return t.is(Type.Primitive)
+}
+
+// Issue #58 / #147: a FuncSig-typed value can carry the alias
+// name in ~Type.FuncPtrSig: Str~ or remain anonymous as ~Type.FuncPtr~.
+// Callers asking "is this a function pointer at all?" use this helper
+// so callsites work transparently across both shapes.
+is_funcptr := func(t: Type) returns Bool {
+    return t.is(Type.FuncPtr).or(t.is(Type.FuncPtrSig)).or(t.is(Type.FuncPtrSigSym))
+}
+
+// #397: "carries a FuncSig name", across both the Str payload and its
+// Sym twin. Tag predicates (.is(Type.FuncPtrSig)) are tag-EXACT, so
+// every site asking about the family, not the representation, goes
+// through this -- or a flipped producer silently fails the check.
+is_funcptr_sig := func(t: Type) returns Bool {
+    return t.is(Type.FuncPtrSig).or(t.is(Type.FuncPtrSigSym))
+}
+
+// #397: the family predicates for the named payloads, across both the
+// Str form and its Sym twin. Tag predicates (.is(Type.Struct)) are
+// representation-exact, so every site asking "is this a struct type?"
+// rather than "is this the Str-payload struct tag?" goes through these.
+is_struct_type := func(t: Type) returns Bool {
+    return t.is(Type.Struct).or(t.is(Type.StructSym))
+}
+
+is_enum_type := func(t: Type) returns Bool {
+    return t.is(Type.Enum).or(t.is(Type.EnumSym))
+}
+
+is_custom_type := func(t: Type) returns Bool {
+    return t.is(Type.Custom).or(t.is(Type.CustomSym))
+}
+
+// Compound aggregate type: user-defined struct or enum that the codegen
+// represents as a multi-field record (and typically heap-allocates /
+// dispatches a generated delete on). Primitives are Type.Primitive, so
+// they fall out naturally -- no primitive guard needed.
+is_aggregate := func(t: Type) returns Bool {
+    return is_struct_type(t).or(is_enum_type(t))
+}
+
+fcall_is_direct := func(e: Expr) returns Bool {
+    switch e.node_type {
+    case .FCall: return e.children[0].til_type().is(Type.FuncDef)
+    case: UNREACHABLE("expected FCall")
+    }
+    return false
+}
+
+mark_fcall_direct := func(mut e: Expr) {
+    switch e.node_type {
+    case .FCall: e.children[0].set_til_type(Type.FuncDef)
+    case: UNREACHABLE("expected FCall")
+    }
+}
+
+// Per-call count of kwargs args. After desugar puts the FCall in
+// param-aligned form, kwargs args are the trailing children block --
+// kwargs is always the last parameter (the parser forbids any
+// parameter after it) and NamedArg nodes only survive to that block
+// (the NamedArg-to-fixed-slot matching at desugar time unwraps any
+// NamedArg whose name matches a non-kwargs param). The count is
+// therefore the consecutive trailing NamedArg child count: pre-rewrite
+// = the kwargs args, post-rewrite = 0 (the rewrite replaces the
+// NamedArg children with a single KwargsMap-setter ident).
+fcall_kwargs_count := func(fcall: Expr) returns USize {
+    switch fcall.node_type {
+    case .FCall:
+        mut count : USize = 0
+        ref ch : Vec(Expr) = fcall.children
+        mut i : USize = ch.len()
+        while i > 0 {
+            i--
+            ref c : Expr = ch[i]
+            if c.node_type.is(NodeType.NamedArg).not() { break }
+            count++
+        }
+        return count
+    case:
+        UNREACHABLE("expected FCall")
+        return 0
+    }
+}
+
+// Per-call count of variadic args. Unlike kwargs, the variadic block
+// is not always trailing: default-valued params may follow a variadic
+// (parser.til allows it via the `has_default` guard), so the count
+// cannot be derived from children length alone. It needs the callee's
+// param count, plus whether the callee has a kwargs param (since
+// kwargs trails the variadic when both are present and shifts the
+// trailing-children accounting).
+//
+// Derivation (post-desugar param-aligned children, pre-variadic-rewrite):
+//   children = 1 (callee) + (nparam - 1 - callee_has_kwargs)
+//              + variadic_count + kwargs_count
+// Solving for variadic_count:
+//   - callee_has_kwargs : variadic_count
+//       = children.len() - nparam + 1 - kwargs_count
+//   - no kwargs         : variadic_count = children.len() - nparam
+// kwargs_count comes from the structural trailing-NamedArg count
+// (see fcall_kwargs_count) so neither path needs a stored kwargs index.
+// Caller must guarantee the callee has a variadic param; the function
+// is only meaningful in that case (no field check survives now that
+// FCallData.variadic_index has been derived away).
+fcall_variadic_count := func(fcall: Expr, nparam: USize, callee_has_kwargs: Bool) returns USize {
+    switch fcall.node_type {
+    case .FCall:
+        if callee_has_kwargs {
+            kc := fcall_kwargs_count(fcall)
+            return fcall.children.len().add(1).sub(nparam) - kc
+        }
+        return fcall.children.len() - nparam
+    case:
+        UNREACHABLE("expected FCall")
+        return 0
+    }
 }

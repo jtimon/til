@@ -270,6 +270,7 @@ typedef struct Map__Str_TokenType Map__Str_TokenType;
 typedef struct Vec__SourceDiagnostic Vec__SourceDiagnostic;
 typedef struct Vec__Token Vec__Token;
 typedef struct Vec__TokenType Vec__TokenType;
+typedef struct Option__ref_mut_Declaration Option__ref_mut_Declaration;
 typedef struct SymbolPool SymbolPool;
 typedef struct priv___src_self_parser_til__Parser priv___src_self_parser_til__Parser;
 typedef struct priv___src_self_parser_til__ListLiteralHint priv___src_self_parser_til__ListLiteralHint;
@@ -373,7 +374,6 @@ typedef struct HashMap__Str_Str HashMap__Str_Str;
 typedef struct HashMap__Str_USize HashMap__Str_USize;
 typedef struct Map__Str_Bool Map__Str_Bool;
 typedef struct Map__Str_Dynamic Map__Str_Dynamic;
-typedef struct Option__ref_mut_Declaration Option__ref_mut_Declaration;
 typedef struct Option__ref_Expr Option__ref_Expr;
 typedef struct Vec__TypeBinding Vec__TypeBinding;
 typedef struct Vec__Option__ref_mut_Expr Vec__Option__ref_mut_Expr;
@@ -1006,6 +1006,10 @@ typedef struct Vec__TokenType {
 } Vec__TokenType;
 
 
+struct Option__ref_mut_Declaration {
+    Declaration *data;
+};
+
 typedef struct priv___src_self_parser_til__ListLiteralHint {
     Str container;
     Str elem_type;
@@ -1359,10 +1363,6 @@ typedef struct Map__Str_Dynamic {
     Vec__Dynamic values;
 } Map__Str_Dynamic;
 
-
-struct Option__ref_mut_Declaration {
-    Declaration *data;
-};
 
 struct Option__ref_Expr {
     Expr *data;

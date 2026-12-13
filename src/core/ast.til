@@ -81,8 +81,7 @@ Type := enum {
     FuncPtrSigSym: Sym,
 }
 
-// The compiler-facing Type helper funcs (til_type_name_c, is_primitive,
-// is_funcptr, is_aggregate) live in src/self/context.til; dyn_type_to_str,
+// Compiler Type predicates live in src/self/ast_helpers.til; dyn_type_to_str,
 // til_type_name and the reflection assemblers (struct_def_of, enum_def_of,
 // func_sig_of) live in src/core/dyn.til next to the introspection
 // primitives they wrap.
@@ -111,77 +110,6 @@ FuncType := enum {
     // the body and turns the declaration into a Test; no backend sees it.
     // Appended at the END for the same reason as the variants above.
     TestError,
-namespace:
-    // Enum-variant-name form (as written in the FuncType enum above), for
-    // AST debug output. Distinct from func_type_name
-    // (src/self/parser.til) which returns the til keyword (snake_case).
-    variant_name := func(self: FuncType) returns Str {
-        switch self {
-        case .Func:    return "Func"
-        case .Proc:    return "Proc"
-        case .Test:    return "Test"
-        case .Macro:   return "Macro"
-        case .ExtFunc: return "ExtFunc"
-        case .ExtProc: return "ExtProc"
-        case .LazyFunc: return "LazyFunc"
-        case .LazyProc: return "LazyProc"
-        case .CoreFunc: return "CoreFunc"
-        case .CoreProc: return "CoreProc"
-        case .CoreLazyFunc: return "CoreLazyFunc"
-        case .TestError: return "TestError"
-        }
-    }
-    // ext_func / ext_proc: the FFI boundary. The body is user-written C, so
-    // nothing here is emitted, walked, or auto-cleaned.
-    is_ext := func(self: FuncType) returns Bool {
-        switch self {
-        case .ExtFunc, .ExtProc: return true
-        case: return false
-        }
-    }
-    // core_func / core_proc / core_lazy_func: primitive intrinsics. Every
-    // backend lowers them natively (no symbol emitted) and none can be
-    // indirected through a FuncPtr or dyn_fn.
-    is_core := func(self: FuncType) returns Bool {
-        switch self {
-        case .CoreFunc, .CoreProc, .CoreLazyFunc: return true
-        case: return false
-        }
-    }
-    // lazy_func / lazy_proc: USER-DEFINED call-by-name declarations, whose
-    // own body the loader splices into each call site.
-    // core_lazy_func is call-by-name too but is deliberately NOT here: it is
-    // bodyless, so the loader splices a compiler-known expansion instead
-    // (and/or -> a short-circuiting match). The two are the if / else-if
-    // branches of expand_lazy_in_expr, so folding CoreLazyFunc into this set
-    // would send and/or down the user-lazy path. It lives in is_core.
-    is_lazy := func(self: FuncType) returns Bool {
-        switch self {
-        case .LazyFunc, .LazyProc: return true
-        case: return false
-        }
-    }
-    // An ordinary til-bodied func / proc -- the declarations that get
-    // auto-shallow inference and auto-generated methods.
-    is_plain := func(self: FuncType) returns Bool {
-        switch self {
-        case .Func, .Proc: return true
-        case: return false
-        }
-    }
-    // Every proc flavour: a callee that may have side effects, which is what
-    // the "func cannot call proc" rule and the proc_calls_count bookkeeping
-    // test for.
-    // LazyProc is absent on purpose and is NOT a gap: the loader rewrites a
-    // spliced lazy_proc back to FuncType.Proc (expand_lazy_in_expr), so no
-    // LazyProc callee survives to the typer, where every one of these checks
-    // runs.
-    is_proc := func(self: FuncType) returns Bool {
-        switch self {
-        case .Proc, .ExtProc, .CoreProc: return true
-        case: return false
-        }
-    }
 }
 
 // Stable reflection encoding. Keep this explicit: enum declaration order is
@@ -694,7 +622,6 @@ namespace:
     to_u64 := func(self: LiteralNumData) returns U64 { return self.text.to_u64() }
     to_usize := func(self: LiteralNumData) returns USize { return self.text.to_usize() }
     to_f32 := func(self: LiteralNumData) returns F32 { return self.text.to_f32() }
-    literal_num_text := func(self: LiteralNumData) returns ref Str { return self.text }
 }
 
 IdentData := struct {
