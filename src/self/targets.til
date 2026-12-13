@@ -503,6 +503,14 @@ target_links_named_objects := proc(target: Target) returns Bool {
     return macos_is_cross(target)
 }
 
+/// The warning flags for til's generated C, on every C toolchain (gcc,
+/// clang, emcc). -Wmisleading-indentation never fires on it, but gcc
+/// re-reads source lines to check each if/else/for/while, at a cost that
+/// grows with the line's depth in the file: 12 of the 15 s gcc spent on
+/// test/first_class.til's 42k-line C went to the generated reflection
+/// and dyn_fn tables near its end.
+GENERATED_C_WARNINGS := "-Wall -Wextra -Wno-misleading-indentation"
+
 toolchain_extra_args := proc(target: Target, compiler: Str) returns Str {
     if target.is(Target.TempleosX86) {
         panic("HolyC doesn't support these flags")
@@ -516,13 +524,15 @@ toolchain_extra_args := proc(target: Target, compiler: Str) returns Str {
     // prototypes in ext_func bindings), and plain char is unsigned on
     // aarch64/arm Linux ABIs -- this flag pins it signed everywhere
     // (no-op on x86/darwin, the semantics fix on ARM Linux; issue #25).
-    out = out.format(" ", "-Wall -Wextra -fsigned-char")
-    // No warning suppressions: the generated C compiles clean under
-    // -Wall -Wextra -Werror on every toolchain -- native gcc, native clang
-    // (since the NULL-base ptr_add reinterpret emits a standard
-    // (void *)(UPtr) cast, issue #25), and the cross compilers the CI
-    // exercises (mingw-w64, aarch64/riscv64/arm gcc). The -Wno-* set that
-    // used to ride along for clang/cross builds suppressed nothing.
+    out = out.format(" ", GENERATED_C_WARNINGS, " -fsigned-char")
+    // No suppression of a warning the code triggers: the generated C
+    // compiles clean under -Wall -Wextra -Werror on every toolchain --
+    // native gcc, native clang (since the NULL-base ptr_add reinterpret
+    // emits a standard (void *)(UPtr) cast, issue #25), and the cross
+    // compilers the CI exercises (mingw-w64, aarch64/riscv64/arm gcc). The
+    // -Wno-* set that used to ride along for clang/cross builds suppressed
+    // nothing. GENERATED_C_WARNINGS turns off only a check that never fires
+    // and costs time.
     out = out.format(macos_cross_args(target))
     return out
 }

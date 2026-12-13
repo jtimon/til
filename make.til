@@ -798,6 +798,8 @@ build_debug := proc(mut b: Build) {
     argv.push(own "-O0")
     argv.push(own "-Wall")
     argv.push(own "-Wextra")
+    // Generated C: as GENERATED_C_WARNINGS in src/self/targets.til.
+    argv.push(own "-Wno-misleading-indentation")
     argv.push(own "-Werror")
     argv.push(own "-fsigned-char")
     argv.push(own "-Iboot")

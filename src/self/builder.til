@@ -387,7 +387,7 @@ priv compile_c := proc(c_path: Str, bin_path: Str, ext_c_path: Str, user_c_path:
     if wasm_gui {
         // emcc (clang-based) needs the emscripten -s link/runtime flags on
         // top of the warning flags; no -Wno-* suppressions here either.
-        extra = " -Wall -Wextra -sUSE_GLFW=3 -sASYNCIFY -sALLOW_MEMORY_GROWTH=1"
+        extra = format(" ", GENERATED_C_WARNINGS, " -sUSE_GLFW=3 -sASYNCIFY -sALLOW_MEMORY_GROWTH=1")
     }
     extra = extra.format(build_flags, windows_toolchain_map_args(target, compiler), clang_resource_map_args(target, compiler, ext_c_dir(ext_c_path), ext_c_dir_mapped(ext_c_dir(ext_c_path))))
 

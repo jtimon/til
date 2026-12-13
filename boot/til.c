@@ -26440,7 +26440,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_27), "./src/self/ast_helpers.til:115:29", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_38), "./src/self/ast_helpers.til:126:29", 33ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_til_type_5), "./src/self/ast_helpers.til:102:29", 33ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_toolchain_extra_args_2), "./src/self/targets.til:508:9", 28ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_toolchain_extra_args_2), "./src/self/targets.til:516:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_10), "./src/self/typer.til:11934:41", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_17), "./src/self/typer.til:11951:74", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_4), "./src/self/typer.til:11916:34", 29ULL},
@@ -45794,6 +45794,7 @@ static Array__Str_n1_2 WIDTH_ALIAS_NAMES;
 static I64 _WIDTH_ALIAS_NAMES_ek = 0;
 static USize ENUM_PAYLOAD_OFFSET = 8;
 static FieldLayout EMPTY_FIELD_LAYOUT;
+static Str GENERATED_C_WARNINGS;
 static Str I64Name;
 static Str U8Name;
 static Str I8Name;
@@ -118873,21 +118874,23 @@ static Str toolchain_extra_args(Target * target, Str * compiler) {
         { Str _new = priv___src_self_targets_til__linux_pinned_args(target); Str_delete(&prefix, (Bool){0}); prefix = _new; }
     }
     Str out = Str_clone(&prefix);
-    U32 hoisted__U32_5 = 3;
+    U32 hoisted__U32_5 = 4;
     Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_5);
     Str hoisted__Str_toolchain_extra_args_6 = Str_clone(&out);
     Vec__Str_push(&_va_Vec_1, &hoisted__Str_toolchain_extra_args_6);
     Vec__Str_push(&_va_Vec_1, &_til_str_lits.h00000002b5c5);
-    Str hoisted__Str_toolchain_extra_args_8 = (Str){.c_str = TIL_OWN_LIT("-Wall -Wextra -fsigned-char", 27ULL), .count = 27ULL, .cap = TIL_CAP_LIT};
+    Str hoisted__Str_toolchain_extra_args_8 = Str_clone(&GENERATED_C_WARNINGS);
     Vec__Str_push(&_va_Vec_1, &hoisted__Str_toolchain_extra_args_8);
+    Str hoisted__Str_toolchain_extra_args_9 = (Str){.c_str = TIL_OWN_LIT(" -fsigned-char", 14ULL), .count = 14ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_1, &hoisted__Str_toolchain_extra_args_9);
     Str_delete(&out, 0);
     out = format(&_va_Vec_1);
-    U32 hoisted__U32_9 = 2;
-    Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_9);
-    Str hoisted__Str_toolchain_extra_args_10 = Str_clone(&out);
-    Vec__Str_push(&_va_Vec_2, &hoisted__Str_toolchain_extra_args_10);
-    Str hoisted__Str_toolchain_extra_args_11 = priv___src_self_targets_til__macos_cross_args(target);
+    U32 hoisted__U32_10 = 2;
+    Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_10);
+    Str hoisted__Str_toolchain_extra_args_11 = Str_clone(&out);
     Vec__Str_push(&_va_Vec_2, &hoisted__Str_toolchain_extra_args_11);
+    Str hoisted__Str_toolchain_extra_args_12 = priv___src_self_targets_til__macos_cross_args(target);
+    Vec__Str_push(&_va_Vec_2, &hoisted__Str_toolchain_extra_args_12);
     Str_delete(&out, 0);
     out = format(&_va_Vec_2);
     Str_delete(&prefix, 0);
@@ -450480,22 +450483,22 @@ static I32 priv___src_self_builder_til__compile_c(Str * c_path, Str * bin_path, 
     Str uc = Str_clone(user_c_path);
     Str lf = Str_clone(link_flags);
     Str ifl = Str_clone(include_flags);
-    U32 hoisted__U32_112 = ((uc.count));
-    U32 hoisted__U32_113 = 0;
-    Bool hoisted__Bool_114 = ((Bool)(hoisted__U32_112 == hoisted__U32_113));
-    if (hoisted__Bool_114) {
+    U32 hoisted__U32_116 = ((uc.count));
+    U32 hoisted__U32_117 = 0;
+    Bool hoisted__Bool_118 = ((Bool)(hoisted__U32_116 == hoisted__U32_117));
+    if (hoisted__Bool_118) {
         { Str _new = _til_str_lits.h000000001505; Str_delete(&uc, (Bool){0}); uc = _new; }
     }
-    U32 hoisted__U32_115 = ((lf.count));
-    U32 hoisted__U32_116 = 0;
-    Bool hoisted__Bool_117 = ((Bool)(hoisted__U32_115 == hoisted__U32_116));
-    if (hoisted__Bool_117) {
+    U32 hoisted__U32_119 = ((lf.count));
+    U32 hoisted__U32_120 = 0;
+    Bool hoisted__Bool_121 = ((Bool)(hoisted__U32_119 == hoisted__U32_120));
+    if (hoisted__Bool_121) {
         { Str _new = _til_str_lits.h000000001505; Str_delete(&lf, (Bool){0}); lf = _new; }
     }
-    U32 hoisted__U32_118 = ((ifl.count));
-    U32 hoisted__U32_119 = 0;
-    Bool hoisted__Bool_120 = ((Bool)(hoisted__U32_118 == hoisted__U32_119));
-    if (hoisted__Bool_120) {
+    U32 hoisted__U32_122 = ((ifl.count));
+    U32 hoisted__U32_123 = 0;
+    Bool hoisted__Bool_124 = ((Bool)(hoisted__U32_122 == hoisted__U32_123));
+    if (hoisted__Bool_124) {
         { Str _new = _til_str_lits.h000000001505; Str_delete(&ifl, (Bool){0}); ifl = _new; }
     }
     Bool _m_Bool_0 = 0;
@@ -450513,44 +450516,51 @@ static I32 priv___src_self_builder_til__compile_c(Str * c_path, Str * bin_path, 
     }
     Bool wasm_gui = (_m_Bool_0);
     Str compiler = Str_clone(cc_override);
-    U32 hoisted__U32_121 = ((compiler.count));
-    U32 hoisted__U32_122 = 0;
-    Bool hoisted__Bool_123 = ((Bool)(hoisted__U32_121 == hoisted__U32_122));
-    if (hoisted__Bool_123) {
+    U32 hoisted__U32_125 = ((compiler.count));
+    U32 hoisted__U32_126 = 0;
+    Bool hoisted__Bool_127 = ((Bool)(hoisted__U32_125 == hoisted__U32_126));
+    if (hoisted__Bool_127) {
         if (wasm_gui) {
             { Str _new = _til_str_lits.h00017c964e9d; Str_delete(&compiler, (Bool){0}); compiler = _new; }
         } else {
             { Str _new = toolchain_command(target, &(Lang){.tag = Lang_TAG_C}); Str_delete(&compiler, (Bool){0}); compiler = _new; }
         }
     }
-    U32 hoisted__U32_124 = 2;
-    Vec__Str _va_Vec_14 = Vec__Str_with_capacity(hoisted__U32_124);
-    Str hoisted__Str_self_builder_compile_c_125 = toolchain_extra_args(target, &compiler);
-    Vec__Str_push(&_va_Vec_14, &hoisted__Str_self_builder_compile_c_125);
-    Str hoisted__Str_self_builder_compile_c_126 = windows_object_args(target, &compiler);
-    Vec__Str_push(&_va_Vec_14, &hoisted__Str_self_builder_compile_c_126);
-    Str extra = format(&_va_Vec_14);
-    if (wasm_gui) {
-        { Str _new = (Str){.c_str = TIL_OWN_LIT(" -Wall -Wextra -sUSE_GLFW=3 -sASYNCIFY -sALLOW_MEMORY_GROWTH=1", 62ULL), .count=62ULL, .cap=TIL_CAP_LIT}; Str_delete(&extra, (Bool){0}); extra = _new; }
-    }
-    U32 hoisted__U32_127 = 4;
-    Vec__Str _va_Vec_15 = Vec__Str_with_capacity(hoisted__U32_127);
-    Str hoisted__Str_self_builder_compile_c_128 = Str_clone(&extra);
-    Vec__Str_push(&_va_Vec_15, &hoisted__Str_self_builder_compile_c_128);
-    Str hoisted__Str_self_builder_compile_c_129 = Str_clone(build_flags);
+    U32 hoisted__U32_128 = 2;
+    Vec__Str _va_Vec_15 = Vec__Str_with_capacity(hoisted__U32_128);
+    Str hoisted__Str_self_builder_compile_c_129 = toolchain_extra_args(target, &compiler);
     Vec__Str_push(&_va_Vec_15, &hoisted__Str_self_builder_compile_c_129);
-    Str hoisted__Str_self_builder_compile_c_130 = windows_toolchain_map_args(target, &compiler);
+    Str hoisted__Str_self_builder_compile_c_130 = windows_object_args(target, &compiler);
     Vec__Str_push(&_va_Vec_15, &hoisted__Str_self_builder_compile_c_130);
-    Str hoisted__Str_self_builder_compile_c_131 = priv___src_self_builder_til__ext_c_dir(ext_c_path);
-    Str hoisted__Str_self_builder_compile_c_132 = priv___src_self_builder_til__ext_c_dir(ext_c_path);
-    Str hoisted__Str_self_builder_compile_c_133 = priv___src_self_builder_til__ext_c_dir_mapped(&hoisted__Str_self_builder_compile_c_131);
-    Str_delete(&hoisted__Str_self_builder_compile_c_131, 0);
-    Str hoisted__Str_self_builder_compile_c_134 = clang_resource_map_args(target, &compiler, &hoisted__Str_self_builder_compile_c_132, &hoisted__Str_self_builder_compile_c_133);
-    Str_delete(&hoisted__Str_self_builder_compile_c_132, 0);
-    Str_delete(&hoisted__Str_self_builder_compile_c_133, 0);
-    Vec__Str_push(&_va_Vec_15, &hoisted__Str_self_builder_compile_c_134);
+    Str extra = format(&_va_Vec_15);
+    if (wasm_gui) {
+        U32 hoisted__U32_6 = 3;
+        Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_6);
+        Vec__Str_push(&_va_Vec_0, &_til_str_lits.h00000002b5c5);
+        Str hoisted__Str_self_builder_compile_c_8 = Str_clone(&GENERATED_C_WARNINGS);
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_c_8);
+        Str hoisted__Str_self_builder_compile_c_9 = (Str){.c_str = TIL_OWN_LIT(" -sUSE_GLFW=3 -sASYNCIFY -sALLOW_MEMORY_GROWTH=1", 48ULL), .count = 48ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_c_9);
+        { Str _new = format(&_va_Vec_0); Str_delete(&extra, (Bool){0}); extra = _new; }
+    }
+    U32 hoisted__U32_131 = 4;
+    Vec__Str _va_Vec_16 = Vec__Str_with_capacity(hoisted__U32_131);
+    Str hoisted__Str_self_builder_compile_c_132 = Str_clone(&extra);
+    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_132);
+    Str hoisted__Str_self_builder_compile_c_133 = Str_clone(build_flags);
+    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_133);
+    Str hoisted__Str_self_builder_compile_c_134 = windows_toolchain_map_args(target, &compiler);
+    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_134);
+    Str hoisted__Str_self_builder_compile_c_135 = priv___src_self_builder_til__ext_c_dir(ext_c_path);
+    Str hoisted__Str_self_builder_compile_c_136 = priv___src_self_builder_til__ext_c_dir(ext_c_path);
+    Str hoisted__Str_self_builder_compile_c_137 = priv___src_self_builder_til__ext_c_dir_mapped(&hoisted__Str_self_builder_compile_c_135);
+    Str_delete(&hoisted__Str_self_builder_compile_c_135, 0);
+    Str hoisted__Str_self_builder_compile_c_138 = clang_resource_map_args(target, &compiler, &hoisted__Str_self_builder_compile_c_136, &hoisted__Str_self_builder_compile_c_137);
+    Str_delete(&hoisted__Str_self_builder_compile_c_136, 0);
+    Str_delete(&hoisted__Str_self_builder_compile_c_137, 0);
+    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_138);
     Str_delete(&extra, 0);
-    extra = format(&_va_Vec_15);
+    extra = format(&_va_Vec_16);
     Str werr = (Str){.c_str = TIL_OWN_LIT(" -Werror", 8ULL), .count = 8ULL, .cap = TIL_CAP_LIT};
     Str asan_flags = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     if (asan) {
@@ -450558,58 +450568,58 @@ static I32 priv___src_self_builder_til__compile_c(Str * c_path, Str * bin_path, 
     }
     Str prof_flags = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
     Str prof_link_flags = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    Bool _m_Bool_6 = 0;
+    Bool _m_Bool_10 = 0;
     {
-        Bool hoisted__Bool_10 = 1;
-        Bool hoisted__Bool_11 = ((Bool)(prof == hoisted__Bool_10));
-        if (hoisted__Bool_11) {
-            Bool hoisted__Bool_7 = is_windows_target(target);
-            Bool hoisted__Bool_8 = ((Bool)(!(hoisted__Bool_7)));
-            _m_Bool_6 = hoisted__Bool_8;
+        Bool hoisted__Bool_14 = 1;
+        Bool hoisted__Bool_15 = ((Bool)(prof == hoisted__Bool_14));
+        if (hoisted__Bool_15) {
+            Bool hoisted__Bool_11 = is_windows_target(target);
+            Bool hoisted__Bool_12 = ((Bool)(!(hoisted__Bool_11)));
+            _m_Bool_10 = hoisted__Bool_12;
         } else {
-            Bool hoisted__Bool_9 = 0;
-            _m_Bool_6 = hoisted__Bool_9;
+            Bool hoisted__Bool_13 = 0;
+            _m_Bool_10 = hoisted__Bool_13;
         }
     }
-    if (_m_Bool_6) {
+    if (_m_Bool_10) {
         { Str _new = (Str){.c_str = TIL_OWN_LIT(" -finstrument-functions", 23ULL), .count=23ULL, .cap=TIL_CAP_LIT}; Str_delete(&prof_flags, (Bool){0}); prof_flags = _new; }
-        Bool _m_Bool_12 = 0;
+        Bool _m_Bool_16 = 0;
         {
-            Bool _sw_Bool_13 = ((Bool)((((Target *)(target))->tag) == Target_TAG_MacosX64));
-            Bool hoisted__Bool_16 = 1;
-            Bool hoisted__Bool_17 = ((Bool)(_sw_Bool_13 == hoisted__Bool_16));
-            if (hoisted__Bool_17) {
-                Bool hoisted__Bool_14 = 1;
-                _m_Bool_12 = hoisted__Bool_14;
+            Bool _sw_Bool_17 = ((Bool)((((Target *)(target))->tag) == Target_TAG_MacosX64));
+            Bool hoisted__Bool_20 = 1;
+            Bool hoisted__Bool_21 = ((Bool)(_sw_Bool_17 == hoisted__Bool_20));
+            if (hoisted__Bool_21) {
+                Bool hoisted__Bool_18 = 1;
+                _m_Bool_16 = hoisted__Bool_18;
             } else {
-                Bool hoisted__Bool_15 = ((Bool)((((Target *)(target))->tag) == Target_TAG_MacosArm64));
-                _m_Bool_12 = hoisted__Bool_15;
+                Bool hoisted__Bool_19 = ((Bool)((((Target *)(target))->tag) == Target_TAG_MacosArm64));
+                _m_Bool_16 = hoisted__Bool_19;
             }
         }
-        Bool prof_mac = (_m_Bool_12);
-        Bool _m_Bool_18 = 0;
+        Bool prof_mac = (_m_Bool_16);
+        Bool _m_Bool_22 = 0;
         {
-            Bool hoisted__Bool_21 = 1;
-            Bool hoisted__Bool_22 = ((Bool)(asan == hoisted__Bool_21));
-            if (hoisted__Bool_22) {
-                Bool hoisted__Bool_19 = 1;
-                _m_Bool_18 = hoisted__Bool_19;
-            } else {
-                Bool hoisted__Bool_20 = (prof_mac);
-                _m_Bool_18 = hoisted__Bool_20;
-            }
-        }
-        Bool hoisted__Bool_27 = ((Bool)(!(_m_Bool_18)));
-        if (hoisted__Bool_27) {
-            U32 hoisted__U32_23 = 2;
-            Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_23);
-            Str hoisted__Str_self_builder_compile_c_24 = Str_clone(&prof_flags);
-            Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_c_24);
-            Str hoisted__Str_self_builder_compile_c_25 = (Str){.c_str = TIL_OWN_LIT(" -DTIL_PROF_ALLOC", 17ULL), .count = 17ULL, .cap = TIL_CAP_LIT};
-            Vec__Str_push(&_va_Vec_0, &hoisted__Str_self_builder_compile_c_25);
-            { Str _new = format(&_va_Vec_0); Str_delete(&prof_flags, (Bool){0}); prof_flags = _new; }
-            Bool hoisted__Bool_26 = ((Bool)(!(cptr32)));
+            Bool hoisted__Bool_25 = 1;
+            Bool hoisted__Bool_26 = ((Bool)(asan == hoisted__Bool_25));
             if (hoisted__Bool_26) {
+                Bool hoisted__Bool_23 = 1;
+                _m_Bool_22 = hoisted__Bool_23;
+            } else {
+                Bool hoisted__Bool_24 = (prof_mac);
+                _m_Bool_22 = hoisted__Bool_24;
+            }
+        }
+        Bool hoisted__Bool_31 = ((Bool)(!(_m_Bool_22)));
+        if (hoisted__Bool_31) {
+            U32 hoisted__U32_27 = 2;
+            Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_27);
+            Str hoisted__Str_self_builder_compile_c_28 = Str_clone(&prof_flags);
+            Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_builder_compile_c_28);
+            Str hoisted__Str_self_builder_compile_c_29 = (Str){.c_str = TIL_OWN_LIT(" -DTIL_PROF_ALLOC", 17ULL), .count = 17ULL, .cap = TIL_CAP_LIT};
+            Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_builder_compile_c_29);
+            { Str _new = format(&_va_Vec_1); Str_delete(&prof_flags, (Bool){0}); prof_flags = _new; }
+            Bool hoisted__Bool_30 = ((Bool)(!(cptr32)));
+            if (hoisted__Bool_30) {
                 { Str _new = (Str){.c_str = TIL_OWN_LIT(" -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc", 55ULL), .count=55ULL, .cap=TIL_CAP_LIT}; Str_delete(&prof_link_flags, (Bool){0}); prof_link_flags = _new; }
             }
         }
@@ -450620,117 +450630,117 @@ static I32 priv___src_self_builder_til__compile_c(Str * c_path, Str * bin_path, 
     }
     Str ext_dir = (Str){.c_str = TIL_OWN_LIT(".", 1ULL), .count = 1ULL, .cap = TIL_CAP_LIT};
     I64 slash = Str_rfind(ext_c_path, &_til_str_lits.h00000002b5d4);
-    I64 hoisted__I64_136 = 0;
-    Bool hoisted__Bool_137 = ((Bool)(slash >= hoisted__I64_136));
-    if (hoisted__Bool_137) {
-        U32 hoisted__U32_28 = 0;
-        U32 hoisted__U32_29 = I64_to_usize(slash);
-        Str hoisted__Str_self_builder_compile_c_30 = Str_substr(ext_c_path, hoisted__U32_28, hoisted__U32_29);
-        { Str _new = shell_path(&hoisted__Str_self_builder_compile_c_30); Str_delete(&ext_dir, (Bool){0}); ext_dir = _new; }
-        Str_delete(&hoisted__Str_self_builder_compile_c_30, 0);
+    I64 hoisted__I64_140 = 0;
+    Bool hoisted__Bool_141 = ((Bool)(slash >= hoisted__I64_140));
+    if (hoisted__Bool_141) {
+        U32 hoisted__U32_32 = 0;
+        U32 hoisted__U32_33 = I64_to_usize(slash);
+        Str hoisted__Str_self_builder_compile_c_34 = Str_substr(ext_c_path, hoisted__U32_32, hoisted__U32_33);
+        { Str _new = shell_path(&hoisted__Str_self_builder_compile_c_34); Str_delete(&ext_dir, (Bool){0}); ext_dir = _new; }
+        Str_delete(&hoisted__Str_self_builder_compile_c_34, 0);
     }
     Str ext_c_arg = shell_path(ext_c_path);
     Str user_part = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    U32 hoisted__U32_138 = ((uc.count));
-    U32 hoisted__U32_139 = 0;
-    Bool hoisted__Bool_140 = ((Bool)(hoisted__U32_138 > hoisted__U32_139));
-    if (hoisted__Bool_140) {
+    U32 hoisted__U32_142 = ((uc.count));
+    U32 hoisted__U32_143 = 0;
+    Bool hoisted__Bool_144 = ((Bool)(hoisted__U32_142 > hoisted__U32_143));
+    if (hoisted__Bool_144) {
         I64 c_slash = Str_rfind(c_path, &_til_str_lits.h00000002b5d4);
         I64 c_dot = Str_rfind(c_path, &_til_str_lits.h00000002b5d3);
         Str c_base = Str_clone(c_path);
-        Bool hoisted__Bool_78 = ((Bool)(c_dot > c_slash));
-        if (hoisted__Bool_78) {
-            U32 hoisted__U32_31 = 0;
-            U32 hoisted__U32_32 = I64_to_usize(c_dot);
-            { Str _new = Str_substr(c_path, hoisted__U32_31, hoisted__U32_32); Str_delete(&c_base, (Bool){0}); c_base = _new; }
+        Bool hoisted__Bool_82 = ((Bool)(c_dot > c_slash));
+        if (hoisted__Bool_82) {
+            U32 hoisted__U32_35 = 0;
+            U32 hoisted__U32_36 = I64_to_usize(c_dot);
+            { Str _new = Str_substr(c_path, hoisted__U32_35, hoisted__U32_36); Str_delete(&c_base, (Bool){0}); c_base = _new; }
         }
-        U32 hoisted__U32_79 = 2;
-        Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_79);
-        Str hoisted__Str_self_builder_compile_c_80 = Str_clone(&c_base);
-        Vec__Str_push(&_va_Vec_7, &hoisted__Str_self_builder_compile_c_80);
-        Vec__Str_push(&_va_Vec_7, &_til_str_lits.h9eb5f3da7b0f);
-        Str fwd_path = format(&_va_Vec_7);
+        U32 hoisted__U32_83 = 2;
+        Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_83);
+        Str hoisted__Str_self_builder_compile_c_84 = Str_clone(&c_base);
+        Vec__Str_push(&_va_Vec_8, &hoisted__Str_self_builder_compile_c_84);
+        Vec__Str_push(&_va_Vec_8, &_til_str_lits.h9eb5f3da7b0f);
+        Str fwd_path = format(&_va_Vec_8);
         Vec__Str files = Str_split(&uc, &_til_str_lits.h00000002b5c5);
         Str all_objs = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
         {
-            Vec__Str *_fc_Vec__Str_33 = &files;
-            USize _fi_USize_33 = 0;
+            Vec__Str *_fc_Vec__Str_37 = &files;
+            USize _fi_USize_37 = 0;
             while (1) {
-                U32 hoisted__U32_41 = ((_fc_Vec__Str_33->count));
-                Bool _wcond_Bool_34 = ((Bool)(_fi_USize_33 < hoisted__U32_41));
-                if (!(_wcond_Bool_34)) {
+                U32 hoisted__U32_45 = ((_fc_Vec__Str_37->count));
+                Bool _wcond_Bool_38 = ((Bool)(_fi_USize_37 < hoisted__U32_45));
+                if (!(_wcond_Bool_38)) {
                     break;
                 }
-                USize fi = (_fi_USize_33);
-                Str *file = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_33->data))) + (((U64)(((U64)(_fi_USize_33)) * ((U64)(12)))))))));
-                U32 hoisted__U32_42 = 1;
-                U32 hoisted__U32_43 = ((U32)(_fi_USize_33 + hoisted__U32_42));
-                _fi_USize_33 = hoisted__U32_43;
-                U32 hoisted__U32_44 = ((file->count));
-                U32 hoisted__U32_45 = 0;
-                Bool hoisted__Bool_46 = ((Bool)(hoisted__U32_44 == hoisted__U32_45));
-                if (hoisted__Bool_46) {
+                USize fi = (_fi_USize_37);
+                Str *file = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_37->data))) + (((U64)(((U64)(_fi_USize_37)) * ((U64)(12)))))))));
+                U32 hoisted__U32_46 = 1;
+                U32 hoisted__U32_47 = ((U32)(_fi_USize_37 + hoisted__U32_46));
+                _fi_USize_37 = hoisted__U32_47;
+                U32 hoisted__U32_48 = ((file->count));
+                U32 hoisted__U32_49 = 0;
+                Bool hoisted__Bool_50 = ((Bool)(hoisted__U32_48 == hoisted__U32_49));
+                if (hoisted__Bool_50) {
                     continue;
                 }
-                U32 hoisted__U32_47 = 4;
-                Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_47);
-                Str hoisted__Str_self_builder_compile_c_48 = Str_clone(&c_base);
-                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_c_48);
-                Vec__Str_push(&_va_Vec_3, &_til_str_lits.h0652edff17c2);
-                Str hoisted__Str_self_builder_compile_c_50 = U32_to_str(fi);
-                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_c_50);
-                Vec__Str_push(&_va_Vec_3, &_til_str_lits.h0000005970a2);
-                Str user_obj = format(&_va_Vec_3);
-                U32 hoisted__U32_52 = 2;
-                Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_52);
-                Vec__Str_push(&_va_Vec_4, &_til_str_lits.hf2451a393756);
-                Str hoisted__Str_self_builder_compile_c_54 = Str_clone(&fwd_path);
+                U32 hoisted__U32_51 = 4;
+                Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_51);
+                Str hoisted__Str_self_builder_compile_c_52 = Str_clone(&c_base);
+                Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_c_52);
+                Vec__Str_push(&_va_Vec_4, &_til_str_lits.h0652edff17c2);
+                Str hoisted__Str_self_builder_compile_c_54 = U32_to_str(fi);
                 Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_c_54);
-                Str fwd_flag = format(&_va_Vec_4);
-                U32 hoisted__U32_55 = 14;
-                Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_55);
-                Str hoisted__Str_self_builder_compile_c_56 = Str_clone(&compiler);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_56);
-                Str hoisted__Str_self_builder_compile_c_57 = Str_clone(&extra);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_57);
-                Str hoisted__Str_self_builder_compile_c_58 = Str_clone(&werr);
+                Vec__Str_push(&_va_Vec_4, &_til_str_lits.h0000005970a2);
+                Str user_obj = format(&_va_Vec_4);
+                U32 hoisted__U32_56 = 2;
+                Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_56);
+                Vec__Str_push(&_va_Vec_5, &_til_str_lits.hf2451a393756);
+                Str hoisted__Str_self_builder_compile_c_58 = Str_clone(&fwd_path);
                 Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_58);
-                Str hoisted__Str_self_builder_compile_c_59 = Str_clone(&asan_flags);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_59);
-                Str hoisted__Str_self_builder_compile_c_60 = Str_clone(&prof_flags);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_60);
-                Str hoisted__Str_self_builder_compile_c_61 = Str_clone(&usize_flags);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_61);
-                Vec__Str_push(&_va_Vec_5, &_til_str_lits.h00000b87411b);
-                Str hoisted__Str_self_builder_compile_c_63 = Str_clone(&ext_dir);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_63);
-                Str hoisted__Str_self_builder_compile_c_64 = Str_clone(&fwd_flag);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_64);
-                Str hoisted__Str_self_builder_compile_c_65 = Str_clone(&ifl);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_65);
-                Vec__Str_push(&_va_Vec_5, &_til_str_lits.h00017c6f67f5);
-                Str hoisted__Str_self_builder_compile_c_67 = Str_clone(file);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_67);
-                Vec__Str_push(&_va_Vec_5, &_til_str_lits.h00017c6f6981);
-                Str hoisted__Str_self_builder_compile_c_69 = Str_clone(&user_obj);
-                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_c_69);
-                Str obj_cmd = format(&_va_Vec_5);
+                Str fwd_flag = format(&_va_Vec_5);
+                U32 hoisted__U32_59 = 14;
+                Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_59);
+                Str hoisted__Str_self_builder_compile_c_60 = Str_clone(&compiler);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_60);
+                Str hoisted__Str_self_builder_compile_c_61 = Str_clone(&extra);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_61);
+                Str hoisted__Str_self_builder_compile_c_62 = Str_clone(&werr);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_62);
+                Str hoisted__Str_self_builder_compile_c_63 = Str_clone(&asan_flags);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_63);
+                Str hoisted__Str_self_builder_compile_c_64 = Str_clone(&prof_flags);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_64);
+                Str hoisted__Str_self_builder_compile_c_65 = Str_clone(&usize_flags);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_65);
+                Vec__Str_push(&_va_Vec_6, &_til_str_lits.h00000b87411b);
+                Str hoisted__Str_self_builder_compile_c_67 = Str_clone(&ext_dir);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_67);
+                Str hoisted__Str_self_builder_compile_c_68 = Str_clone(&fwd_flag);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_68);
+                Str hoisted__Str_self_builder_compile_c_69 = Str_clone(&ifl);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_69);
+                Vec__Str_push(&_va_Vec_6, &_til_str_lits.h00017c6f67f5);
+                Str hoisted__Str_self_builder_compile_c_71 = Str_clone(file);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_71);
+                Vec__Str_push(&_va_Vec_6, &_til_str_lits.h00017c6f6981);
+                Str hoisted__Str_self_builder_compile_c_73 = Str_clone(&user_obj);
+                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_73);
+                Str obj_cmd = format(&_va_Vec_6);
                 Str_delete(&fwd_flag, 0);
                 I32 obj_result = system_cmd(&obj_cmd);
-                I32 hoisted__I32_70 = 0;
-                Bool hoisted__Bool_71 = ((Bool)(obj_result != hoisted__I32_70));
-                if (hoisted__Bool_71) {
-                    U32 hoisted__U32_35 = 2;
-                    Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_35);
-                    Vec__Str_push(&_va_Vec_1, &_til_str_lits.hd034e3593544);
-                    Str hoisted__Str_self_builder_compile_c_37 = Str_clone(file);
-                    Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_builder_compile_c_37);
-                    U32 hoisted__U32_38 = 1;
-                    Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_38);
-                    Str hoisted__Str_self_builder_compile_c_39 = format(&_va_Vec_1);
-                    Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_builder_compile_c_39);
-                    println(&_va_Vec_2);
-                    I32 hoisted__I32_40 = 1;
+                I32 hoisted__I32_74 = 0;
+                Bool hoisted__Bool_75 = ((Bool)(obj_result != hoisted__I32_74));
+                if (hoisted__Bool_75) {
+                    U32 hoisted__U32_39 = 2;
+                    Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_39);
+                    Vec__Str_push(&_va_Vec_2, &_til_str_lits.hd034e3593544);
+                    Str hoisted__Str_self_builder_compile_c_41 = Str_clone(file);
+                    Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_builder_compile_c_41);
+                    U32 hoisted__U32_42 = 1;
+                    Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_42);
+                    Str hoisted__Str_self_builder_compile_c_43 = format(&_va_Vec_2);
+                    Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_c_43);
+                    println(&_va_Vec_3);
+                    I32 hoisted__I32_44 = 1;
                     Str_delete(&obj_cmd, 0);
                     Str_delete(&user_obj, 0);
                     Str_delete(&all_objs, 0);
@@ -450749,17 +450759,17 @@ static I32 priv___src_self_builder_til__compile_c(Str * c_path, Str * bin_path, 
                     Str_delete(&uc, 0);
                     Str_delete(&user_part, 0);
                     Str_delete(&usize_flags, 0);
-                    return hoisted__I32_40;
+                    return hoisted__I32_44;
                 }
                 Str_delete(&obj_cmd, 0);
-                U32 hoisted__U32_72 = 3;
-                Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_72);
-                Str hoisted__Str_self_builder_compile_c_73 = Str_clone(&all_objs);
-                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_73);
-                Vec__Str_push(&_va_Vec_6, &_til_str_lits.h00000002b5c5);
-                Str hoisted__Str_self_builder_compile_c_75 = Str_clone(&user_obj);
-                Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_c_75);
-                { Str _new = format(&_va_Vec_6); Str_delete(&all_objs, (Bool){0}); all_objs = _new; }
+                U32 hoisted__U32_76 = 3;
+                Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_76);
+                Str hoisted__Str_self_builder_compile_c_77 = Str_clone(&all_objs);
+                Vec__Str_push(&_va_Vec_7, &hoisted__Str_self_builder_compile_c_77);
+                Vec__Str_push(&_va_Vec_7, &_til_str_lits.h00000002b5c5);
+                Str hoisted__Str_self_builder_compile_c_79 = Str_clone(&user_obj);
+                Vec__Str_push(&_va_Vec_7, &hoisted__Str_self_builder_compile_c_79);
+                { Str _new = format(&_va_Vec_7); Str_delete(&all_objs, (Bool){0}); all_objs = _new; }
                 Str_delete(&user_obj, 0);
             }
         }
@@ -450770,81 +450780,81 @@ static I32 priv___src_self_builder_til__compile_c(Str * c_path, Str * bin_path, 
         Str_delete(&all_objs, 0);
     }
     Str dyn_flag = (Str){.c_str = TIL_OWN_LIT(" -rdynamic", 10ULL), .count = 10ULL, .cap = TIL_CAP_LIT};
-    Bool hoisted__Bool_141 = is_windows_target(target);
-    if (hoisted__Bool_141) {
+    Bool hoisted__Bool_145 = is_windows_target(target);
+    if (hoisted__Bool_145) {
         { Str _new = (Str){.c_str = TIL_OWN_LIT(" -Wl,--export-all-symbols", 25ULL), .count=25ULL, .cap=TIL_CAP_LIT}; Str_delete(&dyn_flag, (Bool){0}); dyn_flag = _new; }
     }
-    Bool hoisted__Bool_142 = ((Bool)((((Target *)(target))->tag) == Target_TAG_Wasm32));
-    if (hoisted__Bool_142) {
+    Bool hoisted__Bool_146 = ((Bool)((((Target *)(target))->tag) == Target_TAG_Wasm32));
+    if (hoisted__Bool_146) {
         { Str _new = _til_str_lits.h000000001505; Str_delete(&dyn_flag, (Bool){0}); dyn_flag = _new; }
     }
     Str sys_libs = target_system_libs(target);
     Str wasm_js_flags = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    Bool hoisted__Bool_143 = ((Bool)((((Target *)(target))->tag) == Target_TAG_Wasm32));
-    if (hoisted__Bool_143) {
+    Bool hoisted__Bool_147 = ((Bool)((((Target *)(target))->tag) == Target_TAG_Wasm32));
+    if (hoisted__Bool_147) {
         { Str _new = (Str){.c_str = TIL_OWN_LIT(" -sSINGLE_FILE -sALLOW_MEMORY_GROWTH=1", 38ULL), .count=38ULL, .cap=TIL_CAP_LIT}; Str_delete(&wasm_js_flags, (Bool){0}); wasm_js_flags = _new; }
         if (wasm_gui) {
-            U32 hoisted__U32_83 = 2;
-            Vec__Str _va_Vec_8 = Vec__Str_with_capacity(hoisted__U32_83);
-            Str hoisted__Str_self_builder_compile_c_84 = (Str){.c_str = TIL_OWN_LIT(" -sSINGLE_FILE --shell-file ", 28ULL), .count = 28ULL, .cap = TIL_CAP_LIT};
-            Vec__Str_push(&_va_Vec_8, &hoisted__Str_self_builder_compile_c_84);
-            Str hoisted__Str_self_builder_compile_c_85 = shell_path(gui_shell);
-            Vec__Str_push(&_va_Vec_8, &hoisted__Str_self_builder_compile_c_85);
-            { Str _new = format(&_va_Vec_8); Str_delete(&wasm_js_flags, (Bool){0}); wasm_js_flags = _new; }
+            U32 hoisted__U32_87 = 2;
+            Vec__Str _va_Vec_9 = Vec__Str_with_capacity(hoisted__U32_87);
+            Str hoisted__Str_self_builder_compile_c_88 = (Str){.c_str = TIL_OWN_LIT(" -sSINGLE_FILE --shell-file ", 28ULL), .count = 28ULL, .cap = TIL_CAP_LIT};
+            Vec__Str_push(&_va_Vec_9, &hoisted__Str_self_builder_compile_c_88);
+            Str hoisted__Str_self_builder_compile_c_89 = shell_path(gui_shell);
+            Vec__Str_push(&_va_Vec_9, &hoisted__Str_self_builder_compile_c_89);
+            { Str _new = format(&_va_Vec_9); Str_delete(&wasm_js_flags, (Bool){0}); wasm_js_flags = _new; }
         }
     }
     Str stamp_flag = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
-    U32 hoisted__U32_144 = ((build_stamp->count));
-    U32 hoisted__U32_145 = 0;
-    Bool hoisted__Bool_146 = ((Bool)(hoisted__U32_144 > hoisted__U32_145));
-    if (hoisted__Bool_146) {
-        U32 hoisted__U32_86 = 2;
-        Vec__Str _va_Vec_9 = Vec__Str_with_capacity(hoisted__U32_86);
-        Vec__Str_push(&_va_Vec_9, &_til_str_lits.h2acf834c7e8f);
-        Str hoisted__Str_self_builder_compile_c_88 = Str_clone(build_stamp);
-        Vec__Str_push(&_va_Vec_9, &hoisted__Str_self_builder_compile_c_88);
-        { Str _new = format(&_va_Vec_9); Str_delete(&stamp_flag, (Bool){0}); stamp_flag = _new; }
-    }
-    Bool hoisted__Bool_147 = target_links_named_objects(target);
-    if (hoisted__Bool_147) {
-        U32 hoisted__U32_89 = 5;
-        Vec__Str _va_Vec_10 = Vec__Str_with_capacity(hoisted__U32_89);
-        Str hoisted__Str_self_builder_compile_c_90 = Str_clone(&werr);
-        Vec__Str_push(&_va_Vec_10, &hoisted__Str_self_builder_compile_c_90);
-        Str hoisted__Str_self_builder_compile_c_91 = Str_clone(&asan_flags);
-        Vec__Str_push(&_va_Vec_10, &hoisted__Str_self_builder_compile_c_91);
-        Str hoisted__Str_self_builder_compile_c_92 = Str_clone(&prof_flags);
+    U32 hoisted__U32_148 = ((build_stamp->count));
+    U32 hoisted__U32_149 = 0;
+    Bool hoisted__Bool_150 = ((Bool)(hoisted__U32_148 > hoisted__U32_149));
+    if (hoisted__Bool_150) {
+        U32 hoisted__U32_90 = 2;
+        Vec__Str _va_Vec_10 = Vec__Str_with_capacity(hoisted__U32_90);
+        Vec__Str_push(&_va_Vec_10, &_til_str_lits.h2acf834c7e8f);
+        Str hoisted__Str_self_builder_compile_c_92 = Str_clone(build_stamp);
         Vec__Str_push(&_va_Vec_10, &hoisted__Str_self_builder_compile_c_92);
-        Str hoisted__Str_self_builder_compile_c_93 = Str_clone(&usize_flags);
-        Vec__Str_push(&_va_Vec_10, &hoisted__Str_self_builder_compile_c_93);
-        Str hoisted__Str_self_builder_compile_c_94 = Str_clone(&stamp_flag);
-        Vec__Str_push(&_va_Vec_10, &hoisted__Str_self_builder_compile_c_94);
-        U32 hoisted__U32_95 = 4;
-        Vec__Str _va_Vec_11 = Vec__Str_with_capacity(hoisted__U32_95);
-        Str hoisted__Str_self_builder_compile_c_96 = Str_clone(&asan_flags);
+        { Str _new = format(&_va_Vec_10); Str_delete(&stamp_flag, (Bool){0}); stamp_flag = _new; }
+    }
+    Bool hoisted__Bool_151 = target_links_named_objects(target);
+    if (hoisted__Bool_151) {
+        U32 hoisted__U32_93 = 5;
+        Vec__Str _va_Vec_11 = Vec__Str_with_capacity(hoisted__U32_93);
+        Str hoisted__Str_self_builder_compile_c_94 = Str_clone(&werr);
+        Vec__Str_push(&_va_Vec_11, &hoisted__Str_self_builder_compile_c_94);
+        Str hoisted__Str_self_builder_compile_c_95 = Str_clone(&asan_flags);
+        Vec__Str_push(&_va_Vec_11, &hoisted__Str_self_builder_compile_c_95);
+        Str hoisted__Str_self_builder_compile_c_96 = Str_clone(&prof_flags);
         Vec__Str_push(&_va_Vec_11, &hoisted__Str_self_builder_compile_c_96);
-        Str hoisted__Str_self_builder_compile_c_97 = Str_clone(&prof_link_flags);
+        Str hoisted__Str_self_builder_compile_c_97 = Str_clone(&usize_flags);
         Vec__Str_push(&_va_Vec_11, &hoisted__Str_self_builder_compile_c_97);
-        Str hoisted__Str_self_builder_compile_c_98 = target_link_extra_args(target, &compiler);
+        Str hoisted__Str_self_builder_compile_c_98 = Str_clone(&stamp_flag);
         Vec__Str_push(&_va_Vec_11, &hoisted__Str_self_builder_compile_c_98);
-        Str hoisted__Str_self_builder_compile_c_99 = Str_clone(&dyn_flag);
-        Vec__Str_push(&_va_Vec_11, &hoisted__Str_self_builder_compile_c_99);
-        U32 hoisted__U32_100 = 4;
-        Vec__Str _va_Vec_12 = Vec__Str_with_capacity(hoisted__U32_100);
-        Str hoisted__Str_self_builder_compile_c_101 = Str_clone(&user_part);
+        U32 hoisted__U32_99 = 4;
+        Vec__Str _va_Vec_12 = Vec__Str_with_capacity(hoisted__U32_99);
+        Str hoisted__Str_self_builder_compile_c_100 = Str_clone(&asan_flags);
+        Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_builder_compile_c_100);
+        Str hoisted__Str_self_builder_compile_c_101 = Str_clone(&prof_link_flags);
         Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_builder_compile_c_101);
-        Str hoisted__Str_self_builder_compile_c_102 = Str_clone(&lf);
+        Str hoisted__Str_self_builder_compile_c_102 = target_link_extra_args(target, &compiler);
         Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_builder_compile_c_102);
-        Vec__Str_push(&_va_Vec_12, &_til_str_lits.h00000002b5c5);
-        Str hoisted__Str_self_builder_compile_c_104 = Str_clone(&sys_libs);
-        Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_builder_compile_c_104);
-        Str hoisted__Str_self_builder_compile_c_105 = format(&_va_Vec_10);
-        Str hoisted__Str_self_builder_compile_c_106 = format(&_va_Vec_11);
-        Str hoisted__Str_self_builder_compile_c_107 = format(&_va_Vec_12);
-        I32 hoisted__I32_108 = priv___src_self_builder_til__compile_c_named_objects(&compiler, &extra, &hoisted__Str_self_builder_compile_c_105, &hoisted__Str_self_builder_compile_c_106, &ext_dir, bin_path, c_path, &ext_c_arg, &hoisted__Str_self_builder_compile_c_107);
-        Str_delete(&hoisted__Str_self_builder_compile_c_105, 0);
-        Str_delete(&hoisted__Str_self_builder_compile_c_106, 0);
-        Str_delete(&hoisted__Str_self_builder_compile_c_107, 0);
+        Str hoisted__Str_self_builder_compile_c_103 = Str_clone(&dyn_flag);
+        Vec__Str_push(&_va_Vec_12, &hoisted__Str_self_builder_compile_c_103);
+        U32 hoisted__U32_104 = 4;
+        Vec__Str _va_Vec_13 = Vec__Str_with_capacity(hoisted__U32_104);
+        Str hoisted__Str_self_builder_compile_c_105 = Str_clone(&user_part);
+        Vec__Str_push(&_va_Vec_13, &hoisted__Str_self_builder_compile_c_105);
+        Str hoisted__Str_self_builder_compile_c_106 = Str_clone(&lf);
+        Vec__Str_push(&_va_Vec_13, &hoisted__Str_self_builder_compile_c_106);
+        Vec__Str_push(&_va_Vec_13, &_til_str_lits.h00000002b5c5);
+        Str hoisted__Str_self_builder_compile_c_108 = Str_clone(&sys_libs);
+        Vec__Str_push(&_va_Vec_13, &hoisted__Str_self_builder_compile_c_108);
+        Str hoisted__Str_self_builder_compile_c_109 = format(&_va_Vec_11);
+        Str hoisted__Str_self_builder_compile_c_110 = format(&_va_Vec_12);
+        Str hoisted__Str_self_builder_compile_c_111 = format(&_va_Vec_13);
+        I32 hoisted__I32_112 = priv___src_self_builder_til__compile_c_named_objects(&compiler, &extra, &hoisted__Str_self_builder_compile_c_109, &hoisted__Str_self_builder_compile_c_110, &ext_dir, bin_path, c_path, &ext_c_arg, &hoisted__Str_self_builder_compile_c_111);
+        Str_delete(&hoisted__Str_self_builder_compile_c_109, 0);
+        Str_delete(&hoisted__Str_self_builder_compile_c_110, 0);
+        Str_delete(&hoisted__Str_self_builder_compile_c_111, 0);
         Str_delete(&asan_flags, 0);
         Str_delete(&compiler, 0);
         Str_delete(&dyn_flag, 0);
@@ -450861,56 +450871,56 @@ static I32 priv___src_self_builder_til__compile_c(Str * c_path, Str * bin_path, 
         Str_delete(&user_part, 0);
         Str_delete(&usize_flags, 0);
         Str_delete(&wasm_js_flags, 0);
-        return hoisted__I32_108;
+        return hoisted__I32_112;
     }
-    U32 hoisted__U32_148 = 24;
-    Vec__Str _va_Vec_16 = Vec__Str_with_capacity(hoisted__U32_148);
-    Str hoisted__Str_self_builder_compile_c_149 = Str_clone(&compiler);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_149);
-    Str hoisted__Str_self_builder_compile_c_150 = Str_clone(&extra);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_150);
-    Str hoisted__Str_self_builder_compile_c_151 = Str_clone(&werr);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_151);
-    Str hoisted__Str_self_builder_compile_c_152 = Str_clone(&asan_flags);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_152);
-    Str hoisted__Str_self_builder_compile_c_153 = Str_clone(&prof_flags);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_153);
-    Str hoisted__Str_self_builder_compile_c_154 = Str_clone(&usize_flags);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_154);
-    Str hoisted__Str_self_builder_compile_c_155 = Str_clone(&stamp_flag);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_155);
-    Str hoisted__Str_self_builder_compile_c_156 = Str_clone(&prof_link_flags);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_156);
-    Str hoisted__Str_self_builder_compile_c_157 = target_link_extra_args(target, &compiler);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_157);
-    Str hoisted__Str_self_builder_compile_c_158 = Str_clone(&wasm_js_flags);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_158);
-    Str hoisted__Str_self_builder_compile_c_159 = (Str){.c_str = TIL_OWN_LIT(" -g", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_159);
-    Str hoisted__Str_self_builder_compile_c_160 = Str_clone(&dyn_flag);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_160);
-    Vec__Str_push(&_va_Vec_16, &_til_str_lits.h00000b87411b);
-    Str hoisted__Str_self_builder_compile_c_162 = Str_clone(&ext_dir);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_162);
-    Vec__Str_push(&_va_Vec_16, &_til_str_lits.h00017c6f6981);
-    Str hoisted__Str_self_builder_compile_c_164 = Str_clone(bin_path);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_164);
-    Vec__Str_push(&_va_Vec_16, &_til_str_lits.h00000002b5c5);
-    Str hoisted__Str_self_builder_compile_c_166 = Str_clone(c_path);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_166);
-    Vec__Str_push(&_va_Vec_16, &_til_str_lits.h00000002b5c5);
-    Str hoisted__Str_self_builder_compile_c_168 = Str_clone(&ext_c_arg);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_168);
-    Str hoisted__Str_self_builder_compile_c_169 = Str_clone(&user_part);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_169);
-    Str hoisted__Str_self_builder_compile_c_170 = Str_clone(&lf);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_170);
-    Vec__Str_push(&_va_Vec_16, &_til_str_lits.h00000002b5c5);
-    Str hoisted__Str_self_builder_compile_c_172 = Str_clone(&sys_libs);
+    U32 hoisted__U32_152 = 24;
+    Vec__Str _va_Vec_17 = Vec__Str_with_capacity(hoisted__U32_152);
+    Str hoisted__Str_self_builder_compile_c_153 = Str_clone(&compiler);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_153);
+    Str hoisted__Str_self_builder_compile_c_154 = Str_clone(&extra);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_154);
+    Str hoisted__Str_self_builder_compile_c_155 = Str_clone(&werr);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_155);
+    Str hoisted__Str_self_builder_compile_c_156 = Str_clone(&asan_flags);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_156);
+    Str hoisted__Str_self_builder_compile_c_157 = Str_clone(&prof_flags);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_157);
+    Str hoisted__Str_self_builder_compile_c_158 = Str_clone(&usize_flags);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_158);
+    Str hoisted__Str_self_builder_compile_c_159 = Str_clone(&stamp_flag);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_159);
+    Str hoisted__Str_self_builder_compile_c_160 = Str_clone(&prof_link_flags);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_160);
+    Str hoisted__Str_self_builder_compile_c_161 = target_link_extra_args(target, &compiler);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_161);
+    Str hoisted__Str_self_builder_compile_c_162 = Str_clone(&wasm_js_flags);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_162);
+    Str hoisted__Str_self_builder_compile_c_163 = (Str){.c_str = TIL_OWN_LIT(" -g", 3ULL), .count = 3ULL, .cap = TIL_CAP_LIT};
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_163);
+    Str hoisted__Str_self_builder_compile_c_164 = Str_clone(&dyn_flag);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_164);
+    Vec__Str_push(&_va_Vec_17, &_til_str_lits.h00000b87411b);
+    Str hoisted__Str_self_builder_compile_c_166 = Str_clone(&ext_dir);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_166);
+    Vec__Str_push(&_va_Vec_17, &_til_str_lits.h00017c6f6981);
+    Str hoisted__Str_self_builder_compile_c_168 = Str_clone(bin_path);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_168);
+    Vec__Str_push(&_va_Vec_17, &_til_str_lits.h00000002b5c5);
+    Str hoisted__Str_self_builder_compile_c_170 = Str_clone(c_path);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_170);
+    Vec__Str_push(&_va_Vec_17, &_til_str_lits.h00000002b5c5);
+    Str hoisted__Str_self_builder_compile_c_172 = Str_clone(&ext_c_arg);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_172);
+    Str hoisted__Str_self_builder_compile_c_173 = Str_clone(&user_part);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_173);
+    Str hoisted__Str_self_builder_compile_c_174 = Str_clone(&lf);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_174);
+    Vec__Str_push(&_va_Vec_17, &_til_str_lits.h00000002b5c5);
+    Str hoisted__Str_self_builder_compile_c_176 = Str_clone(&sys_libs);
     Str_delete(&ifl, 0);
     Str_delete(&uc, 0);
-    Vec__Str_push(&_va_Vec_16, &hoisted__Str_self_builder_compile_c_172);
-    Str cmd = format(&_va_Vec_16);
+    Vec__Str_push(&_va_Vec_17, &hoisted__Str_self_builder_compile_c_176);
+    Str cmd = format(&_va_Vec_17);
     Str_delete(&asan_flags, 0);
     Str_delete(&compiler, 0);
     Str_delete(&dyn_flag, 0);
@@ -450926,20 +450936,20 @@ static I32 priv___src_self_builder_til__compile_c(Str * c_path, Str * bin_path, 
     Str_delete(&usize_flags, 0);
     Str_delete(&wasm_js_flags, 0);
     I32 result = system_cmd(&cmd);
-    I32 hoisted__I32_173 = 0;
-    Bool hoisted__Bool_174 = ((Bool)(result != hoisted__I32_173));
-    if (hoisted__Bool_174) {
-        U32 hoisted__U32_109 = 1;
-        Vec__Str _va_Vec_13 = Vec__Str_with_capacity(hoisted__U32_109);
-        Vec__Str_push(&_va_Vec_13, &_til_str_lits.h428394d136d0);
-        println(&_va_Vec_13);
-        I32 hoisted__I32_111 = 1;
+    I32 hoisted__I32_177 = 0;
+    Bool hoisted__Bool_178 = ((Bool)(result != hoisted__I32_177));
+    if (hoisted__Bool_178) {
+        U32 hoisted__U32_113 = 1;
+        Vec__Str _va_Vec_14 = Vec__Str_with_capacity(hoisted__U32_113);
+        Vec__Str_push(&_va_Vec_14, &_til_str_lits.h428394d136d0);
+        println(&_va_Vec_14);
+        I32 hoisted__I32_115 = 1;
         Str_delete(&cmd, 0);
-        return hoisted__I32_111;
+        return hoisted__I32_115;
     }
     Str_delete(&cmd, 0);
-    I32 hoisted__I32_175 = 0;
-    return hoisted__I32_175;
+    I32 hoisted__I32_179 = 0;
+    return hoisted__I32_179;
 }
 
 static Str priv___src_self_builder_til__mac_debug_root_flags(void) {
@@ -479780,6 +479790,7 @@ int main(int argc, char **argv) {
     EMPTY_FIELD_LAYOUT.is_funcptr = hoisted__Bool_g39;
     EMPTY_FIELD_LAYOUT.is_cptr = hoisted__Bool_g40;
     EMPTY_FIELD_LAYOUT.owned_scalar_size = 0;
+    GENERATED_C_WARNINGS = (Str){.c_str = TIL_OWN_LIT("-Wall -Wextra -Wno-misleading-indentation", 41ULL), .count=41ULL, .cap=TIL_CAP_LIT};
     I64Name = _til_str_lits.h00000b87f098;
     U8Name = _til_str_lits.h000000597572;
     I8Name = _til_str_lits.h0000005973e6;
@@ -479801,8 +479812,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-df88193eb", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("df88193eb1e687cae8a3f0d92e16ffadd7b4b46e", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-bdd4e3f03", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("bdd4e3f0301d31e9d3c3da3d907151daeea93983", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Vec__Str _va_main_args = {0};
