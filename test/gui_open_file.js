@@ -1,37 +1,69 @@
 // Optional #507 browser picker probe: node test/gui_open_file.js
+// Requires bin/til, the vendored emsdk and Chromium.
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {withBrowser}=require('./gui_temperature');
+const {execFileSync}=require('node:child_process');
+const {emccRuntime}=require('./gui_price_wasm');
 
-const page=`<!doctype html><meta charset="utf-8"><title>Open file</title>
+function page(dir) {
+    const cwd=path.resolve(dir);
+    fs.copyFileSync('examples/lib/editor_document.til',path.join(cwd,'editor_document.til'));
+    fs.writeFileSync(path.join(cwd,'openfile.til'),fs.readFileSync('test/gui_open_document.til','utf8')
+        .replace('import("../examples/lib/editor_document")','import("editor_document")'));
+    execFileSync(path.resolve('bin/til'),['translate','--target=wasm32','-c','openfile.c','openfile.til'],{cwd,encoding:'utf8'});
+    const names=['prepare','bytes','size_bytes','pick_name','picked','cancelled','failed','edit',
+        'read_name','read_content','read_status','is_dirty'].map(s=>'til_openfile__'+s);
+    const runtime=emccRuntime(cwd,names,'openfile','createEditor');
+    return `<!doctype html><meta charset="utf-8"><title>Open file</title><main inert>
 <label>Open file <input id="picker" type="file"></label>
-<output id="name"></output><textarea id="documentText" data-dirty="false"></textarea><output id="status"></output>
-<script>
+<output id="name"></output><textarea id="documentText"></textarea><output id="status"></output></main>
+<script>${runtime.replace(/<\/script/gi,'<\\/script')}</script>
+<script>createEditor().then(wasm=>{
 const picker=document.getElementById('picker'), text=document.getElementById('documentText');
-const statusLine=document.getElementById('status');
-text.addEventListener('input',()=>{ text.dataset.dirty='true'; statusLine.value='Edited'; });
+const encoder=new TextEncoder(), decoder=new TextDecoder('utf-8',{fatal:true});
+function put(bytes) {
+    wasm._til_openfile__prepare(bytes.length);
+    wasm.HEAPU8.set(bytes,wasm._til_openfile__bytes()>>>0);
+}
+function get(select) {
+    select(); const ptr=wasm._til_openfile__bytes()>>>0, len=wasm._til_openfile__size_bytes();
+    return decoder.decode(wasm.HEAPU8.subarray(ptr,ptr+len));
+}
+function render() {
+    document.getElementById('name').value=get(wasm._til_openfile__read_name);
+    document.getElementById('status').value=get(wasm._til_openfile__read_status);
+    const contents=get(wasm._til_openfile__read_content);
+    if(text.value!==contents) text.value=contents;
+    text.dataset.dirty=String(!!wasm._til_openfile__is_dirty());
+}
+text.addEventListener('input',()=>{ put(encoder.encode(text.value)); wasm._til_openfile__edit(); render(); });
 picker.addEventListener('click',()=>{ picker.value=''; });
-picker.addEventListener('cancel',()=>{ statusLine.value='Cancelled'; });
+function cancel() { wasm._til_openfile__cancelled(); render(); }
+picker.addEventListener('cancel',cancel);
 picker.addEventListener('change',async()=>{
     const file=picker.files[0];
-    if (!file) { statusLine.value='Cancelled'; return; }
+    if (!file) { cancel(); return; }
     picker.disabled=true;
+    let bytes;
     try {
-        const contents=await file.text();
-        document.getElementById('name').value=file.name;
-        text.value=contents; text.dataset.dirty='false'; statusLine.value='Opened';
-    } catch (error) { statusLine.value='Read failed: '+error.name; }
+        bytes=new Uint8Array(await file.arrayBuffer());
+    } catch (error) { put(encoder.encode(error.name)); wasm._til_openfile__failed(); render(); return; }
     finally { picker.disabled=false; }
+    put(encoder.encode(file.name)); wasm._til_openfile__pick_name();
+    put(bytes); wasm._til_openfile__picked(); render();
 });
-</script>`;
+render(); document.querySelector('main').inert=false;
+});</script>`;
+}
 
 async function main() {
     const dir=fs.mkdtempSync('tmp/gui-open-');
     try {
         const html=path.join(dir,'open.html'), file=path.resolve(dir,'note.txt'), note='T\u00e9';
-        fs.writeFileSync(html,page); fs.writeFileSync(file,note);
+        fs.writeFileSync(html,page(dir)); fs.writeFileSync(file,note);
         await withBrowser(html,path.join(dir,'profile'),async({cmd,evaluate})=>{
             const {root}=await cmd('DOM.getDocument');
             const {nodeId}=await cmd('DOM.querySelector',{nodeId:root.nodeId,selector:'#picker'});
@@ -57,6 +89,9 @@ async function main() {
             await clickPicker(false);
             await cmd('DOM.setFileInputFiles',{nodeId,files:[path.resolve(dir,'missing.txt')]});
             await outcome(/^Read failed: /,note+' unsaved');
+            fs.writeFileSync(file,Buffer.from([255])); await clickPicker(false);
+            await cmd('DOM.setFileInputFiles',{nodeId,files:[file]});
+            await outcome(/^Read failed: invalid UTF-8$/,note+' unsaved');
         });
         console.log('Chromium Open, Cancel and read failure passed');
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }

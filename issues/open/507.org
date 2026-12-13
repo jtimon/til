@@ -41,7 +41,24 @@ run also selected ~note.txt~ and cancelled a second picker. On the web,
 selected ~File~ asynchronously. Both read T followed by U+00E9, preserve
 the edited document on cancellation and distinguish failure to read a
 missing file. Only a successful read replaces the editor's filename and
-buffer. These checks cover behavior; the portable picker API remains open.
+buffer. Both now call ~EditorDocument.apply_open~ in
+[[file:../../examples/lib/editor_document.til][the editor's Til model]]. The Chromium probe compiles that same handler with
+~bin/til~ and the vendored emsdk. JS reads the selected ~File~ as bytes
+and passes the filename and data through WASM memory; Til owns the edited
+lines, dirty flag and status. An invalid UTF-8 file also leaves the unsaved
+document intact. These checks cover behavior; the portable picker API remains open.
+
+Android: ~python3 test/gui_open_android.py emulator-5554~ builds and installs
+a test Activity on an already booted, unlocked disposable emulator (see the
+script for SDK prerequisites). It opens the system document picker with
+~ACTION_OPEN_DOCUMENT~, queries ~DISPLAY_NAME~ on the returned ~content://~
+URI, and reads its stream on a worker thread. Generated JNI bindings pass
+the name and bytes to the same Til handler. A fixture DocumentsProvider
+supplies opaque document IDs and can fail a real stream open. Verified on
+API 28 x86_64: selecting ~note.txt~ loads T followed by U+00E9; after
+editing, Back in the picker leaves the name, text and dirty flag intact.
+Choosing ~unavailable.txt~ reports the read error and preserves them too.
+No shared-storage path or broad storage permission is required.
 
 *** Proposed: general web-like forms for mode gui
 

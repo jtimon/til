@@ -111,12 +111,15 @@ async function clangRuntime(cwd,sysroot,names,castLocation) {
     }`;
 }
 
-function emccRuntime(cwd,names) {
+function emccRuntime(cwd,names,stem='price',factory='createPrice') {
     const emcc=path.resolve('vendor/emscripten/upstream/emscripten/emcc');
-    execFileSync(emcc,['-Oz','-flto','--no-entry','-I'+path.resolve('src/self/codegen'),'price.c','-sEXPORTED_RUNTIME_METHODS=HEAPU8',
-        '-sEXPORTED_FUNCTIONS='+JSON.stringify(names.map(n=>'_'+n)),'-sMODULARIZE','-sEXPORT_NAME=createPrice',
-        '-sENVIRONMENT=web','-sSINGLE_FILE','-sSINGLE_FILE_BINARY_ENCODE=0','-o','price.js'],{cwd});
-    return fs.readFileSync(path.join(cwd,'price.js'),'utf8');
+    const ext=path.resolve('src/self/codegen');
+    execFileSync(emcc,['-Oz','-flto','-DTIL_LIBRARY_BUILD','-include',stem+'_forward.h','-I'+ext,
+        '-c',path.join(ext,'ext.c'),'-o','ext.o'],{cwd});
+    execFileSync(emcc,['-Oz','-flto','--no-entry','-I'+ext,stem+'.c','ext.o','-sEXPORTED_RUNTIME_METHODS=HEAPU8',
+        '-sEXPORTED_FUNCTIONS='+JSON.stringify(names.map(n=>'_'+n)),'-sMODULARIZE','-sEXPORT_NAME='+factory,
+        '-sENVIRONMENT=web','-sSINGLE_FILE','-sSINGLE_FILE_BINARY_ENCODE=0','-o',stem+'.js'],{cwd});
+    return fs.readFileSync(path.join(cwd,stem+'.js'),'utf8');
 }
 
 async function wasmPage(dir,source,sysroot) {
@@ -187,4 +190,5 @@ async function main() {
         console.log('JS and WASM price forms passed');
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 }
-main().catch(err=>{console.error(err);process.exitCode=1;});
+module.exports={emccRuntime};
+if (require.main===module) main().catch(err=>{console.error(err);process.exitCode=1;});

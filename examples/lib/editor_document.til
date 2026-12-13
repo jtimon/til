@@ -1,0 +1,25 @@
+mode lib
+
+SelectedDocument := struct { name: Str; contents: Str }
+OpenOutcome := enum { Opened: SelectedDocument, Cancelled, Failed: Str }
+
+EditorDocument := struct {
+    filename := ""
+    lines := Vec(Str).new()
+    dirty := false
+    status := ""
+namespace:
+    apply_open := func(mut self: EditorDocument, outcome: OpenOutcome) returns Bool {
+        switch outcome {
+        case .Opened(file):
+            if !file.contents.is_valid_utf8() { self.status = "Read failed: invalid UTF-8"; return false }
+            self.lines = file.contents.split("\n")
+            self.filename = file.name.clone()
+            self.dirty = false; self.status = "Opened"
+            return true
+        case .Cancelled: self.status = "Cancelled"
+        case .Failed(reason): self.status = format("Read failed: ", reason)
+        }
+        return false
+    }
+}

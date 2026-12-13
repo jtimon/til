@@ -5,34 +5,32 @@ import("../src/modes/gui", Colors.*)
 // Full editor and IDE development lives in https://github.com/jtimon/tiled.
 
 import("../src/std/file")
+import("lib/editor_document")
 
 // The desktop picker returns an empty path on cancel. Replace the active
 // document only after the selected file has been read successfully.
-priv open_selection := proc(path: Str, mut filename: Str, mut lines: Vec(Str)) returns Bool throws FileError {
-    if path.is_empty() { return false }
+priv desktop_selection := proc(path: Str) returns OpenOutcome {
+    if path.is_empty() { return OpenOutcome.Cancelled }
     content := File.readfile(path)?
-    mut loaded := Vec(Str).new()
-    if content.is_empty() { loaded.push(own "") }
-    else { for part: Str in content.split("\n") { loaded.push(own part.clone()) } }
-    lines = loaded
-    filename = path.clone()
-    return true
+    catch (err: FileError) { return OpenOutcome.Failed(err.to_str()) }
+    return OpenOutcome.Opened(SelectedDocument(name=path.clone(), contents=content))
 }
 
 test_open_selection := test() {
     path := File.temp_path()!
     text := format("T", Str.from_codepoint(0xe9))
     File.writefile(path, text)!
-    mut name := ""; mut lines := Vec(Str).new()
-    assert(open_selection(path, name, lines)!)
-    assert_eq(Str, name, path); assert_eq(Str, lines[0], text)
-    lines[0] = format(text, " unsaved")
-    assert(!open_selection("", name, lines)!)
+    mut doc := EditorDocument()
+    assert(doc.apply_open(desktop_selection(path)))
+    assert_eq(Str, doc.filename, path); assert_eq(Str, doc.lines[0], text)
+    doc.lines[0] = format(text, " unsaved"); doc.dirty = true
+    assert(!doc.apply_open(desktop_selection(""))); assert_eq(Str, doc.status, "Cancelled")
+    assert(doc.dirty); assert_eq(Str, doc.lines[0], format(text, " unsaved"))
     missing := format(path, "-missing")
-    mut failed := false
-    open_selection(missing, name, lines)?
-    catch (err: FileError) { failed = err.path == missing && err.code != 0 }
-    assert(failed); assert_eq(Str, name, path); assert_eq(Str, lines[0], format(text, " unsaved"))
+    assert(!doc.apply_open(desktop_selection(missing))); assert(doc.status.contains(missing))
+    File.writefile(path, Str.from_byte(255))!
+    assert(!doc.apply_open(desktop_selection(path))); assert_eq(Str, doc.status, "Read failed: invalid UTF-8")
+    assert(doc.dirty); assert_eq(Str, doc.filename, path); assert_eq(Str, doc.lines[0], format(text, " unsaved"))
     File.remove(path)!
 }
 
@@ -45,26 +43,15 @@ main := proc(args: ..Str) {
     status_h : I32 = 24
 
     // Parse filename from args
-    mut filename := ""
-    if args.len() > 0 {
-        ref a : Str = args[0]
-        filename = a.clone()
-    }
-
-    // Lines buffer
-    mut lines := Vec(Str).new()
+    mut doc := EditorDocument()
+    ref mut filename: Str = doc.filename
+    ref mut lines: Vec(Str) = doc.lines
 
     // Load file or start with one empty line
-    if filename.len() > 0 {
-        content := File.readfile(filename)!
-        if content.len() > 0 {
-            parts := content.split("\n")
-            for p : Str in parts {
-                lines.push(own p.clone())
-            }
-        } else {
-            lines.push(own "")
-        }
+    if args.len() > 0 && args[0].len() > 0 {
+        content := File.readfile(args[0])!
+        if !doc.apply_open(OpenOutcome.Opened(SelectedDocument(name=args[0].clone(), contents=content))) { panic(doc.status) }
+        doc.status = ""
     } else {
         lines.push(own "")
     }
@@ -72,8 +59,8 @@ main := proc(args: ..Str) {
     mut cursor_x : I32 = 0
     mut cursor_y : I32 = 0
     mut scroll_y : I32 = 0
-    mut dirty := false
-    mut status_msg := ""
+    ref mut dirty: Bool = doc.dirty
+    ref mut status_msg: Str = doc.status
     mut status_timer : I64 = 0
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE.cast(U32))
@@ -97,7 +84,7 @@ main := proc(args: ..Str) {
         // Ctrl+S = save
         if ctrl && IsKeyPressed(83) {
             if filename.len() == 0 {
-                filename = save_file_dialog("Save file", "")
+                doc.filename = save_file_dialog("Save file", "")
             }
             if filename.len() > 0 {
                 content := join(lines, "\n")
@@ -111,20 +98,12 @@ main := proc(args: ..Str) {
         // Ctrl+O = open file
         if ctrl && IsKeyPressed(79) {
             path := open_file_dialog("Open file", "")
-            mut opened := false
-            opened = open_selection(path, filename, lines)?
-            catch (err: FileError) {
-                status_msg = err.to_str()
-                status_timer = 2000
-            }
-            if opened {
+            if doc.apply_open(desktop_selection(path)) {
                 cursor_x = 0
                 cursor_y = 0
                 scroll_y = 0
-                dirty = false
-                status_msg = "Opened!"
-                status_timer = 2000
             }
+            status_timer = 2000
         }
 
         // Arrow keys

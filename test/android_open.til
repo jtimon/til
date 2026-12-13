@@ -1,0 +1,23 @@
+mode lib
+import("../examples/lib/editor_document")
+
+priv mut doc := EditorDocument()
+
+// Copy exactly the selected bytes. Decoding them to a Java String first
+// would silently replace malformed UTF-8 before Til can validate it.
+opened := func(name: Str, bytes: Vec(U8)) {
+    mut contents := Str.with_capacity(bytes.len())
+    if bytes.len() > 0 {
+        memcpy(contents.c_str, bytes.data, bytes.len().to_uptr())
+        contents.count = bytes.len()
+        memset(ptr_add(contents.c_str, contents.count), 0, 1)
+    }
+    doc.apply_open(OpenOutcome.Opened(SelectedDocument(name=name.clone(), contents=contents)))
+}
+cancelled := func() { doc.apply_open(OpenOutcome.Cancelled) }
+failed := func(reason: Str) { doc.apply_open(OpenOutcome.Failed(reason.clone())) }
+edited := func(text: Str) { doc.lines = text.split("\n"); doc.dirty = true; doc.status = "Edited" }
+document_name := func() returns Str { return doc.filename.clone() }
+document_text := func() returns Str { return join(doc.lines, "\n") }
+document_status := func() returns Str { return doc.status.clone() }
+document_dirty := func() returns Bool { return doc.dirty }

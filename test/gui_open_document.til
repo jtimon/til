@@ -1,0 +1,25 @@
+mode lib
+import("../examples/lib/editor_document")
+
+priv mut doc := EditorDocument()
+priv mut buffer := ""
+priv mut selected_name := ""
+
+// JS borrows this buffer only until the next call that replaces it.
+prepare := func(size: USize) {
+    buffer = Str.with_capacity(size)
+    if size > 0 { buffer.count = size; memset(ptr_add(buffer.c_str, size), 0, 1) }
+}
+bytes := func() returns ref I8 { return buffer.c_str }
+size_bytes := func() returns USize { return buffer.len() }
+
+pick_name := func() { selected_name = buffer.clone() }
+picked := func() { doc.apply_open(OpenOutcome.Opened(SelectedDocument(name=selected_name.clone(), contents=buffer.clone()))) }
+cancelled := func() { doc.apply_open(OpenOutcome.Cancelled) }
+failed := func() { doc.apply_open(OpenOutcome.Failed(buffer.clone())) }
+edit := func() { doc.lines = buffer.split("\n"); doc.dirty = true; doc.status = "Edited" }
+
+read_name := func() { buffer = doc.filename.clone() }
+read_content := func() { buffer = join(doc.lines, "\n") }
+read_status := func() { buffer = doc.status.clone() }
+is_dirty := func() returns Bool { return doc.dirty }
