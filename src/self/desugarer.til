@@ -6059,6 +6059,9 @@ priv hoist_expr := proc(mut ctx: Context, mut expr: Expr, mut hoisted: Vec(Expr)
         if is_ctor_call.and(hoist_sdef_o.is_some()) {
         switch hoist_sdef_o.unwrap().node_type {
         case .StructDef(h_sdd):
+            // The tag is a compile-time constant. Keep it on the box so
+            // reachability can retain the concrete clone/delete methods.
+            if h_sdd.is_interface && hoist_fi == 0 && arg.node_type.is_literal_num() { continue }
             mut fld_own := OwnType.Shallow
             mut field_type := Type.None
             if hoist_fi < h_sdd.fields.len() {

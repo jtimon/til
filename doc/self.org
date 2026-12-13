@@ -1635,14 +1635,17 @@
   enums and are cloned through the same methods, keeping templates immutable.
 
   Interfaces use the frontend's existing synthetic fields, inline:
-  ~{Str iface_type_name, native pointer iface_val}~ (24 bytes at USize32,
-  32 at USize64). Locals, fields and results follow the ordinary aggregate
+  ~{U64 iface_type_id, native pointer iface_val}~ (16 bytes on x86-64
+  at both USize widths). Locals, fields and results follow the ordinary aggregate
   value/caller-result convention. Borrowing a concrete needs no allocation;
   an owning interface retains its independently owned concrete payload.
-  The immutable type name is emitted as literal metadata, including on clone.
+  The compiler hashes the resolved concrete type name with FNV-1a-64 and
+  checks for collisions in the compilation. Zero denotes the empty box.
+  This changes the layout: rebuild libraries that exchange these values
+  together with their callers. A tag identifies a type, not a schema.
 
   Signature-preserving native dispatchers select prepared implementations by
-  that type name, including copied defaults and overrides. They preserve normal
+  that ID, including copied defaults and overrides. They preserve normal
   argument evaluation, mut/ref parameters, owned arguments, borrowed returns and
   lowered throw slots. Self arguments must carry the same concrete type, with
   the same diagnostic as C on a mismatch. An owned Self parameter moves its

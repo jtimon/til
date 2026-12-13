@@ -501,7 +501,7 @@ and runs each remaining payload's concrete ~delete~ when cleared. See
 
 **** Interface-typed locals (#432)
 
-An interface value is a fat box ~{iface_type_name, iface_val}~ whose
+An interface value is a fat box ~{iface_type_id, iface_val}~ whose
 ~iface_val~ points at the concrete; an interface has no values of its own
 (~Drawable()~ is a typer error), a value is always a boxed struct or enum
 that implements it. The box itself is an ordinary

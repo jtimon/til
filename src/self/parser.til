@@ -19,8 +19,28 @@ SymbolPool := struct {
     // only IDs here avoids a second owned copy of every spelling. Capacity
     // starts at 1024 and doubles, so bucket reduction uses a bit mask.
     buckets := Vec(Sym).new()
+    // Only types used as runtime tags. Keep the spelling in the symbol
+    // pool; a compilation-local symbol number never enters a box.
+    interface_tags := Map(U64, Sym).new()
     next : Sym = 1
 namespace:
+    interface_id := func(mut self: SymbolPool, name: Str) returns U64 {
+        id := hash_str(name)
+        if id == 0 { panic("interface type ID zero is reserved for an empty box: ", name) }
+        if self.interface_tags.has(id) {
+            ref prior: Str = self.resolve(self.interface_tags[id])
+            if prior != name { panic("interface type ID collision: ", prior, " and ", name) }
+        } else {
+            sym := self.intern(name)
+            self.interface_tags.set(id, own sym)
+        }
+        return id
+    }
+
+    interface_name := func(self: SymbolPool, id: U64) returns ref Str {
+        return self.resolve(self.interface_tags[id])
+    }
+
     rebuild := func(mut self: SymbolPool, count: USize) {
         self.buckets.clear()
         for _ in 0..count { self.buckets.push(own 0) }

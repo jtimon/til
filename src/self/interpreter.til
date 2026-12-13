@@ -281,9 +281,10 @@ priv heap_clone := func(struct_name: Str, data: Dynamic, mut ctx: Context) retur
         // source box owned or borrowed its concrete -- the same deep copy
         // gen_interface_clone_delete_for_stmt generates. Only the empty
         // Iface() box (no concrete, no payload) copies as is.
-        ref type_fl : FieldLayout = ctx_field_layout(struct_name, "iface_type_name", ctx)
-        ref type_name : Str = ptr_add(data, type_fl.offset)
-        if type_name.len() > 0 {
+        ref type_fl : FieldLayout = ctx_field_layout(struct_name, "iface_type_id", ctx)
+        ref tag : U64 = ptr_add(data, type_fl.offset)
+        if tag != 0 {
+            ref type_name: Str = ctx.symbols.interface_name(tag)
             ref val_fl : FieldLayout = ctx_field_layout(struct_name, "iface_val", ctx)
             ref src_val : Dynamic = deref(ptr_add(data, val_fl.offset))
             cloned_val : Dynamic = heap_clone_by_type(type_from_name_init_name(type_name, ctx.scope, ctx.symbols), src_val, ctx)
@@ -4039,9 +4040,10 @@ priv eval_interface_call := proc(mut scope: Scope, e: Expr, iface_name: Str, met
     } else {
         box = eval_expr_raw_info(scope, e.children[1], ctx, receiver_info)
     }
-    ref tag_fl : FieldLayout = ctx_field_layout(iface_name, "iface_type_name", ctx)
+    ref tag_fl : FieldLayout = ctx_field_layout(iface_name, "iface_type_id", ctx)
     ref value_fl : FieldLayout = ctx_field_layout(iface_name, "iface_val", ctx)
-    ref concrete_name : Str = ptr_add(box, tag_fl.offset)
+    ref tag: U64 = ptr_add(box, tag_fl.offset)
+    ref concrete_name: Str = ctx.symbols.interface_name(tag)
     concrete_type := type_from_name_init_name(concrete_name, ctx.scope, ctx.symbols)
     target_o := ns_func_def(concrete_name, method, ctx)
     if target_o.is_none() { panic("interface dispatch: no implementation of ", iface_name, ".", method) }
@@ -4067,8 +4069,8 @@ priv eval_interface_call := proc(mut scope: Scope, e: Expr, iface_name: Str, met
         } else {
             arg_box = eval_expr_raw_info(scope, e.children[pi + 1], ctx, arg_info)
         }
-        ref arg_name : Str = ptr_add(arg_box, tag_fl.offset)
-        if arg_name != concrete_name { panic("interface dispatch: Self arguments have different runtime types") }
+        ref arg_tag : U64 = ptr_add(arg_box, tag_fl.offset)
+        if arg_tag != tag { panic("interface dispatch: Self arguments have different runtime types") }
         boxes.push(own InterfaceCallBox(data = arg_box, release = param.own_type.is(OwnType.Own).or(arg_info.is_ref.not())))
         call.children[pi + 1] = bind_interface_receiver(dispatch_scope, arg_box, iface_name, concrete_type, pi, param.own_type.is(OwnType.Own), e, ctx)
     }
@@ -4080,9 +4082,7 @@ priv eval_interface_call := proc(mut scope: Scope, e: Expr, iface_name: Str, met
     if contract.sig.return_own_type.is(OwnType.Ref) { info.source_type_p = result_info.source_type_p }
     if contract.sig.return_type == iface_name {
         mut wrapped : Dynamic = EvalHeap.heap_alloc(ctx_total_size(iface_name, ctx))
-        tag_copy : Dynamic = heap_clone("Str", to_ptr(concrete_name), ctx)
-        memcpy(ptr_add(wrapped, tag_fl.offset), tag_copy, tag_fl.size)
-        EvalHeap.heap_free(own tag_copy)
+        write_u64(ptr_add(wrapped, tag_fl.offset), tag)
         write_ptr(ptr_add(wrapped, value_fl.offset), result)
         result = wrapped
     }
@@ -4930,11 +4930,12 @@ priv heap_drop_struct := func(struct_name: Str, mut data: Dynamic, mut ctx: Cont
     if sl.is_interface {
         // A consumed receiver (bind_interface_receiver) leaves a null payload
         // behind: the moved-out state, nothing left to drop.
-        ref type_fl : FieldLayout = ctx_field_layout(struct_name, "iface_type_name", ctx)
-        ref type_name : Str = ptr_add(data, type_fl.offset)
+        ref type_fl : FieldLayout = ctx_field_layout(struct_name, "iface_type_id", ctx)
+        ref tag : U64 = ptr_add(data, type_fl.offset)
         ref val_fl : FieldLayout = ctx_field_layout(struct_name, "iface_val", ctx)
         ref mut iface_val : Dynamic = deref(ptr_add(data, val_fl.offset))
-        if type_name.len().gt(0).and(iface_val.is_null().not()) {
+        if iface_val.is_null().not() {
+            ref type_name: Str = ctx.symbols.interface_name(tag)
             heap_drop_by_type(type_from_name_init_name(type_name, ctx.scope, ctx.symbols), iface_val, ctx)
             mut owned_iface_val : Dynamic = iface_val
             EvalHeap.heap_free(own owned_iface_val)
@@ -11533,7 +11534,13 @@ priv dispatch_init := func(mut ctx: Context) {
 }
 
 priv h_dyn_call := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) returns Bool {
-    type_name := eval_str_owned(s, e.children[1], ctx)
+    mut type_name := ""
+    if e.children[1].til_type().is(Type.Primitive) {
+        tag := eval_u64_arg(s, e.children[1], ctx)
+        type_name = ctx.symbols.interface_name(tag).clone()
+    } else {
+        type_name = eval_str_owned(s, e.children[1], ctx)
+    }
     method := eval_str_owned(s, e.children[2], ctx)
 
     // Build fake AST: Type.method(args...)

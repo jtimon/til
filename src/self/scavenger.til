@@ -135,14 +135,14 @@ priv scav_seed_reflect_roots := func(e: Expr, hoisted: Map(Str, Str), mut workli
 }
 
 // #432: the interface an interface handle's dyn_call dispatches for. The
-// handle's generated clone/delete pass `self.iface_type_name`; the base of
+// handle's generated clone/delete pass `self.iface_type_id`; the base of
 // that field access is the handle, whose type is the interface. "" for any
 // other runtime type-name expression (a dyn_* container's elem_type, a
 // Tuple element's stored name), which keeps the bare wildcard.
 priv dyn_call_iface_scope := func(tn_expr: Expr, symbols: SymbolPool) returns Str {
     switch tn_expr.node_type {
     case .FieldAccess(fad):
-        if fad.field_access_name(symbols.names) != "iface_type_name" { return "" }
+        if fad.field_access_name(symbols.names) != "iface_type_id" { return "" }
         if tn_expr.children.len() == 0 { return "" }
         return Str.clone(type_name_ref(tn_expr.children[0].til_type(), symbols))
     case: return ""
@@ -279,8 +279,8 @@ priv collect_refs_node := func(e: Expr, mut refs: Vec(Str), symbols: SymbolPool,
     case .Literal(Literal.Str(cr_lit)):
         // #326: a Str LITERAL is how a type name enters the runtime. Every
         // by-name dispatch -- dyn_call/dyn_fn/dyn_size_of, the dyn_*
-        // containers' `elem_type: Str`, KwargsMap, Tuple.push_type_name, an
-        // interface box's iface_type_name -- reads a string, and the only
+        // containers' `elem_type: Str`, KwargsMap, Tuple.push_type_name --
+        // reads a string, and the only
         // places a program can produce one are a literal like this and
         // dyn_type_to_str(T) (whose T is an Ident, already an edge above).
         // So the literal IS the edge: `DynVec.new_type_name("Widget")` is
@@ -328,9 +328,13 @@ priv collect_refs_node := func(e: Expr, mut refs: Vec(Str), symbols: SymbolPool,
         // concrete tag here, before their lifecycle calls erase it.
         if e.children.len() == 3 && e.children[0].node_type.is(NodeType.Ident) && ident_of(e.children[0]).ident_name(symbols.names) == "Any" {
             switch e.children[1].node_type {
-            case .Literal(Literal.Str(tn)):
-                push_qn(refs, tn, "clone")
-                push_qn(refs, tn, "delete")
+            case .Literal(Literal.Num(tag)):
+                id := tag.literal_num_text().to_u64()
+                if id != 0 {
+                    ref tn: Str = symbols.interface_name(id)
+                    push_qn(refs, tn, "clone")
+                    push_qn(refs, tn, "delete")
+                }
             case:
             }
         }
@@ -444,7 +448,7 @@ priv collect_refs_node := func(e: Expr, mut refs: Vec(Str), symbols: SymbolPool,
                     // and the type name (child(1)) is a literal
                     // too, keep exactly Type.method; when it is a runtime
                     // expression (interface dispatch reads the box's
-                    // iface_type_name field), keep `method` on every type
+                    // iface_type_id field), keep `method` on every type
                     // via the "*.method" wildcard the reachability walk
                     // expands (see scavenge_visited_imported).
                     if e.children.len() >= 3 {
@@ -454,10 +458,14 @@ priv collect_refs_node := func(e: Expr, mut refs: Vec(Str), symbols: SymbolPool,
                             case .Literal(Literal.Str(dyn_tname)):
                                 vec_push_str(refs, dyn_tname)
                                 push_qn(refs, dyn_tname, dyn_mname)
+                            case .Literal(Literal.Num(tag)):
+                                ref concrete: Str = symbols.interface_name(tag.literal_num_text().to_u64())
+                                vec_push_str(refs, concrete)
+                                push_qn(refs, concrete, dyn_mname)
                             case:
                                 // #432: the interface handle's generated
-                                // clone/delete read the type name off
-                                // `self.iface_type_name`, so the target is
+                                // clone/delete read the type ID off
+                                // `self.iface_type_id`, so the target is
                                 // some IMPLEMENTER of that interface. Record
                                 // "Iface*.m" and let the BFS expand it over
                                 // the reached implementers only, instead of

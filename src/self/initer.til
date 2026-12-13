@@ -3170,7 +3170,7 @@ priv init_macro_lower_type_tests := func(mut e: Expr, scope: TypeScope, symbols:
         case .Ident(callee):
             ref name : Str = callee.ident_name(symbols.names)
             query := type_arg_query_name(name, scope, symbols)
-            if query.len() > 0 {
+            if query.len() > 0 && query != "type_arg_interface_id" {
                 def_o := scope.lookup_func_by_sym(callee.ident_sym(), symbols)
                 if def_o.is_some() {
                     if funcdef_of(def_o.unwrap()).sig.func_type.is_core() {
@@ -6192,22 +6192,22 @@ priv init_declarations_unit := proc(path: Str, mut program: Expr, mut scope: Typ
 // implementer's own method. Mirrors the other gen_* synthesis helpers.
 // #269: an interface value is a BOX: the (source-fieldless) interface struct
 // gets two synthetic fields so a value of interface type can carry the
-// concrete implementer at runtime. `iface_type_name` is the implementer's
-// type name ("Circle"), stamped by the typer at each coercion site where the
+// concrete implementer at runtime. `iface_type_id` is the implementer's
+// stable ID, stamped by the typer at each coercion site where the
 // concrete type is statically known; `iface_val` is a borrowed pointer to
 // the concrete value. A method call on an interface-typed receiver lowers to
 // dyn_call/dyn_call_ret on those two fields (see the typer's interface
 // dispatch rewrite). Runs BEFORE clone/delete generation so the generated
 // helpers cover the new fields.
-gen_interface_box_fields_for_stmt := func(mut stmt: Expr, mut symbols: SymbolPool) {
+gen_interface_box_fields_for_stmt := func(mut stmt: Expr) {
     if stmt.node_type.is(NodeType.Decl).not() { return }
     switch stmt.children[0].node_type {
     case .StructDef(sdd):
         if sdd.is_interface.not() { return }
-        if sdd.fields_index.has("iface_type_name") { return }
-        mut tag_decl := Declaration(name = "iface_type_name", til_type = Type.StructSym(symbols.intern("Str")),
+        if sdd.fields_index.has("iface_type_id") { return }
+        mut tag_decl := Declaration(name = "iface_type_id", til_type = Type.Primitive(Primitive.U64),
             is_mut = true, own_type = OwnType.Shallow,
-            default_value = Option(Expr).Some(own Expr.new(own NodeType.Literal(Literal.Str("")), stmt.line, stmt.col)))
+            default_value = Option(Expr).Some(own Expr.new(own literal_num_node("0"), stmt.line, stmt.col)))
         sdd.push_field(own tag_decl)
         mut val_decl := Declaration(name = "iface_val", til_type = Type.Dynamic,
             is_mut = true, own_type = OwnType.Ref,
@@ -6232,24 +6232,24 @@ priv iface_self_field := func(stmt: Expr, fname: Str, mut symbols: SymbolPool) r
     return fa
 }
 
-// dyn_call_ret(self.iface_type_name, "clone", 1, self.iface_val): a heap deep
+// dyn_call_ret(self.iface_type_id, "clone", 1, self.iface_val): a heap deep
 // copy of the boxed concrete (dyn_call_clone mallocs and clones the result).
 priv iface_dyn_clone_call := func(stmt: Expr, mut symbols: SymbolPool) returns Expr {
     mut dc := Expr.new(own NodeType.FCall(FCallData()), stmt.line, stmt.col)
     dc.add_child(own Expr.new(own ident_node(symbols.intern("dyn_call_ret")), stmt.line, stmt.col))
-    dc.add_child(own iface_self_field(stmt, "iface_type_name", symbols))
+    dc.add_child(own iface_self_field(stmt, "iface_type_id", symbols))
     dc.add_child(own Expr.new(own NodeType.Literal(Literal.Str("clone")), stmt.line, stmt.col))
     dc.add_child(own Expr.new(own literal_num_node("1"), stmt.line, stmt.col))
     dc.add_child(own iface_self_field(stmt, "iface_val", symbols))
     return dc
 }
 
-// dyn_call(self.iface_type_name, "delete", 2, self.iface_val, true): free the
+// dyn_call(self.iface_type_id, "delete", 2, self.iface_val, true): free the
 // heap copy an owned box holds.
 priv iface_dyn_delete_call := func(stmt: Expr, mut symbols: SymbolPool) returns Expr {
     mut dc := Expr.new(own NodeType.FCall(FCallData()), stmt.line, stmt.col)
     dc.add_child(own Expr.new(own ident_node(symbols.intern("dyn_call")), stmt.line, stmt.col))
-    dc.add_child(own iface_self_field(stmt, "iface_type_name", symbols))
+    dc.add_child(own iface_self_field(stmt, "iface_type_id", symbols))
     dc.add_child(own Expr.new(own NodeType.Literal(Literal.Str("delete")), stmt.line, stmt.col))
     dc.add_child(own Expr.new(own literal_num_node("2"), stmt.line, stmt.col))
     dc.add_child(own iface_self_field(stmt, "iface_val", symbols))
@@ -6257,11 +6257,11 @@ priv iface_dyn_delete_call := func(stmt: Expr, mut symbols: SymbolPool) returns 
     return dc
 }
 
-// Iface(iface_type_name = <tn>, iface_val = <val>)
+// Iface(iface_type_id = <tn>, iface_val = <val>)
 iface_box_ctor := func(stmt: Expr, sname: Str, own tn: Expr, own val: Expr, mut symbols: SymbolPool) returns Expr {
     mut ctor := Expr.new(own NodeType.FCall(FCallData()), stmt.line, stmt.col)
     ctor.add_child(own Expr.new(own ident_node(symbols.intern(sname)), stmt.line, stmt.col))
-    mut na1 := Expr.new(own NodeType.NamedArg("iface_type_name"), stmt.line, stmt.col)
+    mut na1 := Expr.new(own NodeType.NamedArg("iface_type_id"), stmt.line, stmt.col)
     na1.add_child(own tn)
     ctor.add_child(own na1)
     mut na2 := Expr.new(own NodeType.NamedArg("iface_val"), stmt.line, stmt.col)
@@ -6306,8 +6306,7 @@ gen_interface_clone_delete_for_stmt := func(mut stmt: Expr, mut symbols: SymbolP
         has_delete := sdd.ns_index.has("delete")
 
         if has_clone.not() {
-            // return Iface(self.iface_type_name.clone(), <deep copy>)
-            mut owned_tn := make_method_call_fcall(own iface_self_field(stmt, "iface_type_name", symbols), "clone", stmt.line, stmt.col, symbols)
+            mut owned_tn := iface_self_field(stmt, "iface_type_id", symbols)
             mut owned_box := iface_box_ctor(stmt, sname, own owned_tn, own iface_dyn_clone_call(stmt, symbols), symbols)
             mut owned_ret := Expr.new(own NodeType.Return, stmt.line, stmt.col)
             owned_ret.add_child(own owned_box)
@@ -6319,7 +6318,7 @@ gen_interface_clone_delete_for_stmt := func(mut stmt: Expr, mut symbols: SymbolP
                 mut empty_if := Expr.new(own NodeType.If, stmt.line, stmt.col)
                 empty_if.add_child(own make_method_call_fcall(own iface_self_field(stmt, "iface_val", symbols), "is_null", stmt.line, stmt.col, symbols))
                 mut empty_ret := Expr.new(own NodeType.Return, stmt.line, stmt.col)
-                empty_ret.add_child(own iface_box_ctor(stmt, sname, own Expr.new(own NodeType.Literal(Literal.Str("")), stmt.line, stmt.col),
+                empty_ret.add_child(own iface_box_ctor(stmt, sname, own Expr.new(own literal_num_node("0"), stmt.line, stmt.col),
                     own Expr.new(own NodeType.Literal(Literal.Null), stmt.line, stmt.col), symbols))
                 mut empty_body := Expr.new(own NodeType.Body, stmt.line, stmt.col)
                 empty_body.add_child(own empty_ret)
@@ -6351,14 +6350,6 @@ gen_interface_clone_delete_for_stmt := func(mut stmt: Expr, mut symbols: SymbolP
             del_if.add_child(own val_present)
             del_if.add_child(own del_then)
 
-            // self.iface_type_name.delete(false)
-            mut tn_del_acc := Expr.new(own field_access_node(symbols.intern("delete")), stmt.line, stmt.col)
-            tn_del_acc.add_child(own iface_self_field(stmt, "iface_type_name", symbols))
-            mut tn_del_call := Expr.new(own NodeType.FCall(FCallData()), stmt.line, stmt.col)
-            set_own_arg(tn_del_call, 0)
-            tn_del_call.add_child(own tn_del_acc)
-            tn_del_call.add_child(own Expr.new(own NodeType.Literal(Literal.Bool(false)), stmt.line, stmt.col))
-
             // if call_free { free(self) }
             mut free_call := Expr.new(own NodeType.FCall(FCallData()), stmt.line, stmt.col)
             free_call.add_child(own Expr.new(own ident_node(symbols.intern("free")), stmt.line, stmt.col))
@@ -6372,7 +6363,6 @@ gen_interface_clone_delete_for_stmt := func(mut stmt: Expr, mut symbols: SymbolP
 
             mut del_body := Expr.new(own NodeType.Body, stmt.line, stmt.col)
             del_body.add_child(own del_if)
-            del_body.add_child(own tn_del_call)
             del_body.add_child(own free_if)
 
             mut del_decl := FunctionDef(auto_generated = true)

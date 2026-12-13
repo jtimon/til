@@ -1,5 +1,25 @@
 mode test
 
+// Names are nominal, aliases are transparent, and the argument of a
+// generator is part of the identity even for identical storage layouts.
+TagPoint := struct { n := 0 }
+TagOther := struct { n := 0 }
+TagAlias := TagPoint
+TagNumbers := Vec(I64)
+TagUnsigned := Vec(U64)
+
+test_compact_interface_tags := test() {
+    assert_eq(USize, Any.size(), Drawable.size())
+    if UPtr.size() == 8 { assert_eq(USize, Any.size(), 16) }
+    mut box: Any = TagPoint(n = 19)
+    assert(box.as_ref(TagOther).is_none())
+    assert_eq(I64, box.take_as(TagAlias).unwrap().n, 19)
+    numbers := TagNumbers.new()
+    ref view: Any = numbers
+    assert(view.as_ref(TagNumbers).is_some())
+    assert(view.as_ref(TagUnsigned).is_none())
+}
+
 OwnedReading := interface {}
 AnyTracked := struct implements OwnedReading {
     text := ""

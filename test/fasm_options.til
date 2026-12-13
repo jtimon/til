@@ -116,7 +116,7 @@ width_checks := proc(compiler: Str, work: Str, width: Str) {
     interface_status := interfaces.run()
     expect(interface_status==0,interfaces.out(),interfaces.err())
     interface_source := File.readfile(format(work,"/gen/fasm/interfaces.fasm"))!
-    expect(interface_source.contains("call rt_str_eq"),"interface dispatch was not emitted",interface_source)
+    expect(interface_source.contains("cmp [rax], rdx\n    jne .interface_next"),"interface ID dispatch was not emitted",interface_source)
     tests:=Cmd.new(compiler,"translate","--backend=fasm",format("--usize=",width),"native_tests.til")
     tests.cwd(work).capture()
     test_status:=tests.run()

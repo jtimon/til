@@ -281,6 +281,7 @@ typedef struct priv___src_self_parser_til__Parser priv___src_self_parser_til__Pa
 typedef struct priv___src_self_parser_til__ListLiteralHint priv___src_self_parser_til__ListLiteralHint;
 typedef struct Vec__Vec__Str Vec__Vec__Str;
 typedef struct Vec__U32 Vec__U32;
+typedef struct Map__U64_U32 Map__U64_U32;
 enum {
     Option__U32_TAG_None,
     Option__U32_TAG_Some
@@ -290,9 +291,9 @@ typedef struct Map__Str_Str Map__Str_Str;
 typedef struct Vec__Bool Vec__Bool;
 typedef struct Map__Str_Expr Map__Str_Expr;
 typedef struct Set__Str Set__Str;
+typedef struct Vec__U64 Vec__U64;
 typedef struct EvalHeap EvalHeap;
 typedef struct Vec__I64 Vec__I64;
-typedef struct Vec__U64 Vec__U64;
 typedef struct TestErrorExpectation TestErrorExpectation;
 typedef struct TestErrorCase TestErrorCase;
 typedef struct RootBits RootBits;
@@ -658,7 +659,7 @@ typedef struct Slice__Str {
 
 
 typedef struct Any {
-    Str iface_type_name;
+    U64 iface_type_id;
     void * *iface_val;
 } Any;
 
@@ -1078,6 +1079,13 @@ typedef struct Set__Str {
 } Set__Str;
 
 
+typedef struct Vec__U64 {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__U64;
+
+
 typedef struct EvalHeap {
     U8 unused;
 } EvalHeap;
@@ -1088,13 +1096,6 @@ typedef struct Vec__I64 {
     USize count;
     USize cap;
 } Vec__I64;
-
-
-typedef struct Vec__U64 {
-    TIL_OWN_PTR(U8) data;
-    USize count;
-    USize cap;
-} Vec__U64;
 
 
 typedef struct TestErrorExpectation {
@@ -1907,6 +1908,7 @@ typedef struct priv___src_self_codegen_c_codegen_til__CollectionInfo {
 
 
 typedef struct priv___src_self_codegen_c_codegen_til__DynCallInfo {
+    Bool by_id;
     Str *method;
     I32 nargs;
     Bool has_return;
@@ -2618,14 +2620,6 @@ typedef struct Map__Str_TokenType {
 } Map__Str_TokenType;
 
 
-typedef struct SymbolPool {
-    Vec__Str names;
-    Vec__Vec__Str retired_names;
-    Vec__U32 buckets;
-    U32 next;
-} SymbolPool;
-
-
 typedef struct priv___src_self_parser_til__Parser {
     Vec__Token tokens;
     USize pos;
@@ -2647,6 +2641,12 @@ typedef struct priv___src_self_parser_til__Parser {
     Str source;
     SymbolPool *symbols;
 } priv___src_self_parser_til__Parser;
+
+
+typedef struct Map__U64_U32 {
+    Vec__U64 keys;
+    Vec__U32 values;
+} Map__U64_U32;
 
 
 typedef struct TestErrorCase {
@@ -3151,6 +3151,15 @@ typedef struct Map__Str_priv___src_self_binder_til__AuditedDecl {
 typedef struct KwargsMap {
     Map__Str_Tuple items;
 } KwargsMap;
+
+
+typedef struct SymbolPool {
+    Vec__Str names;
+    Vec__Vec__Str retired_names;
+    Vec__U32 buckets;
+    Map__U64_U32 interface_tags;
+    U32 next;
+} SymbolPool;
 
 
 typedef struct TypeScope {

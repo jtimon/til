@@ -1986,6 +1986,17 @@ priv infer_and_validate_fcall_args_for_fdef := proc(mut scope: TypeScope, mut e:
                 continue
             }
             ptype := declaration_resolved_type(param2, scope, ctx.symbols)
+            // The generated interface lifecycle dispatches by the box's
+            // U64 tag. Source-level dyn_call still expects a Str name.
+            if pi == 0 && scope.typer_func_state().auto_gen_depth > 0 && e.children[0].node_type.is(NodeType.Ident) && e.children[ci].node_type.is(NodeType.FieldAccess) {
+                ref callee_name: Str = ident_of(e.children[0]).ident_name(ctx.symbols.names)
+                if (callee_name == "dyn_call" || callee_name == "dyn_call_ret") && fieldaccess_of(e.children[ci]).field_access_name(ctx.symbols.names) == "iface_type_id" {
+                    validate_fcall_arg(e.children[ci], Type.Primitive(Primitive.U64), "U64", param2.name, param2.own_type, ctx)
+                    ci++
+                    pi++
+                    continue
+                }
+            }
             if ptype.is(Type.Dynamic) {
                 // A Dynamic param takes any WORD, so the skip is right in
                 // general -- except in an address position, where a scalar
@@ -4766,6 +4777,11 @@ priv infer_type_arg_query := proc(mut scope: TypeScope, mut e: Expr, name: Str, 
         binding_o := scope.get_binding_sym(id.ident_sym())
         if binding_o.is_some() {
             is_type = type_binding_is_type_token(scope, binding_o.unwrap(), ctx.symbols)
+            if is_type && name == "type_arg_interface_id" {
+                ref resolved: Str = resolve_type_alias(scope, id.ident_name(ctx.symbols.names), ctx.symbols)
+                e = interface_tag_literal(resolved, e.line, e.col, ctx.symbols)
+                return
+            }
             if is_type.and(name == "type_arg_is_interface") {
                 ref resolved : Str = resolve_type_alias(scope, id.ident_name(ctx.symbols.names), ctx.symbols)
                 is_interface = type_name_is_interface(scope, resolved, ctx.symbols)
@@ -4806,6 +4822,10 @@ priv infer_type_arg_query := proc(mut scope: TypeScope, mut e: Expr, name: Str, 
     }
     if is_type.not() {
         e.type_error(format(name, " requires a compile-time type argument, not a value"), ctx)
+        return
+    }
+    if name == "type_arg_interface_id" {
+        e.type_error("interface type ID requires a concrete type", ctx)
         return
     }
     mut result := get_ref_arg(e, 1, name == "type_arg_is_ref_mut")
@@ -4951,11 +4971,13 @@ priv infer_fcall_expr := proc(mut scope: TypeScope, mut e: Expr, in_func: I32, m
         // rewritten to a concrete name it does not own.
         mark_binding_referenced(scope, ctx, callee_bind)
         note_cross_file_use(ctx, callee_bind.path)
-        check_priv_access(e, name, callee_bind, scope, ctx)
+        // as_ref/take_as specialize in their caller's unit. Their private
+        // type query belongs to core and disappears during specialization.
+        query := type_arg_query_name(name, scope, ctx.symbols)
+        if query != "type_arg_interface_id" { check_priv_access(e, name, callee_bind, scope, ctx) }
         callee_read_o = Option(ref TypeBinding).Some(callee_bind)
         callee_fdef_o = scope.lookup_func_by_sym(callee_sym, ctx.symbols)
         if callee_fdef_o.is_some() {
-            query := type_arg_query_name(name, scope, ctx.symbols)
             if query.is_empty().not()
                 .and(funcdef_of(callee_fdef_o.unwrap()).sig.func_type.is_core()) {
                 infer_type_arg_query(scope, e, query, ctx)
@@ -7341,9 +7363,15 @@ priv narrow_return_literal := func(mut scope: TypeScope, mut rv: Expr, mut ctx: 
     }
 }
 
+priv interface_tag_literal := func(name: Str, line: U32, col: U32, mut symbols: SymbolPool) returns Expr {
+    mut tag := Expr.new(own literal_num_node(symbols.interface_id(name).to_str()), line, col)
+    tag.set_til_type(Type.Primitive(Primitive.U64))
+    return tag
+}
+
 // #251 follow-up: build an OWNED interface box wrapping `value` (a conforming
 // concrete of type `concrete_name`) as interface `iface_name`:
-//   <Iface>(iface_type_name = "<Concrete>",
+//   <Iface>(iface_type_id = <concrete ID>,
 //           iface_val = dyn_call_ret("<Concrete>", "clone", 1, value))
 // iface_val is a heap deep-copy (dyn_call_<method> mallocs shallow returns),
 // so the box owns it and its delete frees it (gen_interface_clone_delete_for_stmt).
@@ -7354,8 +7382,8 @@ priv narrow_return_literal := func(mut scope: TypeScope, mut rv: Expr, mut ctx: 
 priv make_owned_iface_box := func(iface_name: Str, concrete_name: Str, own value: Expr, line: U32, col: U32, mut symbols: SymbolPool) returns Expr {
     mut box := Expr.new(own NodeType.FCall(FCallData()), line, col)
     box.add_child(own Expr.new(own ident_node(symbols.intern(iface_name)), line, col))
-    mut na_tag := Expr.new(own NodeType.NamedArg("iface_type_name"), line, col)
-    na_tag.add_child(own Expr.new(own NodeType.Literal(Literal.Str(concrete_name.clone())), line, col))
+    mut na_tag := Expr.new(own NodeType.NamedArg("iface_type_id"), line, col)
+    na_tag.add_child(own interface_tag_literal(concrete_name, line, col, symbols))
     box.add_child(own na_tag)
     mut na_val := Expr.new(own NodeType.NamedArg("iface_val"), line, col)
     mut clone_call := Expr.new(own NodeType.FCall(FCallData()), line, col)
@@ -8566,6 +8594,17 @@ priv infer_interface_payload_call := proc(mut scope: TypeScope, mut call: Expr, 
     ref mut binding : TypeBinding = scope.get_binding_name_mut(name, ctx.symbols).unwrap()
     binding.used = true
     resolve_fcall_return_type(scope, call, name, safe_ref(binding), fdef_o, in_func, ctx)
+    // The compiler knows the concrete clone target at a boxing site.
+    // Reuse the box lifecycle dispatcher instead of pulling in a second,
+    // name-based clone dispatcher solely for this generated call.
+    if name == "dyn_call_ret" {
+        ref target: Expr = call.children[1]
+        switch target.node_type {
+        case .Literal(Literal.Str(tn)):
+            call.children[1] = interface_tag_literal(tn, target.line, target.col, ctx.symbols)
+        case: UNREACHABLE("expected concrete interface clone target")
+        }
+    }
 }
 
 // #432: the box constructor box_inferred_interface_value builds for a
@@ -8751,21 +8790,19 @@ priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr,
             value = call
             return
         }
-        mut tag := Expr.new(own NodeType.Literal(Literal.Str(concrete_name.clone())), line, col)
+        mut tag := interface_tag_literal(concrete_name, line, col, ctx.symbols)
         box = iface_box_ctor(value, iface_name, own tag, own call, ctx.symbols)
     } else if own_payload.or(borrow_any.or(expr_is_borrow_source(value, scope, ctx.symbols)).not()) {
         box = make_owned_iface_box(iface_name, concrete_name, own value.clone(), line, col, ctx.symbols)
     } else {
         box.add_child(own Expr.new(own ident_node(ctx.symbols.intern(iface_name)), line, col))
-        mut tag := Expr.new(own NodeType.NamedArg("iface_type_name"), line, col)
+        mut tag := Expr.new(own NodeType.NamedArg("iface_type_id"), line, col)
         if forward_view {
-            mut source_tag := Expr.new(own field_access_node(ctx.symbols.intern("iface_type_name")), line, col)
+            mut source_tag := Expr.new(own field_access_node(ctx.symbols.intern("iface_type_id")), line, col)
             source_tag.add_child(own value.clone())
-            // Borrow the tag as well as the payload. This local box has
-            // no destructor and must not allocate an owning string copy.
-            tag.add_child(own make_method_call_fcall(own source_tag, "borrowed_view", line, col, ctx.symbols))
+            tag.add_child(own source_tag)
         } else {
-            tag.add_child(own Expr.new(own NodeType.Literal(Literal.Str(concrete_name.clone())), line, col))
+            tag.add_child(own interface_tag_literal(concrete_name, line, col, ctx.symbols))
         }
         box.add_child(own tag)
         mut payload := Expr.new(own NodeType.NamedArg("iface_val"), line, col)
@@ -9142,8 +9179,11 @@ priv finalize_decl_binding := proc(mut scope: TypeScope, mut stmt: Expr, in_type
         if raw_alloc_rhs { decl_b.is_raw_alloc = true }
         if sdecl.is_mut.not() && rhs.node_type.is(NodeType.FCall) && fcall_of(rhs).iface_box_owns_payload {
             switch rhs.children[1].node_type {
-            case .Literal(Literal.Str(concrete)):
-                decl_b.iface_can_move_to_any = type_carries_borrow(scope, concrete, ctx.symbols).not()
+            case .Literal(Literal.Num(tag)):
+                id := tag.literal_num_text().to_u64()
+                if id != 0 {
+                    decl_b.iface_can_move_to_any = type_carries_borrow(scope, ctx.symbols.interface_name(id), ctx.symbols).not()
+                }
             case:
             }
         }
@@ -10829,7 +10869,7 @@ priv type_methods_from := proc(mut program: Expr, start_idx: USize, mut ctx: Con
         ref mut stmt : Expr = program.children[i]
         if stmt.node_type.is(NodeType.Decl).and(stmt.children.len().gt(0)) {
             if stmt.children[0].node_type.is(NodeType.StructDef) {
-                gen_interface_box_fields_for_stmt(stmt, ctx.symbols)
+                gen_interface_box_fields_for_stmt(stmt)
                 gen_interface_clone_delete_for_stmt(stmt, ctx.symbols)
                 gen_implements_defaults_for_stmt(stmt, requests, ctx)
             }

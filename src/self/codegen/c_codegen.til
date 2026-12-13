@@ -5036,10 +5036,12 @@ priv emit_expr_value := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: C
                 switch c3.node_type {
                 case .Literal(Literal.Num(nargs_str)):
                     nargs := nargs_str.literal_num_text().to_i32()
-                    f.write("dyn_call_")
+                    by_id := e.children[1].til_type().is(Type.Primitive)
+                    if by_id { f.write("til_iface_call_") } else { f.write("dyn_call_") }
                     f.write(method)
                     f.write("(")
-                    emit_as_ptr(f, e.children[1], depth, false, ctx)
+                    if by_id { emit_expr_value(f, e.children[1], depth, ctx) }
+                    else { emit_as_ptr(f, e.children[1], depth, false, ctx) }
                     for ai : I32 in 0..nargs {
                         f.write(", ")
                         emit_as_ptr(f, e.children[ai.add(4).to_usize()], depth, false, ctx)
@@ -6817,9 +6819,7 @@ priv emit_interface_receiver := proc(f: COutput, iface_name: Str, concrete: Str,
         f.write("        ").write(iface_name).write(" *").write(source).write(" = ")
         if param.own_type.is(OwnType.Shallow) { f.write("&") }
         f.write(c_ident(param.name)).write(";\n")
-        f.write("        if (").write(source).write("->iface_type_name.count != ").write(concrete.len().to_str())
-            .write(" || memcmp(TIL_OWN_GET(I8, ").write(source).write("->iface_type_name.c_str), \"").write(concrete).write("\", ")
-            .write(concrete.len().to_str()).write(") != 0) { fprintf(stderr, \"interface dispatch: Self arguments have different runtime types\\n\"); exit(1); }\n")
+        f.write("        if (").write(source).write("->iface_type_id != _t_iface_box_0->iface_type_id) { fprintf(stderr, \"interface dispatch: Self arguments have different runtime types\\n\"); exit(1); }\n")
     }
     f.write("        ").write(concrete).write(" *").write(payload).write(" = (").write(concrete).write(" *)").write(source).write("->iface_val;\n")
     if param.own_type.is(OwnType.Own) {
@@ -6855,10 +6855,8 @@ priv emit_interface_dispatch := proc(f: COutput, name: Str, method: Str, fdef: E
             ref concrete : Str = decl_of(stmt).name
             ref target : FunctionDef = funcdef_of(find_namespace_func(def, method, lp.ctx.scope, lp.ctx.symbols).unwrap())
             arms++
-            f.write("    if (").write(receiver).write("->iface_type_name.count == ")
-                .write(concrete.len().to_str()).write(" && memcmp(TIL_OWN_GET(I8, ").write(receiver)
-                .write("->iface_type_name.c_str), \"").write(concrete).write("\", ")
-                .write(concrete.len().to_str()).write(") == 0) {\n")
+            id := lp.ctx.symbols.interface_id(concrete).to_str()
+            f.write("    if (").write(receiver).write("->iface_type_id == ").write(id).write("ULL) {\n")
             for i, parameter : Declaration in fd.sig.params {
                 if decl_type_name_ref(parameter, lp.ctx.symbols).eq("Str")
                     .and(parameter.own_type.is(OwnType.Own))
@@ -6957,9 +6955,7 @@ priv emit_interface_dispatch := proc(f: COutput, name: Str, method: Str, fdef: E
                     } else {
                         f.write("        ").write(name).write(" *_t_iface_box = malloc(TIL_BOX(").write(name).write("));\n        *_t_iface_box = (")
                     }
-                    f.write(name).write("){.iface_type_name = (Str){")
-                    emit_lit_c_str_init(f, concrete, lp.ctx)
-                    f.write(", .count=").write(concrete.len().to_str()).write(", .cap=TIL_CAP_LIT}, .iface_val=(void *)_t_iface_payload};\n")
+                    f.write(name).write("){.iface_type_id = ").write(id).write("ULL, .iface_val=(void *)_t_iface_payload};\n")
                     f.write("        return _t_iface_box;\n")
                 } else if func_returns_c_value(fd).not().and(func_returns_c_value(target)) {
                     result_type := type_name_to_c_value(fd.sig.return_type, lp.ctx)
@@ -12509,19 +12505,8 @@ priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: Loade
         collect_dyn_methods(iu.ast, dyn_methods, lp.ctx.symbols)
     }
     for info : DynCallInfo in dyn_methods {
-        if info.has_return {
-            if info.nargs == 1 {
-                f.write(builder_static_prefix(lp.ctx)).write("void *dyn_call_").write(info.method).write("(Str *type_name, void *val);\n")
-            } else {
-                f.write(builder_static_prefix(lp.ctx)).write("void *dyn_call_").write(info.method).write("(Str *type_name, void *val, void *arg2);\n")
-            }
-        } else {
-            if info.nargs == 1 {
-                f.write(builder_static_prefix(lp.ctx)).write("void dyn_call_").write(info.method).write("(Str *type_name, void *val);\n")
-            } else {
-                f.write(builder_static_prefix(lp.ctx)).write("void dyn_call_").write(info.method).write("(Str *type_name, void *val, void *arg2);\n")
-            }
-        }
+        emit_dyn_signature(f, info, lp.ctx)
+        f.write(";\n")
     }
     mut has_dyn_type_to_str := false
     for upath : Str in lp.unit_paths() {
@@ -13832,6 +13817,32 @@ priv emit_dyn_type_to_str_body := proc(f: COutput, mut lp: LoadedProgram) {
     f.write("}\n\n")
 }
 
+priv emit_dyn_signature := proc(f: COutput, info: DynCallInfo, ctx: Context) {
+    f.write(builder_static_prefix(ctx)).write("void ")
+    if info.has_return { f.write("*") }
+    if info.by_id { f.write("til_iface_call_").write(info.method).write("(U64 type_id") }
+    else { f.write("dyn_call_").write(info.method).write("(Str *type_name") }
+    f.write(", void *val")
+    if info.nargs == 2 { f.write(", void *arg2") }
+    f.write(")")
+}
+
+priv emit_interface_lifecycle_arm := proc(f: COutput, concrete: Str, info: DynCallInfo, arg1: Str, arg2: Str, ret_ct: Str, mut ctx: Context) {
+    id := ctx.symbols.interface_id(concrete)
+    f.write("    case ").write(id.to_str()).write("ULL: { ")
+    if info.has_return {
+        if ret_ct.len() > 0 {
+            f.write(ret_ct).write(" *_r = malloc(TIL_BOX(").write(ret_ct).write(")); *_r = ")
+        } else { f.write("return (void *)") }
+    }
+    f.write(callee_c_name(concrete.concat3("_", info.method), ctx)).write("(").write(arg1)
+    if info.nargs == 2 { f.write(", ").write(arg2) }
+    f.write("); ")
+    if ret_ct.len() > 0 { f.write("return _r; ") }
+    else if info.has_return.not() { f.write("return; ") }
+    f.write("}\n")
+}
+
 priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram) {
     mut dyn_methods := Vec(DynCallInfo).new()
     for upath : Str in lp.unit_paths() {
@@ -13840,13 +13851,9 @@ priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram) {
     }
     for info : DynCallInfo in dyn_methods {
         ref method : Str = info.method
-        mut ret_type := "void "
-        if info.has_return { ret_type = "void *" }
-        if info.nargs == 1 {
-            f.write(builder_static_prefix(lp.ctx)).write(ret_type).write("dyn_call_").write(method).write("(Str *type_name, void *val) {\n")
-        } else {
-            f.write(builder_static_prefix(lp.ctx)).write(ret_type).write("dyn_call_").write(method).write("(Str *type_name, void *val, void *arg2) {\n")
-        }
+        emit_dyn_signature(f, info, lp.ctx)
+        f.write(" {\n")
+        if info.by_id { f.write("    switch (type_id) {\n") }
         if lp.skip_core.not() {
             for u : ProgramUnit in lp.core_units {
                 ref iu : ImportUnit = lp.ctx.imported[u.path]
@@ -13896,6 +13903,10 @@ priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram) {
                         if ret_sh {
                             if mfd.sig.return_type.len() > 0 { ret_ct = type_name_to_c_value(mfd.sig.return_type, lp.ctx) }
                         }
+                    }
+                    if info.by_id {
+                        emit_interface_lifecycle_arm(f, dd.name, info, arg1, arg2_s, ret_ct, lp.ctx)
+                        continue
                     }
                     tlen := dd.name.len()
                     if info.nargs == 2 {
@@ -13975,6 +13986,10 @@ priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram) {
                         if mfd.sig.return_type.len() > 0 { ret_ct = type_name_to_c_value(mfd.sig.return_type, lp.ctx) }
                     }
                 }
+                if info.by_id {
+                    emit_interface_lifecycle_arm(f, dd.name, info, arg1, arg2_s, ret_ct, lp.ctx)
+                    continue
+                }
                 tlen := dd.name.len()
                 if info.nargs == 2 {
                     if info.has_return {
@@ -14005,6 +14020,7 @@ priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram) {
                 }
             }
         }
+        if info.by_id { f.write("    }\n") }
         f.write("    fprintf(stderr, \"dyn_call: unknown type for ").write(method).write("\\n\");\n")
         f.write("    exit(1);\n")
         f.write("}\n\n")
@@ -15363,6 +15379,7 @@ namespace:
     }
 }
 priv DynCallInfo := struct {
+    by_id := false
     ref method : Str
     nargs : I32 = 1
     has_return := false
@@ -16563,11 +16580,12 @@ priv collect_dyn_methods := proc(e: Expr, mut methods: Vec(DynCallInfo), symbols
                             }
                         }
                         mut found := false
+                        by_id := e.children[1].til_type().is(Type.Primitive)
                         for existing : DynCallInfo in methods {
-                            if existing.method == method { found = true }
+                            if existing.method == method && existing.by_id == by_id { found = true }
                         }
                         if found.not() {
-                            info := DynCallInfo(method = method, nargs = nargs, has_return = has_ret)
+                            info := DynCallInfo(method = method, nargs = nargs, has_return = has_ret, by_id = by_id)
                             methods.push(own info)
                         }
                     }

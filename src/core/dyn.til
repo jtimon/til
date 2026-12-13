@@ -59,8 +59,8 @@ get_payload := core_func(self: Dynamic) returns ref Dynamic {}
 dyn_call := ext_func(type_name: Str, method: Str, arity: I64, a: Dynamic, b: Dynamic = 0) {}
 /// Same contract as ~dyn_call~, for a method that returns a value: the
 /// caller says ~noop_proc()~ when what it dispatches is a proc. This is
-/// the general interface-dispatch path (~dyn_call_ret(iface_type_name,
-/// "method", arity, iface_val, ...)~), so it reaches any user method.
+/// the name-based reflection path. Interface boxes dispatch through
+/// their numeric type IDs instead.
 dyn_call_ret := ext_func(type_name: Str, method: Str, arity: I64, a: Dynamic, b: Dynamic = 0) returns Dynamic {}
 /// Look up a namespace method; the method name must be a string literal.
 /// In a concrete named FuncSig destination (local, field, argument or return),
@@ -305,13 +305,13 @@ ELEM_POD : USize = 0
 ELEM_BOXED : USize = 1
 ELEM_FN : USize = 2
 
+// Replaced by a U64 literal at type application, just like the other
+// compile-time type argument queries. Zero denotes a moved-out box.
+priv type_arg_interface_id := core_func(type: Type) returns U64 {}
+
 /// Borrow the payload of an Any of the requested concrete type, or return None.
 as_ref := func(box: Any, T: Type) returns Option(ref T) {
-    // Keep named callable signatures distinct; dyn_type_to_str calls
-    // them all "Fn". Primitive type tokens have no name payload.
-    mut tag := til_type_name(T)
-    if tag.is_empty() { tag = dyn_type_to_str(T) }
-    if box.iface_type_name != tag { return Option(ref T).None }
+    if box.iface_type_id != type_arg_interface_id(T) { return Option(ref T).None }
     ref value: T = to_ptr(box.iface_val)
     return Option(ref T).Some(value)
 }
@@ -350,11 +350,8 @@ priv any_move_interface := func(T: Type, own value: T) returns Any {
 
 /// Move the matching payload out of an owning box. A miss does not change it.
 take_as := func(mut box: Any, T: Type) returns Option(T) {
-    mut tag := til_type_name(T)
-    if tag.is_empty() { tag = dyn_type_to_str(T) }
-    if box.iface_type_name != tag { return Option(T).None }
+    if box.iface_type_id != type_arg_interface_id(T) { return Option(T).None }
     payload: Dynamic = box.iface_val
-    box.iface_type_name = ""
     memset(box, 0, Any.size().to_uptr())
     return Option(T).Some(any_take_payload(T, own payload))
 }
