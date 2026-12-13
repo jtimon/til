@@ -1,0 +1,14 @@
+mode pure
+F4:=Simd(F32,4)
+M4:=Simd(Bool,4)
+make_float:=func() returns F4 { return F4.new(1,2,3,4) }
+make_mask:=func() returns M4 { return M4.new(true,false,true,false) }
+read_float:=func(a:F4,i:USize) returns F32 throws OutOfBounds { return a.get(i)? }
+read_mask:=func(a:M4,i:USize) returns Bool throws OutOfBounds { return a.get(i)? }
+write_float:=func(a:F4,i:USize,x:F32) returns F4 { mut v:=a.clone(); v.set(0,own 17)!; v.set(i,own x)? catch(err:OutOfBounds){}; return v }
+write_mask:=func(a:M4,i:USize,x:Bool) returns M4 { mut v:=a.clone(); v.set(0,own true)!; v.set(i,own x)? catch(err:OutOfBounds){}; return v }
+bang_float:=func(a:F4,i:USize) returns F32 { return a.get(i)! }
+bang_mask:=func(a:M4,i:USize) returns Bool { return a.get(i)! }
+bang_set_float:=func(a:F4,i:USize) returns F4 { mut v:=a.clone(); v.set(i,own 9)!; return v }
+bang_set_mask:=func(a:M4,i:USize) returns M4 { mut v:=a.clone(); v.set(i,own true)!; return v }
+repeated:=func(a:F4) returns USize { mut errors:USize=0; mut i:USize=0; while i<8 { a.get(i)? catch(err:OutOfBounds){errors++}; i++ }; return errors }

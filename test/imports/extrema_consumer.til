@@ -1,0 +1,21 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libextrema.so")
+F4:=Simd(F32,4)
+S4:=Simd(I32,4)
+U4:=Simd(U32,4)
+f_min:=ext_func(shallow a:F4) returns shallow F32 {}
+f_max:=ext_func(shallow a:F4) returns shallow F32 {}
+s_min:=ext_func(shallow a:S4) returns shallow I32 {}
+s_max:=ext_func(shallow a:S4) returns shallow I32 {}
+u_min:=ext_func(shallow a:U4) returns shallow U32 {}
+u_max:=ext_func(shallow a:U4) returns shallow U32 {}
+make_f:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32,shallow d:F32) returns shallow F4 {}
+make_s:=ext_func(shallow a:I32,shallow b:I32,shallow c:I32,shallow d:I32) returns shallow S4 {}
+make_u:=ext_func(shallow a:U32,shallow b:U32,shallow c:U32,shallow d:U32) returns shallow U4 {}
+min_once:=ext_func(mut trace:[1]I32) returns shallow F32 throws OutOfBounds {}
+max_once:=ext_func(mut trace:[1]I32) returns shallow F32 throws OutOfBounds {}
+bits:=func(value:F32) returns U32 {mut out:U32=0;memcpy(to_ptr(out),to_ptr(value),4);return out}
+from_bits:=func(value:U32) returns F32 {mut out:F32=0;memcpy(to_ptr(out),to_ptr(value),4);return out}
+import("extrema_checks")
+priv run_checks := extrema_checks()
+main := proc() { run_checks() }

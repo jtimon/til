@@ -1,0 +1,7 @@
+mode cli
+import("extrema")
+bits:=func(value:F32) returns U32 {mut out:U32=0;memcpy(to_ptr(out),to_ptr(value),4);return out}
+from_bits:=func(value:U32) returns F32 {mut out:F32=0;memcpy(to_ptr(out),to_ptr(value),4);return out}
+import("extrema_checks")
+priv run_checks := extrema_checks()
+main := proc() { run_checks() }

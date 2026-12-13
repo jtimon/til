@@ -1,0 +1,34 @@
+mode lib<T: Type>
+
+// #330: every array in the ABI matrix has eight elements and a one-field
+// {data} descriptor. Keep checked and unchecked paths separate.
+length := func(a: [8]T) returns USize { return a.len() }
+borrow := func(a: [8]T) returns ref [8]T { return a }
+element := func(a: [8]T, shallow i: USize) returns ref T throws OutOfBounds { return a.get(i)? }
+forward := func(a: [8]T, shallow i: USize) returns ref T throws OutOfBounds { return element(a,i)? }
+read := func(a: [8]T, i: USize) returns T throws OutOfBounds { ref v: T = a.get(i)?; return v.clone() }
+write := func(mut a: [8]T, i: USize, v: T) throws OutOfBounds { a.set(i, own v.clone())? }
+copy_elements := func(a: [8]T, mut out: [8]T, n: USize) throws OutOfBounds {
+    mut i: USize = 0
+    while i < n {
+        ref v: T = a.get(i)?
+        out.set(i, own v.clone())?
+        i++
+    }
+}
+recover := func(a: [8]T) returns T {
+    ref first: T = a.get(0)!
+    mut result := first.clone()
+    mut i: USize = 0
+    while i < 3 {
+        result = read(a, USize.MAX)? catch(err: OutOfBounds) { result = first.clone() }
+        ref again: T = a.get(0)!
+        result = again.clone()
+        i++
+    }
+    return result
+}
+bang := func(a: [8]T, i: USize) returns T { ref v: T = a.get(i)!; return v.clone() }
+data := func(a: [8]T) returns ref U8 { return a.data }
+unsafe_read := func(a: [8]T, i: USize) returns T { ref v: T = a.unsafe_get(i); return v.clone() }
+unsafe_write := func(mut a: [8]T, i: USize, v: T) { a.unsafe_set(i, own v.clone()) }

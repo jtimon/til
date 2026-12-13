@@ -1,0 +1,25 @@
+mode pure
+F4:=Simd(F32,4)
+M4:=Simd(Bool,4)
+make4 := func(a:F32,b:F32,c:F32,d:F32) returns F4 { return F4.new(a,b,c,d) }
+equal := func(a:F4,b:F4) returns M4 { return a==b }
+unequal := func(a:F4,b:F4) returns M4 { return a!=b }
+less := func(a:F4,b:F4) returns M4 { return a<b }
+less_equal := func(a:F4,b:F4) returns M4 { return a<=b }
+greater := func(a:F4,b:F4) returns M4 { return a>b }
+greater_equal := func(a:F4,b:F4) returns M4 { return a>=b }
+choose := func(m:M4,a:F4,b:F4) returns F4 { return F4.select(m,a,b) }
+choose_mask := func(m:M4,a:M4,b:M4) returns M4 { return M4.select(m,a,b) }
+both := func(a:M4,b:M4) returns M4 { return a.band(b) }
+either := func(a:M4,b:M4) returns M4 { return a.bor(b) }
+different := func(a:M4,b:M4) returns M4 { return a.bxor(b) }
+invert := func(a:M4) returns M4 { return a.bnot() }
+same_mask := func(a:M4,b:M4) returns M4 { return a.eq(b) }
+different_mask := func(a:M4,b:M4) returns M4 { return a.neq(b) }
+every := func(a:M4) returns Bool { return a.all() }
+some := func(a:M4) returns Bool { return a.any() }
+lane := func(a:M4) returns Bool { return a[2] }
+construct := func(a:Bool,b:Bool,c:Bool,d:Bool) returns M4 { return M4.new(a,b,c,d) }
+splat := func(a:Bool) returns M4 { return M4.splat(a) }
+zero := func() returns M4 { return M4.zero() }
+forward := func(a:F4,b:F4) returns M4 { mut m:=equal(a,b); if m.any() { m=invert(m) }; return m }

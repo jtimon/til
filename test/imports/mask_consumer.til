@@ -1,0 +1,19 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libmasks.so")
+F4:=Simd(F32,4)
+M4:=Simd(Bool,4)
+make4:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32,shallow d:F32) returns shallow F4 {}
+equal:=ext_func(shallow a:F4,shallow b:F4) returns shallow M4 {}
+forward:=ext_func(shallow a:F4,shallow b:F4) returns shallow M4 {}
+choose:=ext_func(shallow m:M4,shallow a:F4,shallow b:F4) returns shallow F4 {}
+both:=ext_func(shallow a:M4,shallow b:M4) returns shallow M4 {}
+either:=ext_func(shallow a:M4,shallow b:M4) returns shallow M4 {}
+same_mask:=ext_func(shallow a:M4,shallow b:M4) returns shallow M4 {}
+different_mask:=ext_func(shallow a:M4,shallow b:M4) returns shallow M4 {}
+invert:=ext_func(shallow a:M4) returns shallow M4 {}
+some:=ext_func(shallow a:M4) returns shallow Bool {}
+every:=ext_func(shallow a:M4) returns shallow Bool {}
+construct:=ext_func(shallow a:Bool,shallow b:Bool,shallow c:Bool,shallow d:Bool) returns shallow M4 {}
+import("mask_checks")
+priv run_checks := mask_checks()
+main := proc() { run_checks() }

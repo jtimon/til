@@ -1,0 +1,5 @@
+mode cli
+import("scalar_arrays")
+import("scalar_array_checks")
+priv run_checks := scalar_array_checks()
+main := proc() { run_checks() }

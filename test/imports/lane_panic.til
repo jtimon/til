@@ -1,0 +1,3 @@
+mode cli
+import("lanes")
+main:=proc(which:I64,index:USize){a:=make_float();m:=make_mask();if which==0 {bang_float(a,index)} else if which==1 {bang_mask(m,index)} else if which==2 {bang_set_float(a,index)} else {bang_set_mask(m,index)} }

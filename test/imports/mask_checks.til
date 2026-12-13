@@ -1,0 +1,5 @@
+mode lib
+
+mask_checks := macro() returns FuncDef {
+    return proc() { a:=make4(1,2,3,4); b:=make4(1,9,3,0); m:=equal(a,b); m0:=m[0]; m1:=m[1]; m2:=m[2]; m3:=m[3]; assert(m0 && m1.not() && m2 && m3.not()); assert(some(m) && every(m).not()); assert(every(either(m,invert(m)))); assert(some(both(m,invert(m))).not()); assert(every(same_mask(construct(true,false,true,false),m))); chosen:=choose(m,a,b); assert_eq(F32,chosen[1],9); assert_eq(F32,chosen[3],0); assert(every(different_mask(forward(a,b),m))); println("masks PASS") }
+}

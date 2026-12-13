@@ -1,0 +1,8 @@
+mode lib
+
+extrema_checks := macro() returns FuncDef {
+    return proc(){s:=make_s(I32.MIN,I32.MAX,-1,0);assert_eq(I32,s_min(s),I32.MIN);assert_eq(I32,s_max(s),I32.MAX);u:=make_u(U32.MAX,0,1,2147483648);assert_eq(U32,u_min(u),0);assert_eq(U32,u_max(u),U32.MAX);
+for pattern in 0..16 {p:=pattern.to_u32();a:=from_bits(p.band(1)*2147483648);b:=from_bits(p.shr(1).band(1)*2147483648);c:=from_bits(p.shr(2).band(1)*2147483648);d:=from_bits(p.shr(3).band(1)*2147483648);v:=make_f(a,b,c,d);mut minimum:U32=0;mut maximum:U32=0;if pattern!=0 {minimum=2147483648};if pattern==15 {maximum=2147483648};assert_eq(U32,bits(f_min(v)),minimum);assert_eq(U32,bits(f_max(v)),maximum)};
+for nan : U32 in U32.[0x7fc00011,0x7fc00022,0x7f800033,0xff800044]{for pos in 0..4 {mut a:U32=0x3f800000;mut b:U32=0xbf800000;mut c:U32=0x7f800000;mut d:U32=0xff800000;if pos==0 {a=nan};if pos==1 {b=nan};if pos==2 {c=nan};if pos==3 {d=nan};v:=make_f(from_bits(a),from_bits(b),from_bits(c),from_bits(d));assert_eq(U32,bits(f_min(v)),nan);assert_eq(U32,bits(f_max(v)),nan)}};
+v:=make_f(1,from_bits(0x7fc00011),from_bits(0x7fc00022),2);assert_eq(U32,bits(f_min(v)),0x7fc00011);assert_eq(U32,bits(f_max(v)),0x7fc00011);mut trace:=I32.[0];assert_eq(F32,min_once(trace)!,-7);assert_eq(F32,max_once(trace)!,5);assert_eq(I32,trace[0],2);println("extrema PASS")}
+}

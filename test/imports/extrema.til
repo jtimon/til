@@ -1,0 +1,16 @@
+mode pure
+F4:=Simd(F32,4)
+S4:=Simd(I32,4)
+U4:=Simd(U32,4)
+f_min:=func(a:F4) returns F32 {return a.reduce_min()}
+f_max:=func(a:F4) returns F32 {return a.reduce_max()}
+s_min:=func(a:S4) returns I32 {return a.reduce_min()}
+s_max:=func(a:S4) returns I32 {return a.reduce_max()}
+u_min:=func(a:U4) returns U32 {return a.reduce_min()}
+u_max:=func(a:U4) returns U32 {return a.reduce_max()}
+make_f:=func(a:F32,b:F32,c:F32,d:F32) returns F4 {return F4.new(a,b,c,d)}
+make_s:=func(a:I32,b:I32,c:I32,d:I32) returns S4 {return S4.new(a,b,c,d)}
+make_u:=func(a:U32,b:U32,c:U32,d:U32) returns U4 {return U4.new(a,b,c,d)}
+priv counted:=func(mut trace:[1]I32) returns F4 throws OutOfBounds {ref count:I32=trace.get(0)?;trace.set(0,own count+1)?;return F4.new(-3,5,-7,2)}
+min_once:=func(mut trace:[1]I32) returns F32 throws OutOfBounds {return counted(trace)?.reduce_min()}
+max_once:=func(mut trace:[1]I32) returns F32 throws OutOfBounds {return counted(trace)?.reduce_max()}

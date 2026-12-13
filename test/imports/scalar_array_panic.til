@@ -1,0 +1,3 @@
+mode cli
+import("scalar_arrays")
+main:=proc(){a:=Array(I16,8).new();bang_I16(a,USize.MAX)}
