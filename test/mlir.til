@@ -12,6 +12,44 @@ priv checked := proc(command: Cmd, work: Str) {
     expect(status == 0, command.render(), "\n", command.out(), command.err())
 }
 
+priv check_global_storage := proc(compiler : Str, work : Str) {
+    File.writefile(format(work, "/global_dependency.til"), format("mode lib\n",
+        "mut ticks : I64 = 9\nnext := func() returns I64 { ticks++; return ticks }\n",
+        "initial := next()\ninitial_count := func() returns I64 { return initial }\n"))!
+    File.writefile(format(work, "/global_storage.til"), format("mode lib\n",
+        "dep := import(\"global_dependency\")\n",
+        "State := namespace { mut count : I64 = 2; mut label := \"old\" }\n",
+        "first := dep.next()\nsecond := dep.next()\nmut text := format(\"first\", first.to_str())\n",
+        "mut active := false\nmut number : I16 = -8\n",
+        "shadow := func(number: I16) returns I64 { return number.cast(I64) }\n",
+        "sample := func() returns I64 {\n",
+        "    assert(dep.initial_count() == 10 && first == 11 && second == 12)\n",
+        "    if active.not() { assert(text == \"first11\" && State.label == \"old\") }\n",
+        "    active = true\n    number++\n    State.count++\n",
+        "    State.label = format(text, \"!\")\n    text = State.label.clone()\n",
+        "    assert(text == State.label && text.len() == (State.count + 5).to_usize())\n",
+        "    assert(shadow(-99) == -99)\n    return number.cast(I64) + State.count\n}\n"))!
+    File.writefile(format(work, "/global_program.til"), format("mode cli\nimport(\"global_storage\", sample)\n",
+        "main := proc() { println(sample().to_str(), \" \", sample().to_str()) }\n"))!
+    interpret := Cmd.new(compiler, "interpret", "--usize=64", "global_program.til")
+    checked(interpret, work)
+    expect(interpret.out() == "-4 -2\n", interpret.out(), interpret.err())
+    for backend : Str in Str.["c", "mlir"] {
+        run := Cmd.new(compiler, "run", format("--backend=", backend), "--usize=64", "--opt=2", "--force-rebuild", "global_program.til")
+        checked(run, work)
+        expect(run.out() == "-4 -2\n", run.out(), run.err())
+    }
+    checked(Cmd.new(compiler, "build", "--backend=mlir", "--usize=64", "--opt=2", "global_storage.til"), work)
+    File.writefile(format(work, "/global_caller.c"), format("#include <assert.h>\n#include <dlfcn.h>\n#include <stdint.h>\n",
+        "int main(void) { for (int i = 0; i < 16; ++i) {\n",
+        "    void *lib = dlopen(\"./gen/lib/libglobal_storage.so\", RTLD_NOW | RTLD_LOCAL); assert(lib);\n",
+        "    int64_t (*sample)(void) = dlsym(lib, \"sample\"); assert(sample);\n",
+        "    assert(sample() == -4 && sample() == -2);\n",
+        "    assert(dlclose(lib) == 0);\n} return 0; }\n"))!
+    checked(Cmd.new("clang-18", "-fsanitize=address,undefined", "global_caller.c", "-ldl", "-o", "global_caller"), work)
+    checked(Cmd.new("./global_caller").env("ASAN_OPTIONS", "detect_leaks=1"), work)
+}
+
 priv check_link_directives := proc(compiler : Str, work : Str) {
     File.writefile(format(work, "/link_dependency.c"),
         "#include <stdint.h>\nint64_t link_bias(int8_t delta) { return (int64_t)delta * 5; }\n")!
@@ -2032,6 +2070,7 @@ main := proc(compiler_arg: Str) {
     compiler := realpath_str(compiler_arg)
     work := "tmp/mlir_integration"
     mkdir_p(work)
+    check_global_storage(compiler, work)
     check_link_directives(compiler, work)
     check_owned_arrays_callables(compiler, work)
     check_preann_example(compiler, work)

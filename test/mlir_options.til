@@ -443,24 +443,25 @@ main := proc(compiler_arg: Str) {
         namespace_value_status:=namespace_value.run()
         expect(namespace_value_status!=0 && namespace_value.out().contains("namespace values are not supported: Ops.selected"),namespace_value.out(),namespace_value.err())
         File.writefile(format(work, "/namespace_storage.til"), format("mode lib\n",
-            "State := struct {\n    number : I64 = 0\nnamespace:\n    mut label := \"before\"\n}\n",
-            "write := func() { State.label = \"after\" }\n",
-            "read := func() returns Str { return State.label.clone() }\n"))!
+            "Pair := struct { value : I64 = 0 }\n",
+            "State := struct {\n    number : I64 = 0\nnamespace:\n    mut pair := Pair(value = 1)\n}\n",
+            "write := func() { State.pair = Pair(value = 2) }\n",
+            "read := func() returns I64 { return State.pair.value }\n"))!
         namespace_storage := Cmd.new(compiler, "translate", "--backend=mlir", "namespace_storage.til")
         namespace_storage.cwd(work).capture()
         storage_status := namespace_storage.run()
         outcome := namespace_storage.out()
-        expect(storage_status != 0 && outcome.contains("namespace_storage.til:7:")
-            && outcome.contains("unsupported namespace value assignment 'label'")
-            && outcome.contains("namespace_storage.til:8:") && outcome.contains("unsupported namespace value access 'label'")
+        expect(storage_status != 0 && outcome.contains("namespace_storage.til:8:")
+            && outcome.contains("unsupported namespace value assignment 'pair'")
+            && outcome.contains("namespace_storage.til:9:") && outcome.contains("unsupported namespace value access 'pair'")
             && outcome.contains("panic:").not(), outcome, namespace_storage.err())
         File.writefile(format(work, "/global_return.til"),
-            "mode lib\nmut current : I64 = 0\nread := func() returns I64 { return current }\n")!
+            "mode lib\nmut current : Dynamic = 0\nread := func() returns Dynamic { return current }\n")!
         global_return := Cmd.new(compiler, "translate", "--backend=mlir", "global_return.til")
         global_return.cwd(work).capture()
         global_status := global_return.run()
         global_out := global_return.out()
-        expect(global_status != 0 && global_out.contains("global_return.til:3:")
+        expect(global_status != 0 && global_out.contains("global_return.til:2:")
             && global_out.contains("unsupported global or value 'current'")
             && global_out.contains("panic:").not(), global_out, global_return.err())
         File.writefile(format(work,"/namespace_collision.til"),"mode lib\nTools:=namespace{one:=func(x:I32) returns I32{return x+1}}\nTools_one:=func(x:I32) returns I32{return x+2}\n")!

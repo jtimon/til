@@ -2,6 +2,7 @@ mode lib
 import("../loader")
 import("../../std/file")
 import("c_codegen", builder_fa_is_ns, lib_c_resolved_name)
+import("common", codegen_field_owner_name)
 
 // Value/control-flow MLIR slice, with the Linux x86-64
 // SysV ABI used by the C backend. Vector registers are not the public ABI.
@@ -45,6 +46,7 @@ priv MlirState := struct {
     continue_label := ""
     has_break := false
     values := Map(Str, MlirBinding).new()
+    storage := Map(Str, MlirBinding).new()
     functions := Map(UPtr,MlirCallable).new()
     error_parameter := ""
     error_known_clear := false
@@ -55,6 +57,38 @@ priv MlirState := struct {
     // Compile-time values used by lane indices and lowered bounds-error checks.
     integers := Map(Str, U64).new()
     booleans := Map(Str, Bool).new()
+}
+
+priv mlir_namespace_key := func(e : Expr, member : Str, lp : LoadedProgram) returns Str {
+    return format(codegen_field_owner_name(e, lp.ctx.symbols), ".", member)
+}
+
+priv mlir_global_address := func(name : Str, mut state : MlirState) returns Str {
+    return mlir_value(state, format("llvm.mlir.addressof @\"til.mlir.global.", name, "\" : !llvm.ptr"))
+}
+
+priv mlir_global_read := proc(name : Str, e : Expr, borrow : Bool, mut state : MlirState, mut lp : LoadedProgram) returns Str {
+    ref binding : MlirBinding = state.storage[name]
+    address := mlir_global_address(name, state)
+    if borrow { return address }
+    value := mlir_load(address, binding.type_name, state)
+    return mlir_convert(value, binding.type_name, mlir_type(e.til_type(), lp), binding.is_signed, e, state, lp)
+}
+
+priv mlir_global_write := proc(name : Str, rhs : Expr, replace : Bool, mut state : MlirState, mut lp : LoadedProgram) {
+    ref binding : MlirBinding = state.storage[name]
+    ref t : Str = binding.type_name
+    address := mlir_global_address(name, state)
+    mut old := ""
+    if replace && mlir_record(t) {
+        old = mlir_slot(t, state)
+        previous := mlir_load(address, t, state)
+        mlir_store(old, previous, t, state)
+    }
+    raw := mlir_expr(rhs, state, lp)
+    value := mlir_coerce(raw, rhs, t, state, lp)
+    mlir_store(address, value, t, state)
+    if old.len() > 0 { mlir_drop_saved(rhs.til_type(), old, rhs, state, lp) }
 }
 
 priv mlir_resolve_call := func(e:Expr,state:MlirState,lp:LoadedProgram) returns Option(ref Expr) {
@@ -1891,6 +1925,7 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
                 return mlir_coerce(raw,value,mlir_type(e.til_type(),lp),state,lp)
             }
         }
+        if state.storage.has(name) { return mlir_global_read(name, e, borrow, state, lp) }
         return mlir_error(e, format("unsupported global or value '", name, "'"), lp)
     case .FieldAccess(field):
         if type_is_callable_storage(e.til_type()) {
@@ -1917,7 +1952,10 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
         case:
         }
         if builder_fa_is_ns(e, lp.ctx) {
-            return mlir_error(e, format("unsupported namespace value access '", field.field_access_name(lp.ctx.symbols.names), "'"), lp)
+            ref member : Str = field.field_access_name(lp.ctx.symbols.names)
+            key := mlir_namespace_key(e, member, lp)
+            if state.storage.has(key) { return mlir_global_read(key, e, borrow, state, lp) }
+            return mlir_error(e, format("unsupported namespace value access '", member, "'"), lp)
         }
         parent_type := mlir_field_container_type(e.children[0].til_type(), lp)
         if mlir_pod(parent_type).or(mlir_record(parent_type)).not() { return mlir_error(e, "field access requires a supported POD struct or runtime descriptor", lp) }
@@ -2185,12 +2223,13 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
                     switch e.children[1].node_type {
                     case .Ident(id):
                         ref name : Str = id.ident_name(lp.ctx.symbols.names)
-                        if state.values.has(name).not() { return mlir_error(e, "increment requires a local", lp) }
-                        ref binding : MlirBinding = state.values[name]
-                        // Mutability was checked before hoisting. A generated
-                        // binding for a ref-returning getter can be immutable
-                        // even though its borrowed pointee is writable.
-                        known_slot=binding.is_stack
+                        if state.values.has(name) {
+                            // Mutability was checked before hoisting. A generated
+                            // binding for a ref-returning getter can be immutable
+                            // even though its borrowed pointee is writable.
+                            known_slot = state.values[name].is_stack
+                        } else if state.storage.has(name) { known_slot = true }
+                        else { return mlir_error(e, "increment requires mutable storage", lp) }
                     case .FieldAccess, .FCall:
                     case: return mlir_error(e, "increment requires mutable storage", lp)
                     }
@@ -2451,7 +2490,7 @@ priv mlir_has_local_error := func(e: Expr) returns Bool {
     return false
 }
 
-priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: LoadedProgram) {
+priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: LoadedProgram, module_init : Bool = false) {
     // Restore lexical bindings, not their runtime contents. An assignment to
     // an outer local stores through the same entry-block slot in either arm.
     saved_values := state.values.clone()
@@ -2467,6 +2506,10 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
             if stmt.children.len() != 1 {
                 mlir_error(stmt, "only initialized value locals are supported", lp)
                 break
+            }
+            if module_init && state.storage.has(local.name) {
+                mlir_global_write(local.name, stmt.children[0], false, state, lp)
+                continue
             }
             if stmt.children[0].node_type.is(NodeType.FuncDef) && funcdef_of(stmt.children[0]).sig.func_type.is_bodyless() {
                 // A lexical ext declaration supplies ABI metadata, not a
@@ -2542,8 +2585,13 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
             inserted.callable_signature_id = callable_signature_id
         case .FieldAssign(assignment):
             if builder_fa_is_ns(stmt, lp.ctx) {
-                mlir_error(stmt, format("unsupported namespace value assignment '", assignment.name, "'"), lp)
-                break
+                key := mlir_namespace_key(stmt, assignment.name, lp)
+                if state.storage.has(key).not() {
+                    mlir_error(stmt, format("unsupported namespace value assignment '", assignment.name, "'"), lp)
+                    break
+                }
+                mlir_global_write(key, stmt.children[1], assignment.save_old_delete, state, lp)
+                continue
             }
             parent_type := mlir_type(stmt.children[0].til_type(), lp)
             ref parent_name : Str = type_name_ref(stmt.children[0].til_type(),lp.ctx.symbols)
@@ -2582,6 +2630,10 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
             } else { mlir_store(address, value, ft, state,"1") }
             if saved.len() > 0 { mlir_drop_saved(declaration_resolved_type(declaration, lp.ctx.scope, lp.ctx.symbols), saved, stmt, state, lp) }
         case .Assign(assignment):
+            if state.values.has(assignment.name).not() && state.storage.has(assignment.name) {
+                mlir_global_write(assignment.name, stmt.children[0], assignment.save_old_delete, state, lp)
+                continue
+            }
             if state.values.has(assignment.name).not() { mlir_error(stmt, "assignment requires a local", lp); break }
             ref binding : MlirBinding = state.values[assignment.name]
             if binding.is_mut.not() { mlir_error(stmt, "assignment requires mutable storage", lp); break }
@@ -2764,7 +2816,7 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
     } else { state.clear_conditions.clear(); state.set_conditions.clear() }
 }
 
-priv mlir_function := proc(callable: MlirCallable, functions: Map(UPtr,MlirCallable), mut externals: Map(Str, Str), mut lp: LoadedProgram, closure : Bool = false) returns Str {
+priv mlir_function := proc(callable: MlirCallable, functions: Map(UPtr,MlirCallable), storage : Map(Str, MlirBinding), mut externals: Map(Str, Str), mut lp: LoadedProgram, closure : Bool = false) returns Str {
     ref decl : Expr = mlir_callable_expr(callable,lp)
     ref fexpr : Expr = decl
     ref fd : FunctionDef = funcdef_of(fexpr)
@@ -2780,6 +2832,7 @@ priv mlir_function := proc(callable: MlirCallable, functions: Map(UPtr,MlirCalla
         if error_type != "OutOfBounds" { return mlir_error(decl, "only OutOfBounds propagation is supported", lp) }
     }
     mut state := MlirState()
+    state.storage = storage.clone()
     state.return_borrow = fd.sig.return_own_type.is(OwnType.Ref)
     state.functions = functions.clone()
     mut function_symbol := callable.symbol.clone()
@@ -2946,6 +2999,146 @@ priv mlir_function := proc(callable: MlirCallable, functions: Map(UPtr,MlirCalla
     return format(state.globals, result, " {\n", entry, state.text, "  }\n")
 }
 
+// Positions in the prepared graph, in initialization order. Namespace data
+// precedes ordinary globals, as in the native C entry wrapper.
+priv MlirGlobal := struct {
+    path := ""
+    name := ""
+    declaration : USize = 0
+    member : I64 = -1
+}
+
+priv mlir_global_register := func(item : MlirGlobal, declaration : Declaration, mut storage : Map(Str, MlirBinding), mut globals : Vec(MlirGlobal), lp : LoadedProgram) {
+    if declaration.own_type.is(OwnType.Ref) || declaration.external_symbol.len() > 0 { return }
+    source_type := declaration_resolved_type(declaration, lp.ctx.scope, lp.ctx.symbols)
+    t := mlir_type(source_type, lp)
+    if mlir_scalar(t).not() && type_name_ref(source_type, lp.ctx.symbols) != "Str" { return }
+    storage.set(item.name, own MlirBinding(type_name = t, is_signed = mlir_signed(source_type)))
+    globals.push(own item.clone())
+}
+
+priv mlir_global_inventory := func(lp : LoadedProgram, names : Set(Str), mut storage : Map(Str, MlirBinding)) returns Vec(MlirGlobal) {
+    mut globals := Vec(MlirGlobal).new()
+    for unit : ProgramUnit in lp.units {
+        for i, stmt : Expr in lp.ctx.imported[unit.path].ast.children {
+            if is_struct_or_enum(stmt).not() { continue }
+            ref owner : Declaration = decl_of(stmt)
+            ref def : Expr = stmt.children[0]
+            for position : I64 in ns_const_eval_order(owner.name, def, lp.ctx.symbols) {
+                index := position.to_usize()
+                ref member : Str = def_ns_name_at(def, index)
+                if mlir_source_member(unit.path, owner, member, names).not() { continue }
+                mlir_global_register(MlirGlobal(path = unit.path.clone(), name = format(owner.name, ".", member), declaration = i, member = position),
+                    def_ns_decls(def)[index], storage, globals, lp)
+            }
+        }
+    }
+    for unit : ProgramUnit in lp.units {
+        for i, stmt : Expr in lp.ctx.imported[unit.path].ast.children {
+            if stmt.node_type.is(NodeType.Decl).not() || stmt.children.len() != 1 { continue }
+            if is_struct_or_enum(stmt) || stmt.children[0].node_type.is(NodeType.FuncDef) { continue }
+            ref declaration : Declaration = decl_of(stmt)
+            if mlir_source_name(unit.path, declaration, names).not() { continue }
+            mlir_global_register(MlirGlobal(path = unit.path.clone(), name = declaration.name.clone(), declaration = i), declaration, storage, globals, lp)
+        }
+    }
+    return globals
+}
+
+priv mlir_global_initializer := func(item : MlirGlobal, lp : LoadedProgram) returns ref Expr {
+    ref unit : ImportUnit = lp.ctx.imported.get(item.path)!
+    ref stmt : Expr = unit.ast.children.unsafe_get(item.declaration)
+    if item.member < 0 { return stmt.children[0] }
+    return def_ns_decls(stmt.children[0])[item.member.to_usize()].default_expr()
+}
+
+priv mlir_static_global := func(e : Expr) returns Bool { return e.node_type.is(NodeType.Literal) }
+
+// A runtime initializer can have hoisted declarations and cleanup calls.
+// Emit the prepared stream in its original order, with temporaries local
+// to this initializer and source bindings directed to module storage.
+priv mlir_init_body := func(ast : Expr, path : Str, names : Set(Str), storage : Map(Str, MlirBinding)) returns Expr {
+    mut body := Expr.new(own NodeType.Body, ast.line, ast.col)
+    mut runtime := false
+    for stmt : Expr in ast.children {
+        switch stmt.node_type {
+        case .Decl(dd):
+            if storage.has(dd.name) && mlir_static_global(stmt.children[0]).not() { runtime = true; break }
+        case:
+        }
+    }
+    if runtime.not() { return body }
+    for stmt : Expr in ast.children {
+        switch stmt.node_type {
+        case .Decl(dd):
+            if stmt.children.len() != 1 || is_struct_or_enum(stmt) || stmt.children[0].node_type.is(NodeType.FuncDef) || stmt.til_type().is(Type.None) { continue }
+            if storage.has(dd.name) {
+                if mlir_static_global(stmt.children[0]) { continue }
+            } else if mlir_source_name(path, dd, names) { continue }
+            body.add_child(own stmt.clone())
+        case .FCall, .If: body.add_child(own stmt.clone())
+        case:
+        }
+    }
+    return body
+}
+
+priv mlir_global_code := proc(globals : Vec(MlirGlobal), init_bodies : Map(Str, Expr), storage : Map(Str, MlirBinding),
+        functions : Map(UPtr, MlirCallable), mut externals : Map(Str, Str), mut lp : LoadedProgram) returns Str {
+    mut text := ""
+    mut start := MlirState(symbol_prefix = "til.mlir.init", storage = storage.clone(), functions = functions.clone())
+    for item : MlirGlobal in globals {
+        context_enter_file(lp.ctx, item.path)
+        ref t : Str = storage[item.name].type_name
+        ref rhs : Expr = mlir_global_initializer(item, lp)
+        mut init := MlirState(symbol_prefix = format("til.mlir.init.", item.name))
+        mut value := ""
+        if mlir_static_global(rhs) {
+            raw := mlir_expr(rhs, init, lp)
+            value = mlir_coerce(raw, rhs, t, init, lp)
+            if t == "i1" { value = mlir_value(init, format("arith.extui ", value, " : i1 to i8")) }
+        } else {
+            value = mlir_value(init, format("llvm.mlir.zero : ", mlir_storage_type(t)))
+            if item.member >= 0 { mlir_global_write(item.name, rhs, false, start, lp) }
+        }
+        storage_type := mlir_storage_type(t)
+        text = format(text, init.globals, "  llvm.mlir.global internal @\"til.mlir.global.", item.name, "\"() : ", storage_type,
+            " {\n", init.text, "    llvm.return ", value, " : ", storage_type, "\n  }\n")
+    }
+    for unit : ProgramUnit in lp.units {
+        if init_bodies.has(unit.path).not() { continue }
+        context_enter_file(lp.ctx, unit.path)
+        ref body : Expr = init_bodies[unit.path]
+        if mlir_has_local_error(body) { start.error_parameter = "_err_kind" }
+        mlir_body(body, "void", start, lp, true)
+    }
+    if start.text.len() > 0 {
+        mut allocations := ""
+        if start.allocations.len() > 0 { allocations = format("    %alloc_count = llvm.mlir.constant(1 : i64) : i64\n", start.allocations) }
+        mut end := "    llvm.return\n"
+        if start.terminated { end = "" }
+        text = format(text, start.globals, "  llvm.func internal @\"til.mlir.init\"() {\n", allocations, start.text, end,
+            "  }\n  llvm.mlir.global_ctors {ctors = [@\"til.mlir.init\"], priorities = [65535 : i32]}\n")
+    }
+    mut finish := MlirState(functions = functions.clone())
+    mut i := globals.len()
+    while i > 0 {
+        i--
+        ref item : MlirGlobal = globals[i]
+        if mlir_record(storage[item.name].type_name).not() { continue }
+        ref rhs : Expr = mlir_global_initializer(item, lp)
+        context_enter_file(lp.ctx, item.path)
+        address := mlir_global_address(item.name, finish)
+        mlir_drop_saved(rhs.til_type(), address, rhs, finish, lp)
+    }
+    if finish.text.len() > 0 {
+        text = format(text, "  llvm.func internal @\"til.mlir.fini\"() {\n", finish.text, "    llvm.return\n  }\n",
+            "  llvm.mlir.global_dtors {dtors = [@\"til.mlir.fini\"], priorities = [65535 : i32]}\n")
+    }
+    for symbol : Str in start.externals.keys { externals.set(symbol, own start.externals[symbol].clone()) }
+    return text
+}
+
 mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_functions: Set(Str)) returns I32 {
     lp.mlir_needs_core = false
     mut text := "module attributes {llvm.target_triple = \"x86_64-pc-linux-gnu\"} {\n"
@@ -2958,6 +3151,9 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
     mut symbols := Map(Str,UPtr).new()
     mut selected := Set(UPtr).new()
     mut pending := Vec(UPtr).new()
+    mut storage := Map(Str, MlirBinding).new()
+    globals := mlir_global_inventory(lp, source_functions, storage)
+    mut init_bodies := Map(Str, Expr).new()
     for callable : MlirCallable in inventory {
         ref function : Expr = mlir_callable_expr(callable,lp)
         id := mlir_callable_id(function)
@@ -2973,6 +3169,21 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
             selected.add(own id.clone())
             pending.push(own id.clone())
         }
+    }
+    for item : MlirGlobal in globals {
+        if mlir_record(storage[item.name].type_name) { mlir_require_function("til.mlir.core.Str.delete", functions, selected, pending) }
+        if item.member < 0 { continue }
+        context_enter_file(lp.ctx, item.path)
+        mut bound := Set(Str).new()
+        mlir_collect_calls(mlir_global_initializer(item, lp), functions, selected, pending, lp, bound)
+    }
+    for unit : ProgramUnit in lp.units {
+        body := mlir_init_body(lp.ctx.imported[unit.path].ast, unit.path, source_functions, storage)
+        if body.children.len() == 0 { continue }
+        context_enter_file(lp.ctx, unit.path)
+        mut bound := Set(Str).new()
+        mlir_collect_calls(body, functions, selected, pending, lp, bound)
+        init_bodies.set(unit.path, own body)
     }
     mut next : USize = 0
     while next < pending.len() {
@@ -2992,41 +3203,44 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
         for stmt : Expr in lp.ctx.imported[unit.path].ast.children {
             switch stmt.node_type {
             case .Decl(dd):
-                if mlir_source_name(unit.path,dd,source_functions).not() { continue }
+                if mlir_source_name(unit.path,dd,source_functions).not() || storage.has(dd.name) { continue }
                 if stmt.children.len() != 1 { mlir_error(stmt,"unsupported top-level declaration",lp); continue }
                 if stmt.children[0].node_type.is(NodeType.FuncDef) { continue }
-                mut namespace_functions := false
+                mut namespace_members := false
                 if is_struct_or_enum(stmt) {
                     ref definition : Expr = stmt.children[0]
                     ref members : Vec(Declaration) = def_ns_decls(definition)
                     for i, member : Declaration in members {
                         ref name : Str = def_ns_name_at(definition,i)
                         if mlir_source_member(unit.path,dd,name,source_functions).not().or(member.default_value.is_none()) { continue }
-                        if member.default_expr().node_type.is(NodeType.FuncDef) { namespace_functions=true }
+                        if member.default_expr().node_type.is(NodeType.FuncDef) || storage.has(format(dd.name, ".", name)) { namespace_members = true }
                         else { mlir_error(member.default_expr(),format("namespace values are not supported: ",dd.name,".",name),lp) }
                     }
                 }
                 alias_type := mlir_type(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols),lp)
-                if alias_type.len().eq(0).or(alias_type=="void").and(namespace_functions.not())
+                if alias_type.len().eq(0).or(alias_type=="void").and(namespace_members.not())
                     .and(unit.path.eq(root_path).or(lp.cur_mode.is_library)) {
                     mlir_error(stmt,format("unsupported module declaration '",dd.name,"'"),lp)
                 }
+            case .FCall, .If:
+                if init_bodies.has(unit.path).not() { mlir_error(stmt, "unsupported top-level statement", lp) }
             case: mlir_error(stmt,"unsupported top-level statement",lp)
             }
         }
     }
     // Preserve source-unit/declaration order. Pointer identity is used only
     // for lookups, never to order emitted functions or construct symbol names.
+    text = format(text, mlir_global_code(globals, init_bodies, storage, functions, externals, lp))
     for callable : MlirCallable in inventory {
         if selected.has(mlir_callable_id(mlir_callable_expr(callable,lp))) {
             context_enter_file(lp.ctx,callable.source_path)
-            text=format(text,mlir_function(callable,functions,externals,lp))
+            text=format(text,mlir_function(callable,functions,storage,externals,lp))
         }
     }
     for callable : MlirCallable in inventory {
         if externals.has(mlir_closure_name(callable.symbol)) {
             context_enter_file(lp.ctx, callable.source_path)
-            text = format(text, mlir_function(callable, functions, externals, lp, true))
+            text = format(text, mlir_function(callable, functions, storage, externals, lp, true))
         }
     }
     context_enter_file(lp.ctx,root_path)
