@@ -4,6 +4,10 @@ import("../examples/lib/editor_document")
 priv mut doc := EditorDocument()
 priv mut buffer := ""
 priv mut selected_name := ""
+// Count deliveries at the document handler, not picker clicks or renders.
+priv mut deliveries: I32 = 0
+priv deliver := func(outcome: OpenOutcome) { deliveries++; doc.apply_open(outcome) }
+delivery_count := func() returns I32 { return deliveries }
 
 // JS borrows this buffer only until the next call that replaces it.
 prepare := func(size: USize) {
@@ -14,9 +18,9 @@ bytes := func() returns ref I8 { return buffer.c_str }
 size_bytes := func() returns USize { return buffer.len() }
 
 pick_name := func() { selected_name = buffer.clone() }
-picked := func() { doc.apply_open(OpenOutcome.Opened(SelectedDocument(name=selected_name.clone(), contents=buffer.clone()))) }
-cancelled := func() { doc.apply_open(OpenOutcome.Cancelled) }
-failed := func() { doc.apply_open(OpenOutcome.Failed(buffer.clone())) }
+picked := func() { deliver(OpenOutcome.Opened(SelectedDocument(name=selected_name.clone(), contents=buffer.clone()))) }
+cancelled := func() { deliver(OpenOutcome.Cancelled) }
+failed := func() { deliver(OpenOutcome.Failed(buffer.clone())) }
 edit := func() { doc.lines = buffer.split("\n"); doc.dirty = true; doc.status = "Edited" }
 
 read_name := func() { buffer = doc.filename.clone() }

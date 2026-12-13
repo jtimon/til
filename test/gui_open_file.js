@@ -15,14 +15,14 @@ function page(dir) {
         .replace('import("../examples/lib/editor_document")','import("editor_document")'));
     execFileSync(path.resolve('bin/til'),['translate','--target=wasm32','-c','openfile.c','openfile.til'],{cwd,encoding:'utf8'});
     const names=['prepare','bytes','size_bytes','pick_name','picked','cancelled','failed','edit',
-        'read_name','read_content','read_status','is_dirty'].map(s=>'til_openfile__'+s);
+        'read_name','read_content','read_status','is_dirty','delivery_count'].map(s=>'til_openfile__'+s);
     const runtime=emccRuntime(cwd,names,'openfile','createEditor');
     return `<!doctype html><meta charset="utf-8"><title>Open file</title><main inert>
-<label>Open file <input id="picker" type="file"></label>
+<button id="open" type="button">Open file</button>
 <output id="name"></output><textarea id="documentText"></textarea><output id="status"></output></main>
 <script>${runtime.replace(/<\/script/gi,'<\\/script')}</script>
 <script>createEditor().then(wasm=>{
-const picker=document.getElementById('picker'), text=document.getElementById('documentText');
+const openButton=document.getElementById('open'), text=document.getElementById('documentText');
 const encoder=new TextEncoder(), decoder=new TextDecoder('utf-8',{fatal:true});
 function put(bytes) {
     wasm._til_openfile__prepare(bytes.length);
@@ -35,25 +35,36 @@ function get(select) {
 function render() {
     document.getElementById('name').value=get(wasm._til_openfile__read_name);
     document.getElementById('status').value=get(wasm._til_openfile__read_status);
+    document.getElementById('status').dataset.deliveries=wasm._til_openfile__delivery_count();
     const contents=get(wasm._til_openfile__read_content);
     if(text.value!==contents) text.value=contents;
     text.dataset.dirty=String(!!wasm._til_openfile__is_dirty());
 }
 text.addEventListener('input',()=>{ put(encoder.encode(text.value)); wasm._til_openfile__edit(); render(); });
-picker.addEventListener('click',()=>{ picker.value=''; });
-function cancel() { wasm._til_openfile__cancelled(); render(); }
-picker.addEventListener('cancel',cancel);
-picker.addEventListener('change',async()=>{
-    const file=picker.files[0];
-    if (!file) { cancel(); return; }
-    picker.disabled=true;
-    let bytes;
+async function selectFile() {
+    // Each activation owns its input, so it cannot receive a previous
+    // request's events. Resolve the choice once before reading its bytes.
+    const picker=document.createElement('input'); picker.type='file'; picker.hidden=true;
+    document.body.append(picker);
     try {
-        bytes=new Uint8Array(await file.arrayBuffer());
-    } catch (error) { put(encoder.encode(error.name)); wasm._til_openfile__failed(); render(); return; }
-    finally { picker.disabled=false; }
-    put(encoder.encode(file.name)); wasm._til_openfile__pick_name();
-    put(bytes); wasm._til_openfile__picked(); render();
+        const file=await new Promise(resolve=>{
+            picker.oncancel=()=>resolve(null);
+            picker.onchange=()=>resolve(picker.files[0] ?? null);
+            picker.click();
+        });
+        return file && {name:file.name,bytes:new Uint8Array(await file.arrayBuffer())};
+    } finally { picker.remove(); }
+}
+openButton.addEventListener('click',async()=>{
+    openButton.disabled=true;
+    try {
+        let file;
+        try { file=await selectFile(); }
+        catch(error) { put(encoder.encode(error.name)); wasm._til_openfile__failed(); return; }
+        if (!file) { wasm._til_openfile__cancelled(); return; }
+        put(encoder.encode(file.name)); wasm._til_openfile__pick_name();
+        put(file.bytes); wasm._til_openfile__picked();
+    } finally { render(); openButton.disabled=false; }
 });
 render(); document.querySelector('main').inert=false;
 });</script>`;
@@ -65,33 +76,35 @@ async function main() {
         const html=path.join(dir,'open.html'), file=path.resolve(dir,'note.txt'), note='T\u00e9';
         fs.writeFileSync(html,page(dir)); fs.writeFileSync(file,note);
         await withBrowser(html,path.join(dir,'profile'),async({cmd,evaluate})=>{
-            const {root}=await cmd('DOM.getDocument');
-            const {nodeId}=await cmd('DOM.querySelector',{nodeId:root.nodeId,selector:'#picker'});
+            await cmd('Page.enable');
             async function clickPicker(cancel) {
                 await cmd('Page.setInterceptFileChooserDialog',{enabled:true,cancel});
-                const pos=JSON.parse(await evaluate(`JSON.stringify((()=>{const r=picker.getBoundingClientRect();return {x:r.x+12,y:r.y+10}})())`));
+                const pos=JSON.parse(await evaluate(`JSON.stringify((()=>{const r=document.getElementById('open').getBoundingClientRect();return {x:r.x+12,y:r.y+10}})())`));
                 for (const type of ['mousePressed','mouseReleased']) await cmd('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...pos});
             }
-            async function outcome(expected, contents, dirty=true) {
+            async function select(path) {
+                await clickPicker(false);
+                const {root}=await cmd('DOM.getDocument');
+                const {nodeId}=await cmd('DOM.querySelector',{nodeId:root.nodeId,selector:'input[type=file]'});
+                assert.ok(nodeId, 'no picker: '+await evaluate(`document.querySelector('main').outerHTML`));
+                await cmd('DOM.setFileInputFiles',{nodeId,files:[path]});
+            }
+            async function outcome(count, expected, contents, dirty=true) {
                 const deadline=Date.now()+3000;
                 while (true) {
-                    const state=JSON.parse(await evaluate(`JSON.stringify([document.getElementById('status').value,document.getElementById('name').value,documentText.value,documentText.dataset.dirty])`));
-                    if (expected.test(state[0])) { assert.deepEqual(state.slice(1),['note.txt',contents,String(dirty)]); return; }
+                    const state=JSON.parse(await evaluate(`JSON.stringify([document.getElementById('status').value,document.getElementById('name').value,documentText.value,documentText.dataset.dirty,Number(document.getElementById('status').dataset.deliveries)])`));
+                    if (expected.test(state[0])) { assert.deepEqual(state.slice(1),['note.txt',contents,String(dirty),count]); return; }
                     if (Date.now()>=deadline) assert.match(state[0],expected);
                     await new Promise(resolve=>setTimeout(resolve,20));
                 }
             }
-            await clickPicker(false); await cmd('DOM.setFileInputFiles',{nodeId,files:[file]});
-            await outcome(/^Opened$/,note,false);
+            await select(file); await outcome(1,/^Opened$/,note,false);
             await evaluate('documentText.focus();documentText.setSelectionRange(documentText.value.length,documentText.value.length)');
-            await cmd('Input.insertText',{text:' unsaved'}); await outcome(/^Edited$/,note+' unsaved');
-            await clickPicker(true); await outcome(/^Cancelled$/,note+' unsaved');
-            await clickPicker(false);
-            await cmd('DOM.setFileInputFiles',{nodeId,files:[path.resolve(dir,'missing.txt')]});
-            await outcome(/^Read failed: /,note+' unsaved');
-            fs.writeFileSync(file,Buffer.from([255])); await clickPicker(false);
-            await cmd('DOM.setFileInputFiles',{nodeId,files:[file]});
-            await outcome(/^Read failed: invalid UTF-8$/,note+' unsaved');
+            await cmd('Input.insertText',{text:' unsaved'}); await outcome(1,/^Edited$/,note+' unsaved');
+            await clickPicker(true); await outcome(2,/^Cancelled$/,note+' unsaved');
+            await select(path.resolve(dir,'missing.txt')); await outcome(3,/^Read failed: /,note+' unsaved');
+            fs.writeFileSync(file,Buffer.from([255])); await select(file);
+            await outcome(4,/^Read failed: invalid UTF-8$/,note+' unsaved');
         });
         console.log('Chromium Open, Cancel and read failure passed');
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }

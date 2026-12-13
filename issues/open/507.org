@@ -68,6 +68,33 @@ the unsaved edit and filename on both unsuccessful outcomes. Verified at
 both USize widths. This exercises the shared handler with a filename prompt;
 a graphical file browser is a separate UI decision.
 
+**** Proposed caller contract: one Open action, one completion
+
+Start the picker from the user's activation. The application supplies an
+outcome handler; it does not wait in the frame loop or poll the last path.
+For example, in the proposed message-based UI (names are a sketch):
+
+#+begin_src til
+open := OpenFileButton(label="Open file", on_result=Msg.FilePicked)
+#+end_src
+
+Each accepted activation delivers exactly one ~FilePicked~ message carrying
+one of ~Opened(name, contents)~, ~Cancelled~ or ~Failed(reason)~. ~Opened~
+means the read finished, not merely that the user chose an entry. The
+application may retain the name and contents after the handler returns.
+The name is for display; it is not permission or a path for a later Save.
+
+Keep this editor's Open action disabled until its request completes. A
+synchronous dialog or filename prompt can deliver its result immediately;
+a browser or Android picker can deliver the same message later. Ordinary
+edits and redraws deliver no picker messages. A later Open starts a fresh
+request, with no result left over from the previous one.
+
+The Chromium/WASM probe counts completions at the Til document handler:
+open ~note.txt~ (1), edit the text (still 1), then open again and cancel
+(2). The second outcome is Cancelled, and the unsaved text, display name
+and dirty flag survive. A failed read on the next request counts once too.
+
 *** Proposed: general web-like forms for mode gui
 
 An application should be able to compose labeled controls and show results
