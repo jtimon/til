@@ -1,0 +1,78 @@
+# priority: medium
+# category: optimizations
+** OPEN #533 Stop recompiling ext.c in every C-backend build
+
+Every ~til build~ of an executable on the C backend hands the C compiler
+the program's generated C AND ~src/self/codegen/ext.c~ (6.3k lines) in one
+invocation, so the C runtime is compiled from source again for every
+program. On this repo's x64 Linux container that is about 0.48 s per build
+(gcc, -O0 -g -Wall -Wextra). The suite builds about 125 executables, so
+roughly 60 s of the ~170 s ~compile_ms~ in doc/totals.csv is ext.c, and
+every user build pays the same half second: a hello world is ~0.45 s of
+translation plus ~0.5 s of gcc, nearly all of it ext.c.
+
+*** Why it is compiled per program today
+
+- The executable stamp (#442): ext.c defines ~til_build_stamp~ only
+  through ~-DTIL_BUILD_STAMP=<executable stamp>~, and that stamp hashes the
+  program's translation stamp plus every compile option. So ext.c's
+  object is unique to each program as built today.
+- The compile options vary per build: target, ~--usize~, ~--asan~,
+  ~--cpu~, ~-O~, the toolchain (gcc/clang/mingw/emcc/pinned LLVM), and the
+  path maps (~-ffile-prefix-map~, the Windows/clang resource maps).
+- Nothing else ties ext.c to the program: unlike a library build it is
+  not compiled with the program's forward header (~-include~).
+
+*** What already exists
+
+Library builds (~compile_lib~) already build ext.c ONCE as a shared
+runtime, ~gen/lib/libtilrt-<stem>~ (~LoadedProgram.runtime_stem~, keyed
+by revision, target, USize and ASAN), staged and renamed so concurrent
+builds never see a half-written one, and never stamped with a library's
+own stamp (builder.til, near "the shared runtime and core are not this
+library's"). The MLIR backend compiles ~gen/lib/<runtime_stem>.o~ per
+build.
+
+*** Options
+
+1. *Move the stamp out of ext.c, then reuse a per-configuration runtime
+   object.* The executable stamp goes into the program's own generated C
+   (as ~stamp_translation~ already does for libraries) or a one-line
+   generated stub; ext.c no longer depends on the program, so its object
+   can be built once per configuration under ~gen/lib/~ and linked. Needs
+   the configuration key to cover every option that changes the object
+   (the ~runtime_stem~ fields plus CPU profile, -O level, toolchain and
+   path maps), the same stage-and-rename as the shared runtime, and a
+   staleness check against ext.c/ext.h and the compiler. Executables stay
+   static (no new runtime dependency). Biggest win; a new cached
+   object per configuration, i.e. an extension of gen/lib's existing
+   runtime cache rather than a new kind of artifact.
+2. *Link executables against the existing ~libtilrt~.* Reuses exactly the
+   artifact library builds make, but turns every executable into one that
+   needs the runtime shared library at run time (rpath, install layout,
+   Windows DLL search), which changes what ~til build~ produces. Probably
+   only acceptable as a static archive variant of the same stem, which is
+   option 1 by another name.
+3. *Ship a prebuilt runtime object with the compiler.* ~make install~
+   would compile ext.c for the host configurations it supports; builds
+   for other targets/options fall back to compiling from source. Saves
+   the time for installed users but not for the in-tree suite unless
+   ~bin/til~ gets the same treatment, and it multiplies install
+   artifacts across targets/USize/ASAN/CPU.
+4. *Make ext.c cheaper to compile.* Split rarely used parts (GUI-free
+   helpers, FFI, platform branches) so a program only compiles what it
+   references, or reduce header weight. Keeps today's model; the win is
+   partial and depends on how ext.c is split.
+5. *External compiler cache (ccache).* No code change for the compiler,
+   but a new tooling assumption, and the per-program
+   ~-DTIL_BUILD_STAMP~ defeats it anyway unless the stamp moves first
+   (step one of option 1).
+
+Option 1's first step (stamp out of ext.c) is a prerequisite for 1 and 5
+and harmless on its own.
+
+*** Decision needed
+
+Which option, and whether a per-configuration runtime object under
+~gen/lib/~ is an acceptable cache (CLAUDE.md "Explicit Approval For New
+Surfaces").

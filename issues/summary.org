@@ -27,6 +27,7 @@
 * Optimizations
 ** Medium
 *** [[./open/461.org][#461]] Simplify borrow-aware last-use destruction and reduce analysis cost
+*** [[./open/533.org][#533]] Stop recompiling ext.c in every C-backend build
 ** Low
 *** [[./open/405.org][#405]] Avoid owning Array(Str) and formatting allocations in panic
 *** [[./open/409.org][#409]] CPU SIMD feature targeting and performance validation
