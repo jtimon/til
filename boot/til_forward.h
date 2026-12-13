@@ -1674,6 +1674,8 @@ typedef struct priv___src_self_garbager_til__GcBorrowEdge {
     Str borrower;
     I64 fixed_reach;
     I64 created_at;
+    Str place;
+    Bool any_payload;
 } priv___src_self_garbager_til__GcBorrowEdge;
 
 

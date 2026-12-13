@@ -2120,6 +2120,10 @@ priv GcBorrowEdge := struct {
     // Known for a call-produced borrow, independently of its final reach.
     // Replacing the owning allocation after this point invalidates the loan.
     created_at : I64 = -1
+    // Keep the field path on loans of Any payloads and references to Any
+    // slots. A root name alone cannot distinguish holder.left from holder.right.
+    place := ""
+    any_payload := false
 }
 
 priv gc_add_borrow_edge := func(mut edges: Vec(GcBorrowEdge), owner: Str, borrower: Str, fixed_reach: I64, created_at: I64 = -1) {
@@ -2393,7 +2397,11 @@ priv collect_call_ref_return_edges := func(e: Expr, borrower: Str, minimum_reach
                         // owner: destroying the box releases that payload.
                         if decl_type_name_ref(fd.sig.params[pi], symbols) == "Any" && transferred.not() {
                             src := expr_root_ident_name(arg_o.unwrap(), symbols)
-                            if src.len() > 0 { gc_add_borrow_edge(edges, src, borrower, minimum_reach, minimum_reach) }
+                            if src.len() > 0 {
+                                edges.push(own GcBorrowEdge(owner = src, borrower = borrower.clone(),
+                                    fixed_reach = minimum_reach, created_at = minimum_reach,
+                                    place = gc_place_key(arg_o.unwrap(), symbols), any_payload = true))
+                            }
                         }
                         if direct.neq(0).and(transferred.not()) {
                             if gc_ref_container(fd.sig.return_type, scope, ctx) {
@@ -2405,7 +2413,14 @@ priv collect_call_ref_return_edges := func(e: Expr, borrower: Str, minimum_reach
                                 }
                             } else {
                                 src_name := expr_root_ident_name(arg_o.unwrap(), symbols)
-                                if src_name.len() > 0 { gc_add_borrow_edge(edges, src_name, borrower, minimum_reach, minimum_reach) }
+                                if src_name.len() > 0 {
+                                    mut loan := GcBorrowEdge(owner = src_name, borrower = borrower.clone(),
+                                        fixed_reach = minimum_reach, created_at = minimum_reach)
+                                    if fd.sig.return_own_type.is(OwnType.Ref) && fd.sig.return_type == "Any" {
+                                        loan.place = gc_place_key(arg_o.unwrap(), symbols)
+                                    }
+                                    edges.push(own loan)
+                                }
                             }
                         }
                         if fd.ref_return_carried_params.band(bit) != 0 {
@@ -2655,18 +2670,29 @@ priv propagate_borrow_edges := func(edges: Vec(GcBorrowEdge), mut locals: Vec(Lo
     for mut local : LocalInfo in locals { local.last_use = reaches[local.name] }
 }
 
-// A mut Any argument may empty the box, invalidating a borrow of the
-// payload. Use the parameter contract, including through user wrappers.
+// Replacing a field or an enclosing aggregate destroys the payload. A
+// sibling field is independent. A mut call may also empty a collection
+// that owns the box, even when the call is through a user wrapper.
+priv any_owner_overlaps := func(owner: Str, target: Str) returns Bool {
+    return owner == target || owner.starts_with(format(target, ".")) || target.starts_with(format(owner, "."))
+}
+
 priv mutates_any_owner := func(e: Expr, owner: Str, scope: TypeScope, symbols: SymbolPool) returns Bool {
     if e.node_type.is(NodeType.FuncDef).or(e.node_type.is(NodeType.BodyValue)) { return false }
+    switch e.node_type {
+    case .FieldAssign(fad):
+        target := format(gc_place_key(e.children[0], symbols), ".", fad.name)
+        if any_owner_overlaps(owner, target) { return true }
+    case:
+    }
     if e.node_type.is(NodeType.FCall) {
         def := fcall_callee_fdef(e, scope, symbols)
         if def.is_some() {
             for pi, p: Declaration in funcdef_of(def.unwrap()).sig.params {
-                if p.is_mut.not() || decl_type_name_ref(p, symbols) != "Any" { continue }
+                if p.is_mut.not() { continue }
                 arg := fcall_arg_for_param(e, pi, scope, symbols)
                 if arg.is_some() {
-                    if expr_root_ident_name(arg.unwrap(), symbols) == owner { return true }
+                    if any_owner_overlaps(owner, gc_place_key(arg.unwrap(), symbols)) { return true }
                     for root: BorrowRoot in expr_borrow_roots(scope, arg.unwrap(), symbols) {
                         if root.name == owner { return true }
                     }
@@ -2685,15 +2711,25 @@ priv extend_ref_local_lifetimes := proc(body: Expr, mut locals: Vec(LocalInfo), 
     if edges.len() == 0 { return }
     propagate_borrow_edges(edges, locals)
     for edge: GcBorrowEdge in edges {
-        if edge.created_at < 0 { continue }
-        owner := scope.get_binding_name(edge.owner, ctx.symbols)
-        if owner.is_none() || type_name_ref(owner.unwrap().type, ctx.symbols) != "Any" { continue }
+        if edge.any_payload.not() { continue }
+        // A subscript is lowered to a ref-returning get followed by a
+        // borrow through a temporary. Follow that loan to the collection.
+        mut places := Vec(Str).new()
+        places.push(own edge.place.clone())
+        for source: GcBorrowEdge in edges {
+            if source.borrower == edge.owner && source.created_at < edge.created_at && source.place.len() > 0 && source.any_payload.not() {
+                places.push(own source.place.clone())
+            }
+        }
         for borrower: LocalInfo in locals {
             if borrower.name != edge.borrower || borrower.last_use <= edge.created_at + 1 { continue }
             for j in edge.created_at.add(1)..borrower.last_use {
                 ref step: Expr = body.children[j.to_usize()]
-                if mutates_any_owner(step, edge.owner, scope, ctx.symbols) {
-                    step.type_error(format("cannot mutate '", edge.owner, "' while '", edge.borrower, "' still borrows its payload"), ctx, DiagnosticPhase.Ownership)
+                for place: Str in places {
+                    if mutates_any_owner(step, place, scope, ctx.symbols) {
+                        step.type_error(format("cannot mutate '", place, "' while '", edge.borrower, "' still borrows its payload"), ctx, DiagnosticPhase.Ownership)
+                        break
+                    }
                 }
             }
         }

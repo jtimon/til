@@ -19,6 +19,78 @@ namespace:
 
 AnyHolder := struct { value: Any }
 AnyDefault := struct { value: Any = 42 }
+AnyPair := struct { first: Any; second: Any }
+AnyList := struct { items := Vec(own Any).new() }
+
+test_any_field_live_borrow := test_error("cannot mutate 'holder.value' while 'borrowed' still borrows its payload") {
+    mut holder := AnyHolder(value = "old")
+    borrowed := holder.value.as_ref(Str)
+    holder.value = 42
+    assert_eq(Str, borrowed.unwrap(), "old")
+}
+
+test_any_vec_live_borrow := test_error("cannot mutate 'values' while 'borrowed' still borrows its payload") {
+    mut values := Vec(own Any).new()
+    values.push(own "old")
+    borrowed := values[0].as_ref(Str)
+    values.clear()
+    assert_eq(Str, borrowed.unwrap(), "old")
+}
+
+clear_items := func(mut items: Vec(own Any)) { items.clear() }
+test_any_list_field_live_borrow := test_error("cannot mutate 'list.items'") {
+    mut list := AnyList()
+    list.items.push(own "old")
+    ref word: Str = list.items[0].as_ref(Str).unwrap()
+    clear_items(list.items)
+    assert_eq(Str, word, "old")
+}
+
+test_any_map_live_borrow := test_error("cannot mutate 'settings' while 'title' still borrows its payload") {
+    mut settings := Map(Str, own Any).new()
+    settings.set("title", own "Draft")
+    title := settings["title"].as_ref(Str)
+    settings.set("title", own "Final")
+    assert_eq(Str, title.unwrap(), "Draft")
+}
+
+test_any_configuration := test() {
+    AnyTracked.clones = 0
+    AnyTracked.drops = 0
+    mut settings := Map(Str, own Any).new()
+    settings.set("title", own "Editor")
+    settings.set("font_size", own 14)
+    settings.set("autosave", own true)
+    settings.set("theme", own AnyTracked(text = "dark"))
+
+    assert_eq(Str, settings["title"].as_ref(Str).unwrap(), "Editor")
+    assert_eq(I64, settings["font_size"].as_ref(I64).unwrap(), 14)
+    assert(settings["autosave"].as_ref(Bool).unwrap())
+    assert(settings["autosave"].as_ref(I64).is_none())
+
+    mut saved := settings.clone()
+    assert_eq(I64, AnyTracked.clones, 1)
+    settings.set("theme", own "system")
+    assert_eq(I64, AnyTracked.drops, 1)
+    assert_eq(Str, settings["theme"].as_ref(Str).unwrap(), "system")
+    settings.clear()
+    assert_eq(Str, saved["theme"].as_ref(AnyTracked).unwrap().text, "dark")
+    saved.clear()
+    assert_eq(I64, AnyTracked.drops, 2)
+}
+
+test_any_independent_borrows := test() {
+    mut pair := AnyPair(first = "old", second = 1)
+    borrowed := pair.first.as_ref(Str)
+    pair.second = 2
+    assert_eq(Str, borrowed.unwrap(), "old")
+    pair.first = 3
+    mut values := Vec(own Any).new()
+    values.push(own "word")
+    item := values[0].as_ref(Str)
+    assert_eq(Str, item.unwrap(), "word")
+    values.clear()
+}
 
 any_word := func() returns Any { return "hello" }
 any_tracked := func(text: Str) returns Any {
