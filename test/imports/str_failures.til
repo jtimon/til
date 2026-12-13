@@ -1,0 +1,30 @@
+mode lib
+
+get_out_of_bounds := func(i: USize) returns I64 {
+    text := "x"
+    return text.get(i).cast(I64)
+}
+
+decode_out_of_bounds := func(i: USize) returns I64 {
+    text := "abc"
+    return text.read_utf8(i).value
+}
+
+exceed_capacity := func(capacity: USize) returns I64 {
+    mut text := Str.with_capacity(capacity)
+    text.push_str("overflow")
+    return text.len().to_i64()
+}
+
+append_to_literal := func(suffix: Str) returns I64 {
+    mut text := "literal"
+    text.push_str(suffix)
+    return text.len().to_i64()
+}
+
+append_to_view := func(suffix: Str) returns I64 {
+    base := "abc"
+    mut text := base.borrowed_view()
+    text.push_str(suffix)
+    return text.len().to_i64()
+}

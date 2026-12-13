@@ -282,24 +282,26 @@ priv check_str_more := proc(compiler:Str,work:Str) {
     File.writefile(format(work,"/str_more_consumer.til"),format("mode cli\nlink(\"gen/lib/libstr_more_native.so\")\n",
         "s_checked:=ext_func(s:Str,shallow i:USize) returns ref I8{}\ns_empty:=ext_func(s:Str) returns shallow Bool{}\ns_first:=ext_func(s:Str,n:Str) returns shallow I64{}\ns_last:=ext_func(s:Str,n:Str) returns shallow I64{}\ns_has:=ext_func(s:Str,n:Str) returns shallow Bool{}\ns_starts:=ext_func(s:Str,n:Str) returns shallow Bool{}\ns_ends:=ext_func(s:Str,n:Str) returns shallow Bool{}\n",
         "s_decode:=ext_func(s:Str,shallow i:USize,shallow final:Bool) returns shallow Utf8Read{}\ns_decode_forward:=ext_func(s:Str,shallow i:USize,shallow final:Bool) returns shallow Utf8Read{}\ns_valid:=ext_func(s:Str) returns shallow Bool{}\ns_view:=ext_func(s:Str) returns shallow Str{}\ns_slice:=ext_func(s:Str,shallow i:USize,shallow n:USize) returns shallow Str{}\ns_trim_start:=ext_func(s:Str) returns shallow Str{}\ns_trim:=ext_func(s:Str) returns shallow Str{}\ns_reserve:=ext_func(shallow n:USize) returns shallow Str{}\ns_copy:=ext_func(s:Str) returns shallow Str{}\ns_append:=ext_func(mut s:Str,t:Str){}\ns_replace:=ext_func(mut s:Str,t:Str){}\ns_discard:=ext_func(s:Str){}\n",checks))!
-    failures:=Str.[
-        "mut i:USize=0;i--;s:=\"abc\";ref b:I8=s.get(i);println(b.clone().to_str())",
-        "mut i:USize=3;i++;s:=\"abc\";r:=s.read_utf8(i);println(r.value.to_str())",
-        "mut s:Str=\"abc\";s.push_str(\"!\")",
-        "mut n:USize=2;n++;mut s:=Str.with_capacity(n);s.push_str(\"abcd\")",
-        "base:=\"abc\";mut s:=base.borrowed_view();s.push_str(\"!\")"]
-    mut messages:=Vec(Str).new()
-    for i, failure : Str in failures {
-        name:=format("str_more_failure_",i.to_str(),".til")
-        File.writefile(format(work,"/",name),format("mode cli\nmain:=proc(){",failure,"}\n"))!
-        reference:=Cmd.new(compiler,"run","--usize=64",name)
+    cases := Str.["get_out_of_bounds(n-2)", "decode_out_of_bounds(n+3)", "append_to_literal(n.to_str())",
+        "exceed_capacity(n+2)", "append_to_view(n.to_str())"]
+    failures := realpath_str("test/imports/str_failures.til").strip_suffix(".til").clone()
+    for i, call: Str in cases {
+        fixture := format("str_more_failure_", i.to_str(), ".til")
+        File.writefile(format(work,"/",fixture),format("mode cli\nimport(\"",failures,"\")\nmain:=proc(){mut n:USize=0;n++;println(",call,".to_str())}\n"))!
+        reference:=Cmd.new(compiler,"run","--usize=64",fixture)
         reference.cwd(work).capture()
         expect(reference.run()==1 && reference.err().len()==0,reference.out(),reference.err())
-        interpreted:=Cmd.new(compiler,"interpret","--usize=64",name)
+        expect(reference.out().contains(": panic: "),reference.out())
+        interpreted:=Cmd.new(compiler,"interpret","--usize=64",fixture)
         interpreted.cwd(work).capture()
         expect(interpreted.run()==1 && interpreted.err().len()==0,interpreted.out(),interpreted.err())
         assert_eq(Str,interpreted.out(),reference.out())
-        messages.push(own reference.out())
+        for level : Str in Str.["0","2","3"] {
+            failure:=Cmd.new(compiler,"run","--backend=mlir",format("--opt=",level),fixture)
+            failure.cwd(work).capture()
+            expect(failure.run()==1 && failure.err().len()==0,failure.out(),failure.err())
+            assert_eq(Str,failure.out(),reference.out())
+        }
     }
     for execution : Str in Str.["interpret","run"] {
         reference:=Cmd.new(compiler,execution,"--usize=64","str_more_reference.til")
@@ -314,12 +316,6 @@ priv check_str_more := proc(compiler:Str,work:Str) {
         checked(native,work)
         consumer:=Cmd.new(compiler,"run","--asan","--usize=64",format("--opt=",level),"str_more_consumer.til")
         checked(consumer,work)
-        for i in 0..failures.len() {
-            failure:=Cmd.new(compiler,"run","--backend=mlir",format("--opt=",level),format("str_more_failure_",i.to_str(),".til"))
-            failure.cwd(work).capture()
-            expect(failure.run()==1 && failure.err().len()==0,failure.out(),failure.err())
-            assert_eq(Str,failure.out(),messages[i])
-        }
     }
 }
 

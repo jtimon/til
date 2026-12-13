@@ -1,4 +1,5 @@
 mode lib
+import("imports/str_failures", get_out_of_bounds, exceed_capacity, append_to_literal)
 
 link_c("library_namespace_a_link.c")
 link_c("library_namespace_a_extra_link.c")
@@ -145,18 +146,13 @@ library_namespace_a_core_string := func() returns I64 {
 
 library_namespace_a_core_failure := func(kind: I64) returns I64 {
     if kind == 1 {
-        text := "x"
-        return text.get(kind.to_usize()).cast(I64)
+        return get_out_of_bounds(kind.to_usize())
     }
     if kind == 2 {
-        mut text := Str.with_capacity(kind.to_usize())
-        text.push_str("overflow")
-        return text.len().to_i64()
+        return exceed_capacity(kind.to_usize())
     }
     if kind == 3 {
-        mut text := "literal"
-        text.push_str("x")
-        return text.len().to_i64()
+        return append_to_literal(kind.to_str())
     }
     panic("left", "/", "right", loc = "namespace-test")
 }
