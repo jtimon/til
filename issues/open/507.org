@@ -84,6 +84,13 @@ means the read finished, not merely that the user chose an entry. The
 application may retain the name and contents after the handler returns.
 The name is for display; it is not permission or a path for a later Save.
 
+In the desktop editor the selected path is kept separately from that name.
+~bin/til test examples/editor.til~ opens one of two files called ~note.txt~
+and checks that Save updates only that file. A successful name-only Open
+forgets the previous destination; Save then asks where to write, suggesting
+the display name. Cancelling leaves the document dirty. A failed write
+reports the error and the next Save asks for a destination again.
+
 Keep this editor's Open action disabled until its request completes. A
 synchronous dialog or filename prompt can deliver its result immediately;
 a browser or Android picker can deliver the same message later. Ordinary

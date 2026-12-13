@@ -5,7 +5,17 @@ import("../src/modes/gui", Colors.*)
 // Full editor and IDE development lives in https://github.com/jtimon/tiled.
 
 import("../src/std/file")
+import("std/sys", host_os, mkdir_p)
 import("lib/editor_document")
+
+priv display_name := proc(path: Str) returns Str {
+    mut slash := path.rfind("/")
+    if host_os() == "windows" {
+        backslash := path.rfind("\\")
+        if backslash > slash { slash = backslash }
+    }
+    return path.substr((slash + 1).to_usize(), path.len() - (slash + 1).to_usize()).clone()
+}
 
 // The desktop picker returns an empty path on cancel. Replace the active
 // document only after the selected file has been read successfully.
@@ -13,7 +23,33 @@ priv desktop_selection := proc(path: Str) returns OpenOutcome {
     if path.is_empty() { return OpenOutcome.Cancelled }
     content := File.readfile(path)?
     catch (err: FileError) { return OpenOutcome.Failed(err.to_str()) }
-    return OpenOutcome.Opened(SelectedDocument(name=path.clone(), contents=content))
+    return OpenOutcome.Opened(SelectedDocument(name=display_name(path), contents=content))
+}
+
+priv SavePicker := proc(Str, Str) returns Str
+priv DesktopFile := struct {
+    doc := EditorDocument()
+    save_path := "" // Only a desktop selection supplies this, never the displayed name.
+namespace:
+    open := func(mut self: DesktopFile, outcome: OpenOutcome, destination: Str = "") returns Bool {
+        if !self.doc.apply_open(outcome) { return false }
+        self.save_path = destination.clone()
+        return true
+    }
+    save := proc(mut self: DesktopFile, pick: SavePicker) {
+        mut path := self.save_path.clone()
+        if path.is_empty() { path = pick("Save file", self.doc.filename) }
+        if path.is_empty() { self.doc.status = "Cancelled"; return }
+        File.writefile(path, join(self.doc.lines, "\n"))?
+        catch (err: FileError) {
+            self.doc.status = format("Save failed: ", err.to_str())
+            self.save_path = "" // Ask for a destination on the next Save.
+            return
+        }
+        self.save_path = path.clone()
+        self.doc.filename = display_name(path)
+        self.doc.dirty = false; self.doc.status = "Saved!"
+    }
 }
 
 test_open_selection := test() {
@@ -22,7 +58,7 @@ test_open_selection := test() {
     File.writefile(path, text)!
     mut doc := EditorDocument()
     assert(doc.apply_open(desktop_selection(path)))
-    assert_eq(Str, doc.filename, path); assert_eq(Str, doc.lines[0], text)
+    assert_eq(Str, doc.filename, display_name(path)); assert_eq(Str, doc.lines[0], text)
     doc.lines[0] = format(text, " unsaved"); doc.dirty = true
     assert(!doc.apply_open(desktop_selection(""))); assert_eq(Str, doc.status, "Cancelled")
     assert(doc.dirty); assert_eq(Str, doc.lines[0], format(text, " unsaved"))
@@ -30,8 +66,53 @@ test_open_selection := test() {
     assert(!doc.apply_open(desktop_selection(missing))); assert(doc.status.contains(missing))
     File.writefile(path, Str.from_byte(255))!
     assert(!doc.apply_open(desktop_selection(path))); assert_eq(Str, doc.status, "Read failed: invalid UTF-8")
-    assert(doc.dirty); assert_eq(Str, doc.filename, path); assert_eq(Str, doc.lines[0], format(text, " unsaved"))
+    assert(doc.dirty); assert_eq(Str, doc.filename, display_name(path)); assert_eq(Str, doc.lines[0], format(text, " unsaved"))
     File.remove(path)!
+}
+
+test_save_destination := test() {
+    reserved := File.temp_path()!
+    a := format(reserved, "-a"); b := format(reserved, "-b")
+    assert(mkdir_p(a) == 0 && mkdir_p(b) == 0)
+    selected := format(a, "/note.txt"); sibling := format(b, "/note.txt")
+    File.writefile(selected, "first")!; File.writefile(sibling, "second")!
+
+    mut file := DesktopFile()
+    assert(file.open(desktop_selection(selected), selected))
+    assert_eq(Str, file.doc.filename, "note.txt")
+    file.doc.lines[0] = "edited"; file.doc.dirty = true
+    assert(!file.open(desktop_selection("")))
+    assert(!file.open(desktop_selection(format(a, "/missing"))))
+    never_pick := proc(_title: Str, _suggested: Str) returns Str {
+        noop_proc()
+        panic("Save of a selected path unexpectedly asked for a destination")
+    }
+    file.save(never_pick)
+    assert_eq(Str, File.readfile(selected)!, "edited"); assert_eq(Str, File.readfile(sibling)!, "second")
+    assert(!file.doc.dirty)
+
+    // A successful name-and-contents-only Open clears the previous path,
+    // even when the new document has the very same display name.
+    assert(file.open(OpenOutcome.Opened(SelectedDocument(name="note.txt", contents="imported"))))
+    file.doc.lines[0] = "unsaved"; file.doc.dirty = true
+    cancel := proc(_title: Str, suggested: Str) returns Str {
+        noop_proc(); assert_eq(Str, suggested, "note.txt"); return ""
+    }
+    file.save(cancel)
+    assert_eq(Str, file.doc.status, "Cancelled"); assert(file.doc.dirty && file.save_path.is_empty())
+    assert_eq(Str, file.doc.filename, "note.txt"); assert_eq(Str, file.doc.lines[0], "unsaved")
+    assert_eq(Str, File.readfile(selected)!, "edited"); assert_eq(Str, File.readfile(sibling)!, "second")
+
+    choose := proc(_title: Str, _suggested: Str) returns Str [sibling] { noop_proc(); return sibling.clone() }
+    file.save(choose)
+    assert(!file.doc.dirty); assert_eq(Str, file.save_path, sibling)
+    assert_eq(Str, File.readfile(sibling)!, "unsaved"); assert_eq(Str, File.readfile(selected)!, "edited")
+    File.remove(sibling)!; assert(mkdir_p(sibling) == 0)
+    file.doc.lines[0] = "still editing"; file.doc.dirty = true
+    file.save(never_pick)
+    assert(file.doc.status.starts_with("Save failed:") && file.save_path.is_empty())
+    file.save(cancel); assert(file.doc.dirty); assert_eq(Str, file.doc.lines[0], "still editing")
+    File.remove_tree(a)!; File.remove_tree(b)!; File.remove(reserved)!
 }
 
 main := proc(args: ..Str) {
@@ -43,15 +124,13 @@ main := proc(args: ..Str) {
     status_h : I32 = 24
 
     // Parse filename from args
-    mut doc := EditorDocument()
-    ref mut filename: Str = doc.filename
-    ref mut lines: Vec(Str) = doc.lines
+    mut file := DesktopFile()
+    ref mut lines: Vec(Str) = file.doc.lines
 
     // Load file or start with one empty line
     if args.len() > 0 && args[0].len() > 0 {
-        content := File.readfile(args[0])!
-        if !doc.apply_open(OpenOutcome.Opened(SelectedDocument(name=args[0].clone(), contents=content))) { panic(doc.status) }
-        doc.status = ""
+        if !file.open(desktop_selection(args[0]), args[0]) { panic(file.doc.status) }
+        file.doc.status = ""
     } else {
         lines.push(own "")
     }
@@ -59,8 +138,8 @@ main := proc(args: ..Str) {
     mut cursor_x : I32 = 0
     mut cursor_y : I32 = 0
     mut scroll_y : I32 = 0
-    ref mut dirty: Bool = doc.dirty
-    ref mut status_msg: Str = doc.status
+    ref mut dirty: Bool = file.doc.dirty
+    ref mut status_msg: Str = file.doc.status
     mut status_timer : I64 = 0
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE.cast(U32))
@@ -83,22 +162,14 @@ main := proc(args: ..Str) {
 
         // Ctrl+S = save
         if ctrl && IsKeyPressed(83) {
-            if filename.len() == 0 {
-                doc.filename = save_file_dialog("Save file", "")
-            }
-            if filename.len() > 0 {
-                content := join(lines, "\n")
-                File.writefile(filename, content)!
-                dirty = false
-                status_msg = "Saved!"
-                status_timer = 2000
-            }
+            file.save(save_file_dialog)
+            status_timer = 2000
         }
 
         // Ctrl+O = open file
         if ctrl && IsKeyPressed(79) {
             path := open_file_dialog("Open file", "")
-            if doc.apply_open(desktop_selection(path)) {
+            if file.open(desktop_selection(path), path) {
                 cursor_x = 0
                 cursor_y = 0
                 scroll_y = 0
@@ -361,8 +432,8 @@ main := proc(args: ..Str) {
         DrawRectangle(0, sy, w, status_h, SLATE_BAR)
 
         // Filename
-        mut disp_name := filename
-        if filename.len() == 0 { disp_name = "[new file]" }
+        mut disp_name := file.doc.filename
+        if disp_name.is_empty() { disp_name = "[new file]" }
         mut title := disp_name
         if dirty { title = format(title, " *") }
         DrawText(title.c_str, 8, sy + 4, font_size, GRAY_220)
