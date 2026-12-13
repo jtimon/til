@@ -103,13 +103,17 @@ namespace:
     picker := proc(self: Device) throws Str {
         self.tap("Open file")?
         dump := self.call("exec-out","uiautomator","dump","/dev/tty")?
-        if !dump.contains("text=\"note.txt\"") { self.tap("Show roots")?; self.tap("Til test documents")? }
+        if !dump.contains("text=\"unavailable.txt\"") { self.tap("Show roots")?; self.tap("Til test documents")? }
         self.wait_for(Str.["note.txt","unavailable.txt"].to_vec())?
     }
 }
 
-priv exercise := proc(device: Device) throws Str {
-    device.call("shell","am","start","-W","-n",format(PKG,"/.AndroidOpenActivity"))?
+priv exercise := proc(device: Device, folder: Str) throws Str {
+    // Both files will be called note.txt. Only the system picker grants the
+    // activity write access; adb inspects the exported bytes independently.
+    initial := format("content://com.android.externalstorage.documents/document/primary%3ADownload%2F",folder)
+    copy := format("/sdcard/Download/",folder,"/note.txt")
+    device.call("shell","am","start","-W","-n",format(PKG,"/.AndroidOpenActivity"),"-d",initial)?
     device.picker()?; device.tap("note.txt")?
     note := format("T",Str.from_codepoint(233)); edited := format(note," unsaved")
     device.wait_for(Str.["Opened","note.txt",note,"Clean"].to_vec())?
@@ -120,6 +124,23 @@ priv exercise := proc(device: Device) throws Str {
     device.wait_for(Str.["Cancelled","Unsaved","note.txt",edited].to_vec())?
     device.picker()?; device.tap("unavailable.txt")?
     device.wait_for(Str.["Unsaved","note.txt",edited].to_vec(),true)?
+    device.tap("Save a copy")?; device.wait_for(Str.[folder,"SAVE"].to_vec())?
+    // Back walks up the picker directory stack before cancelling at the root.
+    for _ in 0..5 {
+        dump := device.call("exec-out","uiautomator","dump","/dev/tty")?
+        if !dump.contains("text=\"SAVE\"") { break }
+        device.call("shell","input","keyevent","BACK")?
+    }
+    device.wait_for(Str.["Copy cancelled","Unsaved","note.txt",edited].to_vec())?
+    device.call("shell","test","!","-e",copy)?
+    device.tap("Save a copy")?; device.tap("Show roots")?; device.tap("Refusing destination")?
+    device.wait_for(Str.["Refusing destination","note.txt"].to_vec())?; device.tap("SAVE")?
+    device.wait_for(Str.["Copy failed: java.io.FileNotFoundException: output stream refused","Unsaved","note.txt",edited].to_vec())?
+    device.tap("Save a copy")?; device.wait_for(Str.[folder,"note.txt"].to_vec())?; device.tap("SAVE")?
+    device.wait_for(Str.["Copy saved","Unsaved","note.txt",edited].to_vec())?
+    if device.call("exec-out","cat",copy)? != edited { throw "exported bytes differ" }
+    device.picker()?; device.tap("note.txt")?
+    device.wait_for(Str.["Opened","Clean","note.txt",note].to_vec())?
 }
 
 main := proc(serial: Str) {
@@ -139,12 +160,19 @@ main := proc(serial: Str) {
         device.call("install","-R",signed)?
         catch (err: Str) { failure = err.clone() }
         if failure.is_empty() {
-            exercise(device)?
+            folder := stage.strip_prefix("tmp/")
+            destination := format("/sdcard/Download/",folder)
+            device.call("shell","mkdir",destination)?
             catch (err: Str) { failure = err.clone() }
+            if failure.is_empty() {
+                exercise(device,folder)?
+                catch (err: Str) { failure = err.clone() }
+                device.call("shell","rm","-rf",destination)!
+            }
             device.call("uninstall",PKG)!
         }
     }
     File.remove_tree(stage)!
     if failure.len() > 0 { panic(failure) }
-    println("PASS Android picker: Open, Cancel and read failure on ",serial," ",abi)
+    println("PASS Android picker: Open, Cancel, read failure, refused write and Save a copy retry on ",serial," ",abi)
 }

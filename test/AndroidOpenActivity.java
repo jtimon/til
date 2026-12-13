@@ -24,7 +24,7 @@ import til.android_open.AndroidOpen;
 /** Device-only #507 fixture. The resolver reads a grant, not a filesystem path. */
 public final class AndroidOpenActivity extends Activity {
     private static final String AUTHORITY = "org.til.openprobe.documents";
-    private Button open;
+    private Button open, save;
     private EditText body;
     private TextView name, status, dirty;
     private boolean rendering;
@@ -34,6 +34,7 @@ public final class AndroidOpenActivity extends Activity {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         open = new Button(this); open.setAllCaps(false); open.setText("Open file"); layout.addView(open);
+        save = new Button(this); save.setAllCaps(false); save.setText("Save a copy"); layout.addView(save);
         name = new TextView(this); layout.addView(name);
         body = new EditText(this); body.setContentDescription("Document text"); layout.addView(body);
         dirty = new TextView(this); layout.addView(dirty);
@@ -47,6 +48,10 @@ public final class AndroidOpenActivity extends Activity {
         open.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
             .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY,"root")), 1));
+        save.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
+            .putExtra(Intent.EXTRA_TITLE,AndroidOpen.document_name())
+            .putExtra(DocumentsContract.EXTRA_INITIAL_URI,getIntent().getData()), 2));
     }
 
     private void render() {
@@ -61,11 +66,29 @@ public final class AndroidOpenActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if (request == 2) {
+            if (result == RESULT_CANCELED) { status.setText("Copy cancelled"); return; }
+            Uri destination = data == null ? null : data.getData();
+            if (result != RESULT_OK || destination == null) { status.setText("Copy failed: No document URI"); return; }
+            byte[] contents = AndroidOpen.document_text().getBytes(StandardCharsets.UTF_8);
+            open.setEnabled(false); save.setEnabled(false);
+            new Thread(() -> {
+                String outcome;
+                try (OutputStream out = getContentResolver().openOutputStream(destination,"wt")) {
+                    if (out == null) throw new IOException("Provider unavailable");
+                    out.write(contents);
+                    outcome = "Copy saved";
+                } catch (IOException | SecurityException e) { outcome = "Copy failed: " + e; }
+                final String message = outcome;
+                runOnUiThread(() -> { status.setText(message); open.setEnabled(true); save.setEnabled(true); });
+            }).start();
+            return;
+        }
         if (request != 1) return;
         if (result == RESULT_CANCELED) { AndroidOpen.cancelled(); render(); return; }
         Uri uri = data == null ? null : data.getData();
         if (result != RESULT_OK || uri == null) { AndroidOpen.failed("No document URI"); render(); return; }
-        open.setEnabled(false);
+        open.setEnabled(false); save.setEnabled(false);
         new Thread(() -> {
             ContentResolver resolver = getContentResolver();
             try {
@@ -81,9 +104,9 @@ public final class AndroidOpenActivity extends Activity {
                     for (int n; (n=in.read(buf)) != -1;) out.write(buf,0,n);
                     contents = out.toByteArray();
                 }
-                runOnUiThread(() -> { AndroidOpen.opened(label,contents); render(); open.setEnabled(true); });
+                runOnUiThread(() -> { AndroidOpen.opened(label,contents); render(); open.setEnabled(true); save.setEnabled(true); });
             } catch (IOException | SecurityException e) {
-                runOnUiThread(() -> { AndroidOpen.failed(e.toString()); render(); open.setEnabled(true); });
+                runOnUiThread(() -> { AndroidOpen.failed(e.toString()); render(); open.setEnabled(true); save.setEnabled(true); });
             }
         }).start();
     }
@@ -95,15 +118,25 @@ public final class AndroidOpenActivity extends Activity {
             Root.COLUMN_FLAGS, Root.COLUMN_MIME_TYPES, Root.COLUMN_ICON};
         private static final String[] DOC = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
             Document.COLUMN_MIME_TYPE, Document.COLUMN_FLAGS, Document.COLUMN_SIZE};
+        private volatile String createdName;
         @Override public boolean onCreate() { return true; }
         @Override public Cursor queryRoots(String[] projection) {
             MatrixCursor c = new MatrixCursor(projection == null ? ROOT : projection);
             MatrixCursor.RowBuilder r = c.newRow();
             r.add(ROOT[0],"root").add(ROOT[1],"root").add(ROOT[2],"Til test documents")
                 .add(ROOT[3],Root.FLAG_LOCAL_ONLY).add(ROOT[4],"text/plain").add(ROOT[5],android.R.drawable.ic_menu_agenda);
+            c.newRow().add(ROOT[0],"sink").add(ROOT[1],"sink").add(ROOT[2],"Refusing destination")
+                .add(ROOT[3],Root.FLAG_LOCAL_ONLY | Root.FLAG_SUPPORTS_CREATE).add(ROOT[4],"text/plain").add(ROOT[5],android.R.drawable.ic_menu_agenda);
             return c;
         }
         private void row(MatrixCursor c,String id) throws FileNotFoundException {
+            if (id.equals("sink") || (id.equals("C") && createdName != null)) {
+                boolean dir = id.equals("sink");
+                c.newRow().add(DOC[0],id).add(DOC[1],dir ? "Refusing destination" : createdName)
+                    .add(DOC[2],dir ? Document.MIME_TYPE_DIR : "text/plain")
+                    .add(DOC[3],dir ? Document.FLAG_DIR_SUPPORTS_CREATE : Document.FLAG_SUPPORTS_WRITE).add(DOC[4],dir ? null : 0);
+                return;
+            }
             if (!id.equals("root") && !id.equals("A") && !id.equals("B")) throw new FileNotFoundException(id);
             boolean root = id.equals("root");
             c.newRow().add(DOC[0],id).add(DOC[1],root ? "Til test documents" : id.equals("A") ? "note.txt" : "unavailable.txt")
@@ -113,19 +146,30 @@ public final class AndroidOpenActivity extends Activity {
             MatrixCursor c = new MatrixCursor(projection == null ? DOC : projection); row(c,id); return c;
         }
         @Override public Cursor queryChildDocuments(String parent,String[] projection,String sort) throws FileNotFoundException {
+            MatrixCursor c = new MatrixCursor(projection == null ? DOC : projection);
+            if (parent.equals("sink")) { if (createdName != null) row(c,"C"); return c; }
             if (!parent.equals("root")) throw new FileNotFoundException(parent);
-            MatrixCursor c = new MatrixCursor(projection == null ? DOC : projection); row(c,"A"); row(c,"B"); return c;
+            row(c,"A"); row(c,"B"); return c;
+        }
+        @Override public String createDocument(String parent,String mime,String name) throws FileNotFoundException {
+            if (!parent.equals("sink") || !mime.equals("text/plain") || createdName != null) throw new FileNotFoundException(name);
+            createdName = name;
+            return "C";
         }
         @Override public DocumentsContract.Path findDocumentPath(String parent, String child) throws FileNotFoundException {
-            if (parent != null && !parent.equals("root")) throw new FileNotFoundException(parent);
-            if (!child.equals("root") && !child.equals("A") && !child.equals("B")) throw new FileNotFoundException(child);
-            return new DocumentsContract.Path(parent == null ? "root" : null, child.equals("root")
-                ? java.util.Collections.singletonList("root") : java.util.Arrays.asList("root",child));
+            String root = child.equals("sink") || (child.equals("C") && createdName != null) ? "sink" : "root";
+            if (parent != null && !parent.equals(root)) throw new FileNotFoundException(parent);
+            if (root.equals("root") && !child.equals("root") && !child.equals("A") && !child.equals("B")) throw new FileNotFoundException(child);
+            return new DocumentsContract.Path(parent == null ? root : null, child.equals(root)
+                ? java.util.Collections.singletonList(root) : java.util.Arrays.asList(root,child));
         }
         @Override public ParcelFileDescriptor openDocument(String id,String mode,CancellationSignal signal) throws FileNotFoundException {
+            if ("C".equals(id) && createdName != null && mode.contains("w")) throw new FileNotFoundException("output stream refused");
             if (!"A".equals(id) || !"r".equals(mode)) throw new FileNotFoundException("document unavailable");
             File source = new File(getContext().getFilesDir(),"probe-bytes");
-            try (OutputStream out = new FileOutputStream(source)) { out.write("T\u00e9".getBytes(StandardCharsets.UTF_8)); }
+            try { if (source.createNewFile()) try (OutputStream out = new FileOutputStream(source)) {
+                out.write("T\u00e9".getBytes(StandardCharsets.UTF_8));
+            } }
             catch (IOException e) { throw new FileNotFoundException(e.toString()); }
             return ParcelFileDescriptor.open(source,ParcelFileDescriptor.MODE_READ_ONLY);
         }
