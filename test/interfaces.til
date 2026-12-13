@@ -17,6 +17,76 @@ namespace:
     }
 }
 
+test_any_borrowed_elements := test() {
+    AnyTracked.clones = 0
+    AnyTracked.drops = 0
+    number := 42
+    word := format("hel", "lo")
+    tracked := AnyTracked(text = format("borrowed ", "value"))
+    mut values := Vec(ref Any).new()
+    values.push(number)
+    values.push(word)
+    values.push(tracked)
+    assert_eq(I64, values[0].as_ref(I64).unwrap(), 42)
+    assert(ptr_eq(values[1].as_ref(Str).unwrap(), word))
+    assert(ptr_eq(values[2].as_ref(AnyTracked).unwrap(), tracked))
+    values.clear()
+    assert_eq(I64, AnyTracked.clones, 0)
+    assert_eq(I64, AnyTracked.drops, 0)
+    assert_eq(Str, tracked.text, "borrowed value")
+    assert_eq(Str, word, "hello")
+    assert_eq(I64, number, 42)
+}
+
+test_any_ref_vec_rejects_temporary := test_error("cannot store a borrow of a temporary") {
+    mut values := Vec(ref Any).new()
+    values.push(format("temporary ", "word"))
+}
+
+test_any_ref_vec_rejects_short_borrow := test_error("cannot store a borrow of local 'number'") {
+    mut values := Vec(ref Any).new()
+    if true {
+        number := 42
+        values.push(number)
+    }
+    values.clear()
+}
+
+test_any_ref_vec_cannot_escape := test_error("cannot return a borrow of local 'word'") {
+    escape := func() returns Vec(ref Any) {
+        word := format("local ", "word")
+        mut values := Vec(ref Any).new()
+        values.push(word)
+        return values
+    }
+    escape()
+}
+
+any_is_word := func(value: Any) returns Bool { return value.as_ref(Str).is_some() }
+
+test_any_parameters_and_locals := test() {
+    word := format("hel", "lo")
+    assert(any_is_word(word))
+    assert(any_is_word("literal"))
+    assert(any_is_word(42).not())
+    n := 17
+    ref num_ref: Any = n
+    assert_eq(I64, num_ref.as_ref(I64).unwrap(), 17)
+    mut num_copy: Any = n
+    assert_eq(I64, num_copy.take_as(I64).unwrap(), 17)
+    local: Any = word
+    assert_eq(Str, local.as_ref(Str).unwrap(), "hello")
+    mut owned: Any = word
+    assert_eq(Str, owned.take_as(Str).unwrap(), "hello")
+    owned = 12
+    assert_eq(I64, owned.as_ref(I64).unwrap(), 12)
+    assert_eq(Str, word, "hello")
+    fresh: Any = format("fresh ", "value")
+    assert_eq(Str, fresh.as_ref(Str).unwrap(), "fresh value")
+    circle: Any = Circle(r = 5)
+    assert_eq(I64, circle.as_ref(Circle).unwrap().r, 5)
+}
+
 test_any_owned_elements := test() {
     AnyTracked.drops = 0
     AnyTracked.clones = 0

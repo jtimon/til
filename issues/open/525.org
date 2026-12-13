@@ -49,3 +49,14 @@ this issue.
     concrete value can be moved into ~own Any~. The tag and payload move
     together. Borrowed interfaces and boxes whose concrete payload cannot
     be proved borrow-free are not eligible for this conversion.
+
+    ~Vec(ref Any)~ can borrow named scalars and aggregates together. The
+    vector stores handles; clearing it leaves the original values intact.
+    ~test_any_borrowed_elements~ checks address identity and clone/drop
+    counts. The ~test_any_ref_vec_*~ cases reject temporaries, short-lived
+    sources and returning a vector that borrows a local.
+
+    Ordinary read-only ~Any~ parameters borrow named arguments. A mutable
+    ~Any~ local copies a named initializer and can be reassigned a different
+    concrete type. Fresh values move into the box. Implicit conversions in
+    return statements and struct field initializers still need coverage.

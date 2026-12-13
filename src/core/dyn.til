@@ -321,6 +321,12 @@ as_ref := func(box: Any, T: Type) returns Option(ref T) {
 priv any_move_payload := func(T: Type, own value: T) returns Dynamic {
     mut p: U8 = malloc(T.size().to_uptr())
     adopt(T, p, own value)
+    // Literal bytes stay static, but this descriptor now lives on the
+    // heap. Str.delete must release it when the box is dropped.
+    if dyn_type_to_str(T) == "Str" {
+        ref mut descriptor: Str = to_ptr(p)
+        if descriptor.cap == CAP_LIT { descriptor.cap = CAP_VIEW }
+    }
     return p
 }
 
