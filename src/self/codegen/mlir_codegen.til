@@ -2,7 +2,7 @@ mode lib
 import("../loader")
 import("../../std/file")
 import("c_codegen", builder_fa_is_ns, lib_c_resolved_name)
-import("common", codegen_field_owner_name)
+import("common", codegen_field_owner_name, codegen_enum_definition, codegen_enum_variant_index)
 
 // Value/control-flow MLIR slice, with the Linux x86-64
 // SysV ABI used by the C backend. Vector registers are not the public ABI.
@@ -17,6 +17,7 @@ priv MlirBinding := struct {
     is_dynamic := false
     reference_slot := ""
     owns_wrapper := false
+    niche_box := false
     // Read-only AST identity. Mutable lexical bindings must not carry an AST
     // loan; resolution borrows the canonical declaration without copying it.
     native_definition_id : U64 = 0
@@ -268,6 +269,7 @@ priv mlir_type := func(shallow t: Type, lp: LoadedProgram) returns Str {
     if t.is(Type.None) { return "void" }
     definition := lp.ctx.scope.get_struct(name, lp.ctx.symbols)
     if definition.is_some() {
+        if definition.unwrap().node_type.is(NodeType.EnumDef) { return mlir_enum_type(name, definition.unwrap(), lp) }
         if definition.unwrap().node_type.is(NodeType.StructDef) {
             ref sd : StructDef = structdef_of(definition.unwrap())
             if sd.simd_width > 0 {
@@ -294,6 +296,40 @@ priv mlir_type := func(shallow t: Type, lp: LoadedProgram) returns Str {
         }
     }
     return ""
+}
+
+priv mlir_enum_tag_type := func(definition : Expr, lp : LoadedProgram) returns Str {
+    return mlir_type(type_from_name_init_name(enum_tag_type(definition), lp.ctx.scope, lp.ctx.symbols), lp)
+}
+
+priv mlir_enum_type := func(name : Str, definition : Expr, lp : LoadedProgram) returns Str {
+    ref ed : EnumDef = enumdef_of(definition)
+    niche := enum_is_niche(definition)
+    for variant : VariantDef in ed.variants {
+        if variant.payload_type.len() == 0 { continue }
+        pt := type_from_name_init_name(variant.payload_type, lp.ctx.scope, lp.ctx.symbols)
+        if type_is_callable_storage(pt) || pt.is(Type.Dynamic) { return "" }
+        // A stored reference or niche box is a pointer; inspecting its
+        // layout here would recurse through legal indirect enum cycles.
+        if niche || variant.payload_ref { continue }
+        bytes := mlir_type(pt, lp)
+        if bytes.len() == 0 || bytes == "void" { return "" }
+        mut size : USize = 0
+        mut alignment : USize = 1
+        target_value_size_align(variant.payload_type, lp.ctx.scope, lp.ctx, size, alignment)
+        if alignment > 8 { return "" }
+    }
+    mut fields := "!llvm.ptr"
+    if niche.not() {
+        fields = mlir_enum_tag_type(definition, lp)
+        if enum_has_payloads(definition) {
+            // C forces its tagged union to native pointer alignment. Use
+            // eightbyte storage for that union, not the layout of any one arm.
+            words := target_emitted_size(name, lp.ctx.scope, lp.ctx) / 8 - 1
+            fields = format(fields, ", !llvm.array<", words.to_str(), " x i64>")
+        }
+    }
+    return format("!llvm.struct<\"til.mlir.pod.", name, "\", (", fields, ")>")
 }
 
 priv mlir_array_element := func(shallow t:Type,lp:LoadedProgram) returns Type {
@@ -372,7 +408,15 @@ priv mlir_return_sret := func(t: Str, lp: LoadedProgram) returns Bool {
 // Packed fields, native-vector fields and x87 classes are outside this subset.
 priv mlir_pod_classify := func(t: Str, offset: USize, mut parts: Vec(Str), lp: LoadedProgram) {
     name := mlir_pod_name(t)
-    ref sd : StructDef = structdef_of(lp.ctx.scope.get_struct(name, lp.ctx.symbols).unwrap())
+    ref definition : Expr = lp.ctx.scope.get_struct(name, lp.ctx.symbols).unwrap()
+    if definition.node_type.is(NodeType.EnumDef) {
+        // A native tagged union includes a pointer member, so any
+        // register-sized enum payload class merges to INTEGER.
+        size := target_emitted_size(name, lp.ctx.scope, lp.ctx)
+        for chunk in offset / 8..(offset + size + 7) / 8 { parts.set(chunk, own "i64")! }
+        return
+    }
+    ref sd : StructDef = structdef_of(definition)
     mut cursor:USize=0
     for field : Declaration in sd.fields {
         mut ft:="!llvm.ptr"
@@ -532,7 +576,10 @@ priv mlir_record_arg := proc(e: Expr, i: USize, t: Str, mut state: MlirState, mu
         switch e.children[i].node_type {
         case .Ident(id):
             ref name : Str = id.ident_name(lp.ctx.symbols.names)
-            if state.values.has(name) { if state.values[name].owns_wrapper { return state.values[name].value.clone() } }
+            if state.values.has(name) {
+                ref binding : MlirBinding = state.values[name]
+                if binding.owns_wrapper || binding.niche_box { return binding.value.clone() }
+            }
         case:
         }
         raw := mlir_expr(e.children[i], state, lp)
@@ -1703,6 +1750,119 @@ priv mlir_pointer_result := proc(pointer: Str, e: Expr, borrow: Bool, mut state:
     return mlir_convert(value,t,mlir_type(e.til_type(),lp),signed_value,e,state,lp)
 }
 
+priv mlir_enum_constant_tag := func(definition : Expr, index : I32, tag : Str, mut state : MlirState) returns Str {
+    return mlir_value(state, format("arith.constant ", enum_variant_tag_at(definition, index).to_str(), " : ", tag))
+}
+
+priv mlir_enum_tag := proc(e : Expr, definition : Expr, mut state : MlirState, mut lp : LoadedProgram) returns Str {
+    t := mlir_type(e.til_type(), lp)
+    tag := mlir_enum_tag_type(definition, lp)
+    // Enum.is also accepts a bare payload variant as a tag pattern. A
+    // constructor call, in contrast, must still evaluate its payload.
+    if e.node_type.is(NodeType.FieldAccess) && builder_fa_is_ns(e, lp.ctx) {
+        index := codegen_enum_variant_index(e, type_name_ref(e.til_type(), lp.ctx.symbols), definition, lp.ctx.symbols)
+        if index >= 0 { return mlir_enum_constant_tag(definition, index, tag, state) }
+    }
+    value := mlir_expr(e, state, lp)
+    if enum_is_niche(definition).not() { return mlir_value(state, format("llvm.extractvalue ", value, "[0] : ", t)) }
+    pointer := mlir_value(state, format("llvm.extractvalue ", value, "[0] : ", t))
+    nil := mlir_value(state, "llvm.mlir.zero : !llvm.ptr")
+    has_payload := mlir_value(state, format("llvm.icmp \"ne\" ", pointer, ", ", nil, " : !llvm.ptr"))
+    some := enum_niche_some_index(definition)
+    some_tag := mlir_enum_constant_tag(definition, some, tag, state)
+    mut none : I32 = 0
+    if some == 0 { none = 1 }
+    none_tag := mlir_enum_constant_tag(definition, none, tag, state)
+    return mlir_value(state, format("arith.select ", has_payload, ", ", some_tag, ", ", none_tag, " : ", tag))
+}
+
+priv mlir_enum_constructor := proc(e : Expr, definition : Expr, index : I32, borrow : Bool, mut state : MlirState, mut lp : LoadedProgram) returns Str {
+    t := mlir_type(e.til_type(), lp)
+    if t.len() == 0 { return mlir_error(e, "unsupported enum representation", lp) }
+    zero := mlir_value(state, format("llvm.mlir.zero : ", t))
+    mut value := zero.clone()
+    if enum_is_niche(definition).not() {
+        tag := mlir_enum_constant_tag(definition, index, mlir_enum_tag_type(definition, lp), state)
+        value = mlir_value(state, format("llvm.insertvalue ", tag, ", ", value, "[0] : ", t))
+    }
+    payload := enum_variant_type(definition, index)
+    if payload.len() > 0 {
+        pt := type_from_name_init_name(payload, lp.ctx.scope, lp.ctx.symbols)
+        native := mlir_type(pt, lp)
+        if native.len() == 0 || native == "void" { return mlir_error(e, "unsupported enum payload type", lp) }
+        ref rhs : Expr = e.children[1]
+        by_ref := enum_variant_payload_ref(definition, index)
+        if enum_is_niche(definition) {
+            mut pointer := ""
+            if by_ref { pointer = mlir_expr(rhs, state, lp, true) }
+            else { pointer = mlir_record_arg(e, 1, native, state, lp) }
+            value = mlir_value(state, format("llvm.insertvalue ", pointer, ", ", value, "[0] : ", t))
+        } else {
+            slot := mlir_slot(t, state)
+            mlir_store(slot, value, t, state)
+            address := mlir_value(state, format("llvm.getelementptr ", slot, "[0, 1] : (!llvm.ptr) -> !llvm.ptr, ", t))
+            if by_ref {
+                pointer := mlir_expr(rhs, state, lp, true)
+                mlir_store(address, pointer, "!llvm.ptr", state)
+            } else {
+                raw := mlir_expr(rhs, state, lp)
+                copied := mlir_coerce(raw, rhs, native, state, lp)
+                mlir_store(address, copied, native, state)
+                // Inline payloads consume their contents, not a borrowed
+                // outer slot. Release an already-owned heap wrapper only.
+                if get_own_arg(e, 1) && get_keep_outer_arg(e, 1).not() {
+                    switch rhs.node_type {
+                    case .Ident(id):
+                        ref name : Str = id.ident_name(lp.ctx.symbols.names)
+                        if state.values.has(name) && state.values[name].owns_wrapper {
+                            mlir_release_outer(state.values[name].value, payload == "Str", state, lp)
+                        }
+                    case:
+                    }
+                }
+            }
+            if borrow { return slot }
+            return mlir_load(slot, t, state)
+        }
+    }
+    if borrow { slot := mlir_slot(t, state); mlir_store(slot, value, t, state); return slot }
+    return value
+}
+
+priv mlir_enum_payload := proc(e : Expr, borrow : Bool, mut state : MlirState, mut lp : LoadedProgram) returns Str {
+    ref subject : Expr = e.children[1]
+    ref definition : Expr = codegen_enum_definition(subject.til_type(), lp.ctx).unwrap()
+    t := mlir_type(subject.til_type(), lp)
+    if t.len() == 0 || enum_has_payloads(definition).not() { return mlir_error(e, "unsupported enum payload access", lp) }
+    parent := mlir_expr(subject, state, lp, true)
+    mut address := ""
+    if enum_is_niche(definition) { address = mlir_load(parent, "!llvm.ptr", state, "1") }
+    else { address = mlir_value(state, format("llvm.getelementptr ", parent, "[0, 1] : (!llvm.ptr) -> !llvm.ptr, ", t)) }
+    return mlir_pointer_result(address, e, borrow, state, lp, "", mlir_signed(e.til_type()))
+}
+
+priv mlir_is_niche_box := func(e : Expr, state : MlirState, lp : LoadedProgram) returns Bool {
+    if e.node_type.is(NodeType.FCall).not() { return false }
+    switch e.children[0].node_type {
+    case .Ident(id):
+        if id.ident_name(lp.ctx.symbols.names) != "get_payload" { return false }
+    case: return false
+    }
+    target := mlir_resolve_call(e, state, lp)
+    if target.is_none() || funcdef_of(target.unwrap()).sig.func_type.is_core().not() { return false }
+    ref definition : Expr = codegen_enum_definition(e.children[1].til_type(), lp.ctx).unwrap()
+    return enum_is_niche(definition) && enum_variant_payload_ref(definition, enum_niche_some_index(definition)).not()
+}
+
+priv mlir_enum_is := proc(e : Expr, mut state : MlirState, mut lp : LoadedProgram) returns Str {
+    t := e.children[1].til_type().clone()
+    if mlir_type(t, lp).len() == 0 { return mlir_error(e, "unsupported enum representation", lp) }
+    ref definition : Expr = codegen_enum_definition(t, lp.ctx).unwrap()
+    a := mlir_enum_tag(e.children[1], definition, state, lp)
+    b := mlir_enum_tag(e.children[2], definition, state, lp)
+    return mlir_value(state, format("arith.cmpi eq, ", a, ", ", b, " : ", mlir_enum_tag_type(definition, lp)))
+}
+
 priv mlir_print_call := proc(e : Expr, name : Str, mut state : MlirState, mut lp : LoadedProgram) returns Str {
     if name == "print_flush" {
         state.externals.set("putchar", own "  llvm.func @putchar(i32) -> i32\n")
@@ -1928,6 +2088,11 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
         if state.storage.has(name) { return mlir_global_read(name, e, borrow, state, lp) }
         return mlir_error(e, format("unsupported global or value '", name, "'"), lp)
     case .FieldAccess(field):
+        if is_enum_type(e.til_type()) && builder_fa_is_ns(e, lp.ctx) {
+            ref definition : Expr = codegen_enum_definition(e.til_type(), lp.ctx).unwrap()
+            index := codegen_enum_variant_index(e, type_name_ref(e.til_type(), lp.ctx.symbols), definition, lp.ctx.symbols)
+            if index >= 0 && enum_variant_type(definition, index).len() == 0 { return mlir_enum_constructor(e, definition, index, borrow, state, lp) }
+        }
         if type_is_callable_storage(e.til_type()) {
             signature := mlir_callable_signature(e, state, lp)
             if signature.is_some().and(state.functions.has(mlir_callable_id(signature.unwrap()))) {
@@ -2023,6 +2188,21 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
         }
         indirect := type_is_callable_storage(callee.til_type())
         mut target := mlir_resolve_call(e,state,lp)
+        if target.is_some() && funcdef_of(target.unwrap()).is_enum_variant_ctor {
+            ref definition : Expr = codegen_enum_definition(e.til_type(), lp.ctx).unwrap()
+            index := codegen_enum_variant_index(e, type_name_ref(e.til_type(), lp.ctx.symbols), definition, lp.ctx.symbols)
+            if index < 0 { return mlir_error(e, "unresolved enum variant constructor", lp) }
+            return mlir_enum_constructor(e, definition, index, borrow, state, lp)
+        }
+        if e.children.len() == 3 && target.is_some() && funcdef_of(target.unwrap()).sig.func_type.is_core() && is_enum_type(e.children[1].til_type()) {
+            switch callee.node_type {
+            case .FieldAccess(member):
+                if member.field_access_name(lp.ctx.symbols.names) == "is" {
+                    return mlir_enum_is(e, state, lp)
+                }
+            case:
+            }
+        }
         if indirect { target = mlir_callable_signature(callee, state, lp) }
         if indirect && target.is_none() { return mlir_error(e, "indirect call has no prepared signature", lp) }
         if target.is_some() && (indirect || state.functions.has(mlir_callable_id(target.unwrap()))) {
@@ -2427,6 +2607,12 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
         case .Ident(id):
             ref name : Str = id.ident_name(lp.ctx.symbols.names)
             if name == "cast" && e.children.len() == 3 { return mlir_cast(e, state, lp) }
+            if name == "get_payload" && target.is_some() && funcdef_of(target.unwrap()).sig.func_type.is_core() {
+                return mlir_enum_payload(e, borrow, state, lp)
+            }
+            if name == "is_n" && target.is_some() && funcdef_of(target.unwrap()).sig.func_type.is_core() && is_enum_type(e.children[1].til_type()) {
+                return mlir_enum_is(e, state, lp)
+            }
             if target.is_some() && funcdef_of(target.unwrap()).sig.func_type.is_bodyless() {
                 if name == "til_closure_delete" {
                     value := mlir_expr(e.children[1], state, lp)
@@ -2490,6 +2676,55 @@ priv mlir_has_local_error := func(e: Expr) returns Bool {
     return false
 }
 
+priv mlir_enum_switch := proc(stmt : Expr, ret : Str, mut state : MlirState, mut lp : LoadedProgram) {
+    ref subject : Expr = stmt.children[0]
+    definition := codegen_enum_definition(subject.til_type(), lp.ctx)
+    if definition.is_none() || mlir_type(subject.til_type(), lp).len() == 0 {
+        mlir_error(stmt, "unsupported switch subject", lp)
+        return
+    }
+    ref def : Expr = definition.unwrap()
+    tag_type := mlir_enum_tag_type(def, lp)
+    subject_tag := mlir_enum_tag(subject, def, state, lp)
+    merge := mlir_label(state)
+    mut fallback := merge.clone()
+    mut arms := Vec(Str).new()
+    for i in 1..stmt.children.len() {
+        ref arm : Expr = stmt.children[i]
+        if case_has_guard(arm) { mlir_error(arm, "unlowered switch guard", lp); return }
+        label := mlir_label(state)
+        arms.push(own label.clone())
+        count := case_pattern_count(arm)
+        if count == 0 { fallback = label.clone() }
+        for p in 0..count {
+            ref pattern : Expr = arm.children[p]
+            index := codegen_enum_variant_index(pattern, type_name_ref(subject.til_type(), lp.ctx.symbols), def, lp.ctx.symbols)
+            if index < 0 { mlir_error(pattern, "unsupported enum case pattern", lp); return }
+            expected := mlir_enum_constant_tag(def, index, tag_type, state)
+            matched := mlir_value(state, format("arith.cmpi eq, ", subject_tag, ", ", expected, " : ", tag_type))
+            next := mlir_label(state)
+            state.text = format(state.text, "    llvm.cond_br ", matched, ", ^", label, ", ^", next, "\n")
+            mlir_block(next, state)
+        }
+    }
+    mlir_branch(fallback, state)
+    mut falls_through := fallback == merge
+    before_clear := state.error_known_clear
+    for i, label : Str in arms {
+        ref arm : Expr = stmt.children[i + 1]
+        mlir_block(label, state)
+        state.error_known_clear = before_clear
+        state.clear_conditions.clear()
+        state.set_conditions.clear()
+        mlir_body(arm.children[arm.children.len() - 1], ret, state, lp)
+        if state.terminated.not() { mlir_branch(merge, state); falls_through = true }
+    }
+    if falls_through {
+        mlir_block(merge, state)
+        mlir_error_write(state)
+    }
+}
+
 priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: LoadedProgram, module_init : Bool = false) {
     // Restore lexical bindings, not their runtime contents. An assignment to
     // an outer local stores through the same entry-block slot in either arm.
@@ -2532,7 +2767,10 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
                 address := mlir_expr(stmt.children[0], state, lp, true)
                 mut reference_slot:=""
                 if local.is_mut && local_type.is(Type.Dynamic).not() {reference_slot=mlir_slot("!llvm.ptr",state);mlir_store(reference_slot,address,"!llvm.ptr",state)}
-                state.values.set(local.name, own MlirBinding(value = address, type_name = t.clone(),
+                // Generated niche deletion takes ownership of this existing
+                // payload box through a ref temporary. Do not box it again.
+                niche_box := reference_slot.len() == 0 && mlir_is_niche_box(stmt.children[0], state, lp)
+                state.values.set(local.name, own MlirBinding(value = address, type_name = t.clone(), niche_box = niche_box,
                     is_mut = local.is_mut.or(local.referent_mut) && local_type.is(Type.Dynamic).not(), is_ref = t != "!llvm.ptr", is_local_ref=true,is_dynamic=local_type.is(Type.Dynamic),reference_slot=reference_slot,is_signed = mlir_signed(local_type)))
                 continue
             }
@@ -2726,6 +2964,7 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
             state.terminated = true
         case .FCall: mlir_expr(stmt, state, lp, true)
         case .Body: mlir_body(stmt, ret, state, lp)
+        case .Switch: mlir_enum_switch(stmt, ret, state, lp)
         case .If:
             known := mlir_boolean(stmt.children[0], state, lp)
             clear_test := mlir_tests_error_value(stmt.children[0], 0, state, lp)
