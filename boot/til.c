@@ -14684,7 +14684,7 @@ static struct {
     Str hoisted__Str_self_builder_compile_android_apk_45;
     Str hoisted__Str_self_builder_compile_android_apk_48;
     Str hoisted__Str_self_builder_compile_android_apk_73;
-    Str hoisted__Str_self_builder_compile_ast_8;
+    Str hoisted__Str_self_builder_compile_ast_19;
     Str hoisted__Str_self_builder_compile_fasm_4;
     Str hoisted__Str_self_builder_compile_lib_12;
     Str hoisted__Str_self_builder_compile_lib_16;
@@ -14719,8 +14719,8 @@ static struct {
     Str hoisted__Str_self_builder_ensure_parent_dir_3;
     Str hoisted__Str_self_builder_executable_inputs_111;
     Str hoisted__Str_self_builder_executable_inputs_3;
-    Str hoisted__Str_self_builder_executable_is_current_17;
-    Str hoisted__Str_self_builder_executable_is_current_5;
+    Str hoisted__Str_self_builder_executable_is_current_20;
+    Str hoisted__Str_self_builder_executable_is_current_6;
     Str hoisted__Str_self_builder_expand_doc_catalog_links_11;
     Str hoisted__Str_self_builder_fold_generated_sizes_in_5;
     Str hoisted__Str_self_builder_fold_generated_sizes_to_target_13;
@@ -20634,10 +20634,10 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_57), "./src/self/codegen/fasm_codegen.til:3042:61", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_87), "./src/self/codegen/fasm_codegen.til:3048:41", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_codegen_translate_9), "./src/self/codegen/fasm_codegen.til:3015:37", 43ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_25), "./src/self/builder.til:1367:31", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_73), "./src/self/builder.til:1382:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_82), "./src/self/builder.til:1387:38", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_89), "./src/self/builder.til:1390:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_25), "./src/self/builder.til:1373:31", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_73), "./src/self/builder.til:1388:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_82), "./src/self/builder.til:1393:38", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_prepare_89), "./src/self/builder.til:1396:10", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fasm_source_declarations_2), "./src/self/codegen/fasm_codegen.til:2153:61", 43ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_14), "./src/self/typer.til:13815:53", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_fcall_arg_for_param_22), "./src/self/typer.til:13816:70", 29ULL},
@@ -21064,7 +21064,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_resolve_link_path_10), "./src/self/loader.til:83:81", 27ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_resolve_target_cpu_36), "./src/self/targets.til:163:24", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_resolve_target_cpu_50), "./src/self/targets.til:168:9", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_reuse_translation_4), "./src/self/builder.til:2314:81", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_reuse_translation_4), "./src/self/builder.til:2321:81", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_allocator_call_5), "./src/self/context.til:3746:22", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_clone_fcall_5), "./src/self/typer.til:11408:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_rhs_is_payload_binding_12), "./src/self/typer.til:17521:68", 29ULL},
@@ -21137,57 +21137,57 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_binder_walk_header_278), "./src/self/binder.til:1648:25", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_binder_walk_header_346), "./src/self/binder.til:1697:17", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_binder_walk_header_4), "./src/self/binder.til:1403:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_2), "./src/self/builder.til:1463:33", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_20), "./src/self/builder.til:1473:26", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_6), "./src/self/builder.til:1466:27", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_debug_key_2), "./src/self/builder.til:1500:26", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_debug_key_6), "./src/self/builder.til:1502:28", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_12), "./src/self/builder.til:1486:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_2), "./src/self/builder.til:1479:33", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_25), "./src/self/builder.til:1491:44", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_6), "./src/self/builder.til:1481:27", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_64), "./src/self/builder.til:1494:30", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_sdk_root_2), "./src/self/builder.til:1453:30", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_sdk_root_20), "./src/self/builder.til:1457:34", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_27), "./src/self/builder.til:1446:17", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_31), "./src/self/builder.til:1446:47", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_35), "./src/self/builder.til:1446:74", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_body_19), "./src/self/builder.til:3172:34", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_11), "./src/self/builder.til:3015:27", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_15), "./src/self/builder.til:3018:25", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_19), "./src/self/builder.til:3022:30", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_23), "./src/self/builder.til:3023:28", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_3), "./src/self/builder.til:3010:18", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_7), "./src/self/builder.til:3014:28", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_sidebar_page_3), "./src/self/builder.til:3301:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_verbatim_block_13), "./src/self/builder.til:3134:26", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_102), "./src/self/builder.til:1730:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_111), "./src/self/builder.til:1734:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_45), "./src/self/builder.til:1690:30", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_49), "./src/self/builder.til:1692:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_53), "./src/self/builder.til:1698:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_60), "./src/self/builder.til:1709:41", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_63), "./src/self/builder.til:1709:35", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_69), "./src/self/builder.til:1718:18", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_94), "./src/self/builder.til:1725:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_98), "./src/self/builder.til:1728:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_program_54), "./src/self/builder.til:1755:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_2), "./src/self/builder.til:1469:33", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_20), "./src/self/builder.til:1479:26", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_build_tools_6), "./src/self/builder.til:1472:27", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_debug_key_2), "./src/self/builder.til:1506:26", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_debug_key_6), "./src/self/builder.til:1508:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_12), "./src/self/builder.til:1492:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_2), "./src/self/builder.til:1485:33", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_25), "./src/self/builder.til:1497:44", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_6), "./src/self/builder.til:1487:27", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_platform_jar_64), "./src/self/builder.til:1500:30", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_sdk_root_2), "./src/self/builder.til:1459:30", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_sdk_root_20), "./src/self/builder.til:1463:34", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_27), "./src/self/builder.til:1452:17", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_31), "./src/self/builder.til:1452:47", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_android_version_rank_35), "./src/self/builder.til:1452:74", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_body_19), "./src/self/builder.til:3179:34", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_11), "./src/self/builder.til:3022:27", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_15), "./src/self/builder.til:3025:25", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_19), "./src/self/builder.til:3029:30", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_23), "./src/self/builder.til:3030:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_3), "./src/self/builder.til:3017:18", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_file_link_7), "./src/self/builder.til:3021:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_sidebar_page_3), "./src/self/builder.til:3308:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_append_doc_html_verbatim_block_13), "./src/self/builder.til:3141:26", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_102), "./src/self/builder.til:1736:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_111), "./src/self/builder.til:1740:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_45), "./src/self/builder.til:1696:30", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_49), "./src/self/builder.til:1698:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_53), "./src/self/builder.til:1704:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_60), "./src/self/builder.til:1715:41", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_63), "./src/self/builder.til:1715:35", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_69), "./src/self/builder.til:1724:18", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_94), "./src/self/builder.til:1731:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_jni_98), "./src/self/builder.til:1734:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_build_program_54), "./src/self/builder.til:1761:9", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_check_generated_sizes_for_target_in_13), "./src/self/builder.til:897:13", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_check_generated_sizes_for_target_in_28), "./src/self/builder.til:890:12", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_check_generated_sizes_for_target_in_34), "./src/self/builder.til:894:31", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_check_generated_sizes_for_target_in_5), "./src/self/builder.til:884:13", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_c_includes_5), "./src/self/builder.til:1905:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_16), "./src/self/builder.til:2651:36", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_3), "./src/self/builder.til:2647:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_9), "./src/self/builder.til:2657:41", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_139), "./src/self/builder.til:1612:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_23), "./src/self/builder.til:1532:31", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_37), "./src/self/builder.til:1536:73", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_45), "./src/self/builder.til:1549:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_48), "./src/self/builder.til:1551:29", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_73), "./src/self/builder.til:1557:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_ast_8), "./src/self/builder.til:1103:11", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_fasm_4), "./src/self/builder.til:1400:35", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_c_includes_5), "./src/self/builder.til:1911:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_16), "./src/self/builder.til:2658:36", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_3), "./src/self/builder.til:2654:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_collect_unit_doc_catalog_9), "./src/self/builder.til:2664:41", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_139), "./src/self/builder.til:1618:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_23), "./src/self/builder.til:1538:31", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_37), "./src/self/builder.til:1542:73", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_45), "./src/self/builder.til:1555:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_48), "./src/self/builder.til:1557:29", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_android_apk_73), "./src/self/builder.til:1563:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_ast_19), "./src/self/builder.til:1109:11", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_fasm_4), "./src/self/builder.til:1406:35", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_12), "./src/self/builder.til:153:14", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_16), "./src/self/builder.til:163:18", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_25), "./src/self/builder.til:173:18", 29ULL},
@@ -21197,33 +21197,33 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_40), "./src/self/builder.til:194:18", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_49), "./src/self/builder.til:207:18", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_lib_64), "./src/self/builder.til:217:14", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_123), "./src/self/builder.til:1288:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_127), "./src/self/builder.til:1289:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_138), "./src/self/builder.til:1293:5", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_142), "./src/self/builder.til:1294:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_183), "./src/self/builder.til:1310:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_187), "./src/self/builder.til:1312:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_207), "./src/self/builder.til:1327:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_123), "./src/self/builder.til:1294:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_127), "./src/self/builder.til:1295:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_138), "./src/self/builder.til:1299:5", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_142), "./src/self/builder.til:1300:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_183), "./src/self/builder.til:1316:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_187), "./src/self/builder.til:1318:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_compile_mlir_207), "./src/self/builder.til:1333:14", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_derive_build_paths_11), "./src/self/builder.til:665:32", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_derive_build_paths_71), "./src/self/builder.til:714:11", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_lookup_12), "./src/self/builder.til:2686:5", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_page_first_3), "./src/self/builder.til:3288:9", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_page_first_9), "./src/self/builder.til:3290:13", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_expand_til_links_21), "./src/self/builder.til:2756:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_expand_til_links_25), "./src/self/builder.til:2757:31", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_find_link_end_11), "./src/self/builder.til:2700:5", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_html_path_3), "./src/self/builder.til:2985:43", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_index_3), "./src/self/builder.til:3581:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_index_7), "./src/self/builder.til:3588:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_search_3), "./src/self/builder.til:3572:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_unit_doc_3), "./src/self/builder.til:3636:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_unit_doc_7), "./src/self/builder.til:3641:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_ensure_parent_dir_3), "./src/self/builder.til:3629:28", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_inputs_111), "./src/self/builder.til:2022:35", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_inputs_3), "./src/self/builder.til:1961:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_is_current_17), "./src/self/builder.til:2257:17", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_is_current_5), "./src/self/builder.til:2250:21", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_expand_doc_catalog_links_11), "./src/self/builder.til:2771:17", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_lookup_12), "./src/self/builder.til:2693:5", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_page_first_3), "./src/self/builder.til:3295:9", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_catalog_page_first_9), "./src/self/builder.til:3297:13", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_expand_til_links_21), "./src/self/builder.til:2763:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_expand_til_links_25), "./src/self/builder.til:2764:31", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_find_link_end_11), "./src/self/builder.til:2707:5", 29ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_doc_html_path_3), "./src/self/builder.til:2992:43", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_index_3), "./src/self/builder.til:3588:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_index_7), "./src/self/builder.til:3595:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_doc_search_3), "./src/self/builder.til:3579:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_unit_doc_3), "./src/self/builder.til:3643:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_emit_unit_doc_7), "./src/self/builder.til:3648:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_ensure_parent_dir_3), "./src/self/builder.til:3636:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_inputs_111), "./src/self/builder.til:2028:35", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_inputs_3), "./src/self/builder.til:1967:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_is_current_20), "./src/self/builder.til:2264:17", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_executable_is_current_6), "./src/self/builder.til:2257:21", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_expand_doc_catalog_links_11), "./src/self/builder.til:2778:17", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_fold_generated_sizes_in_5), "./src/self/builder.til:826:44", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_fold_generated_sizes_to_target_13), "./src/self/builder.til:858:60", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_fold_generated_sizes_to_target_5), "./src/self/builder.til:856:48", 29ULL},
@@ -21236,17 +21236,17 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_make_build_dirs_33), "./src/self/builder.til:751:37", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_make_build_dirs_4), "./src/self/builder.til:724:38", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_make_build_dirs_52), "./src/self/builder.til:759:35", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_20), "./src/self/builder.til:2071:69", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_24), "./src/self/builder.til:2071:91", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_52), "./src/self/builder.til:2077:32", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_66), "./src/self/builder.til:2077:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_20), "./src/self/builder.til:2077:69", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_24), "./src/self/builder.til:2077:91", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_52), "./src/self/builder.til:2083:32", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_path_from_dir_66), "./src/self/builder.til:2083:32", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_11), "./src/self/builder.til:67:18", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_22), "./src/self/builder.til:71:10", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_3), "./src/self/builder.til:66:17", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_place_staged_7), "./src/self/builder.til:66:42", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_program_declares_value_macro_19), "./src/self/builder.til:1852:33", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_program_declares_value_macro_5), "./src/self/builder.til:1849:13", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_require_doc_output_5), "./src/self/builder.til:3224:42", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_program_declares_value_macro_19), "./src/self/builder.til:1858:33", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_program_declares_value_macro_5), "./src/self/builder.til:1855:13", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_require_doc_output_5), "./src/self/builder.til:3231:42", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_retarget_generated_hashes_in_14), "./src/self/builder.til:927:25", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_retarget_generated_hashes_in_18), "./src/self/builder.til:931:17", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_retarget_generated_hashes_in_33), "./src/self/builder.til:940:16", 29ULL},
@@ -21257,20 +21257,20 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_size_for_target_calls_to_size_38), "./src/self/builder.til:967:15", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_size_for_target_calls_to_size_41), "./src/self/builder.til:960:8", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_size_for_target_calls_to_size_48), "./src/self/builder.til:963:8", 28ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_10), "./src/self/builder.til:2292:14", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_21), "./src/self/builder.til:2295:10", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_3), "./src/self/builder.til:2289:28", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_10), "./src/self/builder.til:2299:14", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_21), "./src/self/builder.til:2302:10", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_stamp_translation_3), "./src/self/builder.til:2296:28", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_target_size_literal_18), "./src/self/builder.til:785:17", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_target_size_literal_3), "./src/self/builder.til:774:9", 28ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_target_size_literal_40), "./src/self/builder.til:779:32", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_target_size_literal_48), "./src/self/builder.til:808:26", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_til_doc_out_path_4), "./src/self/builder.til:3609:13", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_til_doc_out_path_4), "./src/self/builder.til:3616:13", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translate_ast_10), "./src/self/builder.til:1001:11", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translate_ast_22), "./src/self/builder.til:1006:47", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translate_ast_28), "./src/self/builder.til:1008:37", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translation_stamp_line_13), "./src/self/builder.til:2094:11", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_unit_file_path_3), "./src/self/builder.til:1941:41", 30ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_verify_doc_html_body_renderer_3), "./src/self/builder.til:3239:75", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_translation_stamp_line_13), "./src/self/builder.til:2100:11", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_unit_file_path_3), "./src/self/builder.til:1947:41", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_builder_verify_doc_html_body_renderer_3), "./src/self/builder.til:3246:75", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_c_codegen_binding_mark_imports_3), "./src/self/codegen/c_codegen.til:8878:9", 39ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_c_codegen_binding_relative_import_13), "./src/self/codegen/c_codegen.til:8856:52", 40ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_self_codegen_c_codegen_binding_relative_import_26), "./src/self/codegen/c_codegen.til:8861:24", 40ULL},
@@ -26783,7 +26783,7 @@ static void til_loc_lits_init(void) {
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_4), "./src/self/typer.til:11962:34", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_42), "./src/self/typer.til:11980:41", 29ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_transfer_is_shallow_field_value_copy_49), "./src/self/typer.til:11997:74", 29ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_translation_is_current_20), "./src/self/builder.til:2239:17", 30ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_translation_is_current_20), "./src/self/builder.til:2245:17", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_type_arg_query_name_20), "./src/self/context.til:2721:40", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_type_arg_query_name_28), "./src/self/context.til:2730:24", 30ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_type_name_mentions_param_22), "./src/self/context.til:1398:20", 30ULL},
@@ -27691,7 +27691,7 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_builder_compile_android_apk_45 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_android_apk_45)
 #define hoisted__Str_self_builder_compile_android_apk_48 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_android_apk_48)
 #define hoisted__Str_self_builder_compile_android_apk_73 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_android_apk_73)
-#define hoisted__Str_self_builder_compile_ast_8 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_ast_8)
+#define hoisted__Str_self_builder_compile_ast_19 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_ast_19)
 #define hoisted__Str_self_builder_compile_fasm_4 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_fasm_4)
 #define hoisted__Str_self_builder_compile_lib_12 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_lib_12)
 #define hoisted__Str_self_builder_compile_lib_16 (_til_loc_lits_cage->hoisted__Str_self_builder_compile_lib_16)
@@ -27726,8 +27726,8 @@ static void til_loc_lits_init(void) {
 #define hoisted__Str_self_builder_ensure_parent_dir_3 (_til_loc_lits_cage->hoisted__Str_self_builder_ensure_parent_dir_3)
 #define hoisted__Str_self_builder_executable_inputs_111 (_til_loc_lits_cage->hoisted__Str_self_builder_executable_inputs_111)
 #define hoisted__Str_self_builder_executable_inputs_3 (_til_loc_lits_cage->hoisted__Str_self_builder_executable_inputs_3)
-#define hoisted__Str_self_builder_executable_is_current_17 (_til_loc_lits_cage->hoisted__Str_self_builder_executable_is_current_17)
-#define hoisted__Str_self_builder_executable_is_current_5 (_til_loc_lits_cage->hoisted__Str_self_builder_executable_is_current_5)
+#define hoisted__Str_self_builder_executable_is_current_20 (_til_loc_lits_cage->hoisted__Str_self_builder_executable_is_current_20)
+#define hoisted__Str_self_builder_executable_is_current_6 (_til_loc_lits_cage->hoisted__Str_self_builder_executable_is_current_6)
 #define hoisted__Str_self_builder_expand_doc_catalog_links_11 (_til_loc_lits_cage->hoisted__Str_self_builder_expand_doc_catalog_links_11)
 #define hoisted__Str_self_builder_fold_generated_sizes_in_5 (_til_loc_lits_cage->hoisted__Str_self_builder_fold_generated_sizes_in_5)
 #define hoisted__Str_self_builder_fold_generated_sizes_to_target_13 (_til_loc_lits_cage->hoisted__Str_self_builder_fold_generated_sizes_to_target_13)
@@ -458886,8 +458886,8 @@ static Str priv___src_self_builder_til__gui_browser_shell(LoadedProgram * lp) {
 }
 
 static I32 priv___src_self_builder_til__compile_ast(LoadedProgram * lp, priv___src_self_builder_til__BuildPaths * paths, Target * target, Str * cc_override, Bool asan, Bool prof) {
-    Bool hoisted__Bool_44 = Str_eq(&lp->mode_str, &_til_str_lits.h0031106cde18);
-    if (hoisted__Bool_44) {
+    Bool hoisted__Bool_55 = Str_eq(&lp->mode_str, &_til_str_lits.h0031106cde18);
+    if (hoisted__Bool_55) {
         U32 hoisted__U32_0 = 1;
         Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
         Str hoisted__Str_self_builder_compile_ast_1 = (Str){.c_str = TIL_OWN_LIT("error: mode theme supports translation only", 43ULL), .count = 43ULL, .cap = TIL_CAP_LIT};
@@ -458896,148 +458896,174 @@ static I32 priv___src_self_builder_til__compile_ast(LoadedProgram * lp, priv___s
         I32 hoisted__I32_2 = 1;
         return hoisted__I32_2;
     }
+    Bool _m_Bool_3 = 0;
     {
-        Bool hoisted__Bool_14 = Str_eq(&paths->backend, &_til_str_lits.h00017c9aae39);
-        if (hoisted__Bool_14) {
-            I32 hoisted__I32_3 = priv___src_self_builder_til__compile_mlir(lp, paths);
-            return hoisted__I32_3;
+        Bool _sw_Bool_4 = ((Bool)(!(paths->do_lib)));
+        Bool hoisted__Bool_7 = 1;
+        Bool hoisted__Bool_8 = ((Bool)(_sw_Bool_4 == hoisted__Bool_7));
+        if (hoisted__Bool_8) {
+            Bool hoisted__Bool_5 = File_is_dir(&paths->bin_path);
+            _m_Bool_3 = hoisted__Bool_5;
         } else {
-            Bool hoisted__Bool_12 = Str_eq(&paths->backend, &_til_str_lits.h00017c96aa0c);
-            if (hoisted__Bool_12) {
-                I32 hoisted__I32_4 = priv___src_self_builder_til__compile_fasm(lp, paths);
-                return hoisted__I32_4;
+            Bool hoisted__Bool_6 = 0;
+            _m_Bool_3 = hoisted__Bool_6;
+        }
+    }
+    if (_m_Bool_3) {
+        U32 hoisted__U32_9 = 3;
+        Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_9);
+        Str hoisted__Str_self_builder_compile_ast_10 = (Str){.c_str = TIL_OWN_LIT("error: executable output is a directory: ", 41ULL), .count = 41ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_builder_compile_ast_10);
+        Str hoisted__Str_self_builder_compile_ast_11 = Str_clone(&paths->bin_path);
+        Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_builder_compile_ast_11);
+        Str hoisted__Str_self_builder_compile_ast_12 = (Str){.c_str = TIL_OWN_LIT("; use -o to select a file", 25ULL), .count = 25ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_builder_compile_ast_12);
+        println(&_va_Vec_1);
+        I32 hoisted__I32_13 = 1;
+        return hoisted__I32_13;
+    }
+    {
+        Bool hoisted__Bool_25 = Str_eq(&paths->backend, &_til_str_lits.h00017c9aae39);
+        if (hoisted__Bool_25) {
+            I32 hoisted__I32_14 = priv___src_self_builder_til__compile_mlir(lp, paths);
+            return hoisted__I32_14;
+        } else {
+            Bool hoisted__Bool_23 = Str_eq(&paths->backend, &_til_str_lits.h00017c96aa0c);
+            if (hoisted__Bool_23) {
+                I32 hoisted__I32_15 = priv___src_self_builder_til__compile_fasm(lp, paths);
+                return hoisted__I32_15;
             } else {
-                Bool hoisted__Bool_10 = Str_eq(&paths->backend, &_til_str_lits.h00000002b608);
-                if (!(hoisted__Bool_10)) {
-                    U32 hoisted__U32_5 = 2;
-                    Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_5);
-                    Vec__Str_push(&_va_Vec_1, &_til_str_lits.h657dd291be67);
-                    Str hoisted__Str_self_builder_compile_ast_7 = Str_clone(&paths->backend);
-                    Vec__Str_push(&_va_Vec_1, &hoisted__Str_self_builder_compile_ast_7);
-                    UNREACHABLE(&_va_Vec_1, &hoisted__Str_self_builder_compile_ast_8);
+                Bool hoisted__Bool_21 = Str_eq(&paths->backend, &_til_str_lits.h00000002b608);
+                if (!(hoisted__Bool_21)) {
+                    U32 hoisted__U32_16 = 2;
+                    Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_16);
+                    Vec__Str_push(&_va_Vec_2, &_til_str_lits.h657dd291be67);
+                    Str hoisted__Str_self_builder_compile_ast_18 = Str_clone(&paths->backend);
+                    Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_builder_compile_ast_18);
+                    UNREACHABLE(&_va_Vec_2, &hoisted__Str_self_builder_compile_ast_19);
                 }
             }
         }
     }
     Lang lang = target_lang(target);
-    Bool hoisted__Bool_45 = ((Bool)((((Lang *)(&lang))->tag) == Lang_TAG_HolyC));
-    if (hoisted__Bool_45) {
-        U32 hoisted__U32_15 = 1;
-        Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_15);
-        Str hoisted__Str_self_builder_compile_ast_16 = (Str){.c_str = TIL_OWN_LIT("error: HolyC output must be compiled and run inside TempleOS; use 'translate --target=templeos'", 95ULL), .count = 95ULL, .cap = TIL_CAP_LIT};
-        Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_builder_compile_ast_16);
-        println(&_va_Vec_2);
-        I32 hoisted__I32_17 = 1;
-        return hoisted__I32_17;
+    Bool hoisted__Bool_56 = ((Bool)((((Lang *)(&lang))->tag) == Lang_TAG_HolyC));
+    if (hoisted__Bool_56) {
+        U32 hoisted__U32_26 = 1;
+        Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_26);
+        Str hoisted__Str_self_builder_compile_ast_27 = (Str){.c_str = TIL_OWN_LIT("error: HolyC output must be compiled and run inside TempleOS; use 'translate --target=templeos'", 95ULL), .count = 95ULL, .cap = TIL_CAP_LIT};
+        Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_ast_27);
+        println(&_va_Vec_3);
+        I32 hoisted__I32_28 = 1;
+        return hoisted__I32_28;
     }
     Bool usize64 = Str_eq(&lp->ctx.target_usize_pname, &_til_str_lits.h00000b8823a4);
     Str build_flags = priv___src_self_builder_til__c_build_flags(lp);
     Vec__Str link_args = LoadedProgram_link_args_for_target(lp);
-    U32 hoisted__U32_47 = 2;
-    Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_47);
-    Str hoisted__Str_self_builder_compile_ast_49 = shell_args(&link_args, &_til_str_lits.h000000001505);
-    Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_ast_49);
-    Str hoisted__Str_self_builder_compile_ast_50 = priv___src_self_builder_til__macos_framework_flags(lp);
-    Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_ast_50);
-    Str lib_link_flags = format(&_va_Vec_5);
-    U32 hoisted__U32_51 = 2;
-    Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_51);
-    Vec__Str hoisted__Vec__Str_52 = target_link_args(&link_args, target);
-    Str hoisted__Str_self_builder_compile_ast_54 = shell_args(&hoisted__Vec__Str_52, &_til_str_lits.h000000001505);
-    Vec__Str_delete(&hoisted__Vec__Str_52, 0);
-    Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_ast_54);
-    Str hoisted__Str_self_builder_compile_ast_55 = priv___src_self_builder_til__macos_framework_flags(lp);
-    Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_ast_55);
-    Str link_flags = format(&_va_Vec_6);
+    U32 hoisted__U32_58 = 2;
+    Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_58);
+    Str hoisted__Str_self_builder_compile_ast_60 = shell_args(&link_args, &_til_str_lits.h000000001505);
+    Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_ast_60);
+    Str hoisted__Str_self_builder_compile_ast_61 = priv___src_self_builder_til__macos_framework_flags(lp);
+    Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_compile_ast_61);
+    Str lib_link_flags = format(&_va_Vec_6);
+    U32 hoisted__U32_62 = 2;
+    Vec__Str _va_Vec_7 = Vec__Str_with_capacity(hoisted__U32_62);
+    Vec__Str hoisted__Vec__Str_63 = target_link_args(&link_args, target);
+    Str hoisted__Str_self_builder_compile_ast_65 = shell_args(&hoisted__Vec__Str_63, &_til_str_lits.h000000001505);
+    Vec__Str_delete(&hoisted__Vec__Str_63, 0);
+    Vec__Str_push(&_va_Vec_7, &hoisted__Str_self_builder_compile_ast_65);
+    Str hoisted__Str_self_builder_compile_ast_66 = priv___src_self_builder_til__macos_framework_flags(lp);
+    Vec__Str_push(&_va_Vec_7, &hoisted__Str_self_builder_compile_ast_66);
+    Str link_flags = format(&_va_Vec_7);
     Vec__Str_delete(&link_args, 0);
-    Vec__Str hoisted__Vec__Str_56 = LoadedProgram_include_dirs_for_target(lp);
-    Str include_flags = shell_args(&hoisted__Vec__Str_56, &_til_str_lits.h00000059705b);
-    Vec__Str_delete(&hoisted__Vec__Str_56, 0);
-    U32 hoisted__U32_58 = ((paths->android_dir.count));
-    U32 hoisted__U32_59 = 0;
-    Bool hoisted__Bool_60 = ((Bool)(hoisted__U32_58 > hoisted__U32_59));
-    if (hoisted__Bool_60) {
-        I32 hoisted__I32_18 = priv___src_self_builder_til__compile_android_apk(lp, paths, target, cc_override, asan, prof);
+    Vec__Str hoisted__Vec__Str_67 = LoadedProgram_include_dirs_for_target(lp);
+    Str include_flags = shell_args(&hoisted__Vec__Str_67, &_til_str_lits.h00000059705b);
+    Vec__Str_delete(&hoisted__Vec__Str_67, 0);
+    U32 hoisted__U32_69 = ((paths->android_dir.count));
+    U32 hoisted__U32_70 = 0;
+    Bool hoisted__Bool_71 = ((Bool)(hoisted__U32_69 > hoisted__U32_70));
+    if (hoisted__Bool_71) {
+        I32 hoisted__I32_29 = priv___src_self_builder_til__compile_android_apk(lp, paths, target, cc_override, asan, prof);
         Str_delete(&build_flags, 0);
         Str_delete(&include_flags, 0);
         Str_delete(&lib_link_flags, 0);
         Str_delete(&link_flags, 0);
-        return hoisted__I32_18;
+        return hoisted__I32_29;
     }
-    I32 hoisted__I32_61 = priv___src_self_builder_til__report_missing_target_archives(lp);
-    I32 hoisted__I32_62 = 0;
-    Bool hoisted__Bool_63 = ((Bool)(hoisted__I32_61 != hoisted__I32_62));
-    if (hoisted__Bool_63) {
-        I32 hoisted__I32_19 = 1;
+    I32 hoisted__I32_72 = priv___src_self_builder_til__report_missing_target_archives(lp);
+    I32 hoisted__I32_73 = 0;
+    Bool hoisted__Bool_74 = ((Bool)(hoisted__I32_72 != hoisted__I32_73));
+    if (hoisted__Bool_74) {
+        I32 hoisted__I32_30 = 1;
         Str_delete(&build_flags, 0);
         Str_delete(&include_flags, 0);
         Str_delete(&lib_link_flags, 0);
         Str_delete(&link_flags, 0);
-        return hoisted__I32_19;
+        return hoisted__I32_30;
     }
     if (paths->do_lib) {
-        Bool hoisted__Bool_20 = LoadedProgram_uses_shared_runtime(lp);
-        Str hoisted__Str_self_builder_compile_ast_21 = LoadedProgram_runtime_stem(lp);
-        Str hoisted__Str_self_builder_compile_ast_22 = LoadedProgram_runtime_shared_basename(lp);
-        Str hoisted__Str_self_builder_compile_ast_23 = LoadedProgram_core_stem(lp);
-        Str hoisted__Str_self_builder_compile_ast_24 = LoadedProgram_core_shared_basename(lp);
-        I32 hoisted__I32_25 = priv___src_self_builder_til__compile_lib(&paths->c_path, &paths->name, &lp->ext_c_path, &lp->link_c_paths, &lib_link_flags, &include_flags, target, cc_override, asan, usize64, hoisted__Bool_20, &hoisted__Str_self_builder_compile_ast_21, &hoisted__Str_self_builder_compile_ast_22, &hoisted__Str_self_builder_compile_ast_23, &hoisted__Str_self_builder_compile_ast_24, &build_flags, &lp->executable_stamp);
-        Str_delete(&hoisted__Str_self_builder_compile_ast_21, 0);
-        Str_delete(&hoisted__Str_self_builder_compile_ast_22, 0);
-        Str_delete(&hoisted__Str_self_builder_compile_ast_23, 0);
-        Str_delete(&hoisted__Str_self_builder_compile_ast_24, 0);
+        Bool hoisted__Bool_31 = LoadedProgram_uses_shared_runtime(lp);
+        Str hoisted__Str_self_builder_compile_ast_32 = LoadedProgram_runtime_stem(lp);
+        Str hoisted__Str_self_builder_compile_ast_33 = LoadedProgram_runtime_shared_basename(lp);
+        Str hoisted__Str_self_builder_compile_ast_34 = LoadedProgram_core_stem(lp);
+        Str hoisted__Str_self_builder_compile_ast_35 = LoadedProgram_core_shared_basename(lp);
+        I32 hoisted__I32_36 = priv___src_self_builder_til__compile_lib(&paths->c_path, &paths->name, &lp->ext_c_path, &lp->link_c_paths, &lib_link_flags, &include_flags, target, cc_override, asan, usize64, hoisted__Bool_31, &hoisted__Str_self_builder_compile_ast_32, &hoisted__Str_self_builder_compile_ast_33, &hoisted__Str_self_builder_compile_ast_34, &hoisted__Str_self_builder_compile_ast_35, &build_flags, &lp->executable_stamp);
+        Str_delete(&hoisted__Str_self_builder_compile_ast_32, 0);
+        Str_delete(&hoisted__Str_self_builder_compile_ast_33, 0);
+        Str_delete(&hoisted__Str_self_builder_compile_ast_34, 0);
+        Str_delete(&hoisted__Str_self_builder_compile_ast_35, 0);
         Str_delete(&build_flags, 0);
         Str_delete(&include_flags, 0);
         Str_delete(&lib_link_flags, 0);
         Str_delete(&link_flags, 0);
-        return hoisted__I32_25;
+        return hoisted__I32_36;
     }
     Str_delete(&lib_link_flags, 0);
-    Bool hoisted__Bool_64 = priv___src_self_builder_til__loads_gui_module(lp);
-    Str hoisted__Str_self_builder_compile_ast_65 = priv___src_self_builder_til__gui_browser_shell(lp);
-    I32 compiled = priv___src_self_builder_til__compile_c(&paths->c_path, &paths->bin_path, &lp->ext_c_path, &lp->link_c_paths, &link_flags, &include_flags, target, cc_override, hoisted__Bool_64, asan, prof, usize64, lp->cptr32, &build_flags, &lp->executable_stamp, &hoisted__Str_self_builder_compile_ast_65);
-    Str_delete(&hoisted__Str_self_builder_compile_ast_65, 0);
-    I32 hoisted__I32_66 = 0;
-    Bool hoisted__Bool_67 = ((Bool)(compiled != hoisted__I32_66));
-    if (hoisted__Bool_67) {
+    Bool hoisted__Bool_75 = priv___src_self_builder_til__loads_gui_module(lp);
+    Str hoisted__Str_self_builder_compile_ast_76 = priv___src_self_builder_til__gui_browser_shell(lp);
+    I32 compiled = priv___src_self_builder_til__compile_c(&paths->c_path, &paths->bin_path, &lp->ext_c_path, &lp->link_c_paths, &link_flags, &include_flags, target, cc_override, hoisted__Bool_75, asan, prof, usize64, lp->cptr32, &build_flags, &lp->executable_stamp, &hoisted__Str_self_builder_compile_ast_76);
+    Str_delete(&hoisted__Str_self_builder_compile_ast_76, 0);
+    I32 hoisted__I32_77 = 0;
+    Bool hoisted__Bool_78 = ((Bool)(compiled != hoisted__I32_77));
+    if (hoisted__Bool_78) {
         {
-            Vec__Str _fc_Vec__Str_26 = linked_til_libs(lp);
-            USize _fi_USize_26 = 0;
+            Vec__Str _fc_Vec__Str_37 = linked_til_libs(lp);
+            USize _fi_USize_37 = 0;
             while (1) {
-                U32 hoisted__U32_28 = ((_fc_Vec__Str_26.count));
-                Bool _wcond_Bool_27 = ((Bool)(_fi_USize_26 < hoisted__U32_28));
-                if (!(_wcond_Bool_27)) {
+                U32 hoisted__U32_39 = ((_fc_Vec__Str_37.count));
+                Bool _wcond_Bool_38 = ((Bool)(_fi_USize_37 < hoisted__U32_39));
+                if (!(_wcond_Bool_38)) {
                     break;
                 }
-                Str *lib = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_26.data))) + (((U64)(((U64)(_fi_USize_26)) * ((U64)(12)))))))));
-                U32 hoisted__U32_29 = 1;
-                U32 hoisted__U32_30 = ((U32)(_fi_USize_26 + hoisted__U32_29));
-                _fi_USize_26 = hoisted__U32_30;
-                U32 hoisted__U32_31 = 6;
-                Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_31);
-                Str hoisted__Str_self_builder_compile_ast_32 = (Str){.c_str = TIL_OWN_LIT("note: if the linker reported an undefined '", 43ULL), .count = 43ULL, .cap = TIL_CAP_LIT};
-                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_ast_32);
-                Str hoisted__Str_self_builder_compile_ast_33 = abi_layout_id(&lp->ctx.target_usize_pname);
-                Str hoisted__Str_self_builder_compile_ast_34 = c_lib_abi_layout_link_symbol(lib, &hoisted__Str_self_builder_compile_ast_33);
-                Str_delete(&hoisted__Str_self_builder_compile_ast_33, 0);
-                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_ast_34);
-                Str hoisted__Str_self_builder_compile_ast_35 = (Str){.c_str = TIL_OWN_LIT("', lib", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
-                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_ast_35);
-                Str hoisted__Str_self_builder_compile_ast_36 = Str_clone(lib);
-                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_ast_36);
-                Str hoisted__Str_self_builder_compile_ast_37 = (Str){.c_str = TIL_OWN_LIT(" was built for another layout: rebuild it, or this program, so both use --usize=", 80ULL), .count = 80ULL, .cap = TIL_CAP_LIT};
-                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_ast_37);
-                Str hoisted__Str_self_builder_compile_ast_39 = Str_strip_prefix(&lp->ctx.target_usize_pname, &_til_str_lits.h00000002b5fa);
-                Str hoisted__Str_self_builder_compile_ast_40 = Str_clone(&hoisted__Str_self_builder_compile_ast_39);
-                Str_delete(&hoisted__Str_self_builder_compile_ast_39, 0);
-                Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_compile_ast_40);
-                U32 hoisted__U32_41 = 1;
-                Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_41);
-                Str hoisted__Str_self_builder_compile_ast_42 = format(&_va_Vec_3);
-                Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_ast_42);
-                println(&_va_Vec_4);
+                Str *lib = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_37.data))) + (((U64)(((U64)(_fi_USize_37)) * ((U64)(12)))))))));
+                U32 hoisted__U32_40 = 1;
+                U32 hoisted__U32_41 = ((U32)(_fi_USize_37 + hoisted__U32_40));
+                _fi_USize_37 = hoisted__U32_41;
+                U32 hoisted__U32_42 = 6;
+                Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_42);
+                Str hoisted__Str_self_builder_compile_ast_43 = (Str){.c_str = TIL_OWN_LIT("note: if the linker reported an undefined '", 43ULL), .count = 43ULL, .cap = TIL_CAP_LIT};
+                Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_ast_43);
+                Str hoisted__Str_self_builder_compile_ast_44 = abi_layout_id(&lp->ctx.target_usize_pname);
+                Str hoisted__Str_self_builder_compile_ast_45 = c_lib_abi_layout_link_symbol(lib, &hoisted__Str_self_builder_compile_ast_44);
+                Str_delete(&hoisted__Str_self_builder_compile_ast_44, 0);
+                Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_ast_45);
+                Str hoisted__Str_self_builder_compile_ast_46 = (Str){.c_str = TIL_OWN_LIT("', lib", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+                Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_ast_46);
+                Str hoisted__Str_self_builder_compile_ast_47 = Str_clone(lib);
+                Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_ast_47);
+                Str hoisted__Str_self_builder_compile_ast_48 = (Str){.c_str = TIL_OWN_LIT(" was built for another layout: rebuild it, or this program, so both use --usize=", 80ULL), .count = 80ULL, .cap = TIL_CAP_LIT};
+                Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_ast_48);
+                Str hoisted__Str_self_builder_compile_ast_50 = Str_strip_prefix(&lp->ctx.target_usize_pname, &_til_str_lits.h00000002b5fa);
+                Str hoisted__Str_self_builder_compile_ast_51 = Str_clone(&hoisted__Str_self_builder_compile_ast_50);
+                Str_delete(&hoisted__Str_self_builder_compile_ast_50, 0);
+                Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_compile_ast_51);
+                U32 hoisted__U32_52 = 1;
+                Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_52);
+                Str hoisted__Str_self_builder_compile_ast_53 = format(&_va_Vec_4);
+                Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_compile_ast_53);
+                println(&_va_Vec_5);
             }
-            Vec__Str_delete(&_fc_Vec__Str_26, 0);
+            Vec__Str_delete(&_fc_Vec__Str_37, 0);
         }
     }
     Str_delete(&build_flags, 0);
@@ -464831,179 +464857,188 @@ static Bool translation_is_current(LoadedProgram * lp, Str * command, Str * cust
 
 static Bool priv___src_self_builder_til__executable_is_current(LoadedProgram * lp, priv___src_self_builder_til__BuildPaths * paths) {
     I64 _err_kind = 0;
-    I32 hoisted__I32_63 = 0;
+    I32 hoisted__I32_66 = 0;
     FileError _err_FileError = {0};
     _err_FileError.operation = _til_str_lits.h000000001505;
     _err_FileError.path = _til_str_lits.h000000001505;
-    _err_FileError.code = hoisted__I32_63;
+    _err_FileError.code = hoisted__I32_66;
     _err_FileError.message = _til_str_lits.h000000001505;
-    U32 hoisted__U32_64 = ((paths->android_dir.count));
-    U32 hoisted__U32_65 = 0;
-    Bool hoisted__Bool_66 = ((Bool)(hoisted__U32_64 > hoisted__U32_65));
-    if (hoisted__Bool_66) {
+    U32 hoisted__U32_67 = ((paths->android_dir.count));
+    U32 hoisted__U32_68 = 0;
+    Bool hoisted__Bool_69 = ((Bool)(hoisted__U32_67 > hoisted__U32_68));
+    if (hoisted__Bool_69) {
         Bool hoisted__Bool_0 = 0;
         FileError_delete(&_err_FileError, 0);
         return hoisted__Bool_0;
     }
     Vec__Str inputs = priv___src_self_builder_til__executable_inputs(lp, paths);
     Str marker = priv___src_self_builder_til__executable_stamp_marker(&lp->executable_stamp);
-    Bool hoisted__Bool_67 = ((Bool)(!(paths->do_lib)));
-    if (hoisted__Bool_67) {
-        Bool hoisted__Bool_6 = priv___src_self_builder_til__output_outranks_inputs(&paths->bin_path, &inputs);
-        Bool hoisted__Bool_7 = ((Bool)(!(hoisted__Bool_6)));
-        if (hoisted__Bool_7) {
+    Bool hoisted__Bool_70 = ((Bool)(!(paths->do_lib)));
+    if (hoisted__Bool_70) {
+        Bool hoisted__Bool_7 = priv___src_self_builder_til__output_outranks_inputs(&paths->bin_path, &inputs);
+        Bool hoisted__Bool_8 = ((Bool)(!(hoisted__Bool_7)));
+        if (hoisted__Bool_8) {
             Bool hoisted__Bool_1 = 0;
             FileError_delete(&_err_FileError, 0);
             Vec__Str_delete(&inputs, 0);
             Str_delete(&marker, 0);
             return hoisted__Bool_1;
         }
-        Str _bang_ret_0 = File_readfile(&paths->bin_path, &_err_kind, &_err_FileError);
-        I64 hoisted__I64_8 = 8499291112387292171;
-        Bool hoisted__Bool_9 = ((Bool)(_err_kind == hoisted__I64_8));
-        if (hoisted__Bool_9) {
-            I64 hoisted__I64_2 = 0;
-            _err_kind = hoisted__I64_2;
-            U32 hoisted__U32_3 = 1;
-            Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_3);
-            Vec__Str_push(&_va_Vec_0, &_til_str_lits.hb5a75a2f3b90);
-            panic(&_va_Vec_0, &hoisted__Str_self_builder_executable_is_current_5);
+        Bool hoisted__Bool_9 = File_is_file(&paths->bin_path);
+        Bool hoisted__Bool_10 = ((Bool)(!(hoisted__Bool_9)));
+        if (hoisted__Bool_10) {
+            Bool hoisted__Bool_2 = 0;
+            FileError_delete(&_err_FileError, 0);
+            Vec__Str_delete(&inputs, 0);
+            Str_delete(&marker, 0);
+            return hoisted__Bool_2;
         }
-        Bool hoisted__Bool_10 = Str_contains(&_bang_ret_0, &marker);
+        Str _bang_ret_0 = File_readfile(&paths->bin_path, &_err_kind, &_err_FileError);
+        I64 hoisted__I64_11 = 8499291112387292171;
+        Bool hoisted__Bool_12 = ((Bool)(_err_kind == hoisted__I64_11));
+        if (hoisted__Bool_12) {
+            I64 hoisted__I64_3 = 0;
+            _err_kind = hoisted__I64_3;
+            U32 hoisted__U32_4 = 1;
+            Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_4);
+            Vec__Str_push(&_va_Vec_0, &_til_str_lits.hb5a75a2f3b90);
+            panic(&_va_Vec_0, &hoisted__Str_self_builder_executable_is_current_6);
+        }
+        Bool hoisted__Bool_13 = Str_contains(&_bang_ret_0, &marker);
         Str_delete(&_bang_ret_0, 0);
         FileError_delete(&_err_FileError, 0);
         Vec__Str_delete(&inputs, 0);
         Str_delete(&marker, 0);
-        return hoisted__Bool_10;
+        return hoisted__Bool_13;
     }
     {
-        Array__Str_n1_2 _fc_Array__Str_n1_2_11 = Array__Str_n1_2_new();
-        I64 _fc_Array__Str_n1_2_11_ek = 0;
-        U32 hoisted__U32_28 = 0;
-        Str hoisted__Str_self_builder_executable_is_current_29 = priv___src_self_builder_til__compiled_output_path(paths, &lp->target);
-        Array__Str_n1_2_set(&_fc_Array__Str_n1_2_11, hoisted__U32_28, &hoisted__Str_self_builder_executable_is_current_29, &_fc_Array__Str_n1_2_11_ek);
-        U32 hoisted__U32_30 = 3;
-        Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_30);
+        Array__Str_n1_2 _fc_Array__Str_n1_2_14 = Array__Str_n1_2_new();
+        I64 _fc_Array__Str_n1_2_14_ek = 0;
+        U32 hoisted__U32_31 = 0;
+        Str hoisted__Str_self_builder_executable_is_current_32 = priv___src_self_builder_til__compiled_output_path(paths, &lp->target);
+        Array__Str_n1_2_set(&_fc_Array__Str_n1_2_14, hoisted__U32_31, &hoisted__Str_self_builder_executable_is_current_32, &_fc_Array__Str_n1_2_14_ek);
+        U32 hoisted__U32_33 = 3;
+        Vec__Str _va_Vec_2 = Vec__Str_with_capacity(hoisted__U32_33);
         Vec__Str_push(&_va_Vec_2, &_til_str_lits.hcf0f0ef8e6cb);
-        Str hoisted__Str_self_builder_executable_is_current_32 = Str_clone(&paths->name);
-        Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_builder_executable_is_current_32);
+        Str hoisted__Str_self_builder_executable_is_current_35 = Str_clone(&paths->name);
+        Vec__Str_push(&_va_Vec_2, &hoisted__Str_self_builder_executable_is_current_35);
         Vec__Str_push(&_va_Vec_2, &_til_str_lits.h000000597094);
-        U32 hoisted__U32_34 = 1;
-        Str hoisted__Str_self_builder_executable_is_current_35 = format(&_va_Vec_2);
-        Array__Str_n1_2_set(&_fc_Array__Str_n1_2_11, hoisted__U32_34, &hoisted__Str_self_builder_executable_is_current_35, &_fc_Array__Str_n1_2_11_ek);
-        USize _fi_USize_11 = 0;
+        U32 hoisted__U32_37 = 1;
+        Str hoisted__Str_self_builder_executable_is_current_38 = format(&_va_Vec_2);
+        Array__Str_n1_2_set(&_fc_Array__Str_n1_2_14, hoisted__U32_37, &hoisted__Str_self_builder_executable_is_current_38, &_fc_Array__Str_n1_2_14_ek);
+        USize _fi_USize_14 = 0;
         while (1) {
-            U32 hoisted__U32_19 = ((void)(_fc_Array__Str_n1_2_11), (2));
-            Bool _wcond_Bool_12 = ((Bool)(_fi_USize_11 < hoisted__U32_19));
-            if (!(_wcond_Bool_12)) {
+            U32 hoisted__U32_22 = ((void)(_fc_Array__Str_n1_2_14), (2));
+            Bool _wcond_Bool_15 = ((Bool)(_fi_USize_14 < hoisted__U32_22));
+            if (!(_wcond_Bool_15)) {
                 break;
             }
-            Str *own_output = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Array__Str_n1_2_11.data))) + (((U64)(((U64)(_fi_USize_11)) * ((U64)(12)))))))));
-            U32 hoisted__U32_20 = 1;
-            U32 hoisted__U32_21 = ((U32)(_fi_USize_11 + hoisted__U32_20));
-            _fi_USize_11 = hoisted__U32_21;
-            Bool hoisted__Bool_22 = priv___src_self_builder_til__output_outranks_inputs(own_output, &inputs);
-            Bool hoisted__Bool_23 = ((Bool)(!(hoisted__Bool_22)));
-            if (hoisted__Bool_23) {
-                Bool hoisted__Bool_13 = 0;
-                Array__Str_n1_2_delete(&_fc_Array__Str_n1_2_11, 0);
+            Str *own_output = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Array__Str_n1_2_14.data))) + (((U64)(((U64)(_fi_USize_14)) * ((U64)(12)))))))));
+            U32 hoisted__U32_23 = 1;
+            U32 hoisted__U32_24 = ((U32)(_fi_USize_14 + hoisted__U32_23));
+            _fi_USize_14 = hoisted__U32_24;
+            Bool hoisted__Bool_25 = priv___src_self_builder_til__output_outranks_inputs(own_output, &inputs);
+            Bool hoisted__Bool_26 = ((Bool)(!(hoisted__Bool_25)));
+            if (hoisted__Bool_26) {
+                Bool hoisted__Bool_16 = 0;
+                Array__Str_n1_2_delete(&_fc_Array__Str_n1_2_14, 0);
                 FileError_delete(&_err_FileError, 0);
                 Vec__Str_delete(&inputs, 0);
                 Str_delete(&marker, 0);
-                return hoisted__Bool_13;
+                return hoisted__Bool_16;
             }
             Str _bang_ret_1 = File_readfile(own_output, &_err_kind, &_err_FileError);
-            I64 hoisted__I64_24 = 8499291112387292171;
-            Bool hoisted__Bool_25 = ((Bool)(_err_kind == hoisted__I64_24));
-            if (hoisted__Bool_25) {
-                I64 hoisted__I64_14 = 0;
-                _err_kind = hoisted__I64_14;
-                U32 hoisted__U32_15 = 1;
-                Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_15);
+            I64 hoisted__I64_27 = 8499291112387292171;
+            Bool hoisted__Bool_28 = ((Bool)(_err_kind == hoisted__I64_27));
+            if (hoisted__Bool_28) {
+                I64 hoisted__I64_17 = 0;
+                _err_kind = hoisted__I64_17;
+                U32 hoisted__U32_18 = 1;
+                Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_18);
                 Vec__Str_push(&_va_Vec_1, &_til_str_lits.hb5a75a2f3b90);
-                panic(&_va_Vec_1, &hoisted__Str_self_builder_executable_is_current_17);
+                panic(&_va_Vec_1, &hoisted__Str_self_builder_executable_is_current_20);
             }
-            Bool hoisted__Bool_26 = Str_contains(&_bang_ret_1, &marker);
-            Bool hoisted__Bool_27 = ((Bool)(!(hoisted__Bool_26)));
-            if (hoisted__Bool_27) {
-                Bool hoisted__Bool_18 = 0;
+            Bool hoisted__Bool_29 = Str_contains(&_bang_ret_1, &marker);
+            Bool hoisted__Bool_30 = ((Bool)(!(hoisted__Bool_29)));
+            if (hoisted__Bool_30) {
+                Bool hoisted__Bool_21 = 0;
                 Str_delete(&_bang_ret_1, 0);
-                Array__Str_n1_2_delete(&_fc_Array__Str_n1_2_11, 0);
+                Array__Str_n1_2_delete(&_fc_Array__Str_n1_2_14, 0);
                 FileError_delete(&_err_FileError, 0);
                 Vec__Str_delete(&inputs, 0);
                 Str_delete(&marker, 0);
-                return hoisted__Bool_18;
+                return hoisted__Bool_21;
             }
             Str_delete(&_bang_ret_1, 0);
         }
-        Array__Str_n1_2_delete(&_fc_Array__Str_n1_2_11, 0);
+        Array__Str_n1_2_delete(&_fc_Array__Str_n1_2_14, 0);
     }
     FileError_delete(&_err_FileError, 0);
     Str_delete(&marker, 0);
-    Bool hoisted__Bool_68 = LoadedProgram_uses_shared_runtime(lp);
-    if (hoisted__Bool_68) {
+    Bool hoisted__Bool_71 = LoadedProgram_uses_shared_runtime(lp);
+    if (hoisted__Bool_71) {
         Vec__Str shared = Vec__Str_clone(_til_precomputed_sequence_1387_get());
-        U32 hoisted__U32_54 = 2;
-        Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_54);
+        U32 hoisted__U32_57 = 2;
+        Vec__Str _va_Vec_5 = Vec__Str_with_capacity(hoisted__U32_57);
         Vec__Str_push(&_va_Vec_5, &_til_str_lits.he710ed10e1f4);
-        Str hoisted__Str_self_builder_executable_is_current_56 = LoadedProgram_runtime_shared_basename(lp);
-        Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_executable_is_current_56);
-        Str hoisted__Str_self_builder_executable_is_current_57 = format(&_va_Vec_5);
-        Vec__Str_push(&shared, &hoisted__Str_self_builder_executable_is_current_57);
-        U32 hoisted__U32_58 = 2;
-        Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_58);
+        Str hoisted__Str_self_builder_executable_is_current_59 = LoadedProgram_runtime_shared_basename(lp);
+        Vec__Str_push(&_va_Vec_5, &hoisted__Str_self_builder_executable_is_current_59);
+        Str hoisted__Str_self_builder_executable_is_current_60 = format(&_va_Vec_5);
+        Vec__Str_push(&shared, &hoisted__Str_self_builder_executable_is_current_60);
+        U32 hoisted__U32_61 = 2;
+        Vec__Str _va_Vec_6 = Vec__Str_with_capacity(hoisted__U32_61);
         Vec__Str_push(&_va_Vec_6, &_til_str_lits.he710ed10e1f4);
-        Str hoisted__Str_self_builder_executable_is_current_60 = LoadedProgram_core_shared_basename(lp);
-        Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_executable_is_current_60);
-        Str hoisted__Str_self_builder_executable_is_current_61 = format(&_va_Vec_6);
-        Vec__Str_push(&shared, &hoisted__Str_self_builder_executable_is_current_61);
-        Bool hoisted__Bool_62 = is_windows_target(&lp->target);
-        if (hoisted__Bool_62) {
-            U32 hoisted__U32_36 = 3;
-            Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_36);
+        Str hoisted__Str_self_builder_executable_is_current_63 = LoadedProgram_core_shared_basename(lp);
+        Vec__Str_push(&_va_Vec_6, &hoisted__Str_self_builder_executable_is_current_63);
+        Str hoisted__Str_self_builder_executable_is_current_64 = format(&_va_Vec_6);
+        Vec__Str_push(&shared, &hoisted__Str_self_builder_executable_is_current_64);
+        Bool hoisted__Bool_65 = is_windows_target(&lp->target);
+        if (hoisted__Bool_65) {
+            U32 hoisted__U32_39 = 3;
+            Vec__Str _va_Vec_3 = Vec__Str_with_capacity(hoisted__U32_39);
             Vec__Str_push(&_va_Vec_3, &_til_str_lits.hcf0f0ef8e6cb);
-            Str hoisted__Str_self_builder_executable_is_current_38 = LoadedProgram_runtime_stem(lp);
-            Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_executable_is_current_38);
+            Str hoisted__Str_self_builder_executable_is_current_41 = LoadedProgram_runtime_stem(lp);
+            Vec__Str_push(&_va_Vec_3, &hoisted__Str_self_builder_executable_is_current_41);
             Vec__Str_push(&_va_Vec_3, &_til_str_lits.h06527a7aeebe);
-            Str hoisted__Str_self_builder_executable_is_current_40 = format(&_va_Vec_3);
-            Vec__Str_push(&shared, &hoisted__Str_self_builder_executable_is_current_40);
-            U32 hoisted__U32_41 = 3;
-            Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_41);
+            Str hoisted__Str_self_builder_executable_is_current_43 = format(&_va_Vec_3);
+            Vec__Str_push(&shared, &hoisted__Str_self_builder_executable_is_current_43);
+            U32 hoisted__U32_44 = 3;
+            Vec__Str _va_Vec_4 = Vec__Str_with_capacity(hoisted__U32_44);
             Vec__Str_push(&_va_Vec_4, &_til_str_lits.hcf0f0ef8e6cb);
-            Str hoisted__Str_self_builder_executable_is_current_43 = LoadedProgram_core_stem(lp);
-            Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_executable_is_current_43);
+            Str hoisted__Str_self_builder_executable_is_current_46 = LoadedProgram_core_stem(lp);
+            Vec__Str_push(&_va_Vec_4, &hoisted__Str_self_builder_executable_is_current_46);
             Vec__Str_push(&_va_Vec_4, &_til_str_lits.h06527a7aeebe);
-            Str hoisted__Str_self_builder_executable_is_current_45 = format(&_va_Vec_4);
-            Vec__Str_push(&shared, &hoisted__Str_self_builder_executable_is_current_45);
+            Str hoisted__Str_self_builder_executable_is_current_48 = format(&_va_Vec_4);
+            Vec__Str_push(&shared, &hoisted__Str_self_builder_executable_is_current_48);
         }
         {
-            Vec__Str *_fc_Vec__Str_46 = &shared;
-            USize _fi_USize_46 = 0;
+            Vec__Str *_fc_Vec__Str_49 = &shared;
+            USize _fi_USize_49 = 0;
             while (1) {
-                U32 hoisted__U32_49 = ((_fc_Vec__Str_46->count));
-                Bool _wcond_Bool_47 = ((Bool)(_fi_USize_46 < hoisted__U32_49));
-                if (!(_wcond_Bool_47)) {
+                U32 hoisted__U32_52 = ((_fc_Vec__Str_49->count));
+                Bool _wcond_Bool_50 = ((Bool)(_fi_USize_49 < hoisted__U32_52));
+                if (!(_wcond_Bool_50)) {
                     break;
                 }
-                Str *shared_output = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_46->data))) + (((U64)(((U64)(_fi_USize_46)) * ((U64)(12)))))))));
-                U32 hoisted__U32_50 = 1;
-                U32 hoisted__U32_51 = ((U32)(_fi_USize_46 + hoisted__U32_50));
-                _fi_USize_46 = hoisted__U32_51;
-                Bool hoisted__Bool_52 = priv___src_self_builder_til__output_outranks_inputs(shared_output, &inputs);
-                Bool hoisted__Bool_53 = ((Bool)(!(hoisted__Bool_52)));
-                if (hoisted__Bool_53) {
-                    Bool hoisted__Bool_48 = 0;
+                Str *shared_output = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (_fc_Vec__Str_49->data))) + (((U64)(((U64)(_fi_USize_49)) * ((U64)(12)))))))));
+                U32 hoisted__U32_53 = 1;
+                U32 hoisted__U32_54 = ((U32)(_fi_USize_49 + hoisted__U32_53));
+                _fi_USize_49 = hoisted__U32_54;
+                Bool hoisted__Bool_55 = priv___src_self_builder_til__output_outranks_inputs(shared_output, &inputs);
+                Bool hoisted__Bool_56 = ((Bool)(!(hoisted__Bool_55)));
+                if (hoisted__Bool_56) {
+                    Bool hoisted__Bool_51 = 0;
                     Vec__Str_delete(&shared, 0);
                     Vec__Str_delete(&inputs, 0);
-                    return hoisted__Bool_48;
+                    return hoisted__Bool_51;
                 }
             }
         }
         Vec__Str_delete(&shared, 0);
     }
     Vec__Str_delete(&inputs, 0);
-    Bool hoisted__Bool_69 = 1;
-    return hoisted__Bool_69;
+    Bool hoisted__Bool_72 = 1;
+    return hoisted__Bool_72;
 }
 
 static void priv___src_self_builder_til__stamp_translation(LoadedProgram * lp, priv___src_self_builder_til__BuildPaths * paths) {
@@ -485834,8 +485869,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-90e77ab56", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("90e77ab56e8ab264d5e256712fa9793935d75864", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-5360c0adf", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("5360c0adf3dbf099d5ab673f46ff807af3bc6fb5", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Vec__Str _va_main_args = {0};

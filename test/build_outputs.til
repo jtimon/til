@@ -79,6 +79,16 @@ check_backend_reuse := proc(compiler: Str, backend: Str, extension: Str) {
     expect_output_contains(Cmd.new(compiler, "run", flag, source), format("one ", backend))
     expect_same(generated, generated_time, format(backend, " unchanged run retranslated"))
     expect_same(binary, binary_time, format(backend, " unchanged run rebuilt"))
+    // A directory may be newer than the translation. Neither stamp lookup
+    // nor failed-build cleanup should treat it as an executable file.
+    for action : Str in Str.["build", "test"] {
+        collision := Cmd.new(compiler, action, flag, "-o", "bin", source)
+        collision.cwd(WORK).capture()
+        status := collision.run()
+        expect(status == 1 && collision.out().contains("executable output is a directory: bin")
+            && collision.out().contains("panic:").not(), collision.out(), collision.err())
+        expect_same(binary, binary_time, "directory collision touched an existing executable")
+    }
     shared := format(backend, "_shared")
     expect_output_contains(Cmd.new(compiler, "run", flag, "-o", shared, format(backend, "_two.til")), format("two ", backend))
     expect_output_contains(Cmd.new(compiler, "run", flag, "-o", shared, source), format("one ", backend))

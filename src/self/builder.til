@@ -1096,6 +1096,12 @@ priv compile_ast := proc(lp: LoadedProgram, paths: BuildPaths, target: Target, c
         println("error: mode theme supports translation only")
         return 1
     }
+    // A nested source can have created this directory before a same-stem
+    // program was built. It is not a linker output or ours to clean up.
+    if paths.do_lib.not() && File.is_dir(paths.bin_path) {
+        println("error: executable output is a directory: ", paths.bin_path, "; use -o to select a file")
+        return 1
+    }
     switch paths.backend {
     case "mlir": return compile_mlir(lp, paths)
     case "fasm": return compile_fasm(lp, paths)
@@ -2247,6 +2253,7 @@ priv executable_is_current := proc(lp: LoadedProgram, paths: BuildPaths) returns
     marker := executable_stamp_marker(lp.executable_stamp)
     if paths.do_lib.not() {
         if output_outranks_inputs(paths.bin_path, inputs).not() { return false }
+        if File.is_file(paths.bin_path).not() { return false }
         return File.readfile(paths.bin_path)!.contains(marker)
     }
     // Both of the library's own archives carry its stamp. The shared runtime

@@ -3607,7 +3607,11 @@ main := proc(args: ..Str) returns I64 {
         for form : Str in Str.["qualified", "wildcard"] {
             base := format("test/imports/palette_", form)
             mut check := format(cmd, " ", base, ".til")
-            if action == "build" { check = format(check, " '&&' bin/", base) }
+            // bin/test/imports is the executable for test/imports.til.
+            if action == "build" {
+                binary := format("bin/c/palette_", form)
+                check = format(cmd, " -o ", binary, " ", base, ".til '&&' ", binary)
+            }
             add_single(tests, format("palette_", form, "_", action), "typer", 0, "", check)
         }
         for form : Str in Str.["wildcard_first", "qualified_first"] {
