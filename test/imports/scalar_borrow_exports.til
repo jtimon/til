@@ -10,6 +10,7 @@ bI64 := import("scalar_borrow", T = I64)
 bU64 := import("scalar_borrow", T = U64)
 bF32 := import("scalar_borrow", T = F32)
 bF64 := import("scalar_borrow", T = F64)
+bBool := import("scalar_borrow", T = Bool)
 
 borrow_I8 := func(a: I8) returns ref I8 { return bI8.borrow(a) }
 relay_I8 := func(a: I8) returns ref I8 { return bI8.relay(a) }
@@ -45,3 +46,25 @@ set_F64 := func(mut a: F64, v: F64) { bF64.set_value(a, v) }
 borrow_Bool := func(mut a: Bool) returns ref mut Bool { return a }
 relay_Bool := func(mut a: Bool) returns ref mut Bool { return borrow_Bool(a) }
 set_Bool := func(mut a: Bool, v: Bool) { a = v }
+
+raw_get_I8 := func(p: Dynamic) returns I8 { return bI8.raw_get(p) }
+raw_get_U8 := func(p: Dynamic) returns U8 { return bU8.raw_get(p) }
+raw_get_I16 := func(p: Dynamic) returns I16 { return bI16.raw_get(p) }
+raw_get_U16 := func(p: Dynamic) returns U16 { return bU16.raw_get(p) }
+raw_get_I32 := func(p: Dynamic) returns I32 { return bI32.raw_get(p) }
+raw_get_U32 := func(p: Dynamic) returns U32 { return bU32.raw_get(p) }
+raw_get_I64 := func(p: Dynamic) returns I64 { return bI64.raw_get(p) }
+raw_get_U64 := func(p: Dynamic) returns U64 { return bU64.raw_get(p) }
+raw_get_F32 := func(p: Dynamic) returns F32 { return bF32.raw_get(p) }
+raw_get_Bool := func(p: Dynamic) returns Bool { return bBool.raw_get(p) }
+
+raw_set_I8 := func(mut p: Dynamic, v: I8) { write_i8(p, v) }
+raw_set_U8 := func(mut p: Dynamic, v: U8) { write_u8(p, v) }
+raw_set_I16 := func(mut p: Dynamic, v: I16) { write_i16(p, v) }
+raw_set_U16 := func(mut p: Dynamic, v: U16) { write_u16(p, v) }
+raw_set_I32 := func(mut p: Dynamic, v: I32) { write_i32(p, v) }
+raw_set_U32 := func(mut p: Dynamic, v: U32) { write_u32(p, v) }
+raw_set_I64 := func(mut p: Dynamic, v: I64) { write_i64(p, v) }
+raw_set_U64 := func(mut p: Dynamic, v: U64) { write_u64(p, v) }
+raw_set_F32 := func(mut p: Dynamic, v: F32) { write_f32(p, v) }
+raw_set_Bool := func(mut p: Dynamic, v: Bool) { write_bool(p, v) }

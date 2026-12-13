@@ -1,0 +1,23 @@
+mode lib
+
+Swap := func(mut a: Dynamic, mut b: Dynamic, n: UPtr)
+CleanupStr := func(s: Str, flag: Bool, n: USize) returns Str
+CleanupArray := func(a: [2]Str, flag: Bool, n: USize) returns [2]Str
+
+check_cleanup := proc(exchange: Swap, text: CleanupStr, array_cleanup: CleanupArray) {
+    mut left: I64 = 11
+    mut right: I64 = 23
+    exchange(left, right, 8)
+    assert_eq(I64, left, 23)
+    assert_eq(I64, right, 11)
+    s := format("a\0", left.to_str())
+    a := Str.[s, "other"]
+    for n in 0..6 {
+        assert_eq(Str, text(s, true, n.to_usize()), s)
+        if n > 0 { assert_eq(Str, text(s, false, n.to_usize()), "literal") }
+        out := array_cleanup(a, n.mod(2) == 0, n.to_usize())
+        assert_eq(Str, out[0], s)
+        assert_eq(Str, out[1], "other")
+    }
+    println("swap formatting cleanup PASS")
+}

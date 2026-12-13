@@ -1,0 +1,18 @@
+mode cli
+import("swap_format_checks")
+link("../../tmp/mlir_integration/gen/lib/libswap_format_cleanup.so")
+
+check_formats := ext_func() {}
+swap_raw := ext_func(mut a: Dynamic, mut b: Dynamic, shallow n: UPtr) {}
+cleanup_str := ext_func(s: Str, shallow flag: Bool, shallow n: USize) returns shallow Str {}
+cleanup_array := ext_func(a: [2]Str, shallow flag: Bool, shallow n: USize) returns shallow [2]Str {}
+
+// Adapt the native entry points to the Til callables used by the shared checks.
+priv exchange := func(mut a: Dynamic, mut b: Dynamic, n: UPtr) { swap_raw(a, b, n) }
+priv text := func(s: Str, flag: Bool, n: USize) returns Str { return cleanup_str(s, flag, n) }
+priv parts := func(a: [2]Str, flag: Bool, n: USize) returns [2]Str { return cleanup_array(a, flag, n) }
+
+main := proc() {
+    check_formats()
+    check_cleanup(exchange, text, parts)
+}

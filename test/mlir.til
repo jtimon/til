@@ -481,31 +481,12 @@ priv check_diagnostics := proc(compiler:Str,work:Str) {
 }
 
 priv check_swap_format_cleanup := proc(compiler:Str,work:Str) {
-    types:=Str.["I8","U8","I16","U16","I32","U32","I64","U64","USize","UPtr"]
-    ctypes:=Str.["int8_t","uint8_t","int16_t","uint16_t","int32_t","uint32_t","int64_t","uint64_t","uint64_t","uint64_t"]
-    widths:=Str.["8","8","16","16","32","32","64","64","64","64"]
     source := realpath_str("test/imports/swap_format_cleanup.til")
-    mut declarations:="#include <assert.h>\n#include <stdint.h>\n#include <stdbool.h>\n#include <stdlib.h>\n#include <stdio.h>\n#include <string.h>\ntypedef struct{char*data;uint64_t count,cap;}Text;typedef struct{Text*data;}Parts;extern void swap_raw(void*,void*,uint64_t),drop_array(Parts*);extern Text cleanup_str(const Text*,bool,uint64_t);extern Parts cleanup_array(const Parts*,bool,uint64_t);\n"
-    bindings:="mode cli\nlink(\"gen/lib/libswap_format_cleanup.so\")\ncheck_formats:=ext_func(){}\nswap_raw:=ext_func(mut a:Dynamic,mut b:Dynamic,shallow n:UPtr){}\ncleanup_str:=ext_func(s:Str,shallow flag:Bool,shallow n:USize) returns shallow Str{}\ncleanup_array:=ext_func(a:[2]Str,shallow flag:Bool,shallow n:USize) returns shallow [2]Str{}\n"
-    mut native_checks:="int main(void){\n"
-    mut checks:="main:=proc(){check_formats()\n"
-    for i, t : Str in types {
-        ref ct:Str=ctypes[i];ref width:Str=widths[i]
-        declarations=format(declarations,"extern Text render_",t,"(",ct,"),forward_",t,"(",ct,");\n")
-        mut spec:="%llu"
-        mut promotion:="unsigned long long"
-        if t.starts_with("I") {spec="%lld";promotion="long long"}
-        native_checks=format(native_checks,"{uint64_t seed=UINT64_C(0x83e2b719ac6504df);for(unsigned k=0;k<1024;k++){seed=seed*UINT64_C(6364136223846793005)+1;uint64_t raw=seed;if(k==0)raw=0;if(k==1)raw=1;if(k==2)raw=UINT64_MAX;if(k==3)raw=UINT64_C(1)<<(",width,"-1);if(k==4)raw=(UINT64_C(1)<<(",width,"-1))-1;",ct," value;memcpy(&value,&raw,sizeof value);char expected[64];int n=snprintf(expected,sizeof expected,\"",spec,"\",(",promotion,")value);Text a=render_",t,"(value),b=forward_",t,"(value);assert(n>0 && a.count==(uint64_t)n && b.count==(uint64_t)n && a.cap==a.count && b.cap==b.count);assert(!memcmp(a.data,expected,(size_t)n+1) && !memcmp(b.data,expected,(size_t)n+1));free(a.data);free(b.data);}}\n")
-    }
-    native_checks=format(native_checks,
-        "unsigned char a[80],b[80],saved_a[80],saved_b[80],expected_a[80],expected_b[80];for(unsigned n=0;n<=64;n++){for(unsigned i=0;i<80;i++){a[i]=(unsigned char)(i*7);b[i]=(unsigned char)(255-i*3);}memcpy(saved_a,a,80);memcpy(saved_b,b,80);memcpy(expected_a,a,80);memcpy(expected_b,b,80);memcpy(expected_a+1,saved_b+3,n);memcpy(expected_b+3,saved_a+1,n);swap_raw(a+1,b+3,n);assert(!memcmp(a,expected_a,80) && !memcmp(b,expected_b,80));swap_raw(a+1,b+3,n);assert(!memcmp(a,saved_a,80) && !memcmp(b,saved_b,80));swap_raw(a+1,a+1,n);assert(!memcmp(a,saved_a,80));}swap_raw(NULL,NULL,0);\n",
-        "char first[]={'a',0,'b'},second[]={'x','y','z'};Text items[]={{first,3,UINT64_MAX-1},{second,3,UINT64_MAX-1}};Parts input={items};for(unsigned k=0;k<256;k++){bool flag=k%2;uint64_t count=k%9;Text text=cleanup_str(items,flag,count);if(flag || !count)assert(text.count==3 && !memcmp(text.data,first,3));else assert(text.count==7 && text.cap==UINT64_MAX-1 && !memcmp(text.data,\"literal\",7));if(text.cap<UINT64_MAX-1)free(text.data);Parts result=cleanup_array(&input,flag,count);for(unsigned i=0;i<2;i++){assert(result.data[i].data!=items[i].data && result.data[i].count==3 && !memcmp(result.data[i].data,items[i].data,3));}Parts*box=malloc(sizeof *box);assert(box);*box=result;drop_array(box);assert(items[0].data==first && items[1].data==second && !memcmp(first,\"a\\0b\",3));}return 0;}\n")
-    checks=format(checks,"mut left:I64=11;mut right:I64=23;swap_raw(left,right,8);assert_eq(I64,left,23);assert_eq(I64,right,11);s:=format(\"a\\0\",left.to_str());a:=Str.[s,\"other\"];for n in 0..6{assert_eq(Str,cleanup_str(s,true,n.to_usize()),s);if n>0{assert_eq(Str,cleanup_str(s,false,n.to_usize()),\"literal\")};out:=cleanup_array(a,n.mod(2)==0,n.to_usize());assert_eq(Str,out[0],s);assert_eq(Str,out[1],\"other\")};println(\"swap formatting cleanup PASS\")}\n")
-    File.writefile(format(work,"/swap_format_cleanup_caller.c"),format(declarations,native_checks))!
-    File.writefile(format(work,"/swap_format_cleanup_reference.til"),format("mode cli\nimport(\"",source.strip_suffix(".til"),"\")\n",checks))!
-    File.writefile(format(work,"/swap_format_cleanup_consumer.til"),format(bindings,checks))!
+    caller := realpath_str("test/imports/swap_format_caller.c")
+    reference_path := realpath_str("test/imports/swap_format_reference.til")
+    consumer_path := realpath_str("test/imports/swap_format_consumer.til")
     for execution : Str in Str.["interpret","run"] {
-        reference:=Cmd.new(compiler,execution,"--usize=64","swap_format_cleanup_reference.til")
+        reference:=Cmd.new(compiler,execution,"--usize=64",reference_path)
         checked(reference,work)
     }
     for level : Str in Str.["0","2","3"] {
@@ -515,11 +496,11 @@ priv check_swap_format_cleanup := proc(compiler:Str,work:Str) {
         checked(audit,work)
         expect(audit.out().contains("til_tilcore").not(), audit.out())
         expect(audit.out().contains("__U64_to_str_ext"),audit.out())
-        cc:=Cmd.new("clang-18","-O2","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","swap_format_cleanup_caller.c","gen/lib/libswap_format_cleanup.a","-lm","-o","swap_format_cleanup_caller")
+        cc:=Cmd.new("clang-18","-O2","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",caller,"gen/lib/libswap_format_cleanup.a","-lm","-o","swap_format_cleanup_caller")
         checked(cc,work)
         native:=Cmd.new("./swap_format_cleanup_caller")
         checked(native,work)
-        consumer:=Cmd.new(compiler,"run","--usize=64","--asan",format("--opt=",level),"swap_format_cleanup_consumer.til")
+        consumer:=Cmd.new(compiler,"run","--usize=64","--asan",format("--opt=",level),consumer_path)
         checked(consumer,work)
     }
 }
@@ -1091,8 +1072,6 @@ priv check_memory := proc(compiler:Str,work:Str) {
         if t=="Bool" {a="false";b="true"}
         scalar_checks=format(scalar_checks,"{struct{",ct," a;unsigned char tail[16];}s;memset(&s,0x5a,sizeof s);s.a=",a,";assert(borrow_",t,"(&s.a)==&s.a && relay_",t,"(&s.a)==&s.a);set_",t,"(&s.a,",b,");assert(*relay_",t,"(&s.a)==",b,");for(unsigned j=0;j<16;j++)assert(s.tail[j]==0x5a);}\n")
         if t!="F64" {
-            writer:=format("write_",t.replace("I","i").replace("U","u").replace("F","f").replace("Bool","bool"))
-            source=format(source,"raw_set_",t,":=func(mut p:Dynamic,v:",t,"){",writer,"(p,v)}\nraw_get_",t,":=func(p:Dynamic) returns ",t,"{ref value:",t,"=to_ptr(p);return value.clone()}\n")
             declarations=format(declarations,"extern void raw_set_",t,"(void*,",ct,");extern ",ct," raw_get_",t,"(const void*);\n")
             scalar_checks=format(scalar_checks,"{unsigned char bytes[32];memset(bytes,0x5a,32);",ct," want=",b,";raw_set_",t,"(bytes+1,want);assert(memcmp(bytes+1,&want,sizeof want)==0 && raw_get_",t,"(bytes+1)==want && bytes[0]==0x5a && bytes[1+sizeof want]==0x5a);}\n")
         }

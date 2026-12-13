@@ -1,0 +1,8 @@
+mode cli
+import("swap_format_cleanup")
+import("swap_format_checks")
+
+main := proc() {
+    check_formats()
+    check_cleanup(swap_raw, cleanup_str, cleanup_array)
+}

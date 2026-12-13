@@ -3,3 +3,7 @@ mode lib<T: Type>
 borrow := func(a: T) returns ref T { return a }
 relay := func(a: T) returns ref T { return borrow(a) }
 set_value := func(mut a: T, v: T) { a = v }
+raw_get := func(p: Dynamic) returns T {
+    ref value: T = to_ptr(p)
+    return value.clone()
+}
