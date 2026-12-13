@@ -1166,7 +1166,7 @@ main := proc(args: ..Str) {
         if args[2] != "--asan" { panic("unknown qualifier test option: ", args[2]) }
         asan = true
     }
-    if family.eq("all").or(family.eq("success")).or(family.eq("borrows")).or(family.eq("generics")).or(family.eq("mutable_views")).not() {
+    if family.eq("all").or(family.eq("success")).or(family.eq("borrows")).or(family.eq("accessors")).or(family.eq("mutable_views")).or(family.eq("rejections")).not() {
         panic("unknown qualifier test family: ", family)
     }
     mut root := "tmp/type_arg_qualifiers"
@@ -1193,6 +1193,8 @@ main := proc(args: ..Str) {
         mutable_view_rejections(compiler, root)
         wrong_mutable_view_checks(compiler, root, asan)
         writable_return_source_checks(compiler, root, asan)
+    // Families balanced by their cost: mutable_ast_view_checks alone types
+    // std/tilvm (half the compiler) and sets the floor, about 30 s.
     case "success":
         query_checks(compiler, root, asan)
         reference_permission_checks(compiler, root, asan)
@@ -1203,17 +1205,18 @@ main := proc(args: ..Str) {
     case "borrows":
         family_borrow_checks(compiler, root)
         vector_borrow_checks(compiler, root)
-        capture_forwarding_checks(compiler, root, asan)
+        generic_call_checks(compiler, root, asan)
+    case "accessors":
+        writable_accessor_checks(compiler, root, asan)
         writable_return_source_checks(compiler, root, asan)
+        capture_forwarding_checks(compiler, root, asan)
     case "mutable_views":
         mutable_ast_view_checks(compiler, root, asan)
-        wrong_mutable_view_checks(compiler, root, asan)
-    case "generics":
+    case "rejections":
         mutable_view_rejections(compiler, root)
+        wrong_mutable_view_checks(compiler, root, asan)
         query_error_checks(compiler, root)
         interface_argument_checks(compiler, root)
-        generic_call_checks(compiler, root, asan)
-        writable_accessor_checks(compiler, root, asan)
     }
     println("type argument qualifiers passed")
 }

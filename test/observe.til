@@ -16,13 +16,17 @@ import("../src/std/file")
 //   native-layout one under `make check_usize64`): both compilers agree at
 //   every phase, for both target widths.
 //
-// Arguments: the compiler under test, and optionally the second compiler.
+// Arguments: the compiler under test, the half of the checks to run
+// ("first": sensitivity, line ends and the first half of the corpus;
+// "second": the rest of the corpus and the rejected program), and
+// optionally the second compiler. The suite runs both halves side by side,
+// each in its own work directory.
 
-WORK := "tmp/observe"
+mut work := "tmp/observe"
 
 // One observation. Returns everything the compiler printed.
 observe := proc(compiler: Str, phase: Str, width: Str, source: Str, expected_status: I64) returns Str {
-    output := format(WORK, "/observed.txt")
+    output := format(work, "/observed.txt")
     command := Cmd.new(compiler, "ast", format("--phase=", phase), format("--usize=", width), source)
     command.stdout_to(output)
     command.stderr_to_stdout()
@@ -56,7 +60,7 @@ records_with := func(records: Str, parts: ..Str) returns USize {
 
 // Write a small program and observe it at one phase.
 observe_text := proc(compiler: Str, phase: Str, name: Str, text: Str) returns Str {
-    path := format(WORK, "/", name, ".til")
+    path := format(work, "/", name, ".til")
     File.writefile(path, text)!
     return unit_records(observe(compiler, phase, "32", path, 0), path)
 }
@@ -129,22 +133,26 @@ line_ends := proc(compiler: Str) {
 }
 
 main := proc(args: ..Str) {
-    if args.len() < 1 || args.len() > 2 { panic("usage: observe <compiler under test> [second compiler]") }
+    if args.len() < 2 || args.len() > 3 { panic("usage: observe <compiler under test> first|second [second compiler]") }
     compiler := args[0].clone()
+    part := args[1].clone()
+    if part.eq("first").or(part.eq("second")).not() { panic("unknown observe part: ", part) }
     mut second := ""
-    if args.len() == 2 { second = args[1].clone() }
-    File.remove_tree(WORK)!
-    mkdir_p(WORK)
-
-    sensitivity(compiler)
-    line_ends(compiler)
+    if args.len() == 3 { second = args[2].clone() }
+    work = format("tmp/observe_", part)
+    File.remove_tree(work)!
+    mkdir_p(work)
 
     phases := Str.["tokens", "parsed", "typed", "owned", "prepared"]
     // Control flow; a diamond of imports; generics; closures; ownership
     // and throwing; sizes and layouts; constant evaluation.
-    corpus := Str.["examples/hello_script.til", "test/loops.til", "test/import_diamond.til",
-        "test/templ_vec.til", "test/closures.til", "test/ownership_shapes.til", "test/layout_corpus.til",
-        "test/constfold.til"]
+    mut corpus := Str.["examples/hello_script.til", "test/loops.til", "test/import_diamond.til", "test/templ_vec.til"]
+    if part == "first" {
+        sensitivity(compiler)
+        line_ends(compiler)
+    } else {
+        corpus = Str.["test/closures.til", "test/ownership_shapes.til", "test/layout_corpus.til", "test/constfold.til"]
+    }
     mut observations : USize = 0
     for source : Str in corpus {
         for phase : Str in phases {
@@ -164,19 +172,21 @@ main := proc(args: ..Str) {
         }
     }
 
-    // A program that is rejected, by the ownership checks: it still types,
-    // and from the phase that rejects it on, the same diagnostics and the
-    // same status every time.
-    rejected := "test/loop_transfer_error.til"
-    accepted := observe(compiler, "typed", "32", rejected, 0)
-    // REM A diagnostic is a line that starts with the file it is about.
-    diagnostic := format("\n", rejected, ":")
-    if accepted.contains(diagnostic) { panic(rejected, ": rejected before the ownership phase") }
-    refusal := observe(compiler, "owned", "32", rejected, 1)
-    if refusal.contains(diagnostic).not() { panic(rejected, ": no diagnostic in the observation") }
-    if refusal != observe(compiler, "owned", "32", rejected, 1) { panic(rejected, ": two runs differ") }
-    if second.len() > 0 && refusal != observe(second, "owned", "32", rejected, 1) {
-        panic(rejected, ": the two compilers differ")
+    if part == "second" {
+        // A program that is rejected, by the ownership checks: it still types,
+        // and from the phase that rejects it on, the same diagnostics and the
+        // same status every time.
+        rejected := "test/loop_transfer_error.til"
+        accepted := observe(compiler, "typed", "32", rejected, 0)
+        // REM A diagnostic is a line that starts with the file it is about.
+        diagnostic := format("\n", rejected, ":")
+        if accepted.contains(diagnostic) { panic(rejected, ": rejected before the ownership phase") }
+        refusal := observe(compiler, "owned", "32", rejected, 1)
+        if refusal.contains(diagnostic).not() { panic(rejected, ": no diagnostic in the observation") }
+        if refusal != observe(compiler, "owned", "32", rejected, 1) { panic(rejected, ": two runs differ") }
+        if second.len() > 0 && refusal != observe(second, "owned", "32", rejected, 1) {
+            panic(rejected, ": the two compilers differ")
+        }
     }
 
     println("observe passed: ", observations.to_str(), " observations compared")

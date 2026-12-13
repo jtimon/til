@@ -918,12 +918,16 @@ main := proc(args: ..Str) returns I64 {
     // sensitive to what each phase decides, and -- when the compiler under
     // test is a separate binary with an explicit --usize, a native-layout
     // one under make check_usize64 -- that it and bin/til agree at every
-    // phase for both target widths. Registered early: about fifty seconds
-    // with one plain compiler, several minutes with an ASAN one.
+    // phase for both target widths. Registered early, in two halves that run
+    // side by side: about fifty seconds in one with a plain compiler, several
+    // minutes with an ASAN one, and the longest single row of the suite.
     mut observe_second := ""
     if til_bin != TIL && usize_flag.len() > 0 { observe_second = format(" ", TIL) }
-    add_count(tests, "observe", "build", "observe passed", 1,
-        format(TIL, " run -o bin/c/observe -c gen/c/observe.c test/observe.til ", til_bin, observe_second))
+    for part : Str in Str.["first", "second"] {
+        add_count(tests, format("observe_", part), "build", "observe passed", 1,
+            format(TIL, " run -o bin/c/observe_", part, " -c gen/c/observe_", part, ".c test/observe.til ",
+                til_bin, " ", part, observe_second))
+    }
     // Every field of every AST payload struct is in those records, checked
     // against reflection. Interpreted: the structs are the compiler's own.
     add_count(tests, "observe_fields", "build", "observe fields passed", 1,
@@ -982,7 +986,7 @@ main := proc(args: ..Str) returns I64 {
     // Each family owns its renamed templates, generated probes and driver
     // outputs. All cases/backends are retained; no compiler-host build is
     // duplicated, just the small orchestration driver and template copies.
-    for family : Str in Str.["mutable_views", "borrows", "generics", "success"] {
+    for family : Str in Str.["mutable_views", "accessors", "rejections", "borrows", "success"] {
         add_count(tests, format("type_arg_qualifiers_", family), "build", "type argument qualifiers passed", 1,
             format(til_bin, " run", asan_flag,
                 " -o bin/c/type_arg_qualifiers_", family, " -c gen/c/type_arg_qualifiers_", family,
@@ -1263,9 +1267,13 @@ main := proc(args: ..Str) returns I64 {
             til_bin, asan_flag))
 
     // Translation and rejection tests require no optional LLVM/MLIR tools.
-    add_count(tests, "fasm_options", "build", "fasm_options PASS", 1,
-        format(til_bin, " run", asan_flag,
-            " -o bin/c/fasm_options -c gen/c/fasm_options.c test/fasm_options.til ", til_bin))
+    // Three parts side by side: the general checks and one per --usize.
+    for part : Str in Str.["checks", "32", "64"] {
+        add_count(tests, format("fasm_options_", part), "build", "fasm_options PASS", 1,
+            format(til_bin, " run", asan_flag,
+                " -o bin/c/fasm_options_", part, " -c gen/c/fasm_options_", part, ".c test/fasm_options.til ",
+                til_bin, " ", part))
+    }
 
     // Issue #436: linux-x86 compiles put the x86_64 multiarch include dir
     // LAST, so a program's own header of the same name wins over it.

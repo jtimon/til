@@ -177,7 +177,7 @@
   ~src/self/observer.til~. Two runs, two compiler layouts and two
   checkout roots give the same records; when two builds differ, the first
   phase whose records differ is where to look. ~test/observe.til~ (suite
-  row ~observe~) holds that, and ~test/observe_fields.til~ (row
+  rows ~observe_first~ and ~observe_second~) holds that, and ~test/observe_fields.til~ (row
   ~observe_fields~) compares the fields written with the AST structs as
   reflection lists them, so a new field cannot be left out silently.
   Without ~--phase~ the command prints the parsed S-expression, as before.
