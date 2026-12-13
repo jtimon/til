@@ -8482,7 +8482,7 @@ priv build_header_lp := proc(h_path: Str, mut lp: LoadedProgram) returns I32 {
 
 priv binding_is_core_type_gen := func(name: Str) returns Bool {
     return name.eq("Array").or(name.eq("Vec")).or(name.eq("Map"))
-        .or(name.eq("Set")).or(name.eq("Option"))
+        .or(name.eq("Set")).or(name.eq("Option")).or(name.eq("Simd"))
 }
 
 // Recover a synthesized core type's source spelling. User-defined generators

@@ -7,6 +7,11 @@ link_c("library_namespace_a_extra_link.c")
 LibraryNamespaceACallback := func(I64) returns I64
 LibraryNamespaceACallbackAlias := LibraryNamespaceACallback
 
+BindingMask := Simd(Bool, 4)
+library_namespace_a_invert_mask := func(shallow mask: BindingMask) returns shallow BindingMask {
+    return mask.bnot()
+}
+
 library_link_helper := ext_func(shallow value: I64) returns shallow I64 {}
 library_extra_helper := ext_func(shallow value: I64) returns shallow I64 {}
 

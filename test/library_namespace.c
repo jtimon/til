@@ -14,6 +14,9 @@ int main(int argc, char **argv) {
     if (argc == 2) {
         return (int)til_library_x5fnamespace_x5fa__library_namespace_a_core_failure(atoi(argv[1]));
     }
+    til_library_x5fnamespace_x5fa__Simd__Bool_n1_4 mask = {.lane0=1, .lane1=0, .lane2=0, .lane3=1};
+    mask = til_library_x5fnamespace_x5fa__library_namespace_a_invert_mask(mask);
+    if (mask.lane0 || !mask.lane1 || !mask.lane2 || mask.lane3) return 100;
     if (til_library_x5fnamespace_x5fa__library_namespace_a_value() != 21) return 1;
     if (til_library_x5fnamespace_x5fb__library_namespace_b_value() != 42) return 2;
     if (til_library_x5fnamespace_x5fa__library_namespace_a_link_value() != 21) return 3;

@@ -297715,46 +297715,57 @@ static Bool priv___src_self_codegen_c_codegen_til__binding_is_core_type_gen(Str 
         {
             {
                 {
-                    Bool _sw_Bool_1 = Str_eq(name, &_til_str_lits.h00310cd7ae04);
-                    Bool hoisted__Bool_6 = 1;
-                    Bool hoisted__Bool_7 = ((Bool)(_sw_Bool_1 == hoisted__Bool_6));
-                    if (hoisted__Bool_7) {
-                        Bool hoisted__Bool_2 = 1;
-                        _m_Bool_0 = hoisted__Bool_2;
+                    {
+                        Bool _sw_Bool_1 = Str_eq(name, &_til_str_lits.h00310cd7ae04);
+                        Bool hoisted__Bool_6 = 1;
+                        Bool hoisted__Bool_7 = ((Bool)(_sw_Bool_1 == hoisted__Bool_6));
+                        if (hoisted__Bool_7) {
+                            Bool hoisted__Bool_2 = 1;
+                            _m_Bool_0 = hoisted__Bool_2;
+                        } else {
+                            Bool hoisted__Bool_4 = Str_eq(name, &_til_str_lits.h00000b882e23);
+                            _m_Bool_0 = hoisted__Bool_4;
+                        }
+                    }
+                    Bool hoisted__Bool_11 = 1;
+                    Bool hoisted__Bool_12 = ((Bool)(_m_Bool_0 == hoisted__Bool_11));
+                    if (hoisted__Bool_12) {
+                        Bool hoisted__Bool_8 = 1;
+                        _m_Bool_0 = hoisted__Bool_8;
                     } else {
-                        Bool hoisted__Bool_4 = Str_eq(name, &_til_str_lits.h00000b882e23);
-                        _m_Bool_0 = hoisted__Bool_4;
+                        Bool hoisted__Bool_10 = Str_eq(name, &_til_str_lits.h00000b880763);
+                        _m_Bool_0 = hoisted__Bool_10;
                     }
                 }
-                Bool hoisted__Bool_11 = 1;
-                Bool hoisted__Bool_12 = ((Bool)(_m_Bool_0 == hoisted__Bool_11));
-                if (hoisted__Bool_12) {
-                    Bool hoisted__Bool_8 = 1;
-                    _m_Bool_0 = hoisted__Bool_8;
+                Bool hoisted__Bool_16 = 1;
+                Bool hoisted__Bool_17 = ((Bool)(_m_Bool_0 == hoisted__Bool_16));
+                if (hoisted__Bool_17) {
+                    Bool hoisted__Bool_13 = 1;
+                    _m_Bool_0 = hoisted__Bool_13;
                 } else {
-                    Bool hoisted__Bool_10 = Str_eq(name, &_til_str_lits.h00000b880763);
-                    _m_Bool_0 = hoisted__Bool_10;
+                    Bool hoisted__Bool_15 = Str_eq(name, &_til_str_lits.h00000b882171);
+                    _m_Bool_0 = hoisted__Bool_15;
                 }
             }
-            Bool hoisted__Bool_16 = 1;
-            Bool hoisted__Bool_17 = ((Bool)(_m_Bool_0 == hoisted__Bool_16));
-            if (hoisted__Bool_17) {
-                Bool hoisted__Bool_13 = 1;
-                _m_Bool_0 = hoisted__Bool_13;
+            Bool hoisted__Bool_21 = 1;
+            Bool hoisted__Bool_22 = ((Bool)(_m_Bool_0 == hoisted__Bool_21));
+            if (hoisted__Bool_22) {
+                Bool hoisted__Bool_18 = 1;
+                _m_Bool_0 = hoisted__Bool_18;
             } else {
-                Bool hoisted__Bool_15 = Str_eq(name, &_til_str_lits.h00000b882171);
-                _m_Bool_0 = hoisted__Bool_15;
+                Str hoisted__Str_self_codegen_c_codegen_binding_is_core_type_gen_19 = (Str){.c_str = TIL_OWN_LIT("Option", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
+                Bool hoisted__Bool_20 = Str_eq(name, &hoisted__Str_self_codegen_c_codegen_binding_is_core_type_gen_19);
+                _m_Bool_0 = hoisted__Bool_20;
             }
         }
-        Bool hoisted__Bool_21 = 1;
-        Bool hoisted__Bool_22 = ((Bool)(_m_Bool_0 == hoisted__Bool_21));
-        if (hoisted__Bool_22) {
-            Bool hoisted__Bool_18 = 1;
-            _m_Bool_0 = hoisted__Bool_18;
+        Bool hoisted__Bool_26 = 1;
+        Bool hoisted__Bool_27 = ((Bool)(_m_Bool_0 == hoisted__Bool_26));
+        if (hoisted__Bool_27) {
+            Bool hoisted__Bool_23 = 1;
+            _m_Bool_0 = hoisted__Bool_23;
         } else {
-            Str hoisted__Str_self_codegen_c_codegen_binding_is_core_type_gen_19 = (Str){.c_str = TIL_OWN_LIT("Option", 6ULL), .count = 6ULL, .cap = TIL_CAP_LIT};
-            Bool hoisted__Bool_20 = Str_eq(name, &hoisted__Str_self_codegen_c_codegen_binding_is_core_type_gen_19);
-            _m_Bool_0 = hoisted__Bool_20;
+            Bool hoisted__Bool_25 = Str_eq(name, &_til_str_lits.h00017c8c6012);
+            _m_Bool_0 = hoisted__Bool_25;
         }
     }
     return _m_Bool_0;
@@ -485869,8 +485880,8 @@ int main(int argc, char **argv) {
     priv___src_self_codegen_c_codegen_til__REFLECT_FOUND_DECL = (Str){.c_str = TIL_OWN_LIT("    Bool _found = 0;\n", 21ULL), .count=21ULL, .cap=TIL_CAP_LIT};
     priv___src_self_interpreter_til__scope_pool = Vec__priv___src_self_interpreter_til__DynPtrBox_new();
     priv___src_self_builder_til__MAC_DEBUG_ROOT = (Str){.c_str = TIL_OWN_LIT("/proc/self/cwd", 14ULL), .count=14ULL, .cap=TIL_CAP_LIT};
-    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-9d3e0d334", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
-    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("9d3e0d334559daa1b9ea1efc2d7335438dc4c409", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
+    VERSION = (Str){.c_str = TIL_OWN_LIT("0.0.1-46d0e03f4", 15ULL), .count=15ULL, .cap=TIL_CAP_LIT};
+    COMPILER_REVISION = (Str){.c_str = TIL_OWN_LIT("46d0e03f4e7063d867e09a3998bc5e4d5e718001", 40ULL), .count=40ULL, .cap=TIL_CAP_LIT};
     int _va_argc = argc - 1;
     USize _va_cap = _va_argc;
     Vec__Str _va_main_args = {0};
