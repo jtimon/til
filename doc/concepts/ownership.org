@@ -462,6 +462,43 @@ string-view temporaries, cleanup suppression and the diagnostics sharing
 their provenance. Issue #461 is evaluating that policy; no replacement
 policy has been selected.
 
+**** Any and Dynamic (#525)
+
+Use ~Any~ when a value can have several concrete types and the reader
+needs to check which one it got. It is an empty interface: a concrete
+type needs no ~implements Any~ declaration. ~Dynamic~ is one untagged
+pointer-sized word. Use it at a raw memory or C boundary where the caller
+already knows the layout and who releases the storage. The word alone
+cannot tell you which concrete destructor to call.
+
+#+begin_src til
+Holder := struct { value: Any }
+make_value := func() returns Any { return "hello" }
+
+mut h := Holder(value = 42)
+assert_eq(I64, h.value.as_ref(I64).unwrap(), 42)
+h.value = make_value()
+assert(h.value.take_as(I64).is_none())
+assert_eq(Str, h.value.take_as(Str).unwrap(), "hello")
+#+end_src
+
+~as_ref(T)~ gives an ~Option(ref T)~ borrowing the original payload.
+~take_as(T)~ requires a mutable owner and gives an ~Option(T)~. A mismatch
+leaves the box intact; a successful take leaves it empty. Finish using any
+borrow before taking or replacing the payload.
+
+A read-only ~Any~ parameter borrows a named argument. Use ~own Any~ to
+accept an ownership transfer. A value field or a return of type ~Any~ owns
+its payload: a fresh concrete value moves in, a named concrete source is
+copied, and replacing a field drops its previous value. The compiler
+rejects erasing a concrete value with borrowed fields into an owning box:
+even a clone of a ~ref~ field would still point at the original referent.
+
+~Vec(ref Any)~ can hold a number and a string by borrowing both named
+values. Clearing it drops neither. ~Vec(own Any)~ accepts ~push(own value)~
+and runs each remaining payload's concrete ~delete~ when cleared. See
+[[file:../../test/interfaces.til][the Any ownership tests]] for both cases.
+
 **** Interface-typed locals (#432)
 
 An interface value is a fat box ~{iface_type_name, iface_val}~ whose

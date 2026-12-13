@@ -17,6 +17,103 @@ namespace:
     }
 }
 
+AnyHolder := struct { value: Any }
+AnyDefault := struct { value: Any = 42 }
+
+any_word := func() returns Any { return "hello" }
+any_tracked := func(text: Str) returns Any {
+    return AnyTracked(text = text.clone())
+}
+any_copy := func(value: AnyTracked) returns Any { return value }
+
+test_any_return_and_fields := test() {
+    AnyTracked.clones = 0
+    AnyTracked.drops = 0
+    word := any_word()
+    assert_eq(Str, word.as_ref(Str).unwrap(), "hello")
+    defaulted := AnyDefault()
+    assert_eq(I64, defaulted.value.as_ref(I64).unwrap(), 42)
+    mut holder := AnyHolder(value = 42)
+    assert_eq(I64, holder.value.as_ref(I64).unwrap(), 42)
+    holder.value = any_tracked("returned")
+    assert_eq(Str, holder.value.as_ref(AnyTracked).unwrap().text, "returned")
+    holder.value = AnyTracked(text = "replacement")
+    assert_eq(I64, AnyTracked.drops, 1)
+    assert_eq(Str, holder.value.as_ref(AnyTracked).unwrap().text, "replacement")
+    holder.value = "done"
+    assert_eq(I64, AnyTracked.drops, 2)
+    assert_eq(Str, holder.value.as_ref(Str).unwrap(), "done")
+    {
+        fresh := AnyHolder(value = AnyTracked(text = "fresh"))
+        assert_eq(Str, fresh.value.as_ref(AnyTracked).unwrap().text, "fresh")
+    }
+    assert_eq(I64, AnyTracked.clones, 0)
+    assert_eq(I64, AnyTracked.drops, 3)
+}
+
+test_any_copy_into_results_and_fields := test() {
+    AnyTracked.clones = 0
+    AnyTracked.drops = 0
+    original := AnyTracked(text = "original")
+    {
+        copy := any_copy(original)
+        mut holder := AnyHolder(value = original)
+        holder.value = original
+        assert_eq(Str, copy.as_ref(AnyTracked).unwrap().text, "original")
+        assert_eq(Str, holder.value.as_ref(AnyTracked).unwrap().text, "original")
+    }
+    assert_eq(I64, AnyTracked.clones, 3)
+    assert_eq(I64, AnyTracked.drops, 3)
+    assert_eq(Str, original.text, "original")
+}
+
+test_any_return_rejects_borrow := test_error("cannot erase a value carrying borrows", "cannot return a borrow of local 'local'") {
+    escape := func() returns Any {
+        local := "local"
+        return BorrowedReading(text = local)
+    }
+    escape()
+}
+
+test_any_return_rejects_borrowed_interface := test_error("return type mismatch: declared Any but value is OwnedReading") {
+    escape := func(view: OwnedReading) returns Any { return view }
+    escape(AnyTracked())
+}
+
+test_any_field_rejects_borrow := test_error("cannot erase a value carrying borrows", "'value' declared as Any but value is BorrowedReading") {
+    local := "local"
+    holder := AnyHolder(value = BorrowedReading(text = local))
+    assert(holder.value.as_ref(Str).is_none())
+}
+
+test_any_replacement_rejects_borrow := test_error("cannot erase a value carrying borrows", "'value' declared as Any but value is BorrowedReading") {
+    local := "local"
+    mut holder := AnyHolder(value = 42)
+    holder.value = BorrowedReading(text = local)
+}
+
+test_any_field_rejects_hidden_borrow := test_error("cannot store a borrowed interface in an owning Any field") {
+    local := "local"
+    reading := BorrowedReading(text = local)
+    ref view: Any = reading
+    holder := AnyHolder(value = view)
+    assert(holder.value.as_ref(Str).is_none())
+}
+
+test_any_parameter_cannot_escape := test_error("cannot return a borrowed Any parameter as an owner") {
+    escape := func(value: Any) returns Any { return value }
+    local := "local"
+    reading := BorrowedReading(text = local)
+    escape(reading)
+}
+
+test_any_elision_rejects_hidden_borrow := test_error("cannot erase a value carrying borrows", "'box' declared as Any but value is BorrowedReading") {
+    local := "local"
+    reading := BorrowedReading(text = local)
+    box: Any = reading
+    assert(box.as_ref(Str).is_none())
+}
+
 test_any_borrowed_elements := test() {
     AnyTracked.clones = 0
     AnyTracked.drops = 0

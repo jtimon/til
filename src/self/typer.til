@@ -1227,45 +1227,24 @@ priv infer_struct_constructor_fcall_impl := proc(mut scope: TypeScope, mut sdef:
                 }
                 written[slot.to_usize()] = true
                 if slot_arg.is(CtorArg.Filled).not() {
-                    // #251 follow-up: a conforming concrete given for an
-                    // interface-typed field coerces to an OWNED box -- the
-                    // field outlives the ctor call, so a borrow would
-                    // dangle. Snapshot before inference desugars a struct
-                    // ctor's named args (the box re-infers the snapshot);
-                    // box if conforming, else store the value as usual.
+                    // A value field outlives the constructor call. Use the
+                    // same owning conversion as field reassignment.
                     if type_is_interface(ctor_fld.til_type, scope, ctx.symbols) {
-                        mut fld_snap := arg.children[0].clone()
+                        fld_tn := decl_type_name(ctor_fld, ctx.symbols)
+                        owns_field := ctor_fld.own_type.is(OwnType.Ref).not()
                         infer_expr(scope, arg.children[0], in_func, ctx)
-                        fld_cname_o := expr_type_name_ref(arg.children[0], ctx.symbols)
-                        if fld_cname_o.is_some() {
-                            ref fld_cname : Str = fld_cname_o.unwrap()
-                            ref fld_tn : Str = type_name_ref(ctor_fld.til_type, ctx.symbols)
-                            if fld_cname.eq(fld_tn).not().and(type_implements_iface(fld_cname, fld_tn, scope, ctx.symbols)) {
-                                mut fld_box := make_owned_iface_box(fld_tn, fld_cname, own fld_snap, arg.children[0].line, arg.children[0].col, ctx.symbols)
-                                infer_expr(scope, fld_box, in_func, ctx)
-                                field_vals[slot.to_usize()] = CtorArg.Filled(fld_box)
-                            } else if fld_cname.eq(fld_tn).and(ctor_fld.own_type.is(OwnType.Ref).not())
-                                .and(interface_box_storage_is_borrowed(arg.children[0], scope, ctx.symbols)) {
-                                // A parameter/ref lends the BOX, which may own
-                                // its concrete payload. Value-copying that box
-                                // into a field aliases its ownership; clone it
-                                // before the caller destroys the argument box.
-                                // The interface's clone deep-copies the
-                                // payload, so the field owns its own (#432).
-                                field_vals[slot.to_usize()] = CtorArg.Filled(make_clone_call(fld_tn, arg.children[0].til_type(), arg.children[0], arg, ctx.symbols))
-                            } else {
-                                field_vals[slot.to_usize()] = CtorArg.Filled(own take_expr(arg.children[0]))
-                            }
-                        } else {
-                            field_vals[slot.to_usize()] = CtorArg.Filled(own take_expr(arg.children[0]))
+                        // #432: a parameter/ref lends the box itself. The
+                        // field needs its own copy of the concrete payload.
+                        if owns_field && type_to_name(arg.children[0].til_type(), ctx.symbols) == fld_tn
+                            && interface_box_storage_is_borrowed(arg.children[0], scope, ctx.symbols) {
+                            check_any_field_copy(fld_tn, arg.children[0], scope, ctx)
+                            field_vals[slot.to_usize()] = CtorArg.Filled(make_clone_call(fld_tn, arg.children[0].til_type(), arg.children[0], arg, ctx.symbols))
+                            continue
                         }
-                    } else {
-                        // Moved, not copied: the NamedArg holding this value is
-                        // deleted a few lines below when e.children is replaced
-                        // by new_ch, so a clone here would be a copy of a node
-                        // that is about to be freed.
-                        field_vals[slot.to_usize()] = CtorArg.Filled(own take_expr(arg.children[0]))
+                        box_inferred_interface_value(scope, arg.children[0], fld_tn, true, in_func, ctx, owns_field)
                     }
+                    // The surrounding NamedArg is discarded below.
+                    field_vals[slot.to_usize()] = CtorArg.Filled(own take_expr(arg.children[0]))
                 }
             }
         case:
@@ -5504,6 +5483,9 @@ priv type_struct_fields := proc(mut expr: Expr, mut inner: TypeScope, infer_type
                     }
                     errors_before_default := context_errors_seen(ctx)
                     infer_expr(inner, fd.default_expr_mut(), 0, ctx)
+                    if fd.own_type.is(OwnType.Ref).not() && decl_type_name_ref(fd, ctx.symbols) == "Any" {
+                        box_inferred_interface_value(inner, fd.default_expr_mut(), "Any", true, 0, ctx, true)
+                    }
                     ctx.generic_expected_type = saved_fld_expected_type.clone()
                     ctx.generic_expected_for = saved_fld_expected_for
                     default_inference_failed = context_errors_seen(ctx) > errors_before_default
@@ -7359,17 +7341,6 @@ priv narrow_return_literal := func(mut scope: TypeScope, mut rv: Expr, mut ctx: 
     }
 }
 
-// #251 follow-up: box a conforming concrete RETURNED where an interface is
-// declared, with OWNED semantics. The box escapes the function, so a borrow
-// (to_ptr, as args/locals use) would dangle once the concrete's frame is gone;
-// instead iface_val holds a heap deep-copy via dyn_call_ret(.., "clone", ..)
-// that the box's delete frees (see gen_interface_clone_delete_for_stmt;
-// #432: no ownership flag -- a borrowing box is simply never deleted). The
-// raw return value is snapshotted
-// BEFORE infer_expr desugars a struct ctor's named args to positional, since
-// the box re-infers that snapshot and a desugared ctor would fail the
-// named-arg requirement. The snapshot is moved into the box, or reclaimed by
-// the garbager when the value is already the interface / not conforming.
 // #251 follow-up: build an OWNED interface box wrapping `value` (a conforming
 // concrete of type `concrete_name`) as interface `iface_name`:
 //   <Iface>(iface_type_name = "<Concrete>",
@@ -7380,8 +7351,6 @@ priv narrow_return_literal := func(mut scope: TypeScope, mut rv: Expr, mut ctx: 
 // passed to clone directly, NOT to_ptr(value): the C backend addresses it via
 // emit_as_ptr and the interpreter binds a value to clone's ref self
 // correctly, whereas a raw pointer yields a garbage self for enum receivers.
-// The caller must pass a `value` snapshotted BEFORE inference desugared a
-// struct ctor's named args, since the returned box gets re-inferred.
 priv make_owned_iface_box := func(iface_name: Str, concrete_name: Str, own value: Expr, line: U32, col: U32, mut symbols: SymbolPool) returns Expr {
     mut box := Expr.new(own NodeType.FCall(FCallData()), line, col)
     box.add_child(own Expr.new(own ident_node(symbols.intern(iface_name)), line, col))
@@ -7402,23 +7371,6 @@ priv make_owned_iface_box := func(iface_name: Str, concrete_name: Str, own value
     case:
     }
     return box
-}
-
-priv box_return_value := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I32, mut ctx: Context) {
-    ref func_state : TyperFuncState = scope.typer_func_state()
-    iface_name := func_state.typer_return_type_name.clone()
-    mut raw_val := stmt.children[0].clone()
-    infer_expr(scope, stmt.children[0], in_func, ctx)
-    narrow_return_literal(scope, stmt.children[0], ctx)
-    rbox_cname_o := expr_type_name_ref(stmt.children[0], ctx.symbols)
-    if rbox_cname_o.is_some() {
-        ref rbox_cname : Str = rbox_cname_o.unwrap()
-        if rbox_cname.eq(iface_name).not().and(type_implements_iface(rbox_cname, iface_name, scope, ctx.symbols)) {
-            mut box := make_owned_iface_box(iface_name, rbox_cname, own raw_val, stmt.children[0].line, stmt.children[0].col, ctx.symbols)
-            stmt.children[0] = box
-            infer_expr(scope, stmt.children[0], in_func, ctx)
-        }
-    }
 }
 
 // #282 follow-up: true when `e` is an FCall carrying an injected `_err_kind`
@@ -7495,10 +7447,7 @@ priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
     ref func_state : TyperFuncState = scope.typer_func_state()
     if stmt.children.len() > 0 {
         // #251 follow-up: a conforming concrete RETURNED where an interface is
-        // declared coerces to an OWNED box (box_return_value). Done in a
-        // helper because it must snapshot the raw value BEFORE inference
-        // desugars a struct ctor's named args. Non-interface returns infer
-        // normally and pay nothing.
+        // declared coerces to an OWNED box after inference.
         // #341: `return .Nothing` -- the declared return type is the
         // expected enum.
         ref return_type_name : Str = func_state.typer_return_type_name
@@ -7511,12 +7460,18 @@ priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
         saved_ret_expected_type := ctx.generic_expected_type.clone()
         ref saved_ret_expected_for : Dynamic = ctx.generic_expected_for
         generic_expected_arm(ctx, scope, return_type_name, stmt.children[0])
-        if return_type_name.len().gt(0).and(name_is_interface(return_type_name, scope, ctx.symbols)) {
-            box_return_value(scope, stmt, in_func, ctx)
-        } else {
-            infer_expr(scope, stmt.children[0], in_func, ctx)
-            narrow_return_literal(scope, stmt.children[0], ctx)
-            if return_type_name.len() > 0 {
+        infer_expr(scope, stmt.children[0], in_func, ctx)
+        narrow_return_literal(scope, stmt.children[0], ctx)
+        if return_type_name.len() > 0 {
+            if name_is_interface(return_type_name, scope, ctx.symbols) {
+                before_box := context_errors_seen(ctx)
+                box_inferred_interface_value(scope, stmt.children[0], return_type_name, true, in_func, ctx, returns_ref == 0)
+                // A ref result must already name an Any, and an interface
+                // parameter cannot silently become an owning Any on return.
+                if return_type_name == "Any" && context_errors_seen(ctx) == before_box {
+                    check_return_aggregate_type(stmt, return_type_name, scope, ctx)
+                }
+            } else {
                 check_return_aggregate_type(stmt, return_type_name, scope, ctx)
             }
         }
@@ -7607,7 +7562,10 @@ priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
                 rvb_o := scope.get_binding_sym(rvid.ident_sym())
                 if rvb_o.is_some() {
                     ref rvb : TypeBinding = rvb_o.unwrap()
-                    if rvb.iface_payload_borrowed {
+                    if return_type_name == "Any" && rvb.is_param && rvb.own_type.is(OwnType.Ref) && type_to_name(rvb.type, ctx.symbols) == "Any" {
+                        stmt.type_error("cannot return a borrowed Any parameter as an owner; use an 'own' parameter", ctx)
+                        returned_ref_iface_binding = true
+                    } else if rvb.iface_payload_borrowed {
                         if rvb.iface_borrow_explicit {
                             stmt.type_error("cannot return ref variable from non-ref function; use .clone() or 'returns ref'", ctx)
                             returned_ref_iface_binding = true
@@ -7897,7 +7855,8 @@ priv infer_field_assign_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_fu
         // Like construction, an interface value field owns a concrete
         // replacement. Infer the box before recording deposits/type checks.
         if stmt.fa_own_type(scope, ctx.symbols).is(OwnType.Ref).not() {
-            box_inferred_interface_value(scope, stmt.children[1], field_type_name, true, in_func, ctx)
+            check_any_field_copy(field_type_name, stmt.children[1], scope, ctx)
+            box_inferred_interface_value(scope, stmt.children[1], field_type_name, true, in_func, ctx, true)
         }
         check_declared_value_type(stmt, fname, stmt.children[1], type_from_name(field_type_name, scope, ctx), field_type_name, stmt.fa_own_type(scope, ctx.symbols), scope, ctx)
     }
@@ -8626,6 +8585,17 @@ expr_is_borrowed_iface_box_ctor := func(e: Expr, scope: TypeScope, symbols: Symb
     return fcall_of(e).iface_box_owns_payload.not()
 }
 
+// An explicit Any borrow can hide a concrete type with ref fields. Cloning
+// such a payload into an owning field would still borrow those referents.
+priv check_any_field_copy := proc(field_type: Str, value: Expr, scope: TypeScope, mut ctx: Context) {
+    if field_type != "Any" || value.node_type.is(NodeType.Ident).not() { return }
+    binding := scope.get_binding_sym(ident_of(value).ident_sym())
+    if binding.is_some() && type_to_name(binding.unwrap().type, ctx.symbols) == "Any"
+        && binding.unwrap().iface_borrow_explicit.or(binding.unwrap().own_type.is(OwnType.Ref)) {
+        value.type_error("cannot store a borrowed interface in an owning Any field", ctx)
+    }
+}
+
 // #432: does an interface-typed Decl OWN its payload (a deep copy of the
 // concrete) or BORROW it (the box points at the source's storage)? The rule
 // is the plain aggregate local's (infer_decl_value's alias rule): `ref`
@@ -8664,6 +8634,9 @@ priv iface_decl_owns_payload := proc(scope: TypeScope, stmt: Expr, iface_name: S
         }
         return false
     }
+    // Elision cannot bypass the check for hidden borrows: an ordinary Any
+    // local can later leave the frame by value through a return or field.
+    if iface_name == "Any" && type_carries_borrow_t(scope, rhs.til_type(), ctx.symbols) { return true }
     if sdecl.is_mut { return true }
     switch rhs.node_type {
     case .Ident(rid):

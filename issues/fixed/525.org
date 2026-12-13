@@ -1,6 +1,16 @@
 # priority: medium
 # category: features
-** WIP #525 Add Any, an empty interface with implicit conformance
+** FIXED #525 Add Any, an empty interface with implicit conformance
+
+~Dynamic~ erases the type and cannot choose concrete cleanup or check a
+cast. ~Any~ reuses interface boxes for that purpose. The typer now uses
+the same conversion for results, field construction and replacement as
+for locals: move fresh values, copy named values and reject hidden borrows
+that would escape. The old return and constructor paths only recognized
+explicit implementers and retyped a snapshot of the original expression.
+~test_any_return_and_fields~ and ~test_any_copy_into_results_and_fields~
+in ~test/interfaces.til~ count clones and drops; the adjacent negative
+tests cover borrowed payloads. See ~doc/concepts/ownership.org~ for use.
 
 Let any concrete value be passed as ~Any~ without declaring ~implements Any~.
 Like Odin's ~any~, it remembers the concrete type: a caller can check for a
@@ -58,5 +68,6 @@ this issue.
 
     Ordinary read-only ~Any~ parameters borrow named arguments. A mutable
     ~Any~ local copies a named initializer and can be reassigned a different
-    concrete type. Fresh values move into the box. Implicit conversions in
-    return statements and struct field initializers still need coverage.
+    concrete type. Fresh values move into the box. Return statements, field
+    defaults, named constructor arguments and field assignments use the
+    same ownership rules.
