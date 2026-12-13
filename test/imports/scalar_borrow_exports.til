@@ -1,0 +1,47 @@
+mode lib
+
+bI8 := import("scalar_borrow", T = I8)
+bU8 := import("scalar_borrow", T = U8)
+bI16 := import("scalar_borrow", T = I16)
+bU16 := import("scalar_borrow", T = U16)
+bI32 := import("scalar_borrow", T = I32)
+bU32 := import("scalar_borrow", T = U32)
+bI64 := import("scalar_borrow", T = I64)
+bU64 := import("scalar_borrow", T = U64)
+bF32 := import("scalar_borrow", T = F32)
+bF64 := import("scalar_borrow", T = F64)
+
+borrow_I8 := func(a: I8) returns ref I8 { return bI8.borrow(a) }
+relay_I8 := func(a: I8) returns ref I8 { return bI8.relay(a) }
+set_I8 := func(mut a: I8, v: I8) { bI8.set_value(a, v) }
+borrow_U8 := func(a: U8) returns ref U8 { return bU8.borrow(a) }
+relay_U8 := func(a: U8) returns ref U8 { return bU8.relay(a) }
+set_U8 := func(mut a: U8, v: U8) { bU8.set_value(a, v) }
+borrow_I16 := func(a: I16) returns ref I16 { return bI16.borrow(a) }
+relay_I16 := func(a: I16) returns ref I16 { return bI16.relay(a) }
+set_I16 := func(mut a: I16, v: I16) { bI16.set_value(a, v) }
+borrow_U16 := func(a: U16) returns ref U16 { return bU16.borrow(a) }
+relay_U16 := func(a: U16) returns ref U16 { return bU16.relay(a) }
+set_U16 := func(mut a: U16, v: U16) { bU16.set_value(a, v) }
+borrow_I32 := func(a: I32) returns ref I32 { return bI32.borrow(a) }
+relay_I32 := func(a: I32) returns ref I32 { return bI32.relay(a) }
+set_I32 := func(mut a: I32, v: I32) { bI32.set_value(a, v) }
+borrow_U32 := func(a: U32) returns ref U32 { return bU32.borrow(a) }
+relay_U32 := func(a: U32) returns ref U32 { return bU32.relay(a) }
+set_U32 := func(mut a: U32, v: U32) { bU32.set_value(a, v) }
+borrow_I64 := func(a: I64) returns ref I64 { return bI64.borrow(a) }
+relay_I64 := func(a: I64) returns ref I64 { return bI64.relay(a) }
+set_I64 := func(mut a: I64, v: I64) { bI64.set_value(a, v) }
+borrow_U64 := func(a: U64) returns ref U64 { return bU64.borrow(a) }
+relay_U64 := func(a: U64) returns ref U64 { return bU64.relay(a) }
+set_U64 := func(mut a: U64, v: U64) { bU64.set_value(a, v) }
+borrow_F32 := func(a: F32) returns ref F32 { return bF32.borrow(a) }
+relay_F32 := func(a: F32) returns ref F32 { return bF32.relay(a) }
+set_F32 := func(mut a: F32, v: F32) { bF32.set_value(a, v) }
+borrow_F64 := func(a: F64) returns ref F64 { return bF64.borrow(a) }
+relay_F64 := func(a: F64) returns ref F64 { return bF64.relay(a) }
+set_F64 := func(mut a: F64, v: F64) { bF64.set_value(a, v) }
+
+borrow_Bool := func(mut a: Bool) returns ref mut Bool { return a }
+relay_Bool := func(mut a: Bool) returns ref mut Bool { return borrow_Bool(a) }
+set_Bool := func(mut a: Bool, v: Bool) { a = v }

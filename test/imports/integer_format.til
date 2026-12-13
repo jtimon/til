@@ -1,0 +1,14 @@
+mode lib<T: Type>
+
+render := func(n: T) returns Str { return n.to_str() }
+forward := func(n: T) returns Str { return render(n) }
+
+check_bounds := func() {
+    mut value: T = T.MIN
+    value = value + 1
+    assert(render(value) == value.to_str())
+    value = value - 1
+    assert(forward(value) == value.to_str())
+    value = T.MAX
+    assert(render(value) == value.to_str())
+}

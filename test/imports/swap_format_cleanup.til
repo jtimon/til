@@ -1,0 +1,51 @@
+mode lib
+
+fmtI8 := import("integer_format", T = I8)
+fmtU8 := import("integer_format", T = U8)
+fmtI16 := import("integer_format", T = I16)
+fmtU16 := import("integer_format", T = U16)
+fmtI32 := import("integer_format", T = I32)
+fmtU32 := import("integer_format", T = U32)
+fmtI64 := import("integer_format", T = I64)
+fmtU64 := import("integer_format", T = U64)
+fmtUSize := import("integer_format", T = USize)
+fmtUPtr := import("integer_format", T = UPtr)
+
+render_I8 := func(n: I8) returns Str { return fmtI8.render(n) }
+forward_I8 := func(n: I8) returns Str { return fmtI8.forward(n) }
+render_U8 := func(n: U8) returns Str { return fmtU8.render(n) }
+forward_U8 := func(n: U8) returns Str { return fmtU8.forward(n) }
+render_I16 := func(n: I16) returns Str { return fmtI16.render(n) }
+forward_I16 := func(n: I16) returns Str { return fmtI16.forward(n) }
+render_U16 := func(n: U16) returns Str { return fmtU16.render(n) }
+forward_U16 := func(n: U16) returns Str { return fmtU16.forward(n) }
+render_I32 := func(n: I32) returns Str { return fmtI32.render(n) }
+forward_I32 := func(n: I32) returns Str { return fmtI32.forward(n) }
+render_U32 := func(n: U32) returns Str { return fmtU32.render(n) }
+forward_U32 := func(n: U32) returns Str { return fmtU32.forward(n) }
+render_I64 := func(n: I64) returns Str { return fmtI64.render(n) }
+forward_I64 := func(n: I64) returns Str { return fmtI64.forward(n) }
+render_U64 := func(n: U64) returns Str { return fmtU64.render(n) }
+forward_U64 := func(n: U64) returns Str { return fmtU64.forward(n) }
+render_USize := func(n: USize) returns Str { return fmtUSize.render(n) }
+forward_USize := func(n: USize) returns Str { return fmtUSize.forward(n) }
+render_UPtr := func(n: UPtr) returns Str { return fmtUPtr.render(n) }
+forward_UPtr := func(n: UPtr) returns Str { return fmtUPtr.forward(n) }
+
+check_formats := func() {
+    fmtI8.check_bounds()
+    fmtU8.check_bounds()
+    fmtI16.check_bounds()
+    fmtU16.check_bounds()
+    fmtI32.check_bounds()
+    fmtU32.check_bounds()
+    fmtI64.check_bounds()
+    fmtU64.check_bounds()
+    fmtUSize.check_bounds()
+    fmtUPtr.check_bounds()
+}
+
+swap_raw:=func(mut a:Dynamic,mut b:Dynamic,n:UPtr){swap_bytes(a,b,n)}
+cleanup_str:=func(s:Str,flag:Bool,n:USize) returns Str{mut out:=s.clone();mut i:USize=0;while i<n{if flag{out=out.clone()}else{out="literal"};i++};return out}
+cleanup_array:=func(a:[2]Str,flag:Bool,n:USize) returns [2]Str{mut out:=a.clone();mut i:USize=0;while i<n{if flag{out=a.clone()}else{out=out.clone()};i++};return out}
+drop_array:=func(own a:[2]Str){Array(Str,2).delete(own a)}

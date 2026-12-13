@@ -128,7 +128,7 @@ priv resolve_imports := proc(mut body: Expr, source_path: Str, base_dir: Str,
                     if outer_args.has(formal) {
                         forwarded.set(name, own outer_types[formal].clone())
                         actual.node_type = outer_args[formal].node_type.clone()
-                    } else if declaration_type_from_name(formal).is(Type.Primitive).not() {
+                    } else if declaration_type_from_name(formal).is(Type.Primitive).not() && formal != "USize" && formal != "UPtr" {
                         type_error_at(source_path, arg.line, arg.col, format("unknown module parameter or primitive type: ", formal), ctx); return 1
                     }
                 case:
