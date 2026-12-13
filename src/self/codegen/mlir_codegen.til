@@ -1263,9 +1263,9 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     mut array_member := core_array.and(mlir_string_array_member(name))
                     if mlir_value_vec(dd.name, lp) { array_member = mlir_vec_member(name) }
                     if element.is(Type.Primitive) && (name == "len" || name == "get" || name == "unsafe_get" || name == "set" || name == "unsafe_set") { array_member = false }
-                    // The frontend's derived comparisons are real bodies:
-                    // a struct's lt, for example, calls its declared cmp.
-                    derived := (name == "clone" || name == "delete" || mlir_comparison_member(name)) && mlir_pod(mlir_type(owner_type, lp))
+                    // The frontend's derived methods are real bodies: lt calls
+                    // the declared cmp, and enum formatting calls payload methods.
+                    derived := (name == "clone" || name == "delete" || name == "to_str" || mlir_comparison_member(name)) && mlir_pod(mlir_type(owner_type, lp))
                     if mlir_source_member(unit.path,dd,name,names).or(array_member).or(derived).not().or(member.default_value.is_none()) { continue }
                     ref value : Expr = member.default_expr()
                     if value.node_type.is(NodeType.FuncDef).not() { continue }
@@ -2032,7 +2032,7 @@ priv mlir_construct_pod := proc(e: Expr, t: Str, borrow: Bool, mut state: MlirSt
 }
 
 priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, borrow: Bool = false) returns Str {
-    if borrow && e.node_type.is(NodeType.Literal) && e.node_type.is_literal_null().not() {
+    if borrow && (e.node_type.is(NodeType.Literal) || e.node_type.is(NodeType.PrecomputedSequence)) && e.node_type.is_literal_null().not() {
         value := mlir_expr(e, state, lp)
         t := mlir_type(e.til_type(), lp)
         slot := mlir_slot(t, state)
@@ -2040,6 +2040,13 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
         return slot
     }
     switch e.node_type {
+    case .PrecomputedSequence(sequence):
+        // A folded Vec.new() has no backing allocation. A reserved but
+        // empty Vec still needs storage, so count alone is insufficient.
+        if sequence.capacity == 0 && mlir_value_vec(type_name_ref(e.til_type(), lp.ctx.symbols), lp) {
+            return mlir_value(state, format("llvm.mlir.zero : ", mlir_type(e.til_type(), lp)))
+        }
+        return mlir_error(e, "unsupported precomputed sequence", lp)
     case .Ident(id):
         ref name : Str = id.ident_name(lp.ctx.symbols.names)
         if state.values.has(name) {
