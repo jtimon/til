@@ -14530,70 +14530,102 @@ priv emit_ext_proto_guard_close := proc(f: COutput) {
 priv emit_ext_func_declarations := proc(f: COutput, program: Expr, mut ctx: Context) {
     mut guarded := false
     for stmt : Expr in program.children {
-        if is_func_decl(stmt).not() { continue }
-        ref fdef : Expr = stmt.children[0]
-        ref fd : FunctionDef = funcdef_of(fdef)
-        if fd.sig.func_type.is_ext().not() { continue }
-        ref dd : Declaration = decl_of(stmt)
-        if dd.name.eq("print_single").or(dd.name.eq("print_flush")) { continue }
-        // Issue #176: builder.til (and similar units) use the
-        // ext_func / ext_proc declaration as a forward-decl
-        // shim so a regular func / proc body defined later can be
-        // referenced earlier. When a real func / proc with the
-        // same name exists, the canonical prototype + body comes
-        // from that definition's own forward-decl emit path; the
-        // ext_decl here would be a redundant prototype that
-        // disagrees with the body on const-ness, so skip it.
-        shadow_fdef_o := find_callee_fdef(dd.name, ctx)
-        mut shadowed_by_func := false
-        if shadow_fdef_o.is_some() {
-            switch shadow_fdef_o.unwrap().node_type {
-            case .FuncDef(sfd):
-                if sfd.sig.func_type.is_ext().not() {
-                    shadowed_by_func = true
-                }
-            case:
-            }
-        }
-        if shadowed_by_func { continue }
-        // #326: an ext decl has no body -- it names a symbol some other
-        // object file defines -- so it is never an entry point, and the
-        // prototype is worth writing only when the emitted C calls it. The
-        // site inventory answers exactly that: its walk records bare
-        // callees by plain name and skips the bodies the emit gates drop.
-        // The scavenger cannot answer it, and must not: `*.size` is one of
-        // its unconditional roots (a runtime-name edge no static walk sees,
-        // kept for every backend), so a generated library binding's
-        // `Type.size` wrapper survives there while
-        // builder_size_method_omitted drops it here -- which left five
-        // `..._size` prototypes in test/library_namespace_consumer.c that
-        // nothing defined and nothing called.
-        //
-        // A LIBRARY is no exception, though every other gate makes one for
-        // it: an ext decl is an IMPORT. It names a symbol some OTHER
-        // object file defines, so it is not part of this library's ABI and
-        // no consumer of it needs the prototype -- only a call in this .c
-        // does. Exempting it with the exports left 597 raylib prototypes in
-        // the generated binding, none of them called anywhere in the file.
-        if ctx.builder_ns_member_sites.has(dd.name).not() { continue }
-        // Issue #506: the prototype names the C symbol, which a public
-        // ext_symbol binding spells apart from its til name.
-        mut ext_c_name := func_to_c(dd.name)
-        if fd.sig.ext_symbol.len() > 0 { ext_c_name = fd.sig.ext_symbol.clone() }
-        if guarded.not() { emit_ext_proto_guard_open(f); guarded = true }
-        if fd.sig.return_type.len() > 0 {
-            mut rt := ""
-            if func_returns_c_value(fd) { rt = type_name_to_c_value(fd.sig.return_type, ctx) }
-            else { rt = type_name_to_c(fd.sig.return_type, ctx) }
-            f.write(rt).write(" "); f.write(ext_c_name).write("(")
-        } else {
-            f.write("void "); f.write(ext_c_name).write("(")
-        }
-        emit_param_list(f, fdef, false, true, ctx)
-        f.write(");\n")
+        emit_ext_func_declaration(f, stmt, guarded, ctx)
     }
+    // #519 lifts the ext decls of top-level function bodies, but not those
+    // of namespace methods (File.replace_with's process_id). The
+    // interpreter's FFI scan finds those in place; C needs their prototype
+    // too, or a unit that never imports std/sys calls process_id undeclared
+    // (CI run 3425).
+    emit_nested_ext_func_declarations(f, program, false, guarded, ctx)
     if guarded { emit_ext_proto_guard_close(f) }
     f.write("\n")
+}
+
+// Walks every node, namespace members included; once inside a FuncDef, each
+// func decl found is a nested one. Ext decls among a namespace's members are
+// outside any body and stay with the paths that emit namespace members.
+priv emit_nested_ext_func_declarations := proc(f: COutput, node: Expr, in_body: Bool, mut guarded: Bool, mut ctx: Context) {
+    switch node.node_type {
+    case .StructDef(sd):
+        for member : Declaration in sd.ns_decls {
+            if member.default_value.is_some() { emit_nested_ext_func_declarations(f, member.default_expr(), in_body, guarded, ctx) }
+        }
+    case .EnumDef(ed):
+        for member : Declaration in ed.ns_decls {
+            if member.default_value.is_some() { emit_nested_ext_func_declarations(f, member.default_expr(), in_body, guarded, ctx) }
+        }
+    case:
+    }
+    child_in_body := in_body.or(node.node_type.is(NodeType.FuncDef))
+    for child : Expr in node.children {
+        if child_in_body { emit_ext_func_declaration(f, child, guarded, ctx) }
+        emit_nested_ext_func_declarations(f, child, child_in_body, guarded, ctx)
+    }
+}
+
+priv emit_ext_func_declaration := proc(f: COutput, stmt: Expr, mut guarded: Bool, mut ctx: Context) {
+    if is_func_decl(stmt).not() { return }
+    ref fdef : Expr = stmt.children[0]
+    ref fd : FunctionDef = funcdef_of(fdef)
+    if fd.sig.func_type.is_ext().not() { return }
+    ref dd : Declaration = decl_of(stmt)
+    if dd.name.eq("print_single").or(dd.name.eq("print_flush")) { return }
+    // Issue #176: builder.til (and similar units) use the
+    // ext_func / ext_proc declaration as a forward-decl
+    // shim so a regular func / proc body defined later can be
+    // referenced earlier. When a real func / proc with the
+    // same name exists, the canonical prototype + body comes
+    // from that definition's own forward-decl emit path; the
+    // ext_decl here would be a redundant prototype that
+    // disagrees with the body on const-ness, so skip it.
+    shadow_fdef_o := find_callee_fdef(dd.name, ctx)
+    mut shadowed_by_func := false
+    if shadow_fdef_o.is_some() {
+        switch shadow_fdef_o.unwrap().node_type {
+        case .FuncDef(sfd):
+            if sfd.sig.func_type.is_ext().not() {
+                shadowed_by_func = true
+            }
+        case:
+        }
+    }
+    if shadowed_by_func { return }
+    // #326: an ext decl has no body -- it names a symbol some other
+    // object file defines -- so it is never an entry point, and the
+    // prototype is worth writing only when the emitted C calls it. The
+    // site inventory answers exactly that: its walk records bare
+    // callees by plain name and skips the bodies the emit gates drop.
+    // The scavenger cannot answer it, and must not: `*.size` is one of
+    // its unconditional roots (a runtime-name edge no static walk sees,
+    // kept for every backend), so a generated library binding's
+    // `Type.size` wrapper survives there while
+    // builder_size_method_omitted drops it here -- which left five
+    // `..._size` prototypes in test/library_namespace_consumer.c that
+    // nothing defined and nothing called.
+    //
+    // A LIBRARY is no exception, though every other gate makes one for
+    // it: an ext decl is an IMPORT. It names a symbol some OTHER
+    // object file defines, so it is not part of this library's ABI and
+    // no consumer of it needs the prototype -- only a call in this .c
+    // does. Exempting it with the exports left 597 raylib prototypes in
+    // the generated binding, none of them called anywhere in the file.
+    if ctx.builder_ns_member_sites.has(dd.name).not() { return }
+    // Issue #506: the prototype names the C symbol, which a public
+    // ext_symbol binding spells apart from its til name.
+    mut ext_c_name := func_to_c(dd.name)
+    if fd.sig.ext_symbol.len() > 0 { ext_c_name = fd.sig.ext_symbol.clone() }
+    if guarded.not() { emit_ext_proto_guard_open(f); guarded = true }
+    if fd.sig.return_type.len() > 0 {
+        mut rt := ""
+        if func_returns_c_value(fd) { rt = type_name_to_c_value(fd.sig.return_type, ctx) }
+        else { rt = type_name_to_c(fd.sig.return_type, ctx) }
+        f.write(rt).write(" "); f.write(ext_c_name).write("(")
+    } else {
+        f.write("void "); f.write(ext_c_name).write("(")
+    }
+    emit_param_list(f, fdef, false, true, ctx)
+    f.write(");\n")
 }
 
 priv emit_lib_init := proc(f: COutput, mut lp: LoadedProgram) {

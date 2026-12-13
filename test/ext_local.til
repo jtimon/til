@@ -26,6 +26,14 @@ namespace:
         ref value : I8 = getenv("PATH".c_str)
         return is_null(value).not()
     }
+
+    // No C header declares process_id (the til runtime defines it), so the
+    // emitted C has only the prototype til writes: a binding left in a
+    // namespace method once got none, and C called it undeclared.
+    pid := proc() returns I32 {
+        process_id := ext_proc() returns shallow I32 {}
+        return process_id()
+    }
 }
 
 main := proc() {
@@ -34,5 +42,7 @@ main := proc() {
     abs := ext_func(shallow n: I32) returns shallow I32 {}
     if abs(-9).neq(9) { panic("nested abs in main") }
     if Probe.has_path().not() { panic("nested getenv in a namespace method") }
+    pid_ok := Probe.pid() > 0
+    if pid_ok.not() { panic("nested process_id in a namespace method") }
     println("ok")
 }
