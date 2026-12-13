@@ -951,7 +951,8 @@ callback_owner_lifetime := proc(root: Str) {
 callback_explicit_teardown := proc(root: Str) {
     mut vm := TilVm.new(root)
     vm.load_file("callback_guest.til")!
-    mut callback := vm.lookup("on_key")!
+    // Nostril regression: pushing an owned scalar leaked one box at exit.
+    mut callback := vm.lookup("push_scalar")!
     callback.call()!
     own callback.delete()
     own vm.delete()
@@ -964,6 +965,7 @@ callback_tests := proc(root: Str) {
     File.writefile("callback_guest.til", format(
         "mode lib\nimport(\"./callback_import\")\nmut count := 0\n",
         "on_key := proc() { noop_proc(); count++; assert(count <= 2) }\n",
+        "push_scalar := proc() { mut rows := Vec(I64).new(); rows.push(own 1); assert_eq(USize, rows.len(), 1); println(rows.len()) }\n",
         "check_two := proc() { noop_proc(); assert(count == 2) }\n",
         "bad := proc() { noop_proc(); panic(\"callback failure\") }\n",
         "quit := func() { exit(0) }\n",
