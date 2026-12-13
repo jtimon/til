@@ -1,0 +1,5 @@
+mode cli
+import("memory")
+import("memory_checks")
+priv check_memory := memory_checks()
+main := proc() { check_memory() }

@@ -1,0 +1,56 @@
+mode lib
+import("scalar_borrow_exports")
+extra := import("memory_extra")
+word_bits := ext_func(w:Dynamic) returns shallow U64 {}
+
+Small:=struct{value:I8=0}
+Large:=struct{a:I64=0;b:I64=0;c:I64=0;d:I64=0}
+Outer:=struct{lead:Bool=false;value:Large}
+borrow_small:=func(a:Small) returns ref Small{return a}
+borrow_large:=func(a:Large) returns ref Large{return a}
+relay_large:=func(a:Large) returns ref Large{return extra.keep(borrow_large(a))}
+field_ref:=func(mut a:Outer) returns ref mut I64{return a.value.c}
+mutate_ref:=func(mut a:Outer,n:I64){ref mut x:I64=field_ref(a);x=x+n}
+read_narrow:=func(a:I8) returns I64{return extra.Borrow.byte(relay_I8(a))}
+choose_ref:=func(mut a:Large,mut b:Large,shallow take:Bool) returns ref mut Large{if take{return a};return b}
+F4:=Simd(F32,4)
+S4:=Simd(I32,4)
+M4:=Simd(Bool,4)
+borrow_f4:=func(a:F4) returns ref F4{return a}
+borrow_m4:=func(a:M4) returns ref M4{return a}
+read_f4:=func(a:F4) returns F4{return borrow_f4(a).clone()}
+read_m4:=func(a:M4) returns M4{return borrow_m4(a).clone()}
+set_mask:=func(mut a:M4,v:M4){a=v}
+mask_bytes:=func(a:M4) returns U64{local:=a.clone();mut bits:U32=0;memcpy(to_ptr(bits),to_ptr(local),4);return bits.cast(U64)}
+budget_ref:=func(shallow a:I64,shallow b:I64,shallow c:I64,shallow d:I64,shallow v:S4,x:Large,y:Large) returns ref Large{if a+b+c+d+v.reduce_add().cast(I64)>0{return x};return y}
+budget_relay:=func(shallow a:I64,shallow b:I64,shallow c:I64,shallow d:I64,shallow v:S4,x:Large,y:Large) returns ref Large{return budget_ref(a,b,c,d,v,x,y)}
+borrow_text:=func(a:Str) returns ref Str{return a}
+relay_text:=func(a:Str) returns ref Str{return borrow_text(a)}
+text_length:=func(a:Str) returns USize{return relay_text(a).len()}
+text_byte:=func(a:Str,shallow i:USize) returns ref I8{return a.unsafe_get(i)}
+borrow_array:=func(a:[4]F32) returns ref Array(F32,4){return a}
+array_element:=func(a:[4]F32,shallow i:USize) returns ref F32 throws OutOfBounds{return a.get(i)?}
+relay_element:=func(a:[4]F32,shallow i:USize) returns ref F32 throws OutOfBounds{return array_element(a,i)?}
+copy_bytes:=func(mut dst:Dynamic,src:Dynamic,n:UPtr){memcpy(dst,src,n)}
+move_bytes:=func(mut dst:Dynamic,src:Dynamic,n:UPtr){memmove(dst,src,n)}
+fill_bytes:=func(mut dst:Dynamic,v:I32,n:UPtr){memset(dst,v,n)}
+compare_bytes:=func(a:Dynamic,b:Dynamic,n:UPtr) returns I64{return memcmp(a,b,n)}
+offset_ptr:=func(a:Dynamic,shallow n:UPtr) returns ref Dynamic{return ptr_add(a,n)}
+from_address:=func(shallow n:UPtr) returns ref Dynamic{zero:Dynamic=0;return ptr_add(zero,n)}
+address_bits:=func(a:Dynamic) returns U64{return word_bits(a)}
+null_test:=func(a:Dynamic) returns Bool{return a.is_null()}
+same_ptr:=func(a:Dynamic,b:Dynamic) returns Bool{return ptr_eq(a,b)}
+load_slot:=func(a:Dynamic) returns ref Dynamic{return deref(a)}
+store_slot:=func(mut a:Dynamic,b:Dynamic){write_ptr(a,b)}
+raw_i32:=func(a:Dynamic,shallow n:UPtr) returns ref I32{return ptr_add(a,n)}
+raw_read:=func(a:Dynamic,n:UPtr) returns I32{return raw_i32(a,n)}
+raw_write:=func(mut a:Dynamic,v:I32){write_i32(a,v)}
+stable_address:=func(n:I64,take:Bool) returns Bool{value:=n+1;ref first:Dynamic=to_ptr(value);if take{ref second:Dynamic=to_ptr(value);if ptr_eq(first,second).not(){return false}};return ptr_eq(first,to_ptr(value))}
+heap_cycle:=func(n:UPtr) returns I64{mut p:I64=calloc(n,8);write_i64(p,39);write_i64(ptr_add(p,8),3);mut q:I64=realloc(own p,32);ref second:I64=ptr_add(q,8);return q+second}
+heap_fill:=func(n:UPtr) returns I64{mut p:I64=malloc(n);memset(p,0,n);write_i64(p,17);return p}
+allocate_bytes:=func(n:UPtr) returns Dynamic{return calloc(n,1)}
+transfer_bytes:=func(n:UPtr) returns Dynamic{p:U8=malloc(n);return p}
+null_pointer:=func() returns Dynamic{return 0}
+release_bytes:=func(own p:Dynamic){free(own p)}
+free_value:=func(a:I64){free(own a)}
+literal_memset:=func() returns USize{mut s:Str="abc";memset(s,0,Str.size().cast(UPtr));return s.len()}

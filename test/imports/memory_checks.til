@@ -1,0 +1,31 @@
+mode lib
+
+// Both entry points exercise the same operations, bound either to the Til
+// implementation or to the native symbols from the MLIR shared library.
+memory_checks := macro() returns FuncDef {
+    return proc() {
+        mut a := Large(a=1, b=2, c=3, d=4)
+        mut b := Large(a=5)
+        a.c = 7
+        b.a = 6
+        ref mut view: Large = choose_ref(a, b, true)
+        view.c = 19
+        assert_eq(I64, a.c, 19)
+        ref other: Large = choose_ref(a, b, false)
+        assert_eq(I64, other.a, 6)
+        mut outer := Outer(value=Large(c=3))
+        mutate_ref(outer, 17)
+        assert_eq(I64, outer.value.c, 20)
+        narrow: I8 = -128
+        assert_eq(I64, read_narrow(narrow), -128)
+        mut flag := true
+        flag = false
+        ref mut r: Bool = relay_Bool(flag)
+        r = true
+        assert(flag)
+        assert(stable_address(7, true))
+        assert_eq(I64, heap_cycle(2), 42)
+        assert_eq(I64, heap_fill(16), 17)
+        println("memory PASS")
+    }
+}

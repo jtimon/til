@@ -1,0 +1,3 @@
+mode lib
+keep:=func<G>(a:G) returns ref G{return a}
+Borrow:=namespace{byte:=func(a:I8) returns ref I8{return a}}

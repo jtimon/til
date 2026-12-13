@@ -1,0 +1,14 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libmemory.so")
+Large:=struct{a:I64=0;b:I64=0;c:I64=0;d:I64=0}
+Outer:=struct{lead:Bool=false;value:Large}
+choose_ref:=ext_func(mut a:Large,mut b:Large,shallow take:Bool) returns ref mut Large{}
+mutate_ref:=ext_func(mut a:Outer,shallow n:I64){}
+read_narrow:=ext_func(shallow a:I8) returns shallow I64{}
+relay_Bool:=ext_func(mut a:Bool) returns ref mut Bool{}
+stable_address:=ext_func(shallow n:I64,shallow take:Bool) returns shallow Bool{}
+heap_cycle:=ext_func(shallow n:UPtr) returns shallow I64{}
+heap_fill:=ext_func(shallow n:UPtr) returns shallow I64{}
+import("memory_checks")
+priv check_memory := memory_checks()
+main := proc() { check_memory() }
