@@ -416,6 +416,51 @@ test_nested_capture_lifetime := test() {
     assert_eq(I64, counts.drops, 1)
 }
 
+// Both captures are the last uses of their owners. Returning from inside
+// the branch must evaluate the callback before dropping either owner.
+borrow_pair := func(mut left_counts: CaptureCloneCounts, mut right_counts: CaptureCloneCounts, early: Bool) returns I64 {
+    left := make_capture_clone_value(left_counts, 1, 7)
+    right := make_capture_clone_value(right_counts, 2, 9)
+    mut result : I64 = 0
+    {
+        read := func() returns I64 [left, right] {
+            assert(left.counts.drops == 0 && right.counts.drops == 0)
+            assert(left.text == "ab" && right.text == "ab")
+            return left.number * 10 + right.number
+        }
+        if early { return read() }
+        result = read()
+    }
+    return result
+}
+
+test_nested_capture_pair := test() {
+    for early : Bool in Bool.[false, true] {
+        mut left := CaptureCloneCounts()
+        mut right := CaptureCloneCounts()
+        assert_eq(I64, borrow_pair(left, right, early), 79)
+        assert(left.drops == 1 && right.drops == 1)
+        assert(left.clones == 0 && right.clones == 0)
+    }
+}
+
+test_shadowed_capture_lifetime := test() {
+    mut outer := CaptureCloneCounts()
+    mut inner := CaptureCloneCounts()
+    {
+        value := make_capture_clone_value(outer, 1, 11)
+        read_outer := func() returns I64 [value] { return value.number }
+        {
+            value := make_capture_clone_value(inner, 2, 22)
+            read_inner := func() returns I64 [value] { return value.number }
+            assert_eq(I64, read_inner(), 22)
+        }
+        assert(inner.drops == 1 && outer.drops == 0)
+        assert_eq(I64, read_outer(), 11)
+    }
+    assert(inner.drops == 1 && outer.drops == 1)
+}
+
 run_body_capture_clone := proc(mut counts:CaptureCloneCounts) {
     // Declaration order deliberately differs from the binding map's key order.
     z:=make_capture_clone_value(counts,1,10)

@@ -184,7 +184,7 @@ namespace:
 
 /// Cursor for one open file. Reuse it across calls; ~next~ replaces ~row~
 /// and returns false at EOF. A blank record is a successful, empty row.
-/// A syntax error clears the partial row. Further reads repeat the error
+/// A syntax or I/O error clears the partial row. Further reads repeat the error
 /// without consuming input, since the next record boundary is unknown.
 CsvReader := struct {
     chunk_size : I64 = 8192
@@ -196,6 +196,7 @@ CsvReader := struct {
     eof := false
     records_read : USize = 0
     parse_error := Option(Str).None
+    read_error := Option(FileError).None
 namespace:
     /// Discard buffered input and the previous error. Keep the dialect and
     /// chunk size; the caller supplies a fresh or rewound input.
@@ -206,6 +207,7 @@ namespace:
         self.eof = false
         self.records_read = 0
         self.parse_error = Option(Str).None
+        self.read_error = Option(FileError).None
     }
 
     next := proc(mut self: CsvReader, file: File, mut row: Vec(Str)) returns Bool throws FileError, Str {
@@ -220,9 +222,16 @@ namespace:
         if self.parse_error.is_some() {
             message : Str = self.parse_error.unwrap()
             throw message
-        }
-        else {
+        } else if self.read_error.is_some() {
+            failure : FileError = self.read_error.unwrap()
+            throw failure
+        } else {
             complete := self.read_record(input, row)?
+            catch (err: FileError) {
+                row.clear()
+                self.read_error = Option(FileError).Some(err.clone())
+                throw err
+            }
             catch (err: Str) {
                 row.clear()
                 self.parse_error = Option(Str).Some(err.clone())
@@ -257,6 +266,8 @@ namespace:
 /// Read rows by column name. The first nonblank record supplies the keys;
 /// subsequent blank records are skipped. Duplicate keys and records with
 /// missing or extra fields throw Str. An explicitly empty field stays "".
+/// A width error consumes just that record. Read again to continue with the
+/// next record; header, syntax and I/O errors require a reset instead.
 /// Configure the underlying reader with ~CsvDictReader(reader = CsvReader(delimiter = "\t"))~.
 CsvDictReader := struct {
     reader := CsvReader()

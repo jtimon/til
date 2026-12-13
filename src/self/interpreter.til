@@ -13611,6 +13611,16 @@ priv ffi_resolve := func(name: Str, runtime_decl: Bool, mut host_layout: Bool, e
     return ffi_global_symbol(name)
 }
 
+// #506: resolve the C symbol, but register it under the til name calls use.
+priv ffi_register_ext := proc(name: Str, fdef: Expr, runtime_decl: Bool, mut ctx: Context) {
+    ref symbol : Str = funcdef_of(fdef).sig.ext_symbol
+    mut host_layout := false
+    mut ref c_symbol : Str = name
+    if symbol.len() > 0 { c_symbol = symbol }
+    ref fn_ptr : U8 = ffi_resolve(c_symbol, runtime_decl, host_layout, ctx.eval.embedded)
+    if fn_ptr.is_null().not() { ffi_register(name, fn_ptr, fdef, host_layout, ctx) }
+}
+
 ffi_init_scan_program := proc(program: Expr, mut ctx: Context, runtime_decl: Bool = false) {
     // Embedded sessions resolve both SDK and imported prebuilt-library symbols
     // from the process loader; ffi_resolve excludes the user link_c bridge.
@@ -13630,15 +13640,7 @@ ffi_init_scan_program := proc(program: Expr, mut ctx: Context, runtime_decl: Boo
                     if fd.sig.func_type.is_ext() {
                         switch stmt.node_type {
                         case .Decl(dname):
-                            mut host_layout := false
-                            // Issue #506: an ext_symbol binding resolves its C
-                            // symbol, registered under the til name calls use.
-                            mut c_symbol := dname.name.clone()
-                            if fd.sig.ext_symbol.len() > 0 { c_symbol = fd.sig.ext_symbol.clone() }
-                            ref fn_ptr : U8 = ffi_resolve(c_symbol, runtime_decl, host_layout, ctx.eval.embedded)
-                            if fn_ptr.is_null().not() {
-                                ffi_register(dname.name, fn_ptr, fdef, host_layout, ctx)
-                            }
+                            ffi_register_ext(dname.name, fdef, runtime_decl, ctx)
                         case:
                         }
                     }
@@ -13659,25 +13661,15 @@ ffi_init_scan_program := proc(program: Expr, mut ctx: Context, runtime_decl: Boo
                     if fdd.default_value.is_none() { continue }
                     ref fdef : Expr = fdd.default_expr()
                     mut fd_func_type := FuncType.Func
-                    mut fd_ext_symbol := ""
                     switch fdef.node_type {
                     case .FuncDef(fd):
                         fd_func_type = fd.sig.func_type
-                        fd_ext_symbol = fd.sig.ext_symbol.clone()
                     case:
                         continue
                     }
                     if fd_func_type.is_ext() {
                         flat_name := sdd.name.concat3("_", def_ns_name_at(ns_def, cur_ni))
-                        // Issue #506: a member with ext_symbol resolves that C
-                        // symbol, registered under the flat name calls use.
-                        mut c_symbol := flat_name.clone()
-                        if fd_ext_symbol.len() > 0 { c_symbol = fd_ext_symbol.clone() }
-                        mut host_layout := false
-                        ref fn_ptr : U8 = ffi_resolve(c_symbol, runtime_decl, host_layout, ctx.eval.embedded)
-                        if fn_ptr.is_null().not() {
-                            ffi_register(flat_name, fn_ptr, fdef, host_layout, ctx)
-                        }
+                        ffi_register_ext(flat_name, fdef, runtime_decl, ctx)
                     } else if fd_func_type.is_plain() {
                         // Scan function body for nested ext_func/ext_proc.
                         // A bodyless namespace signature (interface
@@ -13691,11 +13683,7 @@ ffi_init_scan_program := proc(program: Expr, mut ctx: Context, runtime_decl: Boo
                                 case .FuncDef(ifd):
                                     if ifd.sig.func_type.is_ext() {
                                         ref iname : Declaration = decl_of(inner)
-                                        mut host_layout := false
-                                        ref ifn : U8 = ffi_resolve(iname.name, runtime_decl, host_layout, ctx.eval.embedded)
-                                        if ifn.is_null().not() {
-                                            ffi_register(iname.name, ifn, idef, host_layout, ctx)
-                                        }
+                                        ffi_register_ext(iname.name, idef, runtime_decl, ctx)
                                     }
                                 case:
                                 }

@@ -990,6 +990,12 @@ priv func_to_c := func(name: Str) returns Str {
 // priv top-level binding was already renamed to its symbol
 // (init_private_names), so it maps to itself.
 priv callee_c_name := func(name: Str, ctx: Context) returns Str {
+    local := local_extern_def(name, ctx)
+    if local.is_some() {
+        ref symbol : Str = funcdef_of(local.unwrap()).sig.ext_symbol
+        if symbol.len() > 0 { return symbol.clone() }
+        return func_to_c(name)
+    }
     if ctx.builder_ext_func_symbols.has(name) { return ctx.builder_ext_func_symbols[name].clone() }
     return func_to_c(name)
 }
@@ -5589,9 +5595,16 @@ priv emit_body := proc(f: COutput, body: Expr, depth: I32, mut ctx: Context) {
         case:
         }
     }
+    extern_base := ctx.builder_func.local_externs.len()
     for e_i : Expr in body.children {
+        if is_func_decl(e_i).and(funcdef_of(e_i.children[0]).sig.func_type.is_ext()) {
+            // The prototype was emitted at file scope; only the binding is local.
+            ctx.builder_func.local_externs.push(e_i)
+            continue
+        }
         emit_stmt(f, e_i, depth, ctx)
     }
+    ctx.builder_func.local_externs.truncate(extern_base)
     for done_name : Str in shadowing {
         ctx.builder_func.shadowed_params.remove(ctx.symbols.intern(done_name))
     }
@@ -12187,8 +12200,7 @@ priv register_body_func_symbols := func(body: Expr, mut ctx: Context) {
         ref fdef : Expr = nested.children[0]
         switch fdef.node_type {
         case .FuncDef(fd):
-            if fd.sig.func_type.is(FuncType.ExtFunc).or(fd.sig.func_type.is(FuncType.ExtProc))
-                .or(fd.sig.func_type.is(FuncType.CoreFunc)).or(fd.sig.func_type.is(FuncType.CoreProc)) {
+            if fd.sig.func_type.is_core() {
                 ctx.scope.set_func_symbol_name(nd.name, fdef, ctx.symbols)
             }
         case:
@@ -15394,7 +15406,22 @@ namespace:
 priv find_struct_def := func(name: Str, ctx: Context) returns Option(ref Expr) {
     return ctx.scope.get_struct(name, ctx.symbols)
 }
+// A local ext is a direct call, not a FuncPtr. Registering it globally
+// loses its signature when a same-named import was scavenged, and lets
+// unrelated methods affect each other's ABI. Resolve innermost first.
+priv local_extern_def := func(name: Str, ctx: Context) returns Option(ref Expr) {
+    ref locals : Vec(ref Expr) = ctx.builder_func.local_externs
+    mut i := locals.len()
+    while i > 0 {
+        i--
+        ref stmt : Expr = locals[i]
+        if decl_of(stmt).name == name { return safe_ref(stmt.children[0]) }
+    }
+    return Option(ref Expr).None
+}
 priv find_callee_fdef := func(name: Str, ctx: Context) returns Option(ref Expr) {
+    local := local_extern_def(name, ctx)
+    if local.is_some() { return local }
     return ctx.scope.lookup_func_symbol_name(name, ctx.symbols)
 }
 priv is_primitive_type := func(name: Str) returns Bool {

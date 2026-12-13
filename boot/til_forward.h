@@ -343,6 +343,7 @@ typedef struct Option__ref_mut_TypeScope Option__ref_mut_TypeScope;
 typedef struct Option__ref_TypeBinding Option__ref_TypeBinding;
 typedef struct Option__ref_mut_TypeBinding Option__ref_mut_TypeBinding;
 typedef struct Option__ref_mut_Expr Option__ref_mut_Expr;
+typedef struct Vec__ref_Expr Vec__ref_Expr;
 typedef struct Map__U32_Str Map__U32_Str;
 typedef struct Map__Str_FFIEntryBox Map__Str_FFIEntryBox;
 typedef struct Map__Str_ExprPtrBox Map__Str_ExprPtrBox;
@@ -1260,6 +1261,13 @@ struct Option__ref_mut_TypeBinding {
 struct Option__ref_mut_Expr {
     Expr *data;
 };
+
+typedef struct Vec__ref_Expr {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__ref_Expr;
+
 
 typedef struct Map__U32_Str {
     Vec__U32 keys;
@@ -2740,6 +2748,7 @@ typedef struct ImportUnit {
 
 typedef struct BuilderFuncScratch {
     Map__Str_Dynamic local_fn_sigs;
+    Vec__ref_Expr local_externs;
     Set__U32 body_refs;
     Set__U32 body_multi_decls;
     Set__U32 stack_locals;

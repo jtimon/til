@@ -2,6 +2,7 @@ mode script
 
 import("std/csv")
 import("std/file")
+import("std/sys")
 
 expect_read_error := proc(path: Str, input: Str, reason: Str) {
     File.writefile(path, input)!
@@ -256,6 +257,35 @@ expect_dict_error("z,z,a\n", "CSV: ambiguous column 'z'")
 expect_dict_error("x,y\n1", "CSV: record 2: expected 2 fields, got 1")
 expect_dict_error("x,y\n1,2,3", "CSV: record 2: expected 2 fields, got 3")
 
+// A width error is reported only after the record boundary is known.
+// Keep the header and any buffered bytes for the next call.
+check_width_recovery := proc(chunk_size: I64) {
+    mut input := TextReader.from_text("id,name\r\n1,ok\r\n2\r\n3,after short\r\n4,\"two\nlines\",extra\r\n5,after long")
+    mut cursor := CsvDictReader(reader = CsvReader(chunk_size = chunk_size))
+    mut record := Map(Str, Str).new()
+    assert(cursor.read_from(input, record)!)
+    assert_eq(Str, record["name"], "ok")
+    mut caught := false
+    cursor.read_from(input, record)?
+    catch (err: FileError) { panic(err.to_str()) }
+    catch (msg: Str) { caught = msg == "CSV: record 3: expected 2 fields, got 1" }
+    assert(caught && record.len() == 0)
+    assert(cursor.read_from(input, record)!)
+    assert_eq(Str, record["id"], "3")
+    assert_eq(Str, record["name"], "after short")
+    caught = false
+    cursor.read_from(input, record)?
+    catch (err: FileError) { panic(err.to_str()) }
+    catch (msg: Str) { caught = msg == "CSV: record 5: expected 2 fields, got 3" }
+    assert(caught && record.len() == 0)
+    assert(cursor.read_from(input, record)!)
+    assert_eq(Str, record["id"], "5")
+    assert_eq(Str, record["name"], "after long")
+    assert(cursor.read_from(input, record)!.not())
+}
+check_width_recovery(1)
+check_width_recovery(8192)
+
 // Retrying a failed header must not consume the first data record as a
 // replacement header. One-byte reads make any cursor advance observable.
 mut retry_reader := CsvDictReader(reader = CsvReader(delimiter = ";", chunk_size = 1))
@@ -304,6 +334,41 @@ check_failed_cursor := proc(text: Str, reason: Str, quoting: CsvQuoting = CsvQuo
 check_failed_cursor("x;\"value\"bad\ny;good\n", "expected delimiter or newline after quoted field")
 check_failed_cursor("x;\"unfinished", "unterminated quoted field")
 check_failed_cursor("x;abc\\", "dangling escape", custom)
+
+// On Linux opening a directory for reading succeeds, but fread fails.
+// Supply the buffered prefix of a multiline record so the next refill
+// fails after the parser has already produced one field.
+check_failed_refill := proc() {
+    if host_os() != "linux" { return }
+    mut reader := CsvReader(chunk = "1,\"first line\n")
+    mut row := Vec(Str).new()
+    mut file := File.new("tmp", false)!
+    mut original := ""
+    reader.next(file, row)?
+    catch (err: FileError) {
+        assert(err.operation == "read" && err.path == "tmp" && err.code != 0)
+        original = err.to_str()
+    }
+    catch (err: Str) { panic(err) }
+    file.close()!
+    assert(original.len() > 0)
+    assert_eq(USize, row.len(), 0)
+
+    // Even a readable input cannot silently resume a half-parsed record.
+    mut fresh_input := TextReader.from_text("2,valid\n")
+    mut repeated_error := false
+    reader.read_from(fresh_input, row)?
+    catch (err: FileError) { repeated_error = err.to_str() == original }
+    catch (err: Str) { panic(err) }
+    assert(repeated_error)
+    assert_eq(USize, fresh_input.pos, 0)
+    assert_eq(USize, reader.records_read, 0)
+    assert_eq(USize, row.len(), 0)
+    reader.reset()
+    assert(reader.read_from(fresh_input, row)!)
+    assert_eq(Str, row[1], "valid")
+}
+check_failed_refill()
 
 // Buffered data following a malformed header must not become a new header.
 mut broken_dict := CsvDictReader()

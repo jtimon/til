@@ -1318,7 +1318,6 @@ static Str U32_to_str(U32 val) {
 }
 
 static Str U64_to_str(U64 val) {
-    /* TODO: nested func U64_to_str_ext */
     Str hoisted__Str_U64_to_str_0 = ({ Str *_hp = (Str *)U64_to_str_ext(val); Str _hv = *_hp; if (_hp->cap != TIL_CAP_LIT) { free(_hp); } if (_hv.cap == TIL_CAP_LIT) { _hv.cap = TIL_CAP_VIEW; } _hv; });
     { Str _ret = hoisted__Str_U64_to_str_0; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
