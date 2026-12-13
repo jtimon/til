@@ -786,6 +786,13 @@ main := proc() {
             "-c", format(WORK, "/TILTEST.HC"), format(WORK, "/input.til")).run_checked()
         run_input_guest(identity, format("line_input_", bits), input_expected,
             "type_text {native line}\nafter 500\ntype_text {}\n", true)
+        File.writefile(format(WORK, "/NOTE.TXT"), format("T", Str.from_codepoint(233)))!
+        Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
+            "-c", format(WORK, "/TILTEST.HC"), "test/templeos/open_document.til").run_checked()
+        prompt := "File name (blank cancels):\n"
+        run_guest(identity, format("open_document_", bits),
+            format("TILTEST:INPUT\n", prompt, prompt, prompt, "Document open, cancel and read failure passed\n"),
+            "pass", "type_text {NOTE.TXT}\nafter 500\ntype_text {}\nafter 500\ntype_text {MISSING.TXT}\n", Str.["NOTE.TXT"].to_vec())
         file_error_case(identity, bits, "missing", "File.readfile(\"MISSING.HC\")?", "open", "MISSING.HC")
         file_error_case(identity, bits, "parent_read", "File.readfile(\"CHILD/PARENT.HC\")?", "open", "CHILD/PARENT.HC",
             "DirMk(\"CHILD\"); TilStr parent_path,parent_content; TilStrInitLit(&parent_path,\"PARENT.HC\",9); TilStrInitLit(&parent_content,\"parent\",6); TilFileWrite(&parent_path,&parent_content);")

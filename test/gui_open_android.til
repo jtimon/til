@@ -1,0 +1,150 @@
+mode cli
+// bin/til run test/gui_open_android.til emulator-5554
+// Run at the checkout root with an unlocked disposable emulator. The caller
+// owns boot and shutdown. Use the same SDK and JDK as test/android_smoke.til.
+import("std/sys")
+import("std/file")
+import("jni_support")
+
+priv PKG := "org.til.openprobe"
+priv checked := proc(cmd: Cmd) returns Str throws Str {
+    cmd.capture()
+    if cmd.run() != 0 { throw format(cmd.render(), ": ", cmd.out(), cmd.err()) }
+    return cmd.out()
+}
+
+priv package_probe := proc(stage: Str, sdk: Str, abi: Str, target: Str) returns Str throws Str {
+    checked(Cmd.new("bin/til", "build", "--jni", format("--target=", target), "test/android_open.til"))?
+    java := format(jni_java_home(), "/bin/")
+    tools := format(sdk, "/build-tools/36.0.0/")
+    platform := format(sdk, "/platforms/android-37.0/android.jar")
+    binding := "gen/lib/android_open.jar"
+    classes := format(stage, "/classes"); caller := format(stage, "/app.jar")
+    native := format(stage, "/lib/", abi)
+    if mkdir_p(classes) != 0 || mkdir_p(native) != 0 { throw format("cannot stage probe in ", stage) }
+    checked(Cmd.new(format(java,"javac"), "--release", "8", "-encoding", "UTF-8", "-cp", jni_class_path(platform,binding),
+        "-d", classes, "test/AndroidOpenActivity.java"))?
+    jar := format(java,"jar")
+    checked(Cmd.new(jar,"cf",caller,"-C",classes,"."))?
+    checked(Cmd.new(format(tools,"d8"),"--min-api","28","--lib",platform,"--output",stage,caller,binding))?
+    manifest := format(stage,"/AndroidManifest.xml")
+    File.writefile(manifest,format("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"",PKG,"\">\n",
+        "<uses-sdk android:minSdkVersion=\"28\" android:targetSdkVersion=\"35\"/>\n",
+        "<application android:label=\"Til Open probe\" android:extractNativeLibs=\"false\">\n",
+        "<activity android:name=\".AndroidOpenActivity\" android:exported=\"true\"/>\n",
+        "<provider android:name=\".AndroidOpenActivity$Source\" android:authorities=\"",PKG,".documents\" android:exported=\"true\" ",
+        "android:grantUriPermissions=\"true\" android:permission=\"android.permission.MANAGE_DOCUMENTS\">\n",
+        "<intent-filter><action android:name=\"android.content.action.DOCUMENTS_PROVIDER\"/></intent-filter></provider></application></manifest>"))!
+    apk := format(stage,"/unsigned.apk"); aligned := format(stage,"/aligned.apk"); signed := format(stage,"/open.apk")
+    checked(Cmd.new(format(tools,"aapt2"),"link","--manifest",manifest,"-I",platform,"-o",apk))?
+    prefix := format("til/android_open/native/",target,"/")
+    entries := checked(Cmd.new(jar,"tf",binding))?
+    mut libs := 0
+    for entry: Str in entries.split("\n") {
+        if entry.starts_with(prefix) && entry.ends_with(".so") {
+            name := entry.strip_prefix(prefix)
+            if copy_file(format("gen/lib/",name),format(native,"/",name)) != 0 { throw format("cannot stage ",name) }
+            libs++
+        }
+    }
+    if libs != 4 { throw "missing native libraries in binding jar" }
+    checked(Cmd.new(jar,"--update","--no-manifest","--no-compress","--file",apk,"-C",stage,"classes.dex","-C",stage,"lib"))?
+    checked(Cmd.new(format(tools,"zipalign"),"-P","16","-f","4",apk,aligned))?
+    store := format(stage,"/test.p12")
+    checked(Cmd.new(format(java,"keytool"),"-genkeypair","-keystore",store,"-storepass","android","-keypass","android",
+        "-alias","test","-keyalg","RSA","-dname","CN=Til Open probe","-validity","2"))?
+    checked(Cmd.new(format(tools,"apksigner"),"sign","--ks",store,"--ks-pass","pass:android","--out",signed,aligned))?
+    return signed
+}
+
+priv Device := struct {
+    adb: Str; serial: Str
+namespace:
+    call := proc(self: Device, args: ..Str) returns Str throws Str {
+        cmd := Cmd.new("timeout","30s",self.adb,"-s",self.serial)
+        for arg: Str in args { cmd.arg(arg) }
+        return checked(cmd)?
+    }
+
+    // UIAutomator emits one XML node per view. Match these fixture labels
+    // as whole attributes, and read bounds from that same opening tag.
+    wait_for := proc(self: Device, labels: Vec(Str), failure: Bool = false) returns Str throws Str {
+        mut dump := ""
+        for _ in 0..15 {
+            dump = self.call("exec-out","uiautomator","dump","/dev/tty")?
+            mut matches := true; mut bounds := ""
+            for label: Str in labels {
+                mut found := false
+                for tag: Str in dump.split("<node ") {
+                    end := tag.find(">")
+                    if end < 0 { continue }
+                    attrs := tag.substr(0,end.to_usize())
+                    if attrs.contains(format("text=\"",label,"\"")).or(attrs.contains(format("content-desc=\"",label,"\""))) {
+                        from_bounds := attrs.split("bounds=\"")
+                        quoted := from_bounds[1].split("\"")
+                        bounds = quoted[0].clone()
+                        found = true; break
+                    }
+                }
+                if !found { matches = false; break }
+            }
+            if matches && (!failure || (dump.contains("text=\"Read failed:") && dump.contains("document unavailable"))) { return bounds }
+            sleep_ms(100)
+        }
+        throw format("UI did not reach ",join(labels,", "),": ",dump)
+    }
+    tap := proc(self: Device, label: Str) throws Str {
+        bounds := self.wait_for(Str.[label].to_vec())?
+        xy := bounds.strip_prefix("[").strip_suffix("]").replace("][",",").split(",")
+        x := (xy[0].to_i64() + xy[2].to_i64()) / 2; y := (xy[1].to_i64() + xy[3].to_i64()) / 2
+        println("tap ",label," at ",x.to_str(),",",y.to_str())
+        self.call("shell","input","tap",x.to_str(),y.to_str())?
+    }
+    picker := proc(self: Device) throws Str {
+        self.tap("Open file")?
+        dump := self.call("exec-out","uiautomator","dump","/dev/tty")?
+        if !dump.contains("text=\"note.txt\"") { self.tap("Show roots")?; self.tap("Til test documents")? }
+        self.wait_for(Str.["note.txt","unavailable.txt"].to_vec())?
+    }
+}
+
+priv exercise := proc(device: Device) throws Str {
+    device.call("shell","am","start","-W","-n",format(PKG,"/.AndroidOpenActivity"))?
+    device.picker()?; device.tap("note.txt")?
+    note := format("T",Str.from_codepoint(233)); edited := format(note," unsaved")
+    device.wait_for(Str.["Opened","note.txt",note,"Clean"].to_vec())?
+    device.tap("Document text")?; device.call("shell","input","keyevent","KEYCODE_MOVE_END")?
+    device.call("shell","input","text","%sunsaved")?
+    device.wait_for(Str.["Edited","Unsaved",edited].to_vec())?; device.call("shell","input","keyevent","BACK")?
+    device.picker()?; device.call("shell","input","keyevent","BACK")?
+    device.wait_for(Str.["Cancelled","Unsaved","note.txt",edited].to_vec())?
+    device.picker()?; device.tap("unavailable.txt")?
+    device.wait_for(Str.["Unsaved","note.txt",edited].to_vec(),true)?
+}
+
+main := proc(serial: Str) {
+    assert(serial.starts_with("emulator-"),"use a disposable emulator")
+    sdk := android_apk_sdk(); assert(sdk.len() > 0,"Android SDK required")
+    device := Device(adb=format(sdk,"/platform-tools/adb"),serial=serial.clone())
+    abi := device.call("shell","getprop","ro.product.cpu.abi")!.trim().clone()
+    mut target := "android-x64"
+    if abi == "arm64-v8a" { target = "android-arm64" } else { assert(abi == "x86_64","unsupported emulator ABI") }
+    packages := device.call("shell","pm","list","packages","-u",PKG)!
+    for line: Str in packages.split("\n") { assert(line.trim() != format("package:",PKG),"probe already installed") }
+    stage := checked(Cmd.new("mktemp","-d","tmp/android-open-XXXXXXXX"))!.trim().clone()
+    mut failure := ""
+    signed := package_probe(stage,sdk,abi,target)?
+    catch (err: Str) { failure = err.clone() }
+    if failure.is_empty() {
+        device.call("install","-R",signed)?
+        catch (err: Str) { failure = err.clone() }
+        if failure.is_empty() {
+            exercise(device)?
+            catch (err: Str) { failure = err.clone() }
+            device.call("uninstall",PKG)!
+        }
+    }
+    File.remove_tree(stage)!
+    if failure.len() > 0 { panic(failure) }
+    println("PASS Android picker: Open, Cancel and read failure on ",serial," ",abi)
+}

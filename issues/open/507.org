@@ -48,7 +48,7 @@ and passes the filename and data through WASM memory; Til owns the edited
 lines, dirty flag and status. An invalid UTF-8 file also leaves the unsaved
 document intact. These checks cover behavior; the portable picker API remains open.
 
-Android: ~python3 test/gui_open_android.py emulator-5554~ builds and installs
+Android: ~bin/til run test/gui_open_android.til emulator-5554~ builds and installs
 a test Activity on an already booted, unlocked disposable emulator (see the
 script for SDK prerequisites). It opens the system document picker with
 ~ACTION_OPEN_DOCUMENT~, queries ~DISPLAY_NAME~ on the returned ~content://~
@@ -59,6 +59,14 @@ API 28 x86_64: selecting ~note.txt~ loads T followed by U+00E9; after
 editing, Back in the picker leaves the name, text and dirty flag intact.
 Choosing ~unavailable.txt~ reports the read error and preserves them too.
 No shared-storage path or broad storage permission is required.
+
+TempleOS: ~test/templeos/open_document.til~ prompts for a filename on the
+guest console; a blank line cancels. ~make test_templeos~ stages NOTE.TXT
+on the guest disk and types the selection, cancellation and missing filename
+through QEMU. The translated program checks the UTF-8 contents and keeps
+the unsaved edit and filename on both unsuccessful outcomes. Verified at
+both USize widths. This exercises the shared handler with a filename prompt;
+a graphical file browser is a separate UI decision.
 
 *** Proposed: general web-like forms for mode gui
 

@@ -1,0 +1,31 @@
+mode script
+
+import("../../examples/lib/editor_document")
+import("std/sys")
+import("std/file")
+
+// Select by guest filename. An empty line cancels, just as an empty path
+// from the desktop picker does. The guest reads its own filesystem.
+select_document := proc() returns OpenOutcome {
+    println("File name (blank cancels):")
+    mut name := ""
+    if !in_read_line(name) || name.is_empty() { return OpenOutcome.Cancelled }
+    contents := File.readfile(name)?
+    catch (err: FileError) { return OpenOutcome.Failed(err.to_str()) }
+    return OpenOutcome.Opened(SelectedDocument(name=name, contents=contents))
+}
+
+mut doc := EditorDocument()
+println("TILTEST:INPUT")
+assert(doc.apply_open(select_document()))
+assert_eq(Str, doc.filename, "NOTE.TXT")
+assert_eq(USize, doc.lines[0].len(), 3)
+assert_eq(Str, doc.lines[0], format("T", Str.from_codepoint(233)))
+doc.lines[0] = format(doc.lines[0], " unsaved"); doc.dirty = true
+assert(!doc.apply_open(select_document())); assert_eq(Str, doc.status, "Cancelled")
+assert(doc.dirty); assert_eq(Str, doc.filename, "NOTE.TXT")
+assert_eq(Str, doc.lines[0], format("T", Str.from_codepoint(233), " unsaved"))
+assert(!doc.apply_open(select_document())); assert(doc.status.contains("MISSING.TXT"))
+assert(doc.dirty); assert_eq(Str, doc.filename, "NOTE.TXT")
+assert_eq(Str, doc.lines[0], format("T", Str.from_codepoint(233), " unsaved"))
+println("Document open, cancel and read failure passed")
