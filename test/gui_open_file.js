@@ -14,7 +14,7 @@ function page(dir) {
     fs.writeFileSync(path.join(cwd,'openfile.til'),fs.readFileSync('test/gui_open_document.til','utf8')
         .replace('import("../examples/lib/editor_document")','import("editor_document")'));
     execFileSync(path.resolve('bin/til'),['translate','--target=wasm32','-c','openfile.c','openfile.til'],{cwd,encoding:'utf8'});
-    const names=['prepare','bytes','size_bytes','pick_name','picked','cancelled','failed','edit',
+    const names=['prepare','bytes','size_bytes','begin_open','pick_name','picked','cancelled','failed','edit',
         'read_name','read_content','read_status','is_dirty','delivery_count'].map(s=>'til_openfile__'+s);
     const runtime=emccRuntime(cwd,names,'openfile','createEditor');
     return `<!doctype html><meta charset="utf-8"><title>Open file</title><main inert>
@@ -69,6 +69,7 @@ async function selectFile() {
 }
 openButton.addEventListener('click',async()=>{
     openButton.disabled=true;
+    wasm._til_openfile__begin_open();
     try {
         let file;
         try { file=await selectFile(); }
@@ -106,11 +107,11 @@ async function main() {
                 assert.ok(nodeId, 'no picker: '+await evaluate(`document.querySelector('main').outerHTML`));
                 await cmd('DOM.setFileInputFiles',{nodeId,files:[path]});
             }
-            async function outcome(count, expected, contents, dirty=true) {
+            async function outcome(count, expected, contents, dirty=true, name='note.txt') {
                 const deadline=Date.now()+3000;
                 while (true) {
                     const state=JSON.parse(await evaluate(`JSON.stringify([document.getElementById('status').value,document.getElementById('name').value,documentText.value,documentText.dataset.dirty,Number(document.getElementById('status').dataset.deliveries)])`));
-                    if (expected.test(state[0])) { assert.deepEqual(state.slice(1),['note.txt',contents,String(dirty),count]); return; }
+                    if (expected.test(state[0])) { assert.deepEqual(state.slice(1),[name,contents,String(dirty),count]); return; }
                     if (Date.now()>=deadline) assert.match(state[0],expected);
                     await new Promise(resolve=>setTimeout(resolve,20));
                 }
@@ -128,8 +129,23 @@ async function main() {
             await select(path.resolve(dir,'missing.txt')); await outcome(3,/^Read failed: /,note+' unsaved');
             fs.writeFileSync(file,Buffer.from([255])); await select(file);
             await outcome(4,/^Read failed: invalid UTF-8$/,note+' unsaved');
+            // Hold one real File read until the next edit reaches Til.
+            const slow=path.resolve(dir,'slow.txt'); fs.writeFileSync(slow,'replacement');
+            await evaluate(`File.prototype.arrayBuffer=async function(){
+                delete File.prototype.arrayBuffer;
+                await new Promise(resolve=>window.resumeRead=resolve);
+                return this.arrayBuffer();
+            }`);
+            await select(slow);
+            assert.equal(await evaluate(`typeof window.resumeRead==='function' && document.getElementById('open').disabled`),true);
+            await evaluate('documentText.focus();documentText.setSelectionRange(documentText.value.length,documentText.value.length)');
+            await cmd('Input.insertText',{text:' later'});
+            await outcome(4,/^Edited$/,note+' unsaved later');
+            await evaluate('window.resumeRead()');
+            await outcome(5,/^Open skipped: document edited$/,note+' unsaved later');
+            await select(slow); await outcome(6,/^Opened$/,'replacement',false,'slow.txt');
         });
-        console.log('Chromium Open, Save a copy, Cancel and read failure passed');
+        console.log('Chromium Open, Save a copy, Cancel, read failure and editing during Open passed');
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});

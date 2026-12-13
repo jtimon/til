@@ -2,17 +2,29 @@ mode lib
 
 SelectedDocument := struct { name: Str; contents: Str }
 OpenOutcome := enum { Opened: SelectedDocument, Cancelled, Failed: Str }
+OpenState := enum { Idle, Pending, Stale }
 
 EditorDocument := struct {
     filename := ""
     lines := Vec(Str).new()
     dirty := false
     status := ""
+    open_state := OpenState.Idle
 namespace:
+    // Asynchronous pickers allow one outstanding Open. Edits before the
+    // request can already have made the document dirty.
+    begin_open := func(mut self: EditorDocument) { self.open_state = OpenState.Pending }
+    edit := func(mut self: EditorDocument, text: Str) {
+        self.lines = text.split("\n"); self.dirty = true; self.status = "Edited"
+        if self.open_state == OpenState.Pending { self.open_state = OpenState.Stale }
+    }
     apply_open := func(mut self: EditorDocument, outcome: OpenOutcome) returns Bool {
+        stale := self.open_state == OpenState.Stale
+        self.open_state = OpenState.Idle
         switch outcome {
         case .Opened(file):
             if !file.contents.is_valid_utf8() { self.status = "Read failed: invalid UTF-8"; return false }
+            if stale { self.status = "Open skipped: document edited"; return false }
             self.lines = file.contents.split("\n")
             self.filename = file.name.clone()
             self.dirty = false; self.status = "Opened"

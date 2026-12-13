@@ -17,11 +17,12 @@ prepare := func(size: USize) {
 bytes := func() returns ref I8 { return buffer.c_str }
 size_bytes := func() returns USize { return buffer.len() }
 
+begin_open := func() { doc.begin_open() }
 pick_name := func() { selected_name = buffer.clone() }
 picked := func() { deliver(OpenOutcome.Opened(SelectedDocument(name=selected_name.clone(), contents=buffer.clone()))) }
 cancelled := func() { deliver(OpenOutcome.Cancelled) }
 failed := func() { deliver(OpenOutcome.Failed(buffer.clone())) }
-edit := func() { doc.lines = buffer.split("\n"); doc.dirty = true; doc.status = "Edited" }
+edit := func() { doc.edit(buffer) }
 
 read_name := func() { buffer = doc.filename.clone() }
 read_content := func() { buffer = join(doc.lines, "\n") }

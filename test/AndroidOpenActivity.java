@@ -21,7 +21,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import til.android_open.AndroidOpen;
 
 /** Device-only #507 fixture. The resolver reads a grant, not a filesystem path. */
@@ -44,9 +44,10 @@ public final class AndroidOpenActivity extends Activity {
         status = new TextView(this); layout.addView(status);
         // Only the delayed provider exposes this control, once openDocument
         // is waiting on the worker thread. Typing remains a normal UI event.
-        Button resume = new Button(this); resume.setAllCaps(false); resume.setText("Resume write");
+        Button resume = new Button(this); resume.setAllCaps(false);
         resume.setVisibility(Button.GONE); layout.addView(resume);
-        Source.paused = gate -> runOnUiThread(() -> {
+        Source.paused = (operation,gate) -> runOnUiThread(() -> {
+            resume.setText("Resume " + operation);
             resume.setOnClickListener(v -> { resume.setVisibility(Button.GONE); gate.countDown(); });
             resume.setVisibility(Button.VISIBLE);
         });
@@ -56,9 +57,12 @@ public final class AndroidOpenActivity extends Activity {
             public void onTextChanged(CharSequence s,int start,int before,int count) {}
             public void afterTextChanged(Editable s) { if (!rendering) { AndroidOpen.edited(s.toString()); render(); } }
         });
-        open.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
-            .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY,"root")), 1));
+        open.setOnClickListener(v -> {
+            AndroidOpen.begin_open();
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
+                .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY,"root")), 1);
+        });
         save.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
             .putExtra(Intent.EXTRA_TITLE,AndroidOpen.document_name())
@@ -134,7 +138,7 @@ public final class AndroidOpenActivity extends Activity {
             Root.COLUMN_FLAGS, Root.COLUMN_MIME_TYPES, Root.COLUMN_ICON};
         private static final String[] DOC = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
             Document.COLUMN_MIME_TYPE, Document.COLUMN_FLAGS, Document.COLUMN_SIZE};
-        private static volatile Consumer<CountDownLatch> paused;
+        private static volatile BiConsumer<String,CountDownLatch> paused;
         private static final class Destination {
             final String root, title, child;
             volatile String name;
@@ -161,10 +165,18 @@ public final class AndroidOpenActivity extends Activity {
                     .add(DOC[3],dir ? Document.FLAG_DIR_SUPPORTS_CREATE : Document.FLAG_SUPPORTS_WRITE).add(DOC[4],dir ? null : 0);
                 return;
             }
-            if (!id.equals("root") && !id.equals("A") && !id.equals("B")) throw new FileNotFoundException(id);
             boolean root = id.equals("root");
-            c.newRow().add(DOC[0],id).add(DOC[1],root ? "Til test documents" : id.equals("A") ? "note.txt" : "unavailable.txt")
+            c.newRow().add(DOC[0],id).add(DOC[1],sourceName(id))
                 .add(DOC[2],root ? Document.MIME_TYPE_DIR : "text/plain").add(DOC[3],0).add(DOC[4],root ? null : 3);
+        }
+        private String sourceName(String id) throws FileNotFoundException {
+            switch (id) {
+                case "root": return "Til test documents";
+                case "A": return "note.txt";
+                case "B": return "unavailable.txt";
+                case "E": return "slow.txt";
+                default: throw new FileNotFoundException(id);
+            }
         }
         @Override public Cursor queryDocument(String id,String[] projection) throws FileNotFoundException {
             MatrixCursor c = new MatrixCursor(projection == null ? DOC : projection); row(c,id); return c;
@@ -176,7 +188,7 @@ public final class AndroidOpenActivity extends Activity {
                 return c;
             }
             if (!parent.equals("root")) throw new FileNotFoundException(parent);
-            row(c,"A"); row(c,"B"); return c;
+            row(c,"A"); row(c,"B"); row(c,"E"); return c;
         }
         @Override public String createDocument(String parent,String mime,String name) throws FileNotFoundException {
             for (Destination d : destinations) if (parent.equals(d.root) && mime.equals("text/plain") && d.name == null) {
@@ -189,25 +201,30 @@ public final class AndroidOpenActivity extends Activity {
             String root = "root";
             for (Destination d : destinations) if (d.contains(child)) root = d.root;
             if (parent != null && !parent.equals(root)) throw new FileNotFoundException(parent);
-            if (root.equals("root") && !child.equals("root") && !child.equals("A") && !child.equals("B")) throw new FileNotFoundException(child);
+            if (root.equals("root")) sourceName(child);
             return new DocumentsContract.Path(parent == null ? root : null, child.equals(root)
                 ? java.util.Collections.singletonList(root) : java.util.Arrays.asList(root,child));
+        }
+        private void pause(String operation) throws FileNotFoundException {
+            CountDownLatch gate = new CountDownLatch(1);
+            paused.accept(operation,gate);
+            try {
+                if (!gate.await(60,TimeUnit.SECONDS)) throw new FileNotFoundException(operation + " never resumed");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new FileNotFoundException(operation + " interrupted");
+            }
         }
         @Override public ParcelFileDescriptor openDocument(String id,String mode,CancellationSignal signal) throws FileNotFoundException {
             for (Destination d : destinations) if (d.child.equals(id) && d.name != null && mode.contains("w")) {
                 if (d != delayed) throw new FileNotFoundException("output stream refused");
-                CountDownLatch gate = new CountDownLatch(1);
-                paused.accept(gate);
-                try {
-                    if (!gate.await(60,TimeUnit.SECONDS)) throw new FileNotFoundException("write never resumed");
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new FileNotFoundException("write interrupted");
-                }
+                pause("write");
                 File copy = new File(getContext().getExternalFilesDir(null),"delayed-copy");
                 return ParcelFileDescriptor.open(copy,ParcelFileDescriptor.parseMode(mode));
             }
-            if (!"A".equals(id) || !"r".equals(mode)) throw new FileNotFoundException("document unavailable");
+            if (!"r".equals(mode)) throw new FileNotFoundException("document unavailable");
+            if ("E".equals(id)) pause("read");
+            else if (!"A".equals(id)) throw new FileNotFoundException("document unavailable");
             File source = new File(getContext().getFilesDir(),"probe-bytes");
             try { if (source.createNewFile()) try (OutputStream out = new FileOutputStream(source)) {
                 out.write("T\u00e9".getBytes(StandardCharsets.UTF_8));

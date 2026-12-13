@@ -102,9 +102,9 @@ namespace:
     }
     picker := proc(self: Device) throws Str {
         self.tap("Open file")?
-        dump := self.call("exec-out","uiautomator","dump","/dev/tty")?
-        if !dump.contains("text=\"unavailable.txt\"") { self.tap("Show roots")?; self.tap("Til test documents")? }
-        self.wait_for(Str.["note.txt","unavailable.txt"].to_vec())?
+        // EXTRA_INITIAL_URI points at the fixture. Wait for its listing rather
+        // than opening the drawer while the provider is still loading.
+        self.wait_for(Str.["note.txt","unavailable.txt","slow.txt"].to_vec())?
     }
 }
 
@@ -151,6 +151,14 @@ priv exercise := proc(device: Device, folder: Str) throws Str {
     device.wait_for(Str.["Copy saved","Unsaved","note.txt",newer].to_vec())?
     delayed := format("/sdcard/Android/data/",PKG,"/files/delayed-copy")
     if device.call("exec-out","cat",delayed)? != edited { throw "delayed copy differs from the snapshot" }
+    device.picker()?; device.tap("slow.txt")?
+    device.wait_for(Str.["Resume read","Unsaved",newer].to_vec())?
+    device.tap("Document text")?; device.call("shell","input","keyevent","KEYCODE_MOVE_END")?
+    device.call("shell","input","text","%sagain")?
+    latest := format(newer," again")
+    device.wait_for(Str.["Resume read","Edited","Unsaved",latest].to_vec())?
+    device.call("shell","input","keyevent","BACK")?; device.tap("Resume read")?
+    device.wait_for(Str.["Open skipped: document edited","Unsaved","note.txt",latest].to_vec())?
     device.picker()?; device.tap("note.txt")?
     device.wait_for(Str.["Opened","Clean","note.txt",note].to_vec())?
 }
@@ -186,5 +194,5 @@ main := proc(serial: Str) {
     }
     File.remove_tree(stage)!
     if failure.len() > 0 { panic(failure) }
-    println("PASS Android picker: Open, Cancel, read failure, refused write, retry and editing during Save a copy on ",serial," ",abi)
+    println("PASS Android picker: Open, Cancel, read failure, refused write, retry and editing during Open and Save a copy on ",serial," ",abi)
 }

@@ -2,6 +2,7 @@ mode lib
 import("../examples/lib/editor_document")
 
 priv mut doc := EditorDocument()
+begin_open := func() { doc.begin_open() }
 
 // Copy exactly the selected bytes. Decoding them to a Java String first
 // would silently replace malformed UTF-8 before Til can validate it.
@@ -16,7 +17,7 @@ opened := func(name: Str, bytes: Vec(U8)) {
 }
 cancelled := func() { doc.apply_open(OpenOutcome.Cancelled) }
 failed := func(reason: Str) { doc.apply_open(OpenOutcome.Failed(reason.clone())) }
-edited := func(text: Str) { doc.lines = text.split("\n"); doc.dirty = true; doc.status = "Edited" }
+edited := func(text: Str) { doc.edit(text) }
 document_name := func() returns Str { return doc.filename.clone() }
 document_text := func() returns Str { return join(doc.lines, "\n") }
 document_status := func() returns Str { return doc.status.clone() }
