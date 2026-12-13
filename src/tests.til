@@ -1253,6 +1253,14 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " run", asan_flag,
             " -o bin/c/test_dependencies -c gen/c/test_dependencies.c test/test_dependencies.til"))
 
+    // Keep the readdir fault in a dedicated executable, away from the
+    // compiler's own directory walks and the other filesystem tests.
+    if host_os() == "linux" {
+        add_count(tests, "dir_read_error", "build", "directory read errors passed", 1,
+            format(til_bin, " run", asan_flag,
+                " -o bin/c/dir_read_error -c gen/c/dir_read_error.c test/dir_read_error.til"))
+    }
+
     add_count(tests, "cpu_options", "build", "cpu options passed", 1,
         format(til_bin, " run", asan_flag,
             " -o bin/c/cpu_options -c gen/c/cpu_options.c test/cpu_options.til ", til_bin))

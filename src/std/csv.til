@@ -161,16 +161,24 @@ namespace:
     /// Arrange a map's values in header order for Csv.write or encode_row.
     /// Every column must occur exactly once. Use "" for a known empty cell.
     row := func(self: CsvHeader, fields: Map(Str, Str)) returns Vec(Str) throws Str {
+        self.require_unique()?
         for key : Str in fields.keys {
             if self.positions.has(key).not() { throw format("CSV: unknown column '", key, "'") }
         }
         mut values := Vec(Str).filled(self.positions.len(), "")
-        for key : Str in self.positions.keys {
-            position := self.index(key)?
+        for key, position : Option(USize) in self.positions {
             if fields.has(key).not() { throw format("CSV: missing column '", key, "'") }
-            values[position] = fields[key].clone()
+            values[position.unwrap()] = fields[key].clone()
         }
         return values
+    }
+
+    /// Validate the whole header before converting between maps and rows.
+    /// A duplicate makes the map shorter than the original column indices.
+    require_unique := func(self: CsvHeader) throws Str {
+        for key, position : Option(USize) in self.positions {
+            if position.is_none() { throw format("CSV: ambiguous column '", key, "'") }
+        }
     }
 }
 
@@ -216,6 +224,47 @@ namespace:
     }
 }
 
+/// Read rows by column name. The first nonblank record supplies the keys;
+/// subsequent blank records are skipped. Duplicate keys and records with
+/// missing or extra fields throw Str. An explicitly empty field stays "".
+/// Configure the underlying reader with ~CsvDictReader(reader = CsvReader(delimiter = "\t"))~.
+CsvDictReader := struct {
+    reader := CsvReader()
+    header := Option(CsvHeader).None
+namespace:
+    /// Replace fields with the next record, returning false at EOF.
+    next := proc(mut self: CsvDictReader, file: File, mut fields: Map(Str, Str)) returns Bool throws FileError, Str {
+        mut input := TextReader.from_file(file)
+        return self.read_from(input, fields)?
+    }
+
+    /// Use the same cursor for successive records from a TextReader.
+    read_from := proc(mut self: CsvDictReader, mut input: TextReader, mut fields: Map(Str, Str)) returns Bool throws FileError, Str {
+        fields.clear()
+        mut row := Vec(Str).new()
+        while self.reader.read_from(input, row)? {
+            if row.len() == 0 { continue }
+            switch self.header {
+            case .None:
+                names := CsvHeader.new(row)
+                names.require_unique()?
+                self.header = Option(CsvHeader).Some(names)
+            case .Some(names):
+                if row.len() != names.positions.len() {
+                    mut source := "CSV"
+                    if input.file.is_some() { source = input.file.unwrap().path.borrowed_view() }
+                    throw format(source, ": record ", self.reader.records_read, ": expected ", names.positions.len(), " fields, got ", row.len())
+                }
+                for key, position : Option(USize) in names.positions {
+                    fields.set(key, own row[position.unwrap()].clone())
+                }
+                return true
+            }
+        }
+        return false
+    }
+}
+
 /// A guess from a sample of complete records. Detection never discards a row.
 CsvFormat := struct {
     delimiter := ""
@@ -235,23 +284,35 @@ priv csv_numeric := func(cell: Str) returns Bool {
     return digit
 }
 
-// A label above consistently numeric data suggests a header. Ignore
-// empty cells and text-only columns, which supply no reliable evidence.
+// Let each consistent column vote once. Text length is meaningful only
+// after seeing at least two nonempty data cells. Mixed columns abstain.
 priv csv_header_likely := func(rows: Vec(Vec(Str)), first: Vec(Str)) returns Bool {
     mut votes : I64 = 0
     for col, label : Str in first {
         mut numeric := false
+        mut length : USize = 0
+        mut seen : USize = 0
+        mut consistent := true
         mut skipped_first := false
         for row : Vec(Str) in rows {
             if row.len() == 0 { continue }
             if skipped_first.not() { skipped_first = true; continue }
             ref cell : Str = row[col]
             if cell.is_empty() { continue }
-            numeric = csv_numeric(cell)
-            if numeric.not() { break }
+            if seen == 0 {
+                numeric = csv_numeric(cell)
+                length = cell.len()
+            } else if csv_numeric(cell) != numeric || (numeric.not() && cell.len() != length) {
+                consistent = false
+                break
+            }
+            seen++
         }
+        if consistent.not() || seen == 0 { continue }
         if numeric {
             if csv_numeric(label) { votes-- } else { votes++ }
+        } else if seen >= 2 {
+            if label.len() == length { votes-- } else { votes++ }
         }
     }
     return votes > 0
@@ -264,9 +325,10 @@ Csv := struct {
 namespace:
     /// Infer comma, tab, semicolon or pipe from a sample of at least two
     /// complete nonblank records of consistent width. Reject ambiguous and
-    /// single-column input. A text label above a numeric column votes for
-    /// a header; all-text tables default to false. Pass the detected delimiter
-    /// explicitly to read or parse. Quoted delimiters and newlines are data.
+    /// single-column input. A text label above numbers or a different byte
+    /// length above fixed-width text suggests a header. Ties default to false.
+    /// Pass the detected delimiter explicitly to read or parse. Quoted
+    /// delimiters and newlines are data.
     detect := func(sample: Str, quoting: CsvQuoting = CsvQuoting()) returns CsvFormat throws Str {
         mut detected := CsvFormat()
         for delimiter : Str in Str.[",", "\t", ";", "|"] {
@@ -396,6 +458,28 @@ namespace:
             mut row := Vec(Str).new()
             if reader.next(file, row)?.not() { break }
             rows.push(own row)
+        }
+        file.close()?
+        return rows
+    }
+
+    /// Return one map per data row, using the first nonblank row as a
+    /// unique header. Use CsvDictReader for incremental reads.
+    ///
+    /// #+begin_src til
+    /// mode script
+    /// import("std/csv")
+    /// rows : Vec(Map(Str, Str)) = Csv.read_dicts("people.csv")!
+    /// for person : Map(Str, Str) in rows { println(person["city"]) }
+    /// #+end_src
+    read_dicts := proc(path: Str, delimiter: Str = ",", quoting: CsvQuoting = CsvQuoting()) returns Vec(Map(Str, Str)) throws Str, FileError {
+        mut file := File.new(path, false)?
+        mut cursor := CsvDictReader(reader = CsvReader(delimiter = delimiter.clone(), quoting = quoting.clone()))
+        mut rows := Vec(Map(Str, Str)).new()
+        while true {
+            mut fields := Map(Str, Str).new()
+            if cursor.next(file, fields)?.not() { break }
+            rows.push(own fields)
         }
         file.close()?
         return rows

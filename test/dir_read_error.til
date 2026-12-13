@@ -1,0 +1,28 @@
+mode cli
+import("std/file")
+import("std/sys")
+link_c("test/dir_read_error.c")
+
+main := proc() {
+    path := "tmp/dir_read_error_fixture"
+    assert(mkdir_p(path) == 0)
+    first := format(path, "/first")
+    File.writefile(first, "entry")!
+    dir := Dir.open(path)!
+    assert_eq(Str, dir.next()!, "first")
+    mut caught := false
+    dir.next()?
+    catch (err: FileError) {
+        caught = err.operation == "next" && err.path == path && err.code == 5
+    }
+    assert(caught)
+
+    caught = false
+    Dir.list(path)?
+    catch (err: FileError) {
+        caught = err.operation == "next" && err.path == path && err.code == 5
+    }
+    assert(caught)
+    File.remove(first)!
+    println("directory read errors passed")
+}

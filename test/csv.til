@@ -163,6 +163,15 @@ columns.row(cells)?
 catch (err: Str) { extra = err == "CSV: unknown column 'extra'" }
 assert(extra)
 
+// Sorted map iteration visits a before z, but a's original column index
+// is already outside the two slots a map with those keys would allocate.
+repeated := CsvHeader.new(Csv.row("z", "z", "a"))
+repeated_cells : Map(Str, Str) = {"a": "last", "z": "ambiguous"}
+mut duplicate := false
+repeated.row(repeated_cells)?
+catch (err: Str) { duplicate = err == "CSV: ambiguous column 'z'" }
+assert(duplicate)
+
 // Every control byte, including an escaped quote, crosses a buffer boundary.
 custom := CsvQuoting(mark = "'", escape = "\\", all = true)
 special := Csv.row("it's", "a\\b", "x;y", "", "one\ntwo")
@@ -186,6 +195,11 @@ assert(guess.has_header)
 numeric := Csv.detect("1\t2\n3\t4\n")!
 assert_eq(Str, numeric.delimiter, "\t")
 assert(numeric.has_header.not())
+assert(Csv.detect("country,unit\nES,EUR\nJP,JPY\n")!.has_header)
+assert(Csv.detect("ES,EUR\nJP,JPY\nUS,USD\n")!.has_header.not())
+assert(Csv.detect("a,b\nlong,words\n")!.has_header.not())
+assert(Csv.detect("name,city\nAna,Lima\nJohn,Paris\n")!.has_header.not())
+assert(Csv.detect("\r\ncountry,unit\r\nES,EUR\r\n,\r\nJP,JPY\r\n")!.has_header)
 mut ambiguous := false
 Csv.detect("a,b;c\n1,2;3\n")?
 catch (err: Str) { ambiguous = err == "CSV: ambiguous delimiter" }
@@ -194,3 +208,46 @@ mut insufficient := false
 Csv.detect("a,b\n")?
 catch (err: Str) { insufficient = err == "CSV: cannot determine delimiter" }
 assert(insufficient)
+
+// Reuse the same input parser for named records, including quoted names,
+// blanks, trailing empty fields and line breaks inside a value.
+dict_path := File.temp_path()!
+table := "\r\nname;\"home;city\";note\r\nAna;Lima;\r\n\r\nJo;Madrid;\"two\nlines\""
+File.writefile(dict_path, table)!
+people : Vec(Map(Str, Str)) = Csv.read_dicts(dict_path, delimiter = ";")!
+File.remove(dict_path)!
+assert_eq(USize, people.len(), 2)
+ref ana : Map(Str, Str) = people.get(0)!
+ref jo : Map(Str, Str) = people.get(1)!
+assert_eq(Str, ana["name"], "Ana")
+assert_eq(Str, ana["home;city"], "Lima")
+assert_eq(Str, ana["note"], "")
+assert_eq(Str, jo["note"], "two\nlines")
+
+mut dict_cursor := CsvDictReader(reader = CsvReader(delimiter = ";", chunk_size = 1))
+mut dict_input := TextReader.from_text(table)
+mut fields := Map(Str, Str).new()
+for person : Map(Str, Str) in people {
+    assert(dict_cursor.read_from(dict_input, fields)!)
+    assert_eq(USize, fields.len(), person.len())
+    for key, value : Str in person { assert_eq(Str, fields[key], value) }
+}
+assert(dict_cursor.read_from(dict_input, fields)!.not())
+assert_eq(USize, fields.len(), 0)
+
+expect_dict_error := proc(text: Str, expected: Str) {
+    mut input := TextReader.from_text(text)
+    mut cursor := CsvDictReader()
+    mut record := Map(Str, Str).new()
+    cursor.read_from(input, record)?
+    catch (err: FileError) { panic(err.to_str()) }
+    catch (err: Str) {
+        assert_eq(Str, err, expected)
+        assert_eq(USize, record.len(), 0)
+        return
+    }
+    panic("expected a dictionary error for ", text)
+}
+expect_dict_error("z,z,a\n", "CSV: ambiguous column 'z'")
+expect_dict_error("x,y\n1", "CSV: record 2: expected 2 fields, got 1")
+expect_dict_error("x,y\n1,2,3", "CSV: record 2: expected 2 fields, got 3")
