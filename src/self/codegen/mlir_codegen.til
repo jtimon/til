@@ -1222,6 +1222,13 @@ priv mlir_string_array_member := func(name:Str) returns Bool {
     }
 }
 
+priv mlir_comparison_member := func(name : Str) returns Bool {
+    switch name {
+    case "cmp", "eq", "neq", "lt", "lte", "gt", "gte": return true
+    case: return false
+    }
+}
+
 priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns Vec(MlirCallable) {
     mut functions := Vec(MlirCallable).new()
     for unit : ProgramUnit in lp.units {
@@ -1256,13 +1263,15 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     mut array_member := core_array.and(mlir_string_array_member(name))
                     if mlir_value_vec(dd.name, lp) { array_member = mlir_vec_member(name) }
                     if element.is(Type.Primitive) && (name == "len" || name == "get" || name == "unsafe_get" || name == "set" || name == "unsafe_set") { array_member = false }
-                    lifecycle := (name == "clone" || name == "delete") && mlir_pod(mlir_type(owner_type, lp))
-                    if mlir_source_member(unit.path,dd,name,names).or(array_member).or(lifecycle).not().or(member.default_value.is_none()) { continue }
+                    // The frontend's derived comparisons are real bodies:
+                    // a struct's lt, for example, calls its declared cmp.
+                    derived := (name == "clone" || name == "delete" || mlir_comparison_member(name)) && mlir_pod(mlir_type(owner_type, lp))
+                    if mlir_source_member(unit.path,dd,name,names).or(array_member).or(derived).not().or(member.default_value.is_none()) { continue }
                     ref value : Expr = member.default_expr()
                     if value.node_type.is(NodeType.FuncDef).not() { continue }
                     if value.children.len() == 0 { continue }
                     ref fd : FunctionDef = funcdef_of(value)
-                    if fd.auto_generated.and(lifecycle.not()) || fd.sig.func_type.is_bodyless() || fd.sig.func_type.is(FuncType.Macro) { continue }
+                    if fd.auto_generated.and(derived.not()) || fd.sig.func_type.is_bodyless() || fd.sig.func_type.is(FuncType.Macro) { continue }
                     mut symbol:=format(dd.name,"_",name)
                     if array_member {symbol=format("til.mlir.core.",dd.name,".",name)}
                     functions.push(own MlirCallable(path=unit.path.clone(),source_path=unit.path.clone(),declaration=i,member=j.to_i64(),
@@ -2480,6 +2489,7 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
                     case:
                     }
                     if predicate.len() > 0 {
+                        if mlir_scalar(t).or(mlir_vector(t)).not() { return mlir_error(e, format("unsupported comparison method '", op, "'"), lp) }
                         a_value := mlir_expr(e.children[1], state, lp)
                         a := mlir_coerce(a_value, e.children[1], t, state, lp)
                         b_value := mlir_expr(e.children[2], state, lp)
