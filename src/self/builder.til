@@ -1364,7 +1364,7 @@ fasm_prepare := proc(root: Str, required: Bool) returns I32 {
     for directory : Str in Str.[source, format(source, "/linux/x64")] {
         // Deleting or adding an include changes the directory mtime too.
         if file_mtime(directory) > built { stale = true }
-        for name : Str in Dir.list(directory) {
+        for name : Str in Dir.list(directory)! {
             if name.ends_with(".inc").or(name.ends_with(".asm")) {
                 path := format(directory, "/", name)
                 changed := file_mtime(path)
@@ -1463,7 +1463,7 @@ priv android_build_tools := proc(sdk: Str) returns Str {
     if File.is_dir(dir).not() { panic("install Android SDK Build-Tools 35 or newer") }
     mut selected := ""
     mut rank : I64 = -1
-    for name : Str in Dir.list(dir) {
+    for name : Str in Dir.list(dir)! {
         candidate := android_version_rank(name)
         if candidate > rank {
             rank = candidate
@@ -1478,7 +1478,7 @@ priv android_platform_jar := proc(sdk: Str) returns Str {
     dir := format(sdk, "/platforms")
     if File.is_dir(dir).not() { panic("install Android SDK Platform 37") }
     mut selected := ""
-    for name : Str in Dir.list(dir) {
+    for name : Str in Dir.list(dir)! {
         if name.starts_with("android-").not() { continue }
         properties := format(dir, "/", name, "/source.properties")
         // An incomplete SDK package is not an installed candidate.
@@ -2019,7 +2019,7 @@ priv executable_inputs := proc(lp: LoadedProgram, paths: BuildPaths) returns Vec
         // REM Stubs not built: the missing input fails the reuse check, and
         // the compile reports it (report_missing_target_archives).
         if File.is_dir(stubs) {
-            for name : Str in Dir.list(stubs) {
+            for name : Str in Dir.list(stubs)! {
                 if name.ends_with(".tbd") { inputs.push(own format(stubs, "/", name)) }
             }
         }

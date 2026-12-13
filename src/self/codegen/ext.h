@@ -400,6 +400,8 @@ Str *cfile_read_n(const void *handle, I64 count);
 // cdir_* follows the cfile_* handle convention above; cdir_next answers
 // "" when the directory is exhausted, never reporting "." or "..".
 void *cdir_open(const Str *path);
+void *cdir_open_checked(const Str *path, I32 *error);
+Str *cdir_next_checked(const void *handle, I32 *error);
 Str *cdir_next(const void *handle);
 void cdir_close(const void *handle);
 Bool cpath_is_dir(const Str *path);

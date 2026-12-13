@@ -321,7 +321,7 @@ priv holyc_expr_is_pointer := func(e: Expr, ctx: Context,
         return name.eq("malloc").or(name.eq("calloc")).or(name.eq("realloc"))
             .or(name.eq("ptr_add")).or(name.eq("deref")).or(name.eq("to_ptr"))
             .or(name.eq("cfile_open")).or(name.eq("cfile_open_checked")).or(name.eq("cfile_open_update"))
-            .or(name.eq("cfile_open_append")).or(name.eq("cdir_open"))
+            .or(name.eq("cfile_open_append")).or(name.eq("cdir_open")).or(name.eq("cdir_open_checked"))
             .or(name.eq("til_closure_slot_clone")).or(name.eq("til_closure_slot_pop"))
             .or(name.eq("dyn_fn"))
     case: return false
@@ -1071,6 +1071,11 @@ priv holyc_collection_init := func(type_name: Str, dest: Str, e: Expr,
     depth: USize, ctx: Context, mut state: HolyCEmitState, locals: HolyCLocalState,
     mut error: Str) returns Str {
     prefix := holyc_indent(depth)
+    // The failed result of a throwing call is unobserved, but the caller
+    // still drops its storage. Use the same empty vector as Vec(T).new().
+    if e.node_type.is(NodeType.FCall) && fcall_of(e).is_throw_default && state.vec_names.has(type_name) {
+        return format(prefix, type_name, "_New(&", dest, ");\n")
+    }
     if e.node_type.is(NodeType.Ident).or(e.node_type.is(NodeType.FieldAccess)) {
         src := holyc_struct_ref(e, ctx, state, locals, error)
         return format(prefix, type_name, "_CopyValue(&", dest, ", ", src, ");\n")
@@ -5706,7 +5711,7 @@ priv holyc_emit_function := func(name: Str, func_expr: Expr, ctx: Context,
         // extern *after* a definition shadows it with an unresolved forward
         // reference; the guest then raises UndefinedExtern on the first call.
         switch name {
-        case "cremove_tree_checked", "crename_path_detail", "cfile_remove_checked", "cfile_open_checked", "cfile_read_all_checked", "cfile_read_n_checked",
+        case "cdir_open_checked", "cdir_next_checked", "cremove_tree_checked", "crename_path_detail", "cfile_remove_checked", "cfile_open_checked", "cfile_read_all_checked", "cfile_read_n_checked",
              "cfile_write_checked", "cfile_close_checked", "cfile_error_message",
              "cfile_temp_path", "cfile_tell_checked", "cfile_seek_checked": return
         case:

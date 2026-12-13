@@ -189,10 +189,10 @@ if moved.substr(14, 5).eq("tail+") { println("append kept content") }
 println(moved.len().to_i64().to_str())
 own moved.delete()
 if true {
-    directory := Dir.open(fs_dir)
+    directory := Dir.open(fs_dir)!
     mut entries : I64 = 0
     while true {
-        entry := directory.next()
+        entry := directory.next()!
         if entry.is_empty() { break }
         if entry.eq("MOVED.HC") { println("directory found file") }
         entries++
@@ -200,7 +200,7 @@ if true {
     println(entries.to_str())
     own directory.delete(false)
 }
-names := Dir.list(fs_dir)
+names := Dir.list(fs_dir)!
 println(names.len().to_i64().to_str())
 own names.delete(false)
 File.remove(fs_moved)!

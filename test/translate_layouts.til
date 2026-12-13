@@ -112,8 +112,8 @@ compare_tree := proc(label: Str, case_dir: Str, sub: Str) returns USize {
     reference_dir := format(case_dir, "/reference/", sub)
     tested_dir := format(case_dir, "/tested/", sub)
     mut count : USize = 0
-    names := Dir.list(reference_dir)
-    if names.len() != Dir.list(tested_dir).len() {
+    names := Dir.list(reference_dir)!
+    if names.len() != Dir.list(tested_dir)!.len() {
         panic(label, ": the two compilers wrote different files under ", sub)
     }
     for name : Str in names {

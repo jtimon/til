@@ -371,7 +371,7 @@ no_inputs := func() returns Vec(Str) {
 /// so a sweep's output does not depend on the file system's order.
 add_matching := proc(mut out: Vec(Str), dir: Str, suffix: Str) {
     mut names := Vec(Str).new()
-    for name : Str in Dir.list(dir) {
+    for name : Str in Dir.list(dir)! {
         if name.ends_with(suffix) {
             names.push(own format(dir, "/", name))
         }
@@ -1239,7 +1239,7 @@ run_clean_vendor := proc(mut b: Build) {
 /// ~rm -rf <dir>/*~: the entries go, the directory stays.
 clear_dir := proc(dir: Str) {
     if File.is_dir(dir).not() { return }
-    for name : Str in Dir.list(dir) {
+    for name : Str in Dir.list(dir)! {
         File.remove_tree(format(dir, "/", name))!
     }
 }
@@ -1464,7 +1464,7 @@ build_gui_raylib := proc(mut b: Build, target: Str) {
 
 android_source_inputs := proc(mut inputs: Vec(Str), dir: Str) {
     inputs.push(own dir.clone())
-    for name : Str in Dir.list(dir) {
+    for name : Str in Dir.list(dir)! {
         path := format(dir, "/", name)
         if File.is_dir(path) { android_source_inputs(inputs, path) }
         else if path.ends_with(".c").or(path.ends_with(".h")) { inputs.push(own path.clone()) }
@@ -2680,7 +2680,7 @@ build_llvm_mingw := proc(mut b: Build) {
             own_side := format(LLVM_MINGW_DIR, pattern.strip_prefix("*"))
             if own_side.contains("*") {
                 // REM lib/clang/<version>/lib/windows: one version in a package.
-                for version : Str in Dir.list(format(LLVM_MINGW_DIR, "/lib/clang")) {
+                for version : Str in Dir.list(format(LLVM_MINGW_DIR, "/lib/clang"))! {
                     File.remove_tree(format(LLVM_MINGW_DIR, "/lib/clang/", version, "/lib/windows"))!
                 }
                 continue

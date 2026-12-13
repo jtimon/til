@@ -25,7 +25,7 @@ main := proc(args: ..Str) {
     mkdir_p(WORK)
 
     mut sources := Vec(Str).new()
-    for name : Str in Dir.list("examples") {
+    for name : Str in Dir.list("examples")! {
         if name.ends_with(".til") { sources.push(own format("examples/", name)) }
     }
     // REM Fewer means the listing, not the examples, went wrong.

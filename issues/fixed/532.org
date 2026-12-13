@@ -1,6 +1,23 @@
 # priority: high
 # category: features
-** WIP #532 Track remaining std/file improvements
+** FIXED #532 Track remaining std/file improvements
+
+*** Post-mortem
+Directory enumeration used to exit on open failure and mistake a read
+failure for EOF. The runtime now returns a status separately from the
+entry; ~Dir.open~, ~Dir.next~ and ~Dir.list~ throw ~FileError~. An empty
+directory still yields zero entries. ~test/files.til~ covers missing,
+non-directory and empty paths; ~test/templeos/templeos.til~ checks the
+guest diagnostic at both widths.
+
+The test scheduler was the only caller that could safely publish a
+replacement. ~File.replace_with~ now owns exclusive staging, close,
+publication and cleanup. ~test/test_dependencies.til~ covers collisions,
+failed writes and cleanup errors following a malformed CSV record.
+~TextReader~ and ~TextWriter~ share disk and memory I/O between CSV and
+chunked text copying. ~test/files.til~ checks copying from the current
+cursor, embedded NULs and caller ownership. ~test/csv.til~ checks both
+sources one byte at a time, named fields and format detection.
 
 CSV fixture support landed in #521. This issue tracks the reusable file
 operations that came up while implementing it. FileError for open, read,
@@ -21,16 +38,16 @@ and temporary paths are already available.
   cause. A missing tree remains a no-op. Tests cover a locked child on
   Windows, an invalid intermediate component on Linux and partial removal
   in the TempleOS guest.
-- [ ] Review directory enumeration (~Dir.open~, ~next~ and ~list~) for
+- [X] Review directory enumeration (~Dir.open~, ~next~ and ~list~) for
   catchable errors distinct from end-of-directory.
 
-*** Generalization candidates (design still open)
-- [ ] Evaluate extracting the safe replacement used by ~replace_totals~ in
+*** Reusable file operations
+- [X] Extract the safe replacement used by ~replace_totals~ in
   ~src/test_scheduler.til~. A caller writes to an exclusively created sibling,
   closes it before publishing, and can distinguish the original failure from
   any cleanup failure, including the path left behind. Preserve the existing
   history on write or close failure. Ordinary ~File.writefile~ need not change.
-- [ ] Identify a second text consumer besides CSV before designing shared
+- [X] Identify a second text consumer besides CSV before designing shared
   reader/writer interfaces. Demonstrate the same consumer reading chunks from
   an open file and from memory, and the same producer writing to an open file
   or a memory buffer. Opening, appending and closing stay with the caller.
@@ -38,6 +55,8 @@ and temporary paths are already available.
 *** Related CSV work (#521)
 - [X] Reuse ~CsvHeader~ for named fields and plot series. Unknown names,
   ambiguous names and short rows are errors, unlike present empty fields.
-- [ ] Consider writing by column name, additional quoting and escaping
-  rules, format detection, and conversion of non-string values on write.
+- [X] ~CsvHeader.row~ orders fields by name; ~Csv.row~ converts mixed
+  values to strings. ~CsvQuoting~ controls marks, escaping and quoting all
+  fields. ~Csv.detect~ infers a delimiter from complete sample records and
+  uses numeric columns to guess whether the first record is a header.
   Catch-all error handling is tracked separately in #522.

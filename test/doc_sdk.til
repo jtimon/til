@@ -34,7 +34,7 @@ generated_page := func(output: Str, source: Str, extension: Str) returns Str {
 
 check_std_pages := proc(directory: Str, output: Str) returns USize {
     mut count : USize = 0
-    for name : Str in Dir.list(directory) {
+    for name : Str in Dir.list(directory)! {
         path := format(directory, "/", name)
         if File.is_dir(path) { count = count + check_std_pages(path, output) }
         else if path.ends_with(".til") {

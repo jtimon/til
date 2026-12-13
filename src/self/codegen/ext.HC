@@ -1083,26 +1083,35 @@ class TilDirHandle {
   CDirEntry *next;
 };
 
-public U8 *TilDirOpen(TilStr *path)
+public U8 *cdir_open_checked(TilStr *path,I32 *error)
 {
   U8 *name=TilMAlloc(path->count+1);
   CDirContext *dir;
   TilDirHandle *handle;
   TilMemCpy(name,path->c_str,path->count);
   name[path->count]=0;
+  *error=0;
   if (!path->count || !IsDir(name)) {
-    TilRawWrite("cdir_open: could not open '",27);
-    TilRawWrite(name,path->count);
+    *error=1;
     TilFree(name);
-    TilPanicZ("'\n");
+    return NULL;
   }
   dir=DirContextNew(name,TRUE);
   TilFree(name);
+  if (!dir) { *error=1; return NULL; }
   handle=TilCAlloc(1,sizeof(TilDirHandle));
   handle->entries=FilesFind(dir->mask,0);
   handle->next=handle->entries;
   DirContextDel(dir);
   return handle;
+}
+
+public U8 *TilDirOpen(TilStr *path)
+{
+  I32 error;
+  U8 *raw=cdir_open_checked(path,&error);
+  if (error) TilPanicZ("cdir_open: could not open directory\n");
+  return raw;
 }
 
 public U0 TilDirNext(TilStr *out,U8 *raw)
@@ -1124,6 +1133,13 @@ public U0 TilDirNext(TilStr *out,U8 *raw)
   }
   TilStrInitLit(out,"",0);
   TilStrPrepareReturn(out);
+}
+
+public U0 cdir_next_checked(TilStr *out,U8 *raw,I32 *error)
+{
+  // FilesFind materializes the listing when the directory is opened.
+  *error=0;
+  TilDirNext(out,raw);
 }
 
 public U0 TilDirClose(U8 *raw)

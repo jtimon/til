@@ -428,7 +428,7 @@ list_members := proc(target: Str, level: Str, archive: Str, label: Str, scratch:
     if readable.run() != 0 { fail(format(readable.render(), " failed: ", readable.err())) }
     mut names := Vec(Str).new()
     mut paths := Vec(Str).new()
-    for name : Str in Dir.list(scratch) {
+    for name : Str in Dir.list(scratch)! {
         paths.push(own format(scratch, "/", name))
         names.push(own name.clone())
     }
@@ -830,7 +830,7 @@ produce_binary := proc(producer: Str, list: Str, compiler: Str, targets: Vec(Str
         // none, or two of one kind (a stale gen/lib), fails the list.
         for kind : Str in Str.["libtilrt", "libtilcore"] {
             mut found := Vec(Str).new()
-            for name : Str in Dir.list("gen/lib") {
+            for name : Str in Dir.list("gen/lib")! {
                 if name.starts_with(format(kind, "-")).and(name.contains(format("-", target, "-U32."))).and(name.ends_with(".a").not()) {
                     found.push(own name.clone())
                 }
@@ -971,7 +971,7 @@ produce := proc(producer: Str, list: Str, compiler: Str) {
 // Every *.txt under `directory`, however deep: CI puts each producer's
 // artifact in a directory of its own.
 list_files := proc(directory: Str, mut found: Vec(Str)) {
-    for name : Str in Dir.list(directory) {
+    for name : Str in Dir.list(directory)! {
         path := format(directory, "/", name)
         if File.is_dir(path) { list_files(path, found) }
         else if name.ends_with(".txt") { found.push(own path) }

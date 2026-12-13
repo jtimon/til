@@ -53,6 +53,8 @@ cfile_remove_checked := ext_proc(path: Str) returns shallow I32 {}
 // "..". The rest are one-shot: what a path IS, removing a tree, and
 // replacing one path with another.
 cdir_open := ext_proc(path: Str) returns ref Dynamic {}
+cdir_open_checked := ext_proc(path: Str, mut error: I32) returns ref Dynamic {}
+cdir_next_checked := ext_proc(handle: Dynamic, mut error: I32) returns Str {}
 cdir_next := ext_proc(handle: Dynamic) returns Str {}
 cdir_close := ext_func(handle: Dynamic) {}
 cpath_is_dir := ext_proc(path: Str) returns shallow Bool {}
@@ -77,6 +79,10 @@ namespace:
     }
 }
 
+/// A producer for File.replace_with. Write to the borrowed file; return an
+/// application error as Str to cancel publication, or propagate FileError.
+FileProducer := proc(out: File) throws FileError, Str
+
 /// File handle for reading or writing on disk.
 File := struct {
     ref handle : U8
@@ -89,6 +95,48 @@ File := struct {
     is_update := false
 
 namespace:
+    /// Write a replacement beside path. Only publish after the producer and
+    /// close both succeed. Cleanup failures are appended to the first error.
+    replace_with := proc(path: Str, write_stage: FileProducer) throws FileError, Str {
+        process_id := ext_proc() returns shallow I32 {}
+        stage := format(path, ".", process_id(), ".tmp")
+        // REM A failed exclusive open must escape *before* any cleanup
+        // catches: the existing stage belongs to somebody else.
+        mut out := File.create_exclusive(stage)?
+        File.publish_stage(out, stage, path, write_stage)?
+    }
+
+    priv publish_stage := proc(mut out: File, stage: Str, path: Str, write_stage: FileProducer) throws FileError, Str {
+        mut failure := Option(FileError).None
+        mut cancelled := Option(Str).None
+        mut cleanup := ""
+        write_stage(out)?
+        catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
+        catch (err: Str) { cancelled = Option(Str).Some(err.clone()) }
+        out.close()?
+        catch (err: FileError) {
+            if failure.is_some().or(cancelled.is_some()) {
+                cleanup = format("; cleanup: ", err.to_str())
+            } else { failure = Option(FileError).Some(err.clone()) }
+        }
+        if failure.is_some().or(cancelled.is_some()).not() {
+            File.rename(stage, path)?
+            catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
+            if failure.is_none() { return }
+        }
+        File.remove(stage)?
+        catch (err: FileError) {
+            cleanup = format(cleanup, "; staging file left behind: ", err.to_str())
+        }
+        if failure.is_some() {
+            mut primary : FileError = failure.unwrap().clone()
+            primary.message = format(primary.message, cleanup)
+            throw primary
+        }
+        message : Str = format(cancelled.unwrap(), cleanup)
+        throw message
+    }
+
     /// Reserve a unique empty file in the existing ~tmp/~ directory.
     /// The caller owns the path and removes the fixture with ~File.remove~.
     temp_path := proc() returns Str throws FileError {
@@ -338,36 +386,103 @@ namespace:
     }
 }
 
+/// A text destination. TextWriter() collects writes in memory; from_file
+/// borrows a writable file, leaving append mode and closing to its owner.
+TextWriter := struct {
+    file := Option(ref File).None
+    chunks := Vec(Str).new()
+namespace:
+    from_file := func(file: File) returns TextWriter {
+        return TextWriter(file = safe_ref(file))
+    }
+
+    write := proc(mut self: TextWriter, text: Str) throws FileError {
+        if self.file.is_some() {
+            self.file.unwrap().write(text)?
+        } else if text.is_empty().not() {
+            self.chunks.push(own text.clone())
+        }
+    }
+
+    /// Return a snapshot of the accumulated text, without draining it.
+    text := func(self: TextWriter) returns Str {
+        if self.file.is_some() { panic("TextWriter.text requires an in-memory writer") }
+        return join(self.chunks, "")
+    }
+}
+
+/// A byte cursor over an owned text snapshot or a borrowed open file.
+/// File reads start at the current position. The caller closes the file.
+TextReader := struct {
+    file := Option(ref File).None
+    text := ""
+    pos : USize = 0
+namespace:
+    from_file := func(file: File) returns TextReader {
+        return TextReader(file = safe_ref(file))
+    }
+
+    from_text := func(text: Str) returns TextReader {
+        return TextReader(text = text.clone())
+    }
+
+    /// Read up to count bytes, returning an empty string at EOF.
+    read := proc(mut self: TextReader, count: I64) returns Str throws FileError {
+        if count <= 0 { panic("TextReader.read: count must be positive") }
+        if self.file.is_some() { return self.file.unwrap().read(count)? }
+        mut size := self.text.len() - self.pos
+        if count < size.to_i64() { size = count.to_usize() }
+        part := self.text.substr(self.pos, size).clone()
+        self.pos = self.pos + size
+        return part
+    }
+
+    /// Copy the remainder without interpreting newlines or loading a file
+    /// into one large string. Neither endpoint is closed by this operation.
+    copy_to := proc(mut self: TextReader, mut destination: TextWriter, chunk_size: I64 = 65536) throws FileError {
+        while true {
+            part := self.read(chunk_size)?
+            if part.is_empty() { break }
+            destination.write(part)?
+        }
+    }
+}
+
 /// A directory being read, entry by entry.
 Dir := struct {
-    // Same shape as File: the handle is a live C-side iterator (a DIR*
-    // on POSIX, a find handle on Windows), so a Dir without one is not
-    // a state -- cdir_open exits when the directory cannot be read.
+    // The fallback result of a failed open owns no handle.
     ref handle : U8
+    path := ""
+    is_open := false
 
 namespace:
-    /// Start reading the directory at ~path~. Exits with an error if it
-    /// cannot be opened.
-    open := proc(path: Str) returns Dir {
-        ref h : Dynamic = cdir_open(path)
-        return Dir(handle = h)
+    /// Start reading ~path~. A missing or unreadable directory throws FileError.
+    open := proc(path: Str) returns Dir throws FileError {
+        mut code : I32 = 0
+        ref h : Dynamic = cdir_open_checked(path, code)
+        if code != 0 { throw FileError.new("open", path, code) }
+        return Dir(handle = h, path = path.clone(), is_open = true)
     }
 
     /// The next entry's name (not its path), "" once every entry has
     /// been reported. "." and ".." are never returned. The order is
     /// whatever the file system gives -- sort if you need a stable one.
-    next := proc(self: Dir) returns Str {
-        return cdir_next(self.handle)
+    /// A read failure throws FileError instead of returning the EOF marker.
+    next := proc(self: Dir) returns Str throws FileError {
+        mut code : I32 = 0
+        name := cdir_next_checked(self.handle, code)
+        if code != 0 { throw FileError.new("next", self.path, code) }
+        return name
     }
 
     /// Every entry in the directory at ~path~, in file-system order.
     /// The whole listing at once, for callers that want to sort or
     /// filter it rather than stream it.
-    list := proc(path: Str) returns Vec(Str) {
+    list := proc(path: Str) returns Vec(Str) throws FileError {
         mut names := Vec(Str).new()
-        d := Dir.open(path)
+        d := Dir.open(path)?
         while true {
-            name := d.next()
+            name := d.next()?
             if name.is_empty() { break }
             names.push(own name)
         }
@@ -383,7 +498,8 @@ namespace:
     /// Release the Dir: close the handle, then free the struct shell
     /// unless the caller still owns it.
     delete := func(own self: Dir, call_free: Bool = true) {
-        Dir.close(self)
+        if self.is_open { Dir.close(self) }
+        Str.delete(own self.path, false)
         if call_free { free(own self) }
     }
 }

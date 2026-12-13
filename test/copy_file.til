@@ -44,7 +44,7 @@ test_copy_file_leaves_no_temporary := test() {
     File.writefile(src, "x")!
     assert_eq(I32, copy_file(src, format(dir, "/one.txt")), 0)
     assert_eq(I32, copy_file(src, format(dir, "/one.txt")), 0)
-    names := Dir.list(dir)
+    names := Dir.list(dir)!
     assert_eq(USize, names.len(), 1)
     for name : Str in names {
         assert_eq(Str, name, "one.txt")

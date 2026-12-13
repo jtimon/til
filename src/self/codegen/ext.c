@@ -4156,7 +4156,12 @@ static int path_is_dot_entry(const char *name) {
 }
 #endif
 
-void *cdir_open(const Str *path) {
+#ifdef _WIN32
+static int til_win32_errno(DWORD code);
+#endif
+
+void *cdir_open_checked(const Str *path, I32 *error) {
+    *error = 0;
     char *p = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
     TilDir *dir = calloc(1, sizeof(TilDir));
     if (!dir) {
@@ -4172,32 +4177,40 @@ void *cdir_open(const Str *path) {
     }
     normalize_windows_path(pattern);
     dir->h = FindFirstFileA(pattern, &dir->data);
+    DWORD status = dir->h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
     free(pattern);
     if (dir->h == INVALID_HANDLE_VALUE) {
-        fprintf(stderr, "cdir_open: could not read directory '%s'\n", p);
-        free(p);
-        exit(1);
-    }
-    dir->pending = 1;
+        DWORD attrs = GetFileAttributesA(p);
+        if (status == ERROR_FILE_NOT_FOUND && attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) dir->done = 1;
+        else *error = til_win32_errno(status);
+    } else dir->pending = 1;
 #elif defined(__EMSCRIPTEN__)
-    fprintf(stderr, "cdir_open: directory reading is not available on wasm ('%s')\n", p);
-    exit(1);
+    *error = ENOSYS;
 #else
     dir->d = opendir(p);
-    if (!dir->d) {
-        fprintf(stderr, "cdir_open: could not read directory '%s': %s\n", p, strerror(errno));
-        free(p);
-        exit(1);
-    }
+    if (!dir->d) *error = errno;
 #endif
     free(p);
+    if (*error) { free(dir); return NULL; }
     return (void *)dir;
+}
+
+void *cdir_open(const Str *path) {
+    I32 code;
+    void *dir = cdir_open_checked(path, &code);
+    if (code) {
+        fprintf(stderr, "cdir_open: could not read directory '%.*s': %s\n", (int)path->count,
+                (const char *)TIL_OWN_GET(I8, path->c_str), strerror(code));
+        exit(1);
+    }
+    return dir;
 }
 
 // The next entry's name, "" once the directory is exhausted. "." and ".."
 // are skipped: no caller has ever wanted them, and every caller that
 // forgot to skip them walked its own parent.
-Str *cdir_next(const void *handle) {
+Str *cdir_next_checked(const void *handle, I32 *error) {
+    *error = 0;
     if (!handle) {
         fprintf(stderr, "cdir_next: directory not open\n");
         exit(1);
@@ -4207,7 +4220,9 @@ Str *cdir_next(const void *handle) {
     while (!dir->done) {
         if (!dir->pending) {
             if (!FindNextFileA(dir->h, &dir->data)) {
-                dir->done = 1;
+                DWORD status = GetLastError();
+                if (status == ERROR_NO_MORE_FILES) dir->done = 1;
+                else *error = til_win32_errno(status);
                 break;
             }
         }
@@ -4217,13 +4232,22 @@ Str *cdir_next(const void *handle) {
     }
 #elif !defined(__EMSCRIPTEN__)
     TilDir *dir = (TilDir *)handle;
-    struct dirent *ent = NULL;
-    while ((ent = readdir(dir->d)) != NULL) {
+    for (;;) {
+        errno = 0;
+        struct dirent *ent = readdir(dir->d);
+        if (!ent) { *error = errno; break; }
         if (path_is_dot_entry(ent->d_name)) continue;
         return ext_str_box_bytes((const char *)ent->d_name, (size_t)((USize)strlen(ent->d_name)));
     }
 #endif
     return ext_str_box_bytes((const char *)"", (size_t)(0));
+}
+
+Str *cdir_next(const void *handle) {
+    I32 code;
+    Str *name = cdir_next_checked(handle, &code);
+    if (code) { fprintf(stderr, "cdir_next: %s\n", strerror(code)); exit(1); }
+    return name;
 }
 
 void cdir_close(const void *handle) {
@@ -4233,7 +4257,7 @@ void cdir_close(const void *handle) {
     }
     TilDir *dir = (TilDir *)handle;
 #ifdef _WIN32
-    FindClose(dir->h);
+    if (dir->h != INVALID_HANDLE_VALUE) FindClose(dir->h);
 #elif !defined(__EMSCRIPTEN__)
     closedir(dir->d);
 #endif
@@ -4268,10 +4292,6 @@ static int remove_failure(const char *path, int code, Str *failed) {
     else fprintf(stderr, "remove_tree: could not remove '%s': %s\n", path, strerror(code));
     return code;
 }
-
-#ifdef _WIN32
-static int til_win32_errno(DWORD code);
-#endif
 
 static int remove_tree_cstr(const char *path, Str *failed) {
 #ifdef _WIN32

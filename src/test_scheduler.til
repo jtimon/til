@@ -28,66 +28,23 @@ timing_interval_csv := func(commit: Str, scope: Str, label: Str, ms: I64, status
     return timing_csv_row(commit, scope, label, "", "", "", status, "0", ms.to_str(), ms.to_str())
 }
 
-priv fill_totals := proc(out: File, path: Str, header: Vec(Str), current: Vec(Str)) throws FileError, Str {
-    mut history := File.new(path, false)?
-    mut reader := CsvReader()
-    mut row := Vec(Str).new()
-    out.write(Csv.encode_row(header, line_ending = "\n"))?
-    // Discard the old header. Copy only complete records; a malformed
-    // record near EOF invalidates the entire staged update.
-    reader.next(history, row)?
-    while reader.next(history, row)? {
-        if row.len() == 0 { continue }
-        if row[0] != current[0] { out.write(Csv.encode_row(row, line_ending = "\n"))? }
-    }
-    history.close()?
-    out.write(Csv.encode_row(current, line_ending = "\n"))?
-}
-
-// The stage is a sibling so publication is a single same-filesystem rename.
-// Exclusive creation also keeps a stale stage from being truncated or reused.
 replace_totals := proc(path: Str, header: Vec(Str), current: Vec(Str)) throws FileError, Str {
-    stage := format(path, ".", process_id(), ".tmp")
-    // REM No catch here: a failed open leaves this function at once, with a
-    // stage that is not ours and must stay as it is. A catch is positional
-    // -- it takes any pending error of its type from the statements before
-    // it in the body -- so with the open and publish_stage's catches in one
-    // body, the catch after fill_totals took the open error (also when a
-    // catch of its own re-threw it), and the stage of another writer was
-    // then removed (test_totals_existing_stage).
-    mut out := File.create_exclusive(stage)?
-    publish_stage(out, stage, path, header, current)?
-}
-
-priv publish_stage := proc(mut out: File, stage: Str, path: Str, header: Vec(Str), current: Vec(Str)) throws FileError, Str {
-    mut failure := Option(FileError).None
-    mut parse_failure := Option(Str).None
-    mut cleanup := ""
-    fill_totals(out, path, header, current)?
-    catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
-    catch (err: Str) { parse_failure = Option(Str).Some(err.clone()) }
-    out.close()?
-    catch (err: FileError) {
-        if failure.is_some().or(parse_failure.is_some()) {
-            cleanup = format("; cleanup: ", err.to_str())
-        } else { failure = Option(FileError).Some(err.clone()) }
+    producer : FileProducer = proc(out: File) throws FileError, Str [path, header, current] {
+        mut history := File.new(path, false)?
+        mut reader := CsvReader()
+        mut row := Vec(Str).new()
+        out.write(Csv.encode_row(header, line_ending = "\n"))?
+        // Discard the old header. A malformed record near EOF invalidates
+        // the entire staged update.
+        reader.next(history, row)?
+        while reader.next(history, row)? {
+            if row.len() == 0 { continue }
+            if row[0] != current[0] { out.write(Csv.encode_row(row, line_ending = "\n"))? }
+        }
+        history.close()?
+        out.write(Csv.encode_row(current, line_ending = "\n"))?
     }
-    if failure.is_some().or(parse_failure.is_some()).not() {
-        File.rename(stage, path)?
-        catch (err: FileError) { failure = Option(FileError).Some(err.clone()) }
-        if failure.is_none() { return }
-    }
-    File.remove(stage)?
-    catch (err: FileError) {
-        cleanup = format(cleanup, "; staging file left behind: ", err.to_str())
-    }
-    if failure.is_some() {
-        mut primary : FileError = failure.unwrap().clone()
-        primary.message = format(primary.message, cleanup)
-        throw primary
-    }
-    message : Str = format(parse_failure.unwrap(), cleanup)
-    throw message
+    File.replace_with(path, producer)?
 }
 
 // How many scripts suite_spawn has written in this process (Windows only):

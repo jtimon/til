@@ -800,8 +800,7 @@ main := proc() {
         file_error_case(identity, bits, "bad_seek", "File.writefile(\"IO.HC\",\"io\")!\nfile := File.new(\"IO.HC\",false)!\nfile.seek(-1)?", "seek", "IO.HC")
         runtime_case(identity, bits, "write_offset_overflow", "File.writefile(\"IO.HC\",\"io\")!\nfile := File.update(\"IO.HC\")!\nfile.seek(9223372036854775807)!.write(\"X\")!\n",
             "cfile_write_str: size overflow\n", "")
-        runtime_case(identity, bits, "missing_directory", "dir := Dir.open(\"MISSING\")\nprintln(dir.next())\n",
-            "cdir_open: could not open 'MISSING'\n", "")
+        file_error_case(identity, bits, "missing_directory", "Dir.list(\"MISSING\")?", "open", "MISSING")
         file_error_case(identity, bits, "remove_directory", "File.remove(\"C:/Home\")?", "remove", "C:/Home")
         // Enable the write fault only after both originals are on disk.
         runtime := File.readfile(format(WORK, "/Ext.HC"))!

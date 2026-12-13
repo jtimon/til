@@ -29,13 +29,13 @@ assert(release_directory())
 assert(refused)
 assert(File.is_dir(target) && File.is_dir(child))
 assert_eq(Str, File.readfile("tmp/rename-win/src/data")!, "original")
-assert_eq(USize, Dir.list(root).len(), 2)
+assert_eq(USize, Dir.list(root)!.len(), 2)
 
 // Releasing the lock allows the same move to complete.
 File.rename(source, target)!
 assert(File.exists(source).not())
 assert_eq(Str, File.readfile("tmp/rename-win/dst/data")!, "original")
-assert_eq(USize, Dir.list(root).len(), 1)
+assert_eq(USize, Dir.list(root)!.len(), 1)
 locked := "tmp/rename-win/dst/child"
 assert(hold_directory(locked.c_str))
 mut failed := false

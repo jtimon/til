@@ -161,6 +161,11 @@ typedef struct Range Range;
 typedef struct FileError FileError;
 typedef struct File File;
 typedef struct Dir Dir;
+enum {
+    Option__Str_TAG_None,
+    Option__Str_TAG_Some
+};
+typedef struct Option__Str Option__Str;
 typedef struct Cmd Cmd;
 enum {
     DiagnosticPhase_TAG_Unknown,
@@ -440,11 +445,6 @@ typedef struct PendingRefBinding PendingRefBinding;
 typedef struct priv___src_self_desugarer_til__StmtDesugarNeeds priv___src_self_desugarer_til__StmtDesugarNeeds;
 typedef struct Vec__I32 Vec__I32;
 typedef struct Vec__PendingRefBinding Vec__PendingRefBinding;
-enum {
-    Option__Str_TAG_None,
-    Option__Str_TAG_Some
-};
-typedef struct Option__Str Option__Str;
 typedef struct priv___src_self_garbager_til__LocalInfo priv___src_self_garbager_til__LocalInfo;
 typedef struct priv___src_self_garbager_til__GcCfgBlock priv___src_self_garbager_til__GcCfgBlock;
 typedef struct priv___src_self_garbager_til__GcFlowKills priv___src_self_garbager_til__GcFlowKills;
@@ -947,8 +947,18 @@ typedef struct File {
 
 typedef struct Dir {
     U8 *handle;
+    Str path;
+    Bool is_open;
 } Dir;
 
+
+struct Option__Str {
+    U8 tag;
+    union {
+        Str Some;
+        void *_til_payload_align;
+    } data;
+};
 
 typedef struct Cmd {
     U8 *handle;
@@ -1609,14 +1619,6 @@ typedef struct Vec__PendingRefBinding {
     USize cap;
 } Vec__PendingRefBinding;
 
-
-struct Option__Str {
-    U8 tag;
-    union {
-        Str Some;
-        void *_til_payload_align;
-    } data;
-};
 
 typedef struct priv___src_self_garbager_til__LocalInfo {
     Str name;

@@ -24,6 +24,12 @@ rows.push(own [..]Str.["Ana", "Lima, Peru", "a\"b\r\nc"])
 rows.push(own Vec(Str).new())
 rows.push(own [..]Str.[""])
 Csv.write(path, rows)!
+mut buffer := TextWriter()
+Csv.write_to(buffer, rows)!
+assert_eq(Str, buffer.text(), File.readfile(path)!)
+mut memory_cursor := CsvReader(chunk_size = 1)
+mut memory_input := TextReader.from_text(buffer.text())
+mut buffered_row := Vec(Str).new()
 assert_eq(Str, File.readfile(path)!, "name,city,note\r\nAna,\"Lima, Peru\",\"a\"\"b\r\nc\"\r\n\r\n\"\"\r\n")
 actual : Vec(Vec(Str)) = Csv.read(path)!
 memory : Vec(Vec(Str)) = Csv.parse(File.readfile(path)!)!
@@ -36,16 +42,20 @@ for i, row : Vec(Str) in rows {
     ref got : Vec(Str) = actual.get(i)!
     ref from_text : Vec(Str) = memory.get(i)!
     assert(cursor.next(file_cursor, streamed)!)
+    assert(memory_cursor.read_from(memory_input, buffered_row)!)
+    assert_eq(USize, buffered_row.len(), row.len())
     assert_eq(USize, streamed.len(), row.len())
     assert_eq(USize, from_text.len(), row.len())
     assert_eq(USize, got.len(), row.len())
     for j, field : Str in row {
         assert_eq(Str, got.get(j)!, field)
         assert_eq(Str, streamed.get(j)!, field)
+        assert_eq(Str, buffered_row.get(j)!, field)
         assert_eq(Str, from_text.get(j)!, field)
     }
 }
 assert(cursor.next(file_cursor, streamed)!.not())
+assert(memory_cursor.read_from(memory_input, buffered_row)!.not())
 // REM Closed here, not at the script's end: a top-level handle lives as long
 // as the script, and Windows does not remove a file that is still open
 // ("cfile_remove: could not remove", CI run 3309, the Windows host).
@@ -135,3 +145,52 @@ expect_header_error(names, short_row, "Price", "CSV: unknown column 'Price'")
 expect_header_error(names, short_row, "tag", "CSV: ambiguous column 'tag'")
 expect_header_error(names, short_row, "note", "CSV: row has no field for column 'note'")
 assert_eq(Str, short_row.get(3)!, "two")
+
+columns := CsvHeader.new([..]Str.["sku", "amount", "note"])
+mut cells := Map(Str, Str).new()
+cells.set("amount", own "42")
+cells.set("note", own "")
+cells.set("sku", own "part,one")
+assert_eq(Str, Csv.encode_row(columns.row(cells)!), "\"part,one\",42,\r\n")
+assert_eq(Str, Csv.encode_row(Csv.row("part,one", 42, true)), "\"part,one\",42,true\r\n")
+mut missing := false
+columns.row(Map(Str, Str).new())?
+catch (err: Str) { missing = err.contains("missing column") }
+assert(missing)
+cells.set("extra", own "unexpected")
+mut extra := false
+columns.row(cells)?
+catch (err: Str) { extra = err == "CSV: unknown column 'extra'" }
+assert(extra)
+
+// Every control byte, including an escaped quote, crosses a buffer boundary.
+custom := CsvQuoting(mark = "'", escape = "\\", all = true)
+special := Csv.row("it's", "a\\b", "x;y", "", "one\ntwo")
+encoded := Csv.encode_row(special, delimiter = ";", quoting = custom)
+assert_eq(Str, encoded, "'it\\'s';'a\\\\b';'x;y';'';'one\ntwo'\r\n")
+mut escaped_input := TextReader.from_text(encoded)
+mut escaped_reader := CsvReader(chunk_size = 1, delimiter = ";", quoting = custom.clone())
+mut decoded := Vec(Str).new()
+assert(escaped_reader.read_from(escaped_input, decoded)!)
+assert_eq(USize, decoded.len(), special.len())
+for i, value : Str in special { assert_eq(Str, decoded.get(i)!, value) }
+assert(escaped_reader.read_from(escaped_input, decoded)!.not())
+mut dangling := false
+Csv.parse("abc\\", quoting = custom)?
+catch (err: Str) { dangling = err.contains("dangling escape") }
+assert(dangling)
+
+guess := Csv.detect("name;price\r\n\"apples,\npears\";2.5\r\nplums;3\r\n")!
+assert_eq(Str, guess.delimiter, ";")
+assert(guess.has_header)
+numeric := Csv.detect("1\t2\n3\t4\n")!
+assert_eq(Str, numeric.delimiter, "\t")
+assert(numeric.has_header.not())
+mut ambiguous := false
+Csv.detect("a,b;c\n1,2;3\n")?
+catch (err: Str) { ambiguous = err == "CSV: ambiguous delimiter" }
+assert(ambiguous)
+mut insufficient := false
+Csv.detect("a,b\n")?
+catch (err: Str) { insufficient = err == "CSV: cannot determine delimiter" }
+assert(insufficient)

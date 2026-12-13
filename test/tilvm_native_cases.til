@@ -318,10 +318,10 @@ host_prelude_test := proc(root: Str) {
 
     native.native_set(10)
     native.native_buffer_set("")
-    entries := Dir.list(config_dir).len()
+    entries := Dir.list(config_dir)!.len()
     mut active := TilVm.new(root)
     load_owned_prelude(active, path, base, " first")
-    assert(Dir.list(config_dir).len() == entries)
+    assert(Dir.list(config_dir)!.len() == entries)
     assert(native.native_get() == 11) // The prelude initialized exactly once.
     mut init := active.lookup("init")!
     init.call()!

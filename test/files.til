@@ -418,6 +418,47 @@ test_path_is_absolute_relative_stays_relative := test() {
     assert(File.is_absolute("ab:/x").not())
 }
 
+test_copy_text_streams := test() {
+    path := File.temp_path()!
+    bytes := "prefix\x00Z\r\nnext"
+    mut input := TextReader.from_text(bytes)
+    mut target := File.new(path, true)!
+    mut sink := TextWriter.from_file(target)
+    input.copy_to(sink, 2)!
+    target.write("!")!
+    target.close()!
+    mut source := File.new(path, false)!
+    source.seek(3)!
+    mut from_disk := TextReader.from_file(source)
+    mut memory := TextWriter()
+    from_disk.copy_to(memory, 1)!
+    assert_eq(Str, memory.text(), "fix\x00Z\r\nnext!")
+    assert(source.read(1)!.is_empty())
+    source.close()!
+    File.remove(path)!
+}
+
+test_dir_errors_and_empty := test() {
+    path := File.temp_path()!
+    mut caught := false
+    Dir.open(path)?
+    catch (err: FileError) { caught = err.operation == "open" && err.path == path && err.code != 0 }
+    assert(caught)
+    File.remove(path)!
+    caught = false
+    Dir.list(path)?
+    catch (err: FileError) { caught = err.operation == "open" && err.path == path && err.code != 0 }
+    assert(caught)
+    assert(mkdir_p(path) == 0)
+    assert_eq(USize, Dir.list(path)!.len(), 0)
+    {
+        cursor := Dir.open(path)!
+        assert(cursor.next()!.is_empty())
+        assert(cursor.next()!.is_empty())
+    }
+    File.remove_tree(path)!
+}
+
 // Dir.list reports the entries themselves, never "." or ".." -- every
 // caller that forgot to skip those walked its own parent.
 test_dir_list := test() {
@@ -427,7 +468,7 @@ test_dir_list := test() {
     File.writefile(format(dir, "/a.txt"), "a")!
     File.writefile(format(dir, "/b.txt"), "b")!
 
-    names := Dir.list(dir)
+    names := Dir.list(dir)!
     assert_eq(USize, names.len(), 3)
     mut seen_a := false
     mut seen_b := false
@@ -444,9 +485,9 @@ test_dir_list := test() {
     assert(seen_sub)
 
     // Streaming one entry at a time reports the same set.
-    d := Dir.open(dir)
+    d := Dir.open(dir)!
     mut streamed : USize = 0
-    while d.next().is_empty().not() {
+    while d.next()!.is_empty().not() {
         streamed++
     }
     assert_eq(USize, streamed, 3)
@@ -500,7 +541,7 @@ test_file_directory_rename := test() {
     File.rename(src, dst)!
     assert(File.exists(src).not())
     assert_eq(Str, File.readfile(format(dst, "/payload"))!, "source")
-    assert_eq(USize, Dir.list(root).len(), 1)
+    assert_eq(USize, Dir.list(root)!.len(), 1)
     File.remove_tree(root)!
 }
 

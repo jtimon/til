@@ -171,7 +171,7 @@ test_totals_failed_write_preserves_history := test() {
     expect(status == 0, limited.out(), limited.err())
     assert(limited.out() == "write\n" || limited.out() == "close\n")
     assert_eq(Str, File.readfile(path)!, original)
-    for entry : Str in Dir.list(root) { assert(entry.starts_with("totals.csv.").not()) }
+    for entry : Str in Dir.list(root)! { assert(entry.starts_with("totals.csv.").not()) }
 
     // The short header fits in stdio's buffer. Parsing fails first; the
     // zero-byte limit makes flushing that header at close fail as well.
@@ -183,7 +183,7 @@ test_totals_failed_write_preserves_history := test() {
     // actual diagnostic in the worker, using its exit status as the result.
     expect(double_failure.run() == 0, "primary parse error and secondary close error were not preserved")
     assert_eq(Str, File.readfile(path)!, bad)
-    for entry : Str in Dir.list(root) { assert(entry.starts_with("totals.csv.").not()) }
+    for entry : Str in Dir.list(root)! { assert(entry.starts_with("totals.csv.").not()) }
 }
 
 test_benchmark_csv := test() {
