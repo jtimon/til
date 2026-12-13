@@ -411,6 +411,8 @@ I32 cremove_tree_checked(const Str *path, Str *failed);
 I32 crename_path(const Str *src, const Str *dst);
 I32 crename_path_detail(const Str *src, const Str *dst, Str *detail);
 I32 cfile_remove_checked(const Str *path);
+// File.replace_with also calls this in programs that do not import std/sys.
+I32 process_id(void);
 
 // Argv-based process execution (issue #345). A command is accumulated
 // element by element and then run, so no argument is ever re-parsed by

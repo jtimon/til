@@ -231,7 +231,20 @@ namespace:
 CsvDictReader := struct {
     reader := CsvReader()
     header := Option(CsvHeader).None
+    header_error := Option(Str).None
 namespace:
+    /// Discard the header, any header error, and buffered input. Keep the
+    /// dialect and chunk size. Supply a fresh or rewound input after reset.
+    reset := func(mut self: CsvDictReader) {
+        self.header = Option(CsvHeader).None
+        self.header_error = Option(Str).None
+        self.reader.chunk = ""
+        self.reader.pos = 0
+        self.reader.skip_lf = false
+        self.reader.eof = false
+        self.reader.records_read = 0
+    }
+
     /// Replace fields with the next record, returning false at EOF.
     next := proc(mut self: CsvDictReader, file: File, mut fields: Map(Str, Str)) returns Bool throws FileError, Str {
         mut input := TextReader.from_file(file)
@@ -241,6 +254,12 @@ namespace:
     /// Use the same cursor for successive records from a TextReader.
     read_from := proc(mut self: CsvDictReader, mut input: TextReader, mut fields: Map(Str, Str)) returns Bool throws FileError, Str {
         fields.clear()
+        // Once the header has been consumed, a retry must never promote a
+        // data row to be its replacement.
+        if self.header_error.is_some() {
+            message : Str = self.header_error.unwrap()
+            throw message
+        }
         mut row := Vec(Str).new()
         while self.reader.read_from(input, row)? {
             if row.len() == 0 { continue }
@@ -248,6 +267,10 @@ namespace:
             case .None:
                 names := CsvHeader.new(row)
                 names.require_unique()?
+                catch (err: Str) {
+                    self.header_error = Option(Str).Some(err.clone())
+                    throw err
+                }
                 self.header = Option(CsvHeader).Some(names)
             case .Some(names):
                 if row.len() != names.positions.len() {
@@ -262,6 +285,59 @@ namespace:
             }
         }
         return false
+    }
+}
+
+/// Write maps to one output in the supplied column order. The first valid
+/// row emits the header; use ~include_header = false~ when appending to an
+/// existing table. The caller retains ownership of the file or text writer.
+///
+/// #+begin_src til
+/// mode script
+/// import("std/csv")
+/// import("std/file")
+/// mut out := TextWriter()
+/// mut writer := CsvDictWriter.new(Csv.row("name", "city"))!
+/// person : Map(Str, Str) = {"city": "Lima, Peru", "name": "Ana"}
+/// writer.write_to(out, person)!
+/// print(out.text())
+/// #+end_src
+CsvDictWriter := struct {
+    header := CsvHeader.new(Vec(Str).new())
+    pending_header := ""
+    delimiter := ","
+    line_ending := "\r\n"
+    quoting := CsvQuoting()
+namespace:
+    new := func(names: Vec(Str), delimiter: Str = ",", line_ending: Str = "\r\n",
+                quoting: CsvQuoting = CsvQuoting(), include_header: Bool = true) returns CsvDictWriter throws Str {
+        if names.len() == 0 { throw "CSV: dictionary writer requires at least one column" }
+        header := CsvHeader.new(names)
+        header.require_unique()?
+        mut pending := ""
+        if include_header { pending = Csv.encode_row(names, delimiter, line_ending, quoting = quoting) }
+        return CsvDictWriter(header = header, pending_header = pending, delimiter = delimiter.clone(),
+            line_ending = line_ending.clone(), quoting = quoting.clone())
+    }
+
+    /// Emit the header even for an empty table. Repeated calls do nothing.
+    write_header := proc(mut self: CsvDictWriter, mut out: TextWriter) throws FileError {
+        if self.pending_header.is_empty() { return }
+        out.write(self.pending_header)?
+        self.pending_header = ""
+    }
+
+    /// Missing and unexpected keys throw Str before any bytes are written.
+    write_to := proc(mut self: CsvDictWriter, mut out: TextWriter, fields: Map(Str, Str)) throws FileError, Str {
+        row := self.header.row(fields)?
+        self.write_header(out)?
+        out.write(Csv.encode_row(row, self.delimiter, self.line_ending, quoting = self.quoting))?
+    }
+
+    /// Write one record to an open file, leaving it open for the next row.
+    write := proc(mut self: CsvDictWriter, file: File, fields: Map(Str, Str)) throws FileError, Str {
+        mut out := TextWriter.from_file(file)
+        self.write_to(out, fields)?
     }
 }
 
@@ -287,7 +363,8 @@ priv csv_numeric := func(cell: Str) returns Bool {
 // Let each consistent column vote once. Text length is meaningful only
 // after seeing at least two nonempty data cells. Mixed columns abstain.
 priv csv_header_likely := func(rows: Vec(Vec(Str)), first: Vec(Str)) returns Bool {
-    mut votes : I64 = 0
+    mut numeric_votes : I64 = 0
+    mut length_votes : I64 = 0
     for col, label : Str in first {
         mut numeric := false
         mut length : USize = 0
@@ -310,12 +387,13 @@ priv csv_header_likely := func(rows: Vec(Vec(Str)), first: Vec(Str)) returns Boo
         }
         if consistent.not() || seen == 0 { continue }
         if numeric {
-            if csv_numeric(label) { votes-- } else { votes++ }
+            if csv_numeric(label) { numeric_votes-- } else { numeric_votes++ }
         } else if seen >= 2 {
-            if label.len() == length { votes-- } else { votes++ }
+            if label.len() == length { length_votes-- } else { length_votes++ }
         }
     }
-    return votes > 0
+    if numeric_votes != 0 { return numeric_votes > 0 }
+    return length_votes > 0
 }
 
 /// Delimited files with string fields. Headers are ordinary rows. The
@@ -325,8 +403,9 @@ Csv := struct {
 namespace:
     /// Infer comma, tab, semicolon or pipe from a sample of at least two
     /// complete nonblank records of consistent width. Reject ambiguous and
-    /// single-column input. A text label above numbers or a different byte
-    /// length above fixed-width text suggests a header. Ties default to false.
+    /// single-column input. A text label above numbers suggests a header.
+    /// Only when numeric votes tie or are absent do fixed-width text columns
+    /// vote by byte length. An overall tie defaults to false.
     /// Pass the detected delimiter explicitly to read or parse. Quoted
     /// delimiters and newlines are data.
     detect := func(sample: Str, quoting: CsvQuoting = CsvQuoting()) returns CsvFormat throws Str {
@@ -461,6 +540,19 @@ namespace:
         }
         file.close()?
         return rows
+    }
+
+    /// Write a header and one record per map. A row validation error leaves
+    /// the previous file intact. Use CsvDictWriter for incremental writes.
+    write_dicts := proc(path: Str, names: Vec(Str), rows: Vec(Map(Str, Str)), delimiter: Str = ",",
+                        line_ending: Str = "\r\n", quoting: CsvQuoting = CsvQuoting()) throws FileError, Str {
+        writer := CsvDictWriter.new(names, delimiter, line_ending, quoting)?
+        producer : FileProducer = proc(file: File) throws FileError, Str [own mut writer, rows] {
+            mut out := TextWriter.from_file(file)
+            writer.write_header(out)?
+            for fields : Map(Str, Str) in rows { CsvDictWriter.write_to(writer, out, fields)? }
+        }
+        File.replace_with(path, producer)?
     }
 
     /// Return one map per data row, using the first nonblank row as a

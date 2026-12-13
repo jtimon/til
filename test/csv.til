@@ -195,6 +195,10 @@ assert(guess.has_header)
 numeric := Csv.detect("1\t2\n3\t4\n")!
 assert_eq(Str, numeric.delimiter, "\t")
 assert(numeric.has_header.not())
+// Text widths cannot cancel a numeric column's evidence in either direction.
+assert(Csv.detect("name,age\nJohn,30\nMary,27\n")!.has_header)
+assert(Csv.detect("person,id,age\nJohn,US,30\nMary,JP,27\n")!.has_header)
+assert(Csv.detect("Alexandra,USA,25\nJohn,UK,30\nMary,JP,27\n")!.has_header.not())
 assert(Csv.detect("country,unit\nES,EUR\nJP,JPY\n")!.has_header)
 assert(Csv.detect("ES,EUR\nJP,JPY\nUS,USD\n")!.has_header.not())
 assert(Csv.detect("a,b\nlong,words\n")!.has_header.not())
@@ -251,3 +255,69 @@ expect_dict_error := proc(text: Str, expected: Str) {
 expect_dict_error("z,z,a\n", "CSV: ambiguous column 'z'")
 expect_dict_error("x,y\n1", "CSV: record 2: expected 2 fields, got 1")
 expect_dict_error("x,y\n1,2,3", "CSV: record 2: expected 2 fields, got 3")
+
+// Retrying a failed header must not consume the first data record as a
+// replacement header. One-byte reads make any cursor advance observable.
+mut retry_reader := CsvDictReader(reader = CsvReader(delimiter = ";", chunk_size = 1))
+mut bad_header := TextReader.from_text("name;name\nAna;Lima\nJo;Madrid\n")
+for _ in 0..2 {
+    mut rejected := false
+    retry_reader.read_from(bad_header, fields)?
+    catch (err: FileError) { panic(err.to_str()) }
+    catch (err: Str) { rejected = err == "CSV: ambiguous column 'name'" }
+    assert(rejected)
+    assert_eq(USize, bad_header.pos, 10)
+    assert_eq(USize, fields.len(), 0)
+}
+retry_reader.reset()
+mut corrected := TextReader.from_text("name;city\nAna;Lima\n")
+assert(retry_reader.read_from(corrected, fields)!)
+assert_eq(Str, fields["city"], "Lima")
+assert_eq(USize, retry_reader.reader.records_read, 2)
+
+// Column order comes from the header, not sorted map keys. A rejected
+// first row must leave the header pending and the output empty.
+dict_names := Csv.row("name", "home;city", "note")
+mut dict_out := TextWriter()
+mut writer := CsvDictWriter.new(dict_names, delimiter = ";", line_ending = "\n")!
+mut invalid_row := false
+writer.write_to(dict_out, Map(Str, Str).new())?
+catch (err: FileError) { panic(err.to_str()) }
+catch (err: Str) { invalid_row = err.contains("missing column") }
+assert(invalid_row && dict_out.text().is_empty())
+writer.write_to(dict_out, ana)!
+writer.write_header(dict_out)!
+writer.write_to(dict_out, jo)!
+expected_table := "name;\"home;city\";note\nAna;Lima;\nJo;Madrid;\"two\nlines\"\n"
+assert_eq(Str, dict_out.text(), expected_table)
+
+mut invalid_header := false
+CsvDictWriter.new(Csv.row("z", "z", "a"))?
+catch (err: Str) { invalid_header = err == "CSV: ambiguous column 'z'" }
+assert(invalid_header)
+
+written_path := File.temp_path()!
+Csv.write_dicts(written_path, dict_names, people, delimiter = ";", line_ending = "\n")!
+assert_eq(Str, File.readfile(written_path)!, expected_table)
+{
+    mut file := File.append(written_path)!
+    mut append_writer := CsvDictWriter.new(dict_names, delimiter = ";", line_ending = "\n", include_header = false)!
+    append_writer.write(file, ana)!
+    file.close()!
+}
+after_append := format(expected_table, "Ana;Lima;\n")
+assert_eq(Str, File.readfile(written_path)!, after_append)
+
+// A bad second row must not publish the header and first row by themselves.
+mut invalid_rows := Vec(Map(Str, Str)).new()
+invalid_rows.push(own ana.clone())
+invalid_rows.push(own cells.clone())
+mut cancelled := false
+Csv.write_dicts(written_path, dict_names, invalid_rows)?
+catch (err: FileError) { panic(err.to_str()) }
+catch (err: Str) { cancelled = err.contains("unknown column") }
+assert(cancelled)
+assert_eq(Str, File.readfile(written_path)!, after_append)
+Csv.write_dicts(written_path, dict_names, Vec(Map(Str, Str)).new(), quoting = custom)!
+assert_eq(Str, File.readfile(written_path)!, "'name','home;city','note'\r\n")
+File.remove(written_path)!
