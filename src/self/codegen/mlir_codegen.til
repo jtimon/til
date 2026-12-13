@@ -626,16 +626,18 @@ priv mlir_string_literal := func(text: Str, mut state: MlirState, lp: LoadedProg
 }
 
 priv mlir_runtime_call := proc(e: Expr, name: Str, fd: FunctionDef, mut state: MlirState, mut lp: LoadedProgram, borrow: Bool) returns Str {
-    mut symbol := name.clone()
+    // A lifted binding's private til name is not the runtime symbol.
+    mut ref native_name : Str = name
+    if fd.sig.ext_symbol.len() > 0 { native_name = fd.sig.ext_symbol }
+    mut symbol := ""
     mut foreign := false
-    if lp.ctx.builder_core_c_names.has(name) { symbol = format(lp.ctx.builder_core_c_prefix, lp.ctx.builder_core_c_names[name]) }
-    else if lp.ctx.builder_runtime_c_names.has(name) { symbol = format(lp.ctx.builder_runtime_c_prefix, name) }
+    if lp.ctx.builder_core_c_names.has(native_name) { symbol = format(lp.ctx.builder_core_c_prefix, lp.ctx.builder_core_c_names[native_name]) }
+    else if lp.ctx.builder_runtime_c_names.has(native_name) { symbol = format(lp.ctx.builder_runtime_c_prefix, native_name) }
     else if fd.sig.func_type.is_ext() {
         foreign = true
-        if fd.sig.ext_symbol.len() > 0 { symbol = fd.sig.ext_symbol.clone() }
         // The helper includes the C forward header, which may rename its
         // definitions into the program/library namespace.
-        symbol = lib_c_resolved_name(symbol, lp.ctx)
+        symbol = lib_c_resolved_name(native_name, lp.ctx)
         if fd.sig.variadic_index >= 0 || fd.sig.kwargs_index >= 0 || fd.sig.throw_types.len() > 0 {
             return mlir_error(e, "unsupported foreign call signature", lp)
         }

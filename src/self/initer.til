@@ -2674,6 +2674,61 @@ priv init_rewrite_refs := proc(mut e: Expr, renamings: Map(Str, Str), mut symbol
     }
 }
 
+// An ext binding is visible from its declaration until the end of its
+// block. Stop at a shadowing declaration, including one in a nested body;
+// its initializer can still refer to the outer binding.
+priv init_rename_ext_uses := func(mut node: Expr, name: Str, replacement: Sym, symbols: SymbolPool, start: USize = 0) {
+    mut shadowed_body := false
+    switch node.node_type {
+    case .Ident(id):
+        if id.ident_name(symbols.names) == name { node.node_type = ident_node(replacement) }
+        return
+    case .FuncDef(fd):
+        for param : Declaration in fd.sig.params {
+            if param.name == name { return }
+        }
+    case .ForIn(loop):
+        shadowed_body = loop.name == name || loop.name2 == name
+    case .Catch:
+        switch node.children[0].node_type {
+        case .Ident(err): if err.ident_name(symbols.names) == name { return }
+        case:
+        }
+        init_rename_ext_uses(node.children[2], name, replacement, symbols)
+        return
+    case:
+    }
+    for i in start..node.children.len() {
+        ref mut child : Expr = node.children[i]
+        if shadowed_body.and(child.node_type.is(NodeType.Body)) { continue }
+        init_rename_ext_uses(child, name, replacement, symbols)
+        if child.node_type.is(NodeType.Decl).and(decl_of(child).name == name) { break }
+    }
+}
+
+// Namespace methods stay in the type definition. Lift just their local
+// externs so both backends use the same declaration identity, even when
+// different blocks bind the same til name to different native symbols.
+priv init_lift_method_externs := proc(mut node: Expr, path: Str, mut lifted: Vec(Expr), mut symbols: SymbolPool) {
+    for i, mut child : Expr in node.children {
+        if node.node_type.is(NodeType.Body).and(is_func_decl(child))
+            .and(funcdef_of(child.children[0]).sig.func_type.is_ext()).and(init_is_lift_target(child)) {
+            ref mut dd : Declaration = decl_of_mut(child)
+            ref mut fd : FunctionDef = funcdef_of_mut(child.children[0])
+            if fd.sig.ext_symbol.len() == 0 { fd.sig.ext_symbol = dd.name.clone() }
+            dd.orig_name = dd.name.clone()
+            dd.name = priv_c_name(path, format("ext__", lifted.len(), "_", dd.orig_name))
+            dd.is_priv = true
+            replacement := symbols.intern(dd.name)
+            init_rename_ext_uses(node, dd.orig_name, replacement, symbols, i.add(1))
+            lifted.push(own child.clone())
+            node.children[i] = Expr.new(own NodeType.Body, child.line, child.col)
+        } else {
+            init_lift_method_externs(child, path, lifted, symbols)
+        }
+    }
+}
+
 // #328: exposed so the typer's pending flush runs the same
 // nested-definition lift on a substituted concrete body.
 init_lift_in_body := proc(mut body: Expr, parent_prefix: Str, mut top_level: Vec(Expr), mut symbols: SymbolPool) {
@@ -6111,6 +6166,15 @@ priv init_declarations_unit := proc(path: Str, mut program: Expr, mut scope: Typ
         // Type params are gone by then).
         if init_stmt_is_generic_source(lstmt, ctx.symbols) { continue }
         ref mut lrhs : Expr = lstmt.children[0]
+        if lrhs.node_type.is(NodeType.StructDef).or(lrhs.node_type.is(NodeType.EnumDef)) {
+            ref mut members : Vec(Declaration) = def_ns_decls_mut(lrhs)
+            for mut member : Declaration in members {
+                if member.default_value.is_some().and(member.default_expr().node_type.is(NodeType.FuncDef)) {
+                    init_lift_method_externs(member.default_expr_mut(), path, nested_lifted, ctx.symbols)
+                }
+            }
+            continue
+        }
         if lrhs.node_type.is(NodeType.FuncDef).not() { continue }
         if lrhs.children.len() == 0 { continue }
         switch lrhs.node_type {
