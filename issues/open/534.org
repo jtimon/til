@@ -1,0 +1,31 @@
+# priority: low
+# category: cleanups
+** OPEN #534 Consider separating reflected declarations from compiler parse trees
+
+After [[file:../fixed/530.org][#530]], every program still loads the parse-tree types: ~StructDef.fields~
+and ~FuncSig.params~ contain ~Declaration~, whose ~default_value: Option(Expr)~
+pulls in ~NodeType~ and payloads such as ~MatchData~. Yet ~struct_def_of~
+and ~func_sig_of~ construct fresh metadata and do not reconstruct initializer
+expressions. Reflecting a field declared ~n: I64 = 42~ gives no default AST.
+
+One possibility is to keep ~Declaration~ as public metadata and let a
+compiler-only ~AstDeclaration~ own a ~Declaration~ plus ~default_value~.
+The parser and compiler passes would use the wrapper; reflection could keep
+returning the same names, types and qualifiers without loading parse trees.
+Embedding one declaration avoids keeping two copies of that metadata in sync.
+
+The cost is a public API and layout change. Today a program can construct
+~Declaration.default_value~ itself and read or mutate it via ~default_expr()~
+or ~default_expr_mut()~. Such code would need the compiler AST type and import.
+Compiler field, parameter and namespace-member collections would also need
+to distinguish the two declaration types. One place both meet is TilVm's
+~interp_callback_schema_visit~, which compares guest AST fields to host
+reflection metadata. Keeping the shared representation avoids that migration.
+
+Evidence: in an isolated SDK copy without the default field, its accessors
+or the parse-tree types (including ~Expr~, ~NodeType~ and ~MatchData~), all
+152 ~test/first_class.til~ tests passed both interpreted and compiled with
+the existing compiler binary. ~LiteralNumData~ and its conversions were
+retained. This tests the reflection boundary, not a migrated compiler. Before
+adopting the split, weigh the smaller core against the compatibility cost
+and verify self-hosting, AST tooling and TilVm host/guest schema checks.
