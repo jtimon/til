@@ -4,6 +4,23 @@ import("../gen/til/library_namespace_a")
 import("../gen/til/library_namespace_b")
 
 main := proc() returns I64 {
+    // Only the library boxes BindingAnyItem. The client must still be able
+    // to clone it, hand it back, take it and run its concrete destructor.
+    before := BindingAnyItem.drops.clone()
+    {
+        box := library_namespace_b_any("hello")
+        assert(box.as_ref(Str).is_none())
+        assert(box.as_ref(BindingAnyItem).unwrap().text == "lib:hello")
+        mut copy := box.clone()
+        assert(library_namespace_b_read_any(copy) == "lib:hello")
+        assert(copy.take_as(Str).is_none())
+        taken := copy.take_as(BindingAnyItem)
+        assert(taken.is_some())
+    }
+    assert(BindingAnyItem.drops == before + 2)
+    library_namespace_b_any("discarded")
+    assert(BindingAnyItem.drops == before + 3)
+
     // Each library was compiled alone, with a different exception inventory.
     // Check actual throws, not just the successful half of a throws function.
     mut caught_marker := false

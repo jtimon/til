@@ -4,6 +4,25 @@ link_c("library_namespace_b_link.c")
 
 LibraryNamespaceBCallback := func(I64) returns I64
 
+BindingAnyItem := struct {
+    text := ""
+namespace:
+    mut drops := 0
+    delete := func(own self: BindingAnyItem, call_free: Bool = true) {
+        BindingAnyItem.drops++
+        Str.delete(own self.text, false)
+        if call_free { free(own self) }
+    }
+}
+
+library_namespace_b_any := func(text: Str) returns Any {
+    return BindingAnyItem(text = format("lib:", text))
+}
+
+library_namespace_b_read_any := func(box: Any) returns Str {
+    return box.as_ref(BindingAnyItem).unwrap().text.clone()
+}
+
 BindingPayloadError := struct { message: Str = ""; code: I64 = 0 }
 library_namespace_b_throwing := func(value: I64) returns I64 throws BindingPayloadError {
     if value < 0 { throw BindingPayloadError(message = format("native", " error"), code = 7) }

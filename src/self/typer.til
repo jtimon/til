@@ -6718,9 +6718,11 @@ priv infer_func_def_expr := proc(mut scope: TypeScope, mut expr: Expr, top_func_
                     expr.type_error("redundant 'shallow' on primitive return type: primitives are returned by value automatically (issue #223); drop it", ctx)
                 }
             }
-            // #432: a by-value interface box returned to the caller would
-            // hand over a payload it does not own.
-            if fdef.sig.return_shallow_explicit.and(name_is_interface(resolved_return_type, scope, ctx.symbols)) {
+            // #432: an ordinary shallow return would alias the payload.
+            // On an external declaration shallow describes the C ABI: a
+            // library hands back the owning box inline, not via a pointer.
+            if fdef.sig.return_shallow_explicit.and(fdef.sig.func_type.is_ext().not())
+                .and(name_is_interface(resolved_return_type, scope, ctx.symbols)) {
                 expr.type_error("interface return type cannot be 'shallow': return the interface by value (owned) or 'returns ref'", ctx)
             }
             // Issue #223 step 1/3: a primitive (step 1) or a small value-shaped

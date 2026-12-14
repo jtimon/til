@@ -2288,6 +2288,23 @@ priv shared_core_from_imports := func(mut lp: LoadedProgram, core_top: Map(Str, 
     return roots
 }
 
+// For a local Any the box constructor names its concrete payload. A native
+// result has no such constructor in this program. Its possible payloads
+// include scalars, Str and the records/enums exported by that binding.
+// Register their tags for the interpreter even when the caller only drops
+// the box, and retain just the lifecycle operations the caller uses.
+priv external_any_payloads := func(unit: ImportUnit, mut types: Set(Str), mut symbols: SymbolPool) {
+    types.add(own "Str")
+    for primitive: Str in PRIM_NAMES { types.add(own primitive.clone()) }
+    for stmt: Expr in unit.ast.children {
+        if is_struct_or_enum(stmt).not() { continue }
+        ref decl: Declaration = decl_of(stmt)
+        if decl.is_priv { continue }
+        types.add(own decl.name.clone())
+    }
+    for name: Str in types { symbols.interface_id(name) }
+}
+
 priv scavenge_visited_imported := func(mut lp: LoadedProgram) returns Set(Str) {
     mut is_cli := false
     if lp.cur_mode.needs_main {
@@ -2439,6 +2456,8 @@ priv scavenge_visited_imported := func(mut lp: LoadedProgram) returns Set(Str) {
     mut wildcards := Vec(Str).new()
     // #432: "Iface*.m" markers, expanded over Iface's implementers only.
     mut iface_wildcards := Vec(Str).new()
+    mut any_units := Set(Str).new()
+    mut any_types := Set(Str).new()
     mut wc_seen := Set(Str).new()
     mut cursor : USize = 0
     while cursor < worklist.len() {
@@ -2496,6 +2515,9 @@ priv scavenge_visited_imported := func(mut lp: LoadedProgram) returns Set(Str) {
             vec_push_str(iface_wildcards, name)
             wc_iface := name.substr(0, iface_sep.to_usize())
             wc_imethod := name.substr(iface_sep.to_usize() + 2, name.len() - iface_sep.to_usize() - 2)
+            if wc_iface == "Any" {
+                for payload: Str in any_types { push_qn(worklist, payload, wc_imethod) }
+            }
             for wk3, _ in top {
                 if visited.has(wk3).and(scavenge_type_implements(lp, wk3, wc_iface)) { push_qn(worklist, wk3, wc_imethod) }
             }
@@ -2543,6 +2565,19 @@ priv scavenge_visited_imported := func(mut lp: LoadedProgram) returns Set(Str) {
             ref dr : DeclRef = top[name]
             ref iu : ImportUnit = lp.ctx.imported[dr.path]
             ref decl : Expr = iu.ast.children[dr.idx]
+            if decl.children.len() > 0 && decl.children[0].node_type.is(NodeType.FuncDef) {
+                ref sig: FuncSig = funcdef_of(decl.children[0]).sig
+                if sig.func_type.is_ext() && sig.return_type == "Any" && any_units.has(dr.path).not() {
+                    any_units.add(own dr.path.clone())
+                    external_any_payloads(iu, any_types, lp.ctx.symbols)
+                    // The wildcard and the external call can arrive in either order.
+                    for payload: Str in any_types {
+                        vec_push_str(worklist, payload)
+                        if wc_seen.has("Any*.clone") { push_qn(worklist, payload, "clone") }
+                        if wc_seen.has("Any*.delete") { push_qn(worklist, payload, "delete") }
+                    }
+                }
+            }
             if is_struct_or_enum(decl) {
                 switch decl.children[0].node_type {
                 case .StructDef(bfs_sdd):
