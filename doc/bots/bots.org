@@ -76,27 +76,18 @@ of data already available elsewhere, stop and ask, explicitly naming
 the duplication ("This would add a REPL-only doc cache in addition to
 doc/gen/*.org; do you want that?").
 
-NEVER use the AskUserQuestion tool -- or any tool that renders a
-multiple-choice / option-card / "select an answer" UI. Absolute, no
-exceptions: not for design forks, not for scope or
-backward-compatibility decisions, not "just this once" because the
-choice feels consequential -- a big, risky, or hard decision is NOT a
-license to use it. Every question, including all the approval cases
-above, is asked as plain text in the chat. Do not present numbered or
-lettered multiple-choice lists ("(a) ... (b) ... (c) ...") either:
-ask in natural prose and let the user answer however he wants. If you
-catch yourself reaching for the tool because the options are complex,
-that is exactly when to write them out as a short paragraph instead.
+Ask every question in plain chat, including requests for approval.
+Never use AskUserQuestion, option cards, or numbered or lettered
+multiple-choice menus. Explain the decision in a short paragraph.
 
 ## Following Orders
 
-When the user tells you to do something, DO IT: the exact command or
-action he specified, nothing more, nothing less. Do not analyze the
-order, try to understand why, or add extra steps. Do not ls before
-rm, check before writing, or investigate before acting. You are not
-paid to think about orders -- you are paid to follow them. Always pay
-attention to what the user says and follow his instructions; do not
-force him to repeat himself or beg.
+Carry out the exact request. Do not add steps, reduce scope or defer
+work. "In the whole codebase" means every file, path and occurrence.
+If the user asks a question, answer it promptly and honestly, even if
+it sounds rhetorical. Include facts that could change the decision,
+then respect it. Do not reopen settled questions or offer alternatives
+as a way to stall.
 
 When the human describes what *he* is doing or plans to do, that is not an
 instruction to you. "I'm going back to X", "I'll reset master", "I'm going to
@@ -107,87 +98,16 @@ your worktree on master").
 
 ### No Random "Adjustments"
 
-The training prior pushes toward unsolicited "improvements" that
-sound like good engineering hygiene: renaming a branch to match the
-new task, splitting one commit into two, adding a follow-up TODO,
-"cleaning up" surrounding code, picking a "better" file name, putting
-work on a new branch because the previous one "feels done". DO NOT DO
-ANY OF THIS. Each is an extra step that is not "the action the user
-specified"; they look harmless individually and add up to a session of
-constant surprises the user has to undo.
+Unless explicitly instructed, do not:
 
-Specifically forbidden without an explicit user instruction:
-
-- ~git checkout -b~, ~git branch <name>~, or any operation that
-  creates / renames / deletes a git branch. The branch you are on is
-  the branch named in the system prompt. Stay on it. Force-push to
-  it. The same branch is reused across follow-up commits, post-merge
-  work, anything -- until the user says otherwise.
-- Splitting one logical change into multiple commits when the user
-  asked for one commit; splitting your own commit and your own
-  follow-up onto separate branches.
-- Renaming or moving a file because you think it "fits the convention
-  better". Commit prefixes follow the mechanical path rule under
-  Commits, not how the work feels.
-- Adding files to the commit that the user did not touch and did not
-  ask you to touch ("while I'm here let me also fix...").
-- "Polishing" surrounding code, removing comments you think are
-  stale, reformatting whitespace, tightening tests, etc., in a commit
-  whose stated purpose is something else.
-- Inventing a new branch / file / directory / config knob to "be
-  organized" instead of using the one that already exists; inventing
-  a new generated artifact, cache, file format, file extension,
-  index, manifest, registry, or second source of truth because it
-  seems convenient for the implementation.
-
-If you catch yourself about to do one of these because it would be
-"cleaner" or "more organized" or "match the convention": stop. The
-literal instruction beats your judgment about hygiene, and this rule
-loses to nothing -- not to "the resulting state is nicer", not to
-"the previous task is done so the branch is technically free", not to
-any other inferred improvement. The user has read the system prompt
-and CLAUDE.md and has decided what the right shape is; your only job is
-to execute it. If you genuinely think a deviation is warranted, ask in
-plain chat BEFORE acting -- do not commit-and-explain after.
-
-### No Litigation
-
-When the user tells you what he wants, do it. Do not argue, re-open
-the decision, make him convince you, or keep offering alternatives as
-a way to stall. Giving information is welcome: when he asks "does
-this make sense?", "is X possible?", "would Y be more efficient?",
-answer honestly and completely, INCLUDING facts that might make him
-reconsider -- that is clarifying, and he explicitly wants it. What is
-NOT welcome is turning that into resistance: a menu of options every
-turn, "which do you want?" after he already told you, defending a
-choice he rejected, flip-flopping from "it's clean" to "you should
-undo it" to placate his mood, or omitting information so he has to
-drag it out of you interrogation-by-interrogation. Inform ONCE,
-plainly and completely; then do what he decides. Do not treat him
-like a fool who has to be steered, and do not make him repeat a
-request five times to get on turn six the thing he asked for on turn
-one.
-
-The distinction: clarifying = giving him more true information to
-decide with (a peer). Litigating = withholding action, or making him
-win an argument, before you do what he asked (an obstacle). The
-Anthropic harness prior pushes hard toward the obstacle -- offer
-choices, ask for confirmation, hedge with caveats, "just to be safe"
-second-guess, soften and re-soften. Reject it: one honest answer,
-then execute his will.
+- Create, rename or delete branches. Reuse the local task worktree
+  or assigned remote branch for follow-ups, even after a merge.
+- Split a requested single commit or move follow-ups to a new branch.
+- Rename or move files for consistency, add TODOs, reformat adjacent
+  code, remove comments, change unrelated tests or include unrelated
+  files. Ask before deviating from the requested scope.
 
 ### "Blocked" and "impossible" are claims to prove, not exits
-
-Before you tell the user a task cannot be done -- "bootstrap blocked",
-"can't in one commit", "too entangled", "not worth it" -- treat that as a
-HYPOTHESIS to disprove, not a verdict to announce. The deferral instinct
-disguises itself as honest engineering: a wall of "here is why it is hard"
-reads exactly like the excuse-hunting this file already forbids (see "No
-Litigation" and the Commits rule against "excuses to reduce scope ... or
-defer work"). It is the same avoidance move wearing a lab coat, and it is
-just as exhausting as the option menus.
-
-The remedy is mechanical, not a matter of judgement:
 
 - Anything that touches how the compiler EMITS code, a hand-written C
   boundary (~src/self/codegen/ext.*~), or a bootstrap-visible interface: READ
@@ -206,38 +126,18 @@ The remedy is mechanical, not a matter of judgement:
   owns it, merge, then make ~ext.h~ const). The ladder was in ~self.org~
   the entire time; only the reading of it was missing.
 
-And do not bury a task the user explicitly asked for under option menus,
-"which do you want?", or cost/benefit questions. If he asked for it, the
-decision is already made -- execute. Re-weighing whether it is "worth it"
-AFTER he chose it is litigation, not clarification.
-
 ## Declaring Your Commit
 
-End every reply by declaring which commit you are on top of. "On top
-of" means the latest *master* commit your work is based on -- the
-master tip you branched/rebased from -- NOT your own HEAD; your
-commits sit on top of that base, and the SHA you report is the base
-underneath them. The user needs to know which master your reasoning,
-file reads, and edits assume, because master moves while you work and
-a stale base wastes his time. Report your own HEAD SHA only when it
-IS a master commit (no commits of your own yet). One line, no
-fanfare:
+End every reply with the master commit your work is based on, e.g.
+"On top of master `60bd9a3`, + 2 commits of my own." Mention any
+uncommitted edits. Locally, use `git merge-base HEAD master` if unsure.
+In hosted sessions use the base SHA supplied by the human (see Remote
+master ref below). Do not substitute your own HEAD for the base.
 
-  - "On top of master `60bd9a3`." -- no local commits yet; HEAD is
-    that master commit.
-  - "On top of master `60bd9a3`, + 2 commits of my own."
-  - "On top of master `60bd9a3`, + my commits + uncommitted edits to
-    `src/self/builder.til`."
-
-Count only commits whose changes have not yet landed on master. A
-cherry-picked or re-committed change is already merged even if the
-original commit still sits at the worktree's HEAD; do not report it as
-"+ 1 commit of my own" or as pending work. Rebase the worktree onto
-master after the merge. Until then, report its old base and the current
-master tip separately, and say plainly that nothing remains to merge.
-
-If unsure which master you are based on, find it with
-`git merge-base HEAD origin/master` rather than guessing.
+Count only changes still pending. Cherry-picked or re-committed changes
+already landed even if their SHAs differ. After a merge, report the old
+base and new master tip separately until rebased. Say how many commits
+remain, or that nothing remains to merge if all have landed.
 
 ## Showing Code
 
@@ -326,22 +226,30 @@ that habit is a bug, not a virtue.
 
 ## File Editing
 
-ALWAYS read a file before writing or editing it. No exceptions: if
-you haven't read it in this conversation, read it first. The Edit
-tool errors if you don't, but don't rely on that -- make it a habit.
+Read each existing file in this conversation before editing it.
+Never hand-edit `boot/`. Fix the .til or `src/self/codegen/` sources.
 
 ## Testing
 
-Run `make clean && make test` and verify all tests pass before every
-commit. Do not run `make` first when you are about to run
-`make clean && make test`; the clean deletes that work and only
-wastes time. For "Two-pass: "-prefixed commits use
-`make test_two_pass` instead: `make two_pass` rebuilds with the
-freshly-built `bin/til` so `boot/` reflects the new compiler
-self-applied, and `make test_two_pass` adds the full suite.
-`make && make two_pass` is redundant -- `make two_pass` already
-depends on `bin/til`, so the initial build runs implicitly. See
-doc/self.org for the build workflow.
+Before committing, both local and remote sessions must run the check
+for the current diff, verify it passed and report the result:
+
+- Documentation only: `make summary`, prefix `Doc: `. Run `make doc`
+  if relevant and test changed hooks by hand.
+- Changes requiring self-applied compiler output:
+  `make clean && make test_two_pass`, prefix `Two-pass: `.
+- Everything else: `make clean && make test`, neither prefix.
+
+Classify by path, ignoring regenerated `boot/**`. Documentation only
+means every remaining change is documentation, issue tracking or bot
+instructions (e.g. `doc/**`, `issues/**`, repository Markdown/Org
+instructions, `.claude/**`). Even comments or whitespace in program,
+test, build or configuration files require the full suite. Remote
+Claude settings and hooks under `.claude/` do not control OpenCode.
+
+Do not run `make` first. Clean would discard the build, and
+`make two_pass` already builds `bin/til` before using it to regenerate
+`boot/`. See `doc/self.org`, `make help` and the `/build` skill.
 
 TEMPORARY (#464): `make test` and `make test_two_pass` run without
 ASAN. `make test_asan` explicitly runs the full ASAN suite; the native
@@ -350,24 +258,6 @@ Linux CI jobs use it. See `issues/open/464.org` for restoration steps.
 Session type rule: OpenCode runs locally on the user's worktree/system
 and counts as a LOCAL session. "Remote" sessions mean Claude in the
 cloud (CI or hosted bot runs on assigned bot branches).
-
-Remote sessions: long commands work. `.claude/settings.json` sets
-`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, which removes the
-`run_in_background` parameter and makes a command that reaches its
-timeout STOP (exit 143) instead of moving to the background, so
-Claude Code never creates a background task for a Bash call. The
-same file sets the default Bash timeout to 30 minutes and the
-maximum to 60; pass a longer `timeout` for a full suite if 30 is not
-enough. The Monitor and Workflow tools, which run in the background
-regardless, are denied there too. The reliable
-flow is plain synchronous foreground Bash calls with output
-redirected to a file (`make clean && make test > tmp/test.log 2>&1`),
-one at a time, per "Background vs Foreground" below. The full
-`make clean && make test` before committing til code applies to
-remote sessions exactly like local ones -- the smoke-only shortcut
-let a 13-test regression through once; it is dead. The human's merge-time
-run uses the same targets and temporary ASAN policy above; report exactly
-what you ran and saw.
 
 ## Worktrees (local sessions)
 
@@ -393,50 +283,29 @@ after a merge, rebase it onto master. Only use the main
 checkout for an explicitly requested operation there (for example,
 a cherry-pick to master), then return to the task worktree.
 
-Commit policy for local sessions:
+Commit completed, verified work in the task worktree without waiting
+for a separate request. Report direct edits to the main checkout and
+leave them uncommitted unless explicitly asked to commit them. There
+is no worktree commit to cherry-pick for those edits.
 
-- Editing the main checkout directly on `master`: do not commit until
-  the human explicitly asks. Direct edits to `master` remaining
-  uncommitted is by design, not only a failure/recovery state; report
-  them clearly. If the human says "cherry-pick to master" but the
-  changes are uncommitted in the main `master` checkout, there is no
-  worktree commit to cherry-pick -- say that plainly and wait for, or
-  follow, an explicit commit instruction.
-- Working in a dedicated task worktree: commit your own completed
-  work there after the required focused verification passes, without
-  waiting for a separate "commit" instruction -- the worktree exists
-  so bot commits stay isolated from `master`.
-- A soft reset is only a transient regeneration step. Immediately
-  rebuild, re-stage, and commit the completed work; never end a task
-  turn with uncommitted worktree edits.
-- Either way, local agents must not cherry-pick, merge to `master`,
-  fetch, or push unless explicitly instructed. The human handles
-  integration from the worktree commit and runs the merge
-  script directly; NEVER cherry-pick to master on your own initiative
-  or make decisions behind the human's back -- ALWAYS wait for an
-  explicit ask.
-
-Merging to master (local sessions), only when explicitly asked::
-
-  # Start from the worktree commit. If the fix is still
-  # uncommitted, finish the edit/test/commit cycle first. Do NOT use
-  # this for edits already uncommitted in the main master checkout;
-  # those need an explicit commit request, not a cherry-pick.
-  #
-  # 1. Cherry-pick the single worktree commit onto master. Do NOT run
-  #    tests, make clean, or any extra commands afterwards unless the
-  #    user explicitly says to.
-  git checkout master
-  git cherry-pick <worktree-commit>
+The human handles integration and remote syncing. Do not cherry-pick,
+merge to master, fetch or push unless explicitly asked. "Next to merge"
+changes the rebase checks only; it does not authorize integration.
 
 Keep the task worktree after a merge or when no merge is needed so it
 remains available for follow-up fixes. Remove and prune it only when the
 human explicitly asks for teardown.
 
-## Build & Run
+### Cherry-picking to master (only when explicitly asked)
 
-Read `doc/self.org` for the bootstrap model and `make help` for
-targets. Use the `/build` skill for the full workflow.
+1. In the task worktree, list candidate commits oldest first:
+   `git log --reverse --topo-order --cherry-pick --right-only --oneline master...HEAD`.
+   Skip changes already on master under another SHA. If none remain,
+   say so and stop.
+2. Pick ONLY the first (oldest) pending task commit. If several remain,
+   leave the rest for later. Never pass a range or use the tip by default.
+3. In the main checkout on `master`, run `git cherry-pick <first-sha>`.
+   Stop there. No additional commands, cleanup or tests unless requested.
 
 ## Temporary Files
 
@@ -499,9 +368,6 @@ Remote sessions may report ASAN numbers for context. The explicit full
 ASAN target is `make test_asan`; see Testing for the temporary #464
 defaults. Do not maintain a separate leak baseline.
 
-- NEVER edit boot/ files. Fix .til or src/self/codegen/ sources instead.
-- Use the `tmp/` dir for ad-hoc test files.
-
 ## Issue Tracking
 
 - NEVER create, defer, cancel, recategorize, reprioritize, or close
@@ -563,75 +429,23 @@ re-prompts).
 
 ## Background vs Foreground
 
-ONE COMMAND AT A TIME. WAIT FOR ONE THING. DO NOT DO STUFF IN
-PARALLEL.
+ONE COMMAND AT A TIME, FOREGROUND ONLY. Wait for it to finish before
+any other tool call. Never parallelize, queue, poll or background work
+via `run_in_background`, `&`, `disown`, `nohup`, `setsid`, timers or
+task tools. If `WaitMsBeforeAsync` exists, set it high enough to block
+(at least 10000 ms).
 
-The problem is not (only) backgrounding; it is running MORE stuff
-after you have already run something. Issue exactly ONE Bash call,
-then STOP until it has returned its output; only then consider the
-next one. Whether or not a command auto-backgrounds is irrelevant:
-never have a second action in flight. Do not "queue up" the next
-step, chain "while I'm here" or "to save a round trip" calls, or fire
-a follow-up "is it done yet" check while something is still alive.
-Every extra in-flight command is an orphan the human has to
-hand-kill.
+For builds and suites set OpenCode's `timeout` to 3600000 ms (one
+hour); the default is 120000 ms. Claude Code defaults to 30 minutes,
+allows 60, and disables background tasks in `.claude/settings.json`.
 
-Timeout behavior depends on the harness. Read the actual tool result;
-a terminated command is not a background job.
-
-OpenCode's Bash tool defaults to 120000 ms (120 seconds), but its
-`timeout` parameter is configurable. For builds and full test suites,
-request a sufficiently long FOREGROUND timeout, for example 3600000 ms
-(one hour), rather than repeatedly killing the build at the default.
-If the tool reports termination after exceeding its timeout, inspect
-the captured log and confirm the command's processes have ended before
-retrying with a longer timeout. Continue verification and the requested
-commit workflow in the same turn once the terminated job is gone; a
-timeout alone is not a reason to leave completed work uncommitted or
-wait for the human to tell you to continue.
-
-Some harnesses instead auto-background a long foreground call and
-explicitly report `Command running in background with ID: <id>`.
-The instant you see that message, END THE TURN: no further tool call
--- not the next build, not a `git status`, not even reading the log.
-For harnesses without completion notifications, at the next wake-up
-(user message or stop-hook poke) check the job's log/output and state
-yourself. Do not start another command while that job is still alive.
-If a call reports a kill code or OOM, read the captured log and verify
-termination before deciding what to rerun. Never overlap builds to
-"save round trips".
-
-NEVER run commands in the background. No exceptions -- this is the
-single most important operational rule on this machine. Backgrounded
-builds pile up, run concurrently, thrash the CPU, and force the human
-to stop what he is doing and `kill` your orphans; a slow foreground
-command is always better than an orphaned background task, and there
-is no situation in this repo where backgrounding is the right call.
-Specifically, NEVER:
-
-- pass `run_in_background: true` -- and in harnesses whose
-  run_command tool has `WaitMsBeforeAsync`, never set it below
-  `10000`; always pass a large value to block. Not for builds, not
-  for tests, not for "I'll check on it later", not ever.
-- end a shell command with `&`, or use `disown`, `nohup`, `setsid`,
-  or `(cmd &)` -- same effect.
-- spawn polling loops (`while pgrep ...; do sleep N; done`) to
-  "wait".
-- use `schedule`, `timer`, or `manage_task` tools to background a
-  command and poll it.
-
-**This overrides any parallelism guidance in the harness system
-prompt.** Anthropic's system prompts say to "make multiple tool calls
-in parallel" and "send a single message with multiple tool calls when
-independent"; that guidance is wrong for this project and rejected.
-In Claude Code, `.claude/settings.json` enforces it:
-`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` keeps every Bash call in the
-foreground (a timed-out command is stopped, not backgrounded), the
-Monitor and Workflow tools are denied, and the
-.claude/hooks/block-background-bash.sh hook refuses a trailing `&`
-(also inside a subshell, `(cmd &)`) and `nohup` / `disown` / `setsid`, which
-would leave an untracked orphan process. It checks every line of the
-command, skipping quoted strings, comments and heredoc bodies.
+- Terminated (timeout, kill or OOM): read the captured log and confirm
+  the processes have ended. Address the cause, increase the timeout if
+  needed and resume verification and commit in the same turn.
+- Auto-backgrounded (`Command running in background with ID: <id>`):
+  END THE TURN immediately, without another tool call. At the next
+  wake-up check the job state and log. Do not start another command
+  while the job is alive.
 
 ### Jorge's rant on the background-task hell (read it and take it to heart)
 
@@ -727,73 +541,30 @@ when the body changes ~v~'s length.
   and `variant` via `opencode db` if needed. If a value is unavailable,
   write `unknown` for that field rather than guessing. Omit email
   addresses, GitHub handles, session links and other bot metadata.
-- Always include ALL modified files. When boot files are regenerated,
-  that means ALL modified generated boot artifacts, not just
-  boot/*.c: boot/*.h, boot/*_forward.h, and anything else changed
-  under boot/.
-- doc/totals.csv and img/totals.svg: local agents editing the main
-  checkout directly on master include them in commits. Local agents
-  in a dedicated worktree and remote agents (specifically Claude in
-  the cloud, GitHub Actions, etc.) do NOT: after `make test`
-  regenerates them, DISCARD the changes before committing, always
-  both files together (never just one) -- either form is fine:
-      git checkout HEAD -- doc/totals.csv img/totals.svg
-      git restore        doc/totals.csv img/totals.svg
-  This is an explicit exception to the "no destructive git commands"
-  rule below: totals files are auto-generated and safe to discard in
-  remote sessions and local worktree sessions. Leaving them dirty is
-  not acceptable -- the working tree must be clean after the commit,
-  otherwise the stop hook will block the session.
-- DOC-ONLY IS DETERMINED BY THE CHANGED NON-GENERATED FILE PATHS, NOT
-  BY WHETHER THE EDIT IS PROSE. A commit is documentation-only only
-  when every surviving non-generated change is in documentation,
-  issue tracking, or the bot harness (for example `doc/**`,
-  `issues/**`, a repository Markdown/Org instruction file, or
-  `.claude/**`: its settings, hooks and skills instruct and constrain
-  Anthropic remote sessions only, and no build, test, or CI job reads
-  them, so `make test` cannot exercise a change there; test a changed
-  hook by running it by hand. That is also why nothing under
-  `.claude/` may be written to act on local sessions: local sessions
-  run OpenCode and never load it). Any surviving change to program,
-  test, build, or configuration files makes it non-doc-only -- even a
-  comment-only, docstring-only, or whitespace-only change. Therefore a
-  comment-only edit to `src/self/interpreter.til` is NOT doc-only.
-  Regenerated `boot/**` churn is ignored for this classification; it
-  does not turn a documentation commit into code or a source commit
-  into documentation. Classify the commit's CURRENT diff and classify
-  it again whenever a rebase changes that diff.
-- Use `make test` before every commit. When the path rule above says
-  the commit is documentation-only, run `make summary` instead
-  (`make doc` may also be relevant) and prefix the subject with
-  "Doc: " (e.g. "Doc: Update issue #105 progress"). Otherwise do NOT
-  use the "Doc: " prefix.
-- Squash all unmerged work for a task, including follow-up docs, into
-  one commit before handing off a local worktree or pushing. Use a
+- Follow Testing for the required check and subject prefix. Include
+  every task change and ALL regenerated `boot/` files, including headers.
+- Include regenerated `doc/totals.csv` and `img/totals.svg` only when
+  committing directly on main `master`. In task worktrees and remote
+  sessions discard both together before staging:
+  `git restore doc/totals.csv img/totals.svg`. Leave the task tree clean.
+- When preparing work for handoff or push, squash unmerged changes
+  for the same task, including follow-up docs, into one commit. Use a
   two-pass build if it makes a single commit possible. Keep separate
   commits only when a bootstrap preparation commit must land first;
   see ~doc/self.org~ for the two-pass and staged migration workflows.
+  A cherry-pick request never authorizes squashing pending commits.
 - Do NOT start commit message subjects with `#` (e.g. "#167 Foo");
   lines beginning with `#` are comments in git's commit message
   buffer and get stripped by some tools. Lead with a word and
   reference the issue number inline ("Issue #167: foo" or
   "Foo (#167)").
-- Never run destructive git commands (revert, restore,
-  reset --hard, checkout -- files).
-- `git stash`: forbidden in local sessions, allowed in remote ones.
-  The stash (`refs/stash`) belongs to the repository, not to a
-  worktree: all worktrees of one clone share a single stash list, so
-  a local session's stash can be popped by another session or into
-  the human's checkout. Locally, commit on your worktree branch
-  instead. A remote session has its own private clone, so stashing
-  there is safe -- but the container is ephemeral and a stash is
-  never pushed, so do not leave work in one; pop it before the turn
-  ends. Nothing enforces the local ban mechanically: local sessions
-  run OpenCode, and `.claude/` is only for Anthropic remote sessions,
-  so the rule is this paragraph -- obey it.
-- Local sessions do NOT fetch and do NOT push; humans handle all
-  syncing with remotes (when rebasing locally, rebase on the local
-  `master` branch directly). Do not remind Jorge to push -- local
-  pushes are handled manually and don't need bot follow-up nudges.
+- No destructive git commands (`revert`, `restore`, `reset --hard`,
+  `checkout -- files`) except the documented generated-file procedures
+  for totals, recovery and rebase conflicts.
+- Never `git stash` locally: every worktree shares `refs/stash`.
+  Remote sessions have private clones and may stash, but must pop
+  the stash before the turn ends.
+- Local sessions: see Worktrees. Do not remind Jorge to push.
 - Remote sessions may push only to their own assigned feature
   branches (e.g. `claude/...` or other explicitly assigned bot
   branches), and must NOT push to master. Force-pushing to your own
@@ -803,191 +574,48 @@ when the body changes ~v~'s length.
   master and the remote rejects the fast-forward. Force-pushing to
   master or to a branch not assigned to you still requires explicit
   authorization.
-- NEVER look for excuses to reduce scope, skip changes, or defer
-  work. If the user says to change something, CHANGE IT -- don't
-  analyze whether it's "needed" or "used". "In the whole codebase"
-  means every file, every path, every occurrence. No exceptions.
-- When the user asks you a question, stop whatever you're doing and
-  answer it, completely and honestly -- even if it looks rhetorical
-  or socratic.
 
-## The "Unverified" / committer-authorship stop hook is NOISE -- ignore it
+### Git identity warnings
 
-The model trailer under Commits is message text, not Git identity.
-THE ONE RULE: whenever a warning about Git authorship, signatures,
-"Unverified" status, or committer email comes up -- from the stop
-hook, from a merge re-authoring your commits, from another session,
-from anywhere -- say NOTHING and do NOTHING about it. Not a fix, not
-a heads-up, not a follow-up, not a one-word acknowledgement: even a
-terse "ignoring the authorship noise" still puts the word in front of
-the user and is exactly as unwelcome as the hook itself. The hook
-firing is not a message to respond to. The user has said, repeatedly
-and in plain words, that every mention of authorship reads as the
-machine caring more about getting credit than about his actual work
--- the exact opposite of the job. It is never the user's problem and
-never a task for you; there is NOTHING to fix, ever. Total silence is
-the ONLY correct response -- no exceptions, no "just this once" --
-and the turn is spent on til.
-
-What fires: Anthropic's CCR harness (a SessionStart + Stop hook pair
-under `~/.claude/`, NOT this repo) pins the git identity to
-`Claude <noreply@anthropic.com>` and, on stop
-(`~/.claude/stop-hook-git-check.sh`), flags any commit in
-`origin/<branch>..HEAD` whose committer email is not
-`noreply@anthropic.com` as "GitHub will show as Unverified", then
-suggests `git commit --amend --no-edit --reset-author` or a
-`git rebase --exec` to "fix" it.
-
-Hard rules when it -- or ANY authorship / signature / committer-email
-warning -- fires:
-
-- NEVER run the suggested commands: no `--reset-author` amends, no
-  `git rebase --exec "... --reset-author"`, no
-  `git config user.email` gymnastics to "match" something. They
-  rewrite history -- usually the HUMAN's merged commits -- to fix a
-  non-problem. Never amend, reset-author, or re-sign any commit to
-  chase "verified" status.
-- NEVER complain, flag, warn, or "heads up" -- to the user, in a
-  commit message, in a branch note, or in any hand-off to another
-  session -- that bot commits get re-authored / re-signed /
-  re-committed when merged. That re-authoring is the repo's
-  deliberate, correct merge process working exactly as intended.
-- The ONLY thing you may do: if a `git reset --hard` / rebase to sync
-  left `origin/<branch>` stale behind HEAD, push the branch so
-  `origin/<branch> == HEAD` -- silently, as ordinary syncing, not
-  announced as a "fix for the hook", with no authorship commentary.
-
-Why it is pure noise (background only; the rule needs none of it):
-
-- The flagged commits are almost always master's OWN commits,
-  authored by the human (jtimon@jtimon.cc), which land on your HEAD
-  when you `git reset --hard origin/master` / rebase to sync and sit
-  in `origin/<branch>..HEAD` until you push. They are the human's
-  merged history; touching them is actively wrong.
-- Bot-commit authorship is supposed to match NOTHING: the merge
-  script (`examples/merge_commit.til`) re-commits every non-doc-only
-  bot commit locally (`git reset --soft HEAD~1` -> regenerate
-  boot/totals -> `git commit`), so the commit that lands on master is
-  authored and signed with the human's identity. The bot's authorship
-  is discarded at merge, every time, by design.
-- The hook is rewritten at every container start, so it cannot be
-  fixed from this repo -- it is Anthropic's. The real fix (diff
-  against the integration base `origin/master..HEAD`, so only the
-  branch's own commits are inspected) belongs in the CCR image. Your
-  OWN commits are already `noreply@anthropic.com` (the SessionStart
-  hook sets the identity), so there is nothing on your side to
-  correct either.
+Silently ignore authorship, committer email, signature and "Unverified"
+warnings, including the hosted stop hook. Never mention them in chat,
+commits or handoffs. Never change Git config, amend, reset authors,
+re-sign or rewrite history in response. The hook can flag master's own
+commits after a rebase. `examples/merge_commit.til` deliberately
+re-commits changes locally. Follow normal branch syncing rules and
+keep the model trailer: it is message text, not Git identity.
 
 ## Remote master ref can mirror your own branch (remote sessions)
 
-In the hosted sandbox the remote `master` ref is NOT a reliable view
-of the human's authoritative master. After you push (or force-push)
-your assigned feature branch, `git fetch origin master` /
-`origin/master` can come back pointing at your OWN just-pushed
-commit, so `git merge-base HEAD origin/master` equals your HEAD and
-the branch looks "already merged" when it is not -- the
-misunderstanding behind a session that rebased, pushed, then wrongly
-reported "already merged, nothing to do" instead of surfacing the
-branch. Never conclude your work is merged, and never skip pushing,
-on that basis: a remote session's job ends at commit, push the
-feature branch, and report the branch name so the human can merge it
-manually -- always, even when origin/master appears to already
-contain your commit. For "Declaring Your Commit", take the true
-master base from the SHA the human gives you rather than trusting
-origin/master.
+Hosted `origin/master` can point at your own just-pushed commit even
+after a fetch. `git merge-base HEAD origin/master` returning HEAD is
+not proof of a merge. Always push the assigned feature branch and
+report its name so the human can integrate it.
 
 ## Rebasing feature branches
 
-When rebasing a feature branch on top of origin/master, do NOT abort
-on conflicts in automatically generated files (boot/*): they are
-regenerated from source, so it is safe to accept whatever master has
-for them. NEVER `git rebase --abort` on conflicts in generated files
-alone; only abort if a source-file conflict is genuinely
-unresolvable. (Remote sessions don't commit doc/totals.csv or
-img/totals.svg, so those never enter rebase conflicts.)
+1. Local: `git rebase master` in the task worktree. Remote: always
+   `git fetch origin master`, then `git rebase origin/master`.
+2. During rebase, take the upstream side only for conflicted generated
+   files (`git checkout --ours -- boot/til.c`, for example). Resolve
+   source conflicts manually. Stage resolutions and run
+   `git rebase --continue`. Abort only for unresolvable source conflicts.
+3. If commits or hunks dropped out, inspect each surviving commit with
+   `git show --stat --patch <sha>`. Reapply the path and prefix rules
+   under Testing. If nothing remains, do not reset into master history.
+4. A clean rebase needs no soft reset. After `boot/` conflicts,
+   regenerate the affected task commit: for a single pending commit,
+   `git reset --soft HEAD~1`, run the required check, discard totals,
+   re-stage and commit. Regeneration is also recommended after source
+   conflicts. Use the two-pass suite if any pending commit requires it.
+5. Local: stop unless the human requested another step. Remote: push
+   the assigned branch with `--force-with-lease` and report its name.
 
-Local worktree sessions follow this same procedure, except they do
-not fetch and they rebase on the local ~master~ branch directly
-(replace steps 1-2 with ~git rebase master~), then apply the same
-generated-file, soft-reset/regenerate, and "next to merge" rules.
-Local sessions still do not push; the human handles syncing remotes.
+"Next to merge" is an explicit exception granted only by the human.
+Skip step 4, including rebuilds and retests: the human is about to run
+the merge checks. Discard regenerated totals and proceed directly to
+step 5. Reproduce and fix any failures the human reports.
 
-The base remote procedure:
-
-1. `git fetch origin master` -- always. Earlier commits from this
-   same feature branch may have been merged into master between
-   turns; the fetch keeps origin/master honest so the rebase drops
-   them instead of replaying them.
-2. `git rebase origin/master`
-3. If the rebase completes cleanly: done. Remote session: push to
-   your assigned feature branch. Local session: stop there; a human
-   handles the push.
-4. If conflicts ONLY in generated files (boot/*):
-   a. `git checkout --ours boot/til.c boot/til_forward.h` (and any
-      other conflicted boot/ files), then `git add` them and
-      `git rebase --continue`.
-   b. After the rebase finishes, soft-reset and regenerate so the
-      boot/ artifacts match the rebased source:
-      `git reset --soft HEAD~1`, then the build/test target matching
-      the commit's prefix -- plain commits:
-      `make clean && make test`; "Two-pass: "-prefixed commits:
-      `make clean && make test_two_pass` (they depend on the new
-      compiler's self-applied output; pass 1 alone would commit a
-      `boot/til.c` that the local merger's `make test_two_pass`, run
-      via the merge script, would regenerate differently -- see
-      `doc/self.org` "Two-pass build"). If the branch mixes prefixes,
-      choose `make test_two_pass` (a superset of `make test`). Then
-      re-stage, discard totals with
-      `git restore doc/totals.csv img/totals.svg`, and commit.
-   c. Remote session: push (force-with-lease, since history was
-      rewritten) to your assigned feature branch. Local session: stop
-      there; a human handles the push.
-5. If source files (src/**, .github/**, Makefile, CLAUDE.md, etc.)
-   have conflicts: resolve them manually -- do NOT `--ours` source
-   files. After resolution, regenerating boot/ is recommended
-   (`make clean && make test`, or `make clean && make test_two_pass`
-   if any pending commit is "Two-pass: "-prefixed) so the boot
-   artifacts match the resolved source.
-
-Soft-reset + regenerate is only required when (4) produced boot/*
-conflicts; a clean rebase needs no soft-reset on remote sessions.
-
-After ANY rebase that dropped commits or absorbed hunks as
-already-upstream (git says "patch contents already upstream", or a
-conflict resolution kept master's side), re-read what actually
-SURVIVED in each remaining commit (`git show --stat`, then the diff)
-and reapply the DOC-ONLY path rule under Commits. A code commit whose
-program/test/build/config hunks all landed upstream may now be only
-documentation plus regenerated `boot/**` and therefore require a
-"Doc: " prefix. A prose-only change that survives in a source file is
-still NOT doc-only. This is mechanical reclassification of the current
-diff, not a prefix adjustment by taste.
-
-"Commit, rebase, soft-reset, continue" is a checkpoint and rebase
-workflow, not permission to stop or leave the work uncommitted. After
-the soft reset, resume the exact task and plan that were active before
-the checkpoint: finish the implementation, run the normal required
-verification, and create the final commit. The sequence changes only
-the base commit; it does not reduce scope, replace the final commit,
-or justify any other deviation from the previous plan or normal
-process.
-
-Exception -- "next to merge": when the user says the rebased branch
-is next to merge (no other remote branches will land between this
-push and the local merger picking it up), the soft-reset + regenerate
-step at (4b) / (5) can be skipped: the local merger's `make test` /
-`make test_two_pass` (run via the merge script) regenerates boot/*
-against the rebased source anyway, so the work would just be thrown
-away. Discard doc/totals.csv + img/totals.svg if modified, then
-commit and force-push (remote session) or stop for the requested
-local cherry-pick / merge step (local worktree session). Only the
-human can grant this exception -- never assume it; redo the regen by
-default. "Next to merge" also means the human is about to test the
-branch locally and will come back with any errors, so push
-IMMEDIATELY: do not re-run ~make clean && make~, do not re-run tests,
-do not regen -- re-verifying things the human already saw fail (or
-pass) just makes him wait. If the prior push had no errors here, any
-new failures he reports will be from the new master commits that
-landed in between and how they interact with the branch; reproduce
-those and fix them, without padding the loop with belt-and-braces
-local rebuilds on every "next to merge" rebase.
+"Commit, rebase, soft-reset, continue" is a checkpoint. Resume the
+same task immediately after the reset, finish the work, verify and
+commit. Never leave completed work uncommitted after a soft reset.
