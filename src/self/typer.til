@@ -10102,7 +10102,7 @@ priv flush_generic_pending := proc(mut scope: TypeScope, mut body: Expr, mut ctx
         if prhs.children.len() == 0 { continue }
         switch pstmt.node_type {
         case .Decl(pdd):
-            init_lift_in_body(prhs.children[0], pdd.name, nested, ctx.symbols)
+            init_lift_in_body(prhs.children[0], prhs, pdd.name, nested, ctx)
         case:
         }
     }

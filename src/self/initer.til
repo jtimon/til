@@ -2706,32 +2706,62 @@ priv init_rename_ext_uses := func(mut node: Expr, name: Str, replacement: Sym, s
     }
 }
 
+// #327: lifting removes declarations before the typer sees this block.
+// Check the original names once, before the first lift. Parameters share
+// the function body's scope, but not the scopes of its nested blocks.
+priv init_check_lifted_names := proc(body: Expr, owner: Expr, mut ctx: Context) {
+    mut seen := Set(Sym).new()
+    switch owner.node_type {
+    case .FuncDef(fd):
+        for param : Declaration in fd.sig.params {
+            seen.add(own ctx.symbols.intern(param.name))
+        }
+    case:
+    }
+    for stmt : Expr in body.children {
+        switch stmt.node_type {
+        case .Decl(dd):
+            sym := ctx.symbols.intern(dd.name)
+            if seen.has(sym) {
+                stmt.type_error(format("'", dd.name, "' is already declared in this scope"), ctx)
+            }
+            seen.add(own sym)
+        case:
+        }
+    }
+}
+
 // Namespace methods stay in the type definition. Lift just their local
 // externs so both backends use the same declaration identity, even when
 // different blocks bind the same til name to different native symbols.
-priv init_lift_method_externs := proc(mut node: Expr, path: Str, mut lifted: Vec(Expr), mut symbols: SymbolPool) {
+priv init_lift_method_externs := proc(mut node: Expr, parent: Expr, path: Str, mut lifted: Vec(Expr), mut ctx: Context) {
+    mut checked := false
     for i, mut child : Expr in node.children {
         if node.node_type.is(NodeType.Body).and(is_func_decl(child))
             .and(funcdef_of(child.children[0]).sig.func_type.is_ext()).and(init_is_lift_target(child)) {
+            if checked.not() {
+                init_check_lifted_names(node, parent, ctx)
+                checked = true
+            }
             ref mut dd : Declaration = decl_of_mut(child)
             ref mut fd : FunctionDef = funcdef_of_mut(child.children[0])
             if fd.sig.ext_symbol.len() == 0 { fd.sig.ext_symbol = dd.name.clone() }
             dd.orig_name = dd.name.clone()
             dd.name = priv_c_name(path, format("ext__", lifted.len(), "_", dd.orig_name))
             dd.is_priv = true
-            replacement := symbols.intern(dd.name)
-            init_rename_ext_uses(node, dd.orig_name, replacement, symbols, i.add(1))
+            replacement := ctx.symbols.intern(dd.name)
+            init_rename_ext_uses(node, dd.orig_name, replacement, ctx.symbols, i.add(1))
             lifted.push(own child.clone())
             node.children[i] = Expr.new(own NodeType.Body, child.line, child.col)
         } else {
-            init_lift_method_externs(child, path, lifted, symbols)
+            init_lift_method_externs(child, node, path, lifted, ctx)
         }
     }
 }
 
 // #328: exposed so the typer's pending flush runs the same
 // nested-definition lift on a substituted concrete body.
-init_lift_in_body := proc(mut body: Expr, parent_prefix: Str, mut top_level: Vec(Expr), mut symbols: SymbolPool) {
+init_lift_in_body := proc(mut body: Expr, parent: Expr, parent_prefix: Str, mut top_level: Vec(Expr), mut ctx: Context) {
     if body.node_type.is(NodeType.Body).not() { return }
 
     mut renamings := Map(Str, Str).new()
@@ -2739,6 +2769,7 @@ init_lift_in_body := proc(mut body: Expr, parent_prefix: Str, mut top_level: Vec
 
     for i, mut child : Expr in body.children {
         if init_is_lift_target(child).not() { continue }
+        if lifted_indices.len() == 0 { init_check_lifted_names(body, parent, ctx) }
         switch child.node_type {
         case .Decl(child_dd):
             mangled := format(parent_prefix, "_", child_dd.name)
@@ -2754,7 +2785,7 @@ init_lift_in_body := proc(mut body: Expr, parent_prefix: Str, mut top_level: Vec
 
     if renamings.len() > 0 {
         for mut c : Expr in body.children {
-            init_rewrite_refs(c, renamings, symbols)
+            init_rewrite_refs(c, renamings, ctx.symbols)
         }
     }
 
@@ -2771,20 +2802,20 @@ init_lift_in_body := proc(mut body: Expr, parent_prefix: Str, mut top_level: Vec
             }
             if slot_rhs.children.len() > 0 {
                 ref mut fbody : Expr = slot_rhs.children[0]
-                init_lift_in_body(fbody, slot_dd.name, top_level, symbols)
+                init_lift_in_body(fbody, slot_rhs, slot_dd.name, top_level, ctx)
             }
         } else if slot_rhs.node_type.is(NodeType.StructDef).or(slot_rhs.node_type.is(NodeType.EnumDef)) {
-            init_lift_in_ns_decls(slot_rhs, slot_dd.name, top_level, symbols)
+            init_lift_in_ns_decls(slot_rhs, slot_dd.name, top_level, ctx)
         }
         top_level.push(own slot.clone())
         mut empty_body := Expr.new(own NodeType.Body, slot.line, slot.col)
         body.children[idx] = empty_body
     }
 
-    init_recurse_into_subbodies(body, parent_prefix, top_level, symbols)
+    init_recurse_into_subbodies(body, parent_prefix, top_level, ctx)
 }
 
-priv init_lift_in_ns_decls := proc(mut def: Expr, parent_prefix: Str, mut top_level: Vec(Expr), mut symbols: SymbolPool) {
+priv init_lift_in_ns_decls := proc(mut def: Expr, parent_prefix: Str, mut top_level: Vec(Expr), mut ctx: Context) {
     switch def.node_type {
     case .StructDef(ld_sdd):
         for mut nd : Declaration in ld_sdd.ns_decls {
@@ -2792,7 +2823,7 @@ priv init_lift_in_ns_decls := proc(mut def: Expr, parent_prefix: Str, mut top_le
             if nd.default_expr().node_type.is(NodeType.FuncDef).not() { continue }
             if nd.default_expr().children.len() == 0 { continue }
             ref mut nbody : Expr = nd.default_expr_mut().children[0]
-            init_lift_in_body(nbody, parent_prefix, top_level, symbols)
+            init_lift_in_body(nbody, nd.default_expr(), parent_prefix, top_level, ctx)
         }
     case .EnumDef(ld_edd):
         for mut nd : Declaration in ld_edd.ns_decls {
@@ -2800,32 +2831,32 @@ priv init_lift_in_ns_decls := proc(mut def: Expr, parent_prefix: Str, mut top_le
             if nd.default_expr().node_type.is(NodeType.FuncDef).not() { continue }
             if nd.default_expr().children.len() == 0 { continue }
             ref mut nbody : Expr = nd.default_expr_mut().children[0]
-            init_lift_in_body(nbody, parent_prefix, top_level, symbols)
+            init_lift_in_body(nbody, nd.default_expr(), parent_prefix, top_level, ctx)
         }
     case:
     }
 }
 
-priv init_recurse_into_subbodies := proc(mut body: Expr, parent_prefix: Str, mut top_level: Vec(Expr), mut symbols: SymbolPool) {
+priv init_recurse_into_subbodies := proc(mut body: Expr, parent_prefix: Str, mut top_level: Vec(Expr), mut ctx: Context) {
     for mut c : Expr in body.children {
-        init_recurse_into_expr(c, parent_prefix, top_level, symbols)
+        init_recurse_into_expr(c, parent_prefix, top_level, ctx)
     }
 }
 
-priv init_recurse_into_expr := proc(mut e: Expr, parent_prefix: Str, mut top_level: Vec(Expr), mut symbols: SymbolPool) {
+priv init_recurse_into_expr := proc(mut e: Expr, parent_prefix: Str, mut top_level: Vec(Expr), mut ctx: Context) {
     if e.node_type.is(NodeType.Body) {
-        init_lift_in_body(e, parent_prefix, top_level, symbols)
+        init_lift_in_body(e, e, parent_prefix, top_level, ctx)
         return
     }
     if e.node_type.is(NodeType.FuncDef) {
         if e.children.len() > 0 {
             ref mut fbody : Expr = e.children[0]
-            init_lift_in_body(fbody, parent_prefix, top_level, symbols)
+            init_lift_in_body(fbody, e, parent_prefix, top_level, ctx)
         }
         return
     }
     for mut c : Expr in e.children {
-        init_recurse_into_expr(c, parent_prefix, top_level, symbols)
+        init_recurse_into_expr(c, parent_prefix, top_level, ctx)
     }
 }
 
@@ -6170,7 +6201,7 @@ priv init_declarations_unit := proc(path: Str, mut program: Expr, mut scope: Typ
             ref mut members : Vec(Declaration) = def_ns_decls_mut(lrhs)
             for mut member : Declaration in members {
                 if member.default_value.is_some().and(member.default_expr().node_type.is(NodeType.FuncDef)) {
-                    init_lift_method_externs(member.default_expr_mut(), path, nested_lifted, ctx.symbols)
+                    init_lift_method_externs(member.default_expr_mut(), lrhs, path, nested_lifted, ctx)
                 }
             }
             continue
@@ -6187,7 +6218,7 @@ priv init_declarations_unit := proc(path: Str, mut program: Expr, mut scope: Typ
             continue
         }
         ref lift_dd : Declaration = decl_of(lstmt)
-        init_lift_in_body(lrhs.children[0], lift_dd.name, nested_lifted, ctx.symbols)
+        init_lift_in_body(lrhs.children[0], lrhs, lift_dd.name, nested_lifted, ctx)
     }
     for l : Expr in nested_lifted {
         program.children.push(own l.clone())

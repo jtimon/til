@@ -2537,6 +2537,19 @@ main := proc(args: ..Str) returns I64 {
     // Issue #519: ext bindings declared inside function bodies, lifted
     // with their C symbols; abs and getenv exist on every host.
     add_both(tests, "test/ext_local.til", flags)
+    // Same-block collisions must point to the second declaration, before
+    // lifting can give the two bindings distinct private names.
+    ext_local_checks := CountCheck.[
+        CountCheck(needle = "10:9: error: 'convert' is already declared in this scope", expected_count = 1),
+        CountCheck(needle = "14:13: error: 'before' is already declared in this scope", expected_count = 1),
+        CountCheck(needle = "16:13: error: 'after' is already declared in this scope", expected_count = 1),
+        CountCheck(needle = "18:9: error: 'n' is already declared in this scope", expected_count = 1),
+        CountCheck(needle = "25:5: error: 'same' is already declared in this scope", expected_count = 1),
+        CountCheck(needle = "5 type error(s) found", expected_count = 1)]
+    add_counts(tests, "ext_local_errors_interp", "typer",
+        format(til_bin, " interpret test/ext_local_errors.til"), ..ext_local_checks)
+    add_counts(tests, "ext_local_errors_build", "typer",
+        format(til_bin, " build", asan_flag, " test/ext_local_errors.til"), ..ext_local_checks)
     // Issue #506: ext bindings named apart from their C symbols -- a priv
     // one, an imported public one, struct and enum namespace members
     // (ext_symbol "setenv" / "unsetenv");
