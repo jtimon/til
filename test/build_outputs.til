@@ -121,7 +121,7 @@ check_browser_shell := proc(compiler: Str) {
     File.writefile(format(support, "/vendor/raylib/build-wasm32/libraylib.a"), "")!
     File.writefile(format(WORK, "/browser.til"), "mode gui\nmain := proc() { InitWindow(320, 240, \"browser\".c_str) }\n")!
     script := format(WORK, "/browser-cc.sh")
-    File.writefile(script, "#!/bin/sh\nwhile [ \"$#\" -gt 0 ]; do\ncase \"$1\" in\n-o) out=$2; shift 2;;\n--shell-file) shell=$2; shift 2;;\n-DTIL_BUILD_STAMP=*) stamp=${1#*=}; shift;;\n*) shift;;\nesac\ndone\ncp \"$shell\" \"$out\" || exit 1\nprintf '\\n<!--til-build-stamp:%s;-->\\n' \"$stamp\" >> \"$out\"\n")!
+    File.writefile(script, "#!/bin/sh\nwhile [ \"$#\" -gt 0 ]; do\ncase \"$1\" in\n-c) compile=1; shift;;\n-o) out=$2; shift 2;;\n--shell-file) shell=$2; shift 2;;\n-DTIL_BUILD_STAMP=*) stamp=${1#*=}; shift;;\n*) shift;;\nesac\ndone\nif [ \"$compile\" = 1 ]; then : > \"$out\"; exit; fi\ncp \"$shell\" \"$out\" || exit 1\nprintf '\\n<!--til-build-stamp:%s;-->\\n' \"$stamp\" >> \"$out\"\n")!
     cc := format("--cc=sh ", root, "/", script)
     placed_abs := format(root, "/", placed)
     check_command(Cmd.new(placed_abs, "build", "--target=wasm32", cc, "-o", "browser.html", "browser.til"), "")
@@ -179,6 +179,9 @@ main := proc(args: ..Str) {
         }
         if File.is_file(format(WORK, "/gen/til/", stem, ".c")).not() {
             panic("missing directory-preserving C: ", stem)
+        }
+        if File.is_file(format(WORK, "/gen/til/", stem, "_ext.o")).not() {
+            panic("missing directory-preserving runtime object: ", stem)
         }
     }
     // Dot components and absolute spellings of the same source share the

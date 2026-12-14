@@ -99,7 +99,7 @@ main := proc(args: ..Str) {
                     panic("inconsistent program/link_c flags: ", line)
                 }
             }
-            if commands != 2 { panic("expected link_c and main compile commands: ", flags) }
+            if commands != 3 { panic("expected link_c, runtime and main compile commands: ", flags) }
         }
     }
     for target : Str in Str.["linux-arm64", "macos-arm64", "android-arm64"] {

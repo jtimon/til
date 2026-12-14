@@ -1,6 +1,6 @@
 # priority: medium
 # category: optimizations
-** OPEN #533 Stop recompiling ext.c in every C-backend build
+** WIP #533 Stop recompiling ext.c in every C-backend build
 
 Every ~til build~ of an executable on the C backend hands the C compiler
 the program's generated C AND ~src/self/codegen/ext.c~ (6.3k lines) in one

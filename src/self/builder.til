@@ -385,14 +385,12 @@ priv compile_c := proc(c_path: Str, bin_path: Str, ext_c_path: Str, user_c_path:
     }
     mut extra := toolchain_extra_args(target, compiler).format(windows_object_args(target, compiler))
     if wasm_gui {
-        // emcc (clang-based) needs the emscripten -s link/runtime flags on
-        // top of the warning flags; no -Wno-* suppressions here either.
-        extra = format(" ", GENERATED_C_WARNINGS, " -sUSE_GLFW=3 -sASYNCIFY -sALLOW_MEMORY_GROWTH=1")
+        // Keep emcc's link-only settings off the object compiles (-Werror).
+        extra = format(" ", GENERATED_C_WARNINGS, " -sUSE_GLFW=3")
     }
     extra = extra.format(build_flags, windows_toolchain_map_args(target, compiler), clang_resource_map_args(target, compiler, ext_c_dir(ext_c_path), ext_c_dir_mapped(ext_c_dir(ext_c_path))))
 
-    // ASAN builds run under the same full -Werror as non-ASAN (single cc
-    // invocation, so the flags cover compile and link in one go).
+    // ASAN builds run under the same full -Werror as non-ASAN.
     // -fsanitize=address used to mutate the CFG enough that GCC mis-fired
     // -Werror=return-type on exhaustive non-void functions (issue #240
     // demoted it with -Wno-error=return-type). The emitter now terminates
@@ -436,8 +434,7 @@ priv compile_c := proc(c_path: Str, bin_path: Str, ext_c_path: Str, user_c_path:
         }
     }
 
-    // Pin the emitted C ABI to the loader-stamped USize width. The generated
-    // .c and ext.c are compiled in one invocation, so one define covers both.
+    // Pin every object to the loader-stamped USize width.
     mut usize_flags := " -DTIL_USIZE32"
     if usize64 { usize_flags = " -DTIL_USIZE64" }
     // #313: the own-pointer storage follows from it (ext.h).
@@ -449,13 +446,13 @@ priv compile_c := proc(c_path: Str, bin_path: Str, ext_c_path: Str, user_c_path:
     // Both name the compiler's support tree, which may hold a space (#483).
     ext_c_arg := shell_path(ext_c_path)
 
+    c_dot := c_path.rfind(".")
+    mut c_base := c_path
+    if c_dot > c_path.rfind("/") { c_base = c_path.substr(0, c_dot.to_usize()) }
+
     // If link_c files present, compile each to .o separately with -include forward.h
     mut user_part := ""
     if uc.len() > 0 {
-        c_slash := c_path.rfind("/")
-        c_dot := c_path.rfind(".")
-        mut c_base := c_path
-        if c_dot > c_slash { c_base = c_path.substr(0, c_dot.to_usize()) }
         fwd_path := c_base.format("_forward.h")
 
         // Split space-separated link_c files and compile each individually
@@ -510,23 +507,31 @@ priv compile_c := proc(c_path: Str, bin_path: Str, ext_c_path: Str, user_c_path:
     mut wasm_js_flags := ""
     if target.is(Target.Wasm32) {
         wasm_js_flags = " -sSINGLE_FILE -sALLOW_MEMORY_GROWTH=1"
-        if wasm_gui { wasm_js_flags = format(" -sSINGLE_FILE --shell-file ", shell_path(gui_shell)) }
+        if wasm_gui { wasm_js_flags = format(wasm_js_flags, " -sASYNCIFY --shell-file ", shell_path(gui_shell)) }
     }
 
-    // #442: what produced this executable, for a later reuse check. Only
-    // the main compile defines it: ext.c holds the constant.
+    // #442: what produced this executable, for a later reuse check.
     mut stamp_flag := ""
     if build_stamp.len() > 0 { stamp_flag = format(" -DTIL_BUILD_STAMP=", build_stamp) }
 
+    compile_flags := format(werr, asan_flags, prof_flags, usize_flags, stamp_flag)
     if target_links_named_objects(target) {
-        return compile_c_named_objects(compiler, extra, format(werr, asan_flags, prof_flags, usize_flags, stamp_flag),
+        return compile_c_named_objects(compiler, extra, compile_flags,
             format(asan_flags, prof_link_flags, target_link_extra_args(target, compiler), dyn_flag),
             ext_dir, bin_path, c_path, ext_c_arg, format(user_part, lf, " ", sys_libs))
     }
 
-    cmd := compiler.format(extra, werr, asan_flags, prof_flags, usize_flags, stamp_flag, prof_link_flags, target_link_extra_args(target, compiler), wasm_js_flags, " -g", dyn_flag, " -I", ext_dir,
+    // #533: keep the runtime object beside the generated C, as on macOS.
+    // It still carries this program's stamp, so concurrent builds must
+    // not write a common ext.o between compilation and linking.
+    ext_object := c_base.format("_ext.o")
+    if system_cmd(compiler.format(extra, compile_flags, " -g -I", ext_dir, " -c ", ext_c_arg, " -o ", ext_object)) != 0 {
+        println("error: ext.c compilation failed")
+        return 1
+    }
+    cmd := compiler.format(extra, compile_flags, prof_link_flags, target_link_extra_args(target, compiler), wasm_js_flags, " -g", dyn_flag, " -I", ext_dir,
         " -o ", bin_path, " ", c_path,
-        " ", ext_c_arg, user_part, lf,
+        " ", ext_object, user_part, lf,
         " ", sys_libs)
 
     result := system_cmd(cmd)
