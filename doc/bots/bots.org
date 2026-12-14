@@ -371,28 +371,27 @@ what you ran and saw.
 
 ## Worktrees (local sessions)
 
-When a task spans multiple files or multiple commits, create a
-dedicated git worktree so the task stays isolated and the main tree
-is free for other work. Keep using that same worktree for follow-up
-commits on the same task thread -- do NOT create a fresh sibling
-worktree for each next commit; rebase the existing worktree onto
-master after merged work lands, then continue there. Once the
-worktree exists, all subsequent inspection, discussion, edits,
-builds, tests, and follow-up fixes for the task happen there by
-default. The main checkout is only for the exact master operation the
-human explicitly requested (for example, a cherry-pick to master);
-after that operation finishes, immediately return to the task
-worktree unless the human explicitly says to do more on master.
+Every local session (including OpenCode) uses its own task worktree
+by default, even for a single file or commit. At session start run
+`git rev-parse --path-format=absolute --git-dir --git-common-dir`.
+Different paths mean a linked worktree; identical paths mean the main
+checkout. Reuse this task's worktree if launched there or resuming
+the task. Otherwise create a new one from local `master` without
+waiting for a reminder. Choose an unused name; never take over
+another session's worktree.
 
 Directory: `~/sync/data_common/code/jt/til_worktrees/<descriptive-name>`
 -- outside the repo, so worktrees never appear as untracked files in
 `git status` of the main tree. Setup::
 
   mkdir -p ~/sync/data_common/code/jt/til_worktrees
-  git worktree add ~/sync/data_common/code/jt/til_worktrees/<name> [HEAD|master]
+  git worktree add --detach ~/sync/data_common/code/jt/til_worktrees/<name> master
 
-For a new branch, add `-b <branch-name>`. All `make` targets work
-from the worktree; the main tree stays clean.
+Use the task worktree's absolute paths and command working directory
+for all inspection, edits, builds, tests and commits. For follow-ups
+after a merge, rebase it onto master. Only use the main
+checkout for an explicitly requested operation there (for example,
+a cherry-pick to master), then return to the task worktree.
 
 Commit policy for local sessions:
 
@@ -412,14 +411,14 @@ Commit policy for local sessions:
   turn with uncommitted worktree edits.
 - Either way, local agents must not cherry-pick, merge to `master`,
   fetch, or push unless explicitly instructed. The human handles
-  integration from the committed worktree branch and runs the merge
+  integration from the worktree commit and runs the merge
   script directly; NEVER cherry-pick to master on your own initiative
   or make decisions behind the human's back -- ALWAYS wait for an
   explicit ask.
 
 Merging to master (local sessions), only when explicitly asked::
 
-  # Start from a committed worktree branch. If the fix is still
+  # Start from the worktree commit. If the fix is still
   # uncommitted, finish the edit/test/commit cycle first. Do NOT use
   # this for edits already uncommitted in the main master checkout;
   # those need an explicit commit request, not a cherry-pick.
@@ -428,7 +427,7 @@ Merging to master (local sessions), only when explicitly asked::
   #    tests, make clean, or any extra commands afterwards unless the
   #    user explicitly says to.
   git checkout master
-  git cherry-pick <worktree-branch-name>
+  git cherry-pick <worktree-commit>
 
 Keep the task worktree after a merge or when no merge is needed so it
 remains available for follow-up fixes. Remove and prune it only when the
@@ -718,6 +717,16 @@ when the body changes ~v~'s length.
 
 ## Commits
 
+- End every bot commit (local or remote, including docs and squashes)
+  with a blank line followed by one plain-text trailer:
+
+      Co-Authored-By: <model ID> (effort: <level>)
+
+  Use the exact model and reasoning effort active at commit time. In
+  OpenCode, check the current assistant message's `providerID/modelID`
+  and `variant` via `opencode db` if needed. If a value is unavailable,
+  write `unknown` for that field rather than guessing. Omit email
+  addresses, GitHub handles, session links and other bot metadata.
 - Always include ALL modified files. When boot files are regenerated,
   that means ALL modified generated boot artifacts, not just
   boot/*.c: boot/*.h, boot/*_forward.h, and anything else changed
@@ -804,7 +813,8 @@ when the body changes ~v~'s length.
 
 ## The "Unverified" / committer-authorship stop hook is NOISE -- ignore it
 
-THE ONE RULE: whenever ANYTHING about commit authorship, signatures,
+The model trailer under Commits is message text, not Git identity.
+THE ONE RULE: whenever a warning about Git authorship, signatures,
 "Unverified" status, or committer email comes up -- from the stop
 hook, from a merge re-authoring your commits, from another session,
 from anywhere -- say NOTHING and do NOTHING about it. Not a fix, not
