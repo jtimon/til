@@ -885,10 +885,19 @@
   repeated loop failures and rethrowing. Generated ~!~ failures preserve the
   source location, stdout diagnostic and exit status 1 through ordinary core
   ~panic~ calls, just like explicit user panics. The old generated-bang pattern
-  recognizer and special diagnostic emitter have been removed. Other exception
-  types remain unsupported. A proven-clear error branch also permits existing constant
+  recognizer and special diagnostic emitter have been removed. A proven-clear
+  error branch also permits existing constant
   SIMD lane reads after a successful load; possibly throwing calls invalidate
   that proof, including at loop exits.
+
+  Other errors use the same prepared control flow, with the full I64 tag and
+  the frontend's typed payload slots. Only comparison with zero proves that
+  no error remains; a failed test for one tag can leave another pending.
+  Fieldless errors, primitive and Str payloads, supported structs and enums,
+  and the ordinary checked arithmetic bodies are covered by ~test/errors.til~.
+  Its throwing Tuple result uses the prepared Tuple allocation, push, checked
+  read and delete bodies. MLIR implements the reflection needed there for
+  primitive and Str elements. Other Tuple element types remain unsupported.
 
   Vector bounds checks test ~start <= count~ before ~count-start >= N~.
   The emitter forms the data address only in the successful block, uses
@@ -950,8 +959,8 @@
   set. Constructors use the shared frontend's positional/default
   field lowering. Mutable locals, whole-value assignment, field reads/writes,
   nested field aliases, auto-generated clone and size are supported. These
-  values have no owning fields or nontrivial destructor;
-  empty runtime structs are not yet supported in this increment.
+  values have no owning fields or nontrivial destructor. Empty structs use
+  one byte of storage, matching the C backend.
   Source-defined clone functions can be emitted through the normal namespace
   callable path when their bodies use the supported subset. Heap-outer owning
   user parameters use the native pointer-to-owned-outer convention; borrowed
