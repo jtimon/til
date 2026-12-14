@@ -1,0 +1,39 @@
+mode test
+
+import("../examples/lib/editor_document")
+
+priv replacement := func() returns OpenOutcome {
+    return OpenOutcome.Opened(SelectedDocument(name="other.txt", contents="replacement"))
+}
+
+priv check_edit_during_open := func(outcome: OpenOutcome, status: Str) {
+    mut doc := EditorDocument(filename="note.txt")
+    doc.edit("draft")
+    doc.begin_open()
+    doc.edit("draft\nnewer edit")
+    assert(!doc.apply_open(outcome))
+    assert_eq(Str, doc.status, status)
+    assert_eq(Str, doc.filename, "note.txt")
+    assert_eq(Str, join(doc.lines, "\n"), "draft\nnewer edit")
+    assert(doc.dirty)
+
+    // The same edit predates the next request, so it must not block it.
+    doc.begin_open()
+    assert(doc.apply_open(replacement()))
+    assert_eq(Str, doc.status, "Opened")
+    assert_eq(Str, doc.filename, "other.txt")
+    assert_eq(Str, join(doc.lines, "\n"), "replacement")
+    assert(!doc.dirty)
+}
+
+test_edit_during_read := test() {
+    check_edit_during_open(replacement(), "Open skipped: document edited")
+}
+
+test_edit_before_cancellation := test() {
+    check_edit_during_open(OpenOutcome.Cancelled, "Cancelled")
+}
+
+test_edit_before_read_failure := test() {
+    check_edit_during_open(OpenOutcome.Failed("unavailable"), "Read failed: unavailable")
+}

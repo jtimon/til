@@ -2469,6 +2469,7 @@ main := proc(args: ..Str) returns I64 {
     add_both(tests, "test/callable_replacement.til", flags)
     add_both(tests, "test/regression.til", flags)
     add_both(tests, "test/repl_editor.til", flags)
+    add_both(tests, "test/editor_open.til", flags)
     add_both(tests, "test/files.til", flags)
     if host_os() == "windows" { add_both(tests, "test/directory_windows.til", flags) }
     add_both(tests, "test/csv.til", flags)
