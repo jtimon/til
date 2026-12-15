@@ -217,9 +217,9 @@ namespace:
     is_absolute := func(path: Str) returns Bool {
         if path.starts_with("/") { return true }
         if path.len() < 3 { return false }
-        if path.get(1).neq(':') { return false }
-        if path.get(2).neq('/').and(path.get(2).neq('\\')) { return false }
-        ref c : I8 = path.get(0)
+        if path[1].neq(':') { return false }
+        if path[2].neq('/').and(path[2].neq('\\')) { return false }
+        ref c : I8 = path[0]
         if c.gte('A').and(c.lte('Z')) { return true }
         return c.gte('a').and(c.lte('z'))
     }

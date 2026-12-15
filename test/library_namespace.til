@@ -55,8 +55,12 @@ check_core_failures := proc(executable: Str) {
         if kind == 4 {
             if output != format("namespace-test: panic: left/right", c_newline()) { panic("shared panic output mismatch: ", output) }
         } else {
-            require_contains(output, "src/core/str.til:")
-            mut message := "Str.get: index out of bounds"
+            // #536: a bad index is an OutOfBounds the shared core throws, and
+            // the subscript in the library is where it turns into a panic.
+            mut origin := "str_failures.til:"
+            mut message := "uncaught throw 'OutOfBounds'"
+            if kind != 1 { origin = "src/core/str.til:" }
+            require_contains(output, origin)
             if kind == 2 { message = "Str.push_str: capacity exceeded" }
             if kind == 3 { message = "Str.push_str: cannot mutate a string view or literal" }
             if output.ends_with(format(": panic: ", message, c_newline())).not() {

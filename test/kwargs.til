@@ -23,7 +23,7 @@ test_kwargs_multiple := test() {
 
 greet := func(name: Str, opts: ...) returns Str {
     if opts.has("prefix") {
-        ref p : Str = opts.get("prefix")
+        ref p : Str = opts["prefix"]
         return p.clone().format(" ", name)
     }
     return name
@@ -115,7 +115,7 @@ combo_sum := func(_label: Str, items: ..I64, opts: ...) returns I64 {
         total = total.add(n)
     }
     if opts.has("bias") {
-        ref b : I64 = opts.get("bias")
+        ref b : I64 = opts["bias"]
         total = total.add(b)
     }
     return total
@@ -155,7 +155,7 @@ combo_label := func(_a: Str, items: ..I64, label: Str = "default", opts: ...) re
         total = total.add(n)
     }
     if opts.has("bias") {
-        ref b : I64 = opts.get("bias")
+        ref b : I64 = opts["bias"]
         total = total.add(b)
     }
     return label.clone().format(":", total.to_str())
@@ -185,7 +185,7 @@ MethodCombo := struct {
                 total = total.add(n)
             }
             if opts.has("bias") {
-                ref b : I64 = opts.get("bias")
+                ref b : I64 = opts["bias"]
                 total = total.add(b)
             }
             return label.clone().format(":", total.to_str())

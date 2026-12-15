@@ -1410,6 +1410,39 @@ authoritative on the til side: ~fwrite(s->c_str, 1, s->count,
 owned strings alike.  Prefer the count-bounded C API when the
 function offers one.
 
+** Passing a slice to C
+
+A ~Slice(T)~ (~[]T~) is a pointer to its first element and an element
+count, and it owns neither. Today that compiles to the C struct
+~{ U8 *data; USize count; }~ for every ~T~, but
+~Slice~ is a plain ~struct~, so the order is not a promise (see the
+field-layout contract below). Do not declare a C parameter as a slice
+and do not hand C the address of one. Pass the two parts, as C APIs
+expect anyway:
+
+#+begin_src til
+bytes := U8.[1, 2, 3, 4]
+view := bytes[1..]
+other := U8.[2, 3, 4]
+// int memcmp(const void *a, const void *b, size_t len);
+same := memcmp(view.data, other[..].data, view.len().to_uptr().mul(U8.size().to_uptr()))
+#+end_src
+
+- ~view.data~ is the address of element 0 of the view, inside the Vec
+  or Array that owns the elements. Nothing is copied. C APIs count
+  BYTES more often than elements: multiply by ~T.size()~.
+- ~view.len()~ can be 0 (~bytes[4..]~). ~data~ then still points just
+  past the owner's last element, or is null for a view of an empty
+  owner; C must not read through it.
+- The elements are the owner's, laid out as the owner lays them out:
+  contiguous, ~T.size()~ bytes each. That matches a C array only when
+  ~T~ itself matches the C element type (a number, or an ~ext_struct~).
+- C may keep the pointer only while the owner lives and is not grown,
+  shrunk or cleared. The compiler keeps the owner alive through the
+  view's last use in til code; it does not see what C stores.
+- C may write through the pointer only when til code could: a ~mut~
+  view of a ~mut~ owner.
+
 ** ext_struct vs struct: the field-layout contract
 
 ~ext_struct~ is not just "a struct whose methods live in C".  Its

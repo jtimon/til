@@ -56,12 +56,12 @@ TestErrorExpectation := struct {
 priv test_error_number_len := func(text: Str, pos: USize) returns USize {
     mut end := pos
     while end < text.len() {
-        ref c : I8 = text.get(end)
+        ref c : I8 = text[end]
         if c.gte('0').and(c.lte('9')).not() { break }
         end++
     }
     if end.eq(pos).or(end.eq(text.len())) { return 0 }
-    if text.get(end) != ':' { return 0 }
+    if text[end] != ':' { return 0 }
     return end - pos
 }
 
@@ -87,7 +87,7 @@ parse_test_error_expectation := func(text: Str) returns TestErrorExpectation {
         out.col = text.substr(pos, col_len).to_i64()
         pos = pos + col_len + 1
     }
-    if pos.lt(text.len()).and(text.get(pos) == ' ') { pos++ }
+    if pos.lt(text.len()).and(text[pos] == ' ') { pos++ }
     out.message = text.substr(pos, text.len() - pos).clone()
     return out
 }

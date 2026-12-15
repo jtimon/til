@@ -173,10 +173,10 @@ priv gc_audit_strip_counter := func(name: Str) returns Str {
     mut run_end : I64 = -1
     mut i : USize = 0
     while i < name.len() {
-        if name.get(i).gte('0').and(name.get(i).lte('9')) {
+        if name[i].gte('0').and(name[i].lte('9')) {
             run_start = i.to_i64()
             mut j := i
-            while j.lt(name.len()).and(name.get(j).gte('0')).and(name.get(j).lte('9')) {
+            while j.lt(name.len()).and(name[j].gte('0')).and(name[j].lte('9')) {
                 j++
             }
             run_end = j.to_i64()

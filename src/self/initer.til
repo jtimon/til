@@ -5619,7 +5619,7 @@ priv init_expand_throwing_adapter := proc(mut stmt: Expr, scope: TypeScope, mut 
         signature_name, ", arguments, error_value, keywords = keywords)?; if error_value.len() > 0 { ")
     for error_type : Str in signature.throw_types {
         source = format(source, "if error_value.type_at(0) == dyn_type_to_str(", error_type, ") { throw ",
-            error_type, ".clone(error_value.get(0)) }; ")
+            error_type, ".clone(error_value[0]) }; ")
     }
     source = format(source, "panic(\"throwing adapter received an undeclared error type\") }; return result }")
     mut mode := ""
@@ -6922,6 +6922,37 @@ init_require_simd := proc(elem: Str, width: USize, line: U32, col: U32, mut ctx:
     program.add_child(own decl)
     path := ctx.path.clone()
     if init_declarations_unit(path, program, ctx.scope, ctx, false) != 0 { panic("failed to materialize SIMD conversion type") }
+    start := ctx.generic_pending.children.len()
+    ctx.generic_pending.take_children(program)
+    init_refresh_seeded_scope_defs(ctx.generic_pending, ctx.scope, ctx.symbols)
+    init_refresh_interp_type_defs_from(ctx.generic_pending, start, ctx)
+    return name
+}
+
+// A list literal with no written element type (`[first, second]`) learns it
+// during type inference, from its first element, so its instance is found
+// there too. Queued through the same late path as init_require_simd.
+// `container` is "array" or "vec"; `elem` the resolved element type.
+init_require_list_instance := proc(literal: Expr, container: Str, elem: Str, mut ctx: Context) returns Str {
+    mut name := format("Vec__", elem)
+    if container == "array" { name = array_literal_instance_name(literal, elem) }
+    if ctx.scope.get_struct(name, ctx.symbols).is_some() { return name }
+    mut program := Expr.new(own NodeType.Body, literal.line, literal.col)
+    if container == "array" {
+        program.add_child(own init_synth_array_inst_decl(literal, elem, name, literal.line, literal.col, ctx.symbols))
+    } else {
+        program.add_child(own init_synth_vec_inst_decl(elem, literal.line, literal.col, ctx.symbols))
+    }
+    path := ctx.path.clone()
+    // The unit's steps stop at the first error counted. One reported
+    // earlier, somewhere else in the program, is not this unit's: without
+    // setting it aside the instance came out half built, and every use of
+    // the literal added an error of its own to the real one.
+    earlier := ctx.errors
+    ctx.errors = 0
+    failed := init_declarations_unit(path, program, ctx.scope, ctx, false)
+    ctx.errors = ctx.errors + earlier
+    if failed != 0 { panic("failed to materialize the list literal's type ", name) }
     start := ctx.generic_pending.children.len()
     ctx.generic_pending.take_children(program)
     init_refresh_seeded_scope_defs(ctx.generic_pending, ctx.scope, ctx.symbols)

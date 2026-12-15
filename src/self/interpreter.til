@@ -617,7 +617,7 @@ call_throwing := macro(E: Type) returns FuncDef {
         mut error_value := Tuple.new()
         result := self.invoke_throwing(E, arguments, error_value, keywords = keywords)?
         if error_value.len() > 0 {
-            throw E.clone(error_value.get(0))
+            throw E.clone(error_value[0])
         }
         return result
     }
@@ -8002,7 +8002,8 @@ priv interp_callback_pack_variadic := proc(elem: Str, arguments: Tuple, start: U
         mut packed := Tuple.new()
         for i in start..start.add(count) {
             name := arguments.type_at(i).clone()
-            copied : Dynamic = interp_callback_error_copy(name, arguments.get(i), ctx, true)
+            ref element : Dynamic = arguments[i]
+            copied : Dynamic = interp_callback_error_copy(name, element, ctx, true)
             packed.push_type_name(own name, own copied)
         }
         adopt(Tuple, storage, own packed)
@@ -8013,7 +8014,8 @@ priv interp_callback_pack_variadic := proc(elem: Str, arguments: Tuple, start: U
     mut data : Dynamic = 0
     if count > 0 { data = calloc(count, stride) }
     for i in 0..count {
-        copied : Dynamic = interp_callback_error_copy(elem, arguments.get(start + i), ctx, true)
+        ref element : Dynamic = arguments[start + i]
+        copied : Dynamic = interp_callback_error_copy(elem, element, ctx, true)
         memcpy(ptr_add(data, i.mul(stride)), copied, stride)
         EvalHeap.heap_free(own copied)
     }
@@ -8035,7 +8037,8 @@ priv interp_callback_pack_keywords := proc(keywords: KwargsMap, mut ctx: Context
     mut packed := KwargsMap.new()
     for key, value : Tuple in keywords.items {
         name := value.type_at(0).clone()
-        copied : Dynamic = interp_callback_error_copy(name, value.get(0), ctx, true)
+        ref element : Dynamic = value[0]
+        copied : Dynamic = interp_callback_error_copy(name, element, ctx, true)
         // A map key can itself be a view into a short-lived host string.
         // Materialize it before Map.set clones it into guest-owned storage.
         key_copy := format(key)
@@ -8177,15 +8180,16 @@ priv interp_call_callable := proc(mut session: InterpSession, mut lp: LoadedProg
             copy = interp_callback_pack_keywords(keywords, lp.ctx)
         } else {
             input_index := interp_callback_param_argument(expected, arguments.len(), i)
+            ref argument : Dynamic = arguments[input_index]
             if param.own_type.is(OwnType.Ref) {
                 t := type_from_name_init_name(name, lp.ctx.scope, lp.ctx.symbols)
                 mut callable_types := Set(Str).new()
-                if ffi_enum_has_callable(name, lp.ctx, callable_types) { ffi_borrow_place(name, arguments.get(input_index), lp.ctx) }
-                scope_set_heap_owned(temps, arg_name, arguments.get(input_index), interp_intern_type(t, lp.ctx),
+                if ffi_enum_has_callable(name, lp.ctx, callable_types) { ffi_borrow_place(name, argument, lp.ctx) }
+                scope_set_heap_owned(temps, arg_name, argument, interp_intern_type(t, lp.ctx),
                     OwnType.Ref, lp.ctx, false, true)
                 continue
             }
-            copy = interp_callback_error_copy(name, arguments.get(input_index), lp.ctx, true)
+            copy = interp_callback_error_copy(name, argument, lp.ctx, true)
         }
         t := type_from_name_init_name(name, lp.ctx.scope, lp.ctx.symbols)
         // Dots cannot occur in a source identifier, so these evaluator-only

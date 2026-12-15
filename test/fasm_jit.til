@@ -28,7 +28,7 @@ priv elf_word := func(image : Str, offset : U64, bytes : U64) returns U64 throws
     mut result : U64 = 0
     mut i : U64 = 0
     while i < bytes {
-        result = result.bor(image.get((offset + i).to_usize()).to_u64().band(255).shl(i * 8))
+        result = result.bor(image[(offset + i).to_usize()].to_u64().band(255).shl(i * 8))
         i++
     }
     return result
@@ -39,7 +39,7 @@ priv elf_string := func(image : Str, offset : U64, size : U64, index : U64) retu
     jit_require(index < size, "ELF string index outside table")?
     mut end := index
     while end < size {
-        if image.get((offset + end).to_usize()) == 0 {
+        if image[(offset + end).to_usize()] == 0 {
             return image.substr((offset + index).to_usize(), (end - index).to_usize()).clone()
         }
         end++

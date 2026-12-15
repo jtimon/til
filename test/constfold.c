@@ -452,8 +452,8 @@ static struct {
 static void til_loc_lits_init(void) __attribute__((constructor));
 static void til_loc_lits_init(void) {
     static const struct { size_t offset; const char *text; USize count; } entries[] = {
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_2), "./src/core/str.til:217:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_5), "./src/core/str.til:221:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_2), "./src/core/str.til:219:13", 25ULL},
+        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_5), "./src/core/str.til:223:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_11), "test/constfold.til:664:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_15), "test/constfold.til:669:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_19), "test/constfold.til:674:5", 24ULL},

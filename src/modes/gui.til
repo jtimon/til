@@ -40,10 +40,13 @@ namespace:
 
     len := func(self: RaylibColorBuffer) returns USize { return self.count }
 
-    get := func(self: RaylibColorBuffer, i: USize) returns Color {
-        if i >= self.count { panic("RaylibColorBuffer index out of bounds") }
-        ref color: Color = ptr_add(self.data, i.to_uptr() * Color.size().to_uptr())
-        return color.clone()
+    get := func(self: RaylibColorBuffer, i: USize) returns Color throws OutOfBounds {
+        // In-range case first, so nothing follows the throw (see Vec.get).
+        if i < self.count {
+            ref color: Color = ptr_add(self.data, i.to_uptr() * Color.size().to_uptr())
+            return color.clone()
+        }
+        throw OutOfBounds()
     }
 
     priv clone := func(self: RaylibColorBuffer) returns RaylibColorBuffer {

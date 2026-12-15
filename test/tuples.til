@@ -6,9 +6,9 @@ test_tuple_i64 := test() {
     t.push(I64, own 99)
     t.push(I64, own 7)
 
-    ref a : I64 = t.get(0)
-    ref b : I64 = t.get(1)
-    ref c : I64 = t.get(2)
+    ref a : I64 = t[0]
+    ref b : I64 = t[1]
+    ref c : I64 = t[2]
 
     assert_eq(I64, a, 42)
     assert_eq(I64, b, 99)
@@ -21,8 +21,8 @@ test_tuple_strings := test() {
     t.push(Str, own "hello")
     t.push(Str, own "world")
 
-    ref a : Str = t.get(0)
-    ref b : Str = t.get(1)
+    ref a : Str = t[0]
+    ref b : Str = t[1]
 
     assert_eq(Str, a, "hello")
     assert_eq(Str, b, "world")
@@ -35,8 +35,8 @@ test_tuple_width_aliases := test() {
     address : UPtr = 23
     values.push(USize, own count)
     values.push(UPtr, own address)
-    ref got_count : USize = values.get(0)
-    ref got_address : UPtr = values.get(1)
+    ref got_count : USize = values[0]
+    ref got_address : UPtr = values[1]
     assert(got_count == 17 && got_address == 23)
 }
 
@@ -46,9 +46,9 @@ test_tuple_mixed := test() {
     t.push(Str, own "hello")
     t.push(Bool, own true)
 
-    ref a : I64 = t.get(0)
-    ref b : Str = t.get(1)
-    ref c : Bool = t.get(2)
+    ref a : I64 = t[0]
+    ref b : Str = t[1]
+    ref c : Bool = t[2]
 
     assert_eq(I64, a, 42)
     assert_eq(Str, b, "hello")
@@ -91,13 +91,13 @@ test_tuple_dynamic_word := test() {
     ref sz : USize = t.size_at(0)
     assert_eq(USize, sz, Dynamic.size())
 
-    ref word : UPtr = t.get(0)
-    ref after : I64 = t.get(1)
+    ref word : UPtr = t[0]
+    ref after : I64 = t[1]
     assert_eq(UPtr, word, 4242)
     assert_eq(I64, after, 77)
     copied := t.clone()
-    ref copied_word : UPtr = copied.get(0)
-    ref copied_after : I64 = copied.get(1)
+    ref copied_word : UPtr = copied[0]
+    ref copied_after : I64 = copied[1]
     assert_eq(UPtr, copied_word, 4242)
     assert_eq(I64, copied_after, 77)
 }
@@ -125,8 +125,8 @@ test_tuple_clone := test() {
     t.push(Str, own "hello")
 
     t2 := t.clone()
-    ref a : I64 = t2.get(0)
-    ref b : Str = t2.get(1)
+    ref a : I64 = t2[0]
+    ref b : Str = t2[1]
     assert_eq(I64, a, 42)
     assert_eq(Str, b, "hello")
     assert_eq(USize, t2.len(), 2)
@@ -141,8 +141,8 @@ test_tuple_grow := test() {
     t.push(I64, own 4)
 
     assert_eq(USize, t.len(), 4)
-    ref first : I64 = t.get(0)
-    ref last : I64 = t.get(3)
+    ref first : I64 = t[0]
+    ref last : I64 = t[3]
     assert_eq(I64, first, 1)
     assert_eq(I64, last, 4)
 }
@@ -176,7 +176,7 @@ test_tuple_dyn_delete_runs_user_body := test() {
     copied := t.clone()
     own t.delete()
     assert_eq(I64, dyn_delete_ran, 1)
-    ref probe : DynDeleteProbe = copied.get(0)
+    ref probe : DynDeleteProbe = copied[0]
     assert_eq(Str, probe.tag, "probe copy")
     own copied.delete()
     assert_eq(I64, dyn_delete_ran, 2)

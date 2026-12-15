@@ -854,8 +854,10 @@ pointer into a Vec's or an Array's buffer plus a count, made with
 bound panics as a bad index does, while the method form throws
 ~OutOfBounds~). In a type position ~[]T~ is sugar for ~Slice(T)~
 (~items: []Str~, ~returns []Str~, ~names : []Str~ as a field, ~Vec([]Str)~);
-the two spellings are one type. A slice is read-only, and a Vec or an Array
-is not converted to one implicitly: write ~names[..]~. Such a value follows the same owner-lifetime
+the two spellings are one type. A slice writes its owner's elements only
+when both are ~mut~ (~view[i] = v~ through a ~mut~ view of a ~mut~ owner),
+and a Vec or an Array is not converted to one implicitly: write
+~names[..]~. Such a value follows the same owner-lifetime
 rules as a ~ref~ local, wherever it travels:
 
 - Its owner is kept alive through the value's last use, and through copies

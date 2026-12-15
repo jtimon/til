@@ -151,7 +151,7 @@ library_namespace_a_core_string := func() returns I64 {
     joined := concat3("<", text.trim(), ">")
     replaced := joined.replace("alpha", "omega")
     result := format(replaced.strip_prefix("<").strip_suffix(">"), "")
-    if result.get(0) != 'o' { return -1 }
+    if result[0] != 'o' { return -1 }
     return result.len().to_i64()
 }
 

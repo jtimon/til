@@ -655,20 +655,20 @@ test_literal_escapes := test() {
     // (C would decode \e, \a).
     hex := "\x41BC\x7fF\x00Z\xff"
     assert_eq(USize, hex.len(), 8)
-    assert_eq(U8, hex.get(0).cast(U8), 65)
-    assert_eq(U8, hex.get(1).cast(U8), 66)
-    assert_eq(U8, hex.get(3).cast(U8), 127)
-    assert_eq(U8, hex.get(4).cast(U8), 70)
-    assert_eq(U8, hex.get(5).cast(U8), 0)
-    assert_eq(U8, hex.get(7).cast(U8), 255)
+    assert_eq(U8, hex[0].cast(U8), 65)
+    assert_eq(U8, hex[1].cast(U8), 66)
+    assert_eq(U8, hex[3].cast(U8), 127)
+    assert_eq(U8, hex[4].cast(U8), 70)
+    assert_eq(U8, hex[5].cast(U8), 0)
+    assert_eq(U8, hex[7].cast(U8), 255)
     // One hex digit is enough: \x0 is NUL, as C and HolyC always read it.
     assert_eq(USize, "\x0".len(), 1)
-    assert_eq(U8, "a\x9z".get(1).cast(U8), 9)
-    assert_eq(I8, "a\x9z".get(2), 'z')
+    assert_eq(U8, "a\x9z"[1].cast(U8), 9)
+    assert_eq(I8, "a\x9z"[2], 'z')
     assert_eq(Str, "??=??/", format("?", "?=", "?", "?/"))
     unknown := "\\q\\e\\a"
     assert_eq(USize, unknown.len(), 6)
-    assert_eq(I8, unknown.get(0), '\\')
-    assert_eq(I8, unknown.get(1), 'q')
+    assert_eq(I8, unknown[0], '\\')
+    assert_eq(I8, unknown[1], 'q')
     assert_eq(Str, "tab\there 'q' \"dq\" \\", format("tab", "\t", "here 'q' ", "\"dq\" ", "\\"))
 }

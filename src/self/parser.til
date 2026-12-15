@@ -1178,7 +1178,8 @@ priv literal_elem_type_name := func(first: Expr) returns Str {
 
 // Parse `[elements]` -- the `[` is the current token -- into
 // `container(elem_type, elements...)`. `container` is "array" or "vec";
-// an empty `elem_type` means "read it off the first element".
+// an empty `elem_type` means "read it off the first element": here when
+// that element is a literal, in the typer otherwise.
 priv parse_list_literal := proc(mut p: Parser, container: Str, elem_type: Str, line: U32, col: U32) returns Expr {
     expect_token(p, TokenType.LBracket)
     mut call := Expr.new(own NodeType.FCall(FCallData()), line, col)
@@ -1224,12 +1225,20 @@ priv parse_list_literal := proc(mut p: Parser, container: Str, elem_type: Str, l
             parse_fail(p, line, col, "an empty literal needs its element type; write T.[]")
             return call
         }
-        inferred := literal_elem_type_name(call.children[2])
-        if inferred.len() == 0 {
-            parse_fail(p, line, col, "cannot infer this literal's element type; write T.[...]")
-            return call
+        mut inferred := literal_elem_type_name(call.children[2])
+        // Whole numbers with one fraction among them are F64, as each
+        // would be alone: `[1, 2.5]`.
+        if inferred == "I64" {
+            for ei in 3..call.children.len() {
+                if literal_elem_type_name(call.children[ei]) == "F64" { inferred = "F64" }
+            }
         }
-        call.children[1] = Expr.new(own ident_node(p.symbols.intern(inferred)), line, col)
+        // A first element that is not a literal (a name, a call, another
+        // literal list) has a type only the typer knows: the slot stays
+        // unnamed and infer_array_vec_fcall reads it off that element.
+        if inferred.len() > 0 {
+            call.children[1] = Expr.new(own ident_node(p.symbols.intern(inferred)), line, col)
+        }
     }
     return call
 }
@@ -2902,10 +2911,10 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
         // Parse char literal to byte value
         ch := tok_text(p, t)
         mut byte_val := 0
-        if ch.len().gt(0).and(ch.get(0).eq('\\')) {
+        if ch.len().gt(0).and(ch[0].eq('\\')) {
             // The lexer accepted only the escapes strings take
             // (lexer.til escape_problem), \xH / \xHH included.
-            ref c2 : I8 = ch.get(1)
+            ref c2 : I8 = ch[1]
             switch c2 {
             case 'n': byte_val = 10
             case 't': byte_val = 9
@@ -2915,12 +2924,12 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
             case '"': byte_val = 34
             case '0': byte_val = 0
             case 'x':
-                byte_val = str_lit_hex_digit(ch.get(2))
-                if ch.len() > 3 { byte_val = byte_val.mul(16).add(str_lit_hex_digit(ch.get(3))) }
+                byte_val = str_lit_hex_digit(ch[2])
+                if ch.len() > 3 { byte_val = byte_val.mul(16).add(str_lit_hex_digit(ch[3])) }
             case: panic(__LOC__, "char literal with an escape the lexer rejects: ", ch)
             }
         } else {
-            if ch.len() > 0 { byte_val = ch.get(0).cast(I64) }
+            if ch.len() > 0 { byte_val = ch[0].cast(I64) }
         }
         e = Expr.new(own literal_num_node(byte_val.to_str()), t_line, t_col)
         e.set_til_type(Type.Primitive(Primitive.U8))

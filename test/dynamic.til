@@ -10,8 +10,8 @@ test_kwargs_map_i64 := test() {
     assert(dm.has("count"))
     assert(dm.has("missing").not())
 
-    ref v0 : I64 = dm.get("answer")
-    ref v1 : I64 = dm.get("count")
+    ref v0 : I64 = dm["answer"]
+    ref v1 : I64 = dm["count"]
     assert_eq(I64, v0, 42)
     assert_eq(I64, v1, 7)
 
@@ -27,9 +27,9 @@ test_kwargs_map_mixed := test() {
     dm.set("enabled", "Bool", Bool.size(), own true)
     dm.set("size", "I64", I64.size(), own 64)
 
-    ref name : Str = dm.get("name")
-    ref enabled : Bool = dm.get("enabled")
-    ref size : I64 = dm.get("size")
+    ref name : Str = dm["name"]
+    ref enabled : Bool = dm["enabled"]
+    ref size : I64 = dm["size"]
 
     assert_eq(Str, name, "til")
     assert(enabled)
@@ -49,7 +49,7 @@ test_kwargs_map_overwrite := test() {
     dm.set("v", "Str", Str.size(), own "two")
 
     assert_eq(USize, dm.len(), 1)
-    ref v : Str = dm.get("v")
+    ref v : Str = dm["v"]
     ref t : Str = dm.type_at("v")
     ref s : USize = dm.size_at("v")
     assert_eq(Str, v, "two")

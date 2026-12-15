@@ -12,7 +12,7 @@ main := proc() {
     for code : I64 in I64.[0, 1, 127, 128, 255, 2047, 2048, 0xd7ff, 0xe000, 0xffff, 0x10000, 0x10ffff] {
         text := Str.from_codepoint(code)
         for i in 0..text.len() {
-            assert(text.get(i).cast(U8) == expected[offset])
+            assert(text[i].cast(U8) == expected[offset])
             offset++
         }
         ref terminator : I8 = ptr_add(text.c_str, text.len())

@@ -410,7 +410,7 @@ priv dyn_type_list := func(xs: ..Dynamic) returns Str {
 }
 
 priv dyn_first_str := func(xs: ..Dynamic) returns Str {
-    ref s : Str = xs.get(0)
+    ref s : Str = xs[0]
     return s.clone()
 }
 
@@ -424,13 +424,13 @@ priv dyn_read_each := func(xs: ..Dynamic) returns Str {
     mut out := ""
     for i in 0..xs.len() {
         if xs.type_at(i) == "I64" {
-            ref n : I64 = xs.get(i)
+            ref n : I64 = xs[i]
             out = format(out, n.to_str(), " ")
         } else if xs.type_at(i) == "Bool" {
-            ref b : Bool = xs.get(i)
+            ref b : Bool = xs[i]
             out = format(out, b.to_str(), " ")
         } else {
-            ref s : Str = xs.get(i)
+            ref s : Str = xs[i]
             out = format(out, s, " ")
         }
     }
@@ -447,7 +447,7 @@ priv dyn_read_each := func(xs: ..Dynamic) returns Str {
 priv dyn_word_list := func(xs: ..Dynamic) returns Str {
     mut out := ""
     for i in 0..xs.len() {
-        ref n : I64 = xs.get(i)
+        ref n : I64 = xs[i]
         out = format(out, n.to_str(), "/", xs.size_at(i).to_str(), ",")
     }
     return out

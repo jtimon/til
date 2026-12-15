@@ -567,7 +567,7 @@ executable_extension := func(target: Target) returns Str {
 shell_path := proc(path: Str) returns Str {
     mut plain := true
     for i in 0..path.len() {
-        ref c : I8 = path.get(i)
+        ref c : I8 = path[i]
         switch c {
         case 'a'..'z', 'A'..'Z', '0'..'9', '/', '.', '_', '-', '+', ':', '@', '%', ',', '=':
         case: plain = false

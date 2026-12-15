@@ -96,7 +96,7 @@ parse_kv := func(line: Str, key: Str) returns I64 {
     pos_u : USize = pos.to_usize()
     start := pos_u + needle.len()
     mut end := start
-    while end.lt(line.len()).and(line.get(end).neq(' ')).and(line.get(end).neq(10)) { end++ }
+    while end.lt(line.len()).and(line[end].neq(' ')).and(line[end].neq(10)) { end++ }
     return line.substr(start, end - start).to_i64()
 }
 

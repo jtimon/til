@@ -2098,7 +2098,7 @@ gsum328 := func(T: Type, base: T, rest: ..I64) returns T {
 }
 gopts328 := func(T: Type, v: T, opts: ...) returns Str {
     if opts.has("tag") {
-        ref t : Str = opts.get("tag")
+        ref t : Str = opts["tag"]
         return format(t, "=", v.to_str())
     }
     return v.to_str()

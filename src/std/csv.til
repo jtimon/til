@@ -18,7 +18,7 @@ priv CsvSyntax := struct {
 namespace:
     byte := func(text: Str) returns I8 {
         if text.len() != 1 || text == "\r" || text == "\n" { panic("CSV controls must be single, non-newline bytes") }
-        return text.get(0).clone()
+        return text[0].clone()
     }
     new := func(delimiter: Str, quoting: CsvQuoting) returns CsvSyntax {
         if delimiter == quoting.mark { panic("CSV delimiter and quote must differ") }
@@ -56,11 +56,11 @@ namespace:
                     mut row: Vec(Str), source: Str) returns Bool throws Str {
         if skip_lf.and(pos < text.len()) {
             skip_lf = false
-            if text.get(pos).eq('\n') { pos++ }
+            if text[pos].eq('\n') { pos++ }
         }
         mut start := pos
         while pos < text.len() {
-            ref c : I8 = text.get(pos)
+            ref c : I8 = text[pos]
             if self.escaped {
                 self.escaped = false
                 pos++

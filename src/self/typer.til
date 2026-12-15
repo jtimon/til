@@ -2344,8 +2344,8 @@ priv is_self_conversion_method := func(method: Str, type_name: Str) returns Bool
     suffix_len := method.len() - 3
     if suffix_len.eq(type_name.len()).not() { return false }
     for i in 0..suffix_len {
-        ref mc : I8 = method.get(i + 3)
-        ref tc : I8 = type_name.get(i)
+        ref mc : I8 = method[i + 3]
+        ref tc : I8 = type_name[i]
         if mc == tc { continue }
         if tc.gte('A').and(tc.lte('Z')) {
             if tc + 32 == mc { continue }
@@ -3777,6 +3777,81 @@ priv infer_funcptr_call_via_cast := proc(mut scope: TypeScope, mut e: Expr, in_f
     }
 }
 
+// A list literal written with no element type and a first element that is
+// not itself a literal (`[first, second]`, `[make(), 2]`, `[[1, 2], [3, 4]]`):
+// the parser leaves the type slot an unnamed Ident for the typer to fill.
+list_literal_elem_type_unnamed := func(e: Expr, symbols: SymbolPool) returns Bool {
+    if e.children.len() < 2 { return false }
+    switch e.children[1].node_type {
+    case .Ident(tn): return tn.ident_name(symbols.names).len() == 0
+    case:
+    }
+    return false
+}
+
+// Is `e` a list literal, in the array(T, ...) / vec(T, ...) form the parser
+// lowers it to?
+expr_is_list_literal := func(e: Expr, symbols: SymbolPool) returns Bool {
+    if e.node_type.is(NodeType.FCall).not() { return false }
+    if e.children.len() == 0 { return false }
+    switch e.children[0].node_type {
+    case .Ident(cn): return cn.ident_name(symbols.names).eq("array").or(cn.ident_name(symbols.names).eq("vec"))
+    case:
+    }
+    return false
+}
+
+// Make sure the instance a list literal of `elem` builds exists: the initer
+// could not synthesize it while the literal's type slot was unnamed. Shared
+// by the typer's own reading (infer_list_literal_elem_type) and by the
+// throws lowering, which needs a declared literal's methods before the typer
+// reaches the declaration (ensure_list_literal_instance).
+require_list_literal_instance := proc(e: Expr, container: Str, elem: Str, mut ctx: Context) {
+    pending_start := ctx.generic_pending.children.len()
+    init_require_list_instance(e, container, elem, ctx)
+    type_methods_from(ctx.generic_pending, pending_start, ctx)
+    type_repl_delta_fields_from(ctx.generic_pending, pending_start, ctx)
+    type_repl_delta_decls_from(ctx.generic_pending, pending_start, ctx)
+    for pi in pending_start..ctx.generic_pending.children.len() {
+        extend_throwing_func_sigs(ctx, ctx.generic_pending.children[pi])
+    }
+    compute_ref_return_summaries(ctx.generic_pending, ctx.scope, ctx)
+}
+
+// Name the element type of such a literal after its first element, the way
+// `x := first` takes its type, and make sure the instance it builds exists.
+// This reading alone decides the type: the throws lowering only guesses it
+// early, to find the instance's methods. The elements are
+// already inferred. Returns false, with the error reported, when the first
+// element says nothing.
+priv infer_list_literal_elem_type := proc(scope: TypeScope, mut e: Expr, container: Str, mut ctx: Context) returns Bool {
+    mut first : USize = 2
+    while first < e.children.len() {
+        if get_splat_arg(e, first).not() { break }
+        first++
+    }
+    if first >= e.children.len() {
+        e.type_error("cannot infer this literal's element type: every element is a '..' splice; put the type in front, as in [..]Str.[..names]", ctx)
+        return false
+    }
+    ref lead : Expr = e.children[first]
+    // The element already failed to type: its own error is the report.
+    if lead.til_type().is(Type.Unknown) { return false }
+    mut inferred := ""
+    if expr_is_list_literal(lead, ctx.symbols) {
+        inferred = type_to_name(lead.til_type(), ctx.symbols)
+    } else {
+        inferred = expr_declared_type_name(scope, lead, ctx.symbols)
+    }
+    if inferred.len().eq(0).or(lead.til_type().is(Type.Dynamic)) {
+        lead.type_error("cannot infer this literal's element type from its first element; put the type in front, as in Str.[first, second]", ctx)
+        return false
+    }
+    e.children[1] = Expr.new(own ident_node(ctx.symbols.intern(inferred)), e.line, e.col)
+    require_list_literal_instance(e, container, inferred, ctx)
+    return true
+}
+
 // Issue #289: type an array(T, ...) / vec(T, ...) call. The element args are
 // inferred normally; child(1) is the element TYPE token and is intentionally
 // left un-inferred (its name -- a primitive like I64, a struct like Vector3,
@@ -3787,6 +3862,12 @@ priv infer_funcptr_call_via_cast := proc(mut scope: TypeScope, mut e: Expr, in_f
 priv infer_array_vec_fcall := proc(mut scope: TypeScope, mut e: Expr, name: Str, in_func: I32, mut ctx: Context) {
     for i in 2..e.children.len() {
         infer_expr(scope, e.children[i], in_func, ctx)
+    }
+    if list_literal_elem_type_unnamed(e, ctx.symbols) {
+        if infer_list_literal_elem_type(scope, e, name, ctx).not() {
+            e.set_til_type(Type.Unknown)
+            return
+        }
     }
     elem_type := array_vec_elem_type_name(e, ctx.symbols)
     if elem_type.len() == 0 {
@@ -8945,7 +9026,10 @@ priv infer_decl_typed_value := proc(mut scope: TypeScope, mut stmt: Expr, mut ct
     }
 }
 
-priv infer_decl_untyped_value := proc(mut stmt: Expr, mut ctx: Context) {
+// `compiler_temp`: the declaration is one the compiler made to hold a hoisted
+// call's result (`f(t[i])` -> `_bang_ret_N := t.get(i)?`), not one a user
+// wrote.
+priv infer_decl_untyped_value := proc(mut stmt: Expr, compiler_temp: Bool, mut ctx: Context) {
     ref mut rhs : Expr = stmt.children[0]
     mut inferred := rhs.til_type().clone()
     switch rhs.node_type {
@@ -8963,7 +9047,10 @@ priv infer_decl_untyped_value := proc(mut stmt: Expr, mut ctx: Context) {
     case:
     }
     stmt.set_til_type(inferred)
-    if stmt.til_type().is(Type.Dynamic) {
+    // A user can name the type a Dynamic holds, so an untyped declaration
+    // must. The compiler's own temporary holds whatever its call returns:
+    // the read that consumes it is where the type gets named.
+    if stmt.til_type().is(Type.Dynamic).and(compiler_temp.not()) {
         ref sdecl : Declaration = decl_of(stmt)
         stmt.type_error(format("cannot store Dynamic in '", sdecl.name, "'; add a type annotation like '", sdecl.name, " : Type = ...' to specify the concrete type"), ctx)
     }
@@ -9520,6 +9607,7 @@ priv infer_decl_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I32,
     if infer_decl_func_def(scope, stmt, ctx) { return }
     if infer_decl_type_alias_passthrough(scope, stmt, ctx.symbols) { return }
     ref mut sdecl : Declaration = decl_of_mut(stmt)
+    compiler_temp := sdecl.infer_call_ownership
     if sdecl.infer_call_ownership {
         sdecl.own_type = OwnType.Shallow
         if fcall_returns_ref(stmt.children[0], scope, ctx.symbols) != 0 {
@@ -9531,7 +9619,7 @@ priv infer_decl_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I32,
     if sdecl.annotated.is(Type.Unknown).not() {
         infer_decl_typed_value(scope, stmt, ctx)
     } else {
-        infer_decl_untyped_value(stmt, ctx)
+        infer_decl_untyped_value(stmt, compiler_temp, ctx)
     }
     check_ref_decl_owned_init(stmt, scope, ctx)
     check_ref_local_null_init(stmt, ctx)
@@ -11556,15 +11644,15 @@ priv integer_literal_fits := func(text: Str, positive_limit: U64, negative_limit
     if text.len() == 0 { return false }
     mut pos : USize = 0
     mut negative := false
-    if text.get(0) == '-' {
+    if text[0] == '-' {
         if allow_negative.not() { return false }
         negative = true
         pos = 1
     }
     if pos >= text.len() { return false }
     mut base : U64 = 10
-    if text.get(pos).eq('0').and(pos.add(1).lt(text.len())) {
-        ref prefix : I8 = text.get(pos + 1)
+    if text[pos].eq('0').and(pos.add(1).lt(text.len())) {
+        ref prefix : I8 = text[pos + 1]
         if prefix.eq('x').or(prefix.eq('X')) {
             base = 16
             pos = pos + 2
@@ -11582,7 +11670,7 @@ priv integer_literal_fits := func(text: Str, positive_limit: U64, negative_limit
     mut value : U64 = 0
     mut any := false
     for i in pos..text.len() {
-        ref ch : I8 = text.get(i)
+        ref ch : I8 = text[i]
         if ch == '_' { continue }
         digit_i := digit_value(ch)
         if digit_i.lt(0) { return false }
@@ -18782,8 +18870,12 @@ priv desugar_for_in_collection_stmt := proc(mut scope: TypeScope, mut body: Expr
         elem_type = get_def.sig.return_type.clone()
         // #514: the value binding always declares its type; the index is
         // implicitly the collection's index type. A discarded `_` binds
-        // nothing, so it has nothing to declare.
-        if value_name.neq("_") { forin_value_needs_type(scope, stmt, value_name, elem_type, ctx) }
+        // nothing, so it has nothing to declare. Nor does the value of a
+        // list literal written in the header (`for s in ["a", "b"]`): the
+        // elements that give it its type are right there.
+        if value_name.neq("_").and(expr_is_list_literal(iter, ctx.symbols).not()) {
+            forin_value_needs_type(scope, stmt, value_name, elem_type, ctx)
+        }
     }
     get_returns_ref = get_def.sig.return_own_type.is(OwnType.Ref)
     get_throws = get_def.sig.throw_types.len() > 0

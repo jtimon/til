@@ -26,7 +26,7 @@ test_basename := func(path: Str) returns Str {
     mut last_slash : USize = 0
     mut has_slash := 0
     for si in 0..path.len() {
-        if path.get(si) == '/' {
+        if path[si] == '/' {
             last_slash = si
             has_slash = 1
         }

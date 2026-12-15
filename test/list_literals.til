@@ -4,7 +4,7 @@ mode test
 // array(T, ...) / vec(T, ...) pseudo-literals: the parser rewrites them to
 // those calls. A literal is an Array unless its declaration says Vec; its
 // element type comes from the `T.` prefix, else from the declared type,
-// else from the first element when that is itself a literal.
+// else from the first element, whatever value that is.
 // Issue #330: `[]T` is Slice(T), `[..]T` is Vec(T) and `[N]T` is Array(T, N).
 
 LIST_MASK := U8.[1, 2, 4]
@@ -271,4 +271,78 @@ test_list_type_prefix_in_loop_header := test() {
     for n : I64 in [..]I64.[1, 2] { total = total + n }
     for n : I64 in [2]I64.[3, 4] { total = total + n }
     assert_eq(I64, total, 10)
+}
+
+// A literal with no prefix and no declared type takes its element type
+// from its first element, the way `x := first` takes its type: a name, a
+// call, a constructor, an enum variant, another literal. Whole numbers
+// with a fraction among them are F64.
+ListColor := enum { Red, Green, Blue }
+ListPoint := struct { x : I64 = 0 }
+list_one := func() returns I64 { return 1 }
+list_same := func(T: Type, value: T) returns T { return value }
+list_first_name := func() returns Str { return LIST_NAMES[0].clone() }
+LIST_INFERRED := [list_first_name(), "hopper"]
+
+test_list_literal_inferred_from_first_element := test() {
+    bee := "bee"
+    five := 5
+    small : U8 = 3
+    names := [bee, "a"]
+    assert_eq(USize, names.len(), 2)
+    assert_eq(Str, names[0], "bee")
+    numbers := [five, 2]
+    assert_eq(I64, numbers[0] + numbers[1], 7)
+    bytes := [small, 4]
+    assert_eq(U8, bytes[1], 4)
+    called := [list_one(), 2]
+    assert_eq(I64, called[0], 1)
+    points := [ListPoint(x = 1), ListPoint(x = 2)]
+    assert_eq(I64, points[1].x, 2)
+    colors := [ListColor.Red, ListColor.Blue]
+    assert(colors[1].eq(ListColor.Blue))
+    fields := [points[0].x, 9]
+    assert_eq(I64, fields[1], 9)
+    lengths := [bee.len(), 1]
+    assert_eq(USize, lengths[0], 3)
+    flag := true
+    flags := [flag.not(), flag]
+    assert(flags[1])
+    half := 0.5
+    halves := [half, 2.0]
+    assert_eq(F64, halves[1], 2.0)
+    promoted := [1, 2.5]
+    assert_eq(F64, promoted[0], 1.0)
+    grid := [[1, 2], [3, 4]]
+    assert_eq(I64, grid[1][0], 3)
+    rows := [names, names]
+    assert_eq(Str, rows[1][1], "a")
+    generic := [list_same(Str, bee), "x"]
+    assert_eq(Str, generic[0], "bee")
+    assert_eq(Str, LIST_INFERRED[0], "ada")
+    assert_eq(Str, LIST_INFERRED[1], "hopper")
+    assert_eq(USize, list_count([..]Str.[bee]), 1)
+    assert_eq(I64, list_total([five, 1][..]), 6)
+    grown : [..]Str = [bee, "x"]
+    assert_eq(USize, grown.len(), 2)
+}
+
+// #514 asks every collection loop to spell its value's type. A literal
+// written in the header already shows it, so the loop needs no annotation.
+test_list_literal_for_in_without_annotation := test() {
+    mut seen := ""
+    for step in ["build", "test"] { seen = format(seen, step) }
+    assert_eq(Str, seen, "buildtest")
+    bee := "bee"
+    for i, word in [bee, "x"] { seen = format(seen, i.to_str(), word) }
+    assert_eq(Str, seen, "buildtest0bee1x")
+    five := 5
+    mut total := 0
+    for n in [five, 1, 2] { total = total + n }
+    for n in [..]I64.[10, 20] { total = total + n }
+    for n in [2]I64.[100, 200] { total = total + n }
+    assert_eq(I64, total, 338)
+    mut area := 0.0
+    for side in [1, 2.5] { area = area + side }
+    assert_eq(F64, area, 3.5)
 }

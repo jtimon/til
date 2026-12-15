@@ -93,11 +93,15 @@
       item still failing ("using a view across a Vec reallocation is
       rejected"). It needs the decision under "Step 3 measurement": build
       the narrower rule, or accept H2 as a documented limit and change the
-      acceptance.
+      acceptance. The narrower rule was built and measured on 2026-12-15
+      ("Step 3 measurement, second round"): it rejects 36 to 76 statements
+      of the compiler itself, so the recommendation is the documented
+      limit.
    2. Step 6: views of ref-element containers (~Vec(ref T)~ /
       ~Array(ref T)~ have no ~slice~ yet), unless that is declared out of
-      scope; the layout note in doc/ffi.org; the tutorial; then the
-      post-mortem and the move to fixed/.
+      scope; then the post-mortem and the move to fixed/. The layout note
+      is in doc/ffi.org ("Passing a slice to C", 2026-12-15) and the
+      tutorial covers slices in chapter 9.
    3. Writable slices: done 2026-12-12, see Progress.
 
 *** Known limits (2026-12-02)
@@ -218,6 +222,74 @@
    for element refs (~Vec.get~'s "valid until the next mutation"), and
    rely on ASAN.
 
+
+*** Step 3 measurement, second round (2026-12-15, master e57f132)
+
+   The proposal above was built in the garbager as a per-function summary
+   computed from the typed body, at three levels of precision, and run on
+   the compiler's own sources each time (~bin/til translate src/til.til~).
+   None got near zero, so it was taken out again and NOT committed.
+
+   What was built:
+
+   - Summary per parameter, on demand, memoised in the Context. A function
+     and every callee without a settled answer form one batch: each body is
+     walked once, calls between batch members are recorded and solved by
+     ORing bits until stable. (Recursing into callees with a fixpoint per
+     cycle did not finish on the compiler in 20 minutes; the batch takes
+     about 10 seconds on top of a 10 second translate.)
+   - "Frees" came from the body alone, nothing specific to Vec: storage
+     reached through the parameter passed ~own~ to a bodyless function
+     (~free~, ~realloc~) or to a parameter whose type has a destructor that
+     does something; a value there replaced whose type owns storage;
+     the same inherited through a callee's ~mut~ parameter.
+   - The check: a loan taken straight from a variable by a call
+     (~values[..]~, ~values[0]~), then a call that passes that same
+     variable to a freeing parameter, then a use of the borrower. Branches
+     that return were not carried past the branch; loops were walked twice.
+   - ~view := values[..]~ then ~values.push(own "c")~ then ~view[0]~ was
+     rejected at every level, the same interpreted and compiled, and so was
+     the user-struct equivalent. A method that only writes plain fields was
+     accepted at every level.
+
+   Rejected statements in src/:
+
+   | precision of the summary                                 | hits |
+   |----------------------------------------------------------+------|
+   | any ~mut~ use (first round)                              |  368 |
+   | one bit per parameter: "may free something"              |   65 |
+   | one bit per first-level field of the parameter           |   76 |
+   | per field, allocation held by the field vs deeper inside |   70 |
+   | same, only "releases the very allocation the loan is in" |   36 |
+
+   What is left at the narrowest level:
+
+   - 27 of the 36 have a summary that says "frees under every field".
+     The owner is ~ctx~ or ~scope~: a reference out of the state object
+     (~ref func_state = scope.typer_func_state()~, a compiler temporary
+     for ~ctx.current_scope()~), then a call that takes the object ~mut~
+     (~infer_expr(scope, ...)~). Functions that take the whole compiler
+     state do free something under nearly every field of it somewhere in
+     their call tree, so finer fields do not separate them. The call tree
+     below ~infer_expr~ is most of the compiler.
+   - 9 are exact and true by the rule, and safe only by an invariant the
+     summary cannot see: ~new_children.push_take(moved_fa.children, 0)~
+     with ~moved_fa~ in ~new_children~'s buffer (capacity reserved one
+     line up, typer.til), ~symbols.intern(ename)~ with ~ename~ a name
+     already in the pool (so nothing is pushed), ~expr.set_til_type(t)~
+     with a reference into the same node's payload.
+
+   Conclusion: knowing that a call invalidates is not enough either. To
+   accept this compiler, the check would have to follow access paths of
+   any depth through the state objects and still be told about capacity
+   and "already present" invariants -- a borrow checker with an escape
+   hatch -- or about 40 to 70 places in src/ would have to be rewritten
+   to clone or re-fetch (several on hot paths), and any user program
+   organised around one state object would meet the same errors. The
+   recommendation is now to keep H2 as a documented limit (a view or an
+   element reference is valid until its owner is next grown, shrunk or
+   cleared; ASAN reports the read) and to change the acceptance item.
+   The decision is the human's.
 
 *** Step 4 notes (2026-12-01, master 86471ec)
 

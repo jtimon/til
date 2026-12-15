@@ -39,10 +39,10 @@ grapheme_next := func(text: Str, start: USize) returns USize {
     // break. An ASCII base followed by non-ASCII still needs the full rules.
     if first.value < 128 {
         if first.value < 32 || first.value == 127 {
-            if first.value == 13 && text.get(pos) == '\n' { return pos + 1 }
+            if first.value == 13 && text[pos] == '\n' { return pos + 1 }
             return pos
         }
-        if text.get(pos).cast(U8) < 128 { return pos }
+        if text[pos].cast(U8) < 128 { return pos }
     }
     mut previous := unicode_grapheme_property(first.value)
     mut ri : I64 = 0; if previous == 6 { ri = 1 }
@@ -71,7 +71,7 @@ grapheme_next := func(text: Str, start: USize) returns USize {
 priv grapheme_anchor := func(text: Str, position: USize) returns USize {
     mut at := position
     while at > 0 {
-        if text.get(at - 1) == '\n' { break }
+        if text[at - 1] == '\n' { break }
         at--
     }
     return at

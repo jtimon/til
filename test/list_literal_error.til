@@ -51,10 +51,33 @@ splat_in_array := proc() {
     println(all.len().to_str())
 }
 
+// 8. The first element names the type; a later one does not fit it.
+name_then_number := proc() {
+    first := "a"
+    mixed := [first, 2]
+    println(mixed.len().to_str())
+}
+
+// 9. Nothing but `..` elements: no first element to read the type from.
+only_splices := proc() {
+    tail := [..]I64.[2, 3]
+    all := [..tail]
+    println(all.len().to_str())
+}
+
+// 10. A Dynamic first element has no type to give.
+untyped_first := proc(d: Dynamic) {
+    pair := [d, d]
+    println(pair.len().to_str())
+}
+
 main := proc() {
     pass_four()
     pass_undeclared()
     splat_in_array()
+    name_then_number()
+    only_splices()
+    untyped_first(to_ptr(1))
     grow_an_array()
     prefix_against_declared()
     mixed_elements()

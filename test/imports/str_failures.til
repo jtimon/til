@@ -2,7 +2,7 @@ mode lib
 
 get_out_of_bounds := func(i: USize) returns I64 {
     text := "x"
-    return text.get(i).cast(I64)
+    return text[i].cast(I64)
 }
 
 decode_out_of_bounds := func(i: USize) returns I64 {

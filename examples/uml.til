@@ -165,7 +165,7 @@ ordered_paths := proc() returns Vec(Str) {
 trim_ws := func(s: Str) returns Str {
     mut start : USize = 0
     while start.lt(s.len()) {
-        ref c : I8 = s.get(start)
+        ref c : I8 = s[start]
         if c.eq(' ').or(c.eq('\t')).or(c.eq('\r')) {
             start++
         } else {
@@ -174,7 +174,7 @@ trim_ws := func(s: Str) returns Str {
     }
     mut end := s.len()
     while end.gt(start) {
-        ref c : I8 = s.get(end.sub(1))
+        ref c : I8 = s[end.sub(1)]
         if c.eq(' ').or(c.eq('\t')).or(c.eq('\r')) {
             end--
         } else {
@@ -188,7 +188,7 @@ count_char := func(s: Str, ch: I8) returns I64 {
     mut n := 0
     mut i : USize = 0
     while i.lt(s.len()) {
-        ref c : I8 = s.get(i)
+        ref c : I8 = s[i]
         if c.eq(ch) { n = n.add(1) }
         i++
     }

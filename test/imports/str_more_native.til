@@ -1,5 +1,5 @@
 mode lib
-s_checked:=func(s:Str,shallow i:USize) returns ref I8{return s.get(i)}
+s_checked:=func(s:Str,shallow i:USize) returns ref I8{return s[i]}
 s_empty:=func(s:Str) returns Bool{return s.is_empty()}
 s_first:=func(s:Str,n:Str) returns I64{return s.find(n)}
 s_last:=func(s:Str,n:Str) returns I64{return s.rfind(n)}
@@ -21,4 +21,4 @@ s_replace:=func(mut s:Str,t:Str){s=t.clone()}
 s_discard:=func(s:Str){s.clone()}
 priv mark_string:=func(mut trace:I64,s:Str) returns ref Str{trace=trace*10+1;return s}
 priv mark_index:=func(mut trace:I64,i:USize) returns USize{trace=trace*10+2;return i}
-s_order:=func(mut trace:I64,s:Str,shallow i:USize) returns ref I8{return mark_string(trace,s).get(mark_index(trace,i))}
+s_order:=func(mut trace:I64,s:Str,shallow i:USize) returns ref I8{return mark_string(trace,s)[mark_index(trace,i)]}

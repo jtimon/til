@@ -13,7 +13,7 @@ mode script
 // backend instead.
 
 misread := func(xs: ..Dynamic) returns USize {
-    ref s : Str = xs.get(0)
+    ref s : Str = xs[0]
     return s.len()
 }
 

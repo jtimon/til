@@ -32,10 +32,12 @@ namespace:
         self.items.set(key, own tup)
     }
 
-    /// Ref to the value stored under ~key~. Panics if not found.
-    get := func(self: KwargsMap, key: Str) returns ref Dynamic {
-        ref tup : Tuple = self.items[key]
-        return tup.get(0)
+    /// Ref to the value stored under ~key~. Throws KeyNotFound if there is
+    /// none; call as ~kwargs[key]~ to panic on a missing key.
+    get := func(self: KwargsMap, key: Str) returns ref Dynamic throws KeyNotFound {
+        ref tup : Tuple = self.items.get(key)?
+        // set stores exactly one value under each key.
+        return tup[0]
     }
 
     /// Type name of the value stored under ~key~.

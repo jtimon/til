@@ -42,14 +42,27 @@ assert_eq(USize, numbers.len(), 3)
 assert_eq(U8, bytes[2], 4)
 #+end_src
 
+The first element can be any value, not only a literal: a name, a call, a
+constructor, another list. Whole numbers with a fraction among them are
+~F64~, as each would be alone:
+
+#+begin_src til :doctest
+first := "ada"
+names := [first, "grace"]
+halves := [1, 2.5]
+grid := [[1, 2], [3, 4]]
+assert_eq(Str, names[0], "ada")
+assert_eq(F64, halves[0], 1.0)
+assert_eq(I64, grid[1][0], 3)
+#+end_src
+
 The three list types also have bracket spellings, which read better when
 nested: ~[]T~ is ~Slice(T)~ (a borrowed view, made with ~fixed[1..]~),
 ~[..]T~ is ~Vec(T)~ and ~[N]T~ is ~Array(T, N)~, so ~[..][..]Str~ is
 ~Vec(Vec(Str))~. They name the same types where a value is written too:
 ~[3]I64.new()~, ~Vec([]Str).new()~, ~Row := [3]I64~. There the element name
 touches the ~]~; ~[3] I64~ is a literal followed by a name. An empty literal
-and one whose first element is a name need the prefix: ~Str.[]~,
-~Str.[first, second]~.
+has no first element to read, so it needs the prefix: ~Str.[]~.
 
 The number in ~[N]T~ is part of the type: ~Array(T, 3)~ and ~Array(T, 4)~
 are different types (N may also name a constant, ~[SIZE]T~), ~new()~ takes no length, and a literal declared that
@@ -136,7 +149,8 @@ for n : I64 in numbers {
 #+end_src
 
 The element's type is required: ~for n in numbers~ is an error that names the
-type to write. ~break~ and ~continue~ work as they do in range loops.
+type to write. A literal written in the loop itself already shows it, so
+~for step in ["build", "test"]~ needs none. ~break~ and ~continue~ work as they do in range loops.
 
 Two bindings give the zero-based index followed by the element:
 

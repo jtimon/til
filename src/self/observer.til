@@ -70,7 +70,7 @@ priv quoted := func(text: Str) returns Str {
     hex := "0123456789abcdef"
     mut plain_from : USize = 0
     for i in 0..text.len() {
-        byte := text.get(i).cast(U8)
+        byte := text[i].cast(U8)
         mut escape := ""
         if byte == 92 { escape = "\\\\" }
         else if byte == 34 { escape = "\\\"" }

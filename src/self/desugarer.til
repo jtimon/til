@@ -479,6 +479,17 @@ subtree_references_name := func(e: Expr, name: Str, symbols: SymbolPool) returns
     return false
 }
 
+// A number literal's type as a declaration takes it: F64 with a fraction,
+// I64 without.
+priv num_literal_type_name := func(e: Expr) returns Str {
+    switch e.node_type {
+    case .Literal(Literal.Num(nd)):
+        if nd.text.contains(".") { return "F64" }
+        return "I64"
+    case: panic(__LOC__, "num_literal_type_name: not a number literal")
+    }
+}
+
 priv guess_expr_type_name := func(e: Expr, symbols: SymbolPool) returns Str {
     switch e.node_type {
     case .Literal(Literal.Str): return "Str"
@@ -528,6 +539,11 @@ priv guess_local_type := func(scope: TypeScope, e: Expr, var_name: Str, symbols:
                                     et := resolve_type_alias_for_name(scope, array_vec_elem_type_name(rhs, symbols), symbols).clone()
                                     if et.len() > 0 { return format("Vec__", et) }
                                 }
+                                // A list literal with no element type named
+                                // (`[first, second]`) has no type to guess
+                                // here: its callee is the pseudo-function,
+                                // not a constructor.
+                                if rhsn.ident_name(symbols.names).eq("array").or(rhsn.ident_name(symbols.names).eq("vec")) { return "" }
                                 return Str.clone(rhsn.ident_name(symbols.names))
                             case .FieldAccess(_rhsfa):
                                 if rhs.children[0].children.len() > 0 {
@@ -540,7 +556,8 @@ priv guess_local_type := func(scope: TypeScope, e: Expr, var_name: Str, symbols:
                             }
                         }
                     case .Literal(Literal.Str): return "Str"
-                    case .Literal(Literal.Num): return "I64"
+                    case .Literal(Literal.Num): return num_literal_type_name(rhs)
+                    case .Literal(Literal.Bool): return "Bool"
                     case .Literal(Literal.MapLit):
                         if rhs.children.len() >= 2 {
                             key_type := resolve_type_alias_for_name(scope, guess_expr_type_name(rhs.children[0], symbols), symbols).clone()
@@ -579,6 +596,103 @@ priv guess_prior_local_type_in_vec := func(scope: TypeScope, stmts: Vec(Expr), u
     return ""
 }
 
+// The resolved element type of a list literal (the parser's array(T, ...) /
+// vec(T, ...) form), "" when it cannot be named yet. An unnamed type slot
+// means the typer reads the type off the first element that is not a `..`
+// splice (infer_list_literal_elem_type); this is the same reading, as far
+// as it can be made before type inference.
+priv list_literal_lowering_elem_type := func(mut scope: TypeScope, ctx: Context, literal: Expr, body: Expr) returns Str {
+    named := array_vec_elem_type_name(literal, ctx.symbols)
+    if named.len() > 0 { return resolve_type_alias_for_name(ctx.scope, named, ctx.symbols).clone() }
+    mut first : USize = 2
+    while first < literal.children.len() {
+        if get_splat_arg(literal, first).not() { break }
+        first++
+    }
+    if first >= literal.children.len() { return "" }
+    lead := list_element_lowering_type(scope, ctx, literal.children[first], body)
+    if lead.len() == 0 { return "" }
+    return resolve_type_alias_for_name(ctx.scope, lead, ctx.symbols).clone()
+}
+
+// `Enum.Variant`, as a value or as the callee of a payload constructor:
+// the enum's name, "" for any other member access.
+priv enum_variant_owner := func(ctx: Context, access: Expr) returns Str {
+    switch access.node_type {
+    case .FieldAccess(member):
+        if access.children.len() != 1 { return "" }
+        switch access.children[0].node_type {
+        case .Ident(owner):
+            def := ctx.scope.get_struct_by_sym(owner.ident_sym())
+            if def.is_none() { return "" }
+            if def.unwrap().node_type.is(NodeType.EnumDef).not() { return "" }
+            if enum_variant_index(def.unwrap(), member.field_access_name(ctx.symbols.names)) < 0 { return "" }
+            return owner.ident_name(ctx.symbols.names).clone()
+        case:
+        }
+    case:
+    }
+    return ""
+}
+
+// The type of one element of such a literal: another list literal, a plain
+// call's declared return, a constructor's struct, an enum variant, or
+// whatever value resolve_value_type can name.
+priv list_element_lowering_type := func(mut scope: TypeScope, ctx: Context, e: Expr, body: Expr) returns Str {
+    variant_of := enum_variant_owner(ctx, e)
+    if variant_of.len() > 0 { return variant_of }
+    if e.node_type.is(NodeType.FCall).and(e.children.len().gt(0)) {
+        payload_of := enum_variant_owner(ctx, e.children[0])
+        if payload_of.len() > 0 { return payload_of }
+        switch e.children[0].node_type {
+        case .Ident(cn):
+            ref callee : Str = cn.ident_name(ctx.symbols.names)
+            if callee.eq("array").or(callee.eq("vec")).and(e.children.len().gte(2)) {
+                et := list_literal_lowering_elem_type(scope, ctx, e, body)
+                if et.len() == 0 { return "" }
+                if callee == "array" { return array_literal_instance_name(e, et) }
+                return format("Vec__", et)
+            }
+            if ctx.scope.get_struct(callee, ctx.symbols).is_some() { return callee.clone() }
+            fd_o := ctx.scope.lookup_func_by_sym(cn.ident_sym(), ctx.symbols)
+            if fd_o.is_some() {
+                switch fd_o.unwrap().node_type {
+                case .FuncDef(fd): return fd.sig.return_type.clone()
+                case:
+                }
+            }
+            return ""
+        case:
+        }
+    }
+    return resolve_value_type(scope, ctx, e, body)
+}
+
+// A declared list literal with an unnamed type slot (`a := [first, second]`):
+// build the instance the reading above says it is, so its methods exist
+// when this pass looks up `a.get(i)`. The typer names the literal only on
+// reaching the declaration, which is after this pass -- and the typer's
+// reading is the one that decides the type; this one only finds methods,
+// which every instance of a container declares alike. Innermost first: an
+// outer instance is built over its element's. A reading that names no type
+// builds nothing.
+priv ensure_list_literal_instance := proc(mut scope: TypeScope, mut ctx: Context, literal: Expr, body: Expr) {
+    if expr_is_list_literal(literal, ctx.symbols).not() { return }
+    if literal.children.len() < 2 { return }
+    for i in 2..literal.children.len() {
+        ensure_list_literal_instance(scope, ctx, literal.children[i], body)
+    }
+    if list_literal_elem_type_unnamed(literal, ctx.symbols).not() { return }
+    elem := list_literal_lowering_elem_type(scope, ctx, literal, body)
+    if elem.len() == 0 { return }
+    named := type_from_name_init_name(elem, ctx.scope, ctx.symbols)
+    if named.is(Type.Unknown).or(named.is(Type.Dynamic)) { return }
+    switch literal.children[0].node_type {
+    case .Ident(cn): require_list_literal_instance(literal, cn.ident_name(ctx.symbols.names), elem, ctx)
+    case: panic(__LOC__, "a list literal's callee is not a name")
+    }
+}
+
 // The type one local declaration records in lowering_param_types. The
 // throws lowering asks once per statement as it walks a body, so the map
 // holds every prior local by the time a Throw needs it -- it used to
@@ -612,10 +726,10 @@ priv local_decl_lowering_type := func(mut scope: TypeScope, ctx: Context, stmt: 
                             case:
                             }
                         } else if rhsn.ident_name(ctx.symbols.names).eq("array").and(rhs.children.len().gte(2)) {
-                            et := resolve_type_alias_for_name(ctx.scope, array_vec_elem_type_name(rhs, ctx.symbols), ctx.symbols).clone()
+                            et := list_literal_lowering_elem_type(scope, ctx, rhs, stmt)
                             if et.len() > 0 { tn = array_literal_instance_name(rhs, et) }
                         } else if rhsn.ident_name(ctx.symbols.names).eq("vec").and(rhs.children.len().gte(2)) {
-                            et := resolve_type_alias_for_name(ctx.scope, array_vec_elem_type_name(rhs, ctx.symbols), ctx.symbols).clone()
+                            et := list_literal_lowering_elem_type(scope, ctx, rhs, stmt)
                             if et.len() > 0 { tn = format("Vec__", et) }
                         } else {
                             fdef_expr_o := ctx.scope.lookup_func_by_sym(rhsn.ident_sym(), ctx.symbols)
@@ -653,7 +767,8 @@ priv local_decl_lowering_type := func(mut scope: TypeScope, ctx: Context, stmt: 
             case .Ident: tn = resolve_value_type(scope, ctx, rhs, stmt)
             case .FieldAccess: tn = resolve_value_type(scope, ctx, rhs, stmt)
             case .Literal(Literal.Str): tn = "Str"
-            case .Literal(Literal.Num): tn = "I64"
+            case .Literal(Literal.Num): tn = num_literal_type_name(rhs)
+            case .Literal(Literal.Bool): tn = "Bool"
             case .Literal(Literal.MapLit):
                 if rhs.children.len() >= 2 {
                     key_type := resolve_type_alias_for_name(ctx.scope, guess_expr_type_name(rhs.children[0], ctx.symbols), ctx.symbols).clone()
@@ -1529,7 +1644,17 @@ priv resolve_value_type := func(mut scope: TypeScope, ctx: Context, e: Expr, bod
             ref pt : Str = func_state.lowering_param_types[nm]
             return normalize_ctor_type(pt)
         }
-        return validated_local_guess(ctx, body, nm)
+        guess := validated_local_guess(ctx, body, nm)
+        if guess.len() > 0 { return guess }
+        // Not a parameter and not a local of this body: a global, whose
+        // binding the typer made before it reached any function body. A
+        // local is always in the map above (as "" when its type is not
+        // known yet), so this never reads past one that shadows a global.
+        // A type's own name is not a value.
+        if ctx.scope.get_struct_by_sym(idn.ident_sym()).is_some() { return "" }
+        global_o := scope.get_binding_sym(idn.ident_sym())
+        if global_o.is_none() { return "" }
+        return Str.clone(type_name_ref(global_o.unwrap().type, ctx.symbols))
     case .FieldAccess(fn):
         if e.children.len() == 0 { return "" }
         recv_t := resolve_value_type(scope, ctx, e.children[0], body)
@@ -1556,7 +1681,7 @@ priv resolve_value_type := func(mut scope: TypeScope, ctx: Context, e: Expr, bod
         case:
         }
         return ""
-    case .Literal(Literal.Num): return "I64"
+    case .Literal(Literal.Num): return num_literal_type_name(e)
     case .Literal(Literal.Str): return "Str"
     case .Literal(Literal.Bool): return "Bool"
     case:
@@ -2592,6 +2717,9 @@ priv process_throw_catch_in_body := proc(
         }
         switch stmt.node_type {
         case .Decl(sdd):
+            if stmt.children.len() > 0 {
+                ensure_list_literal_instance(scope, ctx, stmt.children[0], stmt)
+            }
             declared_type = local_decl_lowering_type(scope, ctx, stmt)
             declared_name = sdd.name.clone()
         case:
@@ -4844,14 +4972,17 @@ priv desugar_array_vec_decl := func(stmt: Expr, mut new_ch: Vec(Expr), mut scope
 //
 // The RHS shape is tested first because it is the rare one and costs no
 // allocation: after the typer's UFCS pass `t.get(i)` is
-// `FCall(FieldAccess(Ident(Tuple), "get"), t, i)`.
+// `FCall(FieldAccess(Ident(Tuple), "get"), t, i, _err_kind)`.
 //
 // A binding declared `Dynamic` is deliberately not a claim -- it is the
 // unchecked read, the caller taking the word as it is -- so it returns "".
 priv decl_tuple_typed_read_type := func(stmt: Expr, scope: TypeScope, symbols: SymbolPool) returns Str {
     if stmt.node_type.is(NodeType.Decl).not().or(stmt.children.len().eq(0)) { return "" }
     ref rhs : Expr = stmt.children[0]
-    if rhs.node_type.is(NodeType.FCall).and(rhs.children.len().eq(3)).not() { return "" }
+    // The call as the throws lowering left it: [callee, tuple, index,
+    // _err_kind]. Tuple.get throws OutOfBounds, a fieldless error, so the
+    // error slot is the one argument that lowering added (#536).
+    if rhs.node_type.is(NodeType.FCall).and(rhs.children.len().eq(4)).not() { return "" }
     ref callee : Expr = rhs.children[0]
     switch callee.node_type {
     case .FieldAccess(m):
@@ -4891,9 +5022,15 @@ priv desugar_tuple_typed_read := func(mut stmt: Expr, want: Str, scope: TypeScop
     new_fa.set_til_type(rhs.children[0].til_type().clone())
     new_fa.add_child(own rhs.children[0].children[0].clone())
     rhs.children[0] = new_fa
+    // get_checked throws what get throws, so the error slot the lowering
+    // passed is kept. A throwing signature takes its error slots ahead of a
+    // trailing `loc` default: the order is (tuple, index, want, _err_kind,
+    // loc).
+    mut err_slot : Expr = rhs.children.pop()
     mut want_lit := Expr.new(own NodeType.Literal(Literal.Str(want.clone())), rhs.line, rhs.col)
     want_lit.set_til_type(Type.StructSym(ctx.symbols.intern("Str")))
     rhs.add_child(own want_lit)
+    rhs.add_child(own err_slot)
     // get_checked's trailing `loc: Str = __LOC__` has to be filled HERE. The
     // call-site fill that resolves a defaulted __LOC__ runs during argument
     // inference, and this node is built after that, carrying the resolved

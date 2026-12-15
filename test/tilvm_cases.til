@@ -77,7 +77,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
     mut nested_args := Tuple.new()
     nested_args.push(SharedNested, own SharedNested(value = SharedScalar.Some(cell)))
     nested_cell.call(nested_args)!
-    ref nested_result: SharedNested = nested_args.get(0)
+    ref nested_result: SharedNested = nested_args[0]
     assert(nested_result.value.is(SharedScalar.None))
     mut erased := vm.lookup("dynamic", SharedDynamic)!
     mut keyword := vm.lookup("keywords", SharedKeywords)!
@@ -85,7 +85,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
     erased_args.push(SharedScalar, own SharedScalar.Some(cell))
     erased.call(erased_args)!
     tail_result := tail_cell.call(erased_args)!
-    ref tail_count: I64 = tail_result.get(0)
+    ref tail_count: I64 = tail_result[0]
     assert(tail_count == 1)
     mut keyword_args := KwargsMap.new()
     keyword_args.set("cell", "SharedScalar", SharedScalar.size(), own SharedScalar.Some(cell))
@@ -93,7 +93,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
     keyword.call(empty_args, keywords = keyword_args)!
     mut native_input := Tuple.new()
     native_input.push(I64, own 20)
-    ref mut native: I64 = native_input.get(0)
+    ref mut native: I64 = native_input[0]
     mut native_args := Tuple.new()
     native_args.push(SharedScalar, own SharedScalar.Some(native))
     retain.call(native_args)!
@@ -104,7 +104,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
     foreign.push(SharedScalar, own SharedScalar.Some(other_cell))
     retain.call(foreign)!
     before := reader.call()!
-    ref count: I64 = before.get(0)
+    ref count: I64 = before[0]
     assert(count == 4 && native == 20 && other_cell == 30)
     // Guest retention survives destruction of the input Tuple and callback.
     mut input := Tuple.new()
@@ -116,7 +116,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
     assert(cell == 11)
     cell = 40
     observed := tick.call()!
-    ref observed_value: I64 = observed.get(0)
+    ref observed_value: I64 = observed[0]
     assert(observed_value == 41 && cell == 41)
     mut kept_error := TransformError()
     for action in 0..5 {
@@ -134,7 +134,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
         }
         if action == 1 || action == 2 || action == 3 { assert(caught) }
         if action == 4 {
-            ref replaced: SharedScalar = args.get(0)
+            ref replaced: SharedScalar = args[0]
             switch replaced {
             case .Some(n): assert(n == 123)
             case: panic("borrow replacement was lost")
@@ -145,7 +145,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
     tick.call()!
     assert(cell == 52)
     borrowed_result := return_cell.call()!
-    ref borrowed: SharedScalar = borrowed_result.get(0)
+    ref borrowed: SharedScalar = borrowed_result[0]
     switch borrowed {
     case .Some(n): assert(ptr_eq(n, cell) && n == 52)
     case: panic("returned borrow was lost")
@@ -163,7 +163,7 @@ shared_cell_callback_tests := proc(root: Str) returns TransformError {
     mut tagged_args := Tuple.new()
     tagged_args.push(SharedTagged, own SharedTagged.Cell(cell))
     tagged_result := tagged.call(tagged_args)!
-    ref tagged_value: I64 = tagged_result.get(0)
+    ref tagged_value: I64 = tagged_result[0]
     assert(tagged_value == 52)
     // None has no pointer and is a normal legal input.
     mut none := Tuple.new()
@@ -248,7 +248,7 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
     mut nested_record := vm.lookup("nested_record", SharedRecordNestedInput)!
     mut native_values := Tuple.new()
     native_values.push(I64, own 20)
-    ref native: I64 = native_values.get(0)
+    ref native: I64 = native_values[0]
     mut other_vm := TilVm.new(root)
     ref mut other_cell: I64 = other_vm.shared_i64()
     other_cell = 30
@@ -264,12 +264,12 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
     erased.push(SharedRecord, own SharedRecord(first = cell, second = cell))
     dynamic.call(erased)!
     tail_result := tail_record.call(erased)!
-    ref tail_count: I64 = tail_result.get(0)
+    ref tail_count: I64 = tail_result[0]
     assert(tail_count == 1)
     mut nested := Tuple.new()
     nested.push(SharedRecordNested, own SharedRecordNested(record = SharedRecord(first = cell, second = native)))
     nested_record.call(nested)!
-    ref nested_result: SharedRecordNested = nested.get(0)
+    ref nested_result: SharedRecordNested = nested[0]
     assert(nested_result.record.count == 7)
     ref nested_first: I64 = nested_result.record.first
     ref nested_second: I64 = nested_result.record.second
@@ -279,12 +279,12 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
     mut empty := Tuple.new()
     keywords.call(empty, keywords = options)!
     before := reader.call()!
-    ref count: I64 = before.get(0)
+    ref count: I64 = before[0]
     assert(count == 4 && cell == 10 && native == 20 && other_cell == 30)
     retain_shared_record(retain, vm)
     own retain.delete()
     observed := tick.call()!
-    ref observed_value: I64 = observed.get(0)
+    ref observed_value: I64 = observed[0]
     assert(observed_value == 11 && cell == 11)
     cell = 40
     tick.call()!
@@ -305,7 +305,7 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
             caught = true
         }
         if action == 1 || action == 2 || action == 3 { assert(caught) }
-        ref updated: SharedRecord = args.get(0)
+        ref updated: SharedRecord = args[0]
         ref updated_first: I64 = updated.first
         ref updated_second: I64 = updated.second
         if action == 4 {
@@ -321,7 +321,7 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
     owned_input.push(SharedRecord, own SharedRecord(label = format("host ", "owned"), first = cell,
         data = SharedRecordData(text = format("original ", "data")), second = cell))
     owned_result := consume.call(owned_input)!
-    ref original: SharedRecord = owned_input.get(0)
+    ref original: SharedRecord = owned_input[0]
     assert(original.label == "host owned" && original.data.text == "original data")
     ref original_first: I64 = original.first
     ref original_second: I64 = original.second
@@ -329,7 +329,7 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
     tick.call()!
     assert(cell == 55)
     returned := return_record.call()!
-    ref returned_value: SharedRecord = returned.get(0)
+    ref returned_value: SharedRecord = returned[0]
     ref returned_first: I64 = returned_value.first
     ref returned_second: I64 = returned_value.second
     assert(ptr_eq(returned_first, cell) && ptr_eq(returned_second, cell))
@@ -357,7 +357,7 @@ shared_record_callback_tests := proc(root: Str) returns SharedRecordError {
     own throw_record.delete()
     own tail_record.delete()
     own nested_record.delete()
-    ref owned_text: Str = owned_result.get(0)
+    ref owned_text: Str = owned_result[0]
     assert(owned_text == "owned label")
     // Each schema mismatch must be caught before the guest is invoked.
     for fields: Str in Str.[
@@ -396,8 +396,8 @@ ordinary_borrow_callback_tests := proc(root: Str) {
         "value.label = \"guest label\"; value.view = BorrowedTextView.Some(text); saved = Option(BorrowedBundle).Some(value.clone());\n",
         "if action == 1 { throw BorrowedBundle.clone(value) }; return value.clone() }\n",
         "read_borrowed := func() returns BorrowedBundle { return saved.unwrap() }\n",
-        "inspect_borrowed := proc(values: ..Dynamic, options: ...) returns Str { noop_proc(); ref value: BorrowedBundle = values.get(0);\n",
-        "ref text: Str = value.text; ref data: BorrowedData = value.data; ref view: BorrowedTextView = options.get(\"view\");\n",
+        "inspect_borrowed := proc(values: ..Dynamic, options: ...) returns Str { noop_proc(); ref value: BorrowedBundle = values[0];\n",
+        "ref text: Str = value.text; ref data: BorrowedData = value.data; ref view: BorrowedTextView = options[\"view\"];\n",
         "switch view { case .Some(other): assert(ptr_eq(other, text)); case: panic(\"borrow lost\") }; return format(text, \"/\", data.message) }\n",
         "aliased_borrowed := proc(mut number: I64, view: SharedScalar) returns I64 { noop_proc(); number = number + 1; switch view { case .Some(n): assert(n == number); return n.clone(); case: return -1 } }\n",
         "view_borrowed_data := func(value: BorrowedData) returns BorrowedDataView { return BorrowedDataView.Some(value) }\n"))!
@@ -412,24 +412,24 @@ ordinary_borrow_callback_tests := proc(root: Str) {
     aliases.push(I64, own 5)
     aliases.push(SharedScalar, own SharedScalar.None)
     // Bind only after packing: growing Tuple may move its backing storage.
-    ref mut aliased_number: I64 = aliases.get(0)
-    ref mut view: SharedScalar = aliases.get(1)
+    ref mut aliased_number: I64 = aliases[0]
+    ref mut view: SharedScalar = aliases[1]
     move(SharedScalar, view, own SharedScalar.Some(aliased_number))
     alias_result := aliased.call(aliases)!
-    ref alias_value: I64 = alias_result.get(0)
+    ref alias_value: I64 = alias_result[0]
     assert(alias_value == 6 && aliased_number == 6)
     own aliased.delete()
     mut view_data := vm.lookup("view_borrowed_data", ViewBorrowedData)!
     mut record_packet := Tuple.new()
     record_packet.push(BorrowedData, own BorrowedData(message = format("packet", " data")))
     record_view := view_data.call(record_packet)!
-    ref mut packet_value: BorrowedData = record_packet.get(0)
+    ref mut packet_value: BorrowedData = record_packet[0]
     packet_value.count = 8
     mut owner := Tuple.new()
     owner.push(U64, own 4)
     owner.push(Str, own Str.with_capacity(64))
-    ref mut number: U64 = owner.get(0)
-    ref mut text: Str = owner.get(1)
+    ref mut number: U64 = owner[0]
+    ref mut text: Str = owner[1]
     number = 5
     text.push_str("host text start")
     mut data := BorrowedData(message = format("host", " data"))
@@ -440,7 +440,7 @@ ordinary_borrow_callback_tests := proc(root: Str) {
     arguments.push(I64, own 0)
     result := call_throwing(TouchBorrowed)(touch, arguments)!
     assert(number == 6 && text == "host text start!" && data.count == 2 && data.message == "host data+")
-    ref original: BorrowedBundle = arguments.get(0)
+    ref original: BorrowedBundle = arguments[0]
     assert(original.label == "host label") // The owned guest snapshot is distinct from the host input.
     mut errors := Tuple.new()
     errors.push(BorrowedBundle, own BorrowedBundle(label = format("second", " label"), number = number, text = text, data = data))
@@ -461,15 +461,15 @@ ordinary_borrow_callback_tests := proc(root: Str) {
     own read.delete()
     own touch.delete()
     own vm.delete()
-    ref packet_borrow: BorrowedDataView = record_view.get(0)
+    ref packet_borrow: BorrowedDataView = record_view[0]
     switch packet_borrow {
     case .Some(value): assert(ptr_eq(value, packet_value) && value.count == 8 && value.message == "packet data")
     case: panic("borrow of the host argument was lost")
     }
     // Host-owned referents remain live independently of the VM. Own labels
     // were copied, while the reference fields still alias their original owners.
-    ref returned: BorrowedBundle = result.get(0)
-    ref retained_value: BorrowedBundle = retained.get(0)
+    ref returned: BorrowedBundle = result[0]
+    ref retained_value: BorrowedBundle = retained[0]
     ref returned_number: U64 = returned.number
     ref returned_text: Str = returned.text
     ref returned_data: BorrowedData = returned.data
@@ -486,7 +486,7 @@ ordinary_borrow_callback_tests := proc(root: Str) {
         assert(ptr_eq(borrowed, text) && borrowed == text && error.label == "guest label")
     case: panic("declared borrowed error was lost")
     }
-    ref snapshot: Str = summary.get(0)
+    ref snapshot: Str = summary[0]
     assert(snapshot == "host text start!!/host data++")
 }
 
@@ -582,12 +582,12 @@ reference_permission_schema_tests := proc(root: Str) {
         record_arguments.push(ReferencePermissions490, own ReferencePermissions490(
             read = number, write = number, fixed_read = number, fixed_write = number))
         result := record_round.call(record_arguments)!
-        ref record: ReferencePermissions490 = result.get(0)
+        ref record: ReferencePermissions490 = result[0]
         const ref mut record_alias: I64 = record.fixed_write
         mut payload_arguments := Tuple.new()
         payload_arguments.push(PayloadPermissions490, own PayloadPermissions490.FixedWrite(record_alias))
         payload_result := payload_round.call(payload_arguments)!
-        ref payload: PayloadPermissions490 = payload_result.get(0)
+        ref payload: PayloadPermissions490 = payload_result[0]
         number = 17
         assert(record_alias == 17 && ptr_eq(record_alias, number))
         switch payload {
@@ -767,18 +767,18 @@ checked_lookup := proc(root: Str) {
     numbers.push(I64, own 19)
     numbers.push(I64, own 23)
     sum := call_checked(session, program, "binary", HostBinary, numbers)
-    ref answer : I64 = sum.get(0)
+    ref answer : I64 = sum[0]
     assert(answer == 42)
     alias_sum := call_checked(session, program, "alias", HostBinary, numbers)
-    ref alias_answer : I64 = alias_sum.get(0)
+    ref alias_answer : I64 = alias_sum[0]
     assert(alias_answer == 42)
     mut borrow_arguments := Tuple.new()
     mut borrow_text := Str.with_capacity(32)
     borrow_text.push_str("writable return")
     borrow_arguments.push(Str, own borrow_text)
     borrow_result := call_checked(session, program, "writable_borrow", HostWritableBorrowed, borrow_arguments)
-    ref borrowed_input: Str = borrow_arguments.get(0)
-    ref borrowed_result: Str = borrow_result.get(0)
+    ref borrowed_input: Str = borrow_arguments[0]
+    ref borrowed_result: Str = borrow_result[0]
     assert(borrowed_input == "writable return!" && borrowed_result == borrowed_input)
     mut scalar_values := Tuple.new()
     scalar_values.push(Bool, own true)
@@ -790,24 +790,24 @@ checked_lookup := proc(root: Str) {
     scalar_values.push(F32, own small)
     scalar_values.push(F64, own large)
     boolean_result := call_checked(session, program, "scalars", HostScalars, scalar_values)
-    ref boolean : Bool = boolean_result.get(0)
+    ref boolean : Bool = boolean_result[0]
     assert(boolean)
     mut real_argument := Tuple.new()
     real_value : F64 = 1.75
     real_argument.push(F64, own real_value)
     real_result := call_checked(session, program, "real", HostReal, real_argument)
-    ref doubled : F64 = real_result.get(0)
+    ref doubled : F64 = real_result[0]
     assert(doubled == 3.5)
     mut int_argument := Tuple.new()
     initial_int : I32 = 40
     int_argument.push(I32, own initial_int)
     int_result := call_checked(session, program, "increment", HostMutableInt, int_argument)
-    ref updated_int : I32 = int_argument.get(0)
+    ref updated_int : I32 = int_argument[0]
     assert(updated_int == 42 && int_result.len() == 0)
     mut no_arguments := Tuple.new()
     for i in 1..4 {
         count := call_checked(session, program, "tick", HostTick, no_arguments)
-        ref got : I64 = count.get(0)
+        ref got : I64 = count[0]
         assert(got == i)
     }
 
@@ -817,27 +817,27 @@ checked_lookup := proc(root: Str) {
     File.writefile("call_input.txt", "host value")!
     text_values.push(Str, own File.readfile("call_input.txt")!)
     retained_result := call_checked(session, program, "owned", HostOwned, text_values)
-    ref original_text : Str = text_values.get(0)
-    ref owned_result : Str = retained_result.get(0)
+    ref original_text : Str = text_values[0]
+    ref owned_result : Str = retained_result[0]
     assert(original_text == "host value" && owned_result == "host value")
     assert(original_text.c_str.ptr_eq(owned_result.c_str).not())
     changed := call_checked(session, program, "changed", HostMutable, text_values)
     assert(changed.len() == 0)
-    ref updated_text : Str = text_values.get(0)
+    ref updated_text : Str = text_values[0]
     assert(updated_text == "host value!")
     copied_borrow := call_checked(session, program, "borrowed", HostBorrowed, text_values)
-    ref copied_text : Str = copied_borrow.get(0)
+    ref copied_text : Str = copied_borrow[0]
     assert(copied_text == "host value!")
     assert(updated_text.c_str.ptr_eq(copied_text.c_str).not())
     captured_result := call_checked(session, program, "reader", HostReader, no_arguments)
-    ref captured_text : Str = captured_result.get(0)
+    ref captured_text : Str = captured_result[0]
     assert(captured_text == "retained capture")
     literal_result := call_checked(session, program, "literal", HostReader, no_arguments)
     empty_result := call_checked(session, program, "empty", HostReader, no_arguments)
     view_result := call_checked(session, program, "view", HostShallow, text_values)
     own_mut_result := call_checked(session, program, "owned_changed", HostOwnedMutable, text_values)
-    ref own_mut_text : Str = own_mut_result.get(0)
-    ref own_mut_input : Str = text_values.get(0)
+    ref own_mut_text : Str = own_mut_result[0]
+    ref own_mut_input : Str = text_values[0]
     assert(own_mut_text == "host value!#" && own_mut_input == "host value!")
 
     // Validation fails before any invocation, preserving both arguments
@@ -854,24 +854,24 @@ checked_lookup := proc(root: Str) {
     keyword_result := interp_session_call_function(session, program, "keywords", lookup_contract(HostKeywords), no_arguments)
     assert(keyword_result.is_some() && program.ctx.eval.eval_aborted.not())
     keyword_tuple := keyword_result.unwrap()
-    ref keyword_count : I64 = keyword_tuple.get(0)
+    ref keyword_count : I64 = keyword_tuple[0]
     assert(keyword_count == 0)
 
     failed := interp_session_call_function(session, program, "fail_call", lookup_contract(HostMutable), text_values)
     assert(failed.is_none() && program.ctx.eval.eval_aborted)
     assert(program.ctx.eval.exit_status.unwrap() == 1)
-    ref after_failure : Str = text_values.get(0)
+    ref after_failure : Str = text_values[0]
     assert(after_failure == "host value!?")
     failure_result := interp_session_result(program.ctx)
     assert(failure_result.aborted && failure_result.output.len() > 0)
     // The engine leaves state for its driver; another invocation explicitly
     // starts a new operation. It does not reload initializers or roll back.
     count_after_failure := call_checked(session, program, "tick", HostTick, no_arguments)
-    ref final_count : I64 = count_after_failure.get(0)
+    ref final_count : I64 = count_after_failure[0]
     assert(final_count == 4)
     failed_owned := interp_session_call_function(session, program, "fail_owned", lookup_contract(HostOwnedAction), text_values)
     assert(failed_owned.is_none() && program.ctx.eval.exit_status.unwrap() == 1)
-    ref after_owned_failure : Str = text_values.get(0)
+    ref after_owned_failure : Str = text_values[0]
     assert(after_owned_failure == "host value!?")
     File.writefile("other_call_guest.til", "mode lib\nmut calls := 100\ntick := proc() returns I64 { noop_proc(); calls = calls + 1; return calls }\n")!
     mut other_lp := load_program("other_call_guest.til", realpath_str(root), realpath_str("."),
@@ -886,14 +886,14 @@ checked_lookup := proc(root: Str) {
     interp_session_eval_core_once(other_session, other_program)
     interp_session_eval_user_units(other_session, other_program)
     other_count := call_checked(other_session, other_program, "tick", HostTick, no_arguments)
-    ref other_value : I64 = other_count.get(0)
+    ref other_value : I64 = other_count[0]
     assert(other_value == 101)
     own_count := call_checked(session, program, "tick", HostTick, no_arguments)
-    ref own_value : I64 = own_count.get(0)
+    ref own_value : I64 = own_count[0]
     assert(own_value == 5)
     interp_session_free(other_session)
     continued := call_checked(session, program, "tick", HostTick, no_arguments)
-    ref continued_value : I64 = continued.get(0)
+    ref continued_value : I64 = continued[0]
     assert(continued_value == 6)
     quit := interp_session_call_function(session, program, "quit_call", lookup_contract(HostMutable), text_values)
     assert(quit.is_none() && program.ctx.eval.eval_aborted)
@@ -902,12 +902,12 @@ checked_lookup := proc(root: Str) {
     interp_session_free(session)
     // Host results are owned copies, not views into dead guest arguments,
     // globals, closure captures or the just-freed SDK program structures.
-    ref survived_owned : Str = retained_result.get(0)
-    ref survived_borrow : Str = copied_borrow.get(0)
-    ref survived_capture : Str = captured_result.get(0)
-    ref survived_literal : Str = literal_result.get(0)
-    ref survived_empty : Str = empty_result.get(0)
-    ref survived_view : Str = view_result.get(0)
+    ref survived_owned : Str = retained_result[0]
+    ref survived_borrow : Str = copied_borrow[0]
+    ref survived_capture : Str = captured_result[0]
+    ref survived_literal : Str = literal_result[0]
+    ref survived_empty : Str = empty_result[0]
+    ref survived_view : Str = view_result[0]
     assert(survived_owned == "host value")
     assert(survived_borrow == "host value!")
     assert(survived_capture == "retained capture")
@@ -1064,11 +1064,11 @@ typed_callback_tests := proc(root: Str) {
     expect_lookup_failure(vm, "borrowed", "signature mismatch", signature = HostText)
     mut variadic := vm.lookup("variadic", HostVariadic)!
     empty_tail := variadic.call()!
-    ref empty_count : I64 = empty_tail.get(0)
+    ref empty_count : I64 = empty_tail[0]
     assert(empty_count == 0)
     mut keywords := vm.lookup("keywords", HostKeywords)!
     empty_keywords := keywords.call()!
-    ref keyword_count : I64 = empty_keywords.get(0)
+    ref keyword_count : I64 = empty_keywords[0]
     assert(keyword_count == 0)
     mut throwing := vm.lookup("throwing", HostThrowing)!
     mut throw_args := Tuple.new()
@@ -1086,7 +1086,7 @@ typed_callback_tests := proc(root: Str) {
     numbers.push(I64, own 23)
     mut binary := vm.lookup("alias", HostBinary)!
     sum := binary.call(numbers)!
-    ref answer : I64 = sum.get(0)
+    ref answer : I64 = sum[0]
     assert(answer == 42)
     mut empty := Tuple.new()
     bad_count := expect_call_failure(binary, empty, "count mismatch")
@@ -1102,7 +1102,7 @@ typed_callback_tests := proc(root: Str) {
     numbers.type_sizes[0] = I64.size()
     assert(bad_width.exit_status.is_none())
     recovered := binary.call(numbers)!
-    ref recovered_answer : I64 = recovered.get(0)
+    ref recovered_answer : I64 = recovered[0]
     assert(recovered_answer == 42)
 
     mut scalars := vm.lookup("scalars", HostScalars)!
@@ -1116,77 +1116,77 @@ typed_callback_tests := proc(root: Str) {
     packed.push(F32, own small)
     packed.push(F64, own large.clone())
     scalar_result := scalars.call(packed)!
-    ref flag : Bool = scalar_result.get(0)
+    ref flag : Bool = scalar_result[0]
     assert(flag)
     mut real := vm.lookup("real", HostReal)!
     mut real_args := Tuple.new()
     real_args.push(F64, own large.clone())
     real_result := real.call(real_args)!
-    ref doubled : F64 = real_result.get(0)
+    ref doubled : F64 = real_result[0]
     assert(doubled == 5.0)
     mut size := vm.lookup("size", HostSize)!
     mut size_args := Tuple.new()
     size_args.push(USize, own USize.MAX.clone())
     size_result := size.call(size_args)!
-    ref size_value : USize = size_result.get(0)
+    ref size_value : USize = size_result[0]
     assert(size_value == USize.MAX)
     mut increment := vm.lookup("increment", HostMutableInt)!
     mut int_args := Tuple.new()
     int_args.push(I32, own narrow.clone())
     no_result := increment.call(int_args)!
-    ref updated_int : I32 = int_args.get(0)
+    ref updated_int : I32 = int_args[0]
     assert(updated_int == 19 && no_result.len() == 0)
 
     mut text := Tuple.new()
     text.push(Str, own File.readfile("call_input.txt")!)
     mut owned := vm.lookup("owned", HostOwned)!
     owned_result := owned.call(text)!
-    ref host_text : Str = text.get(0)
-    ref guest_copy : Str = owned_result.get(0)
+    ref host_text : Str = text[0]
+    ref guest_copy : Str = owned_result[0]
     assert(host_text == "host value" && guest_copy == host_text)
     assert(host_text.c_str.ptr_eq(guest_copy.c_str).not())
     mut changed := vm.lookup("changed", HostMutable)!
     changed.call(text)!
-    ref updated_text : Str = text.get(0)
+    ref updated_text : Str = text[0]
     assert(updated_text == "host value!")
     mut owned_mut := vm.lookup("owned_changed", HostOwnedMutable)!
     owned_mut_result := owned_mut.call(text)!
-    ref owned_mut_text : Str = owned_mut_result.get(0)
-    ref unchanged_input : Str = text.get(0)
+    ref owned_mut_text : Str = owned_mut_result[0]
+    ref unchanged_input : Str = text[0]
     assert(owned_mut_text == "host value!#" && unchanged_input == "host value!")
 
     mut accumulator := vm.lookup("accumulator", HostAccumulator)!
     mut steps := Tuple.new()
     steps.push(I64, own 1)
     first := accumulator.call(steps)!
-    ref first_count : I64 = first.get(0)
+    ref first_count : I64 = first[0]
     expect(first_count == 1, format("first retained accumulator call returned ", first_count.to_str()))
     mut copied := accumulator.clone()
     second := accumulator.call(steps)!
     copied_second := copied.call(steps)!
-    ref second_count : I64 = second.get(0)
-    ref copied_count : I64 = copied_second.get(0)
+    ref second_count : I64 = second[0]
+    ref copied_count : I64 = copied_second[0]
     assert(second_count == 2 && copied_count == 2)
     mut replace := vm.lookup("replace_accumulator")!
     replace.call()!
     retained := accumulator.call(steps)!
-    ref retained_count : I64 = retained.get(0)
+    ref retained_count : I64 = retained[0]
     assert(retained_count == 3)
     mut replacement := vm.lookup("accumulator", HostAccumulator)!
     fresh := replacement.call(steps)!
-    ref fresh_count : I64 = fresh.get(0)
+    ref fresh_count : I64 = fresh[0]
     assert(fresh_count == 1)
 
     mut tick := vm.lookup("tick", HostTick)!
     invalid_tick := expect_call_failure(tick, steps, "count mismatch")
     assert(invalid_tick.exit_status.is_none())
     tick_result := tick.call()!
-    ref tick_count : I64 = tick_result.get(0)
+    ref tick_count : I64 = tick_result[0]
     assert(tick_count == 1)
     mut fail := vm.lookup("fail_call", HostMutable)!
     failure := expect_call_failure(fail, text, "call failed")
     assert(failure.exit_status.unwrap() == 1)
-    ref after_failure : Str = text.get(0)
+    ref after_failure : Str = text[0]
     assert(after_failure == "host value!?")
     mut fail_owned := vm.lookup("fail_owned", HostOwnedAction)!
     owned_failure := expect_call_failure(fail_owned, text, "host value!?")
@@ -1196,10 +1196,10 @@ typed_callback_tests := proc(root: Str) {
     assert(exit_error.exit_status.unwrap() == 0)
     // Failure preserves global state and retained captures, even after exit(0).
     tick_after_failure := tick.call()!
-    ref next_tick : I64 = tick_after_failure.get(0)
+    ref next_tick : I64 = tick_after_failure[0]
     assert(next_tick == 2)
     after_abort := copied.call(steps)!
-    ref captured_count : I64 = after_abort.get(0)
+    ref captured_count : I64 = after_abort[0]
     assert(captured_count == 3)
 
     literal := callback_result(root, "literal", HostReader, empty)
@@ -1208,11 +1208,11 @@ typed_callback_tests := proc(root: Str) {
     captured := callback_result(root, "reader", HostReader, empty)
     empty_text := callback_result(root, "empty", HostReader, empty)
     own text.delete()
-    ref literal_text : Str = literal.get(0)
-    ref borrowed_text : Str = borrowed.get(0)
-    ref view_text : Str = view.get(0)
-    ref captured_text : Str = captured.get(0)
-    ref zero_text : Str = empty_text.get(0)
+    ref literal_text : Str = literal[0]
+    ref borrowed_text : Str = borrowed[0]
+    ref view_text : Str = view[0]
+    ref captured_text : Str = captured[0]
+    ref zero_text : Str = empty_text[0]
     assert(literal_text == "guest literal" && borrowed_text == "host value!?!")
     assert(view_text == "ost" && captured_text == "retained capture")
     assert(zero_text.len() == 0 && Str.from_c_str(zero_text.c_str).len() == 0)
@@ -1268,9 +1268,9 @@ throwing_callback_tests := proc(root: Str) {
     catch (err: TilVmError) { rejected_type = err.to_str().contains("type/width mismatch") }
     assert(rejected_type)
     count_result := read_count.call()!
-    ref initial_count : I64 = count_result.get(0)
+    ref initial_count : I64 = count_result[0]
     assert(initial_count == 0)
-    ref unchanged : Str = wrong_args.get(0)
+    ref unchanged : Str = wrong_args[0]
     assert(unchanged == "unchanged input")
     mut kept := Vec(TransformError).new()
     for action in 0..6 {
@@ -1290,9 +1290,9 @@ throwing_callback_tests := proc(root: Str) {
             if action == 3 { assert(err.exit_status.unwrap() == 0) }
             caught = true
         }
-        if action == 0 { ref text : Str = result.get(0); assert(text == "host text!") }
+        if action == 0 { ref text : Str = result[0]; assert(text == "host text!") }
         else { assert(caught) }
-        ref updated : Str = args.get(0)
+        ref updated : Str = args[0]
         assert(updated == "host text!")
     }
     mut args := Tuple.new()
@@ -1300,12 +1300,12 @@ throwing_callback_tests := proc(root: Str) {
     args.push(I64, own 0)
     result := call_throwing(TransformError)(callback, args)!
     final_count_result := read_count.call()!
-    ref final_count : I64 = final_count_result.get(0)
+    ref final_count : I64 = final_count_result[0]
     assert(final_count == 7)
     own read_count.delete()
     own callback.delete()
     own vm.delete()
-    ref text : Str = result.get(0)
+    ref text : Str = result[0]
     assert(text == "again!")
     assert(kept[0].code == 7 && kept[0].message == "failure 2")
     assert(kept[1].code == 8 && kept[1].message == "guest literal")
@@ -1342,7 +1342,7 @@ primitive_throwing_callback_tests := proc(root: Str) {
         catch (error: Bool) { assert(action == 2 && error); caught = true }
         catch (error: TilVmError) { panic(error.to_str()) }
         if action == 0 {
-            ref value: I64 = result.get(0)
+            ref value: I64 = result[0]
             assert(value == 7 && caught.not())
         } else { assert(caught) }
     }
@@ -1383,7 +1383,7 @@ multiple_error_callback_tests := proc(root: Str) {
     assert(rejected)
     mut reader := vm.lookup("read_count", HostTick)!
     before := reader.call()!
-    ref before_count : I64 = before.get(0)
+    ref before_count : I64 = before[0]
     assert(before_count == 0)
     mut first := TransformError()
     mut second := TransformFailed()
@@ -1402,19 +1402,19 @@ multiple_error_callback_tests := proc(root: Str) {
             if action == 5 { assert(err.exit_status.unwrap() == 0) }
             caught = true
         }
-        if action == 0 { ref text : Str = output.get(0); assert(text == "host input!") }
+        if action == 0 { ref text : Str = output[0]; assert(text == "host input!") }
         else { assert(caught) }
-        ref updated : Str = input.get(0)
+        ref updated : Str = input[0]
         assert(updated == "host input!")
     }
     output := call_throwing(MultiAlias)(callback, args)!
     after := reader.call()!
-    ref after_count : I64 = after.get(0)
+    ref after_count : I64 = after[0]
     assert(after_count == 7)
     own reader.delete()
     own callback.delete()
     own vm.delete()
-    ref text : Str = output.get(0)
+    ref text : Str = output[0]
     assert(text == "host input!")
     assert(first.code == 11 && first.message == "first error")
     assert(second.code == 22 && second.message == "payload")
@@ -1463,7 +1463,7 @@ record_callback_tests := proc(root: Str) {
     assert(rejected)
     mut read_calls := vm.lookup("read_calls", HostTick)!
     before := read_calls.call()!
-    ref count : I64 = before.get(0)
+    ref count : I64 = before[0]
     assert(count == 0)
     own read_calls.delete()
     mut kept := Tuple.new()
@@ -1482,14 +1482,14 @@ record_callback_tests := proc(root: Str) {
         }
         if action == 0 { kept = result }
         else { assert(caught) }
-        ref updated : CallbackRecord = arguments.get(0)
+        ref updated : CallbackRecord = arguments[0]
         assert(updated.number == 11 && updated.enabled && updated.text == "host text!")
     }
     mut owned := vm.lookup("consume", RecordOwned)!
     mut inputs := Tuple.new()
     inputs.push(CallbackRecord, own CallbackRecord(number = 5, text = format("host", " owned")))
     consumed := owned.call(inputs)!
-    ref unchanged : CallbackRecord = inputs.get(0)
+    ref unchanged : CallbackRecord = inputs[0]
     assert(unchanged.number == 5 && unchanged.text == "host owned")
     inputs.push(I64, own 0)
     recovered := call_throwing(RecordTransform)(transform, inputs)!
@@ -1502,11 +1502,11 @@ record_callback_tests := proc(root: Str) {
     own owned.delete()
     own transform.delete()
     own vm.delete()
-    ref success : CallbackRecord = kept.get(0)
-    ref moved : CallbackRecord = consumed.get(0)
-    ref literal : CallbackRecord = borrowed.get(0)
-    ref view : CallbackRecord = viewed.get(0)
-    ref again : CallbackRecord = recovered.get(0)
+    ref success : CallbackRecord = kept[0]
+    ref moved : CallbackRecord = consumed[0]
+    ref literal : CallbackRecord = borrowed[0]
+    ref view : CallbackRecord = viewed[0]
+    ref again : CallbackRecord = recovered[0]
     assert(success.number == 11 && success.text == "host text!")
     assert(moved.number == 99 && moved.text == "host owned owned")
     assert(literal.number == 42 && literal.text == "guest literal")
@@ -1561,7 +1561,7 @@ owned_field_callback_tests := proc(root: Str) {
         "if action == 1 { throw value }; if action == 2 { panic(\"owned field panic\") }; if action == 3 { exit(0) }; return value }\n",
         "tail := func(values: ..OwnedFieldRecord) returns OwnedFieldRecord { return values[0].clone() }\n",
         "scalar_error := proc() throws I64 { noop_proc(); throw 42 }\n",
-        "keyword := proc(options: ...) returns OwnedFieldRecord { noop_proc(); ref value: OwnedFieldRecord = options.get(\"value\"); return value.clone() }\n"))!
+        "keyword := proc(options: ...) returns OwnedFieldRecord { noop_proc(); ref value: OwnedFieldRecord = options[\"value\"]; return value.clone() }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
@@ -1580,7 +1580,7 @@ owned_field_callback_tests := proc(root: Str) {
     mut scalar_payload := Tuple.new()
     scalar_error.invoke_throwing(OwnedFieldScalarThrow, scalar_arguments, scalar_payload)!
     assert(scalar_payload.len() == 1 && scalar_payload.type_at(0) == "I64")
-    ref scalar_value: I64 = scalar_payload.get(0)
+    ref scalar_value: I64 = scalar_payload[0]
     assert(scalar_value == 42)
     mut direct_caught := false
     call_throwing(I64)(scalar_error)?
@@ -1610,7 +1610,7 @@ owned_field_callback_tests := proc(root: Str) {
             caught = true
         }
         if action == 0 { saved = result } else { assert(caught) }
-        ref unchanged: OwnedFieldRecord = inputs.get(0)
+        ref unchanged: OwnedFieldRecord = inputs[0]
         ref number: I64 = unchanged.number
         ref tag: OwnedFieldTag = unchanged.tag
         assert(unchanged.leaf.text == "host owned" && unchanged.leaf.marker == 5 && number == 37 && tag == OwnedFieldTag.Last)
@@ -1620,7 +1620,7 @@ owned_field_callback_tests := proc(root: Str) {
     mut inputs := Tuple.new()
     inputs.push(OwnedFieldRecord, own OwnedFieldRecord(leaf = OwnedFieldLeaf(text = format("before ", "borrow"))))
     borrow.call(inputs)!
-    ref updated: OwnedFieldRecord = inputs.get(0)
+    ref updated: OwnedFieldRecord = inputs[0]
     ref updated_number: I64 = updated.number
     assert(updated.leaf.text == "borrowed mutation" && updated.leaf.marker == 8 && updated_number == 51)
     tailed := tail.call(inputs)!
@@ -1635,12 +1635,12 @@ owned_field_callback_tests := proc(root: Str) {
     own borrow.delete()
     own transform.delete()
     own vm.delete()
-    ref success: OwnedFieldRecord = saved.get(0)
-    ref guest_literal: OwnedFieldRecord = literal.get(0)
-    ref tail_value: OwnedFieldRecord = tailed.get(0)
-    ref keyword_value: OwnedFieldRecord = keyed.get(0)
-    ref first_value: OwnedFieldRecord = first_borrow.get(0)
-    ref second_value: OwnedFieldRecord = second_borrow.get(0)
+    ref success: OwnedFieldRecord = saved[0]
+    ref guest_literal: OwnedFieldRecord = literal[0]
+    ref tail_value: OwnedFieldRecord = tailed[0]
+    ref keyword_value: OwnedFieldRecord = keyed[0]
+    ref first_value: OwnedFieldRecord = first_borrow[0]
+    ref second_value: OwnedFieldRecord = second_borrow[0]
     ref first_number: I64 = first_value.number
     ref second_number: I64 = second_value.number
     ref first_tag: OwnedFieldTag = first_value.tag
@@ -1738,7 +1738,7 @@ callable_enum_callback_tests := proc(root: Str) {
         mut arguments := Tuple.new()
         arguments.push(I64, own 40)
         result := factory.call(arguments)!
-        ref original: NativeActionEnum = result.get(0)
+        ref original: NativeActionEnum = result[0]
         copy := original.clone()
         mut table := [..]NativeActionEnum.[original.clone()]
         copied_table := table.clone()
@@ -1788,7 +1788,7 @@ callable_enum_callback_tests := proc(root: Str) {
         earlier_arguments.push(Str, own format("nest", "ed"))
         reenter: NativeAction = proc(amount: I64) returns I64 throws TransformError, TilVmError [mut earlier, mut earlier_arguments] {
             value := call_throwing(TransformError)(earlier, earlier_arguments)?
-            ref text: Str = value.get(0)
+            ref text: Str = value[0]
             return text.len().to_i64() + amount
         }
         mut reentrant_arguments := Tuple.new()
@@ -1797,7 +1797,7 @@ callable_enum_callback_tests := proc(root: Str) {
         nested_result := call_throwing(TransformError)(borrow_invoke, reentrant_arguments)?
         catch (error: TransformError) { panic(error.message) }
         catch (error: TilVmError) { panic(error.to_str()) }
-        ref nested_value: I64 = nested_result.get(0)
+        ref nested_value: I64 = nested_result[0]
         assert(nested_value == 12)
 
         seed := 100
@@ -1812,22 +1812,22 @@ callable_enum_callback_tests := proc(root: Str) {
         packet.push(NativeActionEnum, own NativeActionEnum.Run(host_action))
         packet.push(I64, own 5)
         invoked := call_throwing(TransformError)(invoke, packet)!
-        ref number: I64 = invoked.get(0)
+        ref number: I64 = invoked[0]
         assert(number == 105)
         again := call_throwing(TransformError)(invoke, packet)!
-        ref unchanged: I64 = again.get(0)
+        ref unchanged: I64 = again[0]
         assert(unchanged == 105)
         for expected: I64 in I64.[105, 110] {
             borrowed := call_throwing(TransformError)(borrow_invoke, packet)!
-            ref value: I64 = borrowed.get(0)
+            ref value: I64 = borrowed[0]
             assert(value == expected)
         }
-        ref live: NativeActionEnum = packet.get(0)
+        ref live: NativeActionEnum = packet[0]
         switch live {
         case .Run(action): assert(action(0)! == 110)
         case: panic("borrowed callback changed the enum tag")
         }
-        ref mut argument: I64 = packet.get(1)
+        ref mut argument: I64 = packet[1]
         for failure in -2..0 {
             argument = failure
             mut caught := false
@@ -1843,7 +1843,7 @@ callable_enum_callback_tests := proc(root: Str) {
             assert(caught)
         }
         shared_result := shared_factory.call()!
-        ref shared_action: NativeActionEnum = shared_result.get(0)
+        ref shared_action: NativeActionEnum = shared_result[0]
         shared_copy := shared_action.clone()
         switch shared_action {
         case .Run(action): assert(action(1)! == 1)
@@ -1854,19 +1854,19 @@ callable_enum_callback_tests := proc(root: Str) {
         case: panic("shared callback copy is absent")
         }
         text_result := text_factory.call()!
-        ref text_action: NativeTextChoice = text_result.get(0)
+        ref text_action: NativeTextChoice = text_result[0]
         switch text_action {
         case .Run(action): returned_text = action(host_text)!
         case: panic("text callback is absent")
         }
         envelope_result := envelope_factory.call()!
-        ref envelope_action: NativeEnvelopeChoice = envelope_result.get(0)
+        ref envelope_action: NativeEnvelopeChoice = envelope_result[0]
         switch envelope_action {
         case .Run(action): assert(action(envelope)! == "guest owned field")
         case: panic("record callback is absent")
         }
         state_result := state_factory.call()!
-        ref state_action: NativeStateChoice = state_result.get(0)
+        ref state_action: NativeStateChoice = state_result[0]
         switch state_action {
         case .Run(action):
             assert(action(false)! == CallbackState.Busy)
@@ -1878,7 +1878,7 @@ callable_enum_callback_tests := proc(root: Str) {
         case: panic("enum-result callback is absent")
         }
         void_result := void_factory.call()!
-        ref void_action: NativeVoidChoice = void_result.get(0)
+        ref void_action: NativeVoidChoice = void_result[0]
         switch void_action {
         case .Run(action):
             action()!
@@ -1892,7 +1892,7 @@ callable_enum_callback_tests := proc(root: Str) {
         case: panic("void callback is absent")
         }
         borrow_result := borrow_factory.call()!
-        ref borrow_choice: NativeBorrowChoice = borrow_result.get(0)
+        ref borrow_choice: NativeBorrowChoice = borrow_result[0]
         switch borrow_choice {
         case .Run(borrow_action):
             ref mut alias: Str = borrow_action(borrowed_text)!
@@ -1981,7 +1981,7 @@ enum_callback_tests := proc(root: Str) {
         mut args := Tuple.new()
         args.push(CallbackEnum, own value.clone())
         result := roundtrip.call(args)!
-        ref actual : CallbackEnum = result.get(0)
+        ref actual : CallbackEnum = result[0]
         assert(actual == value)
         saved.push(own result)
     }
@@ -2001,7 +2001,7 @@ enum_callback_tests := proc(root: Str) {
             caught = true
         }
         if action == 0 { saved.push(own result) } else { assert(caught) }
-        ref updated : CallbackEnum = args.get(0)
+        ref updated : CallbackEnum = args[0]
         assert(updated == CallbackEnum.Text("updated"))
     }
     mut borrow := vm.lookup("borrowed", EnumBorrowed)!
@@ -2010,7 +2010,7 @@ enum_callback_tests := proc(root: Str) {
     mut own_args := Tuple.new()
     own_args.push(CallbackEnum, own CallbackEnum.Text(format("host ", "owned")))
     consumed := consume.call(own_args)!
-    ref unchanged : CallbackEnum = own_args.get(0)
+    ref unchanged : CallbackEnum = own_args[0]
     assert(unchanged == CallbackEnum.Text("host owned"))
     mut maybe := vm.lookup("maybe", MaybeRoundtrip)?
     catch (error: TilVmError) { panic(error.to_str()) }
@@ -2027,13 +2027,13 @@ enum_callback_tests := proc(root: Str) {
     own transform.delete()
     own roundtrip.delete()
     own vm.delete()
-    ref text : CallbackEnum = saved[2].get(0)
-    ref record : CallbackEnum = saved[3].get(0)
-    ref lit : CallbackEnum = literal.get(0)
-    ref owned_result : CallbackEnum = consumed.get(0)
-    ref boxed : CallbackMaybe = some.get(0)
-    ref absent : CallbackMaybe = none.get(0)
-    ref state_value : CallbackState = state_result.get(0)
+    ref text : CallbackEnum = saved[2][0]
+    ref record : CallbackEnum = saved[3][0]
+    ref lit : CallbackEnum = literal[0]
+    ref owned_result : CallbackEnum = consumed[0]
+    ref boxed : CallbackMaybe = some[0]
+    ref absent : CallbackMaybe = none[0]
+    ref state_value : CallbackState = state_result[0]
     assert(state_value == CallbackState.Busy)
     assert(text == CallbackEnum.Text("host text"))
     assert(record == CallbackEnum.Record(CallbackRecord(number = 8, text = "record text")))
@@ -2118,14 +2118,14 @@ nested_callback_tests := proc(root: Str) {
             caught = true
         }
         if action == 0 { kept = result } else { assert(caught) }
-        ref updated : NestedOuter = args.get(0)
+        ref updated : NestedOuter = args[0]
         check_nested_value(updated)
     }
     mut consume := vm.lookup("consume", NestedOwned)!
     mut owned_args := Tuple.new()
     owned_args.push(NestedOuter, own NestedOuter(left = NestedInner(text = format("host ", "owned"))))
     consumed := consume.call(owned_args)!
-    ref original : NestedOuter = owned_args.get(0)
+    ref original : NestedOuter = owned_args[0]
     assert(original.left.text == "host owned")
     mut borrow := vm.lookup("borrowed", NestedRead)!
     borrowed := borrow.call()!
@@ -2139,16 +2139,16 @@ nested_callback_tests := proc(root: Str) {
     own consume.delete()
     own transform.delete()
     own vm.delete()
-    ref result : NestedOuter = kept.get(0)
+    ref result : NestedOuter = kept[0]
     check_nested_value(result)
     switch failure {
     case .Request(value): check_nested_value(value)
     case: panic("nested declared error was not preserved")
     }
-    ref owned : NestedOuter = consumed.get(0)
-    ref stored : NestedOuter = borrowed.get(0)
+    ref owned : NestedOuter = consumed[0]
+    ref stored : NestedOuter = borrowed[0]
     assert(owned.left.text == "owned change" && stored.left.text == "stored literal")
-    ref tree : CallbackNode = copied_node.get(0)
+    ref tree : CallbackNode = copied_node[0]
     assert(tree.text == "root text" && tree.number == 41)
     switch tree.next {
     case .Some(child): assert(child.text == "child text" && child.number == 42 && child.next.is(CallbackLink.None))
@@ -2191,7 +2191,7 @@ variadic_callback_tests := proc(root: Str) {
         "if action == \"error\" { throw TransformError(code = 17, message = out.clone()) }; if action == \"panic\" { panic(\"variadic panic\") }; if action == \"exit\" { exit(0) }; return format(out, suffix) }\n",
         "records := func(values: ..VariadicOuter) returns VariadicOuter { if values.len() == 0 { return VariadicOuter() }; return values[0].clone() }\n",
         "states := func(values: ..CallbackState) returns I64 { mut total: I64 = 0; for value: CallbackState in values { if value == CallbackState.Busy { total = total + 1 } }; return total }\n",
-        "dynamic := proc(values: ..Dynamic) returns Str { noop_proc(); calls = calls + 1; if values.len() == 0 { return \"empty\" }; ref n: I64 = values.get(0); ref text: Str = values.get(1); ref record: VariadicOuter = values.get(2); ref state: CallbackState = values.get(3); assert(state == CallbackState.Busy); return format(n.to_str(), text, record.inner.text) }\n"))!
+        "dynamic := proc(values: ..Dynamic) returns Str { noop_proc(); calls = calls + 1; if values.len() == 0 { return \"empty\" }; ref n: I64 = values[0]; ref text: Str = values[1]; ref record: VariadicOuter = values[2]; ref state: CallbackState = values[3]; assert(state == CallbackState.Busy); return format(n.to_str(), text, record.inner.text) }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
@@ -2199,11 +2199,11 @@ variadic_callback_tests := proc(root: Str) {
     mut numbers := Tuple.new()
     numbers.push(I64, own 3)
     zero := sum.call(numbers)!
-    ref zero_value : I64 = zero.get(0)
+    ref zero_value : I64 = zero[0]
     assert(zero_value == 3)
     for i in 0..70 { numbers.push(I64, own i.clone()) }
     total := sum.call(numbers)!
-    ref total_value : I64 = total.get(0)
+    ref total_value : I64 = total[0]
     assert(total_value == 2418)
     mut missing := Tuple.new()
     missing_error := expect_call_failure(sum, missing, "count mismatch", path = "guest.til")
@@ -2221,7 +2221,7 @@ variadic_callback_tests := proc(root: Str) {
     assert(rejected)
     mut reader := vm.lookup("read_calls", HostTick)!
     before := reader.call()!
-    ref count : I64 = before.get(0)
+    ref count : I64 = before[0]
     assert(count == 0)
     mut saved_error := TransformError()
     mut saved := Tuple.new()
@@ -2241,9 +2241,9 @@ variadic_callback_tests := proc(root: Str) {
             caught = true
         }
         if suffix == "!" { saved = result } else { assert(caught) }
-        ref prefix: Str = args.get(0)
-        ref tail: Str = args.get(1)
-        ref ending: Str = args.get(3)
+        ref prefix: Str = args[0]
+        ref tail: Str = args[1]
+        ref ending: Str = args[3]
         assert(prefix == "prefix+" && tail == "tail1")
         assert(ending == format(suffix, "?"))
     }
@@ -2261,11 +2261,11 @@ variadic_callback_tests := proc(root: Str) {
     state_args.push(CallbackState, own CallbackState.Busy)
     state_args.push(CallbackState, own CallbackState.Idle)
     state_result := states.call(state_args)!
-    ref state_count: I64 = state_result.get(0)
+    ref state_count: I64 = state_result[0]
     assert(state_count == 1)
     mut dynamic := vm.lookup("dynamic", VariadicDynamic)!
     empty_dynamic := dynamic.call()!
-    ref empty_text: Str = empty_dynamic.get(0)
+    ref empty_text: Str = empty_dynamic[0]
     assert(empty_text == "empty")
     mut mixed := Tuple.new()
     mixed.push(I64, own 7)
@@ -2283,8 +2283,8 @@ variadic_callback_tests := proc(root: Str) {
     unknown_error := expect_call_failure(dynamic, unknown_tail, "unsupported variadic element schema", path = "guest.til")
     assert(unknown_error.exit_status.is_none())
     after_bad := reader.call()!
-    ref before_count: I64 = before_bad.get(0)
-    ref after_count: I64 = after_bad.get(0)
+    ref before_count: I64 = before_bad[0]
+    ref after_count: I64 = after_bad[0]
     assert(before_count == after_count)
     own dynamic.delete()
     own states.delete()
@@ -2293,10 +2293,10 @@ variadic_callback_tests := proc(root: Str) {
     own join.delete()
     own sum.delete()
     own vm.delete()
-    ref text: Str = saved.get(0)
-    ref again: Str = recovered.get(0)
-    ref record: VariadicOuter = record_result.get(0)
-    ref dynamic_text: Str = mixed_result.get(0)
+    ref text: Str = saved[0]
+    ref again: Str = recovered[0]
+    ref record: VariadicOuter = record_result[0]
+    ref dynamic_text: Str = mixed_result[0]
     assert(text == "prefix+tail1tail2!?" && again == "prefix+!?")
     assert(saved_error.code == 17 && saved_error.message == "prefix+tail1tail2")
     assert(record.inner.text == "nested tail" && dynamic_text == "7 mixed nested dynamic")
@@ -2321,18 +2321,18 @@ kwargs_callback_tests := proc(root: Str) {
         "VariadicInner := struct { text := \"\"; state := CallbackState.Idle }\nVariadicOuter := struct { inner := VariadicInner() }\n",
         "mut calls := 0\nread_calls := proc() returns I64 { noop_proc(); return calls }\n",
         "mut held := KwargsMap.new()\ncapture_keywords := proc(options: ...) { noop_proc(); held = options.clone() }\n",
-        "read_held := func() returns Str { ref value: Str = held.get(\"key\"); return value.clone() }\n",
-        "keyword_only := proc(options: ...) returns Str { noop_proc(); calls = calls + 1; if options.len() == 0 { return \"empty\" }; ref n: I64 = options.get(\"number\"); ref text: Str = options.get(\"text\"); ref record: VariadicOuter = options.get(\"record\"); ref state: CallbackState = options.get(\"state\"); assert(state == CallbackState.Busy); return format(n.to_str(), text, record.inner.text) }\n",
+        "read_held := func() returns Str { ref value: Str = held[\"key\"]; return value.clone() }\n",
+        "keyword_only := proc(options: ...) returns Str { noop_proc(); calls = calls + 1; if options.len() == 0 { return \"empty\" }; ref n: I64 = options[\"number\"]; ref text: Str = options[\"text\"]; ref record: VariadicOuter = options[\"record\"]; ref state: CallbackState = options[\"state\"]; assert(state == CallbackState.Busy); return format(n.to_str(), text, record.inner.text) }\n",
         "keyword_mixed := proc(mut prefix: Str, parts: ..Str, mut suffix: Str = \"!\", options: ...) returns Str throws TransformError {\n",
         "noop_proc(); calls = calls + 1; prefix = format(prefix, \"+\"); suffix = format(suffix, \"?\"); mut out := prefix.clone(); for part: Str in parts { out = format(out, part) };\n",
-        "if options.has(\"prefix\") { ref named: Str = options.get(\"prefix\"); assert(named == \"map only\") };\n",
-        "if options.has(\"mode\") { ref mode: Str = options.get(\"mode\"); if mode == \"error\" { throw TransformError(code = 19, message = out.clone()) }; if mode == \"panic\" { panic(\"kwargs panic\") }; if mode == \"exit\" { exit(0) } }; return format(out, suffix) }\n"))!
+        "if options.has(\"prefix\") { ref named: Str = options[\"prefix\"]; assert(named == \"map only\") };\n",
+        "if options.has(\"mode\") { ref mode: Str = options[\"mode\"]; if mode == \"error\" { throw TransformError(code = 19, message = out.clone()) }; if mode == \"panic\" { panic(\"kwargs panic\") }; if mode == \"exit\" { exit(0) } }; return format(out, suffix) }\n"))!
     mut vm := TilVm.new(root)
     vm.load_file("guest.til")?
     catch (error: TilVmError) { panic(error.to_str()) }
     mut only := vm.lookup("keyword_only", KeywordOnly)!
     empty := only.call()!
-    ref empty_text : Str = empty.get(0)
+    ref empty_text : Str = empty[0]
     assert(empty_text == "empty")
     mut options := KwargsMap.new()
     options.set("number", "I64", I64.size(), own 7)
@@ -2364,8 +2364,8 @@ kwargs_callback_tests := proc(root: Str) {
     width_error := expect_call_failure(only, no_args, "keyword type/width mismatch", path = "guest.til", keywords = wrong_width)
     assert(width_error.exit_status.is_none())
     after := reader.call()!
-    ref before_count : I64 = before.get(0)
-    ref after_count : I64 = after.get(0)
+    ref before_count : I64 = before[0]
+    ref after_count : I64 = after[0]
     assert(before_count == after_count)
     mut mixed := vm.lookup("keyword_mixed", KeywordMixed)!
     mut named_fixed := KwargsMap.new()
@@ -2396,9 +2396,9 @@ kwargs_callback_tests := proc(root: Str) {
             caught = true
         }
         if mode == "ok" { kept = output } else { assert(caught) }
-        ref prefix: Str = args.get(0)
-        ref suffix: Str = args.get(3)
-        ref original_mode: Str = keywords.get("mode")
+        ref prefix: Str = args[0]
+        ref suffix: Str = args[3]
+        ref original_mode: Str = keywords["mode"]
         assert(prefix == "prefix+" && suffix == "!?" && original_mode == mode)
     }
     mut fixed := Tuple.new()
@@ -2425,10 +2425,10 @@ kwargs_callback_tests := proc(root: Str) {
     own reader.delete()
     own only.delete()
     own vm.delete()
-    ref text: Str = result.get(0)
-    ref joined: Str = kept.get(0)
-    ref again: Str = recovered.get(0)
-    ref snapshot: Str = held.get(0)
+    ref text: Str = result[0]
+    ref joined: Str = kept[0]
+    ref again: Str = recovered[0]
+    ref snapshot: Str = held[0]
     assert(text == "7 keywords nested value")
     assert(joined == "prefix+ tail1 tail2!?" && again == "prefix+!?")
     assert(kept_error.code == 19 && kept_error.message == "prefix+ tail1 tail2")

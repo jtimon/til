@@ -1,0 +1,91 @@
+# priority: medium
+# category: cleanups
+** WIP #536 One error for every get, so a[i] lowers without the receiver's type
+
+   ~a[i]~ always parses to ~a.get(i)!~. That was meant to be the whole
+   story. It is not, because lowering the ~!~ needs to know which errors
+   that ~get~ throws, and today that depends on whose ~get~ it is:
+
+   - ~OutOfBounds~: Array, Vec, Slice, DynArray, DynVec, and since step 1
+     below Str, Tuple and the GUI's RaylibColorBuffer.
+   - ~KeyNotFound~: Map, HashMap, DynMap, DynHashMap, the compiler's SymMap,
+     and since step 1 KwargsMap.
+   - nothing: Range (it cannot fail) and any user type with a plain ~get~.
+
+   The throws lowering runs before type checking, so the desugarer has grown
+   a second, weaker type inference just to answer "what does this receiver's
+   get throw":
+
+   - ~lowering_param_types~ and the readers that fill it
+     (~local_decl_lowering_type~, ~resolve_value_type~, ~guess_local_type~,
+     ~validated_local_guess~, ~callee_owning_type~).
+   - ~registry_suffix_key~: when the receiver's type cannot be read, the
+     first throwing ~get~ under ANY type stands in. Right when that is a
+     Vec's, wrong when it is a Map's.
+   - The #392 follow-up in ~validate_and_inject_expr_consolidated~ that
+     silently drops the ~!~ of a subscript whose ~get~ throws nothing.
+   - The seeding of a ~..Dynamic~ parameter's carrier type, so ~xs[i]~ finds
+     Tuple's ~get~ and not an Array's.
+   - ~ensure_list_literal_instance~: a list literal with no element type
+     named has its instance built early, only so ~a[i]~ can find a ~get~.
+
+   If every ~get~ a subscript can reach throws the same one error, ~a[i]~
+   lowers the same way for every receiver and none of that is needed for
+   subscripts: the desugaring goes back to what it was meant to be.
+
+*** Plan
+
+    1. The gets that panicked throw instead (done, see Progress).
+    2. Decide the one error. ~OutOfBounds~ and ~KeyNotFound~ are both empty
+       structs today, so merging them is mechanical: 136 ~throws~ clauses
+       and 103 catches name ~OutOfBounds~, 19 and 36 name ~KeyNotFound~
+       (src, test and examples, counted 2026-12-15). Open points:
+       - The name. ~KeyNotFound~ reads oddly for a vector index; an index
+         is a key, but a neutral name may read better.
+       - The panic text. An uncaught throw prints only the error's name
+         (~panic: uncaught throw 'OutOfBounds'~). A ~msg~ field would let
+         it say which lookup failed, but a payload costs a second hidden
+         out-argument on every throwing call, where a fieldless error costs
+         one (~_err_kind~).
+       - The scope. ~OutOfBounds~ is also thrown by ~set~, ~remove_at~,
+         ~slice~ and ~slice_from~; either they move too or a Vec throws two
+         errors for the same mistake.
+    3. The gets that throw nothing. ~Range.get~ cannot fail; a user type may
+       declare a plain ~get~. Either a subscript requires its ~get~ to throw
+       the one error, or the "does it throw at all" question stays and with
+       it part of the type dependence.
+    4. Simplify the desugarer: lower a subscript's ~!~ against the one error
+       with no receiver lookup, then delete what only subscripts needed from
+       the list above.
+
+    Telling two failed lookups apart does not need two error types; a catch
+    placed after the call it guards does it, and this works today:
+
+    #+begin_src til
+    lookup := func(names: [..]Str, ages: [..]I64, i: USize, j: USize) returns I64 {
+        ref name : Str = names.get(i)?
+        catch (e: OutOfBounds) { return -1 }   // no such name
+        ref age : I64 = ages.get(j)?
+        catch (e: OutOfBounds) { return -2 }   // no such age
+        return age.add(name.len().to_i64())
+    }
+    #+end_src
+
+*** Progress
+
+    - [X] Step 1 (2026-12-15): ~Str.get~, ~Tuple.get~ and
+      ~RaylibColorBuffer.get~ throw ~OutOfBounds~ and ~KwargsMap.get~ throws
+      ~KeyNotFound~, where each used to panic. A call that wants the old
+      behaviour writes the subscript: ~text[i]~ panics on a bad index, now
+      with the caller's location (~file:line:col: panic: uncaught throw
+      'OutOfBounds'~) where ~Str.get~ printed none. Every ~x.get(i)~ on
+      those types in src, test and examples became ~x[i]~.
+      The typer no longer rejects a Dynamic in the temporary the compiler
+      makes for a hoisted throwing call, so ~f(tuple[i])~ works; the rule
+      ("cannot store Dynamic in ...") is for declarations a user writes.
+      Not changed: ~Range.get~ (cannot fail) and the garbager's
+      ~GcFlowTable.get~ (two arguments, an internal invariant, never a
+      subscript).
+    - [ ] Step 2: the one error.
+    - [ ] Step 3: the gets that throw nothing.
+    - [ ] Step 4: the desugarer.

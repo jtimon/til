@@ -1611,7 +1611,7 @@ priv compile_android_apk := proc(lp: LoadedProgram, paths: BuildPaths, target: T
     if mkdir_p(lib_dir) != 0 { panic("cannot create Android native library directory: ", lib_dir) }
     mut segment := jni_package_name(paths.name)
     if segment.len() == 0 { panic("Android APK source must have a nonempty name") }
-    ref first : I8 = segment.get(0)
+    ref first : I8 = segment[0]
     if (first >= 'a' && first <= 'z' || first >= 'A' && first <= 'Z').not() { segment = format("app", segment) }
     lib_name := format("lib", segment, ".so")
     shared := format(lib_dir, "/", lib_name)
@@ -3168,12 +3168,12 @@ priv doc_heading_depth := func(line: Str) returns USize {
     trimmed := line.trim()
     mut depth : USize = 0
     while depth < trimmed.len() {
-        if trimmed.get(depth).neq('*') { break }
+        if trimmed[depth].neq('*') { break }
         depth++
     }
     if depth == 0 { return 0 }
     if depth >= trimmed.len() { return 0 }
-    if trimmed.get(depth).neq(' ') { return 0 }
+    if trimmed[depth].neq(' ') { return 0 }
     return depth
 }
 
@@ -3181,13 +3181,13 @@ priv doc_ordered_item_start := func(line: Str) returns I64 {
     trimmed := line.trim()
     mut pos : USize = 0
     while pos < trimmed.len() {
-        ref ch : I8 = trimmed.get(pos)
+        ref ch : I8 = trimmed[pos]
         if ch.lt('0').or(ch.gt('9')) { break }
         pos++
     }
     if pos == 0 { return -1 }
     if pos + 1 >= trimmed.len() { return -1 }
-    if trimmed.get(pos).neq('.').or(trimmed.get(pos + 1).neq(' ')) { return -1 }
+    if trimmed[pos].neq('.').or(trimmed[pos + 1].neq(' ')) { return -1 }
     return (pos + 2).to_i64()
 }
 

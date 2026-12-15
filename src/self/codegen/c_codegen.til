@@ -517,7 +517,7 @@ priv builder_fa_is_ns_with_fname := func(e: Expr, sname: Str, fname: Str, ctx: C
             ref text : Str = ident.ident_name(ctx.symbols.names)
             receiver_names_type = text == sname
             if text.len() > 0 {
-                receiver_names_type = receiver_names_type.or(text.get(0).gte('A').and(text.get(0).lte('Z')))
+                receiver_names_type = receiver_names_type.or(text[0].gte('A').and(text[0].lte('Z')))
             }
         case:
         }
@@ -2250,7 +2250,7 @@ priv builder_str_lit_is_loc := func(s: Str) returns Bool {
     if pos < 0 { return false }
     after : USize = pos.to_usize() + 5
     if after >= s.len() { return false }
-    ref d : I8 = s.get(after)
+    ref d : I8 = s[after]
     return d.gte('0').and(d.lte('9'))
 }
 
@@ -7561,7 +7561,7 @@ priv c_lib_prefix := func(lib_name: Str) returns Str {
     mut out := Str.with_capacity(lib_name.len().mul(4) + 6)
     out.push_str("til_")
     for i in 0..lib_name.len() {
-        ref c : I8 = lib_name.get(i)
+        ref c : I8 = lib_name[i]
         alpha := c.gte('a').and(c.lte('z')).or(c.gte('A').and(c.lte('Z')))
         if alpha.or(c.gte('0').and(c.lte('9'))) {
             out.push_str(Str.from_byte(c.cast(U8)))
@@ -7713,13 +7713,13 @@ priv c_header_ident_byte := func(c: I8) returns Bool {
 priv c_header_ident_before := func(line: Str, pos: USize) returns Str {
     mut end := pos
     while end > 0 {
-        ref c : I8 = line.get(end - 1)
+        ref c : I8 = line[end - 1]
         if c.eq(' ').or(c.eq('\t')).or(c.eq('*')) { end-- }
         else { break }
     }
     mut start := end
     while start > 0 {
-        if c_header_ident_byte(line.get(start - 1)).not() { break }
+        if c_header_ident_byte(line[start - 1]).not() { break }
         start--
     }
     if start == end { return "" }
@@ -7789,7 +7789,7 @@ priv c_lib_collect_c_source_names := func(content: Str, mut names: Vec(Str), mut
         }
         // An ext.c-owned definition begins at file scope. Indented braces and
         // declarations are locals; static definitions are intentionally TU-local.
-        ref first : I8 = raw.get(0)
+        ref first : I8 = raw[0]
         if first.eq(' ').or(first.eq('\t')) { continue }
         if line.starts_with("static ").or(line.starts_with("#")).or(line.starts_with("//")) { continue }
         // A non-static file-scope variable belongs to this library too. Skip
@@ -9176,11 +9176,11 @@ priv jni_is_alnum := func(c: I8) returns Bool {
 jni_package_name := func(lib_name: Str) returns Str {
     mut out := Str.with_capacity(lib_name.len().mul(4) + 2)
     if lib_name.len() > 0 {
-        ref c0 : I8 = lib_name.get(0)
+        ref c0 : I8 = lib_name[0]
         if c0.gte('0').and(c0.lte('9')) { out.push_str("l") }
     }
     for i in 0..lib_name.len() {
-        ref c : I8 = lib_name.get(i)
+        ref c : I8 = lib_name[i]
         if jni_is_alnum(c).or(c.eq('_')) {
             out.push_str(Str.from_byte(c.cast(U8)))
         } else {
@@ -9197,7 +9197,7 @@ jni_class_name := func(lib_name: Str) returns Str {
     mut out := Str.with_capacity(lib_name.len() + 4)
     mut upper_next := true
     for i in 0..lib_name.len() {
-        ref c : I8 = lib_name.get(i)
+        ref c : I8 = lib_name[i]
         if jni_is_alnum(c).not() {
             upper_next = true
             continue
@@ -9220,7 +9220,7 @@ jni_class_name := func(lib_name: Str) returns Str {
 priv jni_mangle := func(name: Str) returns Str {
     mut out := Str.with_capacity(name.len().mul(2))
     for i in 0..name.len() {
-        ref c : I8 = name.get(i)
+        ref c : I8 = name[i]
         if c.eq('_') { out.push_str("_1") }
         else if c.eq('/') { out.push_str("_") }
         else if jni_is_alnum(c) { out.push_str(Str.from_byte(c.cast(U8))) }

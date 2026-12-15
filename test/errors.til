@@ -432,13 +432,13 @@ test_throwing_tuple_defaults := test() {
     positional := defaulted_tuple(false, 11, "positional")!
     named := defaulted_tuple(false, text = "named")!
     mixed := defaulted_tuple(false, 13, text = "mixed")!
-    ref omitted_count : I64 = omitted.get(0)
-    ref positional_count : I64 = positional.get(0)
-    ref named_count : I64 = named.get(0)
-    ref mixed_count : I64 = mixed.get(0)
-    ref positional_text : Str = positional.get(1)
-    ref named_text : Str = named.get(1)
-    ref mixed_text : Str = mixed.get(1)
+    ref omitted_count : I64 = omitted[0]
+    ref positional_count : I64 = positional[0]
+    ref named_count : I64 = named[0]
+    ref mixed_count : I64 = mixed[0]
+    ref positional_text : Str = positional[1]
+    ref named_text : Str = named[1]
+    ref mixed_text : Str = mixed[1]
     assert(omitted_count == 7 && positional_count == 11 && named_count == 7 && mixed_count == 13)
     assert(positional_text == "positional" && named_text == "named" && mixed_text == "mixed")
     mut caught := false
