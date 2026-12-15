@@ -81,7 +81,7 @@ priv mlir_global_write := proc(name : Str, rhs : Expr, replace : Bool, mut state
     ref t : Str = binding.type_name
     address := mlir_global_address(name, state)
     mut old := ""
-    if replace && mlir_record(t) {
+    if replace && mlir_record(t).or(mlir_pod(t)) {
         old = mlir_slot(t, state)
         previous := mlir_load(address, t, state)
         mlir_store(old, previous, t, state)
@@ -1398,6 +1398,19 @@ priv mlir_require_function := func(symbol:Str,functions:Map(UPtr,MlirCallable),m
     panic("MLIR required core function is absent: ",symbol)
 }
 
+// Saved values and module teardown have no explicit delete call in the body.
+// Root the same concrete method that mlir_drop_saved will call.
+priv mlir_collect_delete := func(shallow source_type : Type, functions : Map(UPtr, MlirCallable), mut selected : Set(UPtr), mut pending : Vec(UPtr), lp : LoadedProgram) {
+    t := mlir_type(source_type, lp)
+    if mlir_record(t).or(mlir_pod(t)).not() { return }
+    ref owner : Expr = lp.ctx.scope.get_struct(type_name_ref(source_type, lp.ctx.symbols), lp.ctx.symbols).unwrap()
+    member := def_ns_get(owner, "delete")
+    if member.is_some() {
+        id := mlir_callable_id(member.unwrap().default_expr())
+        if functions.has(id).and(selected.has(id).not()) { selected.add(own id.clone()); pending.push(own id.clone()) }
+    }
+}
+
 priv mlir_collect_calls := func(e: Expr, functions: Map(UPtr,MlirCallable), mut selected: Set(UPtr), mut pending: Vec(UPtr), lp: LoadedProgram, mut bound : Set(Str)) {
     if e.node_type.is(NodeType.FuncDef) { return }
     if e.node_type.is(NodeType.Body) {
@@ -1422,35 +1435,17 @@ priv mlir_collect_calls := func(e: Expr, functions: Map(UPtr,MlirCallable), mut 
     }
     switch e.node_type {
     case .FieldAssign(assignment):
-        // Namespace storage is not part of an instance's layout. The body
-        // emitter diagnoses namespace stores; only fields root a destructor here.
+        // Namespace storage already roots its destructor with the globals.
         if assignment.save_old_delete && builder_fa_is_ns(e, lp.ctx).not() {
             ref owner : Expr = lp.ctx.scope.get_struct(type_name_ref(e.children[0].til_type(), lp.ctx.symbols), lp.ctx.symbols).unwrap()
             ref sd : StructDef = structdef_of(owner)
             ref field : Declaration = sd.fields[sd.fields_index[assignment.name]]
             field_type := declaration_resolved_type(field, lp.ctx.scope, lp.ctx.symbols)
-            t := mlir_type(field_type, lp)
-            if mlir_record(t).or(mlir_pod(t)) {
-                ref value_owner : Expr = lp.ctx.scope.get_struct(type_name_ref(field_type, lp.ctx.symbols), lp.ctx.symbols).unwrap()
-                member := def_ns_get(value_owner, "delete")
-                if member.is_some() {
-                    id := mlir_callable_id(member.unwrap().default_expr())
-                    if functions.has(id).and(selected.has(id).not()) { selected.add(own id.clone()); pending.push(own id.clone()) }
-                }
-            }
+            mlir_collect_delete(field_type, functions, selected, pending, lp)
         }
     case .Assign(assignment):
         if assignment.save_old_delete {
-            ref source_type : Type = e.children[0].til_type()
-            t := mlir_type(source_type, lp)
-            if mlir_record(t).or(mlir_pod(t)) {
-                ref owner : Expr = lp.ctx.scope.get_struct(type_name_ref(source_type, lp.ctx.symbols), lp.ctx.symbols).unwrap()
-                member := def_ns_get(owner, "delete")
-                if member.is_some() {
-                    id := mlir_callable_id(member.unwrap().default_expr())
-                    if functions.has(id).and(selected.has(id).not()) { selected.add(own id.clone()); pending.push(own id.clone()) }
-                }
-            }
+            mlir_collect_delete(e.children[0].til_type(), functions, selected, pending, lp)
         }
     case:
     }
@@ -3520,7 +3515,7 @@ priv mlir_global_register := func(item : MlirGlobal, declaration : Declaration, 
     if declaration.own_type.is(OwnType.Ref) || declaration.external_symbol.len() > 0 { return }
     source_type := declaration_resolved_type(declaration, lp.ctx.scope, lp.ctx.symbols)
     t := mlir_type(source_type, lp)
-    if mlir_scalar(t).not() && type_name_ref(source_type, lp.ctx.symbols) != "Str" { return }
+    if mlir_scalar(t).or(mlir_record(t)).or(mlir_pod(t)).not() { return }
     storage.set(item.name, own MlirBinding(type_name = t, is_signed = mlir_signed(source_type)))
     globals.push(own item.clone())
 }
@@ -3633,7 +3628,8 @@ priv mlir_global_code := proc(globals : Vec(MlirGlobal), init_bodies : Map(Str, 
     while i > 0 {
         i--
         ref item : MlirGlobal = globals[i]
-        if mlir_record(storage[item.name].type_name).not() { continue }
+        ref t : Str = storage[item.name].type_name
+        if mlir_record(t).or(mlir_pod(t)).not() { continue }
         ref rhs : Expr = mlir_global_initializer(item, lp)
         context_enter_file(lp.ctx, item.path)
         address := mlir_global_address(item.name, finish)
@@ -3764,11 +3760,12 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
     }
     if variadic_main && lp.run_tests.not() { mlir_require_function("til.mlir.core.Str.clone", functions, selected, pending) }
     for item : MlirGlobal in globals {
-        if mlir_record(storage[item.name].type_name) { mlir_require_function("til.mlir.core.Str.delete", functions, selected, pending) }
-        if item.member < 0 { continue }
         context_enter_file(lp.ctx, item.path)
+        ref rhs : Expr = mlir_global_initializer(item, lp)
+        mlir_collect_delete(rhs.til_type(), functions, selected, pending, lp)
+        if item.member < 0 { continue }
         mut bound := Set(Str).new()
-        mlir_collect_calls(mlir_global_initializer(item, lp), functions, selected, pending, lp, bound)
+        mlir_collect_calls(rhs, functions, selected, pending, lp, bound)
     }
     for unit : ProgramUnit in lp.units {
         body := mlir_init_body(lp.ctx.imported[unit.path].ast, unit.path, source_functions, storage)

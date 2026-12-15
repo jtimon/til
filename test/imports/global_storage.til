@@ -1,20 +1,53 @@
 mode lib
 dep := import("global_dependency")
-State := namespace { mut count : I64 = 2; mut label := "old" }
+
+Entry := struct {
+    value : I64 = 0
+    name := ""
+}
+
+State := namespace {
+    mut count : I64 = 2
+    mut label := "old"
+    mut entry := Entry(value = 1, name = "start")
+}
+
 first := dep.next()
 second := dep.next()
 mut text := format("first", first.to_str())
 mut active := false
 mut number : I16 = -8
+
+names := Str.["I8", "U8", "I16"]
+mut words := Str.[names[1].clone(), text.clone()]
+mut history := [..]Str.[words[0].clone()]
+mut latest := Entry(value = second, name = words[1].clone())
+
 shadow := func(number: I16) returns I64 { return number.cast(I64) }
 sample := func() returns I64 {
     assert(dep.initial_count() == 10 && first == 11 && second == 12)
-    if active.not() { assert(text == "first11" && State.label == "old") }
+    assert(names[0] == "I8" && names[2] == "I16")
+    if active.not() {
+        assert(text == "first11" && State.label == "old")
+        assert(words[0] == "U8" && latest.value == 12 && latest.name == text)
+        assert(State.entry.value == 1 && State.entry.name == "start")
+        assert(history.len() == 1 && history[0] == "U8")
+    } else {
+        assert(history.len() == 1 && history[0] == "first11")
+        assert(words[0] == "first11" && words[1] == text)
+        assert(State.entry.name == text && latest.name == text)
+    }
     active = true
     number++
     State.count++
+    history = Vec(Str).new()
+    history.push(own text.clone())
     State.label = format(text, "!")
+    words = Str.[text.clone(), State.label.clone()]
     text = State.label.clone()
+    latest = Entry(value = State.count, name = text.clone())
+    State.entry = latest.clone()
+    assert(State.entry.value == State.count && latest.name == words[1])
     assert(text == State.label && text.len() == (State.count + 5).to_usize())
     assert(shadow(-99) == -99)
     return number.cast(I64) + State.count

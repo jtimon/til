@@ -733,14 +733,15 @@
   not an executable body. Existing core/runtime entries still
   use the temporary C-core bridge where they are not emitted as concrete bodies.
 
-  Scalar and Str user globals, including namespace members, use stable native
-  storage. Literal initializers are available before runtime initialization.
+  Scalars, Str, supported arrays, Vecs and value records use stable native
+  storage as globals or namespace members. Literal initializers are available
+  before runtime initialization.
   Namespace defaults use the shared sibling dependency order; ordinary globals
   then initialize in import and statement order. Prepared initializer temporaries
-  stay local to the initializer and lexical locals shadow globals. Str replacement
-  honors prepared ownership cleanup; the remaining Str contents are released at
-  normal executable exit or shared-library unload. External and reference globals
-  and other stored value types still receive diagnostics.
+  stay local to the initializer and lexical locals shadow globals. Replacement
+  honors prepared ownership cleanup. The scavenger retains each aggregate's
+  concrete destructor for reverse-order cleanup at normal executable exit or
+  shared-library unload. External and reference globals remain unsupported.
 
   Scalar-aligned four-F32 storage retains the C backend's Linux SysV ABI:
   each value argument is split into two ~vector<2xf32>~ arguments, and the

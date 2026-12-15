@@ -441,19 +441,16 @@ main := proc(compiler_arg: Str) {
         namespace_value.cwd(work).capture()
         namespace_value_status:=namespace_value.run()
         expect(namespace_value_status!=0 && namespace_value.out().contains("namespace values are not supported: Ops.selected"),namespace_value.out(),namespace_value.err())
-        File.writefile(format(work, "/namespace_storage.til"), format("mode lib\n",
-            "Pair := struct { value : I64 = 0 }\n",
-            "State := struct {\n    number : I64 = 0\nnamespace:\n    mut pair := Pair(value = 1)\n}\n",
-            "write := func() { State.pair = Pair(value = 2) }\n",
-            "read := func() returns I64 { return State.pair.value }\n"))!
-        namespace_storage := Cmd.new(compiler, "translate", "--backend=mlir", "namespace_storage.til")
+        for fixture : Str in Str.["global_dependency.til", "global_storage.til"] {
+            expect(copy_file(format("test/imports/", fixture), format(work, "/", fixture)) == 0, fixture)
+        }
+        namespace_storage := Cmd.new(compiler, "translate", "--backend=mlir", "global_storage.til")
         namespace_storage.cwd(work).capture()
         storage_status := namespace_storage.run()
-        outcome := namespace_storage.out()
-        expect(storage_status != 0 && outcome.contains("namespace_storage.til:8:")
-            && outcome.contains("unsupported namespace value assignment 'pair'")
-            && outcome.contains("namespace_storage.til:9:") && outcome.contains("unsupported namespace value access 'pair'")
-            && outcome.contains("panic:").not(), outcome, namespace_storage.err())
+        expect(storage_status == 0, namespace_storage.out(), namespace_storage.err())
+        global_ir := File.readfile(format(work, "/gen/mlir/global_storage.mlir"))!
+        expect(global_ir.contains("til.mlir.global.State.entry") && global_ir.contains("til.mlir.global.names")
+            && global_ir.contains("til.mlir.global.history") && global_ir.contains("llvm.mlir.global_dtors"), global_ir)
         File.writefile(format(work, "/global_return.til"),
             "mode lib\nmut current : Dynamic = 0\nread := func() returns Dynamic { return current }\n")!
         global_return := Cmd.new(compiler, "translate", "--backend=mlir", "global_return.til")
