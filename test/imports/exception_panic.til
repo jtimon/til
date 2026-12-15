@@ -1,0 +1,3 @@
+mode cli
+import("exceptions")
+main := proc(which: I64) { a:=F32.[1,2,3,4]; if which==0 { read_bang(a,4) } else { load_bang(a[..],1) }; println("UNREACHED") }

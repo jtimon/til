@@ -1,0 +1,10 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libruntime_strings.so")
+decorate:=ext_func(s:Str) returns shallow Str {}
+literal:=ext_func() returns shallow Str {}
+replace:=ext_func(s:Str) returns shallow Str {}
+owned_length:=ext_func(s:Str) returns shallow USize {}
+append:=ext_func(mut s:Str) {}
+import("runtime_checks")
+priv run_checks := runtime_checks()
+main := proc() { run_checks() }

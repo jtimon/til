@@ -1,0 +1,5 @@
+mode cli
+import("flow")
+import("flow_checks")
+priv run_checks := flow_checks()
+main := proc() { run_checks() }

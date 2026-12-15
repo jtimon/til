@@ -1,0 +1,18 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libflow.so")
+F4 := Simd(F32,4)
+sum_to := ext_func(shallow n: USize) returns shallow USize {}
+nested := ext_func(shallow n: USize) returns shallow USize {}
+checks := ext_func(shallow n: USize) returns shallow USize {}
+wrap := ext_func(shallow n: USize) returns shallow USize {}
+repeat := ext_func(shallow v: F4,shallow n: USize) returns shallow F4 {}
+early := ext_func(shallow n: I64) returns shallow I64 {}
+signed_wrap := ext_func(shallow n: I32) returns shallow I32 {}
+choose := ext_func(shallow a: I64,shallow b: I64) returns shallow Bool {}
+unsigned_choice := ext_func(shallow a: U64,shallow b: U64) returns shallow Bool {}
+combined := ext_func(shallow a: I64,shallow b: I64) returns shallow Bool {}
+flip := ext_func(shallow a: Bool,shallow b: Bool) returns shallow Bool {}
+branch_local := ext_func(shallow a: Bool) returns shallow I64 {}
+import("flow_checks")
+priv run_checks := flow_checks()
+main := proc() { run_checks() }

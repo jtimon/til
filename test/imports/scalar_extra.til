@@ -1,0 +1,2 @@
+mode lib
+Small:=namespace{echo8:=func(v:I8) returns I8{return v};echo16:=func(v:U16) returns U16{return v};constant:=func() returns U8{return 255}}

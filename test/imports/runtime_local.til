@@ -1,0 +1,10 @@
+mode cli
+decorate:=func(s:Str) returns Str {return format("[",s,"]")}
+literal:=func() returns Str {return "literal"}
+consume:=func(own s:Str) returns USize {return s.len()}
+owned_length:=func(s:Str) returns USize {temp:=decorate(s);return consume(own temp)}
+replace:=func(s:Str) returns Str {mut out:=s.clone();out=format(out,"!");return out}
+append:=func(mut s:Str){s.push_str("!")}
+import("runtime_checks")
+priv run_checks := runtime_checks()
+main := proc() { run_checks() }

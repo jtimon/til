@@ -1,0 +1,20 @@
+mode lib<T: Type, Wide: Type>
+
+op_add := func(a: T,b: T) returns T { return a.add(b) }
+op_sub := func(a: T,b: T) returns T { return a.sub(b) }
+op_mul := func(a: T,b: T) returns T { return a.mul(b) }
+op_band := func(a: T,b: T) returns T { return a.band(b) }
+op_bor := func(a: T,b: T) returns T { return a.bor(b) }
+op_bxor := func(a: T,b: T) returns T { return a.bxor(b) }
+op_eq := func(a: T,b: T) returns Bool { return a.eq(b) }
+op_neq := func(a: T,b: T) returns Bool { return a.neq(b) }
+op_lt := func(a: T,b: T) returns Bool { return a.lt(b) }
+op_lte := func(a: T,b: T) returns Bool { return a.lte(b) }
+op_gt := func(a: T,b: T) returns Bool { return a.gt(b) }
+op_gte := func(a: T,b: T) returns Bool { return a.gte(b) }
+op_cmp := func(a: T,b: T) returns I64 { return a.cmp(b) }
+op_wide := func(a: T) returns Wide { return a.cast(Wide) }
+op_float := func(a: T) returns F64 { return a.cast(F64) }
+op_from_double := func(a: F64) returns T { return a.cast(T) }
+op_forward := func(a: T,b: T) returns T { return op_add(a,b) }
+op_cycle := func(a: T,n: USize) returns T { mut x:=a.clone();mut i:USize=0;while i<n{x++;i++};x--;return x }

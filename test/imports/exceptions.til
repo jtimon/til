@@ -1,0 +1,16 @@
+mode pure
+// REM: #330: an Array's length is in its type, so the buffers are [4]F32
+// (b of recover_add a [2]F32) and an out-of-range index stands in for
+// the old empty Array.
+
+F4:=Simd(F32,4)
+read_bang := func(a: [4]F32,i: USize) returns F32 { return a.get(i)!.clone() }
+load_bang := func(a: []F32,i: USize) returns F4 { return F4.load(a,i)! }
+read_or := func(a: [4]F32,i: USize,fallback: F32) returns F32 { ref value: F32=a.get(i)? catch(err:OutOfBounds){return fallback}; return value.clone() }
+recover_lane := func(a: []F32,i: USize) returns F32 { mut v:=F4.zero(); v=F4.load(a,i)? catch(err:OutOfBounds){v=F4.splat(7)}; return v[2] }
+count_failures := func(a: [4]F32,limit: USize) returns USize { mut failures: USize=0; mut i: USize=0; while i<limit { a.get(i)? catch(err:OutOfBounds){failures++}; i++ }; return failures }
+recover_add := func(a: [4]F32,b: [2]F32,mut out: [4]F32) returns USize { mut i: USize=0; while i<a.len() { out.set(i,own (a.get(i)?+b.get(i)?))? catch(err:OutOfBounds){return i}; i++ }; return i }
+recover_add_full := func(a: [4]F32,b: [4]F32,mut out: [4]F32) returns USize { mut i: USize=0; while i<a.len() { out.set(i,own (a.get(i)?+b.get(i)?))? catch(err:OutOfBounds){return i}; i++ }; return i }
+rethrow_read := func(a: [4]F32,i: USize) returns F32 throws OutOfBounds { ref value: F32=a.get(i)? catch(err:OutOfBounds){throw OutOfBounds()}; return value.clone() }
+recover_forward := func(a: [4]F32,i: USize) returns F32 { mut value: F32=0; value=rethrow_read(a,i)? catch(err:OutOfBounds){value=17}; return value }
+nested_bang := func(a: [4]F32,i: USize,mut out: [4]F32) returns F32 { out.set(0,own a.get(i)?.clone())! catch(err:OutOfBounds){return 23}; return 0 }

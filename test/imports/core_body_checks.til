@@ -1,0 +1,76 @@
+mode lib
+
+core_body_checks := macro() returns FuncDef {
+    return proc() {
+        mut flag:=false
+        flag=flag.not()
+        assert_eq(I64,compare_bool(flag,false),1)
+        assert_eq(I64,compare_bool(false,flag),-1)
+        assert_eq(I64,compare_bool(flag,flag),0)
+{mut v:I8=I8.MAX
+        v=v-1
+        assert_eq(I8,unity_I8(v),1)
+        }
+{mut v:I8=I8.MIN
+        v=v+1
+        assert_eq(I8,abs_I8(v),I8.MAX)
+        v=v-1
+        assert_eq(I8,neg_I8(v),I8.MIN)
+        assert_eq(I8,abs_I8(v),I8.MIN)
+        assert_eq(I64,forward_abs_I8(v),v.cast(I64))
+        }
+{mut v:I16=I16.MAX
+        v=v-1
+        assert_eq(I16,unity_I16(v),1)
+        }
+{mut v:I16=I16.MIN
+        v=v+1
+        assert_eq(I16,abs_I16(v),I16.MAX)
+        v=v-1
+        assert_eq(I16,neg_I16(v),I16.MIN)
+        assert_eq(I16,abs_I16(v),I16.MIN)
+        assert_eq(I64,forward_abs_I16(v),v.cast(I64))
+        }
+{mut v:I32=I32.MAX
+        v=v-1
+        assert_eq(I32,unity_I32(v),1)
+        }
+{mut v:I32=I32.MIN
+        v=v+1
+        assert_eq(I32,abs_I32(v),I32.MAX)
+        v=v-1
+        assert_eq(I32,neg_I32(v),I32.MIN)
+        assert_eq(I32,abs_I32(v),I32.MIN)
+        assert_eq(I64,forward_abs_I32(v),v.cast(I64))
+        }
+{mut v:I64=I64.MAX
+        v=v-1
+        assert_eq(I64,unity_I64(v),1)
+        }
+{mut v:I64=I64.MIN
+        v=v+1
+        assert_eq(I64,abs_I64(v),I64.MAX)
+        v=v-1
+        assert_eq(I64,neg_I64(v),I64.MIN)
+        assert_eq(I64,abs_I64(v),I64.MIN)
+        assert_eq(I64,forward_abs_I64(v),v)
+        }
+{mut v:U8=U8.MAX
+        v=v-1
+        assert_eq(U8,unity_U8(v),1)
+        }
+{mut v:U16=U16.MAX
+        v=v-1
+        assert_eq(U16,unity_U16(v),1)
+        }
+{mut v:U32=U32.MAX
+        v=v-1
+        assert_eq(U32,unity_U32(v),1)
+        }
+{mut v:U64=U64.MAX
+        v=v-1
+        assert_eq(U64,unity_U64(v),1)
+        }
+println("core bodies PASS")
+    }
+}

@@ -1,0 +1,5 @@
+mode cli
+import("scalars")
+import("scalar_checks")
+priv run_checks := scalar_checks()
+main := proc() { run_checks() }

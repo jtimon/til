@@ -1,0 +1,15 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libscalars.so")
+s8_forward:=ext_func(shallow a:I8,shallow b:I8) returns shallow I8 {}
+s8_wide:=ext_func(shallow a:I8) returns shallow I64 {}
+u16_legacy:=ext_func(shallow a:I64) returns shallow U16 {}
+s16_from_double:=ext_func(shallow a:F64) returns shallow I16 {}
+u8_from_double:=ext_func(shallow a:F64) returns shallow U8 {}
+double_fma:=ext_func(shallow a:F64,shallow b:F64,shallow c:F64) returns shallow F64 {}
+double_separate:=ext_func(shallow a:F64,shallow b:F64,shallow c:F64) returns shallow F64 {}
+double_literal:=ext_func() returns shallow F64 {}
+ns_byte:=ext_func(shallow a:I8) returns shallow I8 {}
+ns_constant:=ext_func() returns shallow U8 {}
+import("scalar_checks")
+priv run_checks := scalar_checks()
+main := proc() { run_checks() }

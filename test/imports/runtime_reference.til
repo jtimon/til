@@ -1,0 +1,5 @@
+mode cli
+import("runtime_strings")
+import("runtime_checks")
+priv run_checks := runtime_checks()
+main := proc() { run_checks() }

@@ -1,0 +1,18 @@
+mode lib
+
+runtime_checks := macro() returns FuncDef {
+    return proc() {
+        mut s:=Str.with_capacity(64)
+        s.push_str("one")
+        println(decorate(s))
+        append(s)
+        println(s)
+        s=replace(s)
+        println(s)
+        println(owned_length(s).to_str())
+        print("A\0B\t\"\\")
+        print_flush()
+        eprint_single("stderr\n")
+        println(literal())
+    }
+}

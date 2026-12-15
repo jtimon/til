@@ -1,0 +1,20 @@
+mode lib
+
+scalar_checks := macro() returns FuncDef {
+    return proc() {
+        mut a:I8=-128
+        a=a+0
+        assert_eq(I8,s8_forward(a,-1),127)
+        assert_eq(I64,s8_wide(a),-128)
+        assert_eq(U16,u16_legacy(-1),65535)
+        assert_eq(I16,s16_from_double(-32768.99),-32768)
+        assert_eq(U8,u8_from_double(-0.75),0)
+        assert_eq(F64,double_fma(134217729,134217729,-18014398777917440.0),1)
+        assert_eq(F64,double_separate(134217729,134217729,-18014398777917440.0),0)
+        println(a.to_str())
+        println(u16_legacy(-1).to_str())
+        println(double_literal().to_repr())
+        println(ns_byte(-7).to_str())
+        println(ns_constant().to_str())
+    }
+}

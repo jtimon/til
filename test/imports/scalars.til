@@ -1,0 +1,118 @@
+mode lib
+extra:=import("scalar_extra")
+s8 := import("narrow_scalar_ops", T = I8, Wide = I64)
+u8 := import("narrow_scalar_ops", T = U8, Wide = U64)
+s16 := import("narrow_scalar_ops", T = I16, Wide = I64)
+u16 := import("narrow_scalar_ops", T = U16, Wide = U64)
+
+s8_add := func(a:I8,b:I8) returns I8 { return s8.op_add(a, b) }
+s8_sub := func(a:I8,b:I8) returns I8 { return s8.op_sub(a, b) }
+s8_mul := func(a:I8,b:I8) returns I8 { return s8.op_mul(a, b) }
+s8_band := func(a:I8,b:I8) returns I8 { return s8.op_band(a, b) }
+s8_bor := func(a:I8,b:I8) returns I8 { return s8.op_bor(a, b) }
+s8_bxor := func(a:I8,b:I8) returns I8 { return s8.op_bxor(a, b) }
+s8_eq := func(a:I8,b:I8) returns Bool { return s8.op_eq(a, b) }
+s8_neq := func(a:I8,b:I8) returns Bool { return s8.op_neq(a, b) }
+s8_lt := func(a:I8,b:I8) returns Bool { return s8.op_lt(a, b) }
+s8_lte := func(a:I8,b:I8) returns Bool { return s8.op_lte(a, b) }
+s8_gt := func(a:I8,b:I8) returns Bool { return s8.op_gt(a, b) }
+s8_gte := func(a:I8,b:I8) returns Bool { return s8.op_gte(a, b) }
+s8_cmp := func(a:I8,b:I8) returns I64 { return s8.op_cmp(a, b) }
+s8_not:=func(a:I8) returns I8{return a.bnot()}
+s8_wide := func(a:I8) returns I64 { return s8.op_wide(a) }
+s8_float := func(a:I8) returns F64 { return s8.op_float(a) }
+s8_from_double := func(a:F64) returns I8 { return s8.op_from_double(a) }
+s8_legacy:=func(a:I64) returns I8{return a.to_i8()}
+s8_forward := func(a:I8,b:I8) returns I8 { return s8.op_forward(a, b) }
+s8_cycle := func(a:I8,n:USize) returns I8 { return s8.op_cycle(a, n) }
+u8_add := func(a:U8,b:U8) returns U8 { return u8.op_add(a, b) }
+u8_sub := func(a:U8,b:U8) returns U8 { return u8.op_sub(a, b) }
+u8_mul := func(a:U8,b:U8) returns U8 { return u8.op_mul(a, b) }
+u8_band := func(a:U8,b:U8) returns U8 { return u8.op_band(a, b) }
+u8_bor := func(a:U8,b:U8) returns U8 { return u8.op_bor(a, b) }
+u8_bxor := func(a:U8,b:U8) returns U8 { return u8.op_bxor(a, b) }
+u8_eq := func(a:U8,b:U8) returns Bool { return u8.op_eq(a, b) }
+u8_neq := func(a:U8,b:U8) returns Bool { return u8.op_neq(a, b) }
+u8_lt := func(a:U8,b:U8) returns Bool { return u8.op_lt(a, b) }
+u8_lte := func(a:U8,b:U8) returns Bool { return u8.op_lte(a, b) }
+u8_gt := func(a:U8,b:U8) returns Bool { return u8.op_gt(a, b) }
+u8_gte := func(a:U8,b:U8) returns Bool { return u8.op_gte(a, b) }
+u8_cmp := func(a:U8,b:U8) returns I64 { return u8.op_cmp(a, b) }
+u8_not:=func(a:U8) returns U8{return a.bnot()}
+u8_wide := func(a:U8) returns U64 { return u8.op_wide(a) }
+u8_float := func(a:U8) returns F64 { return u8.op_float(a) }
+u8_from_double := func(a:F64) returns U8 { return u8.op_from_double(a) }
+u8_legacy:=func(a:I64) returns U8{return a.to_u8()}
+u8_forward := func(a:U8,b:U8) returns U8 { return u8.op_forward(a, b) }
+u8_cycle := func(a:U8,n:USize) returns U8 { return u8.op_cycle(a, n) }
+s16_add := func(a:I16,b:I16) returns I16 { return s16.op_add(a, b) }
+s16_sub := func(a:I16,b:I16) returns I16 { return s16.op_sub(a, b) }
+s16_mul := func(a:I16,b:I16) returns I16 { return s16.op_mul(a, b) }
+s16_band := func(a:I16,b:I16) returns I16 { return s16.op_band(a, b) }
+s16_bor := func(a:I16,b:I16) returns I16 { return s16.op_bor(a, b) }
+s16_bxor := func(a:I16,b:I16) returns I16 { return s16.op_bxor(a, b) }
+s16_eq := func(a:I16,b:I16) returns Bool { return s16.op_eq(a, b) }
+s16_neq := func(a:I16,b:I16) returns Bool { return s16.op_neq(a, b) }
+s16_lt := func(a:I16,b:I16) returns Bool { return s16.op_lt(a, b) }
+s16_lte := func(a:I16,b:I16) returns Bool { return s16.op_lte(a, b) }
+s16_gt := func(a:I16,b:I16) returns Bool { return s16.op_gt(a, b) }
+s16_gte := func(a:I16,b:I16) returns Bool { return s16.op_gte(a, b) }
+s16_cmp := func(a:I16,b:I16) returns I64 { return s16.op_cmp(a, b) }
+s16_not:=func(a:I16) returns I16{return a.bxor(-1)}
+s16_wide := func(a:I16) returns I64 { return s16.op_wide(a) }
+s16_float := func(a:I16) returns F64 { return s16.op_float(a) }
+s16_from_double := func(a:F64) returns I16 { return s16.op_from_double(a) }
+s16_legacy:=func(a:I64) returns I16{return a.to_i16()}
+s16_forward := func(a:I16,b:I16) returns I16 { return s16.op_forward(a, b) }
+s16_cycle := func(a:I16,n:USize) returns I16 { return s16.op_cycle(a, n) }
+u16_add := func(a:U16,b:U16) returns U16 { return u16.op_add(a, b) }
+u16_sub := func(a:U16,b:U16) returns U16 { return u16.op_sub(a, b) }
+u16_mul := func(a:U16,b:U16) returns U16 { return u16.op_mul(a, b) }
+u16_band := func(a:U16,b:U16) returns U16 { return u16.op_band(a, b) }
+u16_bor := func(a:U16,b:U16) returns U16 { return u16.op_bor(a, b) }
+u16_bxor := func(a:U16,b:U16) returns U16 { return u16.op_bxor(a, b) }
+u16_eq := func(a:U16,b:U16) returns Bool { return u16.op_eq(a, b) }
+u16_neq := func(a:U16,b:U16) returns Bool { return u16.op_neq(a, b) }
+u16_lt := func(a:U16,b:U16) returns Bool { return u16.op_lt(a, b) }
+u16_lte := func(a:U16,b:U16) returns Bool { return u16.op_lte(a, b) }
+u16_gt := func(a:U16,b:U16) returns Bool { return u16.op_gt(a, b) }
+u16_gte := func(a:U16,b:U16) returns Bool { return u16.op_gte(a, b) }
+u16_cmp := func(a:U16,b:U16) returns I64 { return u16.op_cmp(a, b) }
+u16_not:=func(a:U16) returns U16{return a.bxor(U16.MAX)}
+u16_wide := func(a:U16) returns U64 { return u16.op_wide(a) }
+u16_float := func(a:U16) returns F64 { return u16.op_float(a) }
+u16_from_double := func(a:F64) returns U16 { return u16.op_from_double(a) }
+u16_legacy:=func(a:I64) returns U16{return a.to_u16()}
+u16_forward := func(a:U16,b:U16) returns U16 { return u16.op_forward(a, b) }
+u16_cycle := func(a:U16,n:USize) returns U16 { return u16.op_cycle(a, n) }
+ns_byte:=func(v:I8) returns I8{return extra.Small.echo8(v)}
+ns_half:=func(v:U16) returns U16{return extra.Small.echo16(v)}
+ns_constant:=func() returns U8{return extra.Small.constant()}
+double_add:=func(a:F64,b:F64) returns F64{return a+b}
+double_sub:=func(a:F64,b:F64) returns F64{return a-b}
+double_mul:=func(a:F64,b:F64) returns F64{return a*b}
+double_div:=func(a:F64,b:F64) returns F64{return a/b}
+double_fma:=func(a:F64,b:F64,c:F64) returns F64{return a.fma(b,c)}
+double_separate:=func(a:F64,b:F64,c:F64) returns F64{return a*b+c}
+double_cmp:=func(a:F64,b:F64) returns I64{return a.cmp(b)}
+double_lt:=func(a:F64,b:F64) returns Bool{return a<b}
+double_neq:=func(a:F64,b:F64) returns Bool{return a!=b}
+double_identity:=func(a:F64) returns F64{return a}
+double_narrow:=func(a:F64) returns F32{return a.cast(F32)}
+double_legacy:=func(a:F64) returns F32{return a.to_f32()}
+float_wide:=func(a:F32) returns F64{return a.cast(F64)}
+double_i64:=func(a:F64) returns I64{return a.cast(I64)}
+double_u64:=func(a:F64) returns U64{return a.cast(U64)}
+double_literal:=func() returns F64{return 0.1}
+double_negative_zero:=func() returns F64{return -0.0}
+F4:=Simd(F32,4)
+double_stack:=func(a:F64,b:F64,c:F64,d:F64,e:F64,f:F64,g:F64,v:F4,last:F64,tag:I16) returns F64{return a+b+c+d+e+f+g+last+tag.cast(F64)+v.reduce_add().cast(F64)}
+double_stack_relay:=func(a:F64,b:F64,c:F64,d:F64,e:F64,f:F64,g:F64,v:F4,last:F64,tag:I16) returns F64{return double_stack(a,b,c,d,e,f,g,v,last,tag)}
+SmallDouble:=struct{value:F64=0}
+MixedScalar:=struct{a:I8=0;b:U8=0;c:I16=0;d:U16=0;f:F32=0;g:F64=0}
+make_double:=func(value:F64) returns SmallDouble{return SmallDouble(value=value)}
+copy_double:=func(shallow value:SmallDouble) returns SmallDouble{return value.clone()}
+make_mixed:=func(a:I8,b:U8,c:I16,d:U16,f:F32,g:F64) returns MixedScalar{return MixedScalar(a=a,b=b,c=c,d=d,f=f,g=g)}
+copy_mixed:=func(shallow value:MixedScalar) returns MixedScalar{return value.clone()}
+change_mixed:=func(mut p:MixedScalar){ref mut c:I16=p.c;c++;p.a=p.a+1;p.b=p.b+1;p.d=p.d+1;p.g=p.g+0.5}
+wide_field:=func(p:MixedScalar) returns I64{return p.a.cast(I64)+p.c.cast(I64)}

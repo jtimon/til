@@ -1,0 +1,30 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libcore_bodies.so")
+compare_bool:=ext_func(shallow a:Bool,shallow b:Bool) returns shallow I64{}
+unity_I8:=ext_func(shallow a:I8) returns shallow I8{}
+neg_I8:=ext_func(shallow a:I8) returns shallow I8{}
+forward_neg_I8:=ext_func(shallow a:I8) returns shallow I64{}
+abs_I8:=ext_func(shallow a:I8) returns shallow I8{}
+forward_abs_I8:=ext_func(shallow a:I8) returns shallow I64{}
+unity_I16:=ext_func(shallow a:I16) returns shallow I16{}
+neg_I16:=ext_func(shallow a:I16) returns shallow I16{}
+forward_neg_I16:=ext_func(shallow a:I16) returns shallow I64{}
+abs_I16:=ext_func(shallow a:I16) returns shallow I16{}
+forward_abs_I16:=ext_func(shallow a:I16) returns shallow I64{}
+unity_I32:=ext_func(shallow a:I32) returns shallow I32{}
+neg_I32:=ext_func(shallow a:I32) returns shallow I32{}
+forward_neg_I32:=ext_func(shallow a:I32) returns shallow I64{}
+abs_I32:=ext_func(shallow a:I32) returns shallow I32{}
+forward_abs_I32:=ext_func(shallow a:I32) returns shallow I64{}
+unity_I64:=ext_func(shallow a:I64) returns shallow I64{}
+neg_I64:=ext_func(shallow a:I64) returns shallow I64{}
+forward_neg_I64:=ext_func(shallow a:I64) returns shallow I64{}
+abs_I64:=ext_func(shallow a:I64) returns shallow I64{}
+forward_abs_I64:=ext_func(shallow a:I64) returns shallow I64{}
+unity_U8:=ext_func(shallow a:U8) returns shallow U8{}
+unity_U16:=ext_func(shallow a:U16) returns shallow U16{}
+unity_U32:=ext_func(shallow a:U32) returns shallow U32{}
+unity_U64:=ext_func(shallow a:U64) returns shallow U64{}
+import("core_body_checks")
+priv run_checks := core_body_checks()
+main := proc() { run_checks() }

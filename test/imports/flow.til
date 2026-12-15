@@ -1,0 +1,27 @@
+mode pure
+F4 := Simd(F32,4)
+Count := USize
+sum_to := func(n: Count) returns Count { mut i: Count = 0; mut total: Count = 0; while i < n { i++; if i == 2 { continue }; if i == 5 { break }; total = total + i }; return total }
+repeat := func(v: F4,n: USize) returns F4 { mut result := F4.zero(); mut i: USize = 0; while i < n { result = result + v; i++ }; return result }
+nested := func(n: USize) returns USize { mut total: USize = 0; mut i: USize = 0; while i < n { i++; mut j: USize = 0; while j < 4 { j++; if j == 2 { continue }; if j == 4 { break }; total = total + j } }; return total }
+early := func(n: I64) returns I64 { if n < 0 { return -1 } else { mut left := n; while left > 0 { if left == 3 { return 30 }; left-- }; return 0 } }
+choose := func(a: I64,b: I64) returns Bool { return a < b }
+unsigned_choice := func(a: U64,b: U64) returns Bool { return a < b }
+flip := func(a: Bool,b: Bool) returns Bool { mut result := a; if b { result = result.not() }; return result }
+combined := func(a: I64,b: I64) returns Bool { return choose(a,b) && flip(false,true) }
+float_choice := func(a: F32,b: F32) returns Bool { return a != b }
+wrap := func(a: USize) returns USize { mut result := a; result++; return result }
+snapshot := func(a: USize) returns USize { mut value := a; before := value; value++; return before }
+signed_wrap := func(a: I32) returns I32 { mut result := a; result++; return result }
+branch_local := func(a: Bool) returns I64 { mut result: I64 = 0; if a { value: I64 = 17; result = value } else { value: I64 = 23; result = value }; return result }
+shadow := func(a: Bool) returns I64 { mut value: I64 = 7; value++; mut result: I64 = 0; if a { value: I64 = 20; result = value } else { value: I64 = 30; result = value }; return value + result }
+drain := func(a: F32) returns F32 { mut value := a; while value > 0 { value = value - 1 }; return value }
+once := func(a: I64) returns I64 { while true { if a > 0 { return a }; return 0 } }
+wide_identity := func(a: I64) returns I64 { return a }
+widen_assign := func(a: I32) returns I64 { mut value: I64 = 0; value = a; return value }
+widen_return := func(a: I32) returns I64 { return a }
+widen_call := func(a: I32) returns I64 { value: I64 = a; return wide_identity(value) }
+widen_local := func(a: I32) returns I64 { value: I64 = a; return value }
+widen_unsigned := func(a: U32) returns U64 { mut value: U64 = 0; value = a; return value }
+below := func(a: USize,b: USize) returns Bool { return a < b }
+checks := func(n: USize) returns USize { mut count: USize = 0; mut i: USize = 0; while below(i,n) { i++; count++; if i == n + 3 { break } }; return count }

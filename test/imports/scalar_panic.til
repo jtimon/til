@@ -1,0 +1,3 @@
+mode cli
+import("scalars")
+main:=proc(which:I64){mut raw:U64=0x7ff8000000001234;mut bad:F64=0;memcpy(to_ptr(bad),to_ptr(raw),8);mut half:F64=65536;half=half+0;mut signed_limit:F64=9223372036854775808.0;signed_limit=signed_limit+0;mut unsigned_limit:F64=18446744073709551616.0;unsigned_limit=unsigned_limit+0;if which==0{s8_from_double(bad)}else if which==1{u16_from_double(half)}else if which==2{double_i64(signed_limit)}else{double_u64(unsigned_limit)}}

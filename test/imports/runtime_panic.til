@@ -1,0 +1,2 @@
+mode cli
+main:=proc(){mut s:=Str.with_capacity(8);s.push_str("boom");panic("user ",s,"!")}

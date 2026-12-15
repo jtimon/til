@@ -1,0 +1,28 @@
+mode lib
+
+flow_checks := macro() returns FuncDef {
+    return proc() {
+        assert_eq(USize,sum_to(0),0)
+        assert_eq(USize,sum_to(1),1)
+        assert_eq(USize,sum_to(4),8)
+        assert_eq(USize,sum_to(10),8)
+        assert_eq(USize,nested(3),12)
+        assert_eq(I64,early(-7),-1)
+        assert_eq(I64,early(2),0)
+        assert_eq(I64,early(5),30)
+        assert(choose(-1,1))
+        assert(unsigned_choice(U64.MAX,1).not())
+        assert(combined(-1,1))
+        assert(combined(1,-1).not())
+        assert(flip(true,true).not())
+        assert_eq(USize,wrap(USize.MAX),0)
+        assert_eq(I32,signed_wrap(I32.MAX),I32.MIN)
+        assert_eq(I64,branch_local(true),17)
+        assert_eq(I64,branch_local(false),23)
+        assert_eq(USize,checks(0),0)
+        assert_eq(USize,checks(7),7)
+        v := repeat(Simd(F32,4).new(1,2,3,4),3)
+        assert(v.eq(Simd(F32,4).new(3,6,9,12)).all())
+        println("control flow PASS")
+    }
+}

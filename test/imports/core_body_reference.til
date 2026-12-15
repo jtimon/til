@@ -1,0 +1,5 @@
+mode cli
+import("core_bodies")
+import("core_body_checks")
+priv run_checks := core_body_checks()
+main := proc() { run_checks() }
