@@ -127,6 +127,20 @@ priv is_ref_global := func(sym: Sym, ctx: Context) returns Bool {
     return ctx.ref_globals.has(sym)
 }
 
+// A callable descriptor can be passed by value unless the callee writes
+// its slot or returns a borrow of that slot (including inside an enum).
+priv callable_param_needs_slot := func(fd: FunctionDef, i: USize, ctx: Context) returns Bool {
+    ref p : Declaration = fd.sig.params[i]
+    if type_is_callable_storage(p.til_type).not() { return false }
+    if p.is_mut { return true }
+    if p.own_type.is(OwnType.Ref).not() { return false }
+    if fd.sig.return_own_type.is(OwnType.Ref) { return fd.ref_return_params.band(summary_param_bit(i)) != 0 }
+    // Returning a callable by value can carry the environment's borrows,
+    // but does not retain the argument slot itself.
+    return fd.ref_return_into_params.band(summary_param_bit(i)).neq(0)
+        .and(ctx.scope.get_struct(fd.sig.return_type, ctx.symbols).is_some())
+}
+
 priv is_ref_local := func(sym: Sym, ctx: Context) returns Bool {
     if ctx.builder_func.ref_locals.has(sym) { return true }
     if ctx.builder_func.shadowed_params.has(sym).not() {
@@ -134,9 +148,9 @@ priv is_ref_local := func(sym: Sym, ctx: Context) returns Bool {
         case .Some(cf):
             switch cf.node_type {
             case .FuncDef(fd):
-                for p : Declaration in fd.sig.params {
+                for i, p : Declaration in fd.sig.params {
                     if p.name == ctx.symbols.resolve(sym) {
-                        if p.is_mut.and(type_is_callable_storage(p.til_type)) { return true }
+                        if callable_param_needs_slot(fd, i, ctx) { return true }
                     }
                 }
             case:
@@ -1123,7 +1137,7 @@ priv param_ctype := func(fd: FunctionDef, i: USize, mut ctx: Context) returns St
     ref p : Declaration = fd.sig.params[i]
     if ii == fd.sig.variadic_index { return builder_variadic_carrier_ctype(ctx, decl_type_name_ref(p, ctx.symbols)) }
     if ii == fd.sig.kwargs_index { return type_name_to_c(decl_type_name_ref(p, ctx.symbols), ctx) }
-    if p.is_mut.and(type_is_callable_storage(p.til_type)) {
+    if callable_param_needs_slot(fd, i, ctx) {
         return format(type_name_to_c_value(decl_type_name_ref(p, ctx.symbols), ctx), " *")
     }
     if func_param_passes_c_value(fd, i, ctx.param_value_abi_ok, ctx.scope, ctx.symbols) {
@@ -1418,6 +1432,15 @@ priv emit_value_arg := proc(f: COutput, arg: Expr, depth: I32, mut ctx: Context)
     emit_deref(f, arg, depth, ctx)
 }
 
+priv callable_arg_needs_slot := func(arg: Expr, callee: Str, i: USize, ctx: Context) returns Bool {
+    if type_is_callable_storage(arg.til_type()).not() { return false }
+    target := find_callee_fdef(callee, ctx)
+    if target.is_none() { return false }
+    ref fd : FunctionDef = funcdef_of(target.unwrap())
+    // A mut Dynamic destination (e.g. adopt) writes the callable slot too.
+    return fd.sig.params[i].is_mut.or(callable_param_needs_slot(fd, i, ctx))
+}
+
 priv emit_user_fcall_args := proc(f: COutput, e: Expr, callee_name: Str, depth: I32, mut ctx: Context, wrap_inline_closures: Bool) {
     for i in 1..e.children.len() {
         if i > 1 { f.write(", ") }
@@ -1434,15 +1457,7 @@ priv emit_user_fcall_args := proc(f: COutput, e: Expr, callee_name: Str, depth: 
             }
         }
         if emitted_inline_closure { continue }
-        mut callable_slot := false
-        if type_is_callable_storage(arg.til_type()) {
-            callee_o := find_callee_fdef(callee_name, ctx)
-            if callee_o.is_some() {
-                ref signature : FunctionDef = funcdef_of(callee_o.unwrap())
-                callable_slot = signature.sig.params[i - 1].is_mut
-            }
-        }
-        if callable_slot {
+        if callable_arg_needs_slot(arg, callee_name, i - 1, ctx) {
             emit_callable_slot(f, arg, depth, ctx)
         } else if ext_c_string_param(callee_name, i - 1, ctx).and(c_str_arg_needs_nul_check(arg, ctx.symbols)) {
             emit_checked_c_str(f, arg, depth, ctx)
@@ -3694,12 +3709,9 @@ priv emit_fcall_funcptr_args := proc(f: COutput, e: Expr, sig: Expr, depth: I32,
             }
         }
         if emitted_inline { continue }
-        if i - 1 < sfd.sig.params.len() {
-            ref param : Declaration = sfd.sig.params[i - 1]
-            if param.is_mut.and(type_is_callable_storage(param.til_type)) {
-                emit_callable_slot(f, e.children[i], depth, ctx)
-                continue
-            }
+        if i - 1 < sfd.sig.params.len() && callable_param_needs_slot(sfd, i - 1, ctx) {
+            emit_callable_slot(f, e.children[i], depth, ctx)
+            continue
         }
         mut arg_value := false
         mut arg_own := false
@@ -4899,7 +4911,9 @@ priv emit_expr_value := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: C
                 f.write("(")
                 for i in 1..e.children.len() {
                     if i > 1 { f.write(", ") }
-                    if callee_param_passes_c_value(flat, i - 1, ctx) {
+                    if callable_arg_needs_slot(e.children[i], flat, i - 1, ctx) {
+                        emit_callable_slot(f, e.children[i], depth, ctx)
+                    } else if callee_param_passes_c_value(flat, i - 1, ctx) {
                         if callee_param_is_own(flat, i - 1, ctx) {
                             emit_own_value_arg(f, e.children[i], depth, get_keep_outer_arg(e, i), ctx)
                         } else {
@@ -7048,6 +7062,11 @@ priv emit_struct_funcs := proc(f: COutput, name: Str, struct_def: Expr, mode: Mo
     }
 }
 
+priv enum_payload_param_ctype := func(v: VariantDef, mut ctx: Context) returns Str {
+    if v.payload_ref.and(is_funcsig_type(v.payload_type, ctx)) { return format(v.payload_type, " *") }
+    return type_name_to_c(v.payload_type, ctx)
+}
+
 priv emit_enum_def := proc(f: COutput, name: Str, enum_def: Expr, mode: Mode, mut lp: LoadedProgram) {
     ref edd : EnumDef = enumdef_of(enum_def)
     hp := enum_has_payloads(enum_def)
@@ -7068,7 +7087,7 @@ priv emit_enum_def := proc(f: COutput, name: Str, enum_def: Expr, mode: Mode, mu
             if builder_variant_ctor_kept(name, enum_def, vn, lp.ctx).not() { continue }
             vt := enum_variant_type(enum_def, i.to_i32())
             f.write(builder_static_prefix(lp.ctx)).write(name).write(" ").write(name).write("_").write(vn).write("(")
-            if vt.len() > 0 { f.write(type_name_to_c(vt, lp.ctx)).write(" val") }
+            if vt.len() > 0 { f.write(enum_payload_param_ctype(vd, lp.ctx)).write(" val") }
             f.write(") {\n")
             f.write("    ").write(name).write(" r;\n")
             ctor_pointee := niche_cptr_pointee(enum_def, lp.ctx)
@@ -7091,7 +7110,7 @@ priv emit_enum_def := proc(f: COutput, name: Str, enum_def: Expr, mode: Mode, mu
                 f.write("    return r;\n").write("}\n")
                 continue
             }
-            ptype := type_name_to_c(vt, lp.ctx)
+            ptype := enum_payload_param_ctype(vd, lp.ctx)
             f.write(builder_static_prefix(lp.ctx)).write(name).write(" ").write(name).write("_").write(vn).write("(").write(ptype).write(" val) {\n")
             f.write("    ").write(name).write(" r = {0};\n")
             f.write("    r.tag = ").write(name).write("_TAG_").write(vn).write(";\n")
@@ -8352,7 +8371,7 @@ priv emit_header_defs_and_funcs_lp := proc(f: COutput, mut lp: LoadedProgram) {
                 if lp_header_hides(dd.name.concat3("_", hdr_vd.name), lp.ctx) { continue }
                 if lp.ctx.builder_forward_declared.has(dd.name.concat3("_", hdr_vd.name)) { continue }
                 if hdr_vd.payload_type.len() > 0 {
-                    tnc := type_name_to_c(hdr_vd.payload_type, lp.ctx)
+                    tnc := enum_payload_param_ctype(hdr_vd, lp.ctx)
                     f.write(builder_static_prefix(lp.ctx)).write(ctor_ret).write(dd.name).write("_").write(hdr_vd.name).write("(").write(tnc).write(");\n")
                 } else {
                     f.write(builder_static_prefix(lp.ctx)).write(ctor_ret).write(dd.name).write("_").write(hdr_vd.name).write("();\n")
@@ -12457,7 +12476,7 @@ priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: Loade
                     if builder_variant_ctor_kept(dd.name, stmt.children[0], shdr_vd.name, lp.ctx).not() { continue }
                     if lp.ctx.builder_forward_declared.has(dd.name.concat3("_", shdr_vd.name)) { continue }
                     if shdr_vd.payload_type.len() > 0 {
-                        tnc := type_name_to_c(shdr_vd.payload_type, lp.ctx)
+                        tnc := enum_payload_param_ctype(shdr_vd, lp.ctx)
                         f.write(builder_static_prefix(lp.ctx)).write(ctor_ret).write(dd.name).write("_").write(shdr_vd.name).write("(").write(tnc).write(");\n")
                     } else {
                         f.write(builder_static_prefix(lp.ctx)).write(ctor_ret).write(dd.name).write("_").write(shdr_vd.name).write("();\n")
@@ -12484,7 +12503,7 @@ priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: Loade
                 if builder_variant_ctor_kept(dd.name, stmt.children[0], shdr_vd.name, lp.ctx).not() { continue }
                 if lp.ctx.builder_forward_declared.has(dd.name.concat3("_", shdr_vd.name)) { continue }
                 if shdr_vd.payload_type.len() > 0 {
-                    tnc := type_name_to_c(shdr_vd.payload_type, lp.ctx)
+                    tnc := enum_payload_param_ctype(shdr_vd, lp.ctx)
                     f.write(builder_static_prefix(lp.ctx)).write(ctor_ret).write(dd.name).write("_").write(shdr_vd.name).write("(").write(tnc).write(");\n")
                 } else {
                     f.write(builder_static_prefix(lp.ctx)).write(ctor_ret).write(dd.name).write("_").write(shdr_vd.name).write("();\n")

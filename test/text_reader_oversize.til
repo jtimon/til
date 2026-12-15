@@ -1,0 +1,10 @@
+mode script
+import("std/file")
+
+oversize := proc(count: I64) returns Str throws FileError {
+    if count != 1 { throw FileError.new("read", "unexpected count", 17) }
+    return "ab"
+}
+
+mut reader := TextReader.from_callback(oversize)
+reader.read(1)!

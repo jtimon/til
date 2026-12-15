@@ -418,6 +418,57 @@ test_path_is_absolute_relative_stays_relative := test() {
     assert(File.is_absolute("ab:/x").not())
 }
 
+borrow_read := func(callback: TextRead) returns Option(ref TextRead) {
+    return safe_ref(callback)
+}
+
+test_borrowed_read := test() {
+    calls := 0
+    read : TextRead = proc(n: I64) returns Str throws FileError [own mut calls] {
+        if n == 0 { throw FileError.new("read", "fixture", 17) }
+        calls++
+        return format(calls)
+    }
+    {
+        option := borrow_read(read)
+        ref next : TextRead = option.unwrap()
+        assert_eq(Str, next(1)!, "1")
+        assert_eq(Str, read(1)!, "2")
+        assert_eq(Str, next(1)!, "3")
+    }
+    assert_eq(Str, read(1)!, "4")
+}
+
+// The reader must keep the callback's state after its creator returns.
+chunk_reader := func(fail: Bool) returns TextReader {
+    calls := 0
+    read : TextRead = proc(count: I64) returns Str throws FileError [own mut calls, own fail] {
+        assert_eq(I64, count, 8)
+        calls++
+        if calls == 1 { return "a" }
+        if calls == 2 { return "\x00b" }
+        if calls == 3 && fail { throw FileError.new("read", "chunks", 17) }
+        return ""
+    }
+    return TextReader.from_callback(read)
+}
+
+test_callback_copy := test() {
+    for fail : Bool in Bool.[false, true] {
+        mut reader := chunk_reader(fail)
+        mut out := TextWriter()
+        mut caught := false
+        reader.copy_to(out, 8)?
+        catch (err: FileError) {
+            assert(err.operation == "read" && err.path == "chunks" && err.code == 17)
+            caught = true
+        }
+        assert(caught == fail)
+        assert_eq(Str, out.text(), "a\x00b")
+        assert(reader.read(8)!.is_empty())
+    }
+}
+
 test_copy_text_streams := test() {
     path := File.temp_path()!
     bytes := "prefix\x00Z\r\nnext"

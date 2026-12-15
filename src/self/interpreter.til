@@ -11632,16 +11632,26 @@ priv enum_method_dispatch := proc(method: Str, mut scope: Scope, enum_def: Expr,
                 // #320: ref payload -- the payload word is the SOURCE's
                 // address (a borrow): no clone, no move, no ownership.
                 ref borrow_expr : Expr = e.children[1]
-                mut borrow_info := raw_result_info_new()
-                borrow_raw : Dynamic = eval_expr_raw_info(scope, borrow_expr, ctx, borrow_info)
+                mut source : Dynamic = 0
+                if heap_type_is_callable(borrow_expr.til_type()) {
+                    // A callable value read clones the closure. Borrow its
+                    // storage instead, just like calling it in place.
+                    mut owned := false
+                    source = eval_callable_callee_raw(scope, borrow_expr, owned, ctx)
+                    if owned { panic("borrowed callable payload requires a stable slot") }
+                } else {
+                    mut borrow_info := raw_result_info_new()
+                    borrow_raw : Dynamic = eval_expr_raw_info(scope, borrow_expr, ctx, borrow_info)
+                    source = raw_arg_pointer(borrow_raw, borrow_info, ctx)
+                }
                 write_enum_flat(result, enum_name, ctor_tag, bits_word(0), 0, false, false, ctx)
                 // #320 niche: the borrow IS the whole value (offset 0);
                 // a tagged enum keeps it at the flat payload offset.
                 if enum_is_niche(enum_def) {
-                    own_slot_store(result, raw_arg_pointer(borrow_raw, borrow_info, ctx), host_niche_slot_size(enum_def))
+                    own_slot_store(result, source, host_niche_slot_size(enum_def))
                     return true
                 }
-                write_ptr(ptr_add(result, ENUM_PAYLOAD_OFFSET), raw_arg_pointer(borrow_raw, borrow_info, ctx))
+                write_ptr(ptr_add(result, ENUM_PAYLOAD_OFFSET), source)
                 return true
             }
             if has_payload {

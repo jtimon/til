@@ -14,3 +14,6 @@ check := proc(first: I64,
     second := first
     println(second)
 }
+
+duplicate := func(x: I64,
+                  x: I64) returns I64 { return x }

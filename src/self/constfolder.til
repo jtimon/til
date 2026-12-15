@@ -1757,6 +1757,11 @@ priv fold_body_scoped := proc(mut scope: Scope, mut e: Expr, mut ctx: Context) {
         // The function is being folded as a definition, not called with
         // concrete arguments. Its parameters hide same-named globals.
         for p : Declaration in fd.sig.params { constfolder_bind_unknown(p.name, ctx) }
+        // A mutable capture holds state across calls. Its initializer in
+        // the enclosing scope is not a constant inside the closure.
+        for capture : Declaration in fd.captures {
+            if capture.is_mut { constfolder_bind_unknown(capture.name, ctx) }
+        }
     case:
     }
     fold_subtree_inner(scope, e, ctx)

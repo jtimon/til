@@ -2472,6 +2472,12 @@ main := proc(args: ..Str) returns I64 {
     add_both(tests, "test/editor_open.til", flags)
     add_both(tests, "test/editor_desktop.til", flags)
     add_both(tests, "test/files.til", flags)
+    add_count(tests, "text_reader_oversize_interp", "interp",
+        "panic: TextReader.read: callback exceeded count", 1,
+        format(til_bin, " interpret test/text_reader_oversize.til"))
+    add_count(tests, "text_reader_oversize_run", "build",
+        "panic: TextReader.read: callback exceeded count", 1,
+        format(til_bin, " run", asan_flag, " test/text_reader_oversize.til"))
     if host_os() == "windows" { add_both(tests, "test/directory_windows.til", flags) }
     add_both(tests, "test/csv.til", flags)
     add_both(tests, "test/copy_file.til", flags)
@@ -2563,7 +2569,9 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "6:5: note: 'value' first declared here", expected_count = 2),
         CountCheck(needle = "14:5: error: 'second' is already declared in this scope", expected_count = 1),
         CountCheck(needle = "13:15: note: 'second' first declared here", expected_count = 1),
-        CountCheck(needle = "3 type error(s) found", expected_count = 1)]
+        CountCheck(needle = "19:19: error: 'x' is already declared in this scope", expected_count = 1),
+        CountCheck(needle = "18:19: note: 'x' first declared here", expected_count = 1),
+        CountCheck(needle = "4 type error(s) found", expected_count = 1)]
     add_counts(tests, "local_redeclaration_interp", "typer",
         format(til_bin, " interpret test/local_redeclaration.til"), ..redeclaration_checks)
     add_counts(tests, "local_redeclaration_build", "typer",

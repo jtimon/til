@@ -723,7 +723,12 @@ priv generate_enum_variant_constructors := func(mut enum_def: Expr, ename: Str, 
             }
             // #320: a `ref Type` payload is a borrow -- the ctor takes
             // the arg borrowed (no ownership transfer at call sites).
-            if enum_variant_payload_ref(enum_def, j.to_i32()) { payload_own_type = OwnType.Ref }
+            if enum_variant_payload_ref(enum_def, j.to_i32()) {
+                payload_own_type = OwnType.Ref
+                // A borrowed callable retains the source slot. Owned callable
+                // variants also take a Ref parameter, but clone its value.
+                if resolved.is_funcptr() { func_decl.ref_return_into_params = 1 }
+            }
             param := decl_typed(symbols, name = "val", type_name = vtype, own_type = payload_own_type,
                 referent_mut = evc_edd.variants[j].payload_ref_mut)
             func_decl.sig.params.push(own param)

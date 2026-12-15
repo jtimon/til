@@ -284,9 +284,12 @@ type_error_at := proc(path: Str, line: U32, col: U32, msg: Str, mut ctx: Context
 // #327: lifting and ordinary type checking see different parts of a block.
 // Both report the source name and point back to its first declaration.
 local_redeclaration := proc(stmt: Expr, line: U32, col: U32, mut ctx: Context) {
-    ref name : Str = decl_of(stmt).name
-    stmt.type_error(format("'", name, "' is already declared in this scope"), ctx)
-    context_diagnostic(ctx, DiagnosticPhase.Type, DiagnosticSeverity.Note, ctx.path, line, col,
+    report_redeclaration(decl_of(stmt).name, stmt.line, stmt.col, line, col, ctx)
+}
+
+priv report_redeclaration := proc(name: Str, line: U32, col: U32, first_line: U32, first_col: U32, mut ctx: Context) {
+    type_error_at(ctx.path, line, col, format("'", name, "' is already declared in this scope"), ctx)
+    context_diagnostic(ctx, DiagnosticPhase.Type, DiagnosticSeverity.Note, ctx.path, first_line, first_col,
         format("'", name, "' first declared here"))
 }
 
@@ -6833,6 +6836,16 @@ priv infer_func_def_expr := proc(mut scope: TypeScope, mut expr: Expr, top_func_
                 param_line = param.name_line
                 param_col = param.name_col
             }
+            // External signatures have no local bindings. C headers may
+            // have multiple unnamed arguments rendered with the same label.
+            if param.name_line != 0 && fdef.sig.func_type.is_bodyless().not() {
+                previous := func_scope.local_binding_name(param.name, ctx.symbols)
+                if previous.is_some() {
+                    ref first : TypeBinding = previous.unwrap()
+                    report_redeclaration(param.name, param_line, param_col, first.line, first.col, ctx)
+                    continue
+                }
+            }
             if i.to_i32() == fdef.sig.variadic_index {
                 // Regular til funcs get a callee-side auto-cleanup
                 // (Array.delete at scope exit) so the caller can transfer
@@ -9446,7 +9459,11 @@ priv infer_decl_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I32,
             if stmt.children[0].node_type.is(NodeType.FuncDef) {
                 if stmt.children[0].children.len() > 0 {
                     top_func_name = sdecl.name.clone()
-                    ctx.synth_owner = synth_owner_name(ctx.path, sdecl.name, sdecl.orig_name)
+                    // Same-named local closures in different functions must
+                    // not share hoisted literal names in the C string pool.
+                    ref closure_name : Str = funcdef_of(stmt.children[0]).closure_name
+                    if closure_name.len() > 0 { ctx.synth_owner = closure_name.clone() }
+                    else { ctx.synth_owner = synth_owner_name(ctx.path, sdecl.name, sdecl.orig_name) }
                     ctx.hoist_counter = 0
                     ctx.va_counter = 0
                     ctx.kw_counter = 0
