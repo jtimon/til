@@ -1580,6 +1580,12 @@ priv eval_callable_cast_callee_raw := proc(mut scope: Scope, cast_expr: Expr,
 priv init_field_raw := func(mut inst_data: Dynamic, dd: Declaration, field_offset: USize, field_size: USize, mut raw: Dynamic, shallow raw_type: Type, raw_is_ref: Bool, raw_is_place: Bool, mut ctx: Context) {
     ref mut dst : Dynamic = ptr_add(inst_data, field_offset)
     if decl_is_funcsig(dd, ctx) {
+        if dd.own_type.is(OwnType.Ref) {
+            // A ref field points at the caller's callable slot. Cloning
+            // its contents would give the field a separate environment.
+            write_ptr(dst, raw)
+            return
+        }
         ref stored : Dynamic = deref(raw)
         if raw_is_ref.or(raw_is_place) {
             write_ptr(dst, callable_storage_clone(stored))

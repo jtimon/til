@@ -1,0 +1,47 @@
+mode cli
+
+Callback := func() returns I64
+
+make := func(n: I64) returns Callback {
+    read : Callback = func() returns I64 [own n] { return n }
+    return read
+}
+
+local := func(n: I64) returns Option(ref Callback) {
+    read : Callback = func() returns I64 [own n] { return n }
+    return safe_ref(read)
+}
+
+temporary := func(n: I64) returns Option(ref Callback) {
+    return Option(ref Callback).Some(make(n))
+}
+
+Holder := struct { ref read: Callback }
+Choice := enum { Empty, Read: ref Callback, Number: I64 }
+Borrow := func(Callback) returns Option(ref Callback)
+
+wrap := func(T: Type, value: T) returns Option(ref T) { return safe_ref(value) }
+hold := func(read: Callback) returns Holder { return Holder(read = read) }
+tag := func(read: Callback) returns Choice { return Choice.Read(read) }
+
+generic_escape := func(n: I64) returns Option(ref Callback) {
+    read := make(n)
+    return wrap(Callback, read)
+}
+
+field_escape := func(n: I64) returns Holder {
+    read := make(n)
+    return hold(read)
+}
+
+tag_escape := func(n: I64) returns Choice {
+    read := make(n)
+    return tag(read)
+}
+
+indirect_escape := func(n: I64, borrow: Borrow) returns Option(ref Callback) {
+    read := make(n)
+    return borrow(read)
+}
+
+main := proc() { println(local(1).is_some(), temporary(2).is_some()) }

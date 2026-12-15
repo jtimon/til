@@ -3051,7 +3051,10 @@ make_payload_ref_decl := func(own arg: Expr, bind_name: Str, vtype: Str, line: U
         // #320: a ref payload's slot holds a bare pointer to the borrowed
         // source, so the binding must LOAD the slot, not alias it: wrap in
         // deref(...) (a ref-returning ext_func both backends already
-        // handle). Pre-typed to the payload type like get_payload itself.
+        // handle). The intermediate slot contains an address, not a T.
+        // In particular, treating it as a callable would load the closure
+        // before deref, leaving the binding one indirection short.
+        gc.set_til_type(decl_type_from_name("UPtr", symbols))
         mut dv := Expr.new(own ident_node(symbols.intern("deref")), line, col)
         mut dc := Expr.new(own NodeType.FCall(FCallData()), line, col)
         dc.add_child(own dv)

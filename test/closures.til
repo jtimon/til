@@ -11,6 +11,46 @@ GLOBAL_SCALE := 10
 
 helper_double := func(n: I64) returns I64 { return n.mul(2) }
 
+// The initializer is constant, but the closure's private copy changes
+// across calls. Folding either comparison against zero loses that state.
+test_mutable_capture_conditions := test() {
+    calls := 0
+    step := func() returns I64 [own mut calls] {
+        calls++
+        if calls == 1 { return 11 }
+        if calls == 2 { return 22 }
+        return 33
+    }
+    assert_eq(I64, step(), 11)
+    assert_eq(I64, step(), 22)
+    assert_eq(I64, step(), 33)
+}
+
+// Identical local names and hoist order must not give distinct literals
+// the same identity in the generated string pool.
+left_label := func(flag: Bool) returns Str {
+    label := func() returns Str [flag] {
+        if flag { return "left on" }
+        return "left off"
+    }
+    return label()
+}
+
+right_label := func(flag: Bool) returns Str {
+    label := func() returns Str [flag] {
+        if flag { return "right on" }
+        return "right off"
+    }
+    return label()
+}
+
+test_same_named_closure_literals := test() {
+    assert_eq(Str, left_label(true), "left on")
+    assert_eq(Str, right_label(true), "right on")
+    assert_eq(Str, left_label(false), "left off")
+    assert_eq(Str, right_label(false), "right off")
+}
+
 // Const capture: read a captured outer local, write a captured mut local.
 test_block_capture_const_read := test() {
     base := 10

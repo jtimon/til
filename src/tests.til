@@ -2465,6 +2465,26 @@ main := proc(args: ..Str) returns I64 {
     add_both(tests, "test/reflect_only_reference.til", flags)
     add_both(tests, "test/generic_infer_imports.til", flags)
     add_both(tests, "test/closures.til", flags)
+    callback_escapes := CountCheck.[
+        CountCheck(needle = "12:5: error: cannot return a borrow of local 'read'", expected_count = 1),
+        CountCheck(needle = "16:38: error: variant 'Option__ref_Callback.Some' has a 'ref' payload", expected_count = 1),
+        CountCheck(needle = "16:5: error: cannot return a borrow of the temporary result of 'make'", expected_count = 1),
+        CountCheck(needle = "29:5: error: cannot return a borrow of local 'read' inside 'Option__ref_Callback'", expected_count = 1),
+        CountCheck(needle = "34:5: error: cannot return a borrow of local 'read' inside 'Holder'", expected_count = 1),
+        CountCheck(needle = "39:5: error: cannot return a borrow of local 'read' inside 'Choice'", expected_count = 1),
+        CountCheck(needle = "44:5: error: cannot return a borrow of local 'read' inside 'Option__ref_Callback'", expected_count = 1),
+        CountCheck(needle = "7 type error(s) found", expected_count = 1)]
+    add_counts(tests, "callback_escape_interp", "typer",
+        format(til_bin, " interpret test/callback_escape.til"), ..callback_escapes)
+    add_counts(tests, "callback_escape_build", "typer",
+        format(til_bin, " build", asan_flag, " test/callback_escape.til"), ..callback_escapes)
+    for bits : Str in Str.["32", "64"] {
+        stem := format("callback_borrow_", bits)
+        add_count(tests, format(stem, "_interp"), "interp", "callback borrow passed", 1,
+            format(til_bin, " interpret --usize=", bits, " test/callback_borrow.til"))
+        add_count(tests, format(stem, "_run"), "build", "callback borrow passed", 1,
+            format(til_bin, " run", asan_flag, " --usize=", bits, " -o bin/c/", stem, " -c gen/c/", stem, ".c test/callback_borrow.til"))
+    }
     add_both(tests, "test/closure_unused_params.til", flags)
     add_both(tests, "test/callable_replacement.til", flags)
     add_both(tests, "test/regression.til", flags)

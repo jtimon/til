@@ -135,6 +135,9 @@ priv callable_param_needs_slot := func(fd: FunctionDef, i: USize, ctx: Context) 
     if p.is_mut { return true }
     if p.own_type.is(OwnType.Ref).not() { return false }
     if fd.sig.return_own_type.is(OwnType.Ref) { return fd.ref_return_params.band(summary_param_bit(i)) != 0 }
+    // A closure thunk and every indirect caller must agree even if the
+    // implementation doesn't retain all the inputs its signature permits.
+    if signature_borrows_callback_slot(fd, ctx.scope, ctx.symbols) { return true }
     // Returning a callable by value can carry the environment's borrows,
     // but does not retain the argument slot itself.
     return fd.ref_return_into_params.band(summary_param_bit(i)).neq(0)
@@ -3645,6 +3648,10 @@ priv emit_fcall_closure_call := proc(f: COutput, e: Expr, callee: Expr, sig: Exp
         } else {
             emit_expr(f, callee, depth, ctx)
         }
+    case .FieldAccess:
+        if builder_fa_is_ptr(callee, ctx) {
+            f.write("DEREF(").emit_expr(callee, depth, ctx).write(")")
+        } else { emit_expr(f, callee, depth, ctx) }
     case .FCall:
         if fcall_returns_ref(callee, ctx) {
             f.write("DEREF(")
@@ -5667,7 +5674,8 @@ priv emit_ctor_fields := proc(f: COutput, var: Str, ctor: Expr, depth: I32, mut 
             // locals/params, Dynamic, NULL) emit unchanged; a VALUE arg
             // (e.g. a field access like `b.name`) needs its address, same
             // as the FieldAssign path for ptr fields.
-            emit_as_ptr(f, arg, depth, false, ctx)
+            if type_is_callable_storage(arg.til_type()) { emit_callable_slot(f, arg, depth, ctx) }
+            else { emit_as_ptr(f, arg, depth, false, ctx) }
             f.write(";\n")
         } else if type_is_callable_storage(arg.til_type()).and(get_own_arg(ctor, i).not())
             .and(builder_borrowed_callable_expr(arg, ctx.symbols)) {

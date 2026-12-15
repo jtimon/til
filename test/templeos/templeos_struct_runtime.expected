@@ -11952,7 +11952,7 @@ I64 TilMain()
     do {
         U8 enum_switch_13 = (&borrow_tag_760)->tag;
         if ((enum_switch_13 == 1)) {
-            StructPoint *payload_763 = ((&(&borrow_tag_760)->payload_Borrowed))(StructPoint *);
+            U64 *payload_763 = ((&(&borrow_tag_760)->payload_Borrowed))(U64 *);
             StructPoint *ref_value_765 = TilDeref((payload_763)(U8 **));
             U64 hoisted__U64_g103_766 = 1;
             Vec__Str _va_Vec_g40_767;
@@ -11978,7 +11978,7 @@ I64 TilMain()
     do {
         U8 enum_switch_14 = (&borrow_tag_copy_773)->tag;
         if ((enum_switch_14 == 1)) {
-            StructPoint *payload_776 = ((&(&borrow_tag_copy_773)->payload_Borrowed))(StructPoint *);
+            U64 *payload_776 = ((&(&borrow_tag_copy_773)->payload_Borrowed))(U64 *);
             StructPoint *ref_value_778 = TilDeref((payload_776)(U8 **));
             U64 hoisted__U64_g108_779 = 1;
             Vec__Str _va_Vec_g42_780;

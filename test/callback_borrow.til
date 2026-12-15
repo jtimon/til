@@ -1,0 +1,50 @@
+mode cli
+
+Counter := func() returns I64
+Choice := enum { Empty, Count: ref Counter, Number: I64 }
+Holder := struct { ref count: Counter }
+Invoke := func(Counter) returns I64
+BorrowOption := func(Counter) returns Option(ref Counter)
+BorrowHolder := func(Counter) returns Holder
+
+invoke := func(count: Counter) returns I64 { return count() }
+
+through_tag := func(count: Counter) returns Choice { return Choice.Count(count) }
+through_field := func(count: Counter) returns Holder { return Holder(count = count) }
+through_option := func(count: Counter) returns Option(ref Counter) { return safe_ref(count) }
+// Even an implementation that retains nothing has to accept the same ABI.
+empty_option := func(count: Counter) returns Option(ref Counter) {
+    assert_eq(I64, count(), 8)
+    return Option(ref Counter).None
+}
+through_generic := func(T: Type, value: T) returns Option(ref T) { return safe_ref(value) }
+
+main := proc() {
+    seed := 0
+    count : Counter = func() returns I64 [own mut seed] { seed++; return seed }
+    // Each route must advance the same environment, including indirect calls.
+    choice := through_tag(count)
+    switch choice {
+    case .Count(next): assert_eq(I64, next(), 1)
+    case: panic("wrong variant")
+    }
+    holder := through_field(count)
+    assert_eq(I64, holder.count(), 2)
+    option := through_generic(Counter, count)
+    ref next : Counter = option.unwrap()
+    call : Invoke = invoke
+    assert_eq(I64, call(next), 3)
+    assert_eq(I64, count(), 4)
+    borrow_option : BorrowOption = through_option
+    indirect := borrow_option(count)
+    ref again : Counter = indirect.unwrap()
+    assert_eq(I64, again(), 5)
+    borrow_holder : BorrowHolder = through_field
+    record := borrow_holder(count)
+    assert_eq(I64, record.count(), 6)
+    assert_eq(I64, count(), 7)
+    empty : BorrowOption = empty_option
+    assert(empty(count).is_none())
+    assert_eq(I64, count(), 9)
+    println("callback borrow passed")
+}

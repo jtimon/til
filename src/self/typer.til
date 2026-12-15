@@ -13976,10 +13976,10 @@ priv mut carries_borrow_no := Set(Str).new()
 // exclude callable captures. Keep them separate from the broader result memo.
 priv mut ref_type_arg_carriers := Set(Str).new()
 
-priv type_contains_callable_value := func(scope: TypeScope, name: Str, mut visited: Set(Str), symbols: SymbolPool) returns Bool {
+priv type_contains_callable_value := func(scope: TypeScope, name: Str, mut visited: Set(Str), symbols: SymbolPool, slots_only: Bool = false) returns Bool {
     if name.len() == 0 { return false }
     ref resolved: Str = resolve_type_alias(scope, name, symbols)
-    if type_is_callable_storage(type_from_name_init_name(resolved, scope, symbols)) { return true }
+    if type_is_callable_storage(type_from_name_init_name(resolved, scope, symbols)) { return slots_only.not() }
     if visited.has(resolved) { return false }
     visited.add(own resolved.clone())
     definition := scope.get_struct(resolved, symbols)
@@ -13988,16 +13988,18 @@ priv type_contains_callable_value := func(scope: TypeScope, name: Str, mut visit
     case .StructDef(sd):
         for field: Declaration in sd.fields {
             field_type := declaration_resolved_type(field, scope, symbols)
-            if type_is_callable_storage(field_type) { return true }
-            if field.own_type.is(OwnType.Ref).not() {
-                if type_contains_callable_value(scope, decl_type_name(field, symbols), visited, symbols) { return true }
+            if type_is_callable_storage(field_type) {
+                if slots_only.not().or(field.own_type.is(OwnType.Ref)) { return true }
+            } else if field.own_type.is(OwnType.Ref).not() {
+                if type_contains_callable_value(scope, decl_type_name(field, symbols), visited, symbols, slots_only) { return true }
             }
         }
     case .EnumDef(ed):
         for variant: VariantDef in ed.variants {
-            if variant.payload_funcsig { return true }
-            if variant.payload_ref.not() {
-                if type_contains_callable_value(scope, variant.payload_type, visited, symbols) { return true }
+            if variant.payload_funcsig {
+                if slots_only.not().or(variant.payload_ref) { return true }
+            } else if variant.payload_ref.not() {
+                if type_contains_callable_value(scope, variant.payload_type, visited, symbols, slots_only) { return true }
             }
         }
     case:
@@ -16471,6 +16473,16 @@ priv update_retained_params := func(mut fd_expr: Expr, scope: TypeScope, self_ty
     }
 }
 
+// An indirect caller knows only the signature. A result containing a
+// ref callback can keep a borrowed callback's slot, even if a particular
+// implementation sometimes returns an empty result. Owning a callback
+// (and thus potentially carrying its captures) does not retain its slot.
+signature_borrows_callback_slot := func(fd: FunctionDef, scope: TypeScope, symbols: SymbolPool) returns Bool {
+    if fd.sig.func_type.is_plain().not().or(fd.sig.return_type.is_empty()) { return false }
+    mut visited := Set(Str).new()
+    return type_contains_callable_value(scope, fd.sig.return_type, visited, symbols, slots_only = true)
+}
+
 // OR this function's freshly computed summary into the recorded one.
 // Monotone by construction, so the fixed point below terminates; the
 // return value is its progress signal.
@@ -16495,6 +16507,18 @@ priv update_ref_return_summary := func(mut fd_expr: Expr, scope: TypeScope, self
                     }
                 }
                 if roots != fd.ref_return_params { fd.ref_return_params = roots; return true }
+            } else {
+                mut inputs : U64 = 0
+                for pi, p : Declaration in fd.sig.params {
+                    if p.own_type.is(OwnType.Ref).and(type_is_callable_storage(declaration_resolved_type(p, scope, ctx.symbols))) {
+                        inputs = inputs.bor(summary_param_bit(pi))
+                    }
+                }
+                into := fd.ref_return_into_params.bor(inputs)
+                if into != fd.ref_return_into_params && signature_borrows_callback_slot(fd, scope, ctx.symbols) {
+                    fd.ref_return_into_params = into
+                    return true
+                }
             }
             return false
         }

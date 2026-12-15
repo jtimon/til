@@ -18,6 +18,27 @@ make_action := func(mut counts: DropCounts, value: I64) returns Action {
     return func() returns I64 [own capture] { return capture.value }
 }
 
+// Borrow the slot before replacement. The borrowers must observe the new
+// closure, not keep a clone or a dangling pointer to its predecessor.
+test_borrowers_follow_callable_replacement := test() {
+    mut counts := DropCounts()
+    {
+        first := OwnedCapture(counts = counts, value = 7)
+        mut action : Action = func() returns I64 [own first] { return first.value }
+        option := safe_ref(action)
+        ref borrowed : Action = option.unwrap()
+        assert(borrowed() == 7 && counts.drops == 0)
+        writable := safe_ref_mut(action)
+        ref mut slot : Action = writable.unwrap()
+        second := OwnedCapture(counts = counts, value = 11)
+        slot = func() returns I64 [own mut second] { second.value++; return second.value }
+        assert(counts.drops == 1)
+        assert_eq(I64, borrowed(), 12)
+        assert_eq(I64, action(), 13)
+    }
+    assert_eq(I64, counts.drops, 2)
+}
+
 test_callable_element_replacement_releases_environment := test() {
     mut counts := DropCounts()
     mut actions := [..]Action.[make_action(counts, 7)]
