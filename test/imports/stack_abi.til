@@ -1,0 +1,57 @@
+mode lib
+F4:=Simd(F32,4)
+I4:=Simd(I32,4)
+M4:=Simd(Bool,4)
+f0:=func(a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+tag.cast(F32))}
+relay_f0:=func(a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f0(a,b,tail,tag)}
+f1:=func(h0:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+tag.cast(F32))}
+relay_f1:=func(h0:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f1(h0,a,b,tail,tag)}
+f2:=func(h0:F32,h1:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+h1+tag.cast(F32))}
+relay_f2:=func(h0:F32,h1:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f2(h0,h1,a,b,tail,tag)}
+f3:=func(h0:F32,h1:F32,h2:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+h1+h2+tag.cast(F32))}
+relay_f3:=func(h0:F32,h1:F32,h2:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f3(h0,h1,h2,a,b,tail,tag)}
+f4:=func(h0:F32,h1:F32,h2:F32,h3:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+h1+h2+h3+tag.cast(F32))}
+relay_f4:=func(h0:F32,h1:F32,h2:F32,h3:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f4(h0,h1,h2,h3,a,b,tail,tag)}
+f5:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+h1+h2+h3+h4+tag.cast(F32))}
+relay_f5:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f5(h0,h1,h2,h3,h4,a,b,tail,tag)}
+f6:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+h1+h2+h3+h4+h5+tag.cast(F32))}
+relay_f6:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f6(h0,h1,h2,h3,h4,h5,a,b,tail,tag)}
+f7:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,h6:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+h1+h2+h3+h4+h5+h6+tag.cast(F32))}
+relay_f7:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,h6:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f7(h0,h1,h2,h3,h4,h5,h6,a,b,tail,tag)}
+f8:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,h6:F32,h7:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+h1+h2+h3+h4+h5+h6+h7+tag.cast(F32))}
+relay_f8:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,h6:F32,h7:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f8(h0,h1,h2,h3,h4,h5,h6,h7,a,b,tail,tag)}
+f9:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,h6:F32,h7:F32,h8:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+h1+h2+h3+h4+h5+h6+h7+h8+tag.cast(F32))}
+relay_f9:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,h6:F32,h7:F32,h8:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f9(h0,h1,h2,h3,h4,h5,h6,h7,h8,a,b,tail,tag)}
+f10:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,h6:F32,h7:F32,h8:F32,h9:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return a+b+F4.splat(tail+h0+h1+h2+h3+h4+h5+h6+h7+h8+h9+tag.cast(F32))}
+relay_f10:=func(h0:F32,h1:F32,h2:F32,h3:F32,h4:F32,h5:F32,h6:F32,h7:F32,h8:F32,h9:F32,a:F4,b:F4,tail:F32,tag:I64) returns F4 {return f10(h0,h1,h2,h3,h4,h5,h6,h7,h8,h9,a,b,tail,tag)}
+i0:=func(a:I4,b:I4,tail:I32,tag:F32) returns I4 {mut sum:I32=tail;if tag>0 {sum=sum+1};return a+b+I4.splat(sum)}
+relay_i0:=func(a:I4,b:I4,tail:I32,tag:F32) returns I4 {return i0(a,b,tail,tag)}
+i1:=func(h0:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {mut sum:I32=tail+h0;if tag>0 {sum=sum+1};return a+b+I4.splat(sum)}
+relay_i1:=func(h0:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {return i1(h0,a,b,tail,tag)}
+i2:=func(h0:I32,h1:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {mut sum:I32=tail+h0+h1;if tag>0 {sum=sum+1};return a+b+I4.splat(sum)}
+relay_i2:=func(h0:I32,h1:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {return i2(h0,h1,a,b,tail,tag)}
+i3:=func(h0:I32,h1:I32,h2:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {mut sum:I32=tail+h0+h1+h2;if tag>0 {sum=sum+1};return a+b+I4.splat(sum)}
+relay_i3:=func(h0:I32,h1:I32,h2:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {return i3(h0,h1,h2,a,b,tail,tag)}
+i4:=func(h0:I32,h1:I32,h2:I32,h3:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {mut sum:I32=tail+h0+h1+h2+h3;if tag>0 {sum=sum+1};return a+b+I4.splat(sum)}
+relay_i4:=func(h0:I32,h1:I32,h2:I32,h3:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {return i4(h0,h1,h2,h3,a,b,tail,tag)}
+i5:=func(h0:I32,h1:I32,h2:I32,h3:I32,h4:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {mut sum:I32=tail+h0+h1+h2+h3+h4;if tag>0 {sum=sum+1};return a+b+I4.splat(sum)}
+relay_i5:=func(h0:I32,h1:I32,h2:I32,h3:I32,h4:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {return i5(h0,h1,h2,h3,h4,a,b,tail,tag)}
+i6:=func(h0:I32,h1:I32,h2:I32,h3:I32,h4:I32,h5:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {mut sum:I32=tail+h0+h1+h2+h3+h4+h5;if tag>0 {sum=sum+1};return a+b+I4.splat(sum)}
+relay_i6:=func(h0:I32,h1:I32,h2:I32,h3:I32,h4:I32,h5:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {return i6(h0,h1,h2,h3,h4,h5,a,b,tail,tag)}
+i7:=func(h0:I32,h1:I32,h2:I32,h3:I32,h4:I32,h5:I32,h6:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {mut sum:I32=tail+h0+h1+h2+h3+h4+h5+h6;if tag>0 {sum=sum+1};return a+b+I4.splat(sum)}
+relay_i7:=func(h0:I32,h1:I32,h2:I32,h3:I32,h4:I32,h5:I32,h6:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {return i7(h0,h1,h2,h3,h4,h5,h6,a,b,tail,tag)}
+i8:=func(h0:I32,h1:I32,h2:I32,h3:I32,h4:I32,h5:I32,h6:I32,h7:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {mut sum:I32=tail+h0+h1+h2+h3+h4+h5+h6+h7;if tag>0 {sum=sum+1};return a+b+I4.splat(sum)}
+relay_i8:=func(h0:I32,h1:I32,h2:I32,h3:I32,h4:I32,h5:I32,h6:I32,h7:I32,a:I4,b:I4,tail:I32,tag:F32) returns I4 {return i8(h0,h1,h2,h3,h4,h5,h6,h7,a,b,tail,tag)}
+make_f:=func(a:F32,b:F32,c:F32,d:F32) returns F4 {return F4.new(a,b,c,d)}
+make_i:=func(a:I32,b:I32,c:I32,d:I32) returns I4 {return I4.new(a,b,c,d)}
+error_spill:=func(a:I32,b:I32,c:I32,d:I32,e:I32,v:I4,input:[1]I32) returns I4 throws OutOfBounds {ref x:I32=input.get(0)?;return v+I4.splat(a+b+c+d+e+x.clone())}
+error_relay:=func(a:I32,b:I32,c:I32,d:I32,e:I32,v:I4,input:[1]I32) returns I4 throws OutOfBounds {return error_spill(a,b,c,d,e,v,input)?}
+late_error:=func(a:I4,b:I4,c:I4,input:[1]I32) returns I4 throws OutOfBounds {ref x:I32=input.get(0)?;return a+b+c+I4.splat(x)}
+late_relay:=func(a:I4,b:I4,c:I4,input:[1]I32) returns I4 throws OutOfBounds {return late_error(a,b,c,input)?}
+sret_spill:=func(a:I32,b:I32,c:I32,d:I32,v:I4,tail:I32) returns Str {value:=a+b+c+d+v.reduce_add()+tail;return value.to_str()}
+sret_relay:=func(a:I32,b:I32,c:I32,d:I32,v:I4,tail:I32) returns Str {return sret_spill(a,b,c,d,v,tail)}
+mixed:=func(a:I32,b:I32,c:I32,d:I32,e:I32,f:F32,g:F32,h:F32,i:F32,j:F32,k:F32,l:F32,v:F4,w:I4,last_i:I32,last_f:F32,mask:M4) returns F4 {mut extra:I32=a+b+c+d+e+last_i;if mask.any(){extra=extra+1};return v+w.cast(F32)+F4.splat(f+g+h+i+j+k+l+last_f+extra.cast(F32))}
+mixed_relay:=func(a:I32,b:I32,c:I32,d:I32,e:I32,f:F32,g:F32,h:F32,i:F32,j:F32,k:F32,l:F32,v:F4,w:I4,last_i:I32,last_f:F32,mask:M4) returns F4 {return mixed(a,b,c,d,e,f,g,h,i,j,k,l,v,w,last_i,last_f,mask)}
+copy_bits:=func(a:F32,b:F32,c:F32,d:F32,e:F32,f:F32,g:F32,v:F4,last:F32) returns F4 {if a+b+c+d+e+f+g+last<0 {return F4.zero()};return v.clone()}
+copy_relay:=func(a:F32,b:F32,c:F32,d:F32,e:F32,f:F32,g:F32,v:F4,last:F32) returns F4 {return copy_bits(a,b,c,d,e,f,g,v,last)}
+bounded_stack:=func(n:USize) returns F32 {mut total:F32=0;mut i:USize=0;while i<n {v:=f7(0,0,0,0,0,0,0,F4.zero(),F4.zero(),0,0);total=total+v[0]+1;i++};return total}

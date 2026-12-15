@@ -1,0 +1,70 @@
+mode lib
+F4:=Simd(F32,4)
+S4:=Simd(I32,4)
+U4:=Simd(U32,4)
+M4:=Simd(Bool,4)
+FBox:=struct{v:F4=F4.zero()}
+SBox:=struct{v:S4=S4.zero()}
+UBox:=struct{v:U4=U4.zero()}
+MBox:=struct{v:M4=M4.zero()}
+FPad:=struct{head:I8=0;v:F4=F4.zero();tail:U16=0}
+MaskLead:=struct{lead:Bool=false;v:M4=M4.zero()}
+CrossMask:=struct{head:F32=0;inner:MaskLead;tail:F32=0}
+FloatMask:=struct{head:F32=0;v:M4=M4.zero();tail:F32=0}
+NestedVectors:=struct{tag:U8=0;f:FBox=FBox();s:SBox=SBox();u:UBox=UBox();m:MaskLead=MaskLead();last:F64=0}
+make_FBox:=func(v:F4) returns FBox{return FBox(v=v)}
+copy_FBox:=func(shallow p:FBox) returns FBox{return p.clone()}
+relay_FBox:=func(shallow p:FBox) returns FBox{return copy_FBox(p)}
+read_FBox:=func(shallow p:FBox) returns F4{return p.v.clone()}
+field_FBox:=func(mut p:FBox) returns ref mut F4{return p.v}
+replace_FBox:=func(mut p:FBox,v:F4){p.v=v}
+local_FBox:=func(v:F4,w:F4) returns FBox{mut p:=FBox(v=v);p=FBox(v=w);return p.clone()}
+lane_FBox:=func(mut p:FBox,i:USize,x:F32) throws OutOfBounds{ref mut v:F4=p.v;v.set(i,own x)?}
+default_FBox:=func() returns FBox{return FBox()}
+make_SBox:=func(v:S4) returns SBox{return SBox(v=v)}
+copy_SBox:=func(shallow p:SBox) returns SBox{return p.clone()}
+relay_SBox:=func(shallow p:SBox) returns SBox{return copy_SBox(p)}
+read_SBox:=func(shallow p:SBox) returns S4{return p.v.clone()}
+field_SBox:=func(mut p:SBox) returns ref mut S4{return p.v}
+replace_SBox:=func(mut p:SBox,v:S4){p.v=v}
+local_SBox:=func(v:S4,w:S4) returns SBox{mut p:=SBox(v=v);p=SBox(v=w);return p.clone()}
+lane_SBox:=func(mut p:SBox,i:USize,x:I32) throws OutOfBounds{ref mut v:S4=p.v;v.set(i,own x)?}
+default_SBox:=func() returns SBox{return SBox()}
+make_UBox:=func(v:U4) returns UBox{return UBox(v=v)}
+copy_UBox:=func(shallow p:UBox) returns UBox{return p.clone()}
+relay_UBox:=func(shallow p:UBox) returns UBox{return copy_UBox(p)}
+read_UBox:=func(shallow p:UBox) returns U4{return p.v.clone()}
+field_UBox:=func(mut p:UBox) returns ref mut U4{return p.v}
+replace_UBox:=func(mut p:UBox,v:U4){p.v=v}
+local_UBox:=func(v:U4,w:U4) returns UBox{mut p:=UBox(v=v);p=UBox(v=w);return p.clone()}
+lane_UBox:=func(mut p:UBox,i:USize,x:U32) throws OutOfBounds{ref mut v:U4=p.v;v.set(i,own x)?}
+default_UBox:=func() returns UBox{return UBox()}
+make_MBox:=func(v:M4) returns MBox{return MBox(v=v)}
+copy_MBox:=func(shallow p:MBox) returns MBox{return p.clone()}
+relay_MBox:=func(shallow p:MBox) returns MBox{return copy_MBox(p)}
+read_MBox:=func(shallow p:MBox) returns M4{return p.v.clone()}
+field_MBox:=func(mut p:MBox) returns ref mut M4{return p.v}
+replace_MBox:=func(mut p:MBox,v:M4){p.v=v}
+local_MBox:=func(v:M4,w:M4) returns MBox{mut p:=MBox(v=v);p=MBox(v=w);return p.clone()}
+lane_MBox:=func(mut p:MBox,i:USize,x:Bool) throws OutOfBounds{ref mut v:M4=p.v;v.set(i,own x)?}
+default_MBox:=func() returns MBox{return MBox()}
+make_pad:=func(v:F4,head:I8,tail:U16) returns FPad{return FPad(head=head,v=v,tail=tail)}
+copy_pad:=func(shallow p:FPad) returns FPad{return p.clone()}
+field_pad:=func(p:FPad) returns ref F4{return p.v}
+make_cross:=func(m:M4) returns CrossMask{return CrossMask(head=-0.0,inner=MaskLead(lead=true,v=m),tail=3.25)}
+copy_cross:=func(shallow p:CrossMask) returns CrossMask{return p.clone()}
+make_floatmask:=func(a:F32,m:M4,b:F32) returns FloatMask{return FloatMask(head=a,v=m,tail=b)}
+copy_floatmask:=func(shallow p:FloatMask) returns FloatMask{return p.clone()}
+make_nested:=func(f:F4,s:S4,u:U4,m:M4) returns NestedVectors{return NestedVectors(tag=9,f=FBox(v=f),s=SBox(v=s),u=UBox(v=u),m=MaskLead(lead=true,v=m),last=3.5)}
+copy_nested:=func(shallow p:NestedVectors) returns NestedVectors{return p.clone()}
+default_nested:=func() returns NestedVectors{return NestedVectors()}
+replace_nested:=func(mut p:NestedVectors,f:F4,s:S4,u:U4,m:M4){p.f.v=f;p.s.v=s;p.u.v=u;p.m.v=m}
+field_nested:=func(p:NestedVectors) returns ref M4{return p.m.v}
+sse_budget:=func(a:F64,b:F64,c:F64,d:F64,e:F64,f:F64,g:F64,shallow p:FBox,last:F64) returns FBox{mut out:=p.clone();ref mut v:F4=out.v;v.set(0,own (a+b+c+d+e+f+g+last).cast(F32))!;return out}
+sse_relay:=func(a:F64,b:F64,c:F64,d:F64,e:F64,f:F64,g:F64,shallow p:FBox,last:F64) returns FBox{return sse_budget(a,b,c,d,e,f,g,p,last)}
+integer_budget:=func(a:I64,b:I64,c:I64,d:I64,e:I64,shallow p:CrossMask,last:I64) returns CrossMask{mut out:=p.clone();out.tail=(a+b+c+d+e+last).cast(F32);return out}
+integer_relay:=func(a:I64,b:I64,c:I64,d:I64,e:I64,shallow p:CrossMask,last:I64) returns CrossMask{return integer_budget(a,b,c,d,e,p,last)}
+sret_budget:=func(a:I64,b:I64,c:I64,d:I64,shallow p:SBox,last:I64) returns FPad{return FPad(head=(a+b+c+d+last).to_i8(),v=p.v.cast(F32),tail=1234)}
+sret_relay:=func(a:I64,b:I64,c:I64,d:I64,shallow p:SBox,last:I64) returns FPad{return sret_budget(a,b,c,d,p,last)}
+size_pad:=func() returns USize{return FPad.size()}
+size_nested:=func() returns USize{return NestedVectors.size()}

@@ -1,0 +1,39 @@
+mode lib
+
+pointer_field_checks := macro() returns FuncDef {
+    return proc() {
+        mut x:I64=7
+        x=x+0
+        mut y:I64=11
+        y=y+0
+        mut p:=make_I64(to_ptr(x))
+        mut q:=make_I64(to_ptr(y))
+        local_choice(p,q,true,17)
+        assert_eq(I64,x,8)
+        assert_eq(I64,y,18)
+        loop_choice(p,q,3)
+        assert_eq(I64,x,10)
+        assert_eq(I64,y,21)
+        assert_eq(I64,read_I64(p),10)
+        mut raw:=make_raw(to_ptr(x))
+        assert(raw_equal(raw,to_ptr(x)))
+        raw_set(raw,to_ptr(y))
+        assert(raw_equal(raw,to_ptr(y)))
+        null_pointer:Dynamic=0
+        raw_set(raw,null_pointer)
+        assert(raw_equal(raw,null_pointer))
+        text:="pointer fields"
+        mut a:=U8.[1,2,3]
+        mut b:=U8.[4,5,6]
+        mut h:=Handles(text=text,bytes=a)
+        mut j:=Handles(text=text,bytes=b)
+        assert_eq(USize,text_length(h),14)
+        byte_write(h,2,255)!
+        array_choice(h,j,true,77)!
+        assert_eq(U8,a[1],77)
+        assert_eq(U8,b[0],77)
+        assert_eq(U8,a[2],255)
+        assert_eq(Str,text,"pointer fields")
+        println("pointer fields PASS")
+    }
+}

@@ -1,0 +1,50 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libpointer_fields.so")
+Byte:=I8
+F4:=Simd(F32,4)
+S4:=Simd(I32,4)
+U4:=Simd(U32,4)
+M4:=Simd(Bool,4)
+Point:=struct{a:I64=0;b:I64=0}
+Raw:=struct{ref p:Dynamic=0}
+MixedRef:=struct{head:F32=0;ref p:I64}
+RefFloat:=struct{ref p:I64;tail:F64=0}
+RefPair:=struct{ref a:I64;ref b:F64}
+CountTail:=struct{count:USize=0;flag:Bool=false}
+VectorRef:=struct{ref p:I64;v:F4=F4.zero()}
+NestedRef:=struct{tag:I8=0;view:MixedRef;m:M4=M4.zero()}
+NodeRef:=struct{value:I64=0;ref next:NodeRef}
+Handles:=struct{ref text:Str;ref mut bytes:[3]U8}
+Box_I8:=struct{ref mut value:I8}
+Box_U8:=struct{ref mut value:U8}
+Box_I16:=struct{ref mut value:I16}
+Box_U16:=struct{ref mut value:U16}
+Box_I32:=struct{ref mut value:I32}
+Box_U32:=struct{ref mut value:U32}
+Box_I64:=struct{ref mut value:I64}
+Box_U64:=struct{ref mut value:U64}
+Box_F32:=struct{ref mut value:F32}
+Box_F64:=struct{ref mut value:F64}
+Box_Bool:=struct{ref mut value:Bool}
+Box_USize:=struct{ref mut value:USize}
+Box_UPtr:=struct{ref mut value:UPtr}
+Box_Byte:=struct{ref mut value:Byte}
+Box_F4:=struct{ref mut value:F4}
+Box_S4:=struct{ref mut value:S4}
+Box_U4:=struct{ref mut value:U4}
+Box_M4:=struct{ref mut value:M4}
+Box_Point:=struct{ref mut value:Point}
+make_I64:=ext_func(p:Dynamic) returns shallow Box_I64{}
+read_I64:=ext_func(shallow p:Box_I64) returns shallow I64{}
+local_choice:=ext_func(mut p:Box_I64,mut q:Box_I64,shallow choice:Bool,shallow v:I64){}
+loop_choice:=ext_func(mut p:Box_I64,mut q:Box_I64,shallow n:USize){}
+make_raw:=ext_func(p:Dynamic) returns shallow Raw{}
+raw_equal:=ext_func(shallow p:Raw,q:Dynamic) returns shallow Bool{}
+raw_set:=ext_func(mut p:Raw,q:Dynamic){}
+make_handles:=ext_func(text:Dynamic,bytes:Dynamic) returns shallow Handles{}
+text_length:=ext_func(shallow p:Handles) returns shallow USize{}
+byte_write:=ext_func(mut p:Handles,shallow i:USize,shallow v:U8) throws OutOfBounds{}
+array_choice:=ext_func(mut p:Handles,mut q:Handles,shallow choice:Bool,shallow v:U8) throws OutOfBounds{}
+import("pointer_field_checks")
+priv run_checks := pointer_field_checks()
+main := proc() { run_checks() }

@@ -1,0 +1,5 @@
+mode cli
+import("pointer_fields")
+import("pointer_field_checks")
+priv run_checks := pointer_field_checks()
+main := proc() { run_checks() }

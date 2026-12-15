@@ -1,0 +1,106 @@
+mode lib
+
+stack_checks := macro() returns FuncDef {
+    return proc() {
+        fa:=make_f(1,2,3,4)
+        fb:=make_f(10,20,30,40)
+        ia:=make_i(I32.MIN,-1,I32.MAX,7)
+        ib:=make_i(1,2,3,4)
+{first:=f0(fa,fb,17,23)
+        second:=relay_f0(fa,fb,17,23)
+        expected:=make_f(51,62,73,84)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f1(1,fa,fb,17,23)
+        second:=relay_f1(1,fa,fb,17,23)
+        expected:=make_f(52,63,74,85)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f2(1,2,fa,fb,17,23)
+        second:=relay_f2(1,2,fa,fb,17,23)
+        expected:=make_f(54,65,76,87)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f3(1,2,3,fa,fb,17,23)
+        second:=relay_f3(1,2,3,fa,fb,17,23)
+        expected:=make_f(57,68,79,90)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f4(1,2,3,4,fa,fb,17,23)
+        second:=relay_f4(1,2,3,4,fa,fb,17,23)
+        expected:=make_f(61,72,83,94)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f5(1,2,3,4,5,fa,fb,17,23)
+        second:=relay_f5(1,2,3,4,5,fa,fb,17,23)
+        expected:=make_f(66,77,88,99)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f6(1,2,3,4,5,6,fa,fb,17,23)
+        second:=relay_f6(1,2,3,4,5,6,fa,fb,17,23)
+        expected:=make_f(72,83,94,105)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f7(1,2,3,4,5,6,7,fa,fb,17,23)
+        second:=relay_f7(1,2,3,4,5,6,7,fa,fb,17,23)
+        expected:=make_f(79,90,101,112)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f8(1,2,3,4,5,6,7,8,fa,fb,17,23)
+        second:=relay_f8(1,2,3,4,5,6,7,8,fa,fb,17,23)
+        expected:=make_f(87,98,109,120)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f9(1,2,3,4,5,6,7,8,9,fa,fb,17,23)
+        second:=relay_f9(1,2,3,4,5,6,7,8,9,fa,fb,17,23)
+        expected:=make_f(96,107,118,129)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=f10(1,2,3,4,5,6,7,8,9,10,fa,fb,17,23)
+        second:=relay_f10(1,2,3,4,5,6,7,8,9,10,fa,fb,17,23)
+        expected:=make_f(106,117,128,139)
+        assert(first.eq(expected).all())
+        assert(second.eq(expected).all())}
+{first:=i0(ia,ib,17,1)
+        second:=relay_i0(ia,ib,17,1)
+        assert(first.eq(second).all())
+        assert_eq(I32,first.reduce_add(),87)}
+{first:=i1(1,ia,ib,17,1)
+        second:=relay_i1(1,ia,ib,17,1)
+        assert(first.eq(second).all())
+        assert_eq(I32,first.reduce_add(),91)}
+{first:=i2(1,2,ia,ib,17,1)
+        second:=relay_i2(1,2,ia,ib,17,1)
+        assert(first.eq(second).all())
+        assert_eq(I32,first.reduce_add(),99)}
+{first:=i3(1,2,3,ia,ib,17,1)
+        second:=relay_i3(1,2,3,ia,ib,17,1)
+        assert(first.eq(second).all())
+        assert_eq(I32,first.reduce_add(),111)}
+{first:=i4(1,2,3,4,ia,ib,17,1)
+        second:=relay_i4(1,2,3,4,ia,ib,17,1)
+        assert(first.eq(second).all())
+        assert_eq(I32,first.reduce_add(),127)}
+{first:=i5(1,2,3,4,5,ia,ib,17,1)
+        second:=relay_i5(1,2,3,4,5,ia,ib,17,1)
+        assert(first.eq(second).all())
+        assert_eq(I32,first.reduce_add(),147)}
+{first:=i6(1,2,3,4,5,6,ia,ib,17,1)
+        second:=relay_i6(1,2,3,4,5,6,ia,ib,17,1)
+        assert(first.eq(second).all())
+        assert_eq(I32,first.reduce_add(),171)}
+{first:=i7(1,2,3,4,5,6,7,ia,ib,17,1)
+        second:=relay_i7(1,2,3,4,5,6,7,ia,ib,17,1)
+        assert(first.eq(second).all())
+        assert_eq(I32,first.reduce_add(),199)}
+{first:=i8(1,2,3,4,5,6,7,8,ia,ib,17,1)
+        second:=relay_i8(1,2,3,4,5,6,7,8,ia,ib,17,1)
+        assert(first.eq(second).all())
+        assert_eq(I32,first.reduce_add(),231)}
+assert_eq(Str,sret_relay(1,2,3,4,ib,17),"37")
+        input:=I32.[2]
+        answer:=error_relay(1,2,3,4,5,ib,input)!
+        assert_eq(I32,answer[0],18)
+        println("stack ABI PASS")
+    }
+}

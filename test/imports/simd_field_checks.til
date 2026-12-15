@@ -1,0 +1,51 @@
+mode lib
+
+simd_field_checks := macro() returns FuncDef {
+    return proc() {
+        mut p_FBox:=make_FBox(F4.new(1,2,3,4))
+        replace_FBox(p_FBox,F4.zero())
+        ref mut field_F4:F4=field_FBox(p_FBox)
+        field_F4.set(2,own 9)!
+        assert_eq(F32,p_FBox.v[2],9)
+        copy_F4:=relay_FBox(p_FBox)
+        assert(copy_F4.v.eq(p_FBox.v).all())
+        lane_FBox(p_FBox,1,9)!
+        assert_eq(F32,p_FBox.v[1],9)
+mut p_SBox:=make_SBox(S4.new(-1,2,-3,4))
+        replace_SBox(p_SBox,S4.zero())
+        ref mut field_S4:S4=field_SBox(p_SBox)
+        field_S4.set(2,own 9)!
+        assert_eq(I32,p_SBox.v[2],9)
+        copy_S4:=relay_SBox(p_SBox)
+        assert(copy_S4.v.eq(p_SBox.v).all())
+        lane_SBox(p_SBox,1,9)!
+        assert_eq(I32,p_SBox.v[1],9)
+mut p_UBox:=make_UBox(U4.new(U32.MAX,2,3,4))
+        replace_UBox(p_UBox,U4.zero())
+        ref mut field_U4:U4=field_UBox(p_UBox)
+        field_U4.set(2,own 9)!
+        assert_eq(U32,p_UBox.v[2],9)
+        copy_U4:=relay_UBox(p_UBox)
+        assert(copy_U4.v.eq(p_UBox.v).all())
+        lane_UBox(p_UBox,1,9)!
+        assert_eq(U32,p_UBox.v[1],9)
+mut p_MBox:=make_MBox(M4.new(true,false,true,false))
+        replace_MBox(p_MBox,M4.zero())
+        ref mut field_M4:M4=field_MBox(p_MBox)
+        field_M4.set(2,own true)!
+        assert_eq(Bool,p_MBox.v[2],true)
+        copy_M4:=relay_MBox(p_MBox)
+        assert(copy_M4.v.eq(p_MBox.v).all())
+        lane_MBox(p_MBox,1,true)!
+        assert_eq(Bool,p_MBox.v[1],true)
+mut n:=make_nested(F4.new(1,2,3,4),S4.new(-1,2,-3,4),U4.new(1,2,3,4),M4.splat(true))
+        replace_nested(n,F4.splat(9),S4.splat(-7),U4.splat(U32.MAX),M4.zero())
+        snapshot:=copy_nested(n)
+        assert_eq(F32,snapshot.f.v[2],9)
+        assert_eq(I32,snapshot.s.v[0],-7)
+        assert_eq(U32,snapshot.u.v[1],U32.MAX)
+        assert(snapshot.m.v.any().not())
+        assert_eq(F64,snapshot.last,3.5)
+        println("SIMD fields PASS")
+    }
+}

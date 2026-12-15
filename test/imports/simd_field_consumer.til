@@ -1,0 +1,41 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libsimd_fields.so")
+F4:=Simd(F32,4)
+S4:=Simd(I32,4)
+U4:=Simd(U32,4)
+M4:=Simd(Bool,4)
+FBox:=struct{v:F4=F4.zero()}
+SBox:=struct{v:S4=S4.zero()}
+UBox:=struct{v:U4=U4.zero()}
+MBox:=struct{v:M4=M4.zero()}
+FPad:=struct{head:I8=0;v:F4=F4.zero();tail:U16=0}
+MaskLead:=struct{lead:Bool=false;v:M4=M4.zero()}
+CrossMask:=struct{head:F32=0;inner:MaskLead;tail:F32=0}
+FloatMask:=struct{head:F32=0;v:M4=M4.zero();tail:F32=0}
+NestedVectors:=struct{tag:U8=0;f:FBox=FBox();s:SBox=SBox();u:UBox=UBox();m:MaskLead=MaskLead();last:F64=0}
+make_FBox:=ext_func(shallow v:F4) returns shallow FBox{}
+relay_FBox:=ext_func(shallow p:FBox) returns shallow FBox{}
+field_FBox:=ext_func(mut p:FBox) returns ref mut F4{}
+replace_FBox:=ext_func(mut p:FBox,shallow v:F4){}
+lane_FBox:=ext_func(mut p:FBox,shallow i:USize,shallow x:F32) throws OutOfBounds{}
+make_SBox:=ext_func(shallow v:S4) returns shallow SBox{}
+relay_SBox:=ext_func(shallow p:SBox) returns shallow SBox{}
+field_SBox:=ext_func(mut p:SBox) returns ref mut S4{}
+replace_SBox:=ext_func(mut p:SBox,shallow v:S4){}
+lane_SBox:=ext_func(mut p:SBox,shallow i:USize,shallow x:I32) throws OutOfBounds{}
+make_UBox:=ext_func(shallow v:U4) returns shallow UBox{}
+relay_UBox:=ext_func(shallow p:UBox) returns shallow UBox{}
+field_UBox:=ext_func(mut p:UBox) returns ref mut U4{}
+replace_UBox:=ext_func(mut p:UBox,shallow v:U4){}
+lane_UBox:=ext_func(mut p:UBox,shallow i:USize,shallow x:U32) throws OutOfBounds{}
+make_MBox:=ext_func(shallow v:M4) returns shallow MBox{}
+relay_MBox:=ext_func(shallow p:MBox) returns shallow MBox{}
+field_MBox:=ext_func(mut p:MBox) returns ref mut M4{}
+replace_MBox:=ext_func(mut p:MBox,shallow v:M4){}
+lane_MBox:=ext_func(mut p:MBox,shallow i:USize,shallow x:Bool) throws OutOfBounds{}
+make_nested:=ext_func(shallow f:F4,shallow s:S4,shallow u:U4,shallow m:M4) returns shallow NestedVectors{}
+copy_nested:=ext_func(shallow p:NestedVectors) returns shallow NestedVectors{}
+replace_nested:=ext_func(mut p:NestedVectors,shallow f:F4,shallow s:S4,shallow u:U4,shallow m:M4){}
+import("simd_field_checks")
+priv run_checks := simd_field_checks()
+main := proc() { run_checks() }

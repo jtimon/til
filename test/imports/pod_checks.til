@@ -1,0 +1,29 @@
+mode lib
+
+pod_checks := macro() returns FuncDef {
+    return proc() {
+        p:=make_point(-7,-0.0,true)
+        a:=clone_Point(p)
+        b:=value_Point(p)
+        c:=relay_Point(p)
+        assert_eq(I32,a.n,-7)
+        assert_eq(I32,b.n,-7)
+        assert_eq(I32,c.n,-7)
+        assert(c.enabled)
+        mut n:=make_nested(-11)
+        assert_eq(I32,n.point.n,-11)
+        assert_eq(I64,n.tail,7)
+        mutate_nested(n,-19)
+        assert_eq(I32,n.point.n,-19)
+        assert(n.point.enabled.not())
+        assert_eq(I64,read_nested(n),-11)
+        replace_point(n,p)
+        assert_eq(I32,n.point.n,-7)
+        assert_eq(I32,snapshot(-11),-11)
+        assigned:=assign_local(-11)
+        assert_eq(I32,assigned.n,-11)
+        copy:=relay_Nested(n)
+        assert_eq(I32,copy.point.n,-7)
+        println("POD PASS")
+    }
+}

@@ -1,0 +1,3 @@
+mode lib
+
+FieldBox := struct<T: Type> { ref mut value: T }

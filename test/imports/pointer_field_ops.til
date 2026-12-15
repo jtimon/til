@@ -1,0 +1,8 @@
+mode lib<T: Type>
+import("pointer_field_box")
+priv Box := FieldBox(T)
+
+get_box := func(p: Box) returns ref T { return p.value }
+read_box := func(shallow p: Box) returns T { return p.value.clone() }
+write_box := func(p: Box, v: T) { ref mut slot: T = p.value; slot = v }
+retarget_box := func(mut p: Box, shallow q: Box) { p.value = q.value }

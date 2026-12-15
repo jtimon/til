@@ -1,0 +1,5 @@
+mode cli
+import("pods")
+import("pod_checks")
+priv run_checks := pod_checks()
+main := proc() { run_checks() }

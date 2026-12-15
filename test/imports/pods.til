@@ -1,0 +1,72 @@
+mode lib
+OneInt:=struct{value:I32=3}
+OneFloat:=struct{value:F32=2}
+Flag:=struct{enabled:Bool=true}
+FPair:=struct{a:F32=1;b:F32=2}
+FTriple:=struct{a:F32=1;b:F32=2;c:F32=3}
+FQuad:=struct{a:F32=1;b:F32=2;c:F32=3;d:F32=4}
+IntFloat:=struct{a:I32=3;b:F32=2}
+FloatInt:=struct{a:F32=2;b:I32=3}
+FloatWide:=struct{a:F32=2;b:I64=3}
+WideFloat:=struct{a:I64=3;b:F32=2}
+Point:=struct{n:I32=3;enabled:Bool=true;value:F32=2}
+Nested:=struct{lead:Bool=false;point:Point;tail:I64=7}
+Deep:=struct{left:Nested;flag:Bool=false;right:Point}
+PairNested:=struct{left:OneFloat;right:OneInt}
+clone_OneInt:=func(p:OneInt) returns OneInt {return p.clone()}
+value_OneInt:=func(shallow p:OneInt) returns OneInt {return p.clone()}
+relay_OneInt:=func(shallow p:OneInt) returns OneInt {return value_OneInt(p)}
+clone_OneFloat:=func(p:OneFloat) returns OneFloat {return p.clone()}
+value_OneFloat:=func(shallow p:OneFloat) returns OneFloat {return p.clone()}
+relay_OneFloat:=func(shallow p:OneFloat) returns OneFloat {return value_OneFloat(p)}
+clone_Flag:=func(p:Flag) returns Flag {return p.clone()}
+value_Flag:=func(shallow p:Flag) returns Flag {return p.clone()}
+relay_Flag:=func(shallow p:Flag) returns Flag {return value_Flag(p)}
+clone_FPair:=func(p:FPair) returns FPair {return p.clone()}
+value_FPair:=func(shallow p:FPair) returns FPair {return p.clone()}
+relay_FPair:=func(shallow p:FPair) returns FPair {return value_FPair(p)}
+clone_FTriple:=func(p:FTriple) returns FTriple {return p.clone()}
+value_FTriple:=func(shallow p:FTriple) returns FTriple {return p.clone()}
+relay_FTriple:=func(shallow p:FTriple) returns FTriple {return value_FTriple(p)}
+clone_FQuad:=func(p:FQuad) returns FQuad {return p.clone()}
+value_FQuad:=func(shallow p:FQuad) returns FQuad {return p.clone()}
+relay_FQuad:=func(shallow p:FQuad) returns FQuad {return value_FQuad(p)}
+clone_IntFloat:=func(p:IntFloat) returns IntFloat {return p.clone()}
+value_IntFloat:=func(shallow p:IntFloat) returns IntFloat {return p.clone()}
+relay_IntFloat:=func(shallow p:IntFloat) returns IntFloat {return value_IntFloat(p)}
+clone_FloatInt:=func(p:FloatInt) returns FloatInt {return p.clone()}
+value_FloatInt:=func(shallow p:FloatInt) returns FloatInt {return p.clone()}
+relay_FloatInt:=func(shallow p:FloatInt) returns FloatInt {return value_FloatInt(p)}
+clone_FloatWide:=func(p:FloatWide) returns FloatWide {return p.clone()}
+value_FloatWide:=func(shallow p:FloatWide) returns FloatWide {return p.clone()}
+relay_FloatWide:=func(shallow p:FloatWide) returns FloatWide {return value_FloatWide(p)}
+clone_WideFloat:=func(p:WideFloat) returns WideFloat {return p.clone()}
+value_WideFloat:=func(shallow p:WideFloat) returns WideFloat {return p.clone()}
+relay_WideFloat:=func(shallow p:WideFloat) returns WideFloat {return value_WideFloat(p)}
+clone_Point:=func(p:Point) returns Point {return p.clone()}
+value_Point:=func(shallow p:Point) returns Point {return p.clone()}
+relay_Point:=func(shallow p:Point) returns Point {return value_Point(p)}
+clone_Nested:=func(p:Nested) returns Nested {return p.clone()}
+value_Nested:=func(shallow p:Nested) returns Nested {return p.clone()}
+relay_Nested:=func(shallow p:Nested) returns Nested {return value_Nested(p)}
+clone_Deep:=func(p:Deep) returns Deep {return p.clone()}
+value_Deep:=func(shallow p:Deep) returns Deep {return p.clone()}
+relay_Deep:=func(shallow p:Deep) returns Deep {return value_Deep(p)}
+clone_PairNested:=func(p:PairNested) returns PairNested {return p.clone()}
+value_PairNested:=func(shallow p:PairNested) returns PairNested {return p.clone()}
+relay_PairNested:=func(shallow p:PairNested) returns PairNested {return value_PairNested(p)}
+make_point:=func(n:I32,value:F32,enabled:Bool) returns Point {return Point(value=value,n=n,enabled=enabled)}
+make_nested:=func(n:I32) returns Nested {return Nested(point=Point(n=n))}
+snapshot:=func(n:I32) returns I32 {mut p:=Point(n=n);copy:=p.clone();p.n=p.n+9;return copy.n}
+assign_local:=func(n:I32) returns Point {mut p:=Point();p=Point(n=n,value=4);return p}
+mutate_nested:=func(mut p:Nested,n:I32){p.point.n=n;p.point.enabled=p.point.enabled.not();p.tail=p.tail+1}
+replace_point:=func(mut p:Nested,replacement:Point){p.point=replacement.clone()}
+read_nested:=func(p:Nested) returns I64 {ref point:Point=p.point;return point.n.cast(I64)+p.tail}
+widen_point:=func(p:Point) returns I64 {wide:I64=p.n;return wide}
+layout_point:=func() returns USize {return Point.size()}
+layout_nested:=func() returns USize {return Nested.size()}
+pod_gpr:=func(a:I64,b:I64,c:I64,d:I64,e:I64,f:I64,shallow p:FloatWide,last:F32,tag:I64) returns I64 {return a+b+c+d+e+f+p.b+p.a.cast(I64)+last.cast(I64)+tag}
+pod_gpr_relay:=func(a:I64,b:I64,c:I64,d:I64,e:I64,f:I64,shallow p:FloatWide,last:F32,tag:I64) returns I64 {return pod_gpr(a,b,c,d,e,f,p,last,tag)}
+pod_sse:=func(a:F32,b:F32,c:F32,d:F32,e:F32,f:F32,g:F32,h:F32,shallow p:FloatWide,last:I64) returns I64 {return (a+b+c+d+e+f+g+h).cast(I64)+p.b+p.a.cast(I64)+last}
+pod_sse_relay:=func(a:F32,b:F32,c:F32,d:F32,e:F32,f:F32,g:F32,h:F32,shallow p:FloatWide,last:I64) returns I64 {return pod_sse(a,b,c,d,e,f,g,h,p,last)}
+copy_loop:=func(n:USize) returns I32 {mut p:=Point(n=0);mut i:USize=0;while i<n {q:=relay_Point(p);p.n=q.n+1;i++};return p.n}

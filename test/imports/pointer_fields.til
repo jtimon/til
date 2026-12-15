@@ -1,0 +1,215 @@
+mode lib
+import("pointer_field_box")
+boxI8 := import("pointer_field_ops", T = I8)
+boxU8 := import("pointer_field_ops", T = U8)
+boxI16 := import("pointer_field_ops", T = I16)
+boxU16 := import("pointer_field_ops", T = U16)
+boxI32 := import("pointer_field_ops", T = I32)
+boxU32 := import("pointer_field_ops", T = U32)
+boxI64 := import("pointer_field_ops", T = I64)
+boxU64 := import("pointer_field_ops", T = U64)
+boxF32 := import("pointer_field_ops", T = F32)
+boxF64 := import("pointer_field_ops", T = F64)
+boxBool := import("pointer_field_ops", T = Bool)
+boxUSize := import("pointer_field_ops", T = USize)
+boxUPtr := import("pointer_field_ops", T = UPtr)
+
+Byte:=I8
+F4:=Simd(F32,4)
+S4:=Simd(I32,4)
+U4:=Simd(U32,4)
+M4:=Simd(Bool,4)
+Point:=struct{a:I64=0;b:I64=0}
+Raw:=struct{ref p:Dynamic=0}
+MixedRef:=struct{head:F32=0;ref p:I64}
+RefFloat:=struct{ref p:I64;tail:F64=0}
+RefPair:=struct{ref a:I64;ref b:F64}
+CountTail:=struct{count:USize=0;flag:Bool=false}
+VectorRef:=struct{ref p:I64;v:F4=F4.zero()}
+NestedRef:=struct{tag:I8=0;view:MixedRef;m:M4=M4.zero()}
+NodeRef:=struct{value:I64=0;ref next:NodeRef}
+Handles:=struct{ref text:Str;ref mut bytes:[3]U8}
+Box_I8 := FieldBox(I8)
+make_I8:=func(p:Dynamic) returns Box_I8{return Box_I8(value=p)}
+copy_I8:=func(shallow p:Box_I8) returns Box_I8{return p.clone()}
+get_I8:=func(p:Box_I8) returns ref I8{return boxI8.get_box(p)}
+read_I8:=func(shallow p:Box_I8) returns I8{return boxI8.read_box(p)}
+write_I8:=func(p:Box_I8,v:I8){boxI8.write_box(p,v)}
+retarget_I8:=func(mut p:Box_I8,shallow q:Box_I8){boxI8.retarget_box(p,q)}
+step_I8:=func(mut p:Box_I8){p.value++}
+Box_U8 := FieldBox(U8)
+make_U8:=func(p:Dynamic) returns Box_U8{return Box_U8(value=p)}
+copy_U8:=func(shallow p:Box_U8) returns Box_U8{return p.clone()}
+get_U8:=func(p:Box_U8) returns ref U8{return boxU8.get_box(p)}
+read_U8:=func(shallow p:Box_U8) returns U8{return boxU8.read_box(p)}
+write_U8:=func(p:Box_U8,v:U8){boxU8.write_box(p,v)}
+retarget_U8:=func(mut p:Box_U8,shallow q:Box_U8){boxU8.retarget_box(p,q)}
+step_U8:=func(mut p:Box_U8){p.value++}
+Box_I16 := FieldBox(I16)
+make_I16:=func(mut p:Dynamic) returns Box_I16{return Box_I16(value=p)}
+copy_I16:=func(shallow p:Box_I16) returns Box_I16{return p.clone()}
+get_I16:=func(p:Box_I16) returns ref I16{return boxI16.get_box(p)}
+read_I16:=func(shallow p:Box_I16) returns I16{return boxI16.read_box(p)}
+write_I16:=func(p:Box_I16,v:I16){boxI16.write_box(p,v)}
+retarget_I16:=func(mut p:Box_I16,shallow q:Box_I16){boxI16.retarget_box(p,q)}
+step_I16:=func(mut p:Box_I16){p.value++}
+Box_U16 := FieldBox(U16)
+make_U16:=func(mut p:Dynamic) returns Box_U16{return Box_U16(value=p)}
+copy_U16:=func(shallow p:Box_U16) returns Box_U16{return p.clone()}
+get_U16:=func(p:Box_U16) returns ref U16{return boxU16.get_box(p)}
+read_U16:=func(shallow p:Box_U16) returns U16{return boxU16.read_box(p)}
+write_U16:=func(p:Box_U16,v:U16){boxU16.write_box(p,v)}
+retarget_U16:=func(mut p:Box_U16,shallow q:Box_U16){boxU16.retarget_box(p,q)}
+step_U16:=func(mut p:Box_U16){p.value++}
+Box_I32 := FieldBox(I32)
+make_I32:=func(mut p:Dynamic) returns Box_I32{return Box_I32(value=p)}
+copy_I32:=func(shallow p:Box_I32) returns Box_I32{return p.clone()}
+get_I32:=func(p:Box_I32) returns ref I32{return boxI32.get_box(p)}
+read_I32:=func(shallow p:Box_I32) returns I32{return boxI32.read_box(p)}
+write_I32:=func(p:Box_I32,v:I32){boxI32.write_box(p,v)}
+retarget_I32:=func(mut p:Box_I32,shallow q:Box_I32){boxI32.retarget_box(p,q)}
+step_I32:=func(mut p:Box_I32){p.value++}
+Box_U32 := FieldBox(U32)
+make_U32:=func(mut p:Dynamic) returns Box_U32{return Box_U32(value=p)}
+copy_U32:=func(shallow p:Box_U32) returns Box_U32{return p.clone()}
+get_U32:=func(p:Box_U32) returns ref U32{return boxU32.get_box(p)}
+read_U32:=func(shallow p:Box_U32) returns U32{return boxU32.read_box(p)}
+write_U32:=func(p:Box_U32,v:U32){boxU32.write_box(p,v)}
+retarget_U32:=func(mut p:Box_U32,shallow q:Box_U32){boxU32.retarget_box(p,q)}
+step_U32:=func(mut p:Box_U32){p.value++}
+Box_I64 := FieldBox(I64)
+make_I64:=func(mut p:Dynamic) returns Box_I64{return Box_I64(value=p)}
+copy_I64:=func(shallow p:Box_I64) returns Box_I64{return p.clone()}
+get_I64:=func(p:Box_I64) returns ref I64{return boxI64.get_box(p)}
+read_I64:=func(shallow p:Box_I64) returns I64{return boxI64.read_box(p)}
+write_I64:=func(p:Box_I64,v:I64){boxI64.write_box(p,v)}
+retarget_I64:=func(mut p:Box_I64,shallow q:Box_I64){boxI64.retarget_box(p,q)}
+step_I64:=func(mut p:Box_I64){p.value++}
+Box_U64 := FieldBox(U64)
+make_U64:=func(mut p:Dynamic) returns Box_U64{return Box_U64(value=p)}
+copy_U64:=func(shallow p:Box_U64) returns Box_U64{return p.clone()}
+get_U64:=func(p:Box_U64) returns ref U64{return boxU64.get_box(p)}
+read_U64:=func(shallow p:Box_U64) returns U64{return boxU64.read_box(p)}
+write_U64:=func(p:Box_U64,v:U64){boxU64.write_box(p,v)}
+retarget_U64:=func(mut p:Box_U64,shallow q:Box_U64){boxU64.retarget_box(p,q)}
+step_U64:=func(mut p:Box_U64){p.value++}
+Box_F32 := FieldBox(F32)
+make_F32:=func(mut p:Dynamic) returns Box_F32{return Box_F32(value=p)}
+copy_F32:=func(shallow p:Box_F32) returns Box_F32{return p.clone()}
+get_F32:=func(p:Box_F32) returns ref F32{return boxF32.get_box(p)}
+read_F32:=func(shallow p:Box_F32) returns F32{return boxF32.read_box(p)}
+write_F32:=func(p:Box_F32,v:F32){boxF32.write_box(p,v)}
+retarget_F32:=func(mut p:Box_F32,shallow q:Box_F32){boxF32.retarget_box(p,q)}
+Box_F64 := FieldBox(F64)
+make_F64:=func(mut p:Dynamic) returns Box_F64{return Box_F64(value=p)}
+copy_F64:=func(shallow p:Box_F64) returns Box_F64{return p.clone()}
+get_F64:=func(p:Box_F64) returns ref F64{return boxF64.get_box(p)}
+read_F64:=func(shallow p:Box_F64) returns F64{return boxF64.read_box(p)}
+write_F64:=func(p:Box_F64,v:F64){boxF64.write_box(p,v)}
+retarget_F64:=func(mut p:Box_F64,shallow q:Box_F64){boxF64.retarget_box(p,q)}
+Box_Bool := FieldBox(Bool)
+make_Bool:=func(mut p:Dynamic) returns Box_Bool{return Box_Bool(value=p)}
+copy_Bool:=func(shallow p:Box_Bool) returns Box_Bool{return p.clone()}
+get_Bool:=func(p:Box_Bool) returns ref Bool{return boxBool.get_box(p)}
+read_Bool:=func(shallow p:Box_Bool) returns Bool{return boxBool.read_box(p)}
+write_Bool:=func(p:Box_Bool,v:Bool){boxBool.write_box(p,v)}
+retarget_Bool:=func(mut p:Box_Bool,shallow q:Box_Bool){boxBool.retarget_box(p,q)}
+Box_USize := FieldBox(USize)
+make_USize:=func(mut p:Dynamic) returns Box_USize{return Box_USize(value=p)}
+copy_USize:=func(shallow p:Box_USize) returns Box_USize{return p.clone()}
+get_USize:=func(p:Box_USize) returns ref USize{return boxUSize.get_box(p)}
+read_USize:=func(shallow p:Box_USize) returns USize{return boxUSize.read_box(p)}
+write_USize:=func(p:Box_USize,v:USize){boxUSize.write_box(p,v)}
+retarget_USize:=func(mut p:Box_USize,shallow q:Box_USize){boxUSize.retarget_box(p,q)}
+step_USize:=func(mut p:Box_USize){p.value++}
+Box_UPtr := FieldBox(UPtr)
+make_UPtr:=func(mut p:Dynamic) returns Box_UPtr{return Box_UPtr(value=p)}
+copy_UPtr:=func(shallow p:Box_UPtr) returns Box_UPtr{return p.clone()}
+get_UPtr:=func(p:Box_UPtr) returns ref UPtr{return boxUPtr.get_box(p)}
+read_UPtr:=func(shallow p:Box_UPtr) returns UPtr{return boxUPtr.read_box(p)}
+write_UPtr:=func(p:Box_UPtr,v:UPtr){boxUPtr.write_box(p,v)}
+retarget_UPtr:=func(mut p:Box_UPtr,shallow q:Box_UPtr){boxUPtr.retarget_box(p,q)}
+step_UPtr:=func(mut p:Box_UPtr){p.value++}
+Box_Byte := FieldBox(Byte)
+make_Byte:=func(p:Dynamic) returns Box_Byte{return Box_Byte(value=p)}
+copy_Byte:=func(shallow p:Box_Byte) returns Box_Byte{return p.clone()}
+get_Byte:=func(p:Box_Byte) returns ref Byte{return boxI8.get_box(p)}
+read_Byte:=func(shallow p:Box_Byte) returns Byte{return boxI8.read_box(p)}
+write_Byte:=func(p:Box_Byte,v:Byte){boxI8.write_box(p,v)}
+retarget_Byte:=func(mut p:Box_Byte,shallow q:Box_Byte){boxI8.retarget_box(p,q)}
+step_Byte:=func(mut p:Box_Byte){p.value++}
+Box_F4:=struct{ref mut value:F4}
+make_F4:=func(mut p:Dynamic) returns Box_F4{return Box_F4(value=p)}
+copy_F4:=func(shallow p:Box_F4) returns Box_F4{return p.clone()}
+get_F4:=func(p:Box_F4) returns ref F4{return p.value}
+read_F4:=func(shallow p:Box_F4) returns F4{return p.value.clone()}
+write_F4:=func(p:Box_F4,v:F4){ref mut slot:F4=p.value;slot=v}
+retarget_F4:=func(mut p:Box_F4,shallow q:Box_F4){p.value=q.value}
+Box_S4:=struct{ref mut value:S4}
+make_S4:=func(mut p:Dynamic) returns Box_S4{return Box_S4(value=p)}
+copy_S4:=func(shallow p:Box_S4) returns Box_S4{return p.clone()}
+get_S4:=func(p:Box_S4) returns ref S4{return p.value}
+read_S4:=func(shallow p:Box_S4) returns S4{return p.value.clone()}
+write_S4:=func(p:Box_S4,v:S4){ref mut slot:S4=p.value;slot=v}
+retarget_S4:=func(mut p:Box_S4,shallow q:Box_S4){p.value=q.value}
+Box_U4:=struct{ref mut value:U4}
+make_U4:=func(mut p:Dynamic) returns Box_U4{return Box_U4(value=p)}
+copy_U4:=func(shallow p:Box_U4) returns Box_U4{return p.clone()}
+get_U4:=func(p:Box_U4) returns ref U4{return p.value}
+read_U4:=func(shallow p:Box_U4) returns U4{return p.value.clone()}
+write_U4:=func(p:Box_U4,v:U4){ref mut slot:U4=p.value;slot=v}
+retarget_U4:=func(mut p:Box_U4,shallow q:Box_U4){p.value=q.value}
+Box_M4:=struct{ref mut value:M4}
+make_M4:=func(mut p:Dynamic) returns Box_M4{return Box_M4(value=p)}
+copy_M4:=func(shallow p:Box_M4) returns Box_M4{return p.clone()}
+get_M4:=func(p:Box_M4) returns ref M4{return p.value}
+read_M4:=func(shallow p:Box_M4) returns M4{return p.value.clone()}
+write_M4:=func(p:Box_M4,v:M4){ref mut slot:M4=p.value;slot=v}
+retarget_M4:=func(mut p:Box_M4,shallow q:Box_M4){p.value=q.value}
+Box_Point:=struct{ref mut value:Point}
+make_Point:=func(mut p:Dynamic) returns Box_Point{return Box_Point(value=p)}
+copy_Point:=func(shallow p:Box_Point) returns Box_Point{return p.clone()}
+get_Point:=func(p:Box_Point) returns ref Point{return p.value}
+read_Point:=func(shallow p:Box_Point) returns Point{return p.value.clone()}
+write_Point:=func(p:Box_Point,shallow v:Point){ref mut slot:Point=p.value;slot=v}
+retarget_Point:=func(mut p:Box_Point,shallow q:Box_Point){p.value=q.value}
+make_raw:=func(p:Dynamic) returns Raw{return Raw(p=p)}
+copy_raw:=func(shallow p:Raw) returns Raw{return p.clone()}
+default_raw:=func() returns Raw{return Raw()}
+raw_equal:=func(shallow p:Raw,q:Dynamic) returns Bool{return ptr_eq(p.p,q)}
+raw_set:=func(mut p:Raw,q:Dynamic){p.p=q}
+wide_byte:=func(shallow p:Box_I8) returns I64{return p.value.clone()}
+wide_unsigned_byte:=func(shallow p:Box_U8) returns U64{return p.value.clone()}
+make_mixed:=func(shallow head:F32,p:Dynamic) returns MixedRef{return MixedRef(head=head,p=p)}
+copy_mixed:=func(shallow p:MixedRef) returns MixedRef{return p.clone()}
+copy_reverse:=func(shallow p:RefFloat) returns RefFloat{return p.clone()}
+copy_pair:=func(shallow p:RefPair) returns RefPair{return p.clone()}
+make_count:=func(n:USize,flag:Bool) returns CountTail{return CountTail(count=n,flag=flag)}
+copy_count:=func(shallow p:CountTail) returns CountTail{return p.clone()}
+make_vector:=func(p:Dynamic,shallow v:F4) returns VectorRef{return VectorRef(p=p,v=v)}
+copy_vector:=func(shallow p:VectorRef) returns VectorRef{return p.clone()}
+replace_vector:=func(mut p:VectorRef,v:F4){p.v=v}
+make_nested:=func(p:Dynamic,shallow v:F32,shallow m:M4) returns NestedRef{return NestedRef(tag=-7,view=MixedRef(head=v,p=p),m=m)}
+copy_nested:=func(shallow p:NestedRef) returns NestedRef{return p.clone()}
+read_nested:=func(shallow p:NestedRef) returns I64{ref n:I64=p.view.p;return n.clone()}
+make_node:=func(p:Dynamic) returns NodeRef{return NodeRef(value=123,next=p)}
+copy_node:=func(shallow p:NodeRef) returns NodeRef{return p.clone()}
+node_next:=func(p:NodeRef) returns ref NodeRef{return p.next}
+next_value:=func(p:NodeRef) returns I64{return p.next.value}
+make_handles:=func(text:Dynamic,mut bytes:Dynamic) returns Handles{return Handles(text=text,bytes=bytes)}
+copy_handles:=func(shallow p:Handles) returns Handles{return p.clone()}
+text_ref:=func(p:Handles) returns ref Str{return p.text}
+text_length:=func(shallow p:Handles) returns USize{return p.text.len()}
+byte_read:=func(shallow p:Handles,i:USize) returns U8 throws OutOfBounds{ref v:U8=p.bytes.get(i)?;return v.clone()}
+byte_write:=func(mut p:Handles,i:USize,v:U8) throws OutOfBounds{p.bytes.set(i,own v.clone())?}
+array_choice:=func(mut p:Handles,mut q:Handles,choice:Bool,v:U8) throws OutOfBounds{p.bytes.set(1,own v.clone())?;mut ref mut a:[3]U8=p.bytes;if choice{a=q.bytes};a.set(0,own v.clone())?}
+local_choice:=func(mut p:Box_I64,mut q:Box_I64,choice:Bool,v:I64){p.value++;mut ref mut r:I64=p.value;if choice{r=q.value};r=v;r++}
+counted_ref:=func(p:Box_I64,mut count:I64) returns ref mut I64{count++;return p.value}
+step_counted:=func(p:Box_I64,mut count:I64){counted_ref(p,count).inc()}
+loop_choice:=func(mut p:Box_I64,mut q:Box_I64,n:USize){p.value++;q.value++;mut ref mut r:I64=p.value;mut i:USize=0;while i<n{if i.mod(2)==0{r=q.value}else{r=p.value};r++;i++}}
+integer_budget:=func(shallow a:I64,shallow b:I64,shallow c:I64,shallow d:I64,shallow e:I64,shallow f:I64,shallow p:MixedRef,shallow last:F64) returns MixedRef{mut out:=p.clone();out.head=(a+b+c+d+e+f).cast(F32)+last.cast(F32);return out}
+integer_relay:=func(shallow a:I64,shallow b:I64,shallow c:I64,shallow d:I64,shallow e:I64,shallow f:I64,shallow p:MixedRef,shallow last:F64) returns MixedRef{return integer_budget(a,b,c,d,e,f,p,last)}
+sse_budget:=func(shallow a:F64,shallow b:F64,shallow c:F64,shallow d:F64,shallow e:F64,shallow f:F64,shallow g:F64,shallow h:F64,shallow p:MixedRef,shallow last:I64) returns MixedRef{mut out:=p.clone();out.head=(a+b+c+d+e+f+g+h+last.cast(F64)).cast(F32);return out}
+sse_relay:=func(shallow a:F64,shallow b:F64,shallow c:F64,shallow d:F64,shallow e:F64,shallow f:F64,shallow g:F64,shallow h:F64,shallow p:MixedRef,shallow last:I64) returns MixedRef{return sse_budget(a,b,c,d,e,f,g,h,p,last)}
+sret_budget:=func(shallow a:I64,shallow b:I64,shallow c:I64,shallow d:I64,shallow p:RefPair,shallow last:I64) returns VectorRef{return VectorRef(p=p.a,v=F4.new((a+b+c+d+last).cast(F32),2,3,4))}
+sret_relay:=func(shallow a:I64,shallow b:I64,shallow c:I64,shallow d:I64,shallow p:RefPair,shallow last:I64) returns VectorRef{return sret_budget(a,b,c,d,p,last)}

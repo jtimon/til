@@ -1,0 +1,68 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libpods.so")
+OneInt:=struct{value:I32=3}
+OneFloat:=struct{value:F32=2}
+Flag:=struct{enabled:Bool=true}
+FPair:=struct{a:F32=1;b:F32=2}
+FTriple:=struct{a:F32=1;b:F32=2;c:F32=3}
+FQuad:=struct{a:F32=1;b:F32=2;c:F32=3;d:F32=4}
+IntFloat:=struct{a:I32=3;b:F32=2}
+FloatInt:=struct{a:F32=2;b:I32=3}
+FloatWide:=struct{a:F32=2;b:I64=3}
+WideFloat:=struct{a:I64=3;b:F32=2}
+Point:=struct{n:I32=3;enabled:Bool=true;value:F32=2}
+Nested:=struct{lead:Bool=false;point:Point;tail:I64=7}
+Deep:=struct{left:Nested;flag:Bool=false;right:Point}
+PairNested:=struct{left:OneFloat;right:OneInt}
+clone_OneInt:=ext_func(p:OneInt) returns shallow OneInt {}
+value_OneInt:=ext_func(shallow p:OneInt) returns shallow OneInt {}
+relay_OneInt:=ext_func(shallow p:OneInt) returns shallow OneInt {}
+clone_OneFloat:=ext_func(p:OneFloat) returns shallow OneFloat {}
+value_OneFloat:=ext_func(shallow p:OneFloat) returns shallow OneFloat {}
+relay_OneFloat:=ext_func(shallow p:OneFloat) returns shallow OneFloat {}
+clone_Flag:=ext_func(p:Flag) returns shallow Flag {}
+value_Flag:=ext_func(shallow p:Flag) returns shallow Flag {}
+relay_Flag:=ext_func(shallow p:Flag) returns shallow Flag {}
+clone_FPair:=ext_func(p:FPair) returns shallow FPair {}
+value_FPair:=ext_func(shallow p:FPair) returns shallow FPair {}
+relay_FPair:=ext_func(shallow p:FPair) returns shallow FPair {}
+clone_FTriple:=ext_func(p:FTriple) returns shallow FTriple {}
+value_FTriple:=ext_func(shallow p:FTriple) returns shallow FTriple {}
+relay_FTriple:=ext_func(shallow p:FTriple) returns shallow FTriple {}
+clone_FQuad:=ext_func(p:FQuad) returns shallow FQuad {}
+value_FQuad:=ext_func(shallow p:FQuad) returns shallow FQuad {}
+relay_FQuad:=ext_func(shallow p:FQuad) returns shallow FQuad {}
+clone_IntFloat:=ext_func(p:IntFloat) returns shallow IntFloat {}
+value_IntFloat:=ext_func(shallow p:IntFloat) returns shallow IntFloat {}
+relay_IntFloat:=ext_func(shallow p:IntFloat) returns shallow IntFloat {}
+clone_FloatInt:=ext_func(p:FloatInt) returns shallow FloatInt {}
+value_FloatInt:=ext_func(shallow p:FloatInt) returns shallow FloatInt {}
+relay_FloatInt:=ext_func(shallow p:FloatInt) returns shallow FloatInt {}
+clone_FloatWide:=ext_func(p:FloatWide) returns shallow FloatWide {}
+value_FloatWide:=ext_func(shallow p:FloatWide) returns shallow FloatWide {}
+relay_FloatWide:=ext_func(shallow p:FloatWide) returns shallow FloatWide {}
+clone_WideFloat:=ext_func(p:WideFloat) returns shallow WideFloat {}
+value_WideFloat:=ext_func(shallow p:WideFloat) returns shallow WideFloat {}
+relay_WideFloat:=ext_func(shallow p:WideFloat) returns shallow WideFloat {}
+clone_Point:=ext_func(p:Point) returns shallow Point {}
+value_Point:=ext_func(shallow p:Point) returns shallow Point {}
+relay_Point:=ext_func(shallow p:Point) returns shallow Point {}
+clone_Nested:=ext_func(p:Nested) returns shallow Nested {}
+value_Nested:=ext_func(shallow p:Nested) returns shallow Nested {}
+relay_Nested:=ext_func(shallow p:Nested) returns shallow Nested {}
+clone_Deep:=ext_func(p:Deep) returns shallow Deep {}
+value_Deep:=ext_func(shallow p:Deep) returns shallow Deep {}
+relay_Deep:=ext_func(shallow p:Deep) returns shallow Deep {}
+clone_PairNested:=ext_func(p:PairNested) returns shallow PairNested {}
+value_PairNested:=ext_func(shallow p:PairNested) returns shallow PairNested {}
+relay_PairNested:=ext_func(shallow p:PairNested) returns shallow PairNested {}
+make_point:=ext_func(shallow n:I32,shallow value:F32,shallow enabled:Bool) returns shallow Point {}
+make_nested:=ext_func(shallow n:I32) returns shallow Nested {}
+snapshot:=ext_func(shallow n:I32) returns shallow I32 {}
+assign_local:=ext_func(shallow n:I32) returns shallow Point {}
+mutate_nested:=ext_func(mut p:Nested,shallow n:I32) {}
+replace_point:=ext_func(mut p:Nested,replacement:Point) {}
+read_nested:=ext_func(p:Nested) returns shallow I64 {}
+import("pod_checks")
+priv run_checks := pod_checks()
+main := proc() { run_checks() }

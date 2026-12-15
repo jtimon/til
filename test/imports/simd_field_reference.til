@@ -1,0 +1,5 @@
+mode cli
+import("simd_fields")
+import("simd_field_checks")
+priv run_checks := simd_field_checks()
+main := proc() { run_checks() }
