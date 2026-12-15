@@ -1,0 +1,5 @@
+mode cli
+import("diagnostic_helpers")
+import("diagnostic_checks")
+priv run_checks := diagnostic_checks()
+main := proc() { run_checks() }

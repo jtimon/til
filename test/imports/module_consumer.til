@@ -1,0 +1,14 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libmodule_entry.so")
+Counter:=struct{n:I32=0;step:I32=1;tag:I32=2}
+Counter_add:=ext_func(self:Counter,shallow x:I32) returns shallow I32 {}
+Counter_bump:=ext_func(mut self:Counter,shallow x:I32){}
+Counter_clone:=ext_func(self:Counter) returns shallow Counter {}
+Counter_static_value:=ext_func(shallow x:I32) returns shallow I32 {}
+Big:=struct{a:I64=1;b:I64=2;c:I64=3}
+Big_new_value:=ext_func(shallow x:I32) returns shallow Big {}
+Plain_main:=ext_func(shallow x:I32) returns shallow I32 {}
+Plain_banner:=ext_proc(){}
+compute:=ext_func(shallow x:I32) returns shallow I32 {}
+free_ufcs:=ext_func(shallow x:I32) returns shallow I32 {}
+main:=proc(){mut x:I32=5;x=x+0;println(compute(x).to_str());println(free_ufcs(x).to_str());mut c:=Counter(n=x);Counter_bump(c,2);println(Counter_add(c,1).to_str());copy:=Counter_clone(c);println(copy.n.to_str());println(Counter_static_value(x).to_str());println(Plain_main(x).to_str());Plain_banner();big:=Big_new_value(x);println(big.a.to_str());}

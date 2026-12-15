@@ -1,0 +1,29 @@
+mode cli
+import("diagnostic_helpers", healthy, fatal_value)
+
+priv forward := func(value: I64, loc: Str = __LOC__) {
+    if value > 0 { panic("nested", loc=loc) }
+}
+
+main := proc(args: ..Str) {
+    ref which: Str = args[0]
+    mut seed: I64 = 0
+    seed++
+    s := format("item", seed.to_str())
+    healthy(seed - 1, s)
+    assert(s.len() > 0)
+    eprint_single("trace\0err\n")
+    if which == "default-panic" { panic("default ", s) }
+    if which == "explicit-panic" { panic("explicit ", s, loc="custom:7:9") }
+    if which == "default-assert" { assert(seed == 0) }
+    if which == "explicit-assert" { assert(seed == 0, loc="assert:site") }
+    if which == "empty-expect" { expect(seed == 0, loc="expect:empty") }
+    if which == "message-expect" { expect(seed == 0, "message\0", s) }
+    if which == "default-todo" { TODO() }
+    if which == "message-todo" { TODO("owned ", s, loc="todo:site") }
+    if which == "default-unreachable" { UNREACHABLE() }
+    if which == "message-unreachable" { UNREACHABLE("owned ", s, loc="unreachable:site") }
+    if which == "forward-location" { forward(seed) }
+    if which == "explicit-forward" { forward(seed, loc="forward:explicit") }
+    if which == "fatal-value" { println(fatal_value(seed).to_str()) }
+}

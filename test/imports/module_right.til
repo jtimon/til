@@ -1,0 +1,10 @@
+mode lib
+l:=import("module_left")
+priv bias:=func(x:I32) returns I32{return x+7}
+priv private_id:=func(T:Type,value:T) returns T{return value}
+right_value:=func(x:I32) returns I32{return private_id(I32,bias(x))}
+scale:=func(x:I32) returns I32{return (l.left_value(x)+bias(x))*2}
+Big:=struct{a:I64=1;b:I64=2;c:I64=3
+namespace:
+new_value:=func(x:I32) returns Big{return Big(a=x.cast(I64))}
+}

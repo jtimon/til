@@ -1,0 +1,4 @@
+mode cli
+import("link_library", link_probe)
+
+main := proc() { println(link_probe().to_str()) }

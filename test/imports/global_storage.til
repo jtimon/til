@@ -1,0 +1,21 @@
+mode lib
+dep := import("global_dependency")
+State := namespace { mut count : I64 = 2; mut label := "old" }
+first := dep.next()
+second := dep.next()
+mut text := format("first", first.to_str())
+mut active := false
+mut number : I16 = -8
+shadow := func(number: I16) returns I64 { return number.cast(I64) }
+sample := func() returns I64 {
+    assert(dep.initial_count() == 10 && first == 11 && second == 12)
+    if active.not() { assert(text == "first11" && State.label == "old") }
+    active = true
+    number++
+    State.count++
+    State.label = format(text, "!")
+    text = State.label.clone()
+    assert(text == State.label && text.len() == (State.count + 5).to_usize())
+    assert(shadow(-99) == -99)
+    return number.cast(I64) + State.count
+}

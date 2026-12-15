@@ -1,0 +1,18 @@
+mode lib
+F4:=Simd(F32,4)
+priv bias:=func(x:I32) returns I32{return x+3}
+left_value:=func(x:I32) returns I32{return bias(x)}
+identity:=func(T:Type,value:T) returns T{return value}
+identity_left:=func(x:I32) returns I32{return identity(I32,x)}
+Counter:=struct{n:I32=0;step:I32=1;tag:I32=2
+namespace:
+add:=func(self:Counter,x:I32) returns I32{return bias(self.n)+x}
+bump:=func(mut self:Counter,x:I32){self.n=self.n+x}
+static_value:=func(x:I32) returns I32{return left_value(x)*2}
+clone:=func(self:Counter) returns Counter{return Counter(n=self.n+100,step=self.step,tag=self.tag)}
+read_value:=func(a:[2]I32,i:USize) returns I32 throws OutOfBounds {ref value:I32=a.get(i)?;return value.clone()}
+sum_vectors:=func(a:F4,b:F4,c:F4,d:F4,e:F4) returns F4{return a+b+c+d+e}
+recurse:=func(n:I32) returns I32{if n<=0{return 0};return n+Counter.recurse(n-1)}
+}
+Plain:=namespace{main:=func(x:I32) returns I32{return x+5};banner:=proc(){println("namespace proc")};stop:=func(){panic("namespace stop")}}
+fail_cast:=func(value:F32) returns I32{return value.cast(I32)}

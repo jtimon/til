@@ -1,0 +1,5 @@
+mode lib
+mut ticks : I64 = 9
+next := func() returns I64 { ticks++; return ticks }
+initial := next()
+initial_count := func() returns I64 { return initial }

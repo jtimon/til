@@ -1,0 +1,3 @@
+mode cli
+import("global_storage", sample)
+main := proc() { println(sample().to_str(), " ", sample().to_str()) }

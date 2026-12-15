@@ -1,0 +1,16 @@
+mode lib
+
+diagnostic_checks := macro() returns FuncDef {
+    return proc() {
+        mut n: I64 = -1
+        n++
+        s := format("A\0", "B")
+        for _ in 0..32 {
+            empty_once()
+            healthy(n, s)
+            emit(s)
+            ordered(s)
+            assert_eq(I64, fatal_value(n), 9)
+        }
+    }
+}

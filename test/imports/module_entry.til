@@ -1,0 +1,13 @@
+mode lib
+l:=import("module_left")
+r:=import("module_right")
+BigType:=r.Big
+Vector:=l.F4
+compute:=func(x:I32) returns I32{mut c:=l.Counter(n=x);c.bump(4);copy:=c.clone();return c.add(l.left_value(x))+l.Counter.static_value(x)+r.right_value(x)+l.Plain.main(x)+r.scale(l.identity(I32,x))+copy.n}
+global_adjust:=func(x:I32) returns I32{return r.right_value(x)*3}
+free_ufcs:=func(x:I32) returns I32{return x.global_adjust()}
+pass_big:=func(x:I32) returns BigType{return r.Big.new_value(x)}
+sum_proxy:=func(a:Vector,b:Vector,c:Vector,d:Vector,e:Vector) returns Vector{return l.Counter.sum_vectors(a,b,c,d,e)}
+bang_read:=func(a:[2]I32,i:USize) returns I32{return l.Counter.read_value(a,i)!}
+cast_proxy:=func(value:F32) returns I32{return l.fail_cast(value)}
+stop_proxy:=func(){l.Plain.stop()}

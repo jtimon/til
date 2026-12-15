@@ -1,0 +1,4 @@
+mode cli
+import("diagnostic_helpers", terminate)
+
+main := proc(args: ..Str) { terminate(args[0].to_i64()) }

@@ -1,0 +1,5 @@
+mode cli
+entry:=import("module_entry")
+left:=import("module_left")
+right:=import("module_right")
+main:=proc(){mut x:I32=5;x=x+0;println(entry.compute(x).to_str());println(entry.free_ufcs(x).to_str());mut c:=left.Counter(n=x);c.bump(2);println(c.add(1).to_str());copy:=c.clone();println(copy.n.to_str());println(left.Counter.static_value(x).to_str());println(left.Plain.main(x).to_str());left.Plain.banner();big:=right.Big.new_value(x);println(big.a.to_str());}

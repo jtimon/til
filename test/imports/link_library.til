@@ -1,0 +1,10 @@
+mode lib
+link("../../tmp/mlir_integration/liblink_dependency.a", "linux-x64")
+link("./missing-other-target.a", "linux-arm64")
+link_c("link_bridge.c")
+update := ext_proc(mut slot: I64, shallow delta: I8) returns shallow I8 ext_symbol "link_bridge_update" {}
+link_probe := proc() returns I64 {
+    mut slot : I64 = 70
+    result := update(slot, -8)
+    return slot + result.cast(I64)
+}

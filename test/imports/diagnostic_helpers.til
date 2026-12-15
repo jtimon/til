@@ -1,0 +1,8 @@
+mode lib
+empty_once:=proc(){print();println();print_flush()}
+emit:=proc(s:Str){print("<",s,">");println("!",s);eprint_single("E");eprint_single(s);eprint_single("\n")}
+healthy:=func(n:I64,s:Str){assert(n>=0);expect(n==0,"unused ",s,loc="success:site")}
+priv marked:=func(mut trace:I64,s:Str,tag:I64) returns Str{trace=trace*10+tag;return s.clone()}
+ordered:=proc(s:Str){mut trace:I64=0;print(marked(trace,s,1),marked(trace,":",2),marked(trace,s,3));assert(trace==123);println()}
+fatal_value:=func(n:I64) returns I64{if n>0{panic("stop",loc="fatal:site")};return 9}
+terminate:=proc(code:I64){print("exit\0");exit(code)}

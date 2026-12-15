@@ -1,0 +1,4 @@
+mode lib
+good:=func(x:I32) returns I32{return x+1}
+priv dead_bad:=func(a:I32,b:I32) returns I32{return a/b}
+bad_unused:=func(a:I32,b:I32) returns I32{return dead_bad(a,b)}

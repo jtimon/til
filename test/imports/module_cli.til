@@ -1,0 +1,4 @@
+mode cli
+entry:=import("module_entry")
+unused:=import("module_unused")
+main:=proc(){mut x:I32=5;x=x+0;println(entry.compute(x).to_str());println(unused.good(x).to_str())}

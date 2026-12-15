@@ -1,0 +1,10 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libdiagnostic_helpers.so")
+empty_once:=ext_proc(){}
+healthy:=ext_func(shallow n:I64,s:Str){}
+emit:=ext_proc(s:Str){}
+ordered:=ext_proc(s:Str){}
+fatal_value:=ext_func(shallow n:I64) returns shallow I64{}
+import("diagnostic_checks")
+priv run_checks := diagnostic_checks()
+main := proc() { run_checks() }
