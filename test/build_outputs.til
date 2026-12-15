@@ -139,11 +139,12 @@ check_browser_shell := proc(compiler: Str) {
     if File.readfile(format(WORK, "/browser.html"))!.contains("GUI template edit").not() { panic("browser template edit was not linked") }
 }
 
-// #533: count only the executable runtime, not a library or MLIR object.
-runtime_objects := proc() returns Vec(Str) {
+// #533: count one family of cached runtime objects, not the ABI-named
+// object that goes into static archives.
+runtime_objects := proc(kind: Str = "-exe-") returns Vec(Str) {
     mut objects := Vec(Str).new()
     for name : Str in Dir.list(format(WORK, "/gen/lib"))! {
-        if name.starts_with("tilrt-") && name.contains("-exe-") && name.ends_with(".o") {
+        if name.starts_with("tilrt-") && name.contains(kind) && name.ends_with(".o") {
             objects.push(own format("gen/lib/", name))
         }
     }
@@ -428,14 +429,27 @@ main := proc(args: ..Str) {
     first_lib.cwd(WORK)
     first_lib.capture()
     if first_lib.run() != 0 { panic(first_lib.out(), first_lib.err()) }
+    lib_objects := runtime_objects("-lib-")
+    if lib_objects.len() != 1 { panic("expected a cached library runtime") }
+    ref lib_runtime : Str = lib_objects[0]
+    lib_runtime_time := mtime(lib_runtime)
+    cold_archive := File.readfile(format(WORK, "/gen/lib/libsame.a"))!
     mut lib_times := Vec(I64).new()
     for file : Str in lib_files { lib_times.push(own mtime(file)) }
     next_tick()
     // The same lines as the build that wrote them, and nothing rewritten.
     check_command(Cmd.new(compiler, "build", "liba/same.til"), first_lib.out())
     for i, lib_file : Str in lib_files { expect_same(lib_file, lib_times[i], "unchanged library rebuilt") }
+    File.writefile(format(WORK, "/libb/other.til"),
+        "mode lib\nother := func(a: Str) returns USize { return a.len() }\n")!
+    expect_output_contains(Cmd.new(compiler, "build", "libb/other.til"), "gen/lib/libother.a")
+    if runtime_objects("-lib-").len() != 1 { panic("runtime key depends on library declarations") }
     check_command(Cmd.new(compiler, "build", "libb/same.til"), first_lib.out().replace("liba/", "libb/"))
     check_command(Cmd.new(compiler, "build", "liba/same.til"), first_lib.out())
+    expect_same(lib_runtime, lib_runtime_time, "another library recompiled the runtime")
+    if File.readfile(format(WORK, "/gen/lib/libsame.a"))! != cold_archive {
+        panic("warm library runtime changed the archive")
+    }
     header := File.readfile(format(WORK, "/gen/til/same.h"))!
     if header.contains("lib_add442").not().or(header.contains("lib_sub442")) {
         panic("another library's header was reused: ", header)
@@ -450,6 +464,10 @@ main := proc(args: ..Str) {
     check_command(Cmd.new(compiler, "build", "--opt=2", "liba/same.til"), first_lib.out())
     expect_same("gen/til/liba/same.c", lib_c_time, "library --opt retranslated")
     expect_newer(lib_so, lib_so_time, "library --opt")
+    if runtime_objects("-lib-").len() != 2 { panic("library optimization levels shared a runtime") }
+    expect_same(lib_runtime, lib_runtime_time, "library --opt replaced the default runtime")
+    check_command(Cmd.new(compiler, "build", "--force-rebuild", "liba/same.til"), first_lib.out())
+    expect_newer(lib_runtime, lib_runtime_time, "--force-rebuild reused the library runtime")
 
     if detect_current_target().is(Target.LinuxX64) {
         // Both backends need their own tools to build; translation alone

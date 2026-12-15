@@ -7846,9 +7846,14 @@ lib_c_resolved_name := func(name: Str, ctx: Context) returns Str {
     return name.clone()
 }
 
-priv emit_lib_c_name_map := proc(f: COutput, ctx: Context) {
+// The runtime compile sees only the prefix before this guard. The builder
+// keys its object by those bytes, not by the name of the including library.
+C_RUNTIME_MAP_END := "#ifndef TIL_RUNTIME_ONLY\n"
+
+priv emit_lib_c_name_map := proc(f: COutput, ctx: Context, runtime_written: Bool = false) {
     if ctx.builder_lib_c_prefix.len() == 0 { return }
     for name : Str in ctx.builder_lib_c_names {
+        if runtime_written && ctx.builder_runtime_c_names.has(name) { continue }
         f.write("#define ").write(name).write(" ").write(lib_c_mapped_name(name, ctx)).write("\n")
     }
     f.write("\n")
@@ -7934,12 +7939,22 @@ priv prepare_lib_c_namespace := proc(mut lp: LoadedProgram, fwd_path: Str, lib_n
 
     f := COutput.new(fwd_path)
     f.write("#pragma once\n")
-    emit_lib_c_name_map(f, lp.ctx)
+    // Keep the runtime definitions in ext.h/ext.c order, independent of
+    // which of them the library's own declarations happened to name first.
+    if lp.uses_shared_runtime() {
+        for name : Str in runtime_names {
+            if foreign_symbols.has(name) { continue }
+            f.write("#define ").write(name).write(" ").write(lib_c_mapped_name(name, lp.ctx)).write("\n")
+        }
+        f.write(C_RUNTIME_MAP_END)
+    }
+    emit_lib_c_name_map(f, lp.ctx, lp.uses_shared_runtime())
     if fwd_content.starts_with("#pragma once\n") {
         f.write(fwd_content.strip_prefix("#pragma once\n"))
     } else {
         f.write(fwd_content)
     }
+    if lp.uses_shared_runtime() { f.write("\n#endif\n") }
 }
 
 priv builder_static_prefix := func(ctx: Context) returns Str {

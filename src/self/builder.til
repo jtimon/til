@@ -71,11 +71,12 @@ priv place_staged := proc(staged: Str, final: Str) {
     File.rename(staged, final)!
 }
 
-priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
+priv compile_lib := proc(lp: LoadedProgram, c_path: Str, lib_name: Str,
         user_c_path: Str, link_flags: Str, include_flags: Str, target: Target,
         cc_override: Str, asan: Bool, usize64: Bool, shared_runtime: Bool,
         runtime_stem: Str, runtime_basename: Str, core_stem: Str,
         core_basename: Str, build_flags: Str, build_stamp: Str) returns I32 {
+    ref ext_c_path : Str = lp.ext_c_path
     mut uc := user_c_path
     mut lf := link_flags
     mut ifl := include_flags
@@ -139,6 +140,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
     mut core_shared_path := ""
     mut core_import_path := ""
     mut shared_obj_path := obj_path.clone()
+    stage := format("gen/lib/stage_", process_id().to_str())
     if shared_runtime {
         runtime_shared_path = format("gen/lib/", runtime_basename)
         runtime_import_path = format("gen/lib/lib", runtime_stem, ".dll.a")
@@ -149,19 +151,24 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
         // consumer imports. Built as <name>.dll.tmp.<pid> and renamed, the
         // core imported libtilrt-....dll.tmp.<pid>, which no host can load
         // (CI run 3133).
-        stage := format("gen/lib/stage_", process_id().to_str())
         File.remove_tree(stage)!
         mkdir_p(stage)
         runtime_obj_tmp := format(stage, "/", runtime_stem, ".o")
         runtime_shared_tmp := format(stage, "/", runtime_basename)
         runtime_import_tmp := format(stage, "/lib", runtime_stem, ".dll.a")
-        cmd = compiler.format(extra, werr, asan_flags, usize_flags,
-            " -fPIC -DTIL_LIBRARY_BUILD -include ", fwd_path, " -I", ext_dir,
-            " -c ", ext_c_arg, " -o ", runtime_obj_tmp)
-        result = system_cmd(cmd)
-        if result != 0 {
+        runtime_cmd := compiler.format(extra, werr, asan_flags, usize_flags,
+            " -fPIC -DTIL_LIBRARY_BUILD -DTIL_RUNTIME_ONLY -I", ext_dir, " -c ", ext_c_arg)
+        runtime_obj := runtime_object(lp, compiler, runtime_cmd, runtime_obj_tmp, fwd_path)
+        if runtime_obj.len() == 0 {
             File.remove_tree(stage)!
             println("error: shared runtime compilation failed")
+            return 1
+        }
+        // The archive records the basename of its members. Never expose a
+        // host-specific configuration hash as the runtime member's name.
+        if runtime_obj != runtime_obj_tmp && copy_file(runtime_obj, runtime_obj_tmp) != 0 {
+            File.remove_tree(stage)!
+            println("error: cannot copy runtime object to ", runtime_obj_tmp)
             return 1
         }
         identity_args := runtime_link_identity_args(target, runtime_basename, runtime_import_tmp)
@@ -174,8 +181,9 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
             println("error: shared runtime creation failed")
             return 1
         }
-        ext_obj = format("gen/lib/", runtime_stem, ".o")
-        place_staged(runtime_obj_tmp, ext_obj)
+        // Keep our private member until ar has read it. Another library
+        // can publish the same ABI stem at a different optimization level.
+        ext_obj = runtime_obj_tmp.clone()
         if target.is(Target.WindowsX64).or(target.is(Target.WindowsX86)) {
             place_staged(runtime_import_tmp, runtime_import_path)
         }
@@ -214,7 +222,6 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
             place_staged(core_import_tmp, core_import_path)
         }
         place_staged(core_shared_tmp, core_shared_path)
-        File.remove_tree(stage)!
 
         shared_obj_path = format("gen/lib/", lib_name, "_shared.o")
         cmd = compiler.format(extra, werr, asan_flags, usize_flags, stamp_flag,
@@ -222,6 +229,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
             " -c ", c_path, " -o ", shared_obj_path)
         result = system_cmd(cmd)
         if result != 0 {
+            File.remove_tree(stage)!
             println("error: shared-library object compilation failed")
             return 1
         }
@@ -249,6 +257,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
                 " -c ", file, " -o ", user_obj)
             result = system_cmd(cmd)
             if result != 0 {
+                if shared_runtime { File.remove_tree(stage)! }
                 println(format("error: link_c compilation failed for ", file))
                 return 1
             }
@@ -291,6 +300,7 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
         " ", shared_obj_path, core_dependency, runtime_dependency, user_objs, lf)
     result = system_cmd(cmd)
     if result != 0 {
+        if shared_runtime { File.remove_tree(stage)! }
         println("error: shared library creation failed")
         return 1
     }
@@ -322,6 +332,10 @@ priv compile_lib := proc(c_path: Str, lib_name: Str, ext_c_path: Str,
         " ", obj_path, " ", ext_obj,
         user_objs)
     result = system_cmd(cmd)
+    if shared_runtime {
+        place_staged(ext_obj, format("gen/lib/", runtime_stem, ".o"))
+        File.remove_tree(stage)!
+    }
     if result != 0 {
         File.remove(a_tmp_path)!
         println("error: static library creation failed")
@@ -391,16 +405,33 @@ priv c_driver_path := proc(compiler: Str) returns Str {
 
 // The command up to (but excluding) -o is the configuration, including
 // the runtime source, target toolchain, path maps and instrumentation.
-// No program inputs or executable stamp participate in this compile.
-priv executable_runtime := proc(lp: LoadedProgram, compiler: Str, command: Str, program_obj: Str) returns Str {
+// For libraries, only the runtime name map of the forward header is
+// visible. Hash those definitions instead of the library-specific path.
+priv runtime_object := proc(lp: LoadedProgram, compiler: Str, command: Str, program_obj: Str,
+        fwd_path: Str = "") returns Str {
+    library := fwd_path.len() > 0
+    mut kind := "-exe-"
+    mut compile := command.clone()
+    mut identity := command.clone()
+    if library {
+        kind = "-lib-"
+        header := File.readfile(fwd_path)!
+        end := header.find(C_RUNTIME_MAP_END)
+        if end < 0 { panic("missing runtime name map in ", fwd_path) }
+        // Supply the same declarations as an executable, but force-include
+        // them before ext.c as library builds do (feature macro ordering).
+        boot := shell_path(format(ext_c_dir(lp.ext_c_path), "/../../../boot/til_forward.h"))
+        compile = format(command, " -include ", shell_path(fwd_path), " -include ", boot)
+        identity = format(command, "\n", header.substr(0, end.to_usize()), "\n", boot)
+    }
     driver := c_driver_path(compiler)
     til := compiler_executable()
     if driver.len() == 0 || til.len() == 0 {
-        if system_cmd(format(command, " -o ", program_obj)) != 0 { return "" }
+        if system_cmd(format(compile, " -o ", program_obj)) != 0 { return "" }
         return program_obj.clone()
     }
-    key := hash_str(format(driver, "\n", til, "\n", command)).to_str()
-    name := format(lp.runtime_stem(), "-exe-", key, ".o")
+    key := hash_str(format(driver, "\n", til, "\n", identity)).to_str()
+    name := format(lp.runtime_stem(), kind, key, ".o")
     obj := format("gen/lib/", name)
     before := file_mtime(obj)
     if before >= 0 && lp.force_rebuild.not() {
@@ -410,18 +441,21 @@ priv executable_runtime := proc(lp: LoadedProgram, compiler: Str, command: Str, 
         if output_outranks_inputs(obj, inputs) { return obj }
     }
     stage := format("gen/lib/stage_", process_id().to_str())
-    File.remove_tree(stage)!
-    mkdir_p(stage)
-    staged := format(stage, "/", name)
-    if system_cmd(format(command, " -o ", staged)) != 0 {
+    // compile_lib already owns this process's stage until it links core.
+    if library.not() {
         File.remove_tree(stage)!
+        mkdir_p(stage)
+    }
+    staged := format(stage, "/", name)
+    if system_cmd(format(compile, " -o ", staged)) != 0 {
+        if library.not() { File.remove_tree(stage)! }
         return ""
     }
     // Replace even byte-identical stale objects to advance their mtime.
     // If a concurrent builder published first, respect Windows file sharing.
     if file_mtime(obj) == before { File.rename(staged, obj)! }
     else { place_staged(staged, obj) }
-    File.remove_tree(stage)!
+    if library.not() { File.remove_tree(stage)! }
     return obj
 }
 
@@ -576,7 +610,7 @@ priv compile_c := proc(lp: LoadedProgram, c_path: Str, bin_path: Str, link_flags
     }
     runtime_cmd := compiler.format(extra, compile_flags, " -g -I", ext_dir, " -c ", ext_source)
     program_obj := c_base.format("_ext.o")
-    ext_object := executable_runtime(lp, compiler, runtime_cmd, program_obj)
+    ext_object := runtime_object(lp, compiler, runtime_cmd, program_obj)
     if ext_object.len() == 0 {
         println("error: ext.c compilation failed")
         return 1
@@ -1185,7 +1219,7 @@ priv compile_ast := proc(lp: LoadedProgram, paths: BuildPaths, target: Target, c
     }
     if report_missing_target_archives(lp) != 0 { return 1 }
     if paths.do_lib {
-        return compile_lib(paths.c_path, paths.name, lp.ext_c_path,
+        return compile_lib(lp, paths.c_path, paths.name,
             lp.link_c_paths, lib_link_flags, include_flags, target,
             cc_override, asan, usize64, lp.uses_shared_runtime(),
             lp.runtime_stem(), lp.runtime_shared_basename(),
@@ -2010,6 +2044,11 @@ priv unit_file_path := func(lp : LoadedProgram, unit_path : Str) returns Str {
 
 priv translation_inputs := proc(lp: LoadedProgram) returns Vec(Str) {
     mut inputs := Vec(Str).new()
+    // prepare_lib_c_namespace derives the runtime name map from both files.
+    if lp.cur_mode.is_library {
+        inputs.push(own lp.ext_c_path.clone())
+        inputs.push(own format(ext_c_dir(lp.ext_c_path), "/ext.h"))
+    }
     for unit_path : Str in lp.unit_paths() { inputs.push(own unit_file_path(lp, unit_path)) }
     for mode_file : Str in lp.mode_files { inputs.push(own mode_file.clone()) }
     inputs.push(own compiler_executable())

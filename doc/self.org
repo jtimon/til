@@ -97,6 +97,15 @@
   the object leaves already linked executables usable; ~make clean~
   clears it with ~gen/~. Nothing is installed or loaded at run time.
 
+  Libraries using the shared runtime cache their PIC runtime separately
+  as ~gen/lib/<runtime_stem>-lib-<hash>.o~. The runtime sees only the
+  runtime symbol mappings of the library's forward header, followed by
+  ~boot/til_forward.h~. The key includes the mappings, not the library's
+  name or declarations. The shared runtime is linked and the static
+  archive is built from a private copy named ~<runtime_stem>.o~, keeping
+  the cache key out of the archive. The core is still built from each
+  library's generated C.
+
   Default executable and backend-source paths preserve source directories:
   ~foo/main.til~ produces ~bin/foo/main~ and ~gen/til/foo/main.c~ (plus its
   forward header); theme output uses ~gen/til/foo/main.el~. ~-o~ and ~-c~ override their
