@@ -1149,7 +1149,7 @@ priv extract_link_info := proc(mut lp: LoadedProgram) {
                 }
             }
             if keep { new_children.push_take(old_children, idx) }
-            else { iu.link_directives.push_take(old_children, idx) }
+            else { iu.directives.push_take(old_children, idx) }
         }
         iu.ast.children.move_from(own new_children)
     }

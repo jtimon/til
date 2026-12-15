@@ -55,5 +55,10 @@ int main(int argc, char **argv) {
     if (til_library_x5fnamespace_x5fb__library_namespace_b_join_count("alpha|beta|gamma", "|", ":") != 16) return 33;
     if (til_library_x5fnamespace_x5fb__library_namespace_b_join_count("a||b", "|", "-") != 4) return 34;
     if (til_library_x5fnamespace_x5fb__library_namespace_b_join_count("", "|", "-") != 0) return 35;
+    // Both libraries clone and drop an Any whose type only that library knows.
+    // A shared dispatcher either collides at static link or picks the wrong DSO.
+    til_library_x5fnamespace_x5fa__library_namespace_a_copy_point(41);
+    if (til_library_x5fnamespace_x5fb__library_namespace_b_copy_item(42) != 42) return 36;
+    if (til_library_x5fnamespace_x5fb__BindingAnyItem_drops != 2) return 37;
     return 0;
 }

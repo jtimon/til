@@ -23,6 +23,12 @@ library_namespace_b_read_any := func(box: Any) returns Str {
     return box.as_ref(BindingAnyItem).unwrap().text.clone()
 }
 
+library_namespace_b_copy_item := func(n: I64) returns I64 {
+    box: Any = BindingAnyItem(text = n.to_str())
+    copy := box.clone()
+    return copy.as_ref(BindingAnyItem).unwrap().text.to_i64()
+}
+
 BindingPayloadError := struct { message: Str = ""; code: I64 = 0 }
 library_namespace_b_throwing := func(value: I64) returns I64 throws BindingPayloadError {
     if value < 0 { throw BindingPayloadError(message = format("native", " error"), code = 7) }

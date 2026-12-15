@@ -8878,18 +8878,6 @@ priv binding_relative_import := proc(path: Str, output: Str) returns Str {
     return relative.strip_suffix(".til").clone()
 }
 
-priv binding_mark_imports := proc(path: Str, mut covered: Set(Str), lp: LoadedProgram) {
-    if covered.has(path) { return } // The ordinary dependency graph may cycle.
-    covered.add(own path.clone())
-    ref unit : ImportUnit = lp.ctx.imported[path]
-    for implicit : Str in unit.implicit_imports() { binding_mark_imports(implicit, covered, lp) }
-    for stmt : Expr in unit.ast.children {
-        dependency := resolve_import_for_stmt(stmt, path, unit, lp.ctx.import_cwd,
-            lp.ctx.imported, lp.ctx.symbols, lp.ctx.import_support_dir)
-        if dependency.len() > 0 { binding_mark_imports(dependency, covered, lp) }
-    }
-}
-
 priv build_til_binding := proc(lp: LoadedProgram, til_path: Str, lib_name: Str) returns I32 {
     mut dependencies := Set(Str).new()
     for unit : ProgramUnit in lp.units {
@@ -8905,7 +8893,7 @@ priv build_til_binding := proc(lp: LoadedProgram, til_path: Str, lib_name: Str) 
         ref path : Str = lp.units[lp.units.len() - n - 1].path
         if dependencies.has(path).and(covered.has(path).not()) {
             selected.add(own path.clone())
-            binding_mark_imports(path, covered, lp)
+            mark_imports(path, covered, lp.ctx)
         }
     }
     if covered.has(lp.path) { panic("native binding dependency imports this library's implementation: ", lp.path) }
@@ -12523,8 +12511,12 @@ priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: Loade
         collect_dyn_methods(iu.ast, dyn_methods, lp.ctx.symbols)
     }
     for info : DynCallInfo in dyn_methods {
+        // The definitions live in the program partition, never the shared core.
+        local_dispatch := info.by_id && lp.ctx.builder_core_c_prefix.len() > 0
+        if local_dispatch { f.write("#ifndef TIL_CORE_ONLY\n") }
         emit_dyn_signature(f, info, lp.ctx)
         f.write(";\n")
+        if local_dispatch { f.write("#endif\n") }
     }
     mut has_dyn_type_to_str := false
     for upath : Str in lp.unit_paths() {
@@ -13836,7 +13828,10 @@ priv emit_dyn_type_to_str_body := proc(f: COutput, mut lp: LoadedProgram) {
 }
 
 priv emit_dyn_signature := proc(f: COutput, info: DynCallInfo, ctx: Context) {
-    f.write(builder_static_prefix(ctx)).write("void ")
+    // Each translation unit has its own set of concrete payloads. An
+    // interface dispatcher must never resolve to another library's switch.
+    if info.by_id { f.write("static ") } else { f.write(builder_static_prefix(ctx)) }
+    f.write("void ")
     if info.has_return { f.write("*") }
     if info.by_id { f.write("til_iface_call_").write(info.method).write("(U64 type_id") }
     else { f.write("dyn_call_").write(info.method).write("(Str *type_name") }

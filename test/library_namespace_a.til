@@ -36,6 +36,12 @@ namespace:
     }
 }
 
+library_namespace_a_copy_point := func(n: I64) {
+    box: Any = BindingPoint(scalar = n)
+    copy := box.clone()
+    own copy.delete()
+}
+
 BindingRef := struct {
     ref borrowed : I64
 }

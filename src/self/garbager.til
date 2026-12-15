@@ -4907,6 +4907,9 @@ priv insert_free_calls := proc(mut ctx: Context, mut body: Expr, scope: TypeScop
                 for j in 0..i { new_ch.push_take(old, j) }
                 rebuilding = true
             }
+            // Removing a directive from executable code must not erase the
+            // module edge needed by later reachability and binding passes.
+            if is_program_scope { ctx.imported[ctx.path].directives.push_take(old, i) }
             continue
         }
 

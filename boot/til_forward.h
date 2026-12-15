@@ -2742,7 +2742,7 @@ typedef struct ImportUnit {
     Str mode_import;
     Str prelude_import;
     Str host_source;
-    Vec__Expr link_directives;
+    Vec__Expr directives;
     Bool native_bindings;
 } ImportUnit;
 

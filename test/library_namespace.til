@@ -83,6 +83,9 @@ check_binding_composition := proc(compiler: Str) {
         format("mode lib\n", File.readfile("gen/til/library_namespace_a.til")!))!
     File.writefile("tmp/library_namespace_layer.til", format(
         "mode lib\nimport(\"../gen/til/library_namespace_a\")\n",
+        "LayerItem := struct { text := \"\"\nnamespace:\nmut drops := 0\n",
+        "delete := func(own self: LayerItem, call_free: Bool = true) { LayerItem.drops++; Str.delete(own self.text, false); if call_free { free(own self) } }\n}\n",
+        "layer_drops := proc() returns I64 { noop_proc(); return LayerItem.drops }\n",
         "LayerPoint := struct { point: BindingPoint = BindingPoint() }\n",
         "layer_point := proc() returns LayerPoint { noop_proc(); return LayerPoint(point = library_namespace_a_point(BindingPoint(scalar = 91))) }\n",
         "layer_alias := layer_point\n",
@@ -99,6 +102,8 @@ check_binding_composition := proc(compiler: Str) {
 
     File.writefile("tmp/library_namespace_outer.til", format(
         "mode lib\nimport(\"../gen/til/library_namespace_layer\")\n",
+        "outer_box := func(text: Str) returns Any { return LayerItem(text = format(\"outer:\", text)) }\n",
+        "outer_point_box := func() returns Any { return BindingPoint(scalar = 93) }\n",
         "outer_point := proc() returns LayerPoint { return layer_alias() }\n",
         "outer_bump := proc() { layer_bump() }\n"))!
     outer := Cmd.new(compiler, "build", "tmp/library_namespace_outer.til")
@@ -107,6 +112,7 @@ check_binding_composition := proc(compiler: Str) {
     outer.run_checked()
     outer_binding := File.readfile("gen/til/library_namespace_outer.til")!
     require_contains(outer_binding, "import(\"./library_namespace_layer\")")
+    require_absent(outer_binding, "import(\"./library_namespace_a\")")
     require_absent(outer_binding, "LayerPoint := struct")
     require_absent(outer_binding, "BindingPoint := struct")
 
@@ -128,6 +134,23 @@ check_binding_composition := proc(compiler: Str) {
         library_search_in(consumer, "gen/lib")
         consumer.run_checked()
     }
+
+    // Only the outer API is imported. The client never names LayerItem:
+    // both clone and destruction must be found through the re-export.
+    File.writefile("tmp/library_namespace_package/any_consumer.til", format(
+        "mode cli\nimport(\"library_namespace_outer\")\nmain := proc() {\n",
+        "before := layer_drops()\nouter_box(\"discard\")\nassert(layer_drops() == before + 1)\n",
+        "{ box := outer_box(\"clone\"); copy := box.clone(); assert(copy.as_ref(Str).is_none()) }\n",
+        "assert(layer_drops() == before + 3)\n",
+        "mut point := outer_point_box(); assert(point.take_as(Str).is_none())\n",
+        "assert(point.take_as(BindingPoint).unwrap().scalar == 93)\n}\n"))!
+    for action : Str in Str.["run", "interpret"] {
+        client := Cmd.new(compiler, action, "tmp/library_namespace_package/any_consumer.til")
+        client.env("LIBRARY_PATH", "gen/lib")
+        library_search_in(client, "gen/lib")
+        client.run_checked()
+    }
+
 }
 
 main := proc(args: ..Str) {

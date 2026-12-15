@@ -8368,7 +8368,8 @@ interp_session_prepare_context := proc(mut session: InterpSession, mut lp: Loade
                 ref iu : ImportUnit = lp.ctx.imported[unit.path]
                 mut link_root := root_dir.clone()
                 if iu.host_source.len() > 0 { link_root = "" }
-                for directive : Expr in iu.link_directives {
+                for directive : Expr in iu.directives {
+                    if import_path_for_stmt(directive, unit.path, lp.ctx.symbols).len() > 0 { continue }
                     // link_macos() names frameworks for a macOS link; the
                     // interpreter loads none (the gui archives' twins are
                     // linked against them already).

@@ -59,7 +59,7 @@ namespace:
                 type_error_at(path, 1, 1, "TilVm cannot compile link_c; link a prebuilt native library instead", lp.ctx)
             } else {
                 for unit : ProgramUnit in lp.units {
-                    for directive : Expr in lp.ctx.imported[unit.path].link_directives {
+                    for directive : Expr in lp.ctx.imported[unit.path].directives {
                         if ident_of(directive.children[0]).ident_name(lp.ctx.symbols.names) == "link_c" {
                             type_error_at(unit.path, directive.line, directive.col,
                                 "TilVm cannot compile link_c; link a prebuilt native library instead", lp.ctx)

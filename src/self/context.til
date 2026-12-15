@@ -1486,9 +1486,9 @@ ImportUnit := struct {
     // Host-provided source has no file to reopen. Keep it with its AST; the
     // map key owns its logical name and import_dir owns its resolution base.
     host_source := ""
-    // Link directives move out of executable AST children, but retain their
-    // module/line provenance for embedded loading diagnostics.
-    link_directives := Vec(Expr).new()
+    // Original directive nodes, moved out of the executable body: links at
+    // load time and imports after the typer's last dependency walk.
+    directives := Vec(Expr).new()
     // Typed native API role, captured before folding erases wrapper calls.
     native_bindings := false
 namespace:
@@ -1607,6 +1607,20 @@ resolve_import_for_stmt := proc(stmt: Expr, source_path: Str, iu: ImportUnit,
         }
     }
     panic(source_path, ": resolved import is absent from Context.imported: ", disp)
+}
+
+// After typing, follow the original import nodes with the same resolver
+// as init and the typer. A visited unit also covers diamonds and cycles.
+mark_imports := proc(path: Str, mut covered: Set(Str), ctx: Context) {
+    if covered.has(path) { return }
+    covered.add(own path.clone())
+    ref unit: ImportUnit = ctx.imported[path]
+    for implicit: Str in unit.implicit_imports() { mark_imports(implicit, covered, ctx) }
+    for stmt: Expr in unit.directives {
+        dependency := resolve_import_for_stmt(stmt, path, unit, ctx.import_cwd,
+            ctx.imported, ctx.symbols, ctx.import_support_dir)
+        if dependency.len() > 0 { mark_imports(dependency, covered, ctx) }
+    }
 }
 
 BuilderFuncScratch := struct {
