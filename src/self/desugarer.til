@@ -639,8 +639,6 @@ priv enum_variant_owner := func(ctx: Context, access: Expr) returns Str {
 // call's declared return, a constructor's struct, an enum variant, or
 // whatever value resolve_value_type can name.
 priv list_element_lowering_type := func(mut scope: TypeScope, ctx: Context, e: Expr, body: Expr) returns Str {
-    variant_of := enum_variant_owner(ctx, e)
-    if variant_of.len() > 0 { return variant_of }
     if e.node_type.is(NodeType.FCall).and(e.children.len().gt(0)) {
         payload_of := enum_variant_owner(ctx, e.children[0])
         if payload_of.len() > 0 { return payload_of }
@@ -1656,6 +1654,10 @@ priv resolve_value_type := func(mut scope: TypeScope, ctx: Context, e: Expr, bod
         if global_o.is_none() { return "" }
         return Str.clone(type_name_ref(global_o.unwrap().type, ctx.symbols))
     case .FieldAccess(fn):
+        // A payload-free variant (e.g. Option(Str).None) is a value of
+        // its enum. Its owner is a type, not a local field receiver.
+        variant_of := enum_variant_owner(ctx, e)
+        if variant_of.len() > 0 { return variant_of }
         if e.children.len() == 0 { return "" }
         recv_t := resolve_value_type(scope, ctx, e.children[0], body)
         if recv_t.len() == 0 { return "" }
@@ -3197,6 +3199,9 @@ priv process_throw_catch_in_body := proc(
                     seen_throwing = true
                     continue
                 }
+                // A raw Throw cannot be executed by either backend. A prior
+                // caught call can already have marked the declared type seen.
+                type_error_at(path, stmt_line, stmt_col, "cannot determine the thrown type; give the thrown value an explicit type", ctx)
             }
             new_ch.push_take(old, j)
             if had_throw_subtree { seen_throwing = true }

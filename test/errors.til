@@ -673,6 +673,28 @@ test_rethrow_catch_variable := test() {
     assert(ran)
 }
 
+// Inferring the receiver from None must work before throw lowering. The
+// caught call already mentions Str, so checking the throws clause alone
+// did not detect that the final throw had been lost.
+throw_after_cleanup := func(cleanup_fails: Bool) throws Str {
+    mut failure := Option(Str).None
+    failure = Option(Str).Some("write")
+    mut message := failure.unwrap().clone()
+    bug34_str_throw(cleanup_fails)?
+    catch (err: Str) { message = format(message, ": ", err) }
+    throw message
+}
+
+test_throw_inferred_message_after_cleanup := test() {
+    mut caught := ""
+    throw_after_cleanup(false)?
+    catch (err: Str) { caught = err.clone() }
+    assert_eq(Str, caught, "write")
+    throw_after_cleanup(true)?
+    catch (err: Str) { caught = err.clone() }
+    assert_eq(Str, caught, "write: boom")
+}
+
 // A `ref` local bound by a throwing call, with a catch that diverges: the
 // binding is only ever read on the no-error path, so the later use is
 // legal. The rejected shapes (a use inside the catch, or after a catch
