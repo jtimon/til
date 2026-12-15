@@ -414,12 +414,13 @@ main := proc(compiler_arg: Str) {
         expect(pointer_field_ir.contains("til.mlir.pod.Pair\", (!llvm.ptr, !llvm.ptr)") && pointer_field_ir.contains("til.mlir.pod.Node\", (i64, !llvm.ptr)"),pointer_field_ir)
         expect(pointer_field_ir.contains("@\"copy_pair\"(%p0c0: i64, %p0c1: i64)") && pointer_field_ir.contains("@\"copy_count\"(%p0c0: i64, %p0c1: i64)"),pointer_field_ir)
         expect(pointer_field_ir.contains("@\"copy_mixed\"(%p0c0: vector<2xf32>, %p0c1: i64)"),pointer_field_ir)
-        File.writefile(format(work,"/pod_owned.til"),"mode lib\nOwned:=struct{own data:U8=0}\n")!
-        owned:=Cmd.new(compiler,"translate","--backend=mlir","pod_owned.til")
+        expect(copy_file("test/own_fields.til", format(work, "/own_fields.til")) == 0, "cannot copy owned field fixture")
+        owned := Cmd.new(compiler, "translate", "--backend=mlir", "own_fields.til")
         owned.cwd(work).capture()
-        owned_status:=owned.run()
-        expect(owned_status!=0,"unsupported owning struct accepted")
-        expect(owned.out().contains("MLIR backend:"),owned.out(),owned.err())
+        owned_status := owned.run()
+        expect(owned_status == 0, owned.out(), owned.err())
+        field_ir := File.readfile(format(work, "/gen/mlir/own_fields.mlir"))!
+        expect(field_ir.contains("til.mlir.pod.Line\", (!llvm.ptr, !llvm.ptr)") && field_ir.contains("til.mlir.pod.Modes\", (!llvm.ptr)"), field_ir)
         File.writefile(format(work,"/module_child.til"),"mode lib\npriv adjusted:=func(x:I32) returns I32{return x+1}\nModel:=struct{n:I32=0;other:I32=1;last:I32=2\nnamespace:\npriv hidden:=func(x:I32) returns I32{return adjusted(x)}\napply:=func(self:Model,x:I32) returns I32{return Model.hidden(self.n)+x}\nchange:=func(mut self:Model,x:I32){self.n=x}\n}\nOps:=namespace{times:=func(x:I32) returns I32{return adjusted(x)*2}}\n")!
         File.writefile(format(work,"/module_parent.til"),"mode lib\nchild:=import(\"module_child\")\nrun_module:=func(n:I32) returns I32{mut m:=child.Model(n=n);m.change(3);return m.apply(n)+child.Ops.times(n)}\n")!
         modules:=Cmd.new(compiler,"translate","--backend=mlir","module_parent.til")

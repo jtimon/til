@@ -195,15 +195,17 @@ priv mlir_release_outer := func(pointer : Str, is_str : Bool, mut state : MlirSt
     if done.len() > 0 { mlir_branch(done, state); mlir_block(done, state) }
 }
 
-priv mlir_drop_saved := proc(shallow source_type : Type, pointer : Str, e : Expr, mut state : MlirState, mut lp : LoadedProgram) {
+priv mlir_drop_saved := proc(shallow source_type : Type, pointer : Str, e : Expr, mut state : MlirState, mut lp : LoadedProgram, free_outer : Bool = false) {
     ref owner : Expr = lp.ctx.scope.get_struct(type_name_ref(source_type, lp.ctx.symbols), lp.ctx.symbols).unwrap()
     ref definition : Expr = def_ns_get(owner, "delete").unwrap().default_expr()
     id := mlir_callable_id(definition)
     if state.functions.has(id).not() { mlir_error(e, "saved value destructor is not supported", lp); return }
     if funcdef_of(definition).sig.params.len() != 2 { mlir_error(e, "destructor must support a borrowed outer slot", lp); return }
     ref symbol : Str = state.functions[id].symbol
-    no_free := mlir_value(state, "arith.constant 0 : i8")
-    state.text = format(state.text, "    llvm.call @\"", symbol, "\"(", pointer, ", ", no_free, ") : (!llvm.ptr, i8) -> ()\n")
+    mut flag := "0"
+    if free_outer { flag = "1" }
+    call_free := mlir_value(state, format("arith.constant ", flag, " : i8"))
+    state.text = format(state.text, "    llvm.call @\"", symbol, "\"(", pointer, ", ", call_free, ") : (!llvm.ptr, i8) -> ()\n")
 }
 
 priv mlir_vector := func(t: Str) returns Bool {
@@ -260,10 +262,15 @@ priv mlir_type := func(shallow t: Type, lp: LoadedProgram) returns Str {
     if t == Type.Primitive(Primitive.F32) { return "f32" }
     ref name : Str = type_name_ref(t, lp.ctx.symbols)
     if name == "Dynamic" { return "!llvm.ptr" }
-    if mlir_array_element(t,lp).is(Type.None).not() { return mlir_array_descriptor() }
-    if name == "Str" { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ", ", mlir_count_type(lp), ")>") }
+    // A descriptor with unsupported elements (e.g. ref slots) must not
+    // fall through to ordinary struct lowering just because it owns data.
+    if name.starts_with("Array__") {
+        if mlir_array_element(t, lp).is(Type.None) { return "" }
+        return mlir_array_descriptor()
+    }
     // Vec shares Str's native descriptor layout, but not its cap sentinels.
-    if mlir_value_vec(name, lp) { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ", ", mlir_count_type(lp), ")>") }
+    if name.starts_with("Vec__") && mlir_value_vec(name, lp).not() { return "" }
+    if name == "Str" || name.starts_with("Vec__") { return format("!llvm.struct<(!llvm.ptr, ", mlir_count_type(lp), ", ", mlir_count_type(lp), ")>") }
     if name == "F32" { return "f32" }
     if name == "F64" { return "f64" }
     if t.is(Type.None) { return "void" }
@@ -284,10 +291,7 @@ priv mlir_type := func(shallow t: Type, lp: LoadedProgram) returns Str {
             if sd.fields.len() == 0 { return format("!llvm.struct<\"til.mlir.pod.", name, "\", (i8)>") }
             mut fields := ""
             for i, field : Declaration in sd.fields {
-                // Tuple's own data field is the native byte buffer; its
-                // prepared methods manage the contents and both metadata Vecs.
-                if field.own_type.is(OwnType.Own) && name != "Tuple" { return "" }
-                if field.own_type.is(OwnType.Ref) && type_is_callable_storage(declaration_resolved_type(field, lp.ctx.scope, lp.ctx.symbols)) { return "" }
+                if field.own_type.is(OwnType.Shallow).not() && type_is_callable_storage(declaration_resolved_type(field, lp.ctx.scope, lp.ctx.symbols)) { return "" }
                 mut ft:="!llvm.ptr"
                 if field.own_type.is(OwnType.Shallow) {
                     ft=mlir_type(declaration_resolved_type(field, lp.ctx.scope, lp.ctx.symbols), lp)
@@ -427,7 +431,7 @@ priv mlir_pod_classify := func(t: Str, offset: USize, mut parts: Vec(Str), lp: L
         mut ft:="!llvm.ptr"
         mut size:USize=8
         mut alignment:USize=8
-        if field.own_type.is(OwnType.Ref).not() {
+        if field.own_type.is(OwnType.Shallow) {
             ft=mlir_type(declaration_resolved_type(field, lp.ctx.scope, lp.ctx.symbols), lp)
             target_value_size_align(decl_type_name_ref(field,lp.ctx.symbols),lp.ctx.scope,lp.ctx,size,alignment)
         }
@@ -577,8 +581,24 @@ priv mlir_owned_record := func(value: Str, t: Str, mut state: MlirState) returns
 }
 
 priv mlir_record_arg := proc(e: Expr, i: USize, t: Str, mut state: MlirState, mut lp: LoadedProgram) returns Str {
-    if get_own_arg(e, i).and(get_keep_outer_arg(e, i).not()) {
-        switch e.children[i].node_type {
+    return mlir_transfer_pointer(e.children[i], t, get_own_arg(e, i).and(get_keep_outer_arg(e, i).not()), state, lp)
+}
+
+// Borrow a stable address, move an existing outer allocation, or materialize
+// a box for an inline value. An owning field must never point at a stack slot.
+priv mlir_transfer_pointer := proc(source : Expr, t : Str, transfer : Bool, mut state : MlirState, mut lp : LoadedProgram) returns Str {
+    if transfer {
+        // A raw buffer (e.g. Vec.data) already is the allocation, even
+        // when the allocator result was hoisted into a Dynamic local.
+        if t == "!llvm.ptr" || source.node_type.is_literal_null() || rhs_is_allocator_call(source, lp.ctx.symbols) {
+            return mlir_expr(source, state, lp, true)
+        }
+        if t.len() == 0 || t == "void" { return mlir_error(source, "unsupported owned value type", lp) }
+        switch source.node_type {
+        case .FieldAccess:
+            if builder_fa_is_ns(source, lp.ctx).not() && fa_own_type(source, lp.ctx.scope, lp.ctx.symbols).is(OwnType.Own) {
+                return mlir_expr(source, state, lp, true)
+            }
         case .Ident(id):
             ref name : Str = id.ident_name(lp.ctx.symbols.names)
             if state.values.has(name) {
@@ -587,9 +607,9 @@ priv mlir_record_arg := proc(e: Expr, i: USize, t: Str, mut state: MlirState, mu
             }
         case:
         }
-        raw := mlir_expr(e.children[i], state, lp)
+        raw := mlir_expr(source, state, lp)
         mut value := raw.clone()
-        if type_name_ref(e.children[i].til_type(), lp.ctx.symbols) == "Str" { value = mlir_owned_record(raw, t, state) }
+        if type_name_ref(source.til_type(), lp.ctx.symbols) == "Str" { value = mlir_owned_record(raw, t, state) }
         mut bytes : USize = 16
         if mlir_sret(t) { bytes = 24 }
         if mlir_pod(t) { bytes = target_emitted_size(mlir_pod_name(t), lp.ctx.scope, lp.ctx) }
@@ -606,7 +626,7 @@ priv mlir_record_arg := proc(e: Expr, i: USize, t: Str, mut state: MlirState, mu
         mlir_store(box, value, t, state)
         return box
     }
-    return mlir_expr(e.children[i], state, lp, true)
+    return mlir_expr(source, state, lp, true)
 }
 
 priv mlir_string_literal := func(text: Str, mut state: MlirState, lp: LoadedProgram) returns Str {
@@ -2215,7 +2235,7 @@ priv mlir_construct_pod := proc(e: Expr, t: Str, borrow: Bool, mut state: MlirSt
     mut value := mlir_value(state, format("llvm.mlir.zero : ", t))
     for i, field_decl : Declaration in sd.fields {
         if field_decl.own_type.is(OwnType.Ref).or(field_decl.own_type.is(OwnType.Own)) {
-            pointer:=mlir_expr(e.children[i+1],state,lp,true)
+            pointer := mlir_transfer_pointer(e.children[i+1], mlir_type(e.children[i+1].til_type(), lp), field_decl.own_type.is(OwnType.Own), state, lp)
             value=mlir_value(state,format("llvm.insertvalue ",pointer,", ",value,"[",i.to_str(),"] : ",t))
             continue
         }
@@ -3084,12 +3104,15 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
             ref declaration:Declaration=sd.fields[sd.fields_index[assignment.name]]
             // REM: An owning field whose old value was already moved out
             // (Vec.push: self.data = realloc(own self.data, ...)) is a plain
-            // pointer store; one that still holds a value to drop is not lowered.
-            if declaration.own_type.is(OwnType.Own) && assignment.save_old_delete {mlir_error(stmt,"owning field replacement is unsupported",lp);break}
+            // pointer store. Otherwise destroy the saved box after the store.
             address := mlir_pod_field_address(stmt.children[0], assignment.name, state, lp)
             if declaration.own_type.is(OwnType.Ref) || declaration.own_type.is(OwnType.Own) {
-                pointer:=mlir_expr(stmt.children[1],state,lp,true)
+                owning := declaration.own_type.is(OwnType.Own)
+                mut previous := ""
+                if owning && assignment.save_old_delete { previous = mlir_load(address, "!llvm.ptr", state, "1") }
+                pointer := mlir_transfer_pointer(stmt.children[1], mlir_type(stmt.children[1].til_type(), lp), owning, state, lp)
                 mlir_store(address,pointer,"!llvm.ptr",state,"1")
+                if previous.len() > 0 { mlir_drop_saved(declaration_resolved_type(declaration, lp.ctx.scope, lp.ctx.symbols), previous, stmt, state, lp, true) }
                 continue
             }
             ft := mlir_type(declaration_resolved_type(declaration, lp.ctx.scope, lp.ctx.symbols), lp)

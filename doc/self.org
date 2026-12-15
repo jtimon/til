@@ -973,8 +973,7 @@
   Concrete raw-allocation locals and cleanup follow the prepared AST.
   Returning a value releases its consumed allocation wrapper after loading it;
   a Dynamic pointer return transfers the address. Returning a reference never
-  releases its backing storage. Explicit owning pointer fields remain outside
-  this increment; accepted managed value records are described below. The
+  releases its backing storage. Managed value records are described below. The
   temporary C-core bridge is still used for remaining unsupported core bodies.
 
   Native C and ASAN til/C tests cover pointer identity/mutation, all scalar
@@ -999,9 +998,13 @@
   returns preserve the original struct address as described above.
 
   Additional managed value records may embed Str and Array descriptors,
-  nested accepted value records and ordinary callable fields. Explicit owning
-  pointer fields and ref-callable slots remain unsupported. Prepared clone and
-  delete bodies provide the lifecycle, including nested container cleanup.
+  nested accepted value records and ordinary callable fields. An ~own~ field
+  stores a native pointer, including when its pointee travels by value at a
+  call boundary. Construction and replacement transfer an existing allocation
+  or box an inline value. Replacement installs the new pointer before deleting
+  the old box when the frontend requests cleanup. Prepared clone and delete
+  bodies handle nested values, including owned ~Vec(Str)~ fields. Callable
+  fields with explicit ~ref~ or ~own~ storage remain unsupported.
   Whole-value and field replacement honor saved-old-value deletion. Only the
   descriptor/object contents are destroyed for embedded stack/field storage;
   prepared free/keep-outer decisions remain authoritative for outer wrappers.

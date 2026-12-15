@@ -230,3 +230,25 @@ test_own_small_struct_field_by_value := test() {
     stem2 := stem.clone()
     assert_eq(I64, stem2.leaf.value, 7)
 }
+
+Modes := struct {
+    own extra_modes := Vec(Str).new()
+}
+
+make_modes := func(mode_name : Str) returns Modes {
+    mut modes := Modes()
+    modes.extra_modes.push(own mode_name.clone())
+    return modes
+}
+
+test_own_vec_field := test() {
+    mut modes := make_modes("first")
+    copy := modes.clone()
+    modes.extra_modes.push(own Str.clone("second"))
+    assert_eq(USize, modes.extra_modes.len(), 2)
+    assert_eq(USize, copy.extra_modes.len(), 1)
+    modes.extra_modes = Vec(Str).new()
+    modes.extra_modes.push(own Str.clone("replacement"))
+    assert_eq(Str, modes.extra_modes[0], "replacement")
+    assert_eq(Str, copy.extra_modes[0], "first")
+}
