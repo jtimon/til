@@ -1,0 +1,131 @@
+mode test
+
+import("std/file")
+import("std/sys", mkdir_p, Cmd, host_os)
+import("../examples/lib/editor_document")
+import("../examples/lib/editor_file")
+
+priv never_pick := proc(_title: Str, _suggested: Str) returns Str {
+    noop_proc()
+    panic("Save of a selected path unexpectedly asked for a destination")
+}
+
+test_open_selection := test() {
+    path := File.temp_path()!
+    text := format("T", Str.from_codepoint(0xe9))
+    File.writefile(path, text)!
+    mut file := DesktopFile()
+    assert(file.open_path(path))
+    name := file.doc.filename.clone()
+    assert_eq(Str, file.doc.lines[0], text)
+    file.doc.edit(format(text, " unsaved"))
+    assert(!file.open_path("")); assert_eq(Str, file.doc.status, "Cancelled")
+    assert(file.doc.dirty); assert_eq(Str, file.doc.lines[0], format(text, " unsaved"))
+    missing := format(path, "-missing")
+    assert(!file.open_path(missing)); assert(file.doc.status.contains(missing))
+    File.writefile(path, Str.from_byte(255))!
+    assert(!file.open_path(path)); assert_eq(Str, file.doc.status, "Read failed: invalid UTF-8")
+    assert(file.doc.dirty); assert_eq(Str, file.doc.filename, name)
+    assert_eq(Str, file.doc.lines[0], format(text, " unsaved"))
+    assert_eq(Str, file.save_path, path)
+    File.remove(path)!
+}
+
+test_save_destination := test() {
+    reserved := File.temp_path()!
+    a := format(reserved, "-a"); b := format(reserved, "-b")
+    assert(mkdir_p(a) == 0 && mkdir_p(b) == 0)
+    selected := format(a, "/note.txt"); sibling := format(b, "/note.txt")
+    File.writefile(selected, "first")!; File.writefile(sibling, "second")!
+
+    mut file := DesktopFile()
+    assert(file.open_path(selected))
+    assert_eq(Str, file.doc.filename, "note.txt")
+    file.doc.edit("edited")
+    assert(!file.open_path(""))
+    assert(!file.open_path(format(a, "/missing")))
+    file.save(never_pick)
+    assert_eq(Str, File.readfile(selected)!, "edited"); assert_eq(Str, File.readfile(sibling)!, "second")
+    assert(!file.doc.dirty)
+
+    // A name-only Open clears the previous path even for the same display name.
+    assert(file.open(OpenOutcome.Opened(SelectedDocument(name="note.txt", contents="imported"))))
+    assert(file.save_path.is_empty())
+    file.doc.edit("unsaved")
+    cancel := proc(_title: Str, suggested: Str) returns Str {
+        noop_proc(); assert_eq(Str, suggested, "note.txt"); return ""
+    }
+    file.save(cancel)
+    assert_eq(Str, file.doc.status, "Cancelled"); assert(file.doc.dirty && file.save_path.is_empty())
+    assert_eq(Str, file.doc.filename, "note.txt"); assert_eq(Str, file.doc.lines[0], "unsaved")
+    assert_eq(Str, File.readfile(selected)!, "edited"); assert_eq(Str, File.readfile(sibling)!, "second")
+
+    choose := proc(_title: Str, _suggested: Str) returns Str [sibling] { noop_proc(); return sibling.clone() }
+    file.save(choose)
+    assert(!file.doc.dirty); assert_eq(Str, file.save_path, sibling)
+    assert_eq(Str, File.readfile(sibling)!, "unsaved"); assert_eq(Str, File.readfile(selected)!, "edited")
+
+    // A directory in place of the selected file forces a write failure.
+    File.remove(sibling)!; assert(mkdir_p(sibling) == 0)
+    file.doc.edit("still editing")
+    file.save(never_pick)
+    assert(file.doc.status.starts_with("Save failed:") && file.save_path.is_empty())
+    assert(file.doc.dirty); assert_eq(Str, file.doc.filename, "note.txt")
+    file.save(cancel); assert(file.doc.dirty); assert_eq(Str, file.doc.lines[0], "still editing")
+    recovered := format(b, "/recovered.txt")
+    retry := proc(_title: Str, suggested: Str) returns Str [recovered] {
+        noop_proc(); assert_eq(Str, suggested, "note.txt"); return recovered.clone()
+    }
+    file.save(retry)
+    assert(!file.doc.dirty); assert_eq(Str, file.save_path, recovered)
+    assert_eq(Str, file.doc.filename, "recovered.txt")
+    assert_eq(Str, File.readfile(recovered)!, "still editing"); assert_eq(Str, File.readfile(selected)!, "edited")
+    File.remove_tree(a)!; File.remove_tree(b)!; File.remove(reserved)!
+}
+
+test_partial_save := test() {
+    path := File.temp_path()!
+    File.writefile(path, "original")!
+    mut file := DesktopFile()
+    assert(file.open_path(path))
+    name := file.doc.filename.clone()
+    file.doc.edit("first line\nsecond line")
+    mut stage_path := ""
+    fail_after_prefix: FileProducer = proc(stage: File) throws FileError, Str [mut stage_path] {
+        stage_path = stage.path.clone()
+        stage.write("first line")?
+        throw "injected write failure"
+    }
+    file.publish(path, path, fail_after_prefix)
+    assert(file.doc.status.contains("injected write failure"))
+    assert(!stage_path.is_empty()); assert(!File.exists(stage_path))
+    assert_eq(Str, File.readfile(path)!, "original")
+    assert(file.doc.dirty && file.save_path.is_empty())
+    assert_eq(Str, file.doc.filename, name)
+    assert_eq(Str, join(file.doc.lines, "\n"), "first line\nsecond line")
+
+    retry_original := proc(_title: Str, suggested: Str) returns Str [name, path] {
+        noop_proc(); assert_eq(Str, suggested, name); return path.clone()
+    }
+    file.save(retry_original)
+    assert(!file.doc.dirty); assert_eq(Str, file.save_path, path)
+    assert_eq(Str, File.readfile(path)!, "first line\nsecond line")
+    File.remove(path)!
+}
+
+test_save_through_link := test() {
+    if host_os() == "windows" { return }
+    path := File.temp_path()!
+    link := format(path, "-link")
+    assert(Cmd.new("chmod", "700", path).run() == 0)
+    assert(Cmd.new("ln", "-s", path.strip_prefix("tmp/"), link).run() == 0)
+    mut file := DesktopFile()
+    assert(file.open_path(link))
+    file.doc.edit("new text")
+    file.save(never_pick)
+    assert(!file.doc.dirty); assert_eq(Str, file.save_path, link)
+    assert_eq(Str, File.readfile(path)!, "new text")
+    assert(Cmd.new("test", "-L", link).run() == 0)
+    assert(Cmd.new("test", "-x", path).run() == 0)
+    File.remove(link)!; File.remove(path)!
+}

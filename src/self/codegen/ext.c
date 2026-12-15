@@ -4521,6 +4521,52 @@ I32 crename_path(const Str *src, const Str *dst) {
     return crename_path_detail(src, dst, NULL);
 }
 
+// Unlike _fullpath, resolve the last link too: rename must replace the
+// file the editor read, not the directory entry for the link itself.
+Str *cfile_replacement_target(const Str *path) {
+#ifdef _WIN32
+    char *p = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
+    HANDLE h = CreateFileA(p, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           NULL, OPEN_EXISTING, 0, NULL);
+    free(p);
+    if (h == INVALID_HANDLE_VALUE) return ext_str_box_bytes("", 0);
+    DWORD cap = GetFinalPathNameByHandleA(h, NULL, 0, 0);
+    char *name = cap ? malloc(cap) : NULL;
+    DWORD len = name ? GetFinalPathNameByHandleA(h, name, cap, 0) : 0;
+    CloseHandle(h);
+    Str *result = len && len < cap ? ext_str_box_bytes(name, len) : ext_str_box_bytes("", 0);
+    free(name);
+    return result;
+#else
+    return realpath_str(path);
+#endif
+}
+
+// Before writing any bytes, check the resolved target and copy its ordinary
+// permission bits onto the open stage. Never rename over an unresolved link.
+I32 cfile_prepare_replacement(const void *stage, const Str *path) {
+    char *p = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
+    int error = 0;
+#ifdef _WIN32
+    (void)stage;
+    DWORD attr = GetFileAttributesA(p);
+    if (attr == INVALID_FILE_ATTRIBUTES) {
+        DWORD status = GetLastError();
+        if (status != ERROR_FILE_NOT_FOUND) error = til_win32_errno(status);
+    } else if (attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_READONLY)) {
+        error = EACCES;
+    }
+#else
+    struct stat st;
+    if (lstat(p, &st) != 0) {
+        if (errno != ENOENT) error = errno;
+    } else if (!S_ISREG(st.st_mode)) error = EINVAL;
+    else if (access(p, W_OK) != 0 || fchmod(fileno((FILE *)stage), st.st_mode & 0777) != 0) error = errno;
+#endif
+    free(p);
+    return error;
+}
+
 // --- Argv-based process execution (issue #345) ---
 //
 // system_cmd/spawn_cmd above hand a STRING to /bin/sh (or cmd.exe /c):
