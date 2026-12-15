@@ -15,9 +15,10 @@ priv display_name := proc(path: Str) returns Str {
 
 // The desktop picker returns an empty path on cancel. Replace the active
 // document only after the selected file has been read successfully.
-priv desktop_selection := proc(path: Str) returns OpenOutcome {
+priv desktop_selection := proc(path: Str, target: Str) returns OpenOutcome {
     if path.is_empty() { return OpenOutcome.Cancelled }
-    content := File.readfile(path)?
+    if target.is_empty() { return OpenOutcome.Failed(format("cannot resolve ", path)) }
+    content := File.readfile(target)?
     catch (err: FileError) { return OpenOutcome.Failed(err.to_str()) }
     return OpenOutcome.Opened(SelectedDocument(name=display_name(path), contents=content))
 }
@@ -29,40 +30,68 @@ priv prepare_replacement := ext_proc(stage: Dynamic, path: Str) returns shallow 
 DesktopFile := struct {
     doc := EditorDocument()
     save_path := "" // Only a desktop selection supplies this, never the displayed name.
+    saved_target := "" // Resolved path of the file actually read or written.
+    saved_contents := "" // Bytes last opened or saved at save_path, including an empty file.
 namespace:
-    open := func(mut self: DesktopFile, outcome: OpenOutcome, destination: Str = "") returns Bool {
+    open := func(mut self: DesktopFile, outcome: OpenOutcome) returns Bool {
         if !self.doc.apply_open(outcome) { return false }
-        self.save_path = destination.clone()
+        self.save_path = ""
+        self.saved_target = ""
+        self.saved_contents = ""
         return true
     }
     open_path := proc(mut self: DesktopFile, path: Str) returns Bool {
-        return self.open(desktop_selection(path), path)
+        target := resolve_path(path)
+        if !self.open(desktop_selection(path, target)) { return false }
+        self.save_path = path.clone()
+        self.saved_target = target.clone()
+        self.saved_contents = join(self.doc.lines, "\n")
+        return true
     }
     save := proc(mut self: DesktopFile, pick: SavePicker) {
+        retained := !self.save_path.is_empty()
         mut path := self.save_path.clone()
-        if path.is_empty() { path = pick("Save file", self.doc.filename) }
+        if !retained { path = pick("Save file", self.doc.filename) }
         if path.is_empty() { self.doc.status = "Cancelled"; return }
+        if retained && !File.exists(path) { self.save_failed("conflict: file removed; save elsewhere"); return }
         // Publish beside the actual target, but keep the name the user picked.
         mut target := resolve_path(path)
-        if target.is_empty() { target = path.clone() } // New file; checked again before writing.
+        if retained && (target.is_empty() || target != self.saved_target) {
+            self.save_failed("conflict: destination changed; save elsewhere"); return
+        }
+        new_file := target.is_empty()
+        if new_file { target = path.clone() }
         text := join(self.doc.lines, "\n")
-        producer: FileProducer = proc(stage: File) throws FileError, Str [target, text] {
+        ref expected: Str = self.saved_contents
+        producer: FileProducer = proc(stage: File) throws FileError, Str [path, target, text, retained, expected] {
             code := prepare_replacement(stage.handle, target)
             if code != 0 { throw format("prepare replacement '", target, "': ", cfile_error_message(code)) }
             stage.write(text)?
+            // Check as late as possible before publication. A newly picked
+            // destination has no previous version to compare against.
+            if retained {
+                current := File.readfile(target)?
+                if current != expected { throw "conflict: file changed on disk; save elsewhere" }
+                if resolve_path(path) != target { throw "conflict: destination changed; save elsewhere" }
+            }
         }
-        self.publish(path, target, producer)
-    }
-    publish := proc(mut self: DesktopFile, path: Str, target: Str, producer: FileProducer) {
-        File.replace_with(target, producer)?
-        catch (err: FileError) { self.save_failed(err.to_str()); return }
-        catch (err: Str) { self.save_failed(err); return }
+        if !self.publish(target, producer) { return }
         self.save_path = path.clone()
+        if new_file { self.saved_target = resolve_path(path) } else { self.saved_target = target.clone() }
+        self.saved_contents = text.clone()
         self.doc.filename = display_name(path)
         self.doc.dirty = false; self.doc.status = "Saved!"
+    }
+    publish := proc(mut self: DesktopFile, target: Str, producer: FileProducer) returns Bool {
+        File.replace_with(target, producer)?
+        catch (err: FileError) { self.save_failed(err.to_str()); return false }
+        catch (err: Str) { self.save_failed(err); return false }
+        return true
     }
     save_failed := func(mut self: DesktopFile, reason: Str) {
         self.doc.status = format("Save failed: ", reason)
         self.save_path = "" // Ask for a destination on the next Save.
+        self.saved_target = ""
+        self.saved_contents = ""
     }
 }

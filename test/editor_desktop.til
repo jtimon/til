@@ -96,7 +96,7 @@ test_partial_save := test() {
         stage.write("first line")?
         throw "injected write failure"
     }
-    file.publish(path, path, fail_after_prefix)
+    assert(!file.publish(path, fail_after_prefix))
     assert(file.doc.status.contains("injected write failure"))
     assert(!stage_path.is_empty()); assert(!File.exists(stage_path))
     assert_eq(Str, File.readfile(path)!, "original")
@@ -111,6 +111,101 @@ test_partial_save := test() {
     assert(!file.doc.dirty); assert_eq(Str, file.save_path, path)
     assert_eq(Str, File.readfile(path)!, "first line\nsecond line")
     File.remove(path)!
+}
+
+test_external_edit := test() {
+    path := File.temp_path()!
+    copy := format(path, "-copy")
+    File.writefile(path, "first\n")!
+    mut file := DesktopFile()
+    assert(file.open_path(path))
+    name := file.doc.filename.clone()
+    file.doc.edit("my draft")
+    File.writefile(path, "other\n")! // Same length as the file we opened.
+    file.save(never_pick)
+    assert(file.doc.status.contains("conflict: file changed on disk"))
+    assert(file.doc.dirty && file.save_path.is_empty())
+    assert_eq(Str, file.doc.filename, name)
+    assert_eq(Str, File.readfile(path)!, "other\n")
+
+    cancel_copy := proc(_title: Str, _suggested: Str) returns Str { noop_proc(); return "" }
+    file.save(cancel_copy)
+    assert(file.doc.dirty); assert_eq(Str, file.doc.lines[0], "my draft")
+    choose_copy := proc(_title: Str, suggested: Str) returns Str [name, copy] {
+        noop_proc(); assert_eq(Str, suggested, name); return copy.clone()
+    }
+    file.save(choose_copy)
+    assert(!file.doc.dirty); assert_eq(Str, file.save_path, copy)
+    assert_eq(Str, File.readfile(copy)!, "my draft")
+    assert_eq(Str, File.readfile(path)!, "other\n")
+
+    // Each successful Save becomes the version checked by the next one.
+    file.doc.edit("second draft\n")
+    file.save(never_pick)
+    assert(!file.doc.dirty); assert_eq(Str, File.readfile(copy)!, "second draft\n")
+    File.writefile(copy, "my draft")!
+    file.doc.edit("third draft")
+    file.save(never_pick)
+    assert(file.doc.status.contains("conflict: file changed on disk"))
+    assert(file.doc.dirty); assert_eq(Str, file.doc.lines[0], "third draft")
+    assert_eq(Str, File.readfile(copy)!, "my draft")
+    File.remove(copy)!; File.remove(path)!
+}
+
+test_external_deletion := test() {
+    path := File.temp_path()!
+    mut file := DesktopFile()
+    assert(file.open_path(path)) // Even an empty file can be deleted externally.
+    file.doc.edit("recover me")
+    File.remove(path)!
+    file.save(never_pick)
+    assert(file.doc.status.contains("conflict: file removed"))
+    assert(file.doc.dirty && file.save_path.is_empty())
+    assert(!File.exists(path))
+    recovered := format(path, "-recovered")
+    choose_recovery := proc(_title: Str, _suggested: Str) returns Str [recovered] {
+        noop_proc(); return recovered.clone()
+    }
+    file.save(choose_recovery)
+    assert(!file.doc.dirty); assert(!File.exists(path))
+    assert_eq(Str, File.readfile(recovered)!, "recover me")
+    File.remove(recovered)!
+}
+
+test_retargeted_link := test() {
+    if host_os() == "windows" { return }
+    first := File.temp_path()!; second := File.temp_path()!
+    link := format(first, "-link"); copy := format(first, "-copy")
+    File.writefile(first, "same")!; File.writefile(second, "same")!
+    assert(Cmd.new("ln", "-s", first.strip_prefix("tmp/"), link).run() == 0)
+    mut file := DesktopFile()
+    assert(file.open_path(link))
+    name := file.doc.filename.clone()
+    file.doc.edit("my draft")
+    File.remove(link)!
+    assert(Cmd.new("ln", "-s", second.strip_prefix("tmp/"), link).run() == 0)
+    file.save(never_pick)
+    assert_eq(Str, File.readfile(second)!, "same")
+    assert_eq(Str, File.readfile(first)!, "same")
+    assert(file.doc.status.contains("conflict: destination changed"))
+    assert(file.doc.dirty && file.save_path.is_empty())
+    assert_eq(Str, file.doc.filename, name); assert_eq(Str, file.doc.lines[0], "my draft")
+
+    save_copy := proc(_title: Str, suggested: Str) returns Str [name, copy] {
+        noop_proc(); assert_eq(Str, suggested, name); return copy.clone()
+    }
+    file.save(save_copy)
+    assert(!file.doc.dirty); assert_eq(Str, File.readfile(copy)!, "my draft")
+    // A freshly saved path can itself be replaced by a link to identical bytes.
+    File.writefile(second, "my draft")!
+    File.remove(copy)!
+    assert(Cmd.new("ln", "-s", second.strip_prefix("tmp/"), copy).run() == 0)
+    file.doc.edit("later edit")
+    file.save(never_pick)
+    assert(file.doc.status.contains("conflict: destination changed"))
+    assert(file.doc.dirty); assert_eq(Str, file.doc.lines[0], "later edit")
+    assert_eq(Str, File.readfile(second)!, "my draft")
+    File.remove(copy)!; File.remove(link)!; File.remove(first)!; File.remove(second)!
 }
 
 test_save_through_link := test() {
