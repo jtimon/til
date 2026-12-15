@@ -4541,6 +4541,25 @@ Str *cfile_replacement_target(const Str *path) {
 #endif
 }
 
+// Publish a closed sibling without replacing any directory entry. A collision
+// is distinct from other errors. Once link succeeds the save is committed,
+// even if removing the staging name subsequently fails.
+I32 cfile_publish_new(const Str *stage, const Str *path, I32 *cleanup) {
+    char *s = dup_n((const char *)TIL_OWN_GET(I8, stage->c_str), stage->count);
+    char *d = dup_n((const char *)TIL_OWN_GET(I8, path->c_str), path->count);
+    int error = 0;
+    *cleanup = 0;
+#ifdef _WIN32
+    if (!MoveFileExA(s, d, 0)) error = til_win32_errno(GetLastError());
+#else
+    if (link(s, d) != 0) error = errno;
+    else if (unlink(s) != 0) *cleanup = errno;
+#endif
+    free(s);
+    free(d);
+    return error == EEXIST ? -1 : error;
+}
+
 // Before writing any bytes, check the resolved target and copy its ordinary
 // permission bits onto the open stage. Never rename over an unresolved link.
 I32 cfile_prepare_replacement(const void *stage, const Str *path) {

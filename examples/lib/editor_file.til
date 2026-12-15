@@ -26,6 +26,42 @@ priv desktop_selection := proc(path: Str, target: Str) returns OpenOutcome {
 priv SavePicker := proc(Str, Str) returns Str
 priv resolve_path := ext_proc(path: Str) returns Str ext_symbol "cfile_replacement_target" {}
 priv prepare_replacement := ext_proc(stage: Dynamic, path: Str) returns shallow I32 ext_symbol "cfile_prepare_replacement" {}
+priv publish_new := ext_proc(stage: Str, path: Str, mut cleanup: I32) returns shallow I32 ext_symbol "cfile_publish_new" {}
+
+// Keep the destination absent until the complete file can be installed.
+// Only clean up a stage we successfully reserved ourselves.
+priv create_staged := proc(path: Str, producer: FileProducer) returns Str throws FileError, Str {
+    process_id := ext_proc() returns shallow I32 {}
+    stage := format(path, ".", process_id(), ".tmp")
+    mut out := File.create_exclusive(stage)?
+    return finish_create(out, stage, path, producer)?
+}
+
+priv finish_create := proc(mut out: File, stage: Str, path: Str, producer: FileProducer) returns Str throws Str {
+    mut failure := Option(Str).None
+    producer(out)?
+    catch (err: FileError) { failure = Option(Str).Some(err.to_str()) }
+    catch (err: Str) { failure = Option(Str).Some(err.clone()) }
+    out.close()?
+    catch (err: FileError) {
+        if failure.is_some() { failure = Option(Str).Some(format(failure.unwrap(), "; cleanup: ", err.to_str())) }
+        else { failure = Option(Str).Some(err.to_str()) }
+    }
+    if failure.is_none() {
+        mut cleanup: I32 = 0
+        code := publish_new(stage, path, cleanup)
+        if code == 0 {
+            if cleanup != 0 { return format("Saved; staging file left behind: ", stage, ": ", cfile_error_message(cleanup)) }
+            return "Saved!"
+        }
+        if code == -1 { failure = Option(Str).Some("conflict: destination appeared; save elsewhere") }
+        else { failure = Option(Str).Some(FileError.new("publish", path, code).to_str()) }
+    }
+    message: Str = failure.unwrap().clone()
+    File.remove(stage)?
+    catch (err: FileError) { throw format(message, "; staging file left behind: ", err.to_str()) }
+    throw message
+}
 
 DesktopFile := struct {
     doc := EditorDocument()
@@ -63,9 +99,11 @@ namespace:
         if new_file { target = path.clone() }
         text := join(self.doc.lines, "\n")
         ref expected: Str = self.saved_contents
-        producer: FileProducer = proc(stage: File) throws FileError, Str [path, target, text, retained, expected] {
-            code := prepare_replacement(stage.handle, target)
-            if code != 0 { throw format("prepare replacement '", target, "': ", cfile_error_message(code)) }
+        producer: FileProducer = proc(stage: File) throws FileError, Str [path, target, text, retained, expected, new_file] {
+            if !new_file {
+                code := prepare_replacement(stage.handle, target)
+                if code != 0 { throw format("prepare replacement '", target, "': ", cfile_error_message(code)) }
+            }
             stage.write(text)?
             // Check as late as possible before publication. A newly picked
             // destination has no previous version to compare against.
@@ -75,17 +113,25 @@ namespace:
                 if resolve_path(path) != target { throw "conflict: destination changed; save elsewhere" }
             }
         }
-        if !self.publish(target, producer) { return }
+        if !self.publish(target, producer, new_file) { return }
         self.save_path = path.clone()
         if new_file { self.saved_target = resolve_path(path) } else { self.saved_target = target.clone() }
         self.saved_contents = text.clone()
         self.doc.filename = display_name(path)
-        self.doc.dirty = false; self.doc.status = "Saved!"
+        self.doc.dirty = false
     }
-    publish := proc(mut self: DesktopFile, target: Str, producer: FileProducer) returns Bool {
+    publish := proc(mut self: DesktopFile, target: Str, producer: FileProducer, new_file: Bool = false) returns Bool {
+        if new_file {
+            status := create_staged(target, producer)?
+            catch (err: FileError) { self.save_failed(err.to_str()); return false }
+            catch (err: Str) { self.save_failed(err); return false }
+            self.doc.status = status
+            return true
+        }
         File.replace_with(target, producer)?
         catch (err: FileError) { self.save_failed(err.to_str()); return false }
         catch (err: Str) { self.save_failed(err); return false }
+        self.doc.status = "Saved!"
         return true
     }
     save_failed := func(mut self: DesktopFile, reason: Str) {

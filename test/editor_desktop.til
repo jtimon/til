@@ -113,6 +113,33 @@ test_partial_save := test() {
     File.remove(path)!
 }
 
+test_new_destination_appears := test() {
+    reserved := File.temp_path()!
+    path := format(reserved, "-new"); copy := format(reserved, "-copy")
+    mut file := DesktopFile()
+    file.doc.edit("my draft")
+    mut stage_path := ""
+    competing_write: FileProducer = proc(stage: File) throws FileError, Str [path, mut stage_path] {
+        stage_path = stage.path.clone()
+        stage.write("my draft")?
+        if File.exists(path) { throw "destination already existed before competing write" }
+        File.writefile(path, "other writer")?
+    }
+    published := file.publish(path, competing_write, new_file=true)
+    assert_eq(Str, File.readfile(path)!, "other writer")
+    assert(!published); assert(file.doc.status.contains("conflict: destination appeared"))
+    assert(file.doc.dirty && file.save_path.is_empty())
+    assert_eq(Str, file.doc.lines[0], "my draft")
+    assert(!stage_path.is_empty()); assert(!File.exists(stage_path))
+
+    pick_copy := proc(_title: Str, _suggested: Str) returns Str [copy] { noop_proc(); return copy.clone() }
+    file.save(pick_copy)
+    assert(!file.doc.dirty); assert_eq(Str, file.save_path, copy)
+    assert_eq(Str, File.readfile(copy)!, "my draft")
+    assert_eq(Str, File.readfile(path)!, "other writer")
+    File.remove(copy)!; File.remove(path)!; File.remove(reserved)!
+}
+
 test_external_edit := test() {
     path := File.temp_path()!
     copy := format(path, "-copy")

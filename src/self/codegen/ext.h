@@ -376,6 +376,7 @@ void *cfile_open(const Str *path, Bool is_write);
 void *cfile_open_checked(const Str *path, I32 mode, I32 *error);
 Str *cfile_replacement_target(const Str *path);
 I32 cfile_prepare_replacement(const void *stage, const Str *path);
+I32 cfile_publish_new(const Str *stage, const Str *path, I32 *cleanup);
 I32 cfile_write_checked(const void *handle, const Str *s);
 I32 cfile_close_checked(const void *handle);
 Str *cfile_read_all_checked(const void *handle, I32 *error);
