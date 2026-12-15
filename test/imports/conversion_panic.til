@@ -1,0 +1,3 @@
+mode cli
+import("conversions")
+main:=proc(pattern:I64,kind:I64,lane:I64){mut raw:U32=0x7fc01234;if pattern==1 {raw=0x7f800000};if pattern==2 {raw=0xff800000};if pattern==3 {raw=0x4f000000};if pattern==4 {raw=0xcf000001};if pattern==5 {raw=0x4f800000};if pattern==6 {raw=0xbf800000};mut f:F32=0;memcpy(to_ptr(f),to_ptr(raw),4);mut v:=make_float(1,2,3,4);v.set(lane.to_usize(),own f.clone())!;if kind==0 {float_signed(v)} else if kind==1 {float_unsigned(v)} else if kind==2 {scalar_i(f)} else {scalar_u(f)}}

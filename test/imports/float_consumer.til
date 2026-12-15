@@ -1,0 +1,13 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libfloat_arithmetic.so")
+F4:=Simd(F32,4)
+divide:=ext_func(shallow a:F32,shallow b:F32) returns shallow F32 {}
+fused:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32) returns shallow F32 {}
+separate:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32) returns shallow F32 {}
+divide4:=ext_func(shallow a:F4,shallow b:F4) returns shallow F4 {}
+fused4:=ext_func(shallow a:F4,shallow b:F4,shallow c:F4) returns shallow F4 {}
+separate4:=ext_func(shallow a:F4,shallow b:F4,shallow c:F4) returns shallow F4 {}
+broadcast:=ext_func(shallow a:F32) returns shallow F4 {}
+import("float_checks")
+priv run_checks := float_checks()
+main := proc() { run_checks() }

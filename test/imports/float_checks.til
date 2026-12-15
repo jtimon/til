@@ -1,0 +1,25 @@
+mode lib
+
+float_checks := macro() returns FuncDef {
+    return proc() {
+        mut seed:F32=4097
+        seed=seed+0
+        assert_eq(F32,fused(seed,seed,-16785408),1)
+        assert_eq(F32,separate(seed,seed,-16785408),0)
+        a:=broadcast(seed)
+        c:=broadcast(-16785408)
+        f:=fused4(a,a,c)
+        s:=separate4(a,a,c)
+        assert_eq(F32,f[2],1)
+        assert_eq(F32,s[2],0)
+        q:=divide4(broadcast(6),broadcast(2))
+        assert_eq(F32,q[3],3)
+        positive:=divide(1,0)
+        negative:=divide(1,-0.0)
+        nan:=divide(0,0)
+        assert(positive>1e30)
+        assert(negative< -1e30)
+        assert(nan!=nan)
+        println("float arithmetic PASS")
+    }
+}

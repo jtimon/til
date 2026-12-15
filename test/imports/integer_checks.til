@@ -1,0 +1,26 @@
+mode lib
+
+integer_checks := macro() returns FuncDef {
+    return proc() {
+        a:=s_new(I32.MIN,I32.MAX,-1,0)
+        b:=s_new(-1,1,0,1)
+        d:=s_div(a,b)
+        assert_eq(I32,s_lane(d,0)!,I32.MIN)
+        assert_eq(I32,s_lane(d,2)!,0)
+        added:=s_add(a,b)
+        assert_eq(I32,s_lane(added,1)!,I32.MIN)
+        u:=u_new(U32.MAX,0,1,2147483648)
+        v:=u_splat(1)
+        q:=u_add(u,v)
+        assert_eq(U32,u_lane(q,0)!,0)
+        sum:=u_sum(u)
+        assert_eq(U32,sum,2147483648)
+        input:=I32.[-1,-2,3,4,5,6,7,8]
+        assert_eq(I64,s_read(input,0)!,-1)
+        assert_eq(I64,s_read(input,7)!,8)
+        mut caught:=false
+        s_read(input,USize.MAX)? catch(err:OutOfBounds){caught=true}
+        assert(caught)
+        println("integer SIMD PASS")
+    }
+}

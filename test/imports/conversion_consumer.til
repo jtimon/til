@@ -1,0 +1,15 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libconversions.so")
+F4:=Simd(F32,4)
+S4:=Simd(I32,4)
+U4:=Simd(U32,4)
+make_float:=ext_func(shallow a:F32,shallow b:F32,shallow c:F32,shallow d:F32) returns shallow F4 {}
+float_signed:=ext_func(shallow v:F4) returns shallow S4 {}
+float_unsigned:=ext_func(shallow v:F4) returns shallow U4 {}
+to_unsigned:=ext_func(shallow v:S4) returns shallow U4 {}
+to_signed:=ext_func(shallow v:U4) returns shallow S4 {}
+unsigned_float:=ext_func(shallow v:U4) returns shallow F4 {}
+once:=ext_func(mut trace:[1]I32,shallow v:S4) returns shallow F4 throws OutOfBounds {}
+import("conversion_checks")
+priv run_checks := conversion_checks()
+main := proc() { run_checks() }

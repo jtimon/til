@@ -1,0 +1,33 @@
+mode lib<T: Type>
+
+priv V := Simd(T,4)
+priv Mask := Simd(Bool,4)
+priv Floats := Simd(F32,4)
+
+op_add := func(a:V,b:V) returns V {return a.add(b)}
+op_sub := func(a:V,b:V) returns V {return a.sub(b)}
+op_mul := func(a:V,b:V) returns V {return a.mul(b)}
+op_div := func(a:V,b:V) returns V {return a.div(b)}
+op_band := func(a:V,b:V) returns V {return a.band(b)}
+op_bor := func(a:V,b:V) returns V {return a.bor(b)}
+op_bxor := func(a:V,b:V) returns V {return a.bxor(b)}
+op_eq := func(a:V,b:V) returns Mask {return a.eq(b)}
+op_neq := func(a:V,b:V) returns Mask {return a.neq(b)}
+op_lt := func(a:V,b:V) returns Mask {return a.lt(b)}
+op_lte := func(a:V,b:V) returns Mask {return a.lte(b)}
+op_gt := func(a:V,b:V) returns Mask {return a.gt(b)}
+op_gte := func(a:V,b:V) returns Mask {return a.gte(b)}
+op_new := func(a:T,b:T,c:T,d:T) returns V {return V.new(a,b,c,d)}
+op_splat := func(a:T) returns V {return V.splat(a)}
+op_zero := func() returns V {return V.zero()}
+op_bnot := func(a:V) returns V {return a.bnot()}
+op_sum := func(a:V) returns T {return a.reduce_add()}
+op_select := func(m:Mask,a:V,b:V) returns V {return V.select(m,a,b)}
+op_forward := func(a:V,b:V) returns V {return op_add(op_sub(a,b),b)}
+op_three := func(a:V,b:V,c:V) returns V {return a+b+c}
+op_mixed := func(x:T,a:V,pick:Bool,b:V) returns V {mut v:=b.clone();if pick {v=a.clone()};v.set(0,own x)!;return v}
+op_float_mix := func(a:V,f:Floats,b:V) returns V {if f[0]>0 {return a+b};return a-b}
+op_lane := func(a:V,i:USize) returns T throws OutOfBounds {return a.get(i)?}
+op_set := func(a:V,i:USize,x:T) returns V {mut v:=a.clone();v.set(i,own x)? catch(err:OutOfBounds){};return v}
+op_read := func(a:[8]T,i:USize) returns I64 throws OutOfBounds {ref value:T=a.get(i)?;return value.clone()}
+op_write := func(mut a:[8]T,i:USize,x:T) throws OutOfBounds {a.set(i,own x)?}

@@ -1,0 +1,131 @@
+mode lib
+
+arithI8 := import("integer_arithmetic_ops", T = I8, Wide = I64, Bits = 8)
+arithU8 := import("integer_arithmetic_ops", T = U8, Wide = U64, Bits = 8)
+arithI16 := import("integer_arithmetic_ops", T = I16, Wide = I64, Bits = 16)
+arithU16 := import("integer_arithmetic_ops", T = U16, Wide = U64, Bits = 16)
+arithI32 := import("integer_arithmetic_ops", T = I32, Wide = I64, Bits = 32)
+arithU32 := import("integer_arithmetic_ops", T = U32, Wide = U64, Bits = 32)
+arithI64 := import("integer_arithmetic_ops", T = I64, Wide = I64, Bits = 64)
+arithU64 := import("integer_arithmetic_ops", T = U64, Wide = U64, Bits = 64)
+
+num_I8_div := func(a: I8, b: I8) returns I8 { return arithI8.op_div(a,b) }
+num_I8_div_relay := func(a: I8, b: I8) returns I8 { return arithI8.relay_div(a,b) }
+num_I8_div_wide := func(a: I8, b: I8) returns I64 { return arithI8.wide_div(a,b) }
+num_I8_mod := func(a: I8, b: I8) returns I8 { return arithI8.op_mod(a,b) }
+num_I8_mod_relay := func(a: I8, b: I8) returns I8 { return arithI8.relay_mod(a,b) }
+num_I8_mod_wide := func(a: I8, b: I8) returns I64 { return arithI8.wide_mod(a,b) }
+num_I8_shl := func(a: I8, b: I8) returns I8 { return arithI8.op_shl(a,b) }
+num_I8_shl_relay := func(a: I8, b: I8) returns I8 { return arithI8.relay_shl(a,b) }
+num_I8_shl_wide := func(a: I8, b: I8) returns I64 { return arithI8.wide_shl(a,b) }
+num_I8_shr := func(a: I8, b: I8) returns I8 { return arithI8.op_shr(a,b) }
+num_I8_shr_relay := func(a: I8, b: I8) returns I8 { return arithI8.relay_shr(a,b) }
+num_I8_shr_wide := func(a: I8, b: I8) returns I64 { return arithI8.wide_shr(a,b) }
+constant_I8 := func(a: I8) returns I8 { return arithI8.constant(a) }
+
+num_U8_div := func(a: U8, b: U8) returns U8 { return arithU8.op_div(a,b) }
+num_U8_div_relay := func(a: U8, b: U8) returns U8 { return arithU8.relay_div(a,b) }
+num_U8_div_wide := func(a: U8, b: U8) returns U64 { return arithU8.wide_div(a,b) }
+num_U8_mod := func(a: U8, b: U8) returns U8 { return arithU8.op_mod(a,b) }
+num_U8_mod_relay := func(a: U8, b: U8) returns U8 { return arithU8.relay_mod(a,b) }
+num_U8_mod_wide := func(a: U8, b: U8) returns U64 { return arithU8.wide_mod(a,b) }
+num_U8_shl := func(a: U8, b: U8) returns U8 { return arithU8.op_shl(a,b) }
+num_U8_shl_relay := func(a: U8, b: U8) returns U8 { return arithU8.relay_shl(a,b) }
+num_U8_shl_wide := func(a: U8, b: U8) returns U64 { return arithU8.wide_shl(a,b) }
+num_U8_shr := func(a: U8, b: U8) returns U8 { return arithU8.op_shr(a,b) }
+num_U8_shr_relay := func(a: U8, b: U8) returns U8 { return arithU8.relay_shr(a,b) }
+num_U8_shr_wide := func(a: U8, b: U8) returns U64 { return arithU8.wide_shr(a,b) }
+constant_U8 := func(a: U8) returns U8 { return arithU8.constant(a) }
+
+num_I16_div := func(a: I16, b: I16) returns I16 { return arithI16.op_div(a,b) }
+num_I16_div_relay := func(a: I16, b: I16) returns I16 { return arithI16.relay_div(a,b) }
+num_I16_div_wide := func(a: I16, b: I16) returns I64 { return arithI16.wide_div(a,b) }
+num_I16_mod := func(a: I16, b: I16) returns I16 { return arithI16.op_mod(a,b) }
+num_I16_mod_relay := func(a: I16, b: I16) returns I16 { return arithI16.relay_mod(a,b) }
+num_I16_mod_wide := func(a: I16, b: I16) returns I64 { return arithI16.wide_mod(a,b) }
+num_I16_shl := func(a: I16, b: I16) returns I16 { return arithI16.op_shl(a,b) }
+num_I16_shl_relay := func(a: I16, b: I16) returns I16 { return arithI16.relay_shl(a,b) }
+num_I16_shl_wide := func(a: I16, b: I16) returns I64 { return arithI16.wide_shl(a,b) }
+num_I16_shr := func(a: I16, b: I16) returns I16 { return arithI16.op_shr(a,b) }
+num_I16_shr_relay := func(a: I16, b: I16) returns I16 { return arithI16.relay_shr(a,b) }
+num_I16_shr_wide := func(a: I16, b: I16) returns I64 { return arithI16.wide_shr(a,b) }
+constant_I16 := func(a: I16) returns I16 { return arithI16.constant(a) }
+
+num_U16_div := func(a: U16, b: U16) returns U16 { return arithU16.op_div(a,b) }
+num_U16_div_relay := func(a: U16, b: U16) returns U16 { return arithU16.relay_div(a,b) }
+num_U16_div_wide := func(a: U16, b: U16) returns U64 { return arithU16.wide_div(a,b) }
+num_U16_mod := func(a: U16, b: U16) returns U16 { return arithU16.op_mod(a,b) }
+num_U16_mod_relay := func(a: U16, b: U16) returns U16 { return arithU16.relay_mod(a,b) }
+num_U16_mod_wide := func(a: U16, b: U16) returns U64 { return arithU16.wide_mod(a,b) }
+num_U16_shl := func(a: U16, b: U16) returns U16 { return arithU16.op_shl(a,b) }
+num_U16_shl_relay := func(a: U16, b: U16) returns U16 { return arithU16.relay_shl(a,b) }
+num_U16_shl_wide := func(a: U16, b: U16) returns U64 { return arithU16.wide_shl(a,b) }
+num_U16_shr := func(a: U16, b: U16) returns U16 { return arithU16.op_shr(a,b) }
+num_U16_shr_relay := func(a: U16, b: U16) returns U16 { return arithU16.relay_shr(a,b) }
+num_U16_shr_wide := func(a: U16, b: U16) returns U64 { return arithU16.wide_shr(a,b) }
+constant_U16 := func(a: U16) returns U16 { return arithU16.constant(a) }
+
+num_I32_div := func(a: I32, b: I32) returns I32 { return arithI32.op_div(a,b) }
+num_I32_div_relay := func(a: I32, b: I32) returns I32 { return arithI32.relay_div(a,b) }
+num_I32_div_wide := func(a: I32, b: I32) returns I64 { return arithI32.wide_div(a,b) }
+num_I32_mod := func(a: I32, b: I32) returns I32 { return arithI32.op_mod(a,b) }
+num_I32_mod_relay := func(a: I32, b: I32) returns I32 { return arithI32.relay_mod(a,b) }
+num_I32_mod_wide := func(a: I32, b: I32) returns I64 { return arithI32.wide_mod(a,b) }
+num_I32_shl := func(a: I32, b: I32) returns I32 { return arithI32.op_shl(a,b) }
+num_I32_shl_relay := func(a: I32, b: I32) returns I32 { return arithI32.relay_shl(a,b) }
+num_I32_shl_wide := func(a: I32, b: I32) returns I64 { return arithI32.wide_shl(a,b) }
+num_I32_shr := func(a: I32, b: I32) returns I32 { return arithI32.op_shr(a,b) }
+num_I32_shr_relay := func(a: I32, b: I32) returns I32 { return arithI32.relay_shr(a,b) }
+num_I32_shr_wide := func(a: I32, b: I32) returns I64 { return arithI32.wide_shr(a,b) }
+constant_I32 := func(a: I32) returns I32 { return arithI32.constant(a) }
+
+num_U32_div := func(a: U32, b: U32) returns U32 { return arithU32.op_div(a,b) }
+num_U32_div_relay := func(a: U32, b: U32) returns U32 { return arithU32.relay_div(a,b) }
+num_U32_div_wide := func(a: U32, b: U32) returns U64 { return arithU32.wide_div(a,b) }
+num_U32_mod := func(a: U32, b: U32) returns U32 { return arithU32.op_mod(a,b) }
+num_U32_mod_relay := func(a: U32, b: U32) returns U32 { return arithU32.relay_mod(a,b) }
+num_U32_mod_wide := func(a: U32, b: U32) returns U64 { return arithU32.wide_mod(a,b) }
+num_U32_shl := func(a: U32, b: U32) returns U32 { return arithU32.op_shl(a,b) }
+num_U32_shl_relay := func(a: U32, b: U32) returns U32 { return arithU32.relay_shl(a,b) }
+num_U32_shl_wide := func(a: U32, b: U32) returns U64 { return arithU32.wide_shl(a,b) }
+num_U32_shr := func(a: U32, b: U32) returns U32 { return arithU32.op_shr(a,b) }
+num_U32_shr_relay := func(a: U32, b: U32) returns U32 { return arithU32.relay_shr(a,b) }
+num_U32_shr_wide := func(a: U32, b: U32) returns U64 { return arithU32.wide_shr(a,b) }
+constant_U32 := func(a: U32) returns U32 { return arithU32.constant(a) }
+
+num_I64_div := func(a: I64, b: I64) returns I64 { return arithI64.op_div(a,b) }
+num_I64_div_relay := func(a: I64, b: I64) returns I64 { return arithI64.relay_div(a,b) }
+num_I64_div_wide := func(a: I64, b: I64) returns I64 { return arithI64.wide_div(a,b) }
+num_I64_mod := func(a: I64, b: I64) returns I64 { return arithI64.op_mod(a,b) }
+num_I64_mod_relay := func(a: I64, b: I64) returns I64 { return arithI64.relay_mod(a,b) }
+num_I64_mod_wide := func(a: I64, b: I64) returns I64 { return arithI64.wide_mod(a,b) }
+num_I64_shl := func(a: I64, b: I64) returns I64 { return arithI64.op_shl(a,b) }
+num_I64_shl_relay := func(a: I64, b: I64) returns I64 { return arithI64.relay_shl(a,b) }
+num_I64_shl_wide := func(a: I64, b: I64) returns I64 { return arithI64.wide_shl(a,b) }
+num_I64_shr := func(a: I64, b: I64) returns I64 { return arithI64.op_shr(a,b) }
+num_I64_shr_relay := func(a: I64, b: I64) returns I64 { return arithI64.relay_shr(a,b) }
+num_I64_shr_wide := func(a: I64, b: I64) returns I64 { return arithI64.wide_shr(a,b) }
+constant_I64 := func(a: I64) returns I64 { return arithI64.constant(a) }
+
+num_U64_div := func(a: U64, b: U64) returns U64 { return arithU64.op_div(a,b) }
+num_U64_div_relay := func(a: U64, b: U64) returns U64 { return arithU64.relay_div(a,b) }
+num_U64_div_wide := func(a: U64, b: U64) returns U64 { return arithU64.wide_div(a,b) }
+num_U64_mod := func(a: U64, b: U64) returns U64 { return arithU64.op_mod(a,b) }
+num_U64_mod_relay := func(a: U64, b: U64) returns U64 { return arithU64.relay_mod(a,b) }
+num_U64_mod_wide := func(a: U64, b: U64) returns U64 { return arithU64.wide_mod(a,b) }
+num_U64_shl := func(a: U64, b: U64) returns U64 { return arithU64.op_shl(a,b) }
+num_U64_shl_relay := func(a: U64, b: U64) returns U64 { return arithU64.relay_shl(a,b) }
+num_U64_shl_wide := func(a: U64, b: U64) returns U64 { return arithU64.wide_shl(a,b) }
+num_U64_shr := func(a: U64, b: U64) returns U64 { return arithU64.op_shr(a,b) }
+num_U64_shr_relay := func(a: U64, b: U64) returns U64 { return arithU64.relay_shr(a,b) }
+num_U64_shr_wide := func(a: U64, b: U64) returns U64 { return arithU64.wide_shr(a,b) }
+constant_U64 := func(a: U64) returns U64 { return arithU64.constant(a) }
+
+operand:=func(mut trace:I64,value:I64) returns I64{trace=trace*10+value;return value}
+ordered_div:=func(mut trace:I64) returns I64{return operand(trace,8).div(operand(trace,2))}
+ordered_mod:=func(mut trace:I64) returns I64{return operand(trace,8).mod(operand(trace,3))}
+ordered_shift:=func(mut trace:I64) returns I64{return operand(trace,1).shl(operand(trace,2))}
+ordered_zero:=func(mut trace:I64) returns I64{return operand(trace,8).div(operand(trace,0))}
+discarded:=func(mut trace:I64,value:I64) returns I64{operand(trace,value).div(0);operand(trace,value).shl(-1);return trace}
+size_div:=func(a:USize,b:USize) returns USize{return a.div(b)}
+ptr_shift:=func(a:UPtr,b:UPtr) returns UPtr{return a.shr(b)}

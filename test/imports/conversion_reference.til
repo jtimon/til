@@ -1,0 +1,5 @@
+mode cli
+import("conversions")
+import("conversion_checks")
+priv run_checks := conversion_checks()
+main := proc() { run_checks() }

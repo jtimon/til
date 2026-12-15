@@ -1,0 +1,5 @@
+mode cli
+import("float_arithmetic")
+import("float_checks")
+priv run_checks := float_checks()
+main := proc() { run_checks() }

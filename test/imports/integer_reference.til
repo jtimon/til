@@ -1,0 +1,5 @@
+mode cli
+import("integer_simd")
+import("integer_checks")
+priv run_checks := integer_checks()
+main := proc() { run_checks() }

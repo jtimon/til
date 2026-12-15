@@ -1,0 +1,12 @@
+mode pure
+F4:=Simd(F32,4)
+divide:=func(a:F32,b:F32) returns F32 { return a/b }
+divide4:=func(a:F4,b:F4) returns F4 { return a/b }
+fused:=func(a:F32,b:F32,c:F32) returns F32 { return a.fma(b,c) }
+fused4:=func(a:F4,b:F4,c:F4) returns F4 { return a.fma(b,c) }
+separate:=func(a:F32,b:F32,c:F32) returns F32 { return a*b+c }
+separate4:=func(a:F4,b:F4,c:F4) returns F4 { return a*b+c }
+broadcast:=func(a:F32) returns F4 { return F4.splat(a) }
+priv step:=func(mut trace:[1]F32,value:F32,digit:F32) returns F32 throws OutOfBounds { ref old:F32=trace.get(0)?; trace.set(0,own (old*10+digit))?; return value }
+ordered_fma:=func(mut trace:[1]F32) returns F32 throws OutOfBounds { return step(trace,4097,1)?.fma(step(trace,4097,2)?,step(trace,-16785408,3)?) }
+ordered_div:=func(mut trace:[1]F32) returns F32 throws OutOfBounds { return step(trace,6,1)?/step(trace,2,2)? }

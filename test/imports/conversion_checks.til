@@ -1,0 +1,24 @@
+mode lib
+
+conversion_checks := macro() returns FuncDef {
+    return proc() {
+        v:=make_float(-1.75,1.75,-0.75,2147483520)
+        s:=float_signed(v)
+        assert_eq(I32,s[0],-1)
+        assert_eq(I32,s[1],1)
+        assert_eq(I32,s[2],0)
+        u:=to_unsigned(s)
+        assert_eq(U32,u[0],U32.MAX)
+        back:=to_signed(u)
+        assert_eq(I32,back[0],-1)
+        f:=unsigned_float(u)
+        assert_eq(F32,f[0],4294967296)
+        positive:=float_unsigned(make_float(4294967040,2147483648,-0.75,1.75))
+        assert_eq(U32,positive[0],4294967040)
+        mut trace:=I32.[0]
+        converted:=once(trace,s)!
+        assert_eq(I32,trace[0],1)
+        assert_eq(F32,converted[0],-1)
+        println("conversions PASS")
+    }
+}

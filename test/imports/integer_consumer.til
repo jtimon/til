@@ -1,0 +1,17 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libinteger_simd.so")
+S4:=Simd(I32,4)
+U4:=Simd(U32,4)
+s_new:=ext_func(shallow a:I32,shallow b:I32,shallow c:I32,shallow d:I32) returns shallow S4 {}
+s_div:=ext_func(shallow a:S4,shallow b:S4) returns shallow S4 {}
+s_add:=ext_func(shallow a:S4,shallow b:S4) returns shallow S4 {}
+s_lane:=ext_func(shallow a:S4,shallow i:USize) returns shallow I32 throws OutOfBounds {}
+u_new:=ext_func(shallow a:U32,shallow b:U32,shallow c:U32,shallow d:U32) returns shallow U4 {}
+u_splat:=ext_func(shallow a:U32) returns shallow U4 {}
+u_add:=ext_func(shallow a:U4,shallow b:U4) returns shallow U4 {}
+u_lane:=ext_func(shallow a:U4,shallow i:USize) returns shallow U32 throws OutOfBounds {}
+u_sum:=ext_func(shallow a:U4) returns shallow U32 {}
+s_read:=ext_func(a:[8]I32,shallow i:USize) returns shallow I64 throws OutOfBounds {}
+import("integer_checks")
+priv run_checks := integer_checks()
+main := proc() { run_checks() }

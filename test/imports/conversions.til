@@ -1,0 +1,20 @@
+mode pure
+F4:=Simd(F32,4)
+S4:=Simd(I32,4)
+U4:=Simd(U32,4)
+to_unsigned:=func(v:S4) returns U4 {return v.cast(U32)}
+to_signed:=func(v:U4) returns S4 {return v.cast(I32)}
+signed_float:=func(v:S4) returns F4 {return v.cast(F32)}
+unsigned_float:=func(v:U4) returns F4 {return v.cast(F32)}
+float_signed:=func(v:F4) returns S4 {return cast(v,S4)}
+float_unsigned:=func(v:F4) returns U4 {return v.cast(U32)}
+scalar_signed:=func(v:I32) returns F32 {return v.cast(F32)}
+scalar_unsigned:=func(v:U32) returns F32 {return v.cast(F32)}
+scalar_i:=func(v:F32) returns I32 {return cast(v,I32)}
+scalar_u:=func(v:F32) returns U32 {return v.cast(U32)}
+scalar_i64:=func(v:F32) returns I64 {return v.cast(I64)}
+scalar_u64:=func(v:F32) returns U64 {return v.cast(U64)}
+make_float:=func(a:F32,b:F32,c:F32,d:F32) returns F4 {return F4.new(a,b,c,d)}
+priv counted:=func(mut trace:[1]I32,v:S4) returns S4 throws OutOfBounds {ref c:I32=trace.get(0)?;trace.set(0,own c+1)?;return v.clone()}
+once:=func(mut trace:[1]I32,v:S4) returns F4 throws OutOfBounds {return counted(trace,v)?.cast(F32)}
+forward:=func(v:S4) returns U4 {return to_unsigned(v)}
