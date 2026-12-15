@@ -1,6 +1,21 @@
 # priority: medium
 # category: optimizations
-** WIP #533 Stop recompiling ext.c in every C-backend build
+** FIXED #533 Stop recompiling ext.c in every C-backend build
+
+*** Post-mortem
+
+The executable stamp made ext.c program-specific. After separating its
+compile from the link, we moved the stamp to the generated program C,
+still defined at compile time. The builder now shares a runtime object
+per configuration under gen/lib, tracks both compilers and the runtime
+sources, and publishes completed objects by rename. Mach-O links keep
+their stable object names. No separate cache metadata is needed.
+
+Regression tests: test/build_outputs.til (concurrent builds, program
+and configuration changes, force rebuild) and test/reproducible_build.til
+(warm vs cold bytes and transitive runtime header invalidation).
+
+*** Original report
 
 Every ~til build~ of an executable on the C backend hands the C compiler
 the program's generated C AND ~src/self/codegen/ext.c~ (6.3k lines) in one

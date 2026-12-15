@@ -68,7 +68,7 @@
   when newer than that C, the C runtime, link_c sources and the headers
   they include, linked archives, the macOS framework stubs a cross link
   uses and the compiler, and it carries this
-  invocation's executable stamp (ext.c's ~til_build_stamp~: the
+  invocation's executable stamp (the program's ~til_build_stamp~: the
   translation stamp plus every compile option). A library's translation
   also wrote its header and bindings: each must be newer than the inputs
   and no newer than the stamped C, since another library of the same name
@@ -83,6 +83,19 @@
   libraries, themes, ~test~ and ~install~ always regenerate, and ~--force-rebuild~ skips reuse. The build
   program's explicit dependency graph is separate from this CLI behavior
   and still decides which build steps need to run.
+
+  C executables share an unstamped runtime object (#533). The builder
+  writes ~gen/lib/<runtime_stem>-exe-<hash>.o~ in the caller's tree by
+  staging and renaming it. The stem identifies the revision, target,
+  layout, CPU profile and ASAN; the hash covers the compiler paths and
+  the runtime compile command, including optimization, profiling and path
+  maps. The object must be newer than both compilers, ~ext.c~ and its
+  tracked headers (including ~boot/til_forward.h~ and ~ext.h~). As for
+  executable reuse, host system headers are not tracked. A compound
+  ~--cc~ command without a single identifiable driver builds a private
+  object instead. ~--force-rebuild~ recompiles the runtime too. Deleting
+  the object leaves already linked executables usable; ~make clean~
+  clears it with ~gen/~. Nothing is installed or loaded at run time.
 
   Default executable and backend-source paths preserve source directories:
   ~foo/main.til~ produces ~bin/foo/main~ and ~gen/til/foo/main.c~ (plus its

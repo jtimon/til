@@ -139,6 +139,17 @@ check_browser_shell := proc(compiler: Str) {
     if File.readfile(format(WORK, "/browser.html"))!.contains("GUI template edit").not() { panic("browser template edit was not linked") }
 }
 
+// #533: count only the executable runtime, not a library or MLIR object.
+runtime_objects := proc() returns Vec(Str) {
+    mut objects := Vec(Str).new()
+    for name : Str in Dir.list(format(WORK, "/gen/lib"))! {
+        if name.starts_with("tilrt-") && name.contains("-exe-") && name.ends_with(".o") {
+            objects.push(own format("gen/lib/", name))
+        }
+    }
+    return objects
+}
+
 main := proc(args: ..Str) {
     compiler := realpath_str(args[0])
     File.remove_tree(WORK)!
@@ -169,8 +180,19 @@ main := proc(args: ..Str) {
 
     if host_os().eq("linux").or(host_os().eq("macos")) { check_browser_shell(compiler) }
 
-    check_command(Cmd.new(compiler, "run", "foo/main.til"), "first406\n")
+    // Let two different programs populate a cold cache concurrently.
+    first := Cmd.new(compiler, "run", "foo/main.til")
+    first.cwd(WORK).capture()
+    first.start()
     check_command(Cmd.new(compiler, "run", "bar/main.til"), "second406\n")
+    expect(first.wait() == 0 && first.out() == "first406\n", first.out(), first.err())
+    objects := runtime_objects()
+    if objects.len() != 1 { panic("expected a single shared executable runtime") }
+    ref runtime : Str = objects[0]
+    runtime_time := mtime(runtime)
+    if File.readfile(format(WORK, "/", runtime))!.contains("til-build-stamp:") {
+        panic("cached runtime contains a program stamp")
+    }
     mut ext := ""
     if host_os() == "windows" { ext = ".exe" }
     for stem : Str in Str.["foo/main", "bar/main"] {
@@ -179,9 +201,6 @@ main := proc(args: ..Str) {
         }
         if File.is_file(format(WORK, "/gen/til/", stem, ".c")).not() {
             panic("missing directory-preserving C: ", stem)
-        }
-        if File.is_file(format(WORK, "/gen/til/", stem, "_ext.o")).not() {
-            panic("missing directory-preserving runtime object: ", stem)
         }
     }
     // Dot components and absolute spellings of the same source share the
@@ -240,8 +259,13 @@ main := proc(args: ..Str) {
     }
 
     check_command(Cmd.new(compiler, "run", "--usize=32", "width.til"), "4\n")
+    expect_same(runtime, runtime_time, "another program recompiled the runtime")
+    if runtime_objects().len() != 1 { panic("runtime key depends on the program") }
     check_command(Cmd.new(compiler, "run", "--usize=64", "width.til"), "8\n")
+    if runtime_objects().len() != 2 { panic("different layouts shared a runtime object") }
     check_command(Cmd.new(compiler, "run", "--force-rebuild", "--usize=32", "width.til"), "4\n")
+    expect_newer(runtime, runtime_time, "--force-rebuild reused the runtime")
+    default_time := mtime(runtime)
     rejected := Cmd.new(compiler, "build", "--cc=no-such-compiler-406", "foo/main.til")
     rejected.cwd(WORK)
     rejected.capture()
@@ -318,6 +342,8 @@ main := proc(args: ..Str) {
     // only, --usize the translation too.
     next_tick()
     check_command(Cmd.new(compiler, "run", "--opt=2", "deps/main.til"), "direct2-transitive2 2\n")
+    if runtime_objects().len() != 3 { panic("different optimization levels shared a runtime object") }
+    expect_same(runtime, default_time, "--opt replaced the default runtime")
     expect_same("gen/til/deps/main.c", c_time, "--opt retranslated")
     expect_newer(deps_bin, bin_time, "--opt")
     bin_time = mtime(deps_bin)

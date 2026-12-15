@@ -3379,6 +3379,7 @@ typedef struct LoadedProgram {
     Str macos_frameworks;
     Str link_c_paths;
     Str compiler_revision;
+    Bool force_rebuild;
     Str translation_stamp;
     Str executable_stamp;
     Bool asan_build;

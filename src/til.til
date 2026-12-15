@@ -1220,6 +1220,7 @@ main := proc(args: ..Str) {
 
     mut lp := load_program(cli.path, bin_dir, cwd, cli.extra_modes)
     lp.compiler_revision = COMPILER_REVISION.clone()
+    lp.force_rebuild = cli.force_rebuild
     lp.asan_build = cli.asan
     lp.jni_build = cli.jni
     // An unresolvable / unparsable import used to panic inside load_program.

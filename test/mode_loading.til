@@ -8,7 +8,9 @@ realpath_str := ext_proc(path: Str) returns Str {}
 check_mode_loading := proc(compiler: Str, root: Str, command: Str,
     definitions: Str, expected: Str, succeeds: Bool, asan: Bool) {
     cmd := Cmd.new(compiler, command)
-    cmd.cwd(root.format("/test"))
+    // Keep the caller outside the source directory: builds cache their
+    // runtime under the caller's gen/lib even with explicit -c and -o.
+    cmd.cwd(root.format("/tmp"))
     cmd.arg(format("--extra-modes=", root, "/test/", definitions))
     if succeeds {
         // Repeated flags and cyclic imports still load each definition once.
@@ -19,7 +21,7 @@ check_mode_loading := proc(compiler: Str, root: Str, command: Str,
             "-o", root.format("/bin/c/mode_loading_app"))
         if asan { cmd.arg("--asan") }
     }
-    cmd.arg("mode_loading_app.til")
+    cmd.arg("../test/mode_loading_app.til")
     cmd.capture()
     status := cmd.run()
     output := cmd.out()

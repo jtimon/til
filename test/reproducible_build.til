@@ -119,6 +119,27 @@ check_layout := proc(compiler: Str, target_flag: Str, width: Str) {
         copy_checked(format(SECOND, "/", output), format(WORK, "/first/", output.replace("/", "_")))
     }
     sleep_ms(1100)
+    // #533: a relink with the cached runtime must give the cold build's
+    // bytes. Touch the private copy of a transitive header, then check
+    // that even a byte-identical runtime becomes current again.
+    if target_flag.len() == 0 {
+        mut runtime := ""
+        for name : Str in Dir.list(format(SECOND, "/gen/lib"))! {
+            if name.starts_with("tilrt-") && name.contains("-exe-") && name.ends_with(".o") {
+                runtime = format(SECOND, "/gen/lib/", name)
+            }
+        }
+        if runtime.len() == 0 { panic("no executable runtime in second root") }
+        cold := file_mtime(runtime)
+        File.remove(format(SECOND, "/", binary))!
+        compile(SECOND, compiler, target_flag, width, false, program_source, "build", "-o", binary, "-c", generated)
+        same_file("warm runtime", format(WORK, "/first/program.bin"), format(SECOND, "/", binary))
+        if file_mtime(runtime) != cold { panic("relink recompiled the runtime") }
+        header := format(SECOND, "/src/self/codegen/ext.h")
+        File.writefile(header, File.readfile(header)!)!
+        compile(SECOND, compiler, target_flag, width, false, program_source, "build", "-o", binary, "-c", generated)
+        if file_mtime(runtime) <= cold { panic("runtime ignored a header edit") }
+    }
     compile(SECOND, compiler, target_flag, width, false, program_source, "build", "--force-rebuild", "-o", binary, "-c", generated)
     compile(SECOND, compiler, target_flag, width, android, library_source, "build", "--force-rebuild")
 

@@ -452,6 +452,7 @@ LoadedProgram := struct {
     macos_frameworks := ""
     link_c_paths := ""
     compiler_revision := ""
+    force_rebuild := false
     // #442: what produces a reusable output (set_reuse_stamps). Empty for
     // a program whose outputs are never reused. The builder closes a
     // successful C translation with the translation stamp; the executable

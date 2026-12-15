@@ -35,9 +35,8 @@
 #define CAP_LIT ((USize)-1)
 #define CAP_VIEW ((USize)-2)
 
-/* #442: what produced this executable. The builder defines TIL_BUILD_STAMP
- * for an executable it may reuse, and later reads the marker back from the
- * file, so the constant stays in the image although nothing references it. */
+/* #442: MLIR still stamps its program-specific runtime. C executables
+ * carry the marker in the generated C so they can share this object. */
 #ifdef TIL_BUILD_STAMP
 #define TIL_BUILD_STAMP_STR2(x) #x
 #define TIL_BUILD_STAMP_STR(x) TIL_BUILD_STAMP_STR2(x)
