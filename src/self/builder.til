@@ -1759,8 +1759,11 @@ priv build_program := proc(mut lp: LoadedProgram, command: Str, custom_bin: Str,
         if argv.len() > 0 { println("error: FASM entry point takes no arguments"); return 1 }
     }
     if backend == "mlir" && command == "run" && argv.len() > 0 {
-        println("error: MLIR entry point takes no arguments")
-        return 1
+        entry := lp.ctx.scope.lookup_func_name("main", lp.ctx.symbols)
+        if entry.is_none() || funcdef_of(entry.unwrap()).sig.variadic_index != 0 {
+            println("error: MLIR entry point takes no arguments")
+            return 1
+        }
     }
     if backend == "c" && command == "run" && lp.cur_mode.is_library {
         panic("cannot run a library -- use translate or build")

@@ -1335,7 +1335,8 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     if mlir_vec_member(name).not() {continue}
                 } else if dd.name == "Tuple" {
                     switch name {
-                    case "new", "len", "get", "get_checked", "expect_type", "scalar_type_name", "push", "push_type_name", "delete":
+                    case "new", "len", "get", "get_checked", "expect_type", "scalar_type_name", "push", "push_type_name",
+                        "type_at", "size_at", "clone", "delete":
                     case: continue
                     }
                 } else if numeric.not() {
@@ -1789,9 +1790,8 @@ priv mlir_enum_constant_tag := func(definition : Expr, index : I32, tag : Str, m
     return mlir_value(state, format("arith.constant ", enum_variant_tag_at(definition, index).to_str(), " : ", tag))
 }
 
-// Tuple's prepared push/get/delete bodies handle allocation, indexing and
-// type checks. Their reflection operations need the target's scalar names
-// and sizes, and the destructor for the one managed element type here, Str.
+// Tuple's prepared bodies do the packing. Its runtime Type tokens name a
+// primitive, a raw word, or the concrete aggregate whose methods we dispatch.
 priv mlir_tuple_type_name := proc(e : Expr, mut state : MlirState, mut lp : LoadedProgram) returns Str {
     ref token : Expr = e.children[1]
     ref definition : Expr = codegen_enum_definition(token.til_type(), lp.ctx).unwrap()
@@ -1827,10 +1827,23 @@ priv mlir_tuple_type_name := proc(e : Expr, mut state : MlirState, mut lp : Load
     }
     mlir_branch(bad, state)
     mlir_block(named, state)
+    dynamic_tag := mlir_enum_constant_tag(definition, enum_variant_index(definition, "Dynamic"), tag_type, state)
+    is_dynamic := mlir_value(state, format("arith.cmpi eq, ", tag, ", ", dynamic_tag, " : ", tag_type))
+    word := mlir_label(state)
+    aggregate := mlir_label(state)
+    state.text = format(state.text, "    llvm.cond_br ", is_dynamic, ", ^", word, ", ^", aggregate, "\n")
+    mlir_block(word, state)
+    dynamic_name := mlir_string_literal("Dynamic", state, lp)
+    mlir_store(result, mlir_owned_record(dynamic_name, string_type, state), string_type, state)
+    mlir_branch(done, state)
+    mlir_block(aggregate, state)
     struct_tag := mlir_enum_constant_tag(definition, enum_variant_index(definition, "Struct"), tag_type, state)
     is_struct := mlir_value(state, format("arith.cmpi eq, ", tag, ", ", struct_tag, " : ", tag_type))
+    enum_tag := mlir_enum_constant_tag(definition, enum_variant_index(definition, "Enum"), tag_type, state)
+    is_enum := mlir_value(state, format("arith.cmpi eq, ", tag, ", ", enum_tag, " : ", tag_type))
+    has_name := mlir_value(state, format("arith.ori ", is_struct, ", ", is_enum, " : i1"))
     copy := mlir_label(state)
-    state.text = format(state.text, "    llvm.cond_br ", is_struct, ", ^", copy, ", ^", bad, "\n")
+    state.text = format(state.text, "    llvm.cond_br ", has_name, ", ^", copy, ", ^", bad, "\n")
     mlir_block(copy, state)
     state.text = format(state.text, "    llvm.call @\"til.mlir.core.Str.clone\"(", result, ", ", payload, ") : (!llvm.ptr, !llvm.ptr) -> ()\n")
     mlir_branch(done, state)
@@ -1840,17 +1853,63 @@ priv mlir_tuple_type_name := proc(e : Expr, mut state : MlirState, mut lp : Load
     return mlir_load(result, string_type, state)
 }
 
-priv mlir_tuple_dispatch := proc(e : Expr, drop : Bool, mut state : MlirState, mut lp : LoadedProgram) returns Str {
+// The scavenger retains lifecycle bodies for the types reached by a
+// by-name call. Use those same definitions for reachability and emission.
+priv mlir_tuple_methods := func(method : Str, functions : Map(UPtr, MlirCallable), lp : LoadedProgram) returns Vec(UPtr) {
+    mut methods := Vec(UPtr).new()
+    suffix := format(".", method)
+    for id : UPtr in functions.keys {
+        ref callable : MlirCallable = functions[id]
+        if callable.member < 0 || callable.name.ends_with(suffix).not() { continue }
+        owner := callable.name.strip_suffix(suffix)
+        t := mlir_type(type_from_name_init_name(owner, lp.ctx.scope, lp.ctx.symbols), lp)
+        if mlir_pod(t).or(mlir_record(t)) { methods.push(own id.clone()) }
+    }
+    return methods
+}
+
+// Invoke a real clone via the direct-call path, including the receiver's
+// shallow/ref convention and register or sret result. The input slot is
+// aligned even when the tuple element followed a single byte.
+priv mlir_tuple_clone := proc(e : Expr, shallow source : Type, slot : Str, mut state : MlirState, mut lp : LoadedProgram) returns Str {
+    ref owner : Expr = lp.ctx.scope.get_struct(type_name_ref(source, lp.ctx.symbols), lp.ctx.symbols).unwrap()
+    ref method : Expr = def_ns_get(owner, "clone").unwrap().default_expr()
+    ref fd : FunctionDef = funcdef_of(method)
+    if fd.sig.params.len() != 1 || fd.sig.return_own_type.is(OwnType.Ref) || fd.sig.return_type != type_name_ref(source, lp.ctx.symbols) {
+        return mlir_error(e, "unsupported Tuple element clone signature", lp)
+    }
+    target_name := "til.mlir.tuple.clone"
+    argument_name := "til.mlir.tuple.element"
+    state.values.set(target_name, own MlirBinding(native_definition_id = word_bits(to_ptr(method))))
+    state.values.set(argument_name, own MlirBinding(value = slot.clone(), type_name = mlir_type(source, lp), is_ref = true, is_stack = true))
+    mut call := Expr.new(own NodeType.FCall(FCallData()), e.line, e.col)
+    call.set_til_type(source.clone())
+    mut target := Expr.new(own ident_node(lp.ctx.symbols.intern(target_name)), e.line, e.col)
+    target.set_til_type(Type.FuncDef)
+    call.add_child(own target)
+    mut argument := Expr.new(own ident_node(lp.ctx.symbols.intern(argument_name)), e.line, e.col)
+    argument.set_til_type(source.clone())
+    call.add_child(own argument)
+    return mlir_expr(call, state, lp)
+}
+
+priv mlir_tuple_dispatch := proc(e : Expr, operation : Str, mut state : MlirState, mut lp : LoadedProgram) returns Str {
     name := mlir_expr(e.children[1], state, lp, true)
     mut element := ""
-    if drop { element = mlir_expr(e.children[4], state, lp, true) }
+    if operation != "size" { element = mlir_expr(e.children[4], state, lp, true) }
     mut result := ""
-    if drop.not() { result = mlir_slot("i64", state) }
+    if operation == "size" { result = mlir_slot("i64", state) }
+    if operation == "clone" { result = mlir_slot("!llvm.ptr", state) }
     done := mlir_label(state)
     ref primitives : Expr = lp.ctx.scope.get_struct("Primitive", lp.ctx.symbols).unwrap()
     mut types := Vec(Str).new()
     for variant : VariantDef in enumdef_of(primitives).variants { types.push(own variant.name.clone()) }
-    types.push(own "Str")
+    types.push(own "Dynamic")
+    mut method := "delete"
+    if operation == "clone" { method = "clone" }
+    for id : UPtr in mlir_tuple_methods(method, state.functions, lp) {
+        types.push(own state.functions[id].name.strip_suffix(format(".", method)).clone())
+    }
     string_type := mlir_type(type_from_name_init_name("Str", lp.ctx.scope, lp.ctx.symbols), lp)
     candidate := mlir_slot(string_type, state)
     for t : Str in types {
@@ -1862,24 +1921,41 @@ priv mlir_tuple_dispatch := proc(e : Expr, drop : Bool, mut state : MlirState, m
         next := mlir_label(state)
         state.text = format(state.text, "    llvm.cond_br ", matches, ", ^", yes, ", ^", next, "\n")
         mlir_block(yes, state)
-        if drop {
-            if t == "Str" {
-                // Tuple's byte-packed elements need not be pointer aligned.
-                value := mlir_load(element, string_type, state, "1")
-                mlir_store(candidate, value, string_type, state)
-                mlir_drop_saved(type_from_name_init_name("Str", lp.ctx.scope, lp.ctx.symbols), candidate, e, state, lp)
-            }
-        } else {
-            bytes := target_emitted_size(t, lp.ctx.scope, lp.ctx)
+        source := type_from_name_init_name(t, lp.ctx.scope, lp.ctx.symbols)
+        native := mlir_type(source, lp)
+        // Dynamic is an opaque pointer-width word, not its empty struct.
+        mut bytes : USize = 8
+        if t != "Dynamic" { bytes = target_emitted_size(t, lp.ctx.scope, lp.ctx) }
+        if operation == "size" {
             size := mlir_value(state, format("arith.constant ", bytes.to_str(), " : i64"))
             mlir_store(result, size, "i64", state)
+        } else if operation == "clone" {
+            // dyn_call_ret transfers a heap wrapper to Tuple.clone, which
+            // moves its contents into the new buffer and frees just the box.
+            mut value := mlir_load(element, native, state, "1")
+            if mlir_pod(native).or(mlir_record(native)) {
+                aligned := mlir_slot(native, state)
+                mlir_store(aligned, value, native, state)
+                value = mlir_tuple_clone(e, source, aligned, state, lp)
+            }
+            size := mlir_value(state, format("arith.constant ", bytes.to_str(), " : i64"))
+            state.externals.set("malloc", own "  llvm.func @malloc(i64) -> !llvm.ptr\n")
+            box := mlir_value(state, format("llvm.call @malloc(", size, ") : (i64) -> !llvm.ptr"))
+            mlir_store(box, value, native, state)
+            mlir_store(result, box, "!llvm.ptr", state)
+        } else if mlir_pod(native).or(mlir_record(native)) {
+            value := mlir_load(element, native, state, "1")
+            aligned := mlir_slot(native, state)
+            mlir_store(aligned, value, native, state)
+            mlir_drop_saved(source, aligned, e, state, lp)
         }
         mlir_branch(done, state)
         mlir_block(next, state)
     }
     mlir_fatal("unsupported MLIR Tuple element type\n", state, lp)
     mlir_block(done, state)
-    if drop { return "" }
+    if operation == "delete" { return "" }
+    if operation == "clone" { return mlir_load(result, "!llvm.ptr", state) }
     return mlir_load(result, "i64", state)
 }
 
@@ -2757,8 +2833,9 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
             if name == "cast" && e.children.len() == 3 { return mlir_cast(e, state, lp) }
             if state.symbol_prefix.starts_with("til.mlir.core.Tuple.") {
                 if name == "dyn_type_to_str" { return mlir_tuple_type_name(e, state, lp) }
-                if name == "dyn_size_of" { return mlir_tuple_dispatch(e, false, state, lp) }
-                if name == "dyn_call" && state.symbol_prefix == "til.mlir.core.Tuple.delete" { return mlir_tuple_dispatch(e, true, state, lp) }
+                if name == "dyn_size_of" { return mlir_tuple_dispatch(e, "size", state, lp) }
+                if name == "dyn_call" && state.symbol_prefix == "til.mlir.core.Tuple.delete" { return mlir_tuple_dispatch(e, "delete", state, lp) }
+                if name == "dyn_call_ret" && state.symbol_prefix == "til.mlir.core.Tuple.clone" { return mlir_tuple_dispatch(e, "clone", state, lp) }
             }
             if name == "get_payload" && target.is_some() && funcdef_of(target.unwrap()).sig.func_type.is_core() {
                 return mlir_enum_payload(e, borrow, state, lp)
@@ -3322,8 +3399,13 @@ priv mlir_function := proc(callable: MlirCallable, functions: Map(UPtr,MlirCalla
         return mlir_error(decl, "borrowed callable returns are not supported", lp)
     }
     if ret.len() == 0 || (ret == "!llvm.ptr" && state.return_borrow.not() && type_from_name_init_name(fd.sig.return_type,lp.ctx.scope,lp.ctx.symbols).is(Type.Dynamic).or(type_is_callable_storage(type_from_name_init_name(fd.sig.return_type,lp.ctx.scope,lp.ctx.symbols))).not()) { return mlir_error(decl, "unsupported return type", lp) }
-    if callable.symbol == "til.mlir.main" && (ret != "void" || fd.sig.params.len() > 0) {
-        return mlir_error(decl, "main must take no arguments and return no value", lp)
+    if callable.symbol == "til.mlir.main" {
+        if fd.sig.params.len() > 0 && (fd.sig.params.len() != 1 || fd.sig.variadic_index != 0) {
+            return mlir_error(decl, "main expects no parameters or a single ..Str parameter", lp)
+        }
+        if state.return_borrow || (ret != "void" && fd.sig.return_type != "I64") {
+            return mlir_error(decl, "main must return I64 or no value", lp)
+        }
     }
     if state.error_parameter.len() == 0 && mlir_has_local_error(fexpr.children[0]) { state.error_parameter = "_err_kind" }
     if closure {
@@ -3551,12 +3633,64 @@ priv mlir_test_entry := func(tests : Vec(MlirCallable), mut externals : Map(Str,
         "    %status = arith.constant 0 : i32\n    llvm.return %status : i32\n  }\n")
 }
 
+// Match the native CLI wrapper: argv[0] is the program, and the callee
+// consumes a heap Vec(Str) with a separate owned clone of each argument.
+priv mlir_main_entry := func(variadic : Bool, returns_status : Bool, mut externals : Map(Str, Str), lp : LoadedProgram) returns Str {
+    mut entry := "  llvm.func @main() -> i32 {\n"
+    mut arguments := "() : ()"
+    if variadic {
+        arguments = "(%args) : (!llvm.ptr)"
+        externals.set("malloc", own "  llvm.func @malloc(i64) -> !llvm.ptr\n")
+        externals.set("calloc", own "  llvm.func @calloc(i64, i64) -> !llvm.ptr\n")
+        externals.set("strlen", own "  llvm.func @strlen(!llvm.ptr) -> i64\n")
+        str_type := mlir_type(type_from_name_init_name("Str", lp.ctx.scope, lp.ctx.symbols), lp)
+        vec_type := mlir_type(type_from_name_init_name("Vec__Str", lp.ctx.scope, lp.ctx.symbols), lp)
+        entry = format("  llvm.func @main(%argc: i32, %argv: !llvm.ptr) -> i32 {\n",
+            "    %zero = arith.constant 0 : i64\n    %one = arith.constant 1 : i64\n",
+            "    %argc64 = arith.extui %argc : i32 to i64\n",
+            "    %count = arith.subi %argc64, %one : i64\n",
+            "    %stride = arith.constant ", target_emitted_size("Str", lp.ctx.scope, lp.ctx).to_str(), " : i64\n",
+            "    %size = arith.constant ", target_emitted_size("Vec__Str", lp.ctx.scope, lp.ctx).to_str(), " : i64\n",
+            "    %args = llvm.call @malloc(%size) : (i64) -> !llvm.ptr\n",
+            "    %data = llvm.call @calloc(%count, %stride) : (i64, i64) -> !llvm.ptr\n",
+            "    %vec = llvm.mlir.undef : ", vec_type, "\n",
+            "    %buffer = llvm.insertvalue %data, %vec[0] : ", vec_type, "\n",
+            "    %live = llvm.insertvalue %count, %buffer[1] : ", vec_type, "\n",
+            "    %full = llvm.insertvalue %count, %live[2] : ", vec_type, "\n",
+            "    llvm.store %full, %args : ", vec_type, ", !llvm.ptr\n",
+            "    %view = llvm.alloca %one x ", str_type, " : (i64) -> !llvm.ptr\n",
+            "    %literal = arith.constant -1 : i64\n    llvm.br ^check(%zero : i64)\n",
+            "  ^check(%i: i64):\n    %more = arith.cmpi ult, %i, %count : i64\n",
+            "    llvm.cond_br %more, ^copy, ^call\n  ^copy:\n",
+            "    %next = arith.addi %i, %one : i64\n",
+            "    %arg = llvm.getelementptr %argv[%next] : (!llvm.ptr, i64) -> !llvm.ptr, !llvm.ptr\n",
+            "    %bytes = llvm.load %arg : !llvm.ptr -> !llvm.ptr\n",
+            "    %len = llvm.call @strlen(%bytes) : (!llvm.ptr) -> i64\n",
+            "    %empty = llvm.mlir.undef : ", str_type, "\n",
+            "    %raw = llvm.insertvalue %bytes, %empty[0] : ", str_type, "\n",
+            "    %counted = llvm.insertvalue %len, %raw[1] : ", str_type, "\n",
+            "    %text = llvm.insertvalue %literal, %counted[2] : ", str_type, "\n",
+            "    llvm.store %text, %view : ", str_type, ", !llvm.ptr\n",
+            "    %slot = llvm.getelementptr %data[%i] : (!llvm.ptr, i64) -> !llvm.ptr, ", str_type, "\n",
+            "    llvm.call @\"til.mlir.core.Str.clone\"(%slot, %view) : (!llvm.ptr, !llvm.ptr) -> ()\n",
+            "    llvm.br ^check(%next : i64)\n  ^call:\n")
+    }
+    if returns_status {
+        return format(entry, "    %result = llvm.call @\"til.mlir.main\"", arguments, " -> i64\n",
+            "    %status = arith.trunci %result : i64 to i32\n    llvm.return %status : i32\n  }\n")
+    }
+    return format(entry, "    llvm.call @\"til.mlir.main\"", arguments, " -> ()\n",
+        "    %ok = llvm.mlir.constant(0 : i32) : i32\n    llvm.return %ok : i32\n  }\n")
+}
+
 mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_functions: Set(Str)) returns I32 {
     lp.mlir_needs_core = false
     mut text := "module attributes {llvm.target_triple = \"x86_64-pc-linux-gnu\"} {\n"
     root_path := lp.units[lp.units.len()-1].path.clone()
     context_enter_file(lp.ctx, root_path)
     mut has_main := false
+    mut variadic_main := false
+    mut returns_status := false
     mut externals := Map(Str, Str).new()
     inventory := mlir_callable_inventory(lp,source_functions)
     mut functions := Map(UPtr,MlirCallable).new()
@@ -3577,7 +3711,11 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
         symbols.set(callable.symbol,own id.clone())
         functions.set(id,own callable.clone())
         is_main := callable.path.eq(root_path).and(callable.member < 0).and(callable.name == "main")
-        if is_main { has_main=true }
+        if is_main {
+            has_main = true
+            variadic_main = funcdef_of(function).sig.variadic_index == 0
+            returns_status = funcdef_of(function).sig.return_type == "I64"
+        }
         is_test := lp.run_tests && funcdef_of(function).sig.func_type.is(FuncType.Test)
         if is_test { tests.push(own callable.clone()) }
         if is_test || (lp.run_tests.not() && (lp.cur_mode.is_library.and(callable.exported) || is_main)) {
@@ -3585,6 +3723,7 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
             pending.push(own id.clone())
         }
     }
+    if variadic_main && lp.run_tests.not() { mlir_require_function("til.mlir.core.Str.clone", functions, selected, pending) }
     for item : MlirGlobal in globals {
         if mlir_record(storage[item.name].type_name) { mlir_require_function("til.mlir.core.Str.delete", functions, selected, pending) }
         if item.member < 0 { continue }
@@ -3606,9 +3745,14 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
         switch callable.symbol {
         case "til.mlir.core.Tuple.push", "til.mlir.core.Tuple.scalar_type_name":
             mlir_require_function("til.mlir.core.Str.clone", functions, selected, pending)
-        case "til.mlir.core.Tuple.push_type_name", "til.mlir.core.Tuple.delete":
+        case "til.mlir.core.Tuple.push_type_name":
             mlir_require_function("til.mlir.core.Str.eq", functions, selected, pending)
-            if callable.symbol == "til.mlir.core.Tuple.delete" { mlir_require_function("til.mlir.core.Str.delete", functions, selected, pending) }
+        case "til.mlir.core.Tuple.clone", "til.mlir.core.Tuple.delete":
+            mlir_require_function("til.mlir.core.Str.eq", functions, selected, pending)
+            method := callable.name.strip_prefix("Tuple.")
+            for id : UPtr in mlir_tuple_methods(method, functions, lp) {
+                if selected.has(id).not() { selected.add(own id.clone()); pending.push(own id.clone()) }
+            }
         case:
         }
         ref function : Expr = mlir_callable_expr(callable,lp)
@@ -3669,8 +3813,8 @@ mlir_codegen_translate := proc(mut lp: LoadedProgram, path: Str, source_function
     context_enter_file(lp.ctx,root_path)
     if lp.run_tests { text = format(text, mlir_test_entry(tests, externals, lp)) }
     else if lp.cur_mode.is_library.not() {
-        if has_main.not() { println("error: MLIR backend requires a no-argument main"); return 1 }
-        text = format(text, "  llvm.func @main() -> i32 {\n    llvm.call @\"til.mlir.main\"() : () -> ()\n    %zero = llvm.mlir.constant(0 : i32) : i32\n    llvm.return %zero : i32\n  }\n")
+        if has_main.not() { println("error: MLIR backend requires main"); return 1 }
+        text = format(text, mlir_main_entry(variadic_main, returns_status, externals, lp))
     }
     for symbol : Str in externals.keys {
         text = format(text, externals[symbol])

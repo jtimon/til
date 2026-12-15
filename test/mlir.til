@@ -12,6 +12,22 @@ priv checked := proc(command: Cmd, work: Str) {
     expect(status == 0, command.render(), "\n", command.out(), command.err())
 }
 
+priv check_variadic_main := proc(compiler : Str, work : Str) {
+    source := realpath_str("examples/cli_args.til")
+    empty := Cmd.new(compiler, "run", "--backend=mlir", "--usize=64", source)
+    checked(empty, work)
+    expect(empty.out().len() == 0, empty.out(), empty.err())
+    args := Cmd.new(compiler, "run", "--backend=mlir", "--usize=64", "--opt=2", source,
+        "one", "two words", "", "last")
+    checked(args, work)
+    assert_eq(Str, args.out(), "one\ntwo words\n\nlast\n")
+    status := Cmd.new(compiler, "run", "--backend=mlir", "--usize=64", "--opt=2",
+        realpath_str("test/main_return7.til"), "one", "two")
+    status.cwd(work).capture()
+    code := status.run()
+    expect(code == 7 && status.out() == "args=2\n", status.out(), status.err())
+}
+
 priv check_enums := proc(compiler : Str, work : Str) {
     source := realpath_str("test/imports/mlir_enums.til")
     caller := realpath_str("test/imports/mlir_enums_caller.c")
@@ -1843,6 +1859,7 @@ main := proc(compiler_arg: Str) {
     compiler := realpath_str(compiler_arg)
     work := "tmp/mlir_integration"
     mkdir_p(work)
+    check_variadic_main(compiler, work)
     check_enums(compiler, work)
     check_global_storage(compiler, work)
     check_link_directives(compiler, work)

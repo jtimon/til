@@ -95,6 +95,11 @@ test_tuple_dynamic_word := test() {
     ref after : I64 = t.get(1)
     assert_eq(UPtr, word, 4242)
     assert_eq(I64, after, 77)
+    copied := t.clone()
+    ref copied_word : UPtr = copied.get(0)
+    ref copied_after : I64 = copied.get(1)
+    assert_eq(UPtr, copied_word, 4242)
+    assert_eq(I64, copied_after, 77)
 }
 
 // #392 follow-up: `t[i]` reaches Tuple.get. The parser writes `x[i]` as
@@ -154,6 +159,9 @@ mut dyn_delete_ran : I64 = 0
 DynDeleteProbe := struct {
     tag := ""
 namespace:
+    clone := func(self : DynDeleteProbe) returns DynDeleteProbe {
+        return DynDeleteProbe(tag = format(self.tag, " copy"))
+    }
     delete := func(own self: DynDeleteProbe, call_free: Bool = true) {
         dyn_delete_ran = dyn_delete_ran + 1
         own self.tag.delete(false)
@@ -165,6 +173,11 @@ test_tuple_dyn_delete_runs_user_body := test() {
     dyn_delete_ran = 0
     mut t := Tuple.new()
     t.push(DynDeleteProbe, own DynDeleteProbe(tag = "probe"))
+    copied := t.clone()
     own t.delete()
     assert_eq(I64, dyn_delete_ran, 1)
+    ref probe : DynDeleteProbe = copied.get(0)
+    assert_eq(Str, probe.tag, "probe copy")
+    own copied.delete()
+    assert_eq(I64, dyn_delete_ran, 2)
 }

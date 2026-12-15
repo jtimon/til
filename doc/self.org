@@ -633,8 +633,10 @@
   access/update (~v[i]~, ~v.get(i)?~, ~v.set(i,own x)!~) are supported. Unsupported arithmetic,
   ownership, globals, runtime calls and types produce
   source-located errors. Generated compile-time core helpers are not treated
-  as exported source functions. A runnable program needs a no-argument,
-  void ~main~; its native entry returns zero. CLI arguments are unsupported.
+  as exported source functions. A runnable program's ~main~ takes either no
+  arguments or a single ~args: ..Str~ parameter. The native entry clones the
+  arguments after the program name into an owned ~Vec(Str)~. A void main
+  returns zero to the OS; an ~I64~ result supplies the process exit status.
 
   Lane count is independent of target ISA: baseline lowering may split a wide
   logical vector, while the explicit CPU profile permits wider instructions.
@@ -895,9 +897,11 @@
   no error remains; a failed test for one tag can leave another pending.
   Fieldless errors, primitive and Str payloads, supported structs and enums,
   and the ordinary checked arithmetic bodies are covered by ~test/errors.til~.
-  Its throwing Tuple result uses the prepared Tuple allocation, push, checked
-  read and delete bodies. MLIR implements the reflection needed there for
-  primitive and Str elements. Other Tuple element types remain unsupported.
+  Tuple uses the prepared allocation, push, checked read, ~type_at~, ~size_at~,
+  clone and delete bodies. Runtime dispatch uses target sizes, preserves
+  ~Dynamic~ as a raw pointer-width word, and invokes the retained clone and
+  delete methods for supported aggregates, including user-defined methods.
+  The shared ~test/tuples.til~ exercises those operations.
 
   Vector bounds checks test ~start <= count~ before ~count-start >= N~.
   The emitter forms the data address only in the successful block, uses
