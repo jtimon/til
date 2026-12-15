@@ -2401,6 +2401,10 @@ priv scavenge_visited_imported := proc(mut lp: LoadedProgram) returns Set(Str) {
                 vec_push_str(worklist, shared_core_name)
             }
         }
+    } else if lp.ctx.compile_mode && lp.skip_core.not() && target_lang(lp.target).is(Lang.C) {
+        // Mark the same independent bodies, but do not root them. Ordinary
+        // executable translations still emit only reachable definitions.
+        _ := shared_core_from_imports(lp, core_top, top)
     }
     if is_library {
         seed_library_roots(lp, worklist)

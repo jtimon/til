@@ -194,10 +194,15 @@ priv compile_lib := proc(lp: LoadedProgram, c_path: Str, lib_name: Str,
         core_obj_tmp := format(stage, "/", core_stem, ".o")
         core_shared_tmp := format(stage, "/", core_basename)
         core_import_tmp := format(stage, "/lib", core_stem, ".dll.a")
-        cmd = compiler.format(extra, werr, asan_flags, usize_flags,
-            " -fPIC -fvisibility=hidden -ffunction-sections -fdata-sections",
-            " -DTIL_CORE_ONLY -I", ext_dir, " -c ", c_path, " -o ", core_obj_tmp)
-        result = system_cmd(cmd)
+        core_cmd := compiler.format(extra, werr, asan_flags, usize_flags, " -fPIC -I", ext_dir,
+            " -fvisibility=hidden -ffunction-sections -fdata-sections -DTIL_CORE_ONLY -c ")
+        if runtime_obj == runtime_obj_tmp {
+            result = system_cmd(format(core_cmd, c_path, " -o ", core_obj_tmp))
+        } else {
+            core := cached_core(lp, runtime_obj, core_cmd, true)
+            result = 1
+            if core.len() > 0 { result = copy_file(core, core_obj_tmp) }
+        }
         if result != 0 {
             File.remove_tree(stage)!
             println("error: shared core compilation failed")
@@ -459,6 +464,66 @@ priv runtime_object := proc(lp: LoadedProgram, compiler: Str, command: Str, prog
     return obj
 }
 
+// Build from a fresh core AST, never from whichever program missed first.
+// That makes source locations, ASAN records and the set of specializations
+// independent of both build order and the requesting program.
+priv emit_cached_core := proc(lp: LoadedProgram, path: Str, library: Bool) returns I32 {
+    mut core := load_program("<core>", lp.ctx.import_support_dir, lp.ctx.import_cwd, Vec(Str).new(), core_only = true)
+    if core.load_errors > 0 { return 1 }
+    core.target = lp.target
+    core.cpu = lp.cpu.clone()
+    core.compiler_revision = lp.compiler_revision.clone()
+    core.asan_build = lp.asan_build
+    core.usize_override_bits = lp.usize_override_bits
+    core.cptr32 = lp.cptr32
+    core.ctx.target_cptr32 = lp.cptr32
+    core.ctx.compile_mode = true
+    // Closed-world callers pass owned aggregates on the stack. Library
+    // and link_c callers transfer a heap box that the callee must free.
+    core.ctx.param_value_abi_ok = lp.ctx.param_value_abi_ok
+    prepare_program(core, false)
+    sizes_for_backend(core, lp.target)
+    return c_codegen_core(core, path, library)
+}
+
+// The runtime identity already tracks the C driver, target, layout, CPU,
+// profiling, ASAN and path maps. The core additionally depends on its Til
+// sources and compile options. Only the source name can enter debug info.
+priv cached_core := proc(lp: LoadedProgram, runtime: Str, command: Str, library: Bool) returns Str {
+    mut kind := "-exe-"
+    if library { kind = "-lib-" }
+    base := format(lp.core_stem(), kind)
+    name := format(base, hash_str(format(runtime, "\n", command, "\n", lp.ctx.param_value_abi_ok.to_str())).to_str(), ".o")
+    obj := format("gen/lib/", name)
+    before := file_mtime(obj)
+    if before >= 0 && lp.force_rebuild.not() {
+        mut inputs := [..]Str.[runtime, compiler_executable()]
+        for u : ProgramUnit in lp.core_units { inputs.push(own unit_file_path(lp, u.path)) }
+        for mode : Str in lp.mode_files { inputs.push(own mode.clone()) }
+        if output_outranks_inputs(obj, inputs) { return obj }
+    }
+    stage := format("gen/lib/stage_", process_id().to_str())
+    if library.not() { mkdir_p(stage) }
+    source := format(stage, "/", base, "core.c")
+    if emit_cached_core(lp, source, library) != 0 {
+        if library.not() { File.remove_tree(stage)! }
+        return ""
+    }
+    c_path := format("gen/lib/", base, hash_str(File.readfile(source)!).to_str(), ".c")
+    place_staged(source, c_path)
+    staged := format(stage, "/", name)
+    mut c_arg := c_path.clone()
+    if target_links_named_objects(lp.target) { c_arg = shell_path(realpath_str(c_path)) }
+    if system_cmd(format(command, c_arg, " -o ", staged)) != 0 {
+        if library.not() { File.remove_tree(stage)! }
+        return ""
+    }
+    if file_mtime(obj) == before { File.rename(staged, obj)! }
+    else { place_staged(staged, obj) }
+    if library.not() { File.remove_tree(stage)! }
+    return obj
+}
+
 priv compile_c := proc(lp: LoadedProgram, c_path: Str, bin_path: Str, link_flags: Str, include_flags: Str, target: Target, cc_override: Str, has_gui: Bool, asan: Bool, prof: Bool, usize64: Bool, build_flags: Str, gui_shell: Str) returns I32 {
     ref ext_c_path : Str = lp.ext_c_path
     mut uc := lp.link_c_paths
@@ -614,6 +679,19 @@ priv compile_c := proc(lp: LoadedProgram, c_path: Str, bin_path: Str, link_flags
     if ext_object.len() == 0 {
         println("error: ext.c compilation failed")
         return 1
+    }
+    if ext_object != program_obj && lp.skip_core.not() {
+        compile_flags = format(compile_flags, " -DTIL_EXECUTABLE_CORE")
+        core_cmd := compiler.format(extra, compile_flags, " -g -I", ext_dir,
+            " -fvisibility=hidden -ffunction-sections -fdata-sections -DTIL_CORE_ONLY -c ")
+        core := cached_core(lp, ext_object, core_cmd, false)
+        if core.len() == 0 { println("error: core compilation failed"); return 1 }
+        mut member := core.clone()
+        if named {
+            member = c_base.format("_core.o")
+            if copy_file(core, member) != 0 { println("error: cannot copy core object to ", member); return 1 }
+        }
+        user_part = format(" ", member, user_part, core_gc_link_args(target))
     }
     if lp.executable_stamp.len() > 0 { compile_flags = format(compile_flags, " -DTIL_BUILD_STAMP=", lp.executable_stamp) }
     if named {

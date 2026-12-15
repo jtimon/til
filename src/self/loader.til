@@ -1309,7 +1309,7 @@ priv load_mode_file := proc(mut lp: LoadedProgram, path: Str, cwd: Str,
 // paths the user types. Check `load_errors` on the result: non-zero means the
 // program is unusable because an import could not be resolved or parsed.
 load_program := proc(path: Str, bin_dir: Str, cwd: Str, extra_modes: Vec(Str), import_base: Str = "", embedded: Bool = false,
-    prelude_source: Str = "", prelude_name: Str = "", prelude_base: Str = "") returns LoadedProgram {
+    prelude_source: Str = "", prelude_name: Str = "", prelude_base: Str = "", core_only: Bool = false) returns LoadedProgram {
     mut lp := LoadedProgram()
     lp.ctx.collect_diagnostics = embedded
     lp.ctx.eval.embedded = embedded
@@ -1356,7 +1356,8 @@ load_program := proc(path: Str, bin_dir: Str, cwd: Str, extra_modes: Vec(Str), i
     core_path := format(bin_dir, "/src/core/core.til")
     core_disp := display_path(core_path, cwd)
 
-    abs_path := realpath_str(path)
+    mut abs_path := ""
+    if core_only.not() { abs_path = realpath_str(path) }
     mut user_dir := "."
     if abs_path.len() > 0 { user_dir = dir_of(abs_path) }
     load_mode_file(lp, format(bin_dir, "/src/core/modes.til"), cwd, bin_dir, user_dir)
@@ -1432,7 +1433,10 @@ load_program := proc(path: Str, bin_dir: Str, cwd: Str, extra_modes: Vec(Str), i
 
     // Load user file
     mut source := ""
-    if load_source_text(path, source, lp.ctx).not() {
+    // The core translation has no entry file or user imports. Use the same
+    // roots as an empty library, independently of the requesting program.
+    if core_only { source = "mode lib\n" }
+    else if load_source_text(path, source, lp.ctx).not() {
         lp.load_errors = 1
         return lp
     }

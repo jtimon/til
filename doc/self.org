@@ -103,8 +103,25 @@
   ~boot/til_forward.h~. The key includes the mappings, not the library's
   name or declarations. The shared runtime is linked and the static
   archive is built from a private copy named ~<runtime_stem>.o~, keeping
-  the cache key out of the archive. The core is still built from each
-  library's generated C.
+  the cache key out of the archive.
+
+  The stable subset of core identified by the scavenger is translated
+  from an empty library on a cache miss, independent of which program
+  builds first. Under ~gen/lib/~, ~<core_stem>-exe-~ and ~<core_stem>-lib-~
+  name the plain and namespaced variants. The C filename hashes its
+  contents so debug info and sanitizer diagnostics have a reproducible
+  source name. The object key uses the runtime configuration, core flags
+  and parameter ABI: a closed program can pass an owned value on the
+  stack, while ~link_c~ and libraries transfer heap boxes. Changes to
+  core sources, modes, the compiler or the runtime invalidate the object.
+  The first build pays for that separate translation and compilation.
+
+  Executable C remains independently compilable. The builder defines
+  ~TIL_EXECUTABLE_CORE~ when linking the cached object, leaving only
+  declarations for its functions and data. Unused core sections are
+  discarded at link time. Program-specific specializations, closures
+  and reflection stay in the generated program. A library still links
+  the shared core and keeps its own definitions in its static archive.
 
   Default executable and backend-source paths preserve source directories:
   ~foo/main.til~ produces ~bin/foo/main~ and ~gen/til/foo/main.c~ (plus its

@@ -141,10 +141,10 @@ check_browser_shell := proc(compiler: Str) {
 
 // #533: count one family of cached runtime objects, not the ABI-named
 // object that goes into static archives.
-runtime_objects := proc(kind: Str = "-exe-") returns Vec(Str) {
+runtime_objects := proc(kind: Str = "-exe-", prefix: Str = "tilrt-") returns Vec(Str) {
     mut objects := Vec(Str).new()
     for name : Str in Dir.list(format(WORK, "/gen/lib"))! {
-        if name.starts_with("tilrt-") && name.contains(kind) && name.ends_with(".o") {
+        if name.starts_with(prefix) && name.contains(kind) && name.ends_with(".o") {
             objects.push(own format("gen/lib/", name))
         }
     }
@@ -191,6 +191,9 @@ main := proc(args: ..Str) {
     if objects.len() != 1 { panic("expected a single shared executable runtime") }
     ref runtime : Str = objects[0]
     runtime_time := mtime(runtime)
+    cores := runtime_objects("-exe-", "tilcore-")
+    if cores.len() != 1 { panic("concurrent programs did not share one core") }
+    core_time := mtime(cores[0])
     if File.readfile(format(WORK, "/", runtime))!.contains("til-build-stamp:") {
         panic("cached runtime contains a program stamp")
     }
@@ -261,11 +264,15 @@ main := proc(args: ..Str) {
 
     check_command(Cmd.new(compiler, "run", "--usize=32", "width.til"), "4\n")
     expect_same(runtime, runtime_time, "another program recompiled the runtime")
+    expect_same(cores[0], core_time, "another program recompiled the core")
+    if runtime_objects("-exe-", "tilcore-").len() != 1 { panic("core key depends on the program") }
     if runtime_objects().len() != 1 { panic("runtime key depends on the program") }
     check_command(Cmd.new(compiler, "run", "--usize=64", "width.til"), "8\n")
     if runtime_objects().len() != 2 { panic("different layouts shared a runtime object") }
+    if runtime_objects("-exe-", "tilcore-").len() != 2 { panic("different layouts shared a core") }
     check_command(Cmd.new(compiler, "run", "--force-rebuild", "--usize=32", "width.til"), "4\n")
     expect_newer(runtime, runtime_time, "--force-rebuild reused the runtime")
+    expect_newer(cores[0], core_time, "--force-rebuild reused the core")
     default_time := mtime(runtime)
     rejected := Cmd.new(compiler, "build", "--cc=no-such-compiler-406", "foo/main.til")
     rejected.cwd(WORK)
@@ -283,6 +290,7 @@ main := proc(args: ..Str) {
         check_command(Cmd.new(compiler, command, "foo/linked.til"), "41\n")
     }
     // A link_c edit invalidates the executable, not the translation.
+    if runtime_objects("-exe-", "tilcore-").len() != 3 { panic("link_c reused the stack-argument core") }
     linked_c := mtime("gen/til/linked.c")
     edit(format(WORK, "/value.c"), "#include <stdint.h>\nint64_t value(void) { return 29; }\n")
     check_command(Cmd.new(compiler, "run", "linked.til"), "29\n")
@@ -433,6 +441,9 @@ main := proc(args: ..Str) {
     if lib_objects.len() != 1 { panic("expected a cached library runtime") }
     ref lib_runtime : Str = lib_objects[0]
     lib_runtime_time := mtime(lib_runtime)
+    lib_cores := runtime_objects("-lib-", "tilcore-")
+    if lib_cores.len() != 1 { panic("expected a cached library core") }
+    lib_core_time := mtime(lib_cores[0])
     cold_archive := File.readfile(format(WORK, "/gen/lib/libsame.a"))!
     mut lib_times := Vec(I64).new()
     for file : Str in lib_files { lib_times.push(own mtime(file)) }
@@ -447,6 +458,8 @@ main := proc(args: ..Str) {
     check_command(Cmd.new(compiler, "build", "libb/same.til"), first_lib.out().replace("liba/", "libb/"))
     check_command(Cmd.new(compiler, "build", "liba/same.til"), first_lib.out())
     expect_same(lib_runtime, lib_runtime_time, "another library recompiled the runtime")
+    expect_same(lib_cores[0], lib_core_time, "another library recompiled the core")
+    if runtime_objects("-lib-", "tilcore-").len() != 1 { panic("core key depends on library declarations") }
     if File.readfile(format(WORK, "/gen/lib/libsame.a"))! != cold_archive {
         panic("warm library runtime changed the archive")
     }
@@ -466,8 +479,10 @@ main := proc(args: ..Str) {
     expect_newer(lib_so, lib_so_time, "library --opt")
     if runtime_objects("-lib-").len() != 2 { panic("library optimization levels shared a runtime") }
     expect_same(lib_runtime, lib_runtime_time, "library --opt replaced the default runtime")
+    if runtime_objects("-lib-", "tilcore-").len() != 2 { panic("library optimization levels shared a core") }
     check_command(Cmd.new(compiler, "build", "--force-rebuild", "liba/same.til"), first_lib.out())
     expect_newer(lib_runtime, lib_runtime_time, "--force-rebuild reused the library runtime")
+    expect_newer(lib_cores[0], lib_core_time, "--force-rebuild reused the library core")
 
     if detect_current_target().is(Target.LinuxX64) {
         // Both backends need their own tools to build; translation alone

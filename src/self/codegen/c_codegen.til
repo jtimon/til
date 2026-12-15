@@ -6779,7 +6779,11 @@ priv builder_ns_method_lowered_inline := func(fdef: Expr) returns Bool {
 
 
 priv begin_shared_core_definition := func(f: COutput, name: Str, ctx: Context) returns Bool {
-    if ctx.builder_core_c_prefix.len() == 0 { return false }
+    if ctx.builder_core_c_prefix.len() == 0 {
+        if ctx.builder_core_c_names.has(name).not() { return false }
+        f.write("#ifndef TIL_EXECUTABLE_CORE\n")
+        return true
+    }
     if ctx.builder_core_c_names.has(name) {
         f.write("#if !defined(TIL_SHARED_CORE) || defined(TIL_CORE_ONLY)\n")
         f.write("#ifdef TIL_CORE_ONLY\nTIL_CORE_EXPORT\n")
@@ -6810,7 +6814,13 @@ priv emit_shared_core_prototype_export := func(f: COutput, c_name: Str, ctx: Con
 // forward-declaration pass; globals have no separate pass in the generated C.
 priv begin_shared_core_global_definition := func(f: COutput, name: Str, ctype: Str,
         pointer_storage: Bool, ctx: Context) returns Bool {
-    if ctx.builder_core_c_prefix.len() == 0 { return false }
+    if ctx.builder_core_c_prefix.len() == 0 {
+        if ctx.builder_core_c_names.has(name).not() { return false }
+        f.write("#ifdef TIL_EXECUTABLE_CORE\nextern ").write(ctype).write(" ")
+        if pointer_storage { f.write("*") }
+        f.write(name).write(";\n#else\n")
+        return true
+    }
     if ctx.builder_core_c_names.has(name) {
         f.write("#if defined(TIL_SHARED_CORE) && !defined(TIL_CORE_ONLY)\nextern ")
             .write(ctype).write(" ")
@@ -7651,8 +7661,11 @@ priv emit_linked_lib_layout_checks := proc(f: COutput, lp: LoadedProgram) {
     for lib : Str in linked_til_libs(lp) {
         symbol := c_lib_abi_layout_link_symbol(lib, layout)
         f.write("extern void ").write(symbol).write("(void);\n")
-        f.write("__attribute__((used)) static void (*const til_abi_layout_check_")
-            .write(c_lib_prefix(lib)).write(")(void) = ").write(symbol).write(";\n")
+        // A static `used` pointer survives compilation but section GC can
+        // drop its relocation and silently accept an incompatible layout.
+        // Root the reference in the initializer list on every linker.
+        f.write("__attribute__((constructor)) static void til_abi_layout_check_")
+            .write(c_lib_prefix(lib)).write("(void) { ").write(symbol).write("(); }\n")
     }
 }
 
@@ -8029,13 +8042,23 @@ priv emit_func_forward_decl := proc(f: COutput, name: Str, fdef: Expr, top_level
     if ctx.builder_forward_declared.has(name).not() { ctx.builder_forward_declared.add(own name.clone()) }
     ret := func_return_ctype(fd, ctx)
     emit_shared_core_prototype_export(f, func_to_c(name), ctx)
-    if builder_func_is_tu_local(name, ctx) { f.write("static ") }
+    local := builder_func_is_tu_local(name, ctx)
+    cached := local.and(ctx.builder_core_c_names.has(func_to_c(name)))
+    if cached {
+        f.write("#ifdef TIL_EXECUTABLE_CORE\n")
+        if fd.noreturn { f.write("__attribute__((noreturn)) ") }
+        f.write(ret).write(" ").write(func_to_c(name)).write("(")
+        emit_param_list(f, fdef, false, false, ctx)
+        f.write(");\n#else\n")
+    }
+    if local { f.write("static ") }
     // #303: mirror the typer's noreturn knowledge in the C, so the C
     // compiler also knows calls to these functions never come back.
     if fd.noreturn { f.write("__attribute__((noreturn)) ") }
     f.write(ret).write(" ").write(func_to_c(name)).write("(")
     emit_param_list(f, fdef, true, false, ctx)
     f.write(");\n")
+    if cached { f.write("#endif\n") }
 }
 
 priv emit_closure_forward_decl := proc(f: COutput, name: Str, fdef: Expr, mut ctx: Context) {
@@ -14533,6 +14556,7 @@ priv emit_top_level_definitions := proc(f: COutput, rhs: Expr, dd: Declaration, 
         lp.ctx.builder_emitting_shared_core = lp.ctx.builder_core_c_names.has(func_to_c(dd.name))
         emit_func_def(f, dd.name, rhs, mode, false, lp)
         lp.ctx.builder_emitting_shared_core = saved_emitting_shared_core
+        end_shared_core_definition(f, partitioned_func)
         if lp.ctx.closure_value_names.has(lp.ctx.symbols.intern(dd.name)) {
             partitioned := lp.ctx.builder_core_c_prefix.len() > 0
             if partitioned { f.write("#ifndef TIL_CORE_ONLY\n") }
@@ -14540,7 +14564,6 @@ priv emit_top_level_definitions := proc(f: COutput, rhs: Expr, dd: Declaration, 
             if partitioned { f.write("#endif\n") }
         }
         f.write("\n")
-        end_shared_core_definition(f, partitioned_func)
     case:
     }
 }
@@ -14964,7 +14987,8 @@ priv build := proc(mode: Mode, run_tests: Bool, c_output_path: Str, mut lp: Load
 
     f.write("#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <stdarg.h>\n#include <limits.h>\n#include <stddef.h>\n\n")
     if lp.ctx.builder_core_c_prefix.len() > 0 {
-        f.write("#if defined(TIL_CORE_ONLY) && defined(_WIN32)\n")
+        f.write("#if defined(TIL_EXECUTABLE_CORE)\n#define TIL_CORE_EXPORT\n")
+        f.write("#elif defined(TIL_CORE_ONLY) && defined(_WIN32)\n")
         f.write("#define TIL_CORE_EXPORT __declspec(dllexport)\n")
         f.write("#elif defined(TIL_CORE_ONLY)\n")
         f.write("#define TIL_CORE_EXPORT __attribute__((visibility(\"default\")))\n")
@@ -15011,11 +15035,17 @@ priv build := proc(mode: Mode, run_tests: Bool, c_output_path: Str, mut lp: Load
     pp_st := builder_static_prefix(lp.ctx)
     if print_single_kept {
         emit_shared_core_prototype_export(f, "print_single", lp.ctx)
+        cached := lp.ctx.builder_static_ok.and(lp.ctx.builder_core_c_names.has("print_single"))
+        if cached { f.write("#ifdef TIL_EXECUTABLE_CORE\nvoid print_single(Str *s);\n#else\n") }
         f.write(pp_st).write("void print_single(Str *s);\n")
+        if cached { f.write("#endif\n") }
     }
     if print_flush_kept {
         emit_shared_core_prototype_export(f, "print_flush", lp.ctx)
+        cached := lp.ctx.builder_static_ok.and(lp.ctx.builder_core_c_names.has("print_flush"))
+        if cached { f.write("#ifdef TIL_EXECUTABLE_CORE\nvoid print_flush();\n#else\n") }
         f.write(pp_st).write("void print_flush();\n")
+        if cached { f.write("#endif\n") }
     }
     if print_single_kept.or(print_flush_kept) { f.write("\n") }
 
@@ -15322,6 +15352,21 @@ priv c_drop_dead_defines := proc(c_path: Str, ext_h_path: Str, lib_prefix: Str,
     }
     if dropped.not() { return }
     File.writefile(c_path, out)!
+}
+
+// An empty library roots the reusable core without incorporating a user's
+// types, imports, locations or specializations. Executables call the plain
+// C names; only a library needs the versioned symbol namespace.
+c_codegen_core := proc(mut lp: LoadedProgram, c_path: Str, library: Bool) returns I32 {
+    builder_prepare_emit(lp)
+    if library {
+        // The intermediate header is consumed before build opens the C file.
+        if build_forward_header_lp(c_path, lp) != 0 { return 1 }
+        prepare_lib_c_namespace(lp, c_path, "core")
+    } else {
+        lp.ctx.builder_core_c_prefix = c_lib_prefix(lp.core_stem())
+    }
+    return build(lp.cur_mode, false, c_path, lp)
 }
 
 // The temporary MLIR bridge compiles only TIL_CORE_ONLY and ext.c from these

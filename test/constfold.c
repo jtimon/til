@@ -160,34 +160,106 @@ _Static_assert(sizeof(Vec__I64) == 12, "til computed sizeof(Vec__I64) as 12");
 _Static_assert(sizeof(Vec__CfNestedValues) == 12, "til computed sizeof(Vec__CfNestedValues) as 12");
 
 
+#ifdef TIL_EXECUTABLE_CORE
+void print_single(Str *s);
+#else
 static void print_single(Str *s);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+void print_flush();
+#else
 static void print_flush();
+#endif
 
+#ifdef TIL_EXECUTABLE_CORE
+Str format(Vec__Str *);
+#else
 static Str format(Vec__Str * parts);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+I64 Str_cmp(Str *, Str *);
+#else
 static I64 Str_cmp(Str * a, Str * b);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+Bool Str_eq(Str *, Str *);
+#else
 static Bool Str_eq(Str * a, Str * b);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+Str Str_with_capacity(USize);
+#else
 static Str Str_with_capacity(USize n);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+void Str_push_str(Str *, Str *);
+#else
 static void Str_push_str(Str * self, Str * s);
+#endif
 Str Str_clone(Str * val);
+#ifdef TIL_EXECUTABLE_CORE
+Str Str_to_str(Str *);
+#else
 static Str Str_to_str(Str * self);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+void Str_delete(Str *, Bool);
+#else
 static void Str_delete(Str * self, Bool call_free);
+#endif
 static Bool Str_neq(Str * a, Str * b);
+#ifdef TIL_EXECUTABLE_CORE
+Vec__Str Vec__Str_with_capacity(USize);
+#else
 static Vec__Str Vec__Str_with_capacity(USize n);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+void Vec__Str_clear(Vec__Str *);
+#else
 static void Vec__Str_clear(Vec__Str * self);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+void Vec__Str_push(Vec__Str *, Str *);
+#else
 static void Vec__Str_push(Vec__Str * self, Str * val);
+#endif
 static void Vec__Str_unsafe_set(Vec__Str * self, USize i, Str * val);
 static void Vec__Str_set(Vec__Str * self, USize i, Str * val, I64 * _err_kind);
+#ifdef TIL_EXECUTABLE_CORE
+void Vec__Str_delete(Vec__Str *, Bool);
+#else
 static void Vec__Str_delete(Vec__Str * self, Bool call_free);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+Vec__Str Vec__Str_clone(Vec__Str *);
+#else
 static Vec__Str Vec__Str_clone(Vec__Str * self);
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+void adopt__Str(void *, Str *);
+#else
 static void adopt__Str(void * dest, Str * src);
+#endif
 static Str U32_to_str(U32 val);
 static Str U64_to_str(U64 val);
 static Str I64_to_str(I64 val);
+#ifdef TIL_EXECUTABLE_CORE
+__attribute__((noreturn)) void panic(Vec__Str *, Str *);
+#else
 static __attribute__((noreturn)) void panic(Vec__Str * parts, Str * loc);
+#endif
 static __attribute__((noreturn)) void UNREACHABLE(Vec__Str * parts, Str * loc);
+#ifdef TIL_EXECUTABLE_CORE
+void assert(Bool, Str *);
+#else
 static void assert(Bool cond, Str * loc);
+#endif
 static void expect(Bool cond, Vec__Str * parts, Str * loc);
+#ifdef TIL_EXECUTABLE_CORE
+void println(Vec__Str *);
+#else
 static void println(Vec__Str * parts);
+#endif
 static void test_fold_local_mutation(void);
 static void test_simple_add(void);
 static void test_nested_arithmetic(void);
@@ -264,15 +336,18 @@ static void adopt__CfNestedValues(void * dest, CfNestedValues * src);
 #define TIL_BOX(T) (sizeof(T) < sizeof(void *) ? sizeof(void *) : sizeof(T))
 #define TIL_CAP_LIT ((USize)0 - (USize)1)
 #define TIL_CAP_VIEW ((USize)0 - (USize)2)
+#ifndef TIL_EXECUTABLE_CORE
 static void print_single(Str *s) {
     fwrite(TIL_OWN_GET(I8, s->c_str), 1, (size_t)s->count, stdout);
 }
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static void print_flush() {
     putchar('\n');
 }
+#endif
 
 static struct {
-    Str h000000001505;
     Str h00000002b5cc;
     Str h15a1180c089b;
     Str h00000b8791fb;
@@ -292,7 +367,6 @@ static struct {
 static void til_str_lits_init(void) __attribute__((constructor));
 static void til_str_lits_init(void) {
     static const struct { size_t offset; const char *text; USize count; } entries[] = {
-        {offsetof(__typeof__(*_til_str_lits_cage), h000000001505), "", 0ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000002b5cc), "'", 1ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h15a1180c089b), "', found '", 10ULL},
         {offsetof(__typeof__(*_til_str_lits_cage), h00000b8791fb), "3.5", 3ULL},
@@ -317,8 +391,6 @@ static void til_str_lits_init(void) {
 
 /* til source locations, in the --usize=32 cage */
 static struct {
-    Str hoisted__Str_Str_push_str_2;
-    Str hoisted__Str_Str_push_str_5;
     Str hoisted__Str_test_block_constants_do_not_escape_their_scope_11;
     Str hoisted__Str_test_block_constants_do_not_escape_their_scope_15;
     Str hoisted__Str_test_block_constants_do_not_escape_their_scope_19;
@@ -452,8 +524,6 @@ static struct {
 static void til_loc_lits_init(void) __attribute__((constructor));
 static void til_loc_lits_init(void) {
     static const struct { size_t offset; const char *text; USize count; } entries[] = {
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_2), "./src/core/str.til:219:13", 25ULL},
-        {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_Str_push_str_5), "./src/core/str.til:223:13", 25ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_11), "test/constfold.til:664:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_15), "test/constfold.til:669:5", 24ULL},
         {offsetof(__typeof__(*_til_loc_lits_cage), hoisted__Str_test_block_constants_do_not_escape_their_scope_19), "test/constfold.til:674:5", 24ULL},
@@ -590,8 +660,6 @@ static void til_loc_lits_init(void) {
         *slot = (Str){.c_str = {til_cage_lit(entries[i].text, entries[i].count)}, .count = entries[i].count, .cap = TIL_CAP_LIT};
     }
 }
-#define hoisted__Str_Str_push_str_2 (_til_loc_lits_cage->hoisted__Str_Str_push_str_2)
-#define hoisted__Str_Str_push_str_5 (_til_loc_lits_cage->hoisted__Str_Str_push_str_5)
 #define hoisted__Str_test_block_constants_do_not_escape_their_scope_11 (_til_loc_lits_cage->hoisted__Str_test_block_constants_do_not_escape_their_scope_11)
 #define hoisted__Str_test_block_constants_do_not_escape_their_scope_15 (_til_loc_lits_cage->hoisted__Str_test_block_constants_do_not_escape_their_scope_15)
 #define hoisted__Str_test_block_constants_do_not_escape_their_scope_19 (_til_loc_lits_cage->hoisted__Str_test_block_constants_do_not_escape_their_scope_19)
@@ -904,8 +972,16 @@ static Vec__I64 *_til_precomputed_sequence_33_get(void) {
     return &t;
 }
 
+#ifdef TIL_EXECUTABLE_CORE
+extern USize CAP_LIT;
+#else
 USize CAP_LIT = 4294967295;
+#endif
+#ifdef TIL_EXECUTABLE_CORE
+extern USize CAP_VIEW;
+#else
 USize CAP_VIEW = 4294967294;
+#endif
 static I64 STATIC_SCALAR = 42;
 static Str STATIC_STR;
 static CfVec2 STATIC_POINT = {.x = 42, .y = 99};
@@ -919,6 +995,7 @@ CfVec2 CfVec2_sample_value = {.x = 6, .y = 7};
 I64 WideToken_answer = 42;
 WideToken WideToken_sample_value = {.tag = WideToken_TAG_Num, .data = {.Num = 12}};
 
+#ifndef TIL_EXECUTABLE_CORE
 static Str format(Vec__Str * parts) {
     USize total = 0;
     {
@@ -959,7 +1036,9 @@ static Str format(Vec__Str * parts) {
     Vec__Str_delete(parts, 0);
     { Str _ret = out; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
+#endif
 
+#ifndef TIL_EXECUTABLE_CORE
 static I64 Str_cmp(Str * a, Str * b) {
     U32 min_len = a->count;
     Bool hoisted__Bool_4 = ((Bool)(b->count < a->count));
@@ -993,6 +1072,8 @@ static I64 Str_cmp(Str * a, Str * b) {
     return hoisted__I64_11;
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static Bool Str_eq(Str * a, Str * b) {
     Bool hoisted__Bool_7 = ((Bool)(a->count != b->count));
     if (hoisted__Bool_7) {
@@ -1052,11 +1133,14 @@ static Bool Str_eq(Str * a, Str * b) {
     return hoisted__Bool_32;
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static Str Str_with_capacity(USize n) {
     U32 hoisted__U32_1 = 0;
     Bool hoisted__Bool_2 = ((Bool)(n == hoisted__U32_1));
     if (hoisted__Bool_2) {
-        { Str _ret = _til_str_lits.h000000001505; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+        Str hoisted__Str_Str_with_capacity_0 = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
+        { Str _ret = hoisted__Str_Str_with_capacity_0; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
     }
     U32 hoisted__U32_3 = 1;
     I8 *buf = malloc(((U32)(n + hoisted__U32_3)));
@@ -1070,6 +1154,8 @@ static Str Str_with_capacity(USize n) {
     { Str _ret = hoisted__Str_Str_with_capacity_6; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static void Str_push_str(Str * self, Str * s) {
     U32 hoisted__U32_6 = 0;
     Bool hoisted__Bool_7 = ((Bool)(s->count == hoisted__U32_6));
@@ -1082,6 +1168,7 @@ static void Str_push_str(Str * self, Str * s) {
         Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
         Str hoisted__Str_Str_push_str_1 = (Str){.c_str = TIL_OWN_LIT("Str.push_str: cannot mutate a string view or literal", 52ULL), .count = 52ULL, .cap = TIL_CAP_LIT};
         Vec__Str_push(&_va_Vec_0, &hoisted__Str_Str_push_str_1);
+        Str hoisted__Str_Str_push_str_2 = (Str){.c_str = TIL_OWN_LIT("./src/core/str.til:219:13", 25ULL), .count = 25ULL, .cap = TIL_CAP_LIT};
         panic(&_va_Vec_0, &hoisted__Str_Str_push_str_2);
     }
     U32 new_len = ((U32)(self->count + s->count));
@@ -1091,6 +1178,7 @@ static void Str_push_str(Str * self, Str * s) {
         Vec__Str _va_Vec_1 = Vec__Str_with_capacity(hoisted__U32_3);
         Str hoisted__Str_Str_push_str_4 = (Str){.c_str = TIL_OWN_LIT("Str.push_str: capacity exceeded", 31ULL), .count = 31ULL, .cap = TIL_CAP_LIT};
         Vec__Str_push(&_va_Vec_1, &hoisted__Str_Str_push_str_4);
+        Str hoisted__Str_Str_push_str_5 = (Str){.c_str = TIL_OWN_LIT("./src/core/str.til:223:13", 25ULL), .count = 25ULL, .cap = TIL_CAP_LIT};
         panic(&_va_Vec_1, &hoisted__Str_Str_push_str_5);
     }
     void *hoisted__v_10 = ((void *)((U8 *)(TIL_OWN_GET(I8, (self->c_str))) + (self->count)));
@@ -1102,11 +1190,14 @@ static void Str_push_str(Str * self, Str * s) {
     memset(hoisted__v_11, hoisted__I32_12, hoisted__U64_13);
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 Str Str_clone(Str * val) {
     U32 hoisted__U32_1 = 0;
     Bool hoisted__Bool_2 = ((Bool)(val->count == hoisted__U32_1));
     if (hoisted__Bool_2) {
-        { Str _ret = _til_str_lits.h000000001505; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
+        Str hoisted__Str_Str_clone_0 = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
+        { Str _ret = hoisted__Str_Str_clone_0; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
     }
     U32 hoisted__U32_3 = 1;
     I8 *new_data = malloc(((U32)(val->count + hoisted__U32_3)));
@@ -1122,11 +1213,15 @@ Str Str_clone(Str * val) {
     { Str _ret = hoisted__Str_Str_clone_7; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static Str Str_to_str(Str * self) {
     Str hoisted__Str_Str_to_str_0 = Str_clone(self);
     { Str _ret = hoisted__Str_Str_to_str_0; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static void Str_delete(Str * self, Bool call_free) {
     Bool hoisted__Bool_5 = ((Bool)(self->cap < CAP_VIEW));
     if (hoisted__Bool_5) {
@@ -1149,12 +1244,14 @@ static void Str_delete(Str * self, Bool call_free) {
     }
 }
 
+#endif
 static Bool Str_neq(Str * a, Str * b) {
     Bool hoisted__Bool_0 = Str_eq(a, b);
     Bool hoisted__Bool_1 = ((Bool)(!(hoisted__Bool_0)));
     return hoisted__Bool_1;
 }
 
+#ifndef TIL_EXECUTABLE_CORE
 static Vec__Str Vec__Str_with_capacity(USize n) {
     U32 hoisted__U32_1 = 0;
     Bool hoisted__Bool_2 = ((Bool)(n == hoisted__U32_1));
@@ -1176,6 +1273,8 @@ static Vec__Str Vec__Str_with_capacity(USize n) {
     return hoisted__Vec__Str_7;
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static void Vec__Str_clear(Vec__Str * self) {
     {
         U32 _re_U32_0 = self->count;
@@ -1199,6 +1298,8 @@ static void Vec__Str_clear(Vec__Str * self) {
     self->count = hoisted__U32_7;
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static void Vec__Str_push(Vec__Str * self, Str * val) {
     Bool hoisted__Bool_9 = ((Bool)(self->count == self->cap));
     if (hoisted__Bool_9) {
@@ -1229,6 +1330,7 @@ static void Vec__Str_push(Vec__Str * self, Str * val) {
     self->count = hoisted__U32_16;
 }
 
+#endif
 static void Vec__Str_unsafe_set(Vec__Str * self, USize i, Str * val) {
     Str *hoisted__Str_Vec__Str_unsafe_set_0 = (((Str *)((void *)((U8 *)(TIL_OWN_GET(U8, (self->data))) + (((U64)(((U64)(i)) * ((U64)(12)))))))));
     Str_delete(hoisted__Str_Vec__Str_unsafe_set_0, 0);
@@ -1251,6 +1353,7 @@ static void Vec__Str_set(Vec__Str * self, USize i, Str * val, I64 * _err_kind) {
     }
 }
 
+#ifndef TIL_EXECUTABLE_CORE
 static void Vec__Str_delete(Vec__Str * self, Bool call_free) {
     Vec__Str_clear(self);
     free(TIL_OWN_GET(U8, (self->data)));
@@ -1259,6 +1362,8 @@ static void Vec__Str_delete(Vec__Str * self, Bool call_free) {
     }
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static Vec__Str Vec__Str_clone(Vec__Str * self) {
     U32 hoisted__U32_13 = 0;
     Bool hoisted__Bool_14 = ((Bool)(self->cap == hoisted__U32_13));
@@ -1304,12 +1409,15 @@ static Vec__Str Vec__Str_clone(Vec__Str * self) {
     return hoisted__Vec__Str_18;
 }
 
+#endif
+#ifndef TIL_EXECUTABLE_CORE
 static void adopt__Str(void * dest, Str * src) {
     U32 hoisted__U32_0 = 12;
     U64 hoisted__U64_1 = ((U64)(hoisted__U32_0));
     memcpy(dest, src, hoisted__U64_1);
     ((void)src);
 }
+#endif
 
 static Str U32_to_str(U32 val) {
     I64 hoisted__I64_0 = U32_to_i64(val);
@@ -1345,6 +1453,7 @@ static Str I64_to_str(I64 val) {
     { Str _ret = hoisted__Str_I64_to_str_9; if (_ret.cap == TIL_CAP_LIT) { _ret.cap = TIL_CAP_VIEW; } return _ret; }
 }
 
+#ifndef TIL_EXECUTABLE_CORE
 static __attribute__((noreturn)) void panic(Vec__Str * parts, Str * loc) {
     U32 hoisted__U32_0 = 3;
     Vec__Str _va_Vec_0 = Vec__Str_with_capacity(hoisted__U32_0);
@@ -1360,6 +1469,7 @@ static __attribute__((noreturn)) void panic(Vec__Str * parts, Str * loc) {
     I64 hoisted__I64_5 = 1;
     exit(hoisted__I64_5);
 }
+#endif
 
 static __attribute__((noreturn)) void UNREACHABLE(Vec__Str * parts, Str * loc) {
     U32 hoisted__U32_6 = ((parts->count));
@@ -1383,6 +1493,7 @@ static __attribute__((noreturn)) void UNREACHABLE(Vec__Str * parts, Str * loc) {
     }
 }
 
+#ifndef TIL_EXECUTABLE_CORE
 static void assert(Bool cond, Str * loc) {
     Bool hoisted__Bool_2 = ((Bool)(!(cond)));
     if (hoisted__Bool_2) {
@@ -1393,6 +1504,7 @@ static void assert(Bool cond, Str * loc) {
         panic(&_va_Vec_0, loc);
     }
 }
+#endif
 
 static void expect(Bool cond, Vec__Str * parts, Str * loc) {
     Bool hoisted__Bool_4 = ((Bool)(!(cond)));
@@ -1409,6 +1521,7 @@ static void expect(Bool cond, Vec__Str * parts, Str * loc) {
     Vec__Str_delete(parts, 0);
 }
 
+#ifndef TIL_EXECUTABLE_CORE
 static void println(Vec__Str * parts) {
     {
         Vec__Str *_fc_Vec__Str_0 = parts;
@@ -1429,6 +1542,7 @@ static void println(Vec__Str * parts) {
     Vec__Str_delete(parts, 0);
     print_flush();
 }
+#endif
 
 static void test_fold_local_mutation(void) {
     I64 folded_successor = 42;
@@ -2234,7 +2348,8 @@ static I64 cf_abort_after_release(Str * first, Str * second) {
     U32 hoisted__U32_5 = 0;
     Bool hoisted__Bool_6 = ((Bool)(size > hoisted__U32_5));
     if (hoisted__Bool_6) {
-        I64 hoisted__I64_1 = cf_abort_if_nonempty(&_til_str_lits.h000000001505, second);
+        Str hoisted__Str_cf_abort_after_release_0 = (Str){.c_str = TIL_OWN_LIT("", 0ULL), .count = 0ULL, .cap = TIL_CAP_LIT};
+        I64 hoisted__I64_1 = cf_abort_if_nonempty(&hoisted__Str_cf_abort_after_release_0, second);
         Str_delete(second, 0);
         return hoisted__I64_1;
     }
