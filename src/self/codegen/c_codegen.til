@@ -11906,20 +11906,20 @@ priv build_python_binding := proc(lp: LoadedProgram, py_path: Str, lib_name: Str
     f.write("        ('cap', ").write(type_name_to_ctypes_value("USize", lp.ctx)).write("),\n")
     f.write("    ]\n\n")
 
-    // A concrete core specialization may appear in exported signatures
-    // without a user-unit declaration. Derive its ctypes layout from the
-    // same synthesized Vec(Str) AST as the generated C type.
+    // These core structs can appear inline in fields and signatures without
+    // a user-unit declaration. Use the same field layout as the C emitter.
     for core_unit : ProgramUnit in lp.core_units {
         ref core_iu : ImportUnit = lp.ctx.imported[core_unit.path]
         for core_stmt : Expr in core_iu.ast.children {
             if is_struct_or_enum(core_stmt).not() { continue }
-            if decl_of(core_stmt).name != "Vec__Str" { continue }
-            ref core_vec : StructDef = structdef_of(core_stmt.children[0])
-            f.write("\nclass Vec__Str(ctypes.Structure):\n")
+            ref core_name : Str = decl_of(core_stmt).name
+            if core_name.eq("Vec__Str").or(core_name.eq("Any")).not() { continue }
+            ref core_def : StructDef = structdef_of(core_stmt.children[0])
+            f.write("\nclass ").write(core_name).write("(ctypes.Structure):\n")
             f.write("    _fields_ = [\n")
-            for fi, field : Declaration in core_vec.fields {
-                f.write("        ('").write(core_vec.field_name_at(fi)).write("', ")
-                    .write(struct_field_to_ctypes(core_vec, field, lp.ctx)).write("),\n")
+            for fi, field : Declaration in core_def.fields {
+                f.write("        ('").write(core_def.field_name_at(fi)).write("', ")
+                    .write(struct_field_to_ctypes(core_def, field, lp.ctx)).write("),\n")
             }
             f.write("    ]\n")
         }
