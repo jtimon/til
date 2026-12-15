@@ -1,0 +1,16 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libbuffers.so")
+import("buffer_checks")
+
+F4 := Simd(F32, 4)
+buffer_len := ext_func(a : [8]F32) returns shallow USize {}
+alias_len := ext_func(a : [8]F32) returns shallow USize {}
+read_checked := ext_func(a : [8]F32, shallow i : USize) returns shallow F32 throws OutOfBounds {}
+write_checked := ext_func(mut a : [8]F32, shallow i : USize, shallow value : F32) throws OutOfBounds {}
+increment_checked := ext_func(mut a : [8]F32, shallow i : USize) throws OutOfBounds {}
+add_buffers := ext_func(a : []F32, b : []F32, mut out : []F32) throws OutOfBounds {}
+dot_buffers := ext_func(a : []F32, b : []F32) returns shallow F32 throws OutOfBounds {}
+load4_checked := ext_func(a : []F32, shallow i : USize) returns shallow F4 throws OutOfBounds {}
+
+priv check_buffers := buffer_checks()
+main := proc() { check_buffers() }

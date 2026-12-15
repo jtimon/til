@@ -1,0 +1,54 @@
+mode lib
+
+buffer_checks := macro() returns FuncDef {
+    return proc() {
+        mut a := Array(F32, 8).new()
+        for i in 0..8 { write_checked(a, i.to_usize(), (i + 1).to_f32())! }
+        assert_eq(USize, buffer_len(a), 8)
+        assert_eq(USize, alias_len(a), 8)
+        for i in 0..8 { assert_eq(F32, read_checked(a, i.to_usize())!, (i + 1).to_f32()) }
+        mut caught := false
+        read_checked(a, 8)? catch (err: OutOfBounds) { caught = true }
+        assert(caught)
+        caught = false
+        write_checked(a, USize.MAX, 1)? catch (err: OutOfBounds) { caught = true }
+        assert(caught)
+        increment_checked(a, 2)!
+        assert_eq(F32, a[2], 4)
+        caught = false
+        increment_checked(a, 8)? catch (err: OutOfBounds) { caught = true }
+        assert(caught)
+        assert_eq(F32, a[7], 8)
+
+        for n in 0..10 {
+            mut x := Vec(F32).zeroed(n.to_usize())
+            mut y := Vec(F32).zeroed(n.to_usize())
+            mut out := Vec(F32).zeroed(n.to_usize() + 1)
+            for i in 0..n {
+                x[i.to_usize()] = (i + 1).to_f32()
+                y[i.to_usize()] = 2
+            }
+            out[n.to_usize()] = -99
+            add_buffers(x[..], y[..], out[..])!
+            mut expected : F32 = 0
+            for i in 0..n {
+                assert_eq(F32, out[i.to_usize()], (i + 3).to_f32())
+                expected = expected + (i + 1).to_f32() * 2
+            }
+            assert_eq(F32, out[n.to_usize()], -99)
+            assert_eq(F32, dot_buffers(x[..], y[..])!, expected)
+        }
+        x := F32.[1, 2, 3, 4, 5]
+        y := F32.[2, 2, 2, 2]
+        mut out := F32.[0, 0, 0, 0, -99]
+        caught = false
+        add_buffers(x[..], y[..], out[..])? catch (err: OutOfBounds) { caught = true }
+        assert(caught)
+        assert_eq(F32, out[0], 3)
+        assert_eq(F32, out[4], -99)
+        caught = false
+        load4_checked(x[..], USize.MAX)? catch (err: OutOfBounds) { caught = true }
+        assert(caught)
+        println("buffers PASS")
+    }
+}

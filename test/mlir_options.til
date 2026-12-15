@@ -56,10 +56,8 @@ main := proc(compiler_arg: Str) {
         expect(arguments.out() == "error: MLIR entry point takes no arguments\n", arguments.out(), arguments.err())
         File.writefile(format(work, "/ops.til"), "mode pure\nF4 := Simd(F32,4)\ndot := func(a: F4,b: F4) returns F32 { return (a*b).reduce_add() }\nmake := func(a: F32,b: F32,c: F32,d: F32) returns F4 { return F4.new(a,b,c,d) }\nsplat := func(a: F32) returns F4 { return F4.splat(a) }\nlane := func(a: F4) returns F32 { return a[2] }\n")!
         File.writefile(format(work, "/flow.til"), "mode pure\ncount := func(n: USize) returns USize { mut i: USize = 0; mut total: USize = 0; while i < n { i++; if i == 2 { continue }; total = total + i; if total > 100 { break } }; return total }\n")!
-        // #330: load reads a slice and store writes one (#329); an element
-        // read uses a sized Array (the MLIR backend does not lower Slice.get
-        // yet).
-        File.writefile(format(work, "/buffers.til"), "mode pure\nF4 := Simd(F32,4)\nload_values := func(a: []F32,i: USize) returns F4 throws OutOfBounds { return F4.load(a,i)? }\nstore_values := func(mut a: []F32,i: USize,v: F4) throws OutOfBounds { v.store(a,i)? }\nscalar_read := func(a: [4]F32,i: USize) returns F32 throws OutOfBounds { ref value: F32 = a.get(i)?; return value.clone() }\n")!
+        // Check the same sized Array and Slice operations as the native caller.
+        expect(copy_file("test/imports/buffers.til", format(work, "/buffers.til")) == 0, "cannot copy buffer fixture")
         File.writefile(format(work, "/masks.til"), "mode pure\nF4:=Simd(F32,4)\nM4:=Simd(Bool,4)\ncompare:=func(a:F4,b:F4) returns M4 { return a!=b }\nchoose:=func(m:M4,a:F4,b:F4) returns F4 { return F4.select(m,a,b) }\nevery:=func(m:M4) returns Bool { return m.all() }\n")!
         File.writefile(format(work, "/strings.til"), "mode lib\ndecorate:=func(s:Str) returns Str {return format(\"[\",s,\"]\")}\n")!
         File.writefile(format(work, "/extrema.til"), "mode pure\nF4:=Simd(F32,4)\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\nfmin:=func(a:F4) returns F32 {return a.reduce_min()}\nfmax:=func(a:F4) returns F32 {return a.reduce_max()}\nsmin:=func(a:S4) returns I32 {return a.reduce_min()}\nsmax:=func(a:S4) returns I32 {return a.reduce_max()}\numin:=func(a:U4) returns U32 {return a.reduce_min()}\numax:=func(a:U4) returns U32 {return a.reduce_max()}\n")!
@@ -125,7 +123,7 @@ main := proc(compiler_arg: Str) {
             buffer_status := buffers.run()
             expect(buffer_status == 0, buffers.out(), buffers.err())
             memory_ir := File.readfile(format(work, "/gen/mlir/buffers.mlir"))!
-            expect(memory_ir.contains(format("!llvm.struct<(!llvm.ptr, i", width, ")>")), memory_ir)
+            expect(memory_ir.contains(format("!llvm.struct<\"til.mlir.pod.Slice__F32\", (!llvm.ptr, i", width, ")>")), memory_ir)
             expect(memory_ir.contains("arith.cmpi ule") && memory_ir.contains("arith.cmpi uge"), memory_ir)
             expect(memory_ir.contains("alignment = 4 : i64} : !llvm.ptr -> vector<4xf32>"), memory_ir)
             expect(memory_ir.contains("inbounds").or(memory_ir.contains("noalias")).not(), memory_ir)

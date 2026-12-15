@@ -1,0 +1,6 @@
+mode cli
+import("buffers")
+import("buffer_checks")
+
+priv check_buffers := buffer_checks()
+main := proc() { check_buffers() }

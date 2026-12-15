@@ -1221,16 +1221,24 @@ priv mlir_scalar_core_body := func(name:Str,fd:FunctionDef,lp:LoadedProgram) ret
 // REM: Members of the variadic Str collector, Vec(Str) (#330).
 priv mlir_vec_member := func(name:Str) returns Bool {
     switch name {
-    case "with_capacity", "zeroed", "len", "unsafe_get", "unsafe_set", "get", "set", "push", "append", "clear", "delete", "clone": return true
+    case "new", "with_capacity", "zeroed", "len", "unsafe_get", "unsafe_set", "get", "set", "push", "append", "clear", "delete", "clone",
+        "slice", "slice_from", "as_slice": return true
     case: return false
     }
 }
 
 priv mlir_string_array_member := func(name:Str) returns Bool {
     switch name {
-    case "new", "len", "unsafe_get", "get", "unsafe_set", "set", "delete", "clone", "to_vec": return true
+    case "new", "len", "unsafe_get", "get", "unsafe_set", "set", "delete", "clone", "to_vec",
+        "slice", "slice_from", "as_slice": return true
     case: return false
     }
+}
+
+// Reuse the prepared methods for views and the containers that store them.
+// Concrete specializations can live in either a program unit or a core unit.
+priv mlir_container_owner := func(name : Str) returns Bool {
+    return name.starts_with("Slice__") || name.starts_with("Map__") || name == "Range"
 }
 
 priv mlir_comparison_member := func(name : Str) returns Bool {
@@ -1266,18 +1274,22 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
             } else if is_struct_or_enum(stmt) {
                 ref definition : Expr = stmt.children[0]
                 ref members : Vec(Declaration) = def_ns_decls(definition)
+                owner_type := type_from_name_init_name(dd.name, lp.ctx.scope, lp.ctx.symbols)
+                element := mlir_array_element(owner_type, lp)
+                // A method on a concrete generic record (e.g. a Slice
+                // holder) is created after source declarations were saved.
+                instance := lp.ctx.type_gen_synths.has(dd.name) && mlir_pod(mlir_type(owner_type, lp))
                 for j, member : Declaration in members {
                     ref name : Str = def_ns_name_at(definition,j)
-                    owner_type := type_from_name_init_name(dd.name, lp.ctx.scope, lp.ctx.symbols)
-                    element := mlir_array_element(owner_type, lp)
                     core_array := element.is(Type.None).not()
                     mut array_member := core_array.and(mlir_string_array_member(name))
                     if mlir_value_vec(dd.name, lp) { array_member = mlir_vec_member(name) }
+                    if mlir_container_owner(dd.name) { array_member = true }
                     if element.is(Type.Primitive) && (name == "len" || name == "get" || name == "unsafe_get" || name == "set" || name == "unsafe_set") { array_member = false }
                     // The frontend's derived methods are real bodies: lt calls
                     // the declared cmp, and enum formatting calls payload methods.
                     derived := (name == "clone" || name == "delete" || name == "to_str" || mlir_comparison_member(name)) && mlir_pod(mlir_type(owner_type, lp))
-                    if mlir_source_member(unit.path,dd,name,names).or(array_member).or(derived).not().or(member.default_value.is_none()) { continue }
+                    if mlir_source_member(unit.path,dd,name,names).or(array_member).or(derived).or(instance).not().or(member.default_value.is_none()) { continue }
                     ref value : Expr = member.default_expr()
                     if value.node_type.is(NodeType.FuncDef).not() { continue }
                     if value.children.len() == 0 { continue }
@@ -1286,7 +1298,7 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     mut symbol:=format(dd.name,"_",name)
                     if array_member {symbol=format("til.mlir.core.",dd.name,".",name)}
                     functions.push(own MlirCallable(path=unit.path.clone(),source_path=unit.path.clone(),declaration=i,member=j.to_i64(),
-                        name=format(dd.name,".",name),symbol=symbol,exported=dd.is_priv.or(member.is_priv).or(array_member).or(fd.auto_generated).not()))
+                        name=format(dd.name,".",name),symbol=symbol,exported=dd.is_priv.or(member.is_priv).or(array_member).or(instance).or(fd.auto_generated).not()))
                 }
             }
         }
@@ -1310,8 +1322,9 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
             if is_struct_or_enum(stmt).not() {continue}
             ref dd:Declaration=decl_of(stmt)
             vec_owner := mlir_value_vec(dd.name, lp)
+            container := mlir_container_owner(dd.name)
             numeric := is_primitive(type_from_name_init_name(dd.name, lp.ctx.scope, lp.ctx.symbols))
-            if numeric.or(dd.name=="Str").or(vec_owner).or(dd.name=="IntegerOverflow").or(dd.name=="DivideByZero")
+            if numeric.or(dd.name=="Str").or(vec_owner).or(container).or(dd.name=="IntegerOverflow").or(dd.name=="DivideByZero")
                 .or(dd.name=="OutOfBounds").or(dd.name=="Tuple").or(dd.name=="Type").or(dd.name=="Primitive").not() {continue}
             ref definition:Expr=stmt.children[0]
             ref members:Vec(Declaration)=def_ns_decls(definition)
@@ -1333,6 +1346,8 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     }
                 } else if vec_owner {
                     if mlir_vec_member(name).not() {continue}
+                } else if container {
+                    if funcdef_of(value).sig.func_type.is(FuncType.Func).not() { continue }
                 } else if dd.name == "Tuple" {
                     switch name {
                     case "new", "len", "get", "get_checked", "expect_type", "scalar_type_name", "push", "push_type_name",
@@ -1471,7 +1486,7 @@ priv mlir_buffer_length := func(buffer: Str, shallow buffer_type: Type, mut stat
         return mlir_value(state, format("arith.constant ", length, " : ", count_type))
     }
     field := mlir_value(state, format("llvm.getelementptr ", buffer,
-        "[0, 1] : (!llvm.ptr) -> !llvm.ptr, !llvm.struct<(!llvm.ptr, ", count_type, ")>"))
+        "[0, 1] : (!llvm.ptr) -> !llvm.ptr, ", mlir_field_container_type(buffer_type, lp)))
     return mlir_value(state, format("llvm.load ", field, " {alignment = ",
         mlir_alignment(count_type), " : i64} : !llvm.ptr -> ", count_type))
 }
@@ -1485,10 +1500,15 @@ priv mlir_array_address := proc(e : Expr, buffer : Str, index : Str, scalar : St
 }
 
 priv mlir_checked_memory := proc(e: Expr, vector: Bool, store: Bool, scalar: Str, mut state: MlirState, mut lp: LoadedProgram) returns Str {
+    // Both Array and Slice access need the descriptor address. SIMD store
+    // takes its vector first, then the destination view and start index.
+    mut buffer_index : USize = 0
+    mut index_index : USize = 1
+    mut value_index : USize = 2
+    if vector && store { buffer_index = 1; index_index = 2; value_index = 0 }
     mut arguments := Vec(Str).new()
     for i in 1..e.children.len() - 1 {
-        array_argument := mlir_array_element(e.children[i].til_type(), lp).is(Type.None).not()
-        arguments.push(own mlir_expr(e.children[i], state, lp, array_argument))
+        arguments.push(own mlir_expr(e.children[i], state, lp, i == buffer_index + 1))
     }
     error := mlir_expr(e.children[e.children.len() - 1], state, lp, true)
     // Compiler-built array literals use a separate, explicitly passed error
@@ -1497,10 +1517,6 @@ priv mlir_checked_memory := proc(e: Expr, vector: Bool, store: Bool, scalar: Str
     case .Ident(id): if id.ident_name(lp.ctx.symbols.names) == state.error_parameter { mlir_error_write(state) }
     case:
     }
-    mut buffer_index : USize = 0
-    mut index_index : USize = 1
-    mut value_index : USize = 2
-    if vector && store { buffer_index = 1; index_index = 2; value_index = 0 }
     ref buffer : Str = arguments[buffer_index]
     ref index : Str = arguments[index_index]
     count := mlir_buffer_length(buffer, e.children[buffer_index + 1].til_type(), state, lp)

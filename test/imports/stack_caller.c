@@ -26,6 +26,7 @@ extern I4 i7(int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,I4,I4,int32
 extern I4 i8(int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,I4,I4,int32_t,float),relay_i8(int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,I4,I4,int32_t,float);
 extern I4 error_spill(int32_t,int32_t,int32_t,int32_t,int32_t,I4,Buffer*,int64_t*),error_relay(int32_t,int32_t,int32_t,int32_t,int32_t,I4,Buffer*,int64_t*),late_error(I4,I4,I4,Buffer*,int64_t*),late_relay(I4,I4,I4,Buffer*,int64_t*);extern Str sret_spill(int32_t,int32_t,int32_t,int32_t,I4,int32_t),sret_relay(int32_t,int32_t,int32_t,int32_t,I4,int32_t);
 extern F4 mixed(int32_t,int32_t,int32_t,int32_t,int32_t,float,float,float,float,float,float,float,F4,I4,int32_t,float,M4),mixed_relay(int32_t,int32_t,int32_t,int32_t,int32_t,float,float,float,float,float,float,float,F4,I4,int32_t,float,M4),copy_bits(float,float,float,float,float,float,float,F4,float),copy_relay(float,float,float,float,float,float,float,F4,float);extern float bounded_stack(uint64_t);
+extern I4 snapshot(Buffer*,int64_t*);
 int main(void){F4 fa={{1,2,3,4}},fb={{10,20,30,40}};I4 ia={{INT32_MIN,-1,INT32_MAX,7}},ib={{1,2,3,4}};
 {F4 first=f0(fa,fb,17,23),second=relay_f0(fa,fb,17,23);for(unsigned k=0;k<4;k++){float expected=fa.v[k]+fb.v[k]+40;assert(first.v[k]==expected && second.v[k]==expected);}}
 {F4 first=f1(1,fa,fb,17,23),second=relay_f1(1,fa,fb,17,23);for(unsigned k=0;k<4;k++){float expected=fa.v[k]+fb.v[k]+41;assert(first.v[k]==expected && second.v[k]==expected);}}
@@ -51,4 +52,5 @@ int32_t data[4]={2,3,4,5};Buffer input={data};int64_t error=0;I4 a=error_spill(1
 for(int r=0;r<100;r++){Str a=sret_spill(1,2,3,4,ib,17),b=sret_relay(1,2,3,4,ib,17);assert(a.count==2 && b.count==2 && memcmp(a.data,"37",2)==0 && memcmp(b.data,"37",2)==0);free(a.data);free(b.data);}
 for(unsigned mask=0;mask<16;mask++){M4 m;for(unsigned k=0;k<4;k++)m.v[k]=(mask>>k)&1;F4 a=mixed(1,2,3,4,5,1,2,3,4,5,6,7,fa,ib,17,13,m),b=mixed_relay(1,2,3,4,5,1,2,3,4,5,6,7,fa,ib,17,13,m);for(unsigned k=0;k<4;k++)assert(a.v[k]==fa.v[k]+ib.v[k]+73+(mask!=0));assert(memcmp(&a,&b,16)==0);}
 const uint32_t raw[4]={0x7f800001,0xffc12345,0x80000000,1};F4 value;memcpy(&value,raw,16);F4 copied=copy_bits(1,2,3,4,5,6,7,value,17),relayed=copy_relay(1,2,3,4,5,6,7,value,17);assert(memcmp(&copied,raw,16)==0 && memcmp(&relayed,raw,16)==0);assert(bounded_stack(1000000)==1000000);
+error=0;a=snapshot(&input,&error);assert(error==0 && data[0]==99 && a.v[0]==134 && a.v[3]==43);
 return 0;}

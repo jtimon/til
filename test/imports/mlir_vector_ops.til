@@ -17,5 +17,7 @@ all_set := func(m: M) returns Bool { return m.all() }
 to_int := func(a: F) returns S { return a.cast(I32) }
 to_float := func(a: S) returns F { return a.cast(F32) }
 lane := func(a: F, i: USize) returns F32 throws OutOfBounds { return a.get(i)? }
+load := func(a: []F32, i: USize) returns F throws OutOfBounds { return F.load(a, i)? }
+store := func(a: F, mut b: []F32, i: USize) throws OutOfBounds { a.store(b, i)? }
 zero := func() returns F { return F.zero() }
 splat := func(a: F32) returns F { return F.splat(a) }
