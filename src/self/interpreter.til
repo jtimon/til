@@ -13660,35 +13660,9 @@ ffi_init_scan_program := proc(program: Expr, mut ctx: Context, runtime_decl: Boo
                     fni = fni + 1
                     if fdd.default_value.is_none() { continue }
                     ref fdef : Expr = fdd.default_expr()
-                    mut fd_func_type := FuncType.Func
-                    switch fdef.node_type {
-                    case .FuncDef(fd):
-                        fd_func_type = fd.sig.func_type
-                    case:
-                        continue
-                    }
-                    if fd_func_type.is_ext() {
+                    if fdef.node_type.is(NodeType.FuncDef).and(funcdef_of(fdef).sig.func_type.is_ext()) {
                         flat_name := sdd.name.concat3("_", def_ns_name_at(ns_def, cur_ni))
                         ffi_register_ext(flat_name, fdef, runtime_decl, ctx)
-                    } else if fd_func_type.is_plain() {
-                        // Scan function body for nested ext_func/ext_proc.
-                        // A bodyless namespace signature (interface
-                        // method, issue #251) has no body to scan.
-                        if fdef.children.len() == 0 { continue }
-                        ref fbody : Expr = fdef.children[0]
-                        for inner : Expr in fbody.children {
-                            if inner.node_type.is(NodeType.Decl).and(inner.children.len().gt(0)) {
-                                ref idef : Expr = inner.children[0]
-                                switch idef.node_type {
-                                case .FuncDef(ifd):
-                                    if ifd.sig.func_type.is_ext() {
-                                        ref iname : Declaration = decl_of(inner)
-                                        ffi_register_ext(iname.name, idef, runtime_decl, ctx)
-                                    }
-                                case:
-                                }
-                            }
-                        }
                     }
                 }
             }

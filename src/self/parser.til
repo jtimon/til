@@ -1583,6 +1583,8 @@ priv parse_func_def := proc(mut p: Parser) returns Expr {
             // which may still be a parametric type `Vec(I64)`.
             set_decl_type(param_decl, parse_type_ref_after_name(p, pname, pname_line, pname_col), p.symbols)
         } else {
+            param_decl.name_line = pname_line
+            param_decl.name_col = pname_col
             expect_token(p, TokenType.Colon)
             if check(p, TokenType.DotDotDot) {
                 advance(p) // consume '...'
@@ -1781,12 +1783,16 @@ priv parse_func_def := proc(mut p: Parser) returns Expr {
         ref mut sfd : FunctionDef = funcdef_of_mut(def)
         mut pi : USize = 0
         while check(p, TokenType.RParen).or(check(p, TokenType.Eof)).not() {
+            pn_line := peek_line(p)
+            pn_col := peek_col(p)
             pn := expect_text(p, TokenType.Ident)
             if pi >= sfd.sig.params.len() {
                 parse_fail(p, peek_line(p), peek_col(p), "too many param names for FuncSig form (got more than ", sfd.sig.params.len().to_str(), ")")
             }
             ref mut pp : Declaration = sfd.sig.params[pi]
             pp.name = pn.clone()
+            pp.name_line = pn_line
+            pp.name_col = pn_col
             pi++
             if check(p, TokenType.Comma) { advance(p) }
         }
@@ -3431,10 +3437,13 @@ priv parse_statement_ident := proc(mut p: Parser, is_mut: Bool, shallow own_type
             if is_fsf {
                 // Parse (name1, name2, ...) as param names
                 expect_token(p, TokenType.LParen)
-                mut pnames := Vec(Str).new()
+                mut ffd := FunctionDef()
                 while check(p, TokenType.RParen).not() {
+                    pn_line := peek_line(p)
+                    pn_col := peek_col(p)
                     pn := expect_text(p, TokenType.Ident)
-                    pnames.push(own pn)
+                    ffd.sig.params.push(own Declaration(name = pn, own_type = OwnType.Ref,
+                        name_line = pn_line, name_col = pn_col))
                     if check(p, TokenType.Comma) { advance(p) }
                 }
                 expect_token(p, TokenType.RParen)
@@ -3446,13 +3455,9 @@ priv parse_statement_ident := proc(mut p: Parser, is_mut: Bool, shallow own_type
                 expect_token(p, TokenType.LBrace)
                 mut body := parse_block(p)
                 // Build incomplete FuncDef (types filled by initer)
-                mut ffd := FunctionDef()
                 ffd.sig.func_type = FuncType.Func // placeholder
                 ffd.sig.variadic_index = -1
                 ffd.sig.kwargs_index = -1
-                for pn : Str in pnames {
-                    ffd.sig.params.push(own Declaration(name = pn.clone(), own_type = OwnType.Ref))
-                }
                 ffd.captures.move_from(own captures)
                 mut fdef := Expr.new(own NodeType.FuncDef(ffd), t_line, t_col)
                 fdef.add_child(own body)

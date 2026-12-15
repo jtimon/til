@@ -990,12 +990,6 @@ priv func_to_c := func(name: Str) returns Str {
 // priv top-level binding was already renamed to its symbol
 // (init_private_names), so it maps to itself.
 priv callee_c_name := func(name: Str, ctx: Context) returns Str {
-    local := local_extern_def(name, ctx)
-    if local.is_some() {
-        ref symbol : Str = funcdef_of(local.unwrap()).sig.ext_symbol
-        if symbol.len() > 0 { return symbol.clone() }
-        return func_to_c(name)
-    }
     if ctx.builder_ext_func_symbols.has(name) { return ctx.builder_ext_func_symbols[name].clone() }
     return func_to_c(name)
 }
@@ -5595,16 +5589,9 @@ priv emit_body := proc(f: COutput, body: Expr, depth: I32, mut ctx: Context) {
         case:
         }
     }
-    extern_base := ctx.builder_func.local_externs.len()
     for e_i : Expr in body.children {
-        if is_func_decl(e_i).and(funcdef_of(e_i.children[0]).sig.func_type.is_ext()) {
-            // The prototype was emitted at file scope; only the binding is local.
-            ctx.builder_func.local_externs.push(e_i)
-            continue
-        }
         emit_stmt(f, e_i, depth, ctx)
     }
-    ctx.builder_func.local_externs.truncate(extern_base)
     for done_name : Str in shadowing {
         ctx.builder_func.shadowed_params.remove(ctx.symbols.intern(done_name))
     }
@@ -14560,36 +14547,8 @@ priv emit_ext_func_declarations := proc(f: COutput, program: Expr, mut ctx: Cont
     for stmt : Expr in program.children {
         emit_ext_func_declaration(f, stmt, guarded, ctx)
     }
-    // #519 lifts the ext decls of top-level function bodies, but not those
-    // of namespace methods (File.replace_with's process_id). The
-    // interpreter's FFI scan finds those in place; C needs their prototype
-    // too, or a unit that never imports std/sys calls process_id undeclared
-    // (CI run 3425).
-    emit_nested_ext_func_declarations(f, program, false, guarded, ctx)
     if guarded { emit_ext_proto_guard_close(f) }
     f.write("\n")
-}
-
-// Walks every node, namespace members included; once inside a FuncDef, each
-// func decl found is a nested one. Ext decls among a namespace's members are
-// outside any body and stay with the paths that emit namespace members.
-priv emit_nested_ext_func_declarations := proc(f: COutput, node: Expr, in_body: Bool, mut guarded: Bool, mut ctx: Context) {
-    switch node.node_type {
-    case .StructDef(sd):
-        for member : Declaration in sd.ns_decls {
-            if member.default_value.is_some() { emit_nested_ext_func_declarations(f, member.default_expr(), in_body, guarded, ctx) }
-        }
-    case .EnumDef(ed):
-        for member : Declaration in ed.ns_decls {
-            if member.default_value.is_some() { emit_nested_ext_func_declarations(f, member.default_expr(), in_body, guarded, ctx) }
-        }
-    case:
-    }
-    child_in_body := in_body.or(node.node_type.is(NodeType.FuncDef))
-    for child : Expr in node.children {
-        if child_in_body { emit_ext_func_declaration(f, child, guarded, ctx) }
-        emit_nested_ext_func_declarations(f, child, child_in_body, guarded, ctx)
-    }
 }
 
 priv emit_ext_func_declaration := proc(f: COutput, stmt: Expr, mut guarded: Bool, mut ctx: Context) {
@@ -15406,22 +15365,7 @@ namespace:
 priv find_struct_def := func(name: Str, ctx: Context) returns Option(ref Expr) {
     return ctx.scope.get_struct(name, ctx.symbols)
 }
-// A local ext is a direct call, not a FuncPtr. Registering it globally
-// loses its signature when a same-named import was scavenged, and lets
-// unrelated methods affect each other's ABI. Resolve innermost first.
-priv local_extern_def := func(name: Str, ctx: Context) returns Option(ref Expr) {
-    ref locals : Vec(ref Expr) = ctx.builder_func.local_externs
-    mut i := locals.len()
-    while i > 0 {
-        i--
-        ref stmt : Expr = locals[i]
-        if decl_of(stmt).name == name { return safe_ref(stmt.children[0]) }
-    }
-    return Option(ref Expr).None
-}
 priv find_callee_fdef := func(name: Str, ctx: Context) returns Option(ref Expr) {
-    local := local_extern_def(name, ctx)
-    if local.is_some() { return local }
     return ctx.scope.lookup_func_symbol_name(name, ctx.symbols)
 }
 priv is_primitive_type := func(name: Str) returns Bool {

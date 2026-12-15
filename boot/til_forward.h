@@ -343,7 +343,6 @@ typedef struct Option__ref_mut_TypeScope Option__ref_mut_TypeScope;
 typedef struct Option__ref_TypeBinding Option__ref_TypeBinding;
 typedef struct Option__ref_mut_TypeBinding Option__ref_mut_TypeBinding;
 typedef struct Option__ref_mut_Expr Option__ref_mut_Expr;
-typedef struct Vec__ref_Expr Vec__ref_Expr;
 typedef struct Map__U32_Str Map__U32_Str;
 typedef struct Map__Str_FFIEntryBox Map__Str_FFIEntryBox;
 typedef struct Map__Str_ExprPtrBox Map__Str_ExprPtrBox;
@@ -404,6 +403,7 @@ typedef struct GenericSources GenericSources;
 typedef struct Array__Str_n2_10 Array__Str_n2_10;
 typedef struct Array__Str_n2_12 Array__Str_n2_12;
 typedef struct Array__Str_n1_3 Array__Str_n1_3;
+typedef struct Map__U32_USize Map__U32_USize;
 typedef struct Map__Str_GenericFuncSource Map__Str_GenericFuncSource;
 typedef struct Vec__GenericFuncSource Vec__GenericFuncSource;
 enum {
@@ -747,6 +747,8 @@ typedef struct Declaration {
     Bool runtime_type_param;
     Bool referent_mut;
     Bool ref_slot_explicit;
+    U32 name_line;
+    U32 name_col;
 } Declaration;
 
 
@@ -1262,13 +1264,6 @@ struct Option__ref_mut_Expr {
     Expr *data;
 };
 
-typedef struct Vec__ref_Expr {
-    TIL_OWN_PTR(U8) data;
-    USize count;
-    USize cap;
-} Vec__ref_Expr;
-
-
 typedef struct Map__U32_Str {
     Vec__U32 keys;
     Vec__Str values;
@@ -1525,6 +1520,12 @@ typedef struct Array__Str_n2_12 {
 typedef struct Array__Str_n1_3 {
     TIL_OWN_PTR(U8) data;
 } Array__Str_n1_3;
+
+
+typedef struct Map__U32_USize {
+    Vec__U32 keys;
+    Vec__USize values;
+} Map__U32_USize;
 
 
 typedef struct Vec__GenericFuncSource {
@@ -2748,7 +2749,6 @@ typedef struct ImportUnit {
 
 typedef struct BuilderFuncScratch {
     Map__Str_Dynamic local_fn_sigs;
-    Vec__ref_Expr local_externs;
     Set__U32 body_refs;
     Set__U32 body_multi_decls;
     Set__U32 stack_locals;

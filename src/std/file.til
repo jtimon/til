@@ -411,12 +411,16 @@ namespace:
     }
 }
 
-/// A byte cursor over an owned text snapshot or a borrowed open file.
+/// Return at most count bytes, an empty string at EOF, or throw FileError.
+TextRead := proc(count: I64) returns Str throws FileError
+
+/// A byte cursor over a text snapshot, a borrowed open file or a callback.
 /// File reads start at the current position. The caller closes the file.
 TextReader := struct {
     file := Option(ref File).None
     text := ""
     pos : USize = 0
+    callback := Option(TextRead).None
 namespace:
     from_file := func(file: File) returns TextReader {
         return TextReader(file = safe_ref(file))
@@ -426,10 +430,22 @@ namespace:
         return TextReader(text = text.clone())
     }
 
+    /// Keep a copy of the callback and reuse its state across short reads.
+    from_callback := func(callback: TextRead) returns TextReader {
+        return TextReader(callback = Option(TextRead).Some(callback))
+    }
+
     /// Read up to count bytes, returning an empty string at EOF.
     read := proc(mut self: TextReader, count: I64) returns Str throws FileError {
         if count <= 0 { panic("TextReader.read: count must be positive") }
         if self.file.is_some() { return self.file.unwrap().read(count)? }
+        switch self.callback {
+        case .Some(next):
+            chunk := next(count)?
+            if chunk.len().to_i64() > count { panic("TextReader.read: callback exceeded count") }
+            return chunk
+        case .None:
+        }
         mut size := self.text.len() - self.pos
         if count < size.to_i64() { size = count.to_usize() }
         part := self.text.substr(self.pos, size).clone()

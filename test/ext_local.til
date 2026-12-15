@@ -22,6 +22,22 @@ magnitude := func(n: I32) returns I32 {
     return size_of(n)
 }
 
+// The outer name remains visible until the inner declaration. Sibling
+// blocks can independently reuse the name for different native symbols.
+scoped := proc(n: I32) {
+    convert := ext_proc(shallow x: I32) returns shallow I32 ext_symbol "abs" {}
+    if n == 65 {
+        assert_eq(I32, convert(n), 65)
+        convert := ext_proc(shallow x: I32) returns shallow I32 ext_symbol "tolower" {}
+        assert_eq(I32, convert(n), 97)
+    }
+    {
+        convert := ext_proc(shallow x: I32) returns shallow I32 ext_symbol "toupper" {}
+        assert_eq(I32, convert(97), 65)
+    }
+    assert_eq(I32, convert(97), 97)
+}
+
 Probe := struct {
     count := 0
 namespace:
@@ -78,6 +94,7 @@ main := proc() {
     assert_eq(I32, Probe.magnitude(65), 65)
     assert_eq(I32, Probe.lower(65), 97)
     Probe.scoped(65)
+    scoped(65)
     if Probe.magnitude(-11).neq(11) { panic("aliased abs in a namespace method") }
     pid_ok := Probe.pid() > 0
     if pid_ok.not() { panic("nested process_id in a namespace method") }

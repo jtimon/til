@@ -1,0 +1,16 @@
+mode cli
+
+// No lifting in this block: the typer should refer both duplicates to
+// the original binding, not to the immediately preceding rejected one.
+main := proc() {
+    value := 1
+    value := 2
+    value := 3
+    println(value)
+}
+
+check := proc(first: I64,
+              second: I64) {
+    second := first
+    println(second)
+}

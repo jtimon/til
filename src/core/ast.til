@@ -284,6 +284,10 @@ Declaration := struct {
     // migration; ref_slot_explicit marks a leading `const ref` / `mut ref`.
     referent_mut := false
     ref_slot_explicit := false
+    // Parameters have no enclosing Decl expression to carry the identifier
+    // position. Generated parameters have no name token and use zero.
+    name_line : U32 = 0
+    name_col : U32 = 0
 namespace:
     eq := func(a: Declaration, b: Declaration) returns Bool { return a.name == b.name }
     to_str := func(self: Declaration) returns Str { return self.name }

@@ -2,7 +2,6 @@ mode script
 
 import("std/csv")
 import("std/file")
-import("std/sys")
 
 expect_read_error := proc(path: Str, input: Str, reason: Str) {
     File.writefile(path, input)!
@@ -335,22 +334,26 @@ check_failed_cursor("x;\"value\"bad\ny;good\n", "expected delimiter or newline a
 check_failed_cursor("x;\"unfinished", "unterminated quoted field")
 check_failed_cursor("x;abc\\", "dangling escape", custom)
 
-// On Linux opening a directory for reading succeeds, but fread fails.
-// Supply the buffered prefix of a multiline record so the next refill
-// fails after the parser has already produced one field.
+// Fail the second read inside a quoted field, after one complete field.
 check_failed_refill := proc() {
-    if host_os() != "linux" { return }
-    mut reader := CsvReader(chunk = "1,\"first line\n")
+    calls := 0
+    refill : TextRead = proc(count: I64) returns Str throws FileError [own mut calls] {
+        assert_eq(I64, count, 32)
+        calls++
+        if calls == 1 { return "1,\"first line\n" }
+        throw FileError.new("read", "fixture.csv", 17)
+    }
+    mut input := TextReader.from_callback(refill)
+    mut reader := CsvReader(chunk_size = 32)
     mut row := Vec(Str).new()
-    mut file := File.new("tmp", false)!
     mut original := ""
-    reader.next(file, row)?
+    reader.read_from(input, row)?
     catch (err: FileError) {
-        assert(err.operation == "read" && err.path == "tmp" && err.code != 0)
+        assert(err.operation == "read" && err.path == "fixture.csv")
+        assert(err.code == 17 && err.message == FileError.new("read", "fixture.csv", 17).message)
         original = err.to_str()
     }
     catch (err: Str) { panic(err) }
-    file.close()!
     assert(original.len() > 0)
     assert_eq(USize, row.len(), 0)
 

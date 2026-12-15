@@ -197,6 +197,8 @@ priv put_declaration := func(mut line: Vec(Str), d: Declaration, names: Vec(Str)
     put_bool(line, "runtime_type_param", d.runtime_type_param)
     put_bool(line, "referent_mut", d.referent_mut)
     put_bool(line, "ref_slot_explicit", d.ref_slot_explicit)
+    put(line, "name_line", d.name_line.to_str())
+    put(line, "name_col", d.name_col.to_str())
 }
 
 // A Declaration that hangs off a node (a parameter, a capture, a struct
