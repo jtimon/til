@@ -496,7 +496,7 @@ through a func wrapper that depended on the same checking hole.
 
 ~test/stored_callbacks.til~ exercises parameter/local/field/nested-field/
 returned/cast calls, mutation of the original state, pure mutable callbacks,
-and contextual enum/generic arguments. ~test/stored_callbacks_error.til~
+and contextual enum/generic arguments. ~test/test_error/stored_callbacks_error.til~
 checks purity, mutability, argument types, redundant mut and effect-erasing
 assignments on both backends. The existing ~test/fn_ptr.til~ helper now
 correctly spells ~proc~ because ~Fn(...)~ without a returns clause is a proc
@@ -757,3 +757,13 @@ generating .el/.vim/.json is the same "til as the one config language"
 idea, minus the runtime), [[../cancelled/385.org][#385]] (Elisp backend into an existing
 Emacs host), and [[../cancelled/386.org][#386]] (Lua backend into existing Lua hosts such
 as Neovim).
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/stored_callbacks_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

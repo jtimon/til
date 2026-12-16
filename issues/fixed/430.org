@@ -75,10 +75,20 @@ never emitted), but it is wrong once the garbager emits that delete.
 
 Found while adding the shadowing regression for the #54 closure-escape
 checks: test/closures.til could not run a closure store into a local, so
-that case lives in test/capture_global_escape_error.til instead, which
+that case lives in test/test_error/capture_global_escape_error.til instead, which
 never executes.
 
 Regression: the reproducer on both backends, the closure-to-closure
 reassignment, and the nested-block variant, all ASAN-clean; once fixed,
 the shadowing closure case can move into test/closures.til as a runtime
 test.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/capture_global_escape_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

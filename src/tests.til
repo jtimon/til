@@ -1436,9 +1436,7 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " translate -c gen/c/entrypoint_no_proc_cli.c test/entrypoint_no_proc_cli.til"))
     add_single(tests, "entrypoint_no_proc_gui", "typer", 0, "",
         format(til_bin, " translate -c gen/c/entrypoint_no_proc_gui.c test/entrypoint_no_proc_gui.til"))
-    add_count(tests, "ordinary_proc_without_proc_call", "typer",
-        "proc has no proc/ext_proc calls; should be a func", 1,
-        format(til_bin, " interpret test/proc_without_proc_call.til"))
+    add_both(tests, "test/test_error/proc_without_proc_call.til", flags)
 
     // #84: mode theme owns a domain serializer rather than falling through
     // to C. The tracked Emacs artifact is the direct golden -- no second copy.
@@ -2445,10 +2443,7 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "simd_holyc_unsupported", "typer",
         "SIMD is not supported by this backend", 1,
         format(til_bin, " translate --target=templeos-x86 test/simd.til"))
-    add_count(tests, "simd_errors_interp", "typer", "error:", 12,
-        format(til_bin, " interpret test/simd_errors.til"))
-    add_count(tests, "simd_errors_build", "typer", "error:", 12,
-        format(til_bin, " build", asan_flag, " test/simd_errors.til"))
+    add_both(tests, "test/test_error/simd_errors.til", flags)
     add_count(tests, "simd_width_error_interp", "typer",
         "Simd width must be a power of two", 1,
         format(til_bin, " interpret test/simd_width_error.til"))
@@ -2567,22 +2562,7 @@ main := proc(args: ..Str) returns I64 {
     add_both(tests, "test/ext_local.til", flags)
     // Same-block collisions must point to the second declaration, before
     // lifting can give the two bindings distinct private names.
-    ext_local_checks := CountCheck.[
-        CountCheck(needle = "10:9: error: 'convert' is already declared in this scope", expected_count = 1),
-        CountCheck(needle = "8:9: note: 'convert' first declared here", expected_count = 1),
-        CountCheck(needle = "14:13: error: 'before' is already declared in this scope", expected_count = 1),
-        CountCheck(needle = "13:13: note: 'before' first declared here", expected_count = 1),
-        CountCheck(needle = "16:13: error: 'after' is already declared in this scope", expected_count = 1),
-        CountCheck(needle = "15:13: note: 'after' first declared here", expected_count = 1),
-        CountCheck(needle = "18:9: error: 'n' is already declared in this scope", expected_count = 1),
-        CountCheck(needle = "7:19: note: 'n' first declared here", expected_count = 1),
-        CountCheck(needle = "25:5: error: 'same' is already declared in this scope", expected_count = 1),
-        CountCheck(needle = "24:5: note: 'same' first declared here", expected_count = 1),
-        CountCheck(needle = "5 type error(s) found", expected_count = 1)]
-    add_counts(tests, "ext_local_errors_interp", "typer",
-        format(til_bin, " interpret test/ext_local_errors.til"), ..ext_local_checks)
-    add_counts(tests, "ext_local_errors_build", "typer",
-        format(til_bin, " build", asan_flag, " test/ext_local_errors.til"), ..ext_local_checks)
+    add_both(tests, "test/test_error/ext_local_errors.til", flags)
     redeclaration_checks := CountCheck.[
         CountCheck(needle = "7:5: error: 'value' is already declared in this scope", expected_count = 1),
         CountCheck(needle = "8:5: error: 'value' is already declared in this scope", expected_count = 1),
@@ -2868,8 +2848,7 @@ main := proc(args: ..Str) returns I64 {
         slot_job.prerequisite = Option(USize).Some(slot_prerequisite)
         slot_prerequisite = tests.len() - 1
     }
-    add_count(tests, "bind_pointer_slot_error", "typer", "cannot take a writable borrow: call to 'unwrap'", 1,
-        format(til_bin, " translate test/bind_pointer_slot_error.til"))
+    add_both(tests, "test/test_error/bind_pointer_slot_error.til", flags)
     ref mut reject_slot_job: Test = tests[tests.len() - 1]
     reject_slot_job.prerequisite = Option(USize).Some(qualifier_binding)
     // Issue #326: an ext decl is an IMPORT -- it names a symbol some other
@@ -2965,17 +2944,7 @@ main := proc(args: ..Str) returns I64 {
         CountCheck(needle = "of mut global 'TERR421_PRIV_MG'", expected_count = 1),
         CountCheck(needle = "of mut global", expected_count = 2))
     // One interpreter capture pins both the aggregate and each parity class.
-    add_counts(tests, "fcall_arg_parity_total_interp", "typer",
-        format(til_bin, " interpret test/fcall_arg_parity_error.til"),
-        CountCheck(needle = "error:", expected_count = 12),
-        CountCheck(needle = "duplicate argument for parameter", expected_count = 2),
-        CountCheck(needle = "missing argument for parameter", expected_count = 2),
-        CountCheck(needle = "too many arguments: expected 2, got 3", expected_count = 2),
-        CountCheck(needle = "positional argument after named argument", expected_count = 2),
-        CountCheck(needle = "argument type mismatch", expected_count = 2),
-        CountCheck(needle = "must be marked", expected_count = 2))
-    add_count(tests, "fcall_arg_parity_total_build", "typer", "error:", 12,
-        format(til_bin, " build", asan_flag, " test/fcall_arg_parity_error.til"))
+    add_both(tests, "test/test_error/fcall_arg_parity_error.til", flags)
     // #498: type_arg_is_interface on a nested application of a template whose
     // branches return both an interface and a struct has no single answer.
     bug498_mixed_checks := CountCheck.[
@@ -3009,25 +2978,10 @@ main := proc(args: ..Str) returns I64 {
     // error where it is written, not a cascade.
     add_cli_pair(tests, "bug494_generic", "test/bug494_generic_error.til",
         "", 1, "test/bug494_generic_error.expected", til_bin, asan_flag)
-    add_count(tests, "capture_block_error_interp", "typer",
-        "is not captured", 2,
-        format(til_bin, " interpret test/capture_block_error.til"))
-    add_count(tests, "capture_block_error_build", "typer",
-        "is not captured", 2,
-        format(til_bin, " build", asan_flag, " test/capture_block_error.til"))
-    add_count(tests, "capture_func_error_interp", "typer",
-        "cannot capture immutable", 1,
-        format(til_bin, " interpret test/capture_func_error.til"))
-    add_count(tests, "capture_func_error_build", "typer",
-        "cannot capture immutable", 1,
-        format(til_bin, " build", asan_flag, " test/capture_func_error.til"))
+    add_both(tests, "test/test_error/capture_block_error.til", flags)
+    add_both(tests, "test/test_error/capture_func_error.til", flags)
     // #54: an `[own x]` block capture consumes x; a later use is rejected.
-    add_count(tests, "capture_block_own_error_interp", "typer",
-        "after ownership transfer", 1,
-        format(til_bin, " interpret test/capture_block_own_error.til"))
-    add_count(tests, "capture_block_own_error_build", "typer",
-        "after ownership transfer", 1,
-        format(til_bin, " build", asan_flag, " test/capture_block_own_error.til"))
+    add_both(tests, "test/test_error/capture_block_own_error.til", flags)
     // #407: the counts above only see the diagnostic, not what happened
     // after it -- which was nothing: the garbager's errors on a cleanly typed
     // program were printed and ignored, and both backends went on to run it.
@@ -3038,65 +2992,24 @@ main := proc(args: ..Str) returns I64 {
     // inside it is rejected, exactly like the unguarded form (3 cases).
     // #365: so is one the loop reassigns before or after the transfer,
     // in any order (4 more).
-    add_count(tests, "loop_transfer_error_interp", "typer",
-        "transferred inside a loop", 7,
-        format(til_bin, " interpret test/loop_transfer_error.til"))
-    add_count(tests, "loop_transfer_error_build", "typer",
-        "transferred inside a loop", 7,
-        format(til_bin, " build", asan_flag, " test/loop_transfer_error.til"))
+    add_both(tests, "test/test_error/loop_transfer_error.til", flags)
     // #415: a function that moves a module global out must give it a new
     // value before it returns, and may not reassign it where it is moved
     // on some paths only; a computed constant may not be moved out at all.
-    add_counts(tests, "global_transfer_error_interp", "typer",
-        format(til_bin, " interpret test/global_transfer_error.til"),
-        CountCheck(needle = "is moved out by this function and not given a new value", expected_count = 1),
-        CountCheck(needle = "whose value was moved on some paths only", expected_count = 1),
-        CountCheck(needle = "is moved out here, and a constant is never given a new value", expected_count = 1))
-    add_counts(tests, "global_transfer_error_build", "typer",
-        format(til_bin, " build", asan_flag, " test/global_transfer_error.til"),
-        CountCheck(needle = "is moved out by this function and not given a new value", expected_count = 1),
-        CountCheck(needle = "whose value was moved on some paths only", expected_count = 1),
-        CountCheck(needle = "is moved out here, and a constant is never given a new value", expected_count = 1))
+    add_both(tests, "test/test_error/global_transfer_error.til", flags)
     // #415: a field's value cannot be moved out of its holder, written as
     // `own h.f` (4 cases) or passed to a consuming constructor or variant
     // field (2): the holder would delete it again.
-    add_counts(tests, "field_transfer_error_interp", "typer",
-        format(til_bin, " interpret test/field_transfer_error.til"),
-        CountCheck(needle = "would move it out of", expected_count = 6),
-        CountCheck(needle = "which still owns it and would delete it again", expected_count = 4),
-        CountCheck(needle = "constructor argument", expected_count = 2))
-    add_counts(tests, "field_transfer_error_build", "typer",
-        format(til_bin, " build", asan_flag, " test/field_transfer_error.til"),
-        CountCheck(needle = "would move it out of", expected_count = 6),
-        CountCheck(needle = "which still owns it and would delete it again", expected_count = 4),
-        CountCheck(needle = "constructor argument", expected_count = 2))
+    add_both(tests, "test/test_error/field_transfer_error.til", flags)
     // A constructor field is `own` without the keyword, so a borrowed name
     // (parameter, `mut` parameter, `ref` local, loop variable, match
     // payload: 5 cases) cannot fill it. "error:" also pins that the owned,
     // cloned, nothing-to-delete and `ref` field cases beside them pass.
-    add_counts(tests, "ctor_borrowed_arg_error_interp", "typer",
-        format(til_bin, " interpret test/ctor_borrowed_arg_error.til"),
-        CountCheck(needle = "error:", expected_count = 5),
-        CountCheck(needle = "to 'own' field 'name'; use", expected_count = 5),
-        CountCheck(needle = "use alias.clone() to make an owned copy", expected_count = 1))
-    add_counts(tests, "ctor_borrowed_arg_error_build", "typer",
-        format(til_bin, " build", asan_flag, " test/ctor_borrowed_arg_error.til"),
-        CountCheck(needle = "error:", expected_count = 5),
-        CountCheck(needle = "to 'own' field 'name'; use", expected_count = 5),
-        CountCheck(needle = "use alias.clone() to make an owned copy", expected_count = 1))
+    add_both(tests, "test/test_error/ctor_borrowed_arg_error.til", flags)
     // #456: a Str view escaping the buffer it borrows -- stored `own` into
     // a container that outlives its base (2 cases), or its base reassigned
     // while the view is live (2 cases). Sequels to #372's return-site rule.
-    add_counts(tests, "view_escape_error_interp", "typer",
-        format(til_bin, " interpret test/view_escape_error.til"),
-        CountCheck(needle = "error:", expected_count = 4),
-        CountCheck(needle = "outlives", expected_count = 2),
-        CountCheck(needle = "still borrows", expected_count = 2))
-    add_counts(tests, "view_escape_error_build", "typer",
-        format(til_bin, " build", asan_flag, " test/view_escape_error.til"),
-        CountCheck(needle = "error:", expected_count = 4),
-        CountCheck(needle = "outlives", expected_count = 2),
-        CountCheck(needle = "still borrows", expected_count = 2))
+    add_both(tests, "test/test_error/view_escape_error.til", flags)
     // #329: a Slice outliving or losing the storage it borrows -- a view
     // of a local returned bare, inside another struct or as `local[..]`
     // (3 cases), its
@@ -3105,20 +3018,7 @@ main := proc(args: ..Str) returns I64 {
     // ref field) of a local moved into storage that outlives it: pushed,
     // pushed into the caller's container, assigned to a field or a local,
     // stored in a Map or an Array (8 cases).
-    add_counts(tests, "slice_escape_error_interp", "typer",
-        format(til_bin, " interpret test/slice_escape_error.til"),
-        CountCheck(needle = "error:", expected_count = 13),
-        CountCheck(needle = "cannot return a borrow of local 'local'", expected_count = 3),
-        CountCheck(needle = "cannot reassign 'values' while 'view' still borrows", expected_count = 1),
-        CountCheck(needle = "use of 'values' after ownership transfer", expected_count = 1),
-        CountCheck(needle = "the destination outlives the local's scope", expected_count = 8))
-    add_counts(tests, "slice_escape_error_build", "typer",
-        format(til_bin, " build", asan_flag, " test/slice_escape_error.til"),
-        CountCheck(needle = "error:", expected_count = 13),
-        CountCheck(needle = "cannot return a borrow of local 'local'", expected_count = 3),
-        CountCheck(needle = "cannot reassign 'values' while 'view' still borrows", expected_count = 1),
-        CountCheck(needle = "use of 'values' after ownership transfer", expected_count = 1),
-        CountCheck(needle = "the destination outlives the local's scope", expected_count = 8))
+    add_both(tests, "test/test_error/slice_escape_error.til", flags)
     // #329 / #330: the bracket type sugar. A parse error stops at the
     // first one, so each rejected spelling has its own file: no element
     // type, something other than `..` or a number inside the brackets, and
@@ -3170,32 +3070,7 @@ main := proc(args: ..Str) returns I64 {
     // Array, and the three ways the first element fails to name the type:
     // a later element of another type, nothing but `..` elements, and a
     // Dynamic.
-    add_counts(tests, "list_literal_error_interp", "typer",
-        format(til_bin, " interpret test/list_literal_error.til"),
-        CountCheck(needle = "no method 'push' for type 'Array__Str_n1_2'", expected_count = 1),
-        CountCheck(needle = "an Array cannot change length; declare it as Vec(Str)", expected_count = 1),
-        CountCheck(needle = "declared as Vec__U8 but value is Vec__I64", expected_count = 1),
-        CountCheck(needle = "expected I64, got Str", expected_count = 1),
-        CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1),
-        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_4", expected_count = 1),
-        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_2", expected_count = 1),
-        CountCheck(needle = "a literal with a '..' element has no fixed length", expected_count = 1),
-        CountCheck(needle = "expected Str, got I64", expected_count = 1),
-        CountCheck(needle = "every element is a '..' splice; put the type in front, as in [..]Str.[..names]", expected_count = 1),
-        CountCheck(needle = "cannot infer this literal's element type from its first element; put the type in front, as in Str.[first, second]", expected_count = 1))
-    add_counts(tests, "list_literal_error_build", "typer",
-        format(til_bin, " build", asan_flag, " test/list_literal_error.til"),
-        CountCheck(needle = "no method 'push' for type 'Array__Str_n1_2'", expected_count = 1),
-        CountCheck(needle = "an Array cannot change length; declare it as Vec(Str)", expected_count = 1),
-        CountCheck(needle = "declared as Vec__U8 but value is Vec__I64", expected_count = 1),
-        CountCheck(needle = "expected I64, got Str", expected_count = 1),
-        CountCheck(needle = "numeric literal 300 out of range for U8", expected_count = 1),
-        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_4", expected_count = 1),
-        CountCheck(needle = "expected Array__I64_n1_3, got Array__I64_n1_2", expected_count = 1),
-        CountCheck(needle = "a literal with a '..' element has no fixed length", expected_count = 1),
-        CountCheck(needle = "expected Str, got I64", expected_count = 1),
-        CountCheck(needle = "every element is a '..' splice; put the type in front, as in [..]Str.[..names]", expected_count = 1),
-        CountCheck(needle = "cannot infer this literal's element type from its first element; put the type in front, as in Str.[first, second]", expected_count = 1))
+    add_both(tests, "test/test_error/list_literal_error.til", flags)
     // #329: the slicing subscript. `a[low..high] = x` is a parse error,
     // and a bad bound panics like a bad index.
     add_count(tests, "slice_assign_error_interp", "parser",
@@ -3204,18 +3079,8 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "slice_assign_error_build", "parser",
         "a slice cannot be assigned to", 1,
         format(til_bin, " build", asan_flag, " test/slice_assign_error.til"))
-    add_count(tests, "slice_write_immutable_error_interp", "typer",
-        "immutable binding; declare it 'mut'", 7,
-        format(til_bin, " interpret test/slice_write_immutable_error.til"))
-    add_count(tests, "slice_write_immutable_error_build", "typer",
-        "immutable binding; declare it 'mut'", 7,
-        format(til_bin, " build", asan_flag, " test/slice_write_immutable_error.til"))
-    add_count(tests, "slice_temporary_escape_error_interp", "typer",
-        "cannot return a borrow of the temporary result of 'make'", 4,
-        format(til_bin, " interpret test/slice_temporary_escape_error.til"))
-    add_count(tests, "slice_temporary_escape_error_build", "typer",
-        "cannot return a borrow of the temporary result of 'make'", 4,
-        format(til_bin, " build", asan_flag, " test/slice_temporary_escape_error.til"))
+    add_both(tests, "test/test_error/slice_write_immutable_error.til", flags)
+    add_both(tests, "test/test_error/slice_temporary_escape_error.til", flags)
     add_count(tests, "slice_subscript_bounds_panic_interp", "interp",
         "panic: uncaught throw 'OutOfBounds'", 1,
         format(til_bin, " interpret test/slice_subscript_bounds_panic.til"))
@@ -3235,12 +3100,7 @@ main := proc(args: ..Str) returns I64 {
     // cannot be indirected -- dyn_fn on one is a typer error (2 cases). Count
     // the enforcement substring, not "error:", since dyn_fn's Dynamic result
     // also (correctly) trips the "store Dynamic in '_'" diagnostic.
-    add_count(tests, "core_func_errors_interp", "typer",
-        "cannot be indirected via dyn_fn", 2,
-        format(til_bin, " interpret test/core_func_errors.til"))
-    add_count(tests, "core_func_errors_build", "typer",
-        "cannot be indirected via dyn_fn", 2,
-        format(til_bin, " build", asan_flag, " test/core_func_errors.til"))
+    add_both(tests, "test/test_error/core_func_errors.til", flags)
     // A scope/namespace slot is only an Expr when the binding is callable.
     // Each of these used to deref a VALUE as a def and segfault the
     // interpreter; they now reach the diagnostic that was always there --
@@ -3251,49 +3111,19 @@ main := proc(args: ..Str) returns I64 {
     // #426: a named function whose signature does not match a FuncSig
     // slot (argument, Fn(...) argument, declaration, reassignment, field)
     // is a type error on both backends (9 cases).
-    add_count(tests, "bug426_error_interp", "typer",
-        "function does not match", 9,
-        format(til_bin, " interpret test/bug426_error.til"))
-    add_count(tests, "bug426_error_build", "typer",
-        "function does not match", 9,
-        format(til_bin, " build", asan_flag, " test/bug426_error.til"))
+    add_both(tests, "test/test_error/bug426_error.til", flags)
     // #469 / #470: a by-value parameter used after an own transfer.
-    add_count(tests, "bug469_error_interp", "typer",
-        "after ownership transfer", 4,
-        format(til_bin, " interpret test/bug469_error.til"))
-    add_count(tests, "bug469_error_build", "typer",
-        "after ownership transfer", 4,
-        format(til_bin, " build", asan_flag, " test/bug469_error.til"))
+    add_both(tests, "test/test_error/bug469_error.til", flags)
     // #330: an Array length that is not a compile-time constant.
-    add_count(tests, "array_length_error_interp", "typer",
-        "requires a compile-time integer constant", 4,
-        format(til_bin, " interpret test/array_length_error.til"))
-    add_count(tests, "array_length_error_build", "typer",
-        "requires a compile-time integer constant", 4,
-        format(til_bin, " build", asan_flag, " test/array_length_error.til"))
+    add_both(tests, "test/test_error/array_length_error.til", flags)
     // A returned value is checked against the declared return type: a numeric
     // literal returned as a Str used to panic the constant folder.
-    add_count(tests, "return_type_error_interp", "typer",
-        "return type mismatch: declared", 6,
-        format(til_bin, " interpret test/return_type_error.til"))
-    add_count(tests, "return_type_error_build", "typer",
-        "return type mismatch: declared", 6,
-        format(til_bin, " build", asan_flag, " test/return_type_error.til"))
+    add_both(tests, "test/test_error/return_type_error.til", flags)
     // A declared primitive type is the value's exact type, as for arguments:
     // 'ref first : I64 = words.data' used to run interpreted and fail in C.
-    add_count(tests, "declared_primitive_error_interp", "typer",
-        "' declared as ", 5,
-        format(til_bin, " interpret test/declared_primitive_error.til"))
-    add_count(tests, "declared_primitive_error_build", "typer",
-        "' declared as ", 5,
-        format(til_bin, " build", asan_flag, " test/declared_primitive_error.til"))
+    add_both(tests, "test/test_error/declared_primitive_error.til", flags)
     // A function literal that contradicts its declared signature.
-    add_count(tests, "fn_signature_mismatch_error_interp", "typer",
-        " but its declared signature ", 4,
-        format(til_bin, " interpret test/fn_signature_mismatch_error.til"))
-    add_count(tests, "fn_signature_mismatch_error_build", "typer",
-        " but its declared signature ", 4,
-        format(til_bin, " build", asan_flag, " test/fn_signature_mismatch_error.til"))
+    add_both(tests, "test/test_error/fn_signature_mismatch_error.til", flags)
     add_count(tests, "bracket_length_negative_error_interp", "parser",
         "the length in '[N]T' cannot be negative", 1,
         format(til_bin, " interpret test/bracket_length_negative_error.til"))
@@ -3314,38 +3144,10 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " build", asan_flag, " test/slice_literal_declared_error.til"))
     // #370 / Tiled #5: stored proc effects and mutable argument provenance
     // must survive named, field, returned and cast callback calls.
-    add_counts(tests, "teardown_borrow_error", "typer",
-        format(til_bin, " translate test/teardown_borrow_error.til"),
-        CountCheck(needle = "cannot return a borrow of local 'owner'", expected_count = 1),
-        CountCheck(needle = "cannot return a borrow of local 'item_owner'", expected_count = 1),
-        CountCheck(needle = "cannot return a borrow of local 'sibling_view'", expected_count = 0),
-        CountCheck(needle = "error:", expected_count = 2))
+    add_both(tests, "test/test_error/teardown_borrow_error.til", flags)
     add_cli_pair(tests, "stored_callbacks", "test/stored_callbacks.til",
         "", 0, "", til_bin, asan_flag)
-    add_counts(tests, "stored_callbacks_error_interp", "typer",
-        format(til_bin, " interpret test/stored_callbacks_error.til"),
-        CountCheck(needle = "func cannot call proc 'proc_reader'", expected_count = 1),
-        CountCheck(needle = "func cannot call proc through a function pointer", expected_count = 5),
-        CountCheck(needle = "is an immutable binding", expected_count = 4),
-        CountCheck(needle = "cannot take a writable borrow: call to 'borrow'", expected_count = 1),
-        CountCheck(needle = "argument type mismatch", expected_count = 4),
-        CountCheck(needle = "redundant 'mut'", expected_count = 1),
-        CountCheck(needle = "proc cannot fill a func signature", expected_count = 2),
-        CountCheck(needle = "cannot return a borrow of local", expected_count = 3),
-        CountCheck(needle = "missing argument for parameter 'base'", expected_count = 1),
-        CountCheck(needle = "error:", expected_count = 23))
-    add_counts(tests, "stored_callbacks_error_build", "typer",
-        format(til_bin, " build", asan_flag, " test/stored_callbacks_error.til"),
-        CountCheck(needle = "func cannot call proc 'proc_reader'", expected_count = 1),
-        CountCheck(needle = "func cannot call proc through a function pointer", expected_count = 5),
-        CountCheck(needle = "is an immutable binding", expected_count = 4),
-        CountCheck(needle = "cannot take a writable borrow: call to 'borrow'", expected_count = 1),
-        CountCheck(needle = "argument type mismatch", expected_count = 4),
-        CountCheck(needle = "redundant 'mut'", expected_count = 1),
-        CountCheck(needle = "proc cannot fill a func signature", expected_count = 2),
-        CountCheck(needle = "cannot return a borrow of local", expected_count = 3),
-        CountCheck(needle = "missing argument for parameter 'base'", expected_count = 1),
-        CountCheck(needle = "error:", expected_count = 23))
+    add_both(tests, "test/test_error/stored_callbacks_error.til", flags)
     add_count(tests, "dyn_fn_value_member_error_interp", "interp",
         "dyn_fn: no method", 1,
         format(til_bin, " interpret test/dyn_fn_value_member_error.til"))
@@ -3415,66 +3217,17 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " run", asan_flag, " test/closures_interp.til"))
     add_single(tests, "closures_compile_escape", "closures", 0, "",
         format(til_bin, " run", asan_flag, " test/closures_compile_escape.til"))
-    capture_escape_checks := CountCheck.[
-        CountCheck(needle = "returned closure borrows captured local", expected_count = 1),
-        CountCheck(needle = "cannot return a borrow of local 'local_factor' inside 'BorrowedCallable'", expected_count = 1),
-        CountCheck(needle = "2 type error(s) found", expected_count = 1)]
-    add_counts(tests, "capture_escape_error_interp", "typer",
-        format(til_bin, " interpret test/capture_escape_error.til"), ..capture_escape_checks)
-    add_counts(tests, "capture_escape_error_build", "typer",
-        format(til_bin, " build", asan_flag, " test/capture_escape_error.til"), ..capture_escape_checks)
+    add_both(tests, "test/test_error/capture_escape_error.til", flags)
     // #54: the same escape via a GLOBAL slot rather than a return.
-    add_count(tests, "capture_global_escape_error_interp", "typer",
-        "borrows captured local", 2,
-        format(til_bin, " interpret test/capture_global_escape_error.til"))
-    add_count(tests, "capture_global_escape_error_build", "typer",
-        "borrows captured local", 2,
-        format(til_bin, " build", asan_flag, " test/capture_global_escape_error.til"))
+    add_both(tests, "test/test_error/capture_global_escape_error.til", flags)
     // #54: and via a global's FIELD.
-    add_count(tests, "capture_global_field_escape_error_interp", "typer",
-        "borrows captured local", 1,
-        format(til_bin, " interpret test/capture_global_field_escape_error.til"))
-    add_count(tests, "capture_global_field_escape_error_build", "typer",
-        "borrows captured local", 1,
-        format(til_bin, " build", asan_flag, " test/capture_global_field_escape_error.til"))
+    add_both(tests, "test/test_error/capture_global_field_escape_error.til", flags)
     // #54: retaining a closure must not outlive its borrowed captures.
-    add_count(tests, "capture_callee_escape_error_interp", "typer",
-        "cannot store a borrow of local 'local' in global storage", 1,
-        format(til_bin, " interpret test/capture_callee_escape_error.til"))
-    add_count(tests, "capture_callee_escape_error_build", "typer",
-        "cannot store a borrow of local 'local' in global storage", 1,
-        format(til_bin, " build", asan_flag, " test/capture_callee_escape_error.til"))
-    add_count(tests, "capture_own_arg_escape_error_interp", "typer",
-        "own argument closure borrows captured local", 1,
-        format(til_bin, " interpret test/capture_own_arg_escape_error.til"))
-    add_count(tests, "capture_own_arg_escape_error_build", "typer",
-        "own argument closure borrows captured local", 1,
-        format(til_bin, " build", asan_flag, " test/capture_own_arg_escape_error.til"))
-    add_count(tests, "capture_mut_escape_error_interp", "typer",
-        "returned closure borrows captured local", 1,
-        format(til_bin, " interpret test/capture_mut_escape_error.til"))
-    add_count(tests, "capture_mut_escape_error_build", "typer",
-        "returned closure borrows captured local", 1,
-        format(til_bin, " build", asan_flag, " test/capture_mut_escape_error.til"))
-    global_escape_checks := CountCheck.[
-        CountCheck(needle = "source does not outlive the reference binding", expected_count = 1),
-        CountCheck(needle = "cannot store a borrow of local", expected_count = 19),
-        CountCheck(needle = "cannot store a borrow of a temporary in global storage", expected_count = 1),
-        CountCheck(needle = "21 type error(s) found", expected_count = 1)]
-    add_counts(tests, "reference_rebinding_escape_interp", "typer",
-        format(til_bin, " interpret test/reference_rebinding_escape_error.til"), ..global_escape_checks)
-    add_counts(tests, "reference_rebinding_escape_build", "typer",
-        format(til_bin, " build", asan_flag, " test/reference_rebinding_escape_error.til"), ..global_escape_checks)
-    readonly_reference_checks := CountCheck.[
-        CountCheck(needle = "cannot rebind to a read-only borrow: reference 'source'", expected_count = 1),
-        CountCheck(needle = "cannot assign to 'number' here: reference 'source'", expected_count = 1),
-        CountCheck(needle = "'count' is an immutable binding", expected_count = 3),
-        CountCheck(needle = "cannot initialize writable field 'value': binding 'count' is read-only", expected_count = 1),
-        CountCheck(needle = "6 type error(s) found", expected_count = 1)]
-    add_counts(tests, "reference_rebinding_readonly_interp", "typer",
-        format(til_bin, " interpret test/reference_rebinding_readonly_error.til"), ..readonly_reference_checks)
-    add_counts(tests, "reference_rebinding_readonly_build", "typer",
-        format(til_bin, " build", asan_flag, " test/reference_rebinding_readonly_error.til"), ..readonly_reference_checks)
+    add_both(tests, "test/test_error/capture_callee_escape_error.til", flags)
+    add_both(tests, "test/test_error/capture_own_arg_escape_error.til", flags)
+    add_both(tests, "test/test_error/capture_mut_escape_error.til", flags)
+    add_both(tests, "test/test_error/reference_rebinding_escape_error.til", flags)
+    add_both(tests, "test/test_error/reference_rebinding_readonly_error.til", flags)
     add_count(tests, "qualifier_shallow_local_error_interp", "parser",
         "locals cannot use", 1,
         format(til_bin, " interpret test/qualifier_shallow_local_error.til"))
@@ -3511,24 +3264,14 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "qualifier_mut_payload_error_build", "parser",
         "on variant payload: payloads are mutable by default", 1,
         format(til_bin, " build", asan_flag, " test/qualifier_mut_payload_error.til"))
-    add_count(tests, "qualifier_mut_field_error_interp", "typer",
-        "on struct field", 1,
-        format(til_bin, " interpret test/qualifier_mut_field_error.til"))
-    add_count(tests, "qualifier_mut_field_error_build", "typer",
-        "on struct field", 1,
-        format(til_bin, " build", asan_flag, " test/qualifier_mut_field_error.til"))
+    add_both(tests, "test/test_error/qualifier_mut_field_error.til", flags)
     add_count(tests, "qualifier_const_namespace_error_interp", "parser",
         "on namespace declaration: namespace decls are immutable by default", 1,
         format(til_bin, " interpret test/qualifier_const_namespace_error.til"))
     add_count(tests, "qualifier_const_namespace_error_build", "parser",
         "on namespace declaration: namespace decls are immutable by default", 1,
         format(til_bin, " build", asan_flag, " test/qualifier_const_namespace_error.til"))
-    add_count(tests, "const_payload_error_interp", "typer",
-        "cannot assign to immutable variable", 1,
-        format(til_bin, " interpret test/const_payload_error.til"))
-    add_count(tests, "const_payload_error_build", "typer",
-        "cannot assign to immutable variable", 1,
-        format(til_bin, " build", asan_flag, " test/const_payload_error.til"))
+    add_both(tests, "test/test_error/const_payload_error.til", flags)
     // #481: a declaration named like a builtin type the parser resolves.
     add_count(tests, "builtin_type_name_error", "typer",
         "'Fn' is a builtin type name and cannot be declared", 1,
@@ -3541,12 +3284,7 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "dup_public_error_build", "typer",
         "is a public function of more than one file", 1,
         format(til_bin, " build", asan_flag, " test/dup_public_error.til"))
-    add_count(tests, "priv_error_interp", "typer",
-        "is private to", 4,
-        format(til_bin, " interpret test/priv_error.til"))
-    add_count(tests, "priv_error_build", "typer",
-        "is private to", 4,
-        format(til_bin, " build", asan_flag, " test/priv_error.til"))
+    add_both(tests, "test/test_error/priv_error.til", flags)
     // #154: unused-import check, on by default. The same file with an
     // unused import passes with --check-unused-imports=false. The two
     // clean-file rows stay interpret-only: a false positive in compile mode
@@ -3604,20 +3342,10 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "priv_unused_error_build", "typer",
         "unused priv", 8,
         format(til_bin, " build", asan_flag, " test/priv_unused_error.til"))
-    add_count(tests, "enum_switch_missing_case_interp", "typer",
-        "non-exhaustive switch on enum", 4,
-        format(til_bin, " interpret test/enum_switch_missing_case.til"))
-    add_count(tests, "enum_switch_missing_case_build", "typer",
-        "non-exhaustive switch on enum", 4,
-        format(til_bin, " build", asan_flag, " test/enum_switch_missing_case.til"))
+    add_both(tests, "test/test_error/enum_switch_missing_case.til", flags)
     // #334: a binding pattern sharing a `case a, b:` list is rejected, on
     // switch and match alike.
-    add_count(tests, "multi_pattern_binding_interp", "typer",
-        "cannot share a case with other patterns", 2,
-        format(til_bin, " interpret test/multi_pattern_binding_error.til"))
-    add_count(tests, "multi_pattern_binding_build", "typer",
-        "cannot share a case with other patterns", 2,
-        format(til_bin, " build", asan_flag, " test/multi_pattern_binding_error.til"))
+    add_both(tests, "test/test_error/multi_pattern_binding_error.til", flags)
     // A main() param whose type can't be parsed from a CLI argument is
     // rejected up front (validate_cli_main) on both backends.
     add_count(tests, "cli_unsupported_main_interp", "typer",

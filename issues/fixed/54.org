@@ -40,14 +40,14 @@ recommend, so leaving it broken would have made the advice a trap.
      still pending and were completed later below.
      The block stays inline at runtime (no closure machinery), so it
      works in both interpret and compile mode. Tests: test/closures.til
-     (positive, both modes) and test/capture_block_error.til (negative).
+     (positive, both modes) and test/test_error/capture_block_error.til (negative).
    - [X] Func-def capture lists parse + store: `func(a: I64) returns I64
      [scale] { ... }` (FuncDef form) and `= (a) [scale] { ... }` (FuncSig
      form) parse via a shared parse_capture_list helper and store onto
      FunctionDef.captures (name + is_mut + own_type). At this stage the typer
      rejected capturing functions/lambdas because closure values were not
      implemented yet; the later items below completed them.
-     Test: test/capture_func_error.til (negative, both forms).
+     Test: test/test_error/capture_func_error.til (negative, both forms).
    - [X] Function closures run under the interpreter. Capturing
      functions/lambdas are no longer lifted (typer) or hoisted (init), so
      their bodies stay nested and the typer types + validates the captures
@@ -60,7 +60,7 @@ recommend, so leaving it broken would have made the advice a trap.
      backend had no closure environment, so compile mode rejected capturing
      functions (the next item completed the backend).
      Tests: test/closures_interp.til (interpret-only positive),
-     test/capture_func_error.til (validation negatives),
+     test/test_error/capture_func_error.til (validation negatives),
      test/capture_compile_error.til (compile-mode rejection).
    - [X] Closure values for the C backend (fn-ptr + captured environment)
       for synchronous closures called while their defining scope is still
@@ -78,8 +78,8 @@ recommend, so leaving it broken would have made the advice a trap.
       closure environments; ref/mut captures borrow, shallow captures copy,
       own captures move, and returned own-capture closures survive after the
       defining call scope exits. Tests:
-      test/capture_escape_error.til, test/capture_own_arg_escape_error.til,
-      test/capture_mut_escape_error.til, and
+      test/test_error/capture_escape_error.til, test/test_error/capture_own_arg_escape_error.til,
+      test/test_error/capture_mut_escape_error.til, and
       test/closures_compile_escape.til::test_closure_return_captures_local,
       test_closure_return_owns_str, and
       test_closure_return_owns_struct_with_str, plus
@@ -98,14 +98,14 @@ recommend, so leaving it broken would have made the advice a trap.
        to a root-scope binding not shadowed locally (assign_target_is_global).
        Same diagnostic and same fix advice as the return case; `shallow` /
        `own` captures still store fine. Test:
-       test/capture_global_escape_error.til.
+       test/test_error/capture_global_escape_error.til.
        A global's FIELD (`g.fn = <closure>`) is rejected the same way
        (2026-08-03): the field outlives the call exactly as the global does,
        and before the check the read returned garbage (ASAN:
        stack-use-after-return). The FieldAssign arm resolves the lvalue chain's
        root (closure_lvalue_root) and applies the same global test, so a LOCAL
        holder stays legal -- it dies with the closure. Test:
-       test/capture_global_field_escape_error.til.
+       test/test_error/capture_global_field_escape_error.til.
        The last two paths are settled (2026-08-03). A CONTAINER element was
        already covered: `v.push(own <closure>)` takes an `own` parameter, so
        the existing own-arg rule rejects it -- that note was stale.
@@ -122,7 +122,7 @@ recommend, so leaving it broken would have made the advice a trap.
        assigns into a global (or a global's field) must be declared `own`, and
        with `own f` the caller transfers instead of freeing, verified working.
        Because the callee is now illegal outright, no call-site rule is needed.
-       Test: test/capture_callee_escape_error.til.
+       Test: test/test_error/capture_callee_escape_error.til.
 
    - [X] shallow/own capture modifiers (value-copy/move) for funcs and blocks.
      Functions already had them; blocks rejected `own`/`shallow` at parse
@@ -148,7 +148,7 @@ recommend, so leaving it broken would have made the advice a trap.
          caught by ASAN).
      Tests: test/closures.til (test_block_capture_shallow_private /
      _shallow_read / _mut_writes_through / _own / _own_struct, both backends
-     + ASAN) and test/capture_block_own_error.til (use-after-move negative).
+     + ASAN) and test/test_error/capture_block_own_error.til (use-after-move negative).
 
      Found while implementing and filed as [[../fixed/325.org][#325]]
      (PRE-EXISTING, not block-capture specific), since FIXED: a `mut` heap
@@ -283,3 +283,13 @@ recommend, so leaving it broken would have made the advice a trap.
    - Typer: validate captures exist in outer scope, enforce modifier rules
    - Interpreter: bind captured variables in call_scope from definition scope
    - Codegen: emit closure structs or pass captures as hidden parameters
+
+*** Regression tests moved to ~test_error~ (#526)
+
+~test/test_error/capture_block_error.til~, ~test/test_error/capture_block_own_error.til~, ~test/test_error/capture_callee_escape_error.til~, ~test/test_error/capture_escape_error.til~, ~test/test_error/capture_func_error.til~, ~test/test_error/capture_global_escape_error.til~, ~test/test_error/capture_global_field_escape_error.til~, ~test/test_error/capture_mut_escape_error.til~, ~test/test_error/capture_own_arg_escape_error.til~ hold ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

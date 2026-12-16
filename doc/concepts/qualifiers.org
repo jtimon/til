@@ -228,7 +228,7 @@ APIs prepare the caller migration; general alias checks are still pending.
    ~test/qualifier_const_local_error.til~,
    ~test/qualifier_const_param_error.til~,
    ~test/qualifier_const_namespace_error.til~,
-   ~test/qualifier_mut_field_error.til~, and
+   ~test/test_error/qualifier_mut_field_error.til~, and
    ~test/qualifier_mut_payload_error.til~.
 
    A ~mut~ local or ~mut~ parameter is redundant when its body neither writes

@@ -1,0 +1,27 @@
+mode test
+
+// Negative test (issue #54): globally retaining a closure must not outlive
+// its captured referents. Cloning or owning the closure is not ownership of
+// a borrowed capture. Check the actual caller's local, not just whether the
+// callee owns its closure parameter; an owned capture would be valid here.
+
+Thunk := func() returns I64
+
+zero := func() returns I64 { return 0 }
+
+mut g_slot : Thunk = zero
+
+stash := func(f: Thunk) { g_slot = f }
+
+test_capture_callee_escape := test_error(
+    "3:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents") {
+    leak := func() {
+        local := 42
+        stash(func() returns I64 [local] { return local })
+    }
+
+    {
+        leak()
+        assert_eq(I64, g_slot(), 42)
+    }
+}

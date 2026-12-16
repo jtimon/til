@@ -379,9 +379,19 @@ returned by value does not fix the caller's reference slot.
   and parameter-relative indirect-write effects.
 - ~src/core/ast.til~: Declaration/FuncSig qualifier representation and reflection.
 - ~doc/concepts/qualifiers.org~: context-dependent defaults and current ref-field
-  spellings. ~test/ref.til~ and ~test/reference_rebinding_readonly_error.til~
+  spellings. ~test/ref.til~ and ~test/test_error/reference_rebinding_readonly_error.til~
   pin the recent CounterRef behavior.
 
 Related: #370 embedding/reference interoperability; #487 downstream lifetime
 and borrowed-storage investigation. The CounterRef write-tracking fix is
 already merged; this issue records a further language-design change.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/reference_rebinding_readonly_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

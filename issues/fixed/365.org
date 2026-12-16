@@ -32,7 +32,7 @@ locals, which is what the aggregate gate is for. No aggregate in the
 compiler or the corpus relied on the old acceptance.
 
 Regression test: the four orderings are cases 4-7 of
-test/loop_transfer_error.til (registered as loop_transfer_error_interp
+test/test_error/loop_transfer_error.til (registered as loop_transfer_error_interp
 / _build, now 7 expected diagnostics).
 
 *** How it surfaced
@@ -77,3 +77,13 @@ about, and only the interpreter did, at runtime. Nothing in the corpus
 wrote any of these shapes, so the suite was green and ASAN never saw
 them -- the same way #364 stayed hidden, and the reason
 test/ownership_shapes.til exists.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/loop_transfer_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

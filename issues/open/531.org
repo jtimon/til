@@ -17,9 +17,19 @@
      ~vec(~ call, naming the literal to write instead.
    - The tests that exercise the builtins themselves move to the literal or
      go: ~test/typer_errors.til~ (the ~terr_arr_*~ / ~terr_vec_*~ cases
-     and the ~..Dynamic~ element checks), ~test/list_literal_error.til~.
+     and the ~..Dynamic~ element checks), ~test/test_error/list_literal_error.til~.
    - The ~array~ / ~vec~ ~ext_func~ declarations in ~src/core/array.til~ and
      ~src/core/vec.til~ become internal, or the parser lowers literals to a
      name a user cannot write.
    - doc/gen and the issue notes still show the builtin form; doc/gen
      regenerates from the sources.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/list_literal_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

@@ -100,7 +100,7 @@ trigger a master til_boot segfault during bootstrap; a plain
 `enum_variant_payload_const` in ast.til; the typer's switch-case
 desugar combines it with source mutability:
 `bind_is_mut = source_mut && !payload_const`. Regression test:
-`test/const_payload_error.til`.
+`test/test_error/const_payload_error.til`.
 
 *** Redundant `const` outside fields (done)
 
@@ -231,3 +231,13 @@ intentional:
     field is mutable iff the binding holding the struct is `mut`. til's
     per-field model is a deliberate departure, so the field default is a
     genuinely open choice rather than something inherited from prior art.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/const_payload_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

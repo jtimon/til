@@ -249,7 +249,7 @@ a uniform "direct-use-only" policy either.
   known later borrower remains live, using ~created_at~ and propagated reach.
   Removing that function removes this diagnostic as well as retention.
   ~test/tilvm_lifetime_error.til::replace_borrowed_vm~ and
-  ~test/view_escape_error.til::reassign_then_use~ exercise this boundary.
+  ~test/test_error/view_escape_error.til::reassign_then_use~ exercise this boundary.
   The latter file's loop/container cases also exercise ~check_view_escapes~,
   which is a separate check. Explicit ~own vm.delete()~ with later callback
   use is covered by ownership-transfer checks, not just reassignment checks.

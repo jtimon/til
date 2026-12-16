@@ -1,0 +1,6 @@
+mode test
+
+test_proc_without_proc_call := test_error("1:22: proc has no proc/ext_proc calls; should be a func") {
+    ordinary_proc := proc() {}
+    ordinary_proc()
+}

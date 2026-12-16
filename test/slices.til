@@ -476,7 +476,7 @@ test_slice_in_index_store := test() {
 // #329: a 'mut' view of a 'mut' owner writes the owner's elements, by
 // subscript, through set, through a 'ref mut' borrow and through a 'mut'
 // slice parameter. A read-only owner hands out read-only views only
-// (test/slice_write_immutable_error.til).
+// (test/test_error/slice_write_immutable_error.til).
 priv fill_slice := func(mut dst: []I64, v: I64) {
     for i in 0..dst.len() { dst[i] = v }
 }
@@ -513,7 +513,7 @@ test_slice_writes_array_owner := test() {
 
 // #329: an element of a view lives in the view's owner. A local copy of a
 // parameter's slice may hand one back; a temporary owner lives to the end
-// of its scope (test/slice_temporary_escape_error.til: not past it).
+// of its scope (test/test_error/slice_temporary_escape_error.til: not past it).
 priv first_of_copy := func(xs: []Str) returns ref Str {
     v := xs
     return v[0]

@@ -44,5 +44,15 @@ arm (matching Rust's match semantics).
     ~test_guard_uses_binding~ / ~test_guard_bare_variant~ /
     ~test_guard_bare_variant_false~ in ~test/enums.til~.
   - ~test_missing_guarded_case~ in
-    ~test/enum_switch_missing_case.til~ (typer-error count
+    ~test/test_error/enum_switch_missing_case.til~ (typer-error count
     bumps from 3 to 4 in ~src/tests.til~).
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/enum_switch_missing_case.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

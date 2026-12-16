@@ -1,0 +1,143 @@
+mode test
+
+// Negative test (issue #364): a local declared OUTSIDE a loop and consumed
+// under a guard INSIDE it is rejected, exactly like the unguarded form.
+//
+// The guard used to exempt the transfer from this diagnostic, on the
+// grounds that it might fire on exactly one iteration. Nothing static can
+// know that, and the two ways of being wrong both happened: the paths that
+// did NOT transfer got no cleanup at all (a leak ASAN saw and nobody else
+// did), and an inner loop that tripped twice with the guard true freed the
+// same buffer twice. The guarded form is now rejected; the fix the help
+// line names -- declare the local inside the loop, or pass a clone -- is
+// what the correct programs wanted anyway.
+
+Holder := struct {
+    s := ""
+}
+
+take_own := func(own s: Str) returns USize {
+    n := s.len()
+    Str.delete(own s)
+    return n
+}
+
+// 1. `own` argument, guarded by an `if` in a nested loop.
+test_loop_transfer := test_error(
+    "6:17: ownership of 's' transferred inside a loop; a second iteration would use a moved value",
+    "20:17: ownership of 's' transferred inside a loop; a second iteration would use a moved value",
+    "34:13: ownership of 's' transferred inside a loop; a second iteration would use a moved value",
+    "56:13: ownership of 's' transferred inside a loop; a second iteration would use a moved value",
+    "68:13: ownership of 's' transferred inside a loop; a second iteration would use a moved value",
+    "81:13: ownership of 's' transferred inside a loop; a second iteration would use a moved value",
+    "94:13: ownership of 's' transferred inside a loop; a second iteration would use a moved value") {
+    if_guard_in_nested_loop := proc() {
+        lit := "hello"
+        mut kept : USize = 0
+        for i in 0..2 {
+            s := lit.clone()
+            for _ in 0..3 {
+                if i == 1 {
+                    kept = kept + take_own(own s)
+                }
+            }
+        }
+        println(kept.to_str())
+    }
+    // 2. Ctor field, same shape: the consume site does not change the answer.
+    ctor_field_in_nested_loop := proc() {
+        lit := "hello"
+        mut kept : USize = 0
+        for i in 0..2 {
+            s := lit.clone()
+            for _ in 0..3 {
+                if i == 1 {
+                    h := Holder(s = s)
+                    kept = kept + h.s.len()
+                }
+            }
+        }
+        println(kept.to_str())
+    }
+    // 3. A single loop is enough -- the local just has to outlive it.
+    if_guard_in_one_loop := proc() {
+        lit := "hello"
+        s := lit.clone()
+        mut kept : USize = 0
+        for i in 0..3 {
+            if i == 1 {
+                kept = kept + take_own(own s)
+            }
+        }
+        println(kept.to_str())
+    }
+    // --- rebind-then-transfer (issue #365) ---------------------------------
+    //
+    // A loop that REASSIGNS the binding before transferring it used to be
+    // exempt from the diagnostic, on the reading that the rebind refills what
+    // the transfer took. It does not: the assignment's free-the-old is
+    // emitted unconditionally, so it frees the buffer the previous
+    // iteration's transfer already freed. All four orderings below compiled
+    // to a double free, and the interpreter -- which tracks moved-ness at
+    // runtime -- disagreed with the compiler on three of them.
+
+    // 4. Rebind, then transfer, every iteration.
+    rebind_then_transfer := proc() {
+        lit := "hello"
+        mut s := lit.clone()
+        mut kept : USize = 0
+        for _ in 0..3 {
+            s = lit.clone()
+            kept = kept + take_own(own s)
+        }
+        println(kept.to_str())
+    }
+    // 5. Rebind under a guard, transfer every iteration: a genuine
+    // use-after-move once the guard stops firing.
+    conditional_rebind := proc() {
+        lit := "hello"
+        mut s := lit.clone()
+        mut kept : USize = 0
+        for i in 0..3 {
+            if i == 1 {
+                s = lit.clone()
+            }
+            kept = kept + take_own(own s)
+        }
+        println(kept.to_str())
+    }
+    // 6. Rebind every iteration, transfer under a guard.
+    rebind_conditional_transfer := proc() {
+        lit := "hello"
+        mut s := lit.clone()
+        mut kept : USize = 0
+        for i in 0..3 {
+            s = lit.clone()
+            if i == 1 {
+                kept = kept + take_own(own s)
+            }
+        }
+        println(kept.to_str())
+    }
+    // 7. Transfer first, then refill.
+    transfer_then_rebind := proc() {
+        lit := "hello"
+        mut s := lit.clone()
+        mut kept : USize = 0
+        for _ in 0..3 {
+            kept = kept + take_own(own s)
+            s = lit.clone()
+        }
+        println(kept.to_str())
+    }
+
+    {
+        if_guard_in_nested_loop()
+        ctor_field_in_nested_loop()
+        if_guard_in_one_loop()
+        rebind_then_transfer()
+        conditional_rebind()
+        rebind_conditional_transfer()
+        transfer_then_rebind()
+    }
+}

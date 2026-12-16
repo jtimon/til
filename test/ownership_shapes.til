@@ -1007,7 +1007,7 @@ own415_global_consumed_counted := test() {
 
 // --- #415: a field's value handed on without moving it out ---------------
 //
-// `own h.f` is rejected (test/field_transfer_error.til): h would delete the
+// `own h.f` is rejected (test/test_error/field_transfer_error.til): h would delete the
 // value again. The spellings that remain: a clone, and a swap that takes
 // the value out and leaves the holder a fresh one to own.
 

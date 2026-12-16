@@ -27,7 +27,7 @@
   - Positive: ~test_switch_enum~, ~test_switch_payload~,
     ~test_switch_payload_multi~, ~test_switch_payload_with_default~
     in [[file:../../test/enums.til][test/enums.til]].
-  - Negative (dedicated file): [[file:../../test/enum_switch_missing_case.til][test/enum_switch_missing_case.til]]
+  - Negative (dedicated file): [[file:../../test/enum_switch_missing_case.til][test/test_error/enum_switch_missing_case.til]]
     triggers two "non-exhaustive" errors, wired into ~src/tests.til~
     as ~enum_switch_missing_case_interp~ and ~_build~.
   - Negative (typer_errors): two new blocks in
@@ -43,3 +43,13 @@
     ~fn_cell.val.is(Value.Func)~ and the site still uses
     ~is(fn_cell.val, Value.Func)~. Root cause is a typer
     field-type-inference gap on enum-typed struct fields, not UFCS.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/enum_switch_missing_case.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

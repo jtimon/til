@@ -131,7 +131,7 @@ test_block_capture_isolation := test() {
 // binding); `[shallow x]` gives the block a PRIVATE value copy (writes stay
 // inside); `[own x]` transfers the binding to the block (the enclosing scope
 // stands down its cleanup and a later use is a use-after-move error, checked
-// in test/capture_block_error.til).
+// in test/test_error/capture_block_error.til).
 
 // shallow + mut: the block writes its own copy, the outer binding is untouched.
 // `mut` here describes the COPY, so the source need not be mut.
@@ -345,7 +345,7 @@ test_dce_literal_capture := test() {
 // #54 follow-up: a LOCAL named like a global is not the global. Storing a
 // borrowed parameter into it does not escape, whether the local is declared
 // at the top of the body or in a nested block. The closure-store twin is
-// pinned in test/capture_global_escape_error.til, together with the shadow
+// pinned in test/test_error/capture_global_escape_error.til, together with the shadow
 // ending at its block.
 ShadowThunk := func() returns I64
 shadow_zero := func() returns I64 { return 0 }

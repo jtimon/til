@@ -1,0 +1,11 @@
+mode test
+
+import("../../tmp/bind_pointer_qualifiers")
+
+test_bind_pointer_slot := test_error(
+    "3:13: cannot take a writable borrow: call to 'unwrap' has no 'returns ref mut' contract") {
+    mut slot := Option(ref nng_msg).None
+    recv_message(slot)
+    ref mut payload: nng_msg = slot.unwrap()
+    assert(ptr_eq(payload, message_result()))
+}

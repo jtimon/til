@@ -48,7 +48,7 @@
   to drop the wrappers BEFORE deleting the symbols -- otherwise bin/til_boot,
   linked from the wrapper-bearing boot, fails on the missing symbols.
 
-  Regression tests: test/core_func_errors.til pins the inline-only enforcement
+  Regression tests: test/test_error/core_func_errors.til pins the inline-only enforcement
   (dyn_fn / address-of / FuncPtr / FFI on a core_func is a hard typer error);
   scalar-op correctness is covered by the full interpret-vs-compile suite, which
   runs every op in both modes and compares (162/162 per stage).
@@ -70,7 +70,7 @@ Related: follow-up to the container-perf thread -- unchecked accessors
     parser, the typer treating CoreFunc/CoreProc exactly like ExtFunc/ExtProc,
     and the inline-only ENFORCEMENT (dyn_fn on a core_func/core_proc is a typer
     error). src/core stays on ext_func; builder/interpreter untouched. Tested
-    by test/core_func_errors.til.
+    by test/test_error/core_func_errors.til.
   - Commit B1 DONE (Stage 4, `Two-pass:`): the interpreter evaluates the scalar
     primitive ISA natively -- a flat dispatch name like "U32_mul" computes on
     the operand Values (modular wrap at the type width, signed-vs-unsigned
@@ -331,3 +331,13 @@ Related: follow-up to the container-perf thread -- unchecked accessors
     (typer.til:4072) and inside `dyn_call` paths -- verify monomorphised
     instantiations lower correctly and that no generic path needs a
     core_func symbol.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/core_func_errors.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

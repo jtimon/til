@@ -24,7 +24,7 @@ the interpreter's own ~DispatchFn~, whose handlers write through their
 ~ext_dispatch_builtin~ now spell those params ~mut~.
 
 Regression: test/bug426.til (matching cases, both backends) and
-test/bug426_error.til (9 mismatches, interpret and build).
+test/test_error/bug426_error.til (9 mismatches, interpret and build).
 
 *** Description
 
@@ -72,3 +72,13 @@ mismatch reported at the argument / declaration.
 Regression: the reproducer (error at the ~apply(wrong, 3)~ argument),
 the ~Fn(...)~ spelling, and the declaration form, plus a passing case
 for a matching function, on both backends.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/bug426_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

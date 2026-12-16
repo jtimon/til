@@ -1,0 +1,9 @@
+mode test
+
+test_qualifier_mut_field := test_error(
+    "2:18: redundant 'mut' on struct field 'x': fields are mutable by default; drop the 'mut' (use 'const' to make the field immutable)",
+    "1:5: unused local struct 'Box' in 'test_qualifier_mut_field'; remove it or move it to file scope") {
+    Box := struct {
+        mut x := 0
+    }
+}

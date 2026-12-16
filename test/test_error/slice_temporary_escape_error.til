@@ -1,0 +1,31 @@
+mode test
+
+// #329: a slice of a call's result points into that temporary, which dies
+// with the function: returning the slice, or an element of it, directly or
+// through a local, is an escape.
+make := func() returns [..]Str { return [..]Str.["a", "b"] }
+
+test_slice_temporary_escape := test_error(
+    "1:49: cannot return a borrow of the temporary result of 'make' inside 'Slice__Str': it dies with this call; return an owned value instead",
+    "5:9: cannot return a borrow of the temporary result of 'make' inside 'Slice__Str': it dies with this call; return an owned value instead",
+    "8:54: cannot return a borrow of the temporary result of 'make' inside 'Str': it dies with this call; return an owned value instead",
+    "12:9: cannot return a borrow of the temporary result of 'make' inside 'Str': it dies with this call; return an owned value instead") {
+    view_of_temporary := func() returns []Str { return make()[..] }
+
+    view_through_local := func() returns []Str {
+        v := make()[..]
+        return v
+    }
+
+    element_of_temporary := func() returns ref Str { return make()[..][0] }
+
+    element_through_local := func() returns ref Str {
+        v := make().as_slice()
+        return v.get(0)!
+    }
+
+    {
+        println(view_of_temporary().len().to_str(), view_through_local().len().to_str())
+        println(element_of_temporary(), element_through_local())
+    }
+}

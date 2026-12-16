@@ -30,7 +30,7 @@
 
    Regression tests: ~test/list_literals.til~; parser fixtures
    ~test/list_literal_{names,empty,prefix}_error.til~; typer fixture
-   ~test/list_literal_error.til~. Tutorial chapter 9 documents it.
+   ~test/test_error/list_literal_error.til~. Tutorial chapter 9 documents it.
 
    Left as it is on purpose, each with a short error that names the way
    out:
@@ -92,7 +92,7 @@
    - Splat elements (~[0, ..rest]~), as ~vec(T, x, ..arr)~ has.
    - Tests: ~test/list_literals.til~; parser fixtures
      ~test/list_literal_{names,empty,prefix}_error.til~; typer fixture
-     ~test/list_literal_error.til~. Tutorial chapter 9.
+     ~test/test_error/list_literal_error.til~. Tutorial chapter 9.
 
    Known limits:
 
@@ -355,3 +355,13 @@
    All of the above is open for discussion. No option (default kind, slice
    return shape, erased vs monomorphized, `()` vs `<>`) is closed. This
    issue is a record of the design space, not a committed plan.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/list_literal_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

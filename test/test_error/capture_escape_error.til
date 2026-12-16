@@ -1,0 +1,25 @@
+mode test
+
+UnaryOp := func(I64) returns I64
+
+BorrowedCallable := enum { None, Some: UnaryOp }
+
+test_capture_escape := test_error(
+    "3:9: returned closure borrows captured local 'local_factor'; capture it as 'own local_factor' or 'shallow local_factor' if the closure escapes",
+    "8:9: cannot return a borrow of local 'local_factor' inside 'BorrowedCallable': the local dies with this call; borrow a param instead, or make the payload owned",
+    "5:5: unused local func 'make_borrowed_enum' in 'test_capture_escape'; remove it or move it to file scope") {
+    make_multiplier := func(factor: I64) returns UnaryOp {
+        local_factor := factor
+        return func(x: I64) returns I64 [local_factor] { return x.mul(local_factor) }
+    }
+    make_borrowed_enum := func(factor: I64) returns BorrowedCallable {
+        local_factor := factor
+        callback: UnaryOp = func(x: I64) returns I64 [local_factor] { return x.mul(local_factor) }
+        return BorrowedCallable.Some(callback)
+    }
+
+    {
+        triple := make_multiplier(3)
+        println(triple(6).to_str())
+    }
+}

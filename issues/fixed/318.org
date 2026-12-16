@@ -67,7 +67,7 @@ backend support are extensions, not prerequisites for this closure.
   ~test/float_literals.til~ also passed 9/9 with Clang.
   x86-64 disassembly of the Clang build contains ~mulps~ and ~addps~ in the
   matrix example. No AArch64 execution or performance benchmark is claimed.
-- Regression sources: ~test/simd.til~, ~test/simd_errors.til~ and
+- Regression sources: ~test/simd.til~, ~test/test_error/simd_errors.til~ and
   ~test/simd_width_error.til~. The test registry also checks the Java/HolyC
   unsupported diagnostics. Scalar IEEE and safe_div regressions are in
   ~test/float_literals.til~; ~test/jvm_stage_d.til~ covered Java's scalar path
@@ -572,3 +572,13 @@ Paths below are relative to modular/modular at ~ce67c4bba4~:
 - https://github.com/modular/modular/tree/ce67c4bba4/Mojo
 - https://mlir.llvm.org/docs/Dialects/Vector/
 - https://gcc.gnu.org/onlinedocs/gcc/Vector-Extensions.html
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/simd_errors.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

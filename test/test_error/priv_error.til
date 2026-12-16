@@ -1,0 +1,99 @@
+mode test
+
+import("../imports/priv_helper")
+
+// Negative tests: cross-file references to priv items must error.
+test_priv_tests_cross_file_references_priv_items := test_error(
+    "2:13: undefined function 'internal_inc'",
+    "2:29: no method 'to_str' for type 'unknown'",
+    "4:10: undefined function 'Secret'",
+    "5:13: undefined symbol 's'",
+    "5:15: no method 'show' for type 'unknown'",
+    "5:22: no method 'to_str' for type 'unknown'",
+    "7:13: undefined symbol 'Secret'",
+    "7:20: no method 'show' for type 'unknown'",
+    "7:28: no method 'to_str' for type 'unknown'",
+    "9:10: undefined symbol 'Mood'",
+    "9:15: field access on non-struct value",
+    "10:12: undefined symbol 'm'",
+    "10:12: undefined symbol 'm'",
+    "10:5: no method 'eq' for type 'unknown'",
+    "10:12: undefined symbol 'm'",
+    "10:5: no method 'eq' for type 'unknown'",
+    "10:12: undefined symbol 'm'",
+    "10:5: no method 'eq' for type 'unknown'",
+    "16:24: 'Box.hidden' is private to its struct; remove 'priv' to expose it",
+    "18:16: 'Box.hidden' is private to its struct; remove 'priv' to expose it",
+    "21:5: 'Box.hidden' is private to its struct; remove 'priv' to expose it",
+    "23:9: 'Box.bump_hidden' is private to its struct; remove 'priv' to expose it",
+    "25:13: undefined symbol 'MAGIC'",
+    "25:19: no method 'to_str' for type 'unknown'",
+    "27:5: undefined symbol 'counter'",
+    "27:12: no method 'inc' for type 'unknown'") {
+    // Step 1: priv standalone func.
+    println(internal_inc(1).to_str())
+    // Step 2: priv struct constructor.
+    s := Secret(value = 1)
+    println(s.show().to_str())
+    // Step 2: priv struct method via type-name namespace call.
+    println(Secret.show(s).to_str())
+    // Step 3: priv enum variant access.
+    m := Mood.Happy
+    switch m {
+    case Mood.Happy: println("h")
+    case Mood.Sad:   println("s")
+    case Mood.Bored: println("b")
+    }
+    // Step 4: priv struct field via constructor named arg.
+    b1 := Box(tag = 1, hidden = 9)
+    // Step 4: priv struct field via field access.
+    println(b1.hidden.to_str())
+    // Step 4: priv struct field via field assignment.
+    mut b2 := Box(tag = 2)
+    b2.hidden = 5
+    // Step 5: priv namespace method via UFCS call.
+    Box.bump_hidden(b2)
+    // Step 6: priv top-level global -- direct read.
+    println(MAGIC.to_str())
+    // Step 6: priv top-level mutable global -- direct write.
+    counter++
+}
+
+// Closing the type_from_name gap: a priv struct/enum can no longer
+// silently appear in another file's signature or ref-decl explicit
+// type. Each of these triggers a fresh "is private to" error from
+// the typer's check_priv_type_name hook.
+
+// priv struct as parameter type.
+test_priv_closing_type_name_gap_priv_struct := test_error(
+    "1:21: undefined type 'Secret'",
+    "1:5: unused local func 'takes_secret' in 'test_priv_closing_type_name_gap_priv_struct'; remove it or move it to file scope") {
+    takes_secret := func(_s: Secret) returns I64 { return 0 }
+}
+
+// priv struct as return type.
+test_priv_priv_struct_return_type := test_error(
+    "1:52: undefined function 'Secret'",
+    "1:5: unused local func 'makes_secret' in 'test_priv_priv_struct_return_type'; remove it or move it to file scope") {
+    makes_secret := func() returns Secret { return Secret(value = 1) }
+}
+
+// priv struct as ref-decl explicit type. (NULL left the language (#321),
+// so the RHS borrows a fresh instance -- whose ctor adds its own
+// cross-file-priv error beside the annotation's.)
+test_priv_priv_struct_ref_decl_explicit_type := test_error(
+    "1:17: undefined function 'Secret'",
+    "2:28: undefined symbol 'priv_src'",
+    "2:9: undefined type 'Secret'",
+    "2:9: 'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation",
+    "2:9: unused variable 'bad_ref'") {
+    priv_src := Secret(value = 2)
+    ref bad_ref : Secret = priv_src
+}
+
+// priv enum as parameter type.
+test_priv_priv_enum_parameter_type := test_error(
+    "1:19: undefined type 'Mood'",
+    "1:5: unused local func 'takes_mood' in 'test_priv_priv_enum_parameter_type'; remove it or move it to file scope") {
+    takes_mood := func(_m: Mood) returns I64 { return 0 }
+}

@@ -51,7 +51,7 @@ graft point, because ownership at scope exit genuinely depends on
 control flow inside the loop.
 
 Regression tests: test/ownership_shapes.til (the accepted cells) and
-test/loop_transfer_error.til (3 rejected cells, registered as
+test/test_error/loop_transfer_error.til (3 rejected cells, registered as
 loop_transfer_error_interp / _build).
 
 A local handed to a struct constructor field inside a CONDITIONAL is
@@ -263,3 +263,13 @@ crash at a time.
       The matrix's nested-loop cells that still pass declare the local
       in the innermost body, so its graft view is the loop body it lives
       in and no While wraps the transfer.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/loop_transfer_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

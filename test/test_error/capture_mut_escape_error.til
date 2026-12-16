@@ -1,0 +1,19 @@
+mode test
+
+UnaryOp := func(I64) returns I64
+
+test_capture_mut_escape := test_error(
+    "3:9: returned closure borrows captured local 'total'; capture it as 'own total' or 'shallow total' if the closure escapes") {
+    make_counter := func() returns UnaryOp {
+        mut total := 0
+        return func(x: I64) returns I64 [mut total] {
+            total = total.add(x)
+            return total
+        }
+    }
+
+    {
+        counter := make_counter()
+        println(counter(1).to_str())
+    }
+}

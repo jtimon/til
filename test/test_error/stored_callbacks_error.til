@@ -1,0 +1,155 @@
+mode test
+
+TextEdit := proc(mut text: Str)
+
+Binding := struct { action: TextEdit }
+
+edit := proc(mut text: Str) { print_flush(); text = format(text, "!") }
+
+pick := func() returns TextEdit { return edit }
+
+// Calling a stored proc from a func must be rejected, in every callee shape.
+test_stored_callbacks_calling_stored_proc_func_rejected_every := test_error(
+    "1:69: func cannot call proc through a function pointer",
+    "2:73: func cannot call proc through a function pointer",
+    "3:56: func cannot call proc through a function pointer",
+    "4:79: func cannot call proc through a function pointer",
+    "1:5: unused local func 'bad_parameter_effect' in 'test_stored_callbacks_calling_stored_proc_func_rejected_every'; remove it or move it to file scope",
+    "2:5: unused local func 'bad_field_effect' in 'test_stored_callbacks_calling_stored_proc_func_rejected_every'; remove it or move it to file scope",
+    "3:5: unused local func 'bad_returned_effect' in 'test_stored_callbacks_calling_stored_proc_func_rejected_every'; remove it or move it to file scope",
+    "4:5: unused local func 'bad_cast_effect' in 'test_stored_callbacks_calling_stored_proc_func_rejected_every'; remove it or move it to file scope") {
+    bad_parameter_effect := func(action: TextEdit, mut text: Str) { action(text) }
+    bad_field_effect := func(binding: Binding, mut text: Str) { binding.action(text) }
+    bad_returned_effect := func(mut text: Str) { pick()(text) }
+    bad_cast_effect := func(raw: Dynamic, mut text: Str) { cast(raw, TextEdit)(text) }
+}
+
+// The effect is legitimate in a proc; borrowing immutable state as mut is not.
+test_stored_callbacks_effect_legitimate_proc_borrowing_immutable := test_error(
+    "1:69: cannot pass this to the 'mut' parameter 'text': 'text' is an immutable binding; declare it 'mut'",
+    "2:73: cannot pass this to the 'mut' parameter 'text': 'text' is an immutable binding; declare it 'mut'",
+    "3:50: cannot pass this to the 'mut' parameter 'text': 'text' is an immutable binding; declare it 'mut'",
+    "4:73: cannot pass this to the 'mut' parameter 'text': 'text' is an immutable binding; declare it 'mut'",
+    "1:5: unused local func 'bad_parameter_mut' in 'test_stored_callbacks_effect_legitimate_proc_borrowing_immutable'; remove it or move it to file scope",
+    "2:5: unused local func 'bad_field_mut' in 'test_stored_callbacks_effect_legitimate_proc_borrowing_immutable'; remove it or move it to file scope",
+    "3:5: unused local func 'bad_returned_mut' in 'test_stored_callbacks_effect_legitimate_proc_borrowing_immutable'; remove it or move it to file scope",
+    "4:5: unused local func 'bad_cast_mut' in 'test_stored_callbacks_effect_legitimate_proc_borrowing_immutable'; remove it or move it to file scope",
+    "note: 'text' declared here",
+    "note: 'text' declared here",
+    "note: 'text' declared here",
+    "note: 'text' declared here") {
+    bad_parameter_mut := proc(action: TextEdit, text: Str) { action(text) }
+    bad_field_mut := proc(binding: Binding, text: Str) { binding.action(text) }
+    bad_returned_mut := proc(text: Str) { pick()(text) }
+    bad_cast_mut := proc(raw: Dynamic, text: Str) { cast(raw, TextEdit)(text) }
+}
+
+// Indirect-call arguments must be validated, not merely inferred.
+ReadInt := func(value: I64) returns I64
+
+Reader := struct { action: ReadInt }
+
+read_int := func(value: I64) returns I64 { return value }
+
+pick_reader := func() returns ReadInt { return read_int }
+
+proc_reader := proc() returns ReadInt { print_flush(); return read_int }
+
+test_stored_callbacks := test_error(
+    "1:59: func cannot call proc 'proc_reader'",
+    "2:79: argument type mismatch for 'value': expected I64, got Str",
+    "3:68: argument type mismatch for 'value': expected I64, got Str",
+    "4:81: argument type mismatch for 'value': expected I64, got Str",
+    "1:5: unused local func 'bad_factory_effect' in 'test_stored_callbacks'; remove it or move it to file scope",
+    "2:5: unused local func 'bad_field_type' in 'test_stored_callbacks'; remove it or move it to file scope",
+    "3:5: unused local func 'bad_returned_type' in 'test_stored_callbacks'; remove it or move it to file scope",
+    "4:5: unused local func 'bad_cast_type' in 'test_stored_callbacks'; remove it or move it to file scope") {
+    bad_factory_effect := func() returns ReadInt { return proc_reader() }
+    bad_field_type := func(reader: Reader) returns I64 { return reader.action("wrong") }
+    bad_returned_type := func() returns I64 { return pick_reader()("wrong") }
+    bad_cast_type := func(raw: Dynamic) returns I64 { return cast(raw, ReadInt)("wrong") }
+}
+
+// A read-only signature does not manufacture a mutable write.
+test_stored_callbacks_read_only_signature_does_manufacture_mutab := test_error(
+    "1:51: redundant 'mut' on parameter 'value': never written through; drop the 'mut'",
+    "1:5: unused local func 'bad_redundant_mut' in 'test_stored_callbacks_read_only_signature_does_manufacture_mutab'; remove it or move it to file scope") {
+    bad_redundant_mut := func(reader: Reader, mut value: I64) returns I64 { return reader.action(value) }
+}
+
+// A proc must not lose its effect by being stored in a func-typed slot.
+PureEdit := func(mut text: Str)
+
+PureBinding := struct { action: PureEdit }
+
+test_stored_callbacks_2 := test_error(
+    "1:81: field 'action': function does not match PureEdit (proc cannot fill a func signature)",
+    "3:9: 'action' declared as PureEdit but function does not match it (proc cannot fill a func signature)",
+    "5:9: func cannot call proc through a function pointer",
+    "1:5: unused local func 'bad_effect_slot' in 'test_stored_callbacks_2'; remove it or move it to file scope",
+    "2:5: unused local func 'bad_effect_local' in 'test_stored_callbacks_2'; remove it or move it to file scope") {
+    bad_effect_slot := func() returns PureBinding { return PureBinding(action = edit) }
+    bad_effect_local := func() {
+        action : PureEdit = edit
+        mut text := "live"
+        action(text)
+    }
+}
+
+// Ref-returning signatures preserve the source borrow even without a body.
+BorrowBox := struct { text := "" }
+
+BorrowText := func(BorrowBox) returns ref Str
+
+test_stored_callbacks_3 := test_error(
+    "2:17: cannot take a writable borrow: call to 'borrow' has no 'returns ref mut' contract",
+    "3:9: cannot pass this to the 'mut' parameter 'self': call to 'borrow' has no 'returns ref mut' contract",
+    "7:9: cannot return a borrow of local 'box' inside 'Str': the local dies with this call; borrow a param instead, or make the payload owned",
+    "1:5: unused local func 'bad_borrow_mut' in 'test_stored_callbacks_3'; remove it or move it to file scope",
+    "5:5: unused local func 'bad_borrow_escape' in 'test_stored_callbacks_3'; remove it or move it to file scope") {
+    bad_borrow_mut := func(borrow: BorrowText, box: BorrowBox) {
+        ref mut text: Str = borrow(box)
+        text.push_str("wrong")
+    }
+    bad_borrow_escape := func(borrow: BorrowText) returns ref Str {
+        box := BorrowBox(text = "local")
+        return borrow(box)
+    }
+}
+
+// Variadic callback validation still checks fixed arguments and each element.
+SumParts := func(base: I64, parts: ..I64) returns I64
+
+CommandTable := struct {
+    entries := Vec(Binding).new()
+namespace:
+    add := func(mut self: CommandTable, action: TextEdit) {
+        value := Binding(action = action)
+        self.entries.push(own value)
+    }
+}
+
+test_stored_callbacks_4 := test_error(
+    "1:74: argument type mismatch for 'parts': expected I64, got Str",
+    "2:71: missing argument for parameter 'base'",
+    "8:9: cannot return a borrow of local 'local' inside 'CommandTable': the local dies with this call; borrow a param instead, or make the payload owned",
+    "13:9: cannot return a borrow of local 'local' inside 'Binding': the local dies with this call; borrow a param instead, or make the payload owned",
+    "1:5: unused local func 'bad_variadic_type' in 'test_stored_callbacks_4'; remove it or move it to file scope",
+    "2:5: unused local func 'bad_variadic_required' in 'test_stored_callbacks_4'; remove it or move it to file scope",
+    "3:5: unused local func 'bad_command_table_escape' in 'test_stored_callbacks_4'; remove it or move it to file scope",
+    "10:5: unused local func 'bad_command_field_escape' in 'test_stored_callbacks_4'; remove it or move it to file scope") {
+    bad_variadic_type := func(sum: SumParts) returns I64 { return sum(1, "wrong") }
+    bad_variadic_required := func(sum: SumParts) returns I64 { return sum() }
+    bad_command_table_escape := func() returns CommandTable {
+        mut local := "local"
+        mut commands := CommandTable()
+        action := proc(mut text: Str) [mut local] { noop_proc(); local = format(local, "!"); text = local.clone() }
+        commands.add(action)
+        return commands
+    }
+    bad_command_field_escape := func() returns Binding {
+        mut local := "local"
+        action := proc(mut text: Str) [mut local] { noop_proc(); local = format(local, "!"); text = local.clone() }
+        return Binding(action = action)
+    }
+}

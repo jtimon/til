@@ -1,0 +1,20 @@
+mode test
+
+// #330: an Array's length is a template argument, so it must be known when
+// the program is compiled. A constant, or arithmetic on constants, is folded
+// to its number (test_named_array_length in test/arrays.til); a variable is
+// an error, and so is a call, spelled either way, and so is Odin's
+// [dynamic]T, whose length names nothing. 4 errors.
+
+test_array_length := test_error(
+    "2:31: template argument 'N' of Array requires a compile-time integer constant",
+    "3:44: template argument 'N' of Array requires a compile-time integer constant",
+    "4:19: template argument 'N' of Array requires a compile-time integer constant",
+    "5:12: template argument 'N' of Array requires a compile-time integer constant") {
+    mut n : I64 = 3
+    by_variable := Array(I64, n).new()
+    by_call := Array(I64, n.to_str().len().to_i64()).new()
+    by_bracket := [n]I64.new()
+    odin : [dynamic]I64 = [..]I64.[1]
+    println(by_variable.len().to_str(), by_call.len().to_str(), by_bracket.len().to_str(), odin.len().to_str())
+}

@@ -1,0 +1,49 @@
+mode test
+
+Cell := struct { number: I64 = 0 }
+
+borrow := func(ref[a] cell: Cell) returns ref[a] Cell { return cell }
+
+CounterRef := struct { ref mut value: I64 }
+
+increment := func(counter: CounterRef) {
+    ref mut value: I64 = counter.value
+    value++
+}
+
+forward := func(counter: CounterRef) { increment(counter) }
+
+assign := func(counter: CounterRef, number: I64) {
+    ref mut value: I64 = counter.value
+    value = number
+}
+
+test_reference_rebinding_readonly := test_error(
+    "14:9: cannot rebind to a read-only borrow: reference 'source' does not carry writable access from its declaration and source",
+    "15:9: cannot assign to 'number' here: reference 'source' does not carry writable access from its declaration and source",
+    "3:39: cannot initialize writable field 'value': binding 'count' is read-only; declare it 'mut' to grant writable access",
+    "4:9: cannot write through borrowed field 'value' in this call: 'count' is an immutable binding; declare it 'mut'",
+    "5:9: cannot write through borrowed field 'value' in this call: 'count' is an immutable binding; declare it 'mut'",
+    "6:9: cannot write through borrowed field 'value' in this call: 'count' is an immutable binding; declare it 'mut'",
+    "1:5: unused local func 'bad_indirect_scalar_write' in 'test_reference_rebinding_readonly'; remove it or move it to file scope",
+    "note: 'count' declared here",
+    "note: 'count' declared here",
+    "note: 'count' declared here") {
+    bad_indirect_scalar_write := func() {
+        count: I64 = 0
+        counter := CounterRef(value = count)
+        increment(counter)
+        forward(counter)
+        assign(counter, 29)
+    }
+    {
+        mut first := Cell(number=1)
+        mut second := Cell()
+        second.number = 2
+        mut ref mut alias : Cell = borrow(first)
+        ref source : Cell = borrow(second)
+        alias = source
+        alias.number = 9
+        println(first.number.to_str(), second.number.to_str())
+    }
+}

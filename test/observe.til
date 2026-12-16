@@ -176,7 +176,7 @@ main := proc(args: ..Str) {
         // A program that is rejected, by the ownership checks: it still types,
         // and from the phase that rejects it on, the same diagnostics and the
         // same status every time.
-        rejected := "test/loop_transfer_error.til"
+        rejected := "test/use_after_transfer_error.til"
         accepted := observe(compiler, "typed", "32", rejected, 0)
         // REM A diagnostic is a line that starts with the file it is about.
         diagnostic := format("\n", rejected, ":")

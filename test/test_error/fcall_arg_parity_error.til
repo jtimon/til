@@ -1,0 +1,64 @@
+mode test
+
+parity_args := func(a: I64, b: I64 = 0) returns I64 {
+    return a.add(b)
+}
+
+ParityArgs := struct {
+    namespace:
+        args := func(_self: ParityArgs, a: I64, b: I64 = 0) returns I64 {
+            return a.add(b)
+        }
+}
+
+parity_obj := ParityArgs()
+
+ParityOwnItem := struct { n := 0 }
+
+parity_take := func(own item: ParityOwnItem) returns I64 {
+    return item.n
+}
+
+ParityTake := struct {
+    namespace:
+        take := func(_self: ParityTake, own item: ParityOwnItem) returns I64 {
+            return item.n
+        }
+}
+
+direct_item := ParityOwnItem(n = 1)
+
+take_obj := ParityTake()
+
+method_item := ParityOwnItem(n = 2)
+
+test_fcall_arg_parity := test_error(
+    "1:24: duplicate argument for parameter 'a'",
+    "2:28: duplicate argument for parameter 'a'",
+    "4:5: missing argument for parameter 'a'",
+    "5:16: missing argument for parameter 'a'",
+    "7:5: too many arguments: expected 2, got 3",
+    "8:16: too many arguments: expected 2, got 3",
+    "10:24: positional argument after named argument",
+    "11:28: positional argument after named argument",
+    "13:17: argument type mismatch for 'a': expected I64, got Str",
+    "14:21: argument type mismatch for 'a': expected I64, got Str",
+    "15:17: argument for 'own' parameter 'item' must be marked 'own'",
+    "16:19: argument for 'own' parameter 'item' must be marked 'own'") {
+    parity_args(a = 1, a = 2)
+    parity_obj.args(a = 1, a = 2)
+
+    parity_args()
+    parity_obj.args()
+
+    parity_args(1, 2, 3)
+    parity_obj.args(1, 2, 3)
+
+    parity_args(a = 1, 2)
+    parity_obj.args(a = 1, 2)
+
+    parity_args("bad")
+    parity_obj.args("bad")
+    parity_take(direct_item)
+    take_obj.take(method_item)
+}

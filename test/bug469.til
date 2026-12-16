@@ -2,7 +2,7 @@ mode cli
 
 // Issues #469 / #470: storing a by-value parameter and using it again
 // needs a clone, exactly as for a local; a transfer on a path that leaves
-// before the use is fine. The rejected shapes are in test/bug469_error.til.
+// before the use is fine. The rejected shapes are in test/test_error/bug469_error.til.
 
 // One machine word: small enough to be auto-shallow.
 Word := struct { x: I64 = 0 }

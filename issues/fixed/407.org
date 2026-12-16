@@ -26,8 +26,8 @@ type error instead of running it.
 
 Fallout: none beyond the negative tests themselves. Translating every
 program under test/ and examples/ with master's compiler, exactly three
-exited 0 while printing an ~error:~ line -- test/capture_block_own_error.til,
-test/loop_transfer_error.til, and the new regression -- and their count
+exited 0 while printing an ~error:~ line -- test/test_error/capture_block_own_error.til,
+test/test_error/loop_transfer_error.til, and the new regression -- and their count
 rows only look at the diagnostic, so they pass unchanged. The first two
 simply exit 1 now, as they always should have.
 
@@ -82,3 +82,13 @@ Expect fallout: any test or example that currently only "passes" because
 its garbager error is ignored will start failing and has to be fixed at
 its source, not re-silenced. Regression: a negative test in the suite for
 the program above (build must exit non-zero and not produce a binary).
+
+*** Regression tests moved to ~test_error~ (#526)
+
+~test/test_error/capture_block_own_error.til~, ~test/test_error/loop_transfer_error.til~ hold ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

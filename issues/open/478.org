@@ -109,3 +109,13 @@ today that a ~Slice(U8)~ would not give yet:
   - #447's reproducer, #372's return-a-view-of-a-local case and #350's
     vararg case keep their behaviour through the generic Slice rules, with
     no Str-specific lifetime code.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/view_escape_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

@@ -1,0 +1,66 @@
+mode test
+
+// Type-check only. The native API can invalidate the pointed-to value.
+release_item := ext_proc(mut value: I32) {}
+
+acquire_item := ext_proc() returns ref mut I32 {}
+
+Resource := struct {
+    ref mut data: I32
+namespace:
+    get := func(self: Resource, i: USize) returns ref I32 { return ptr_add(self.data, i.to_uptr() * I32.size().to_uptr()) }
+    delete := proc(own self: Resource, call_free: Bool = true) {
+        release_item(self.data)
+        if call_free { free(own self) }
+    }
+}
+
+View := struct {
+    ref data: I32
+namespace:
+    get := func(self: View, i: USize) returns ref I32 { return ptr_add(self.data, i.to_uptr() * I32.size().to_uptr()) }
+}
+
+good := func(data: I32) returns ref I32 {
+    view := View(data = data)
+    return view[0]
+}
+
+Storage := struct { ref mut data: I32; ref sibling: I32 }
+
+release_storage := proc(storage: Storage) { release_item(storage.data) }
+
+Nested := struct {
+    storage: Storage
+namespace:
+    item := func(self: Nested) returns ref I32 { return self.storage.data }
+    other := func(self: Nested) returns ref I32 { return self.storage.sibling }
+    delete := proc(own self: Nested, call_free: Bool = true) {
+        release_storage(self.storage)
+        if call_free { free(own self) }
+    }
+}
+
+test_teardown_borrow := test_error(
+    "4:9: cannot return a borrow of local 'owner' inside '': the local dies with this call; borrow a param instead, or make the payload owned",
+    "10:9: cannot return a borrow of local 'item_owner' inside '': the local dies with this call; borrow a param instead, or make the payload owned",
+    "1:5: unused local func 'bad' in 'test_teardown_borrow'; remove it or move it to file scope",
+    "7:5: unused local func 'bad_nested' in 'test_teardown_borrow'; remove it or move it to file scope") {
+    bad := proc() returns ref I32 {
+        ref mut data: I32 = acquire_item()
+        owner := Resource(data = data)
+        return owner[0]
+    }
+
+    bad_nested := proc(sibling: I32) returns ref I32 {
+        ref mut data: I32 = acquire_item()
+        item_owner := Nested(storage = Storage(data = data, sibling = sibling))
+        return item_owner.item()
+    }
+}
+
+good_nested := proc(sibling: I32) returns ref I32 {
+    ref mut data: I32 = acquire_item()
+    sibling_view := Nested(storage = Storage(data = data, sibling = sibling))
+    return sibling_view.other()
+}

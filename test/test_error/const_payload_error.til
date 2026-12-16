@@ -1,0 +1,18 @@
+mode test
+
+// #211: writing to a const-payload binding is a type error, even on
+// a mut enum.
+
+Tok := enum { const Num: I64, Eof }
+
+mut t := Tok.Num(7)
+
+test_const_payload := test_error(
+    "2:22: cannot assign to immutable variable 'p'",
+    "2:22: cannot write through read-only borrow 'p'",
+    "note: 'p' declared here, consider adding 'mut'") {
+    switch t {
+    case Tok.Num(p): p = 99
+    case Tok.Eof:
+    }
+}

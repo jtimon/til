@@ -67,7 +67,7 @@
   a ~match~ arm), ~test/enums.til~
   (~test_switch_enum_multi_pattern~ -- two arms over three variants, so
   it doubles as the coverage check), and
-  ~test/multi_pattern_binding_error.til~ for the rejection, on both
+  ~test/test_error/multi_pattern_binding_error.til~ for the rejection, on both
   backends.
 
    A ~case~ takes exactly ONE pattern (~parse_case_head~,
@@ -237,3 +237,13 @@
    rest -- are still written one case per label. Collapsing them is
    mechanical now that the syntax exists, but it is a separate diff from
    the feature and was left out deliberately.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/multi_pattern_binding_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

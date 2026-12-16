@@ -118,7 +118,7 @@ i.e. inside the noise).
 2. GARBAGER DIAGNOSTICS HAD STOPPED FAILING THE BUILD. Since the
    garbager became a separate pass, the destroy walk runs AFTER
    ~type_program_errors~'s gate, and nothing re-checked ~ctx.errors~:
-   ~bin/til build test/loop_transfer_error.til~ printed its 7 errors
+   ~bin/til build test/test_error/loop_transfer_error.til~ printed its 7 errors
    and EXITED 0. The count-needle tests kept passing, so the
    regression was invisible to the suite. Found while landing this
    issue; master fixed it independently (~finish_init_and_type_program~
@@ -137,9 +137,19 @@ i.e. inside the noise).
   they die together and element wrappers do not free borrowed buffers
   (pinned by the ownership-shape matrix's view rows).
 
-Regression tests: test/view_escape_error.til (4 cases, both backends,
+Regression tests: test/test_error/view_escape_error.til (4 cases, both backends,
 registered as view_escape_error_interp / _build; case 3 is the
 straight-line reassign #370 reports, cases 1, 2 and 4 are this check's,
 and the needles pin one error per case) and
 ~view_base_reassign_after_last_use~ in test/ownership_shapes.til pins
 the legal boundary -- reassign AFTER the view's last use.
+
+*** Regression tests moved to ~test_error~ (#526)
+
+~test/test_error/loop_transfer_error.til~, ~test/test_error/view_escape_error.til~ hold ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

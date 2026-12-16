@@ -303,7 +303,7 @@ test_to_vec_empty := test() {
 // crash, garbage output.
 // #330: the result has a length known only at run time, so it is a Vec; an
 // array() literal with a `..` element is rejected
-// (test/list_literal_error.til).
+// (test/test_error/list_literal_error.til).
 test_scalar_vec_literal_splat := test() {
     inner := I64.[7, 8]
     mixed := [..]I64.[1, ..inner, 9]
@@ -483,7 +483,7 @@ test_sized_array_length_spellings := test() {
 // before the instance is named, so all of these are one type, [4]I64, in a
 // function, a struct field or a macro that returns a value. Each
 // used to be its own instance (Array__I64_ARRAY_LEN), which no [4]I64
-// parameter accepted. A variable is an error (test/array_length_error.til).
+// parameter accepted. A variable is an error (test/test_error/array_length_error.til).
 ARRAY_LEN := 4
 ARRAY_HALF := 2
 array_len_second := func(xs: [4]I64) returns I64 { return xs[1].clone() }

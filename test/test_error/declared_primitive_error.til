@@ -1,0 +1,21 @@
+mode test
+
+// A declared primitive type must be the value's type: Bool, the integer widths
+// and the floats are different types, as they are for arguments. These all
+// compiled; 'ref first : I64 = words.data' printed 10 interpreted and failed in
+// the C compiler, and 'f : F64 = true' printed 4.94066e-324.
+test_declared_primitive := test_error(
+    "1:5: 'flag' declared as Bool but value is I64",
+    "2:5: 'ratio' declared as F64 but value is Bool",
+    "3:5: 'count' declared as I64 but value is Bool",
+    "5:5: 'wide' declared as I64 but value is U8",
+    "7:9: 'first' declared as I64 but value is U8") {
+    flag : Bool = 5
+    ratio : F64 = true
+    count : I64 = false
+    narrow : U8 = 3
+    wide : I64 = narrow
+    words := [..]I64.[10, 20, 30]
+    ref first : I64 = words.data
+    println(flag.to_str(), ratio.to_str(), count.to_str(), wide.to_str(), first.to_str())
+}

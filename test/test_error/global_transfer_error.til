@@ -1,0 +1,52 @@
+mode test
+
+// Negative test (#415): a module global a function moves out. It enters
+// every call OWNED -- between calls a global always holds a value -- so
+// the function must leave it owned again, and a reassignment must know
+// whether the old value is still there to free.
+
+take_global415 := func(own s: Str) returns USize { return s.len() }
+
+mut drained_global415 := "init"
+
+mut maybe_global415 := "init"
+
+// 3. A computed CONSTANT handed to a consuming constructor: a constant is
+// never given a new value, so its new owner frees it for good (#483:
+// make.til's `Command(name = TIL)` once TIL became `format(...)`, and the
+// next run(TIL, ...) read freed memory). A literal constant is static
+// storage nothing frees, so the literal case below is fine.
+Holder415 := struct { name := "" }
+
+computed_const415 := format("bin/", "til")
+
+literal_const415 := "bin/til"
+
+hold_literal415 := func() returns Holder415 { return Holder415(name = literal_const415) }
+
+// 1. Moved out and never given a new value: the next caller (or the next
+// call) would find it gone.
+test_global_transfer := test_error(
+    "2:9: global 'drained_global415' is moved out by this function and not given a new value before it returns",
+    "10:9: reassignment of global 'maybe_global415' whose value was moved on some paths only",
+    "12:59: constant global 'computed_const415' is moved out here, and a constant is never given a new value: pass computed_const415.clone()") {
+    drain_global415 := proc() {
+        noop_proc()
+        take_global415(own drained_global415)
+    }
+    // 2. Reassigned where it is moved on some paths only: no runtime flag
+    // says whether the old value still needs freeing.
+    maybe_drain_global415 := proc(flag: Bool) {
+        noop_proc()
+        if flag { take_global415(own maybe_global415) }
+        maybe_global415 = "next"
+    }
+    hold_computed415 := func() returns Holder415 { return Holder415(name = computed_const415) }
+
+    {
+        drain_global415()
+        maybe_drain_global415(true)
+        assert(hold_computed415().name.len() > 0)
+        assert(hold_literal415().name.len() > 0)
+    }
+}

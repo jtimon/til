@@ -2,7 +2,7 @@ mode test
 
 // Issue #426: a function passed by name to a function-typed parameter (or
 // bound to a function-typed declaration) must match the signature
-// structurally. These are the matching cases; test/bug426_error.til holds
+// structurally. These are the matching cases; test/test_error/bug426_error.til holds
 // the mismatches, which are type errors.
 
 IdSig := func(I64) returns I64

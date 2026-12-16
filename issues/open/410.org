@@ -56,7 +56,7 @@ runtime, single and oversized vectors, cancellation and overflow
 cancellation), ~test_fma_special_values~ (subnormals, signed zero, NaN and
 infinity), ~test_fma_evaluation_order~ (including scalar/vector aliases and
 borrowed operands), and ~test_simd_argument_snapshots~.
-~test/simd_errors.til~ rejects
+~test/test_error/simd_errors.til~ rejects
 integer/Bool FMA and mixed element types/widths.
 
 Clean ~make clean && make test_two_pass~ ASAN suite: 524/524.
@@ -338,3 +338,13 @@ for approval. This issue does not approve new flags, artifacts or dependencies.
 GPU memory spaces and execution/synchronization are tracked separately in
 [[./411.org][#411]] and [[./412.org][#412]]. Keep the operator semantics reusable
 inside future kernels without conflating SIMD lanes with GPU threads.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/simd_errors.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

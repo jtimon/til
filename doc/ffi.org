@@ -711,7 +711,7 @@ not extend those referents' lifetime or make them owned. Keep a borrowed adapter
 alive until the table is destroyed, and its VM alive until the adapter and all
 retained callbacks are destroyed. Alternatively, move the adapter into an
 ~[own mut adapter]~ capture; the table then owns that adapter's copied value,
-while the adapter still borrows its VM. ~test/stored_callbacks_error.til~ rejects
+while the adapter still borrows its VM. ~test/test_error/stored_callbacks_error.til~ rejects
 escaping tables/records that carry a closure borrowing a dead local.
 
 These ownership rules do not publish candidate editor state or undo native

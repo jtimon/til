@@ -231,7 +231,36 @@ Open questions:
     funcs, and a ~priv mut~ global.
   - The struct-literal case, which reports nothing: the ownership pass
     does not run on a program that fails to type.
-- [ ] Migrating the ~*_error.til~ files.
+- [X] Migrating the ~*_error.til~ files that can move: 39 files (54
+  cases, 244 errors) are under ~test/test_error/~ with their names,
+  each one ~add_both~ row in ~src/tests.til~ in place of its
+  needle-count rows (284 lines of rows went). Moved mechanically like
+  ~typer_errors.til~, one file at a time and only when every error the
+  old file reported is expected in the new one. A file whose errors
+  were all inside ~main := proc() { ... }~ or one ~test()~ keeps that
+  body as the ~test_error~ body. The issues that name a moved test
+  carry a note on the new form. ~test/observe.til~ used
+  ~loop_transfer_error.til~ as its program the ownership pass rejects;
+  it reads ~test/use_after_transfer_error.til~ now.
+- [ ] The ~*_error.til~ files still under ~test/~, by reason:
+  - A parse error, which stops the file: the ~qualifier_*~,
+    ~slice_type_*~, ~slice_literal*~, ~list_literal_{count,empty,prefix}~,
+    ~bracket_length_negative~, ~builtin_type_name~,
+    ~empty_funcsig_body~, ~required_field_no_type~, ~slice_assign~ and
+    ~splat_arg_limit~ files.
+  - A runtime failure, not a compile error: ~dyn_fn_*~,
+    ~introspect_value_name~, ~reflect_*~, ~tuple_typed_read~,
+    ~fold_print_macro~, ~main_value~.
+  - File scope or imports: ~priv_unused_error~ (unused ~priv~),
+    ~dup_public_error~ and ~unused_import_error~ (the error is at the
+    import).
+  - A row that pins more than the diagnostic: a golden
+    (~use_after_transfer_error~, ~bug494_generic_error~), a flag
+    (~size_ref_errors~), ~mode gui~ (~gui_color_buffer_error~,
+    ~raylib_effects_error~).
+  - ~bug498_mixed_error~: its message does not come out the same in a
+    body.
+  - ~simd_width_error~: see the crash below.
 - An error a type error hides: once a body has a type error it is
   emptied, so the ownership pass never sees it. A case meant for the
   ownership pass has to type cleanly, unused locals included.
@@ -265,6 +294,13 @@ Known limits of the first step:
   of a hoisted type), so no later pass meets rejected code; an
   interface dispatch in a hoisted func used to panic the constfolder.
   Nothing proves every rejected shape survives the garbager's walk.
+- A crash: a body whose rejected statement is ~Bad := Simd(I32, 3)~
+  (an invalid width, rejected in the init phase) makes the constfolder
+  segfault after the settle (~try_eval_call~ -> ~raw_result_drop~).
+  What the init phase generated for the rejected type is still at the
+  unit's top level, and it is not a hoisted func or type the settle
+  knows how to empty. ~test/simd_width_error.til~ stays a file-level
+  test because of it.
 - ~ctx.errors~ does not count a claimed error. The walks that compare
   it before and after a step read ~context_errors_seen~ instead (two in
   the typer, one in the garbager); the remaining ~ctx.errors == 0~

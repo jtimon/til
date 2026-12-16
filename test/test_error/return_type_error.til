@@ -1,0 +1,33 @@
+mode test
+
+// A returned value must have the function's declared return type. A numeric
+// literal used to reach the constant folder with a non-numeric type and panic
+// the compiler ("numeric known value has non-numeric type Struct"); the other
+// shapes compiled and ran.
+test_return_type := test_error(
+    "1:49: return type mismatch: declared Str but value is I64",
+    "2:51: return type mismatch: declared Bool but value is I64",
+    "3:49: return type mismatch: declared I64 but value is Str",
+    "4:50: return type mismatch: declared I64 but value is Bool",
+    "7:9: return type mismatch: declared Str but value is I64",
+    "11:9: return type mismatch: declared I64 but value is U8") {
+    rte_str_from_number := func() returns Str { return 5 }
+    rte_bool_from_number := func() returns Bool { return 5 }
+    rte_number_from_str := func() returns I64 { return "x" }
+    rte_number_from_bool := func() returns I64 { return true }
+    rte_str_from_local := func() returns Str {
+        n := 5
+        return n
+    }
+    rte_wide_from_narrow := func() returns I64 {
+        narrow : U8 = 3
+        return narrow
+    }
+
+    {
+        println(rte_str_from_number(), rte_str_from_local())
+        println(rte_bool_from_number().to_str())
+        println(rte_number_from_str().to_str(), rte_number_from_bool().to_str())
+        println(rte_wide_from_narrow().to_str())
+    }
+}

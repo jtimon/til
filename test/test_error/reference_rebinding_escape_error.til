@@ -1,0 +1,237 @@
+mode test
+
+// Global retention must keep the referent alive, not just copy/move its carrier.
+GlobalEscapeRef := enum { None, Some: ref I64 }
+
+GlobalEscapeRecord := struct { ref value: I64 }
+
+global_escape_owner := [..]I64.[0]
+
+mut global_escape_saved := GlobalEscapeRef.None
+
+mut global_escape_record := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
+
+mut global_escape_many: Vec(GlobalEscapeRef) = Vec(GlobalEscapeRef).new()
+
+forward_global := proc(value: GlobalEscapeRef) { store_global_clone(value) }
+
+store_global_clone := proc(value: GlobalEscapeRef) { noop_proc(); global_escape_saved = value.clone() }
+
+store_global_owned := proc(own value: GlobalEscapeRef) { noop_proc(); global_escape_saved = value }
+
+store_global_number := proc(value: I64) { noop_proc(); global_escape_record.value = value }
+
+store_global_alias := proc(value: GlobalEscapeRef) {
+    ref mut target: GlobalEscapeRecord = global_escape_record
+    noop_proc()
+    switch value {
+    case .Some(n): target.value = n
+    case:
+    }
+}
+
+global_record_target := func() returns ref mut GlobalEscapeRecord { return global_escape_record }
+
+store_global_getter := proc(value: GlobalEscapeRef) {
+    ref mut target: GlobalEscapeRecord = global_record_target()
+    noop_proc()
+    switch value {
+    case .Some(n): target.value = n
+    case:
+    }
+}
+
+append_global := proc(own value: GlobalEscapeRef) { noop_proc(); global_escape_many.push(own value) }
+
+store_global_generic := proc<T: Type>(value: T) { store_global_clone(value) }
+
+store_global_runtime_type := proc(kind: Type, value: GlobalEscapeRef) {
+    assert(kind.is(Type.Primitive))
+    store_global_clone(value)
+}
+
+GlobalEscapeNamespace := namespace {
+    mut saved := GlobalEscapeRef.None
+    store := proc(value: GlobalEscapeRef) { noop_proc(); GlobalEscapeNamespace.saved = value.clone() }
+}
+
+test_reference_rebinding_escape := test_error(
+    "3:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "8:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "12:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "16:46: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "20:31: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "24:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "29:9: cannot store a borrow of local 'local' in 'global_escape_saved': the destination outlives the local's scope; store an owned value instead",
+    "31:38: cannot store a borrow of a temporary in global storage",
+    "34:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "38:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "42:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "1:5: unused local func 'bad_global_clone' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "5:5: unused local func 'bad_global_owned' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "10:5: unused local func 'bad_global_forward' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "14:5: unused local func 'bad_global_generic' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "18:5: unused local func 'bad_global_namespace' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "22:5: unused local func 'bad_global_container' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "26:5: unused local func 'bad_global_direct' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "31:5: unused local func 'bad_global_temporary' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "32:5: unused local func 'bad_global_alias' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "36:5: unused local func 'bad_global_getter' in 'test_reference_rebinding_escape'; remove it or move it to file scope",
+    "40:5: unused local func 'bad_global_runtime_type' in 'test_reference_rebinding_escape'; remove it or move it to file scope") {
+    bad_global_clone := proc(n: I64) {
+        local := [..]I64.[n]
+        store_global_clone(GlobalEscapeRef.Some(local.unsafe_get(0)))
+    }
+    bad_global_owned := proc(n: I64) {
+        local := [..]I64.[n]
+        carrier := GlobalEscapeRef.Some(local.unsafe_get(0))
+        store_global_owned(own carrier)
+    }
+    bad_global_forward := proc(n: I64) {
+        local := [..]I64.[n]
+        forward_global(GlobalEscapeRef.Some(local.unsafe_get(0)))
+    }
+    bad_global_generic := proc(n: I64) {
+        local := [..]I64.[n]
+        store_global_generic(GlobalEscapeRef)(GlobalEscapeRef.Some(local.unsafe_get(0)))
+    }
+    bad_global_namespace := proc(n: I64) {
+        local := [..]I64.[n]
+        GlobalEscapeNamespace.store(GlobalEscapeRef.Some(local.unsafe_get(0)))
+    }
+    bad_global_container := proc(n: I64) {
+        local := [..]I64.[n]
+        append_global(own GlobalEscapeRef.Some(local.unsafe_get(0)))
+    }
+    bad_global_direct := proc(n: I64) {
+        local := [..]I64.[n]
+        noop_proc()
+        global_escape_saved = GlobalEscapeRef.Some(local.unsafe_get(0))
+    }
+    bad_global_temporary := proc() { store_global_number(41) }
+    bad_global_alias := proc(n: I64) {
+        local := [..]I64.[n]
+        store_global_alias(GlobalEscapeRef.Some(local.unsafe_get(0)))
+    }
+    bad_global_getter := proc(n: I64) {
+        local := [..]I64.[n]
+        store_global_getter(GlobalEscapeRef.Some(local.unsafe_get(0)))
+    }
+    bad_global_runtime_type := proc(n: I64) {
+        local := [..]I64.[n]
+        store_global_runtime_type(I64, GlobalEscapeRef.Some(local.unsafe_get(0)))
+    }
+}
+
+global_record_identity := func(mut value: GlobalEscapeRecord) returns ref mut GlobalEscapeRecord { return value }
+
+global_many_target := func() returns ref mut Vec(GlobalEscapeRef) { return global_escape_many }
+
+Cell := struct { number: I64 = 0 }
+
+store_through_rebound_getter := proc(value: I64) {
+    noop_proc()
+    mut holder := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
+    mut ref mut alias: GlobalEscapeRecord = holder
+    alias.value = global_escape_owner.unsafe_get(0)
+    alias = global_record_target()
+    alias.value = value
+}
+
+store_through_conditional_getter := proc(value: I64, change: Bool) {
+    noop_proc()
+    mut holder := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
+    mut ref mut alias: GlobalEscapeRecord = holder
+    alias.value = global_escape_owner.unsafe_get(0)
+    if change { alias = global_record_target() }
+    alias.value = value
+}
+
+store_through_rebound_alias := proc(value: I64) {
+    noop_proc()
+    mut holder := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
+    mut ref mut alias: GlobalEscapeRecord = holder
+    alias.value = global_escape_owner.unsafe_get(0)
+    ref mut global_alias: GlobalEscapeRecord = global_record_target()
+    alias = global_alias
+    alias.value = value
+}
+
+borrow := func(cell: Cell) returns ref Cell { return cell }
+
+// The owner is local to the storing function, not one of its parameters.
+// Parameter-relative escape summaries alone cannot diagnose these writes.
+test_reference_rebinding_escape_owner_local_storing_function_one := test_error(
+    "52:13: cannot rebind reference 'alias' to local 'inner': the source does not outlive the reference binding",
+    "4:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "11:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "17:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "26:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "33:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "38:30: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "42:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "43:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "44:9: cannot store a borrow of local 'local' in global storage: its owner dies with this call; owning or cloning the carrier does not own its referents",
+    "1:5: unused local func 'bad_global_getter_direct' in 'test_reference_rebinding_escape_owner_local_storing_function_one'; remove it or move it to file scope",
+    "6:5: unused local func 'bad_global_getter_alias' in 'test_reference_rebinding_escape_owner_local_storing_function_one'; remove it or move it to file scope",
+    "13:5: unused local func 'bad_global_getter_wrapper' in 'test_reference_rebinding_escape_owner_local_storing_function_one'; remove it or move it to file scope",
+    "19:5: unused local func 'bad_global_getter_rebind' in 'test_reference_rebinding_escape_owner_local_storing_function_one'; remove it or move it to file scope",
+    "28:5: unused local func 'bad_global_getter_assign' in 'test_reference_rebinding_escape_owner_local_storing_function_one'; remove it or move it to file scope",
+    "35:5: unused local func 'bad_global_getter_container' in 'test_reference_rebinding_escape_owner_local_storing_function_one'; remove it or move it to file scope",
+    "40:5: unused local func 'bad_global_helper_rebindings' in 'test_reference_rebinding_escape_owner_local_storing_function_one'; remove it or move it to file scope") {
+    bad_global_getter_direct := proc(n: I64) {
+        noop_proc()
+        local := [..]I64.[n]
+        global_record_target().value = local.unsafe_get(0)
+    }
+    bad_global_getter_alias := proc(n: I64) {
+        local := [..]I64.[n]
+        ref mut target: GlobalEscapeRecord = global_record_target()
+        ref mut alias: GlobalEscapeRecord = target
+        noop_proc()
+        alias.value = local.unsafe_get(0)
+    }
+    bad_global_getter_wrapper := proc(n: I64) {
+        noop_proc()
+        local := [..]I64.[n]
+        ref mut alias: GlobalEscapeRecord = global_record_identity(global_record_target())
+        alias.value = local.unsafe_get(0)
+    }
+    bad_global_getter_rebind := proc(n: I64) {
+        noop_proc()
+        local := [..]I64.[n]
+        mut holder := GlobalEscapeRecord(value = global_escape_owner.unsafe_get(0))
+        mut ref mut alias: GlobalEscapeRecord = holder
+        alias.value = global_escape_owner.unsafe_get(0)
+        alias = global_record_target()
+        alias.value = local.unsafe_get(0)
+    }
+    bad_global_getter_assign := proc(n: I64) {
+        noop_proc()
+        local := [..]I64.[n]
+        carrier := GlobalEscapeRecord(value = local.unsafe_get(0))
+        ref mut alias: GlobalEscapeRecord = global_record_target()
+        alias = carrier
+    }
+    bad_global_getter_container := proc(n: I64) {
+        noop_proc()
+        local := [..]I64.[n]
+        global_many_target().push(own GlobalEscapeRef.Some(local.unsafe_get(0)))
+    }
+    bad_global_helper_rebindings := proc(n: I64) {
+        local := [..]I64.[n]
+        store_through_rebound_getter(local.unsafe_get(0))
+        store_through_conditional_getter(local.unsafe_get(0), true)
+        store_through_rebound_alias(local.unsafe_get(0))
+    }
+    {
+        outer := Cell(number=1)
+        mut ref alias : Cell = borrow(outer)
+        {
+            inner := Cell(number=2)
+            ref source : Cell = borrow(inner)
+            alias = source
+        }
+        println(alias.number.to_str())
+    }
+}

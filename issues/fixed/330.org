@@ -26,7 +26,7 @@
    ~test_list_bracket_types_in_value_position~ and
    ~test_list_collection_type_prefix~ in ~test/list_literals.til~,
    ~test_named_array_length~ in ~test/arrays.til~,
-   ~test/array_length_error.til~, ~test/bracket_length_negative_error.til~,
+   ~test/test_error/array_length_error.til~, ~test/bracket_length_negative_error.til~,
    ~test/slice_type_bracket_form_error.til~,
    ~test/slice_literal_error.til~, ~test/slice_literal_declared_error.til~,
    and the Simd store tests in ~test/simd.til~ and
@@ -104,11 +104,11 @@
    Followed by (2026-12-09, on master 315fc1a):
    - ~[SIZE]T~: a constant's name is a length, as in ~Array(T, SIZE)~,
      in both positions; a variable is the same "requires a compile-time
-     integer constant" error (~test/array_length_error.til~), and
+     integer constant" error (~test/test_error/array_length_error.til~), and
      ~[-1]T~ is "the length in '[N]T' cannot be negative"
      (~test/bracket_length_negative_error.til~). Parser plan step 6.
      Odin's ~[dynamic]T~ is still rejected, now as a length that names
-     no constant (~test/array_length_error.til~);
+     no constant (~test/test_error/array_length_error.til~);
      ~test/slice_type_bracket_form_error.til~ pins Zig's ~[*]T~.
    - ~returns ref []T~ / ~returns ref [N]T~ parse: after ~returns ref~,
      ~[name]~ is an origin label only when an input declared that label or
@@ -230,7 +230,7 @@
      (~finish_list_literal~). With a ~..~ element the length is only known
      at run time, and ~from_array~ panics on a mismatch there.
    - Tests: ~test_sized_array~ and ~test_sized_array_from_literal~ in
-     ~test/arrays.til~; cases 5 and 6 of ~test/list_literal_error.til~;
+     ~test/arrays.til~; cases 5 and 6 of ~test/test_error/list_literal_error.til~;
      ~test/list_literal_count_error.til~; tutorial chapter 9.
      ~test/gc_audit.expected~ gained one body (the template's condition)
      and line shifts, nothing else.
@@ -468,7 +468,7 @@
        (~init_template_constants~ / ~init_const_integer~); a variable is
        "template argument 'N' of Array requires a compile-time integer
        constant". Tests: ~test_named_array_length~ in ~test/arrays.til~,
-       ~test/array_length_error.til~.
+       ~test/test_error/array_length_error.til~.
      - Left, and why: ~test/arrays.til~ and
        ~test/templeos/script_struct_runtime.til~ (5e); ~simd.til~,
        ~mlir.til~ and ~fasm_runtime.til~ (Simd's ~load~ / ~store~, step
@@ -949,3 +949,13 @@
 
    The ~[]T~ and ~[..]T~ spellings are settled. This issue remains open on the
    fixed-array representation and semantics described above.
+
+*** Regression tests moved to ~test_error~ (#526)
+
+~test/test_error/array_length_error.til~, ~test/test_error/bug469_error.til~, ~test/test_error/list_literal_error.til~, ~test/test_error/slice_escape_error.til~ hold ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

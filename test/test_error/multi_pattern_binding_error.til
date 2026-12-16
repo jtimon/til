@@ -1,0 +1,31 @@
+mode test
+
+# #334: patterns sharing a case must be pure comparisons. A payload binding
+# (or any non-range FCall pattern) can bind names or prepend per-pattern
+# statements, which has no meaning when several patterns pick one body, so
+# it must sit in a case of its own.
+
+Token := enum { Num: I64, Name: Str, Eof }
+
+test_multi_pattern_binding := test_error(
+    "4:14: a payload binding, struct pattern, or call pattern cannot share a case with other patterns; give it its own case (issue #334)",
+    "2:13: redundant 'mut' on local 'r': never written through; drop the 'mut'",
+    "13:18: a payload binding, struct pattern, or call pattern cannot share a case with other patterns; give it its own case (issue #334)") {
+    {
+        mut r := 0
+        switch Token.Num(42) {
+        case Token.Num(n), Token.Eof: r = n
+        case Token.Name(_s): r = -1
+        }
+        println(r)
+    }
+
+    {
+        v := Token.Num(7)
+        r := match v {
+            case Token.Num(n), Token.Eof: n
+            case Token.Name(_s): 0 - 1
+        }
+        println(r)
+    }
+}

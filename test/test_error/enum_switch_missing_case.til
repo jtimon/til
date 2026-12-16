@@ -1,0 +1,59 @@
+mode test
+
+Color := enum { Red, Green, Blue }
+
+Token := enum { Num: I64, Name: Str, Eof }
+
+# Inner enum for nested-exhaustiveness checks (#200)
+Inside := enum { A: I64, B: Str, C }
+
+Outside := enum { Wrap: Inside, Leaf: I64 }
+
+test_enum_switch_missing_case := test_error(
+    "3:9: non-exhaustive switch on enum 'Color'; missing cases: Blue",
+    "12:9: non-exhaustive switch on enum 'Token'; missing cases: Name",
+    "12:9: unused variable 'n'") {
+    {
+        mut result := ""
+        switch Color.Green {
+        case Color.Red: result = "red"
+        case Color.Green: result = "green"
+        }
+        println(result)
+    }
+
+    {
+        mut result := ""
+        switch Token.Num(42) {
+        case Token.Num(n): result = "num"
+        case Token.Eof: result = "eof"
+        }
+        println(result)
+    }
+}
+
+# #200: nested patterns must cover every sub-variant or use a binding/default.
+test_enum_switch_missing_case_200_nested_patterns_cover_every_su := test_error(
+    "3:5: non-exhaustive switch on enum 'Outside'; missing cases: Wrap.B, Wrap.C") {
+    val := Outside.Wrap(Inside.A(1))
+    mut r := 0
+    switch val {
+    case Outside.Wrap(Inside.A(v)): r = v
+    case Outside.Leaf(i):           r = i
+    }
+    println(r)
+}
+
+# #199: a guarded case does not cover its variant -- the guard can fail at
+# runtime, so the variant remains a "missing case" without a default arm.
+test_enum_switch_missing_case_199_guarded_case_does_cover_varian := test_error("4:5: non-exhaustive switch on enum 'Color'; missing cases: Red") {
+    flag := true
+    c := Color.Red
+    mut r := ""
+    switch c {
+    case Color.Red if flag: r = "red-guarded"
+    case Color.Green:       r = "green"
+    case Color.Blue:        r = "blue"
+    }
+    println(r)
+}

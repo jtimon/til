@@ -376,8 +376,8 @@ not a VM runtime check. Native/erased boundaries still require their callers
 to uphold referent lifetimes. The compiler's effects are temporary analysis
 data, kept separate from the AST node payload and cleared with their Context.
 
-Regressions: ~test/reference_rebinding_escape_error.til~,
-~test/capture_callee_escape_error.til~, the global-retention cases in
+Regressions: ~test/test_error/reference_rebinding_escape_error.til~,
+~test/test_error/capture_callee_escape_error.til~, the global-retention cases in
 ~test/ref.til~, and ~test/repl_ownership.til~.
 
 ** Destruction by context and qualifier
@@ -919,7 +919,7 @@ while a view or an element reference into it is still used (~view :=
 values[..]~, then ~values.push(...)~, then a read through ~view~); and the
 borrowed-helper and raw-allocation cases named above.
 
-Regressions: ~test/slices.til~ and ~test/slice_escape_error.til~.
+Regressions: ~test/slices.til~ and ~test/test_error/slice_escape_error.til~.
 
 ** Manual free / delete: legitimate vs smell
 

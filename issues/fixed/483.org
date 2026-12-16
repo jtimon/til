@@ -23,7 +23,7 @@ quoted for the host shell by one function, ~targets.til::shell_path~.
 
 Regression tests: the CI job ~windows-x64-native~ (now blocking, with
 the cancel step every job has); ~test/install.til~ installs under
-"tmp/install test", a path with a space; ~test/global_transfer_error.til~
+"tmp/install test", a path with a space; ~test/test_error/global_transfer_error.til~
 for the computed-constant move. The Windows build is documented in
 README.org, "Windows host".
 
@@ -181,3 +181,13 @@ native build gets, and the next commit fixes that.
   runs a program from another directory (~make install~ is
   ~til install~ with the default prefix).
 - [X] CI runs that on the Windows runner.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/global_transfer_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

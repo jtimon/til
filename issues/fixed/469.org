@@ -30,7 +30,7 @@
   schedules deletes from that list. No existing program in the suite or the
   compiler relied on the old behavior.
 
-  Regression tests: ~test/bug469_error.til~ (4 rejected shapes: #469's
+  Regression tests: ~test/test_error/bug469_error.til~ (4 rejected shapes: #469's
   proc and func, #470's sum, a one-word struct parameter; counted for
   interpret and build) and ~test/bug469.til~ (the clone forms, a transfer
   on an exiting path, a transfer at the last use).
@@ -77,3 +77,13 @@ evaluation of ~fill(4)~.
   - Suspect the interpreter's handling of the hoisted store / ~_err_kind~
     check interacting with the function's return slot. Compare with
     #470, which crashes the same way with a ~mut~ parameter and no return.
+
+*** Regression test moved to ~test_error~ (#526)
+
+~test/test_error/bug469_error.til~ holds ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

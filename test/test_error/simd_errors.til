@@ -1,0 +1,53 @@
+mode test
+
+I4 := Simd(I32, 4)
+
+I2 := Simd(I32, 2)
+
+F4 := Simd(F32, 4)
+
+a := I4.splat(1)
+
+b := I2.splat(2)
+
+f := F4.splat(3.0)
+
+mask := a == a
+
+test_simd := test_error(
+    "1:25: argument type mismatch for 'b': expected Simd__I32_n1_4, got Simd__I32_n1_2",
+    "2:24: argument type mismatch for 'b': expected Simd__I32_n1_4, got Simd__F32_n1_4",
+    "3:23: argument type mismatch for 'b': expected Simd__I32_n1_4, got I64",
+    "4:18: missing argument for parameter 'lane2'",
+    "4:18: missing argument for parameter 'lane3'",
+    "5:30: SIMD select requires a Bool mask and same-width SIMD values",
+    "6:5: if condition must be Bool") {
+    _mixed_width := a + b
+    _mixed_type := a + f
+    _broadcast := a + 1
+    _arity := I4.new(1, 2)
+    _wrong_selection := mask.select(b, b)
+    if mask { println("a mask is not a Bool") }
+}
+
+// Bool masks are not numeric cast operands/targets.
+test_simd_bool_masks_numeric_cast_operands_targets := test_error(
+    "1:22: SIMD cast supports integer reinterpret/widening and numeric floating-point conversions") {
+    _float_cast := f.cast(Bool)
+}
+
+// FMA is floating-only and requires matching lane types and widths.
+test_simd_fma_floating_only_requires_matching_lane := test_error(
+    "1:22: no method 'fma' for type 'Simd__I32_n1_4'",
+    "2:22: no method 'fma' for type 'Simd__Bool_n1_4'",
+    "3:27: argument type mismatch for 'c': expected Simd__F32_n1_4, got Simd__I32_n1_4",
+    "4:37: argument type mismatch for 'b': expected Simd__F32_n1_4, got Simd__F32_n1_2",
+    "1:5: unused variable 'integer_fma'",
+    "2:5: unused variable 'bool_fma'",
+    "3:5: unused variable 'mixed_fma'",
+    "4:5: unused variable 'width_fma'") {
+    integer_fma := a.fma(a, a)
+    bool_fma := mask.fma(mask, mask)
+    mixed_fma := f.fma(f, a)
+    width_fma := f.fma(Simd(F32, 2).zero(), f)
+}

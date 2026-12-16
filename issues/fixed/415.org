@@ -28,7 +28,7 @@ Regression tests: in test/ownership_shapes.til
 ~own415_reassign_after_consume_str~, ~own415_reassign_after_consume_counted~,
 ~own415_global_*~, ~own415_field_clone_or_swap~ and
 ~own415_field_swap_counted~; test/typer_errors.til ~terr415_closures~;
-test/global_transfer_error.til; test/field_transfer_error.til.
+test/test_error/global_transfer_error.til; test/test_error/field_transfer_error.til.
 
 
 *** Required ownership behavior
@@ -338,7 +338,7 @@ teardown -- lexer_cleanup's reclaiming KEYWORDS -- and is exempt from
 that exit rule. Regressions: ~own415_global_consumed_then_reassigned~
 (root, no-locals and both-branches reassignments, heap-backed) and
 ~own415_global_consumed_counted~ (destructor counts) in
-test/ownership_shapes.til; test/global_transfer_error.til for the two
+test/ownership_shapes.til; test/test_error/global_transfer_error.til for the two
 errors. Master's compiler fails the positive ones (moved-binding assert
 interpreted, double free compiled).
 
@@ -368,7 +368,7 @@ a box of its own. Regressions: ~own415_field_consumed_then_refilled~
 (RHS, earlier statement, lent ~mut~ holder, both branches, loop, nested
 ~o.inner.name~; heap-backed) and ~own415_field_consumed_counted~
 (destructor counts) in test/ownership_shapes.til;
-test/field_transfer_error.til for the four error shapes.
+test/test_error/field_transfer_error.til for the four error shapes.
 
 2026-10-27, fields, revised: reject, not track. Tracking a partially
 moved holder cost a per-place dataflow, four error kinds, raw-write
@@ -389,7 +389,7 @@ copy); collection literals (~array(Str, a.name)~) already clone. The
 tracking dataflow, the consumed-FieldAssign clearing and the
 interpreter's inline-field box move are gone. Regressions:
 ~own415_field_clone_or_swap~ and ~own415_field_swap_counted~
-(test/ownership_shapes.til); test/field_transfer_error.til for the six
+(test/ownership_shapes.til); test/test_error/field_transfer_error.til for the six
 rejected shapes.
 
 2026-10-30, follow-ups. The keep-storage exemption (~own s.f.delete(false)~
@@ -407,3 +407,13 @@ Str under ASAN, counted deletes for propagate, catch-and-refill and
 earlier-statement shapes). The probe found a separate leak, fixed with
 #399's hoist: ~return c.n~ on a plain local skipped c's delete
 (~test_return_field_of_local~, test/ref.til).
+
+*** Regression tests moved to ~test_error~ (#526)
+
+~test/test_error/field_transfer_error.til~, ~test/test_error/global_transfer_error.til~ hold ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.

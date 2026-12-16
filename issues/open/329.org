@@ -14,7 +14,7 @@
 *** Progress
 
    - Step 1 done (2026-11-30): ~src/core/slice.til~, ~Vec.slice~,
-     ~Array.slice~, ~test/slices.til~ and ~test/slice_escape_error.til~.
+     ~Array.slice~, ~test/slices.til~ and ~test/test_error/slice_escape_error.til~.
      No compiler change was needed. Details under "Plan".
    - Step 2 done (2026-12-01, on master 9915955): hole H1 is closed in
      the typer. Details under "Plan", findings under "Step 2 findings".
@@ -64,7 +64,7 @@
      in test/slices.til, ~test_linked_return_through_view_buffer~ in
      test/ref.til, the Simd store tests in test/simd.til,
      test/mlir_options.til and (opt-in) test/fasm_runtime.til, and
-     test/slice_write_immutable_error.til (seven paths from a read-only
+     test/test_error/slice_write_immutable_error.til (seven paths from a read-only
      owner, seven errors).
    - Fixed with it (2026-12-12): a slice of a call's result escaped its
      function. ~return make()[..]~, ~return make()[..][0]~ and the same
@@ -80,7 +80,7 @@
      view no longer counts the view's own storage as what it points into
      (the root is marked ~through_view~), so a local copy of a parameter's
      slice may return ~v[0]~; that root still makes a write need a ~mut~
-     view. Tests: test/slice_temporary_escape_error.til (four forms, four
+     view. Tests: test/test_error/slice_temporary_escape_error.til (four forms, four
      errors), ~test_slice_element_through_local_view~ in test/slices.til.
 
 *** What is left (2026-12-02)
@@ -556,14 +556,14 @@
       from a borrowed parameter, a field without a default, Array and Vec
       sources and a lazy-empty Vec -- with heap-built elements (~format~),
       because string literals mask a dangling read. A negative fixture
-      ~test/slice_escape_error.til~ pins the four diagnostics listed under
+      ~test/test_error/slice_escape_error.til~ pins the four diagnostics listed under
       "Status when planned", registered in src/tests.til like
       ~view_escape_error.til~. No compiler change was needed; the one
       finding is under "Re-check".
    2. [X] H1: extend the deposit lifetime check to a value that carries a
       borrow and is deposited by ownership into storage outliving the
       borrowed owner's scope. Regressions: cases 5-12 of
-      ~test/slice_escape_error.til~ (a view pushed, pushed into the
+      ~test/test_error/slice_escape_error.til~ (a view pushed, pushed into the
       caller's container, assigned to a field or a local, stored in a Map
       or an Array, and a plain ref-field carrier), with the legal
       counterparts in ~test/slices.til~.
@@ -592,7 +592,7 @@
       (done 2026-12-02; ~slice_from~ and ~as_slice~ added to Slice, Vec and
       Array; ~test_slice_subscript_sugar~, ~test/slice_assign_error.til~,
       ~test/slice_subscript_bounds_panic.til~, case 13 of
-      ~test/slice_escape_error.til~). As planned:
+      ~test/test_error/slice_escape_error.til~). As planned:
       the postfix subscript arm (src/self/parser.til, the ~LBracket~ case of
       the postfix loop) reuses the range token and the operand parser that
       ~parse_expression~'s range arm uses (~parse_binop~), and emits the
@@ -838,3 +838,13 @@
 
    The ~[]T~ type spelling and the ~a[low..high]~ slicing spelling are both
    settled. What remains open is listed under "Decisions still needed".
+
+*** Regression tests moved to ~test_error~ (#526)
+
+~test/test_error/slice_escape_error.til~, ~test/test_error/slice_temporary_escape_error.til~, ~test/test_error/slice_write_immutable_error.til~, ~test/test_error/view_escape_error.til~ hold ~test_error~ cases now: each lists the errors its body must be
+rejected with and where (~line:col~, the line counted from the body's
+opening brace). The file runs as one ~add_both~ row in ~src/tests.til~,
+interpreted and compiled, in place of the needle-count rows it had under
+~test/~. To add a case, add a ~test_error~ to the file; an expectation
+that does not hold prints the errors the body really reports, in the
+form to copy in.
