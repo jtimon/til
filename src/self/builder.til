@@ -388,6 +388,10 @@ priv resolve_target_archives := proc(args: Vec(Str), root: Str) returns Vec(Str)
     return out
 }
 
+// cmd.exe's internal commands (`help` lists them; the ones that are not
+// also programs in System32).
+priv CMD_EXE_BUILTINS := "assoc break call cd chdir cls color copy date del dir echo endlocal erase exit for ftype goto if md mkdir mklink move path pause popd prompt pushd rd rem ren rename rmdir set setlocal shift start time title type ver verify vol"
+
 // #533: a compiler on PATH can change without its command changing. A
 // shell builtin (notably --cc=echo) or a compound shell command has no
 // single driver we can track; use the program's own object in that case.
@@ -395,6 +399,14 @@ priv c_driver_path := proc(compiler: Str) returns Str {
     if compiler.contains(" ").or(compiler.contains("\t")) { return "" }
     probe := Cmd.new()
     if host_os() == "windows" {
+        // REM system_cmd runs the command through cmd.exe, whose internal
+        // commands win over a program of the same name on PATH: where.exe
+        // finds MSYS2's echo.exe for --cc=echo, but cmd.exe runs its own
+        // echo, which writes no object (CI run 3480: mode_loading,
+        // x86_include_order and link_macos threw FileError on the rename).
+        for builtin : Str in CMD_EXE_BUILTINS.split(" ") {
+            if compiler.to_lower() == builtin { return "" }
+        }
         probe.args("where.exe", compiler)
     } else {
         probe.args("sh", "-c", "command -v \"$1\"", "sh", compiler)
@@ -541,8 +553,11 @@ priv compile_c := proc(lp: LoadedProgram, c_path: Str, bin_path: Str, link_flags
     }
     mut extra := toolchain_extra_args(target, compiler).format(windows_object_args(target, compiler))
     if wasm_gui {
-        // Keep emcc's link-only settings off the object compiles (-Werror).
-        extra = format(" ", GENERATED_C_WARNINGS, " -sUSE_GLFW=3")
+        // REM emcc's link-only settings (-sUSE_GLFW=3) are in wasm_js_flags
+        // below: `extra` is also on the runtime and core object compiles,
+        // where emcc refuses them under -Werror ("linker setting ignored
+        // during compilation", CI run 3480).
+        extra = format(" ", GENERATED_C_WARNINGS)
     }
     extra = extra.format(build_flags, windows_toolchain_map_args(target, compiler), clang_resource_map_args(target, compiler, ext_c_dir(ext_c_path), ext_c_dir_mapped(ext_c_dir(ext_c_path))))
 
@@ -658,12 +673,12 @@ priv compile_c := proc(lp: LoadedProgram, c_path: Str, bin_path: Str, link_flags
     // wasm embedded, run as `node prog.js`, with growable memory. A mode
     // gui one is a browser page instead: the same single file inside
     // raylib's HTML shell (its archive comes from src/modes/raylib.til's
-    // wasm32 link(); the emscripten settings above, in `extra`). Link-only,
-    // so it is kept off the user-C object compiles, which share `extra`.
+    // wasm32 link(); GLFW is emscripten's own port). Link-only, so it is
+    // kept off the object compiles, which share `extra`.
     mut wasm_js_flags := ""
     if target.is(Target.Wasm32) {
         wasm_js_flags = " -sSINGLE_FILE -sALLOW_MEMORY_GROWTH=1"
-        if wasm_gui { wasm_js_flags = format(wasm_js_flags, " -sASYNCIFY --shell-file ", shell_path(gui_shell)) }
+        if wasm_gui { wasm_js_flags = format(wasm_js_flags, " -sUSE_GLFW=3 -sASYNCIFY --shell-file ", shell_path(gui_shell)) }
     }
 
     named := target_links_named_objects(target)
