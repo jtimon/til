@@ -4,7 +4,7 @@ mode test
 # its body with the listed errors. Each message is a substring of one error
 # reported inside the body, and no other error may be reported there. A
 # message may start with where the error is reported: `line:col: `, or
-# `line: ` alone, the line counted from the test_error's own line (0). Both
+# `line: ` alone, the line counted from the body's opening brace (0). Both
 # `til interpret` and `til build` list every one below as a passing test.
 
 test_undefined_symbol := test_error("undefined symbol 'missing_x'") {
@@ -41,6 +41,24 @@ test_two_errors := test_error("undefined symbol 'missing_b'", "undefined symbol 
 test_same_message_located := test_error("undefined symbol", "1:13: undefined symbol 'missing_c'") {
     println(missing_c)
     println(missing_d)
+}
+
+# An error and its note can point at different places: where the binding
+# is used wrong, and where it was declared. "note: " expects a note line
+# instead of an error; notes nobody lists are not checked.
+test_error_and_note := test_error("2:5: cannot assign to immutable variable 'counted'",
+    "1:5: note: 'counted' declared here, consider adding 'mut'") {
+    counted := 42
+    counted = 43
+    assert(counted == 43)
+}
+
+# A note may point outside the body: -N is N lines above the test_error.
+shared_total := 1
+
+test_note_above := test_error("1:5: cannot assign to immutable variable 'shared_total'",
+    "-3:1: note: 'shared_total' declared here") {
+    shared_total = 2
 }
 
 # Reported after the body is typed, by the literal range check.

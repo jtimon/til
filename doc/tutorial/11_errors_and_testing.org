@@ -84,13 +84,28 @@ test_rejects_unknown_name := test_error("undefined symbol 'quotient'") {
 #+end_src
 
 A message may begin with where the error must be reported, as ~line:col: ~ or
-just ~line: ~. The line counts from the ~test_error~ line itself, which is
-line 0, so the expectation stays right when code above it moves; the column is
-the ordinary source column:
+just ~line: ~. The line counts from the line of the body's opening brace,
+which is line 0, so the expectation stays right when code above it moves; the
+column is the ordinary source column:
 
 #+begin_src til :doctest-file errors_testing.til
 test_rejects_unknown_name_at := test_error("1:13: undefined symbol 'remainder'") {
     println(remainder)
+}
+#+end_src
+
+Some errors come with a note or a help line that points somewhere else: where
+a binding is used wrong, then where it was declared. After the location,
+~note: ~ or ~help: ~ expects such a line instead of an error. A negative line
+is above the brace. Notes that are not listed are not checked:
+
+#+begin_src til :doctest-file errors_testing.til
+total_divisions := 0
+
+test_counter_needs_mut := test_error(
+    "1:5: cannot assign to immutable variable 'total_divisions'",
+    "-4:1: note: 'total_divisions' declared here") {
+    total_divisions = 1
 }
 #+end_src
 
