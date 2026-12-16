@@ -4529,7 +4529,14 @@ Str *cfile_replacement_target(const Str *path) {
                            NULL, OPEN_EXISTING, 0, NULL);
     free(p);
     if (h == INVALID_HANDLE_VALUE) return ext_str_box_bytes("", 0);
-    DWORD cap = GetFinalPathNameByHandleA(h, NULL, 0, 0);
+    // REM: the documentation says the too-small answer counts the
+    // terminating NUL; if it does not, a buffer sized exactly by it is too
+    // small again and this answers "" for a file that exists. That is the
+    // likely cause of test/editor_desktop.til's first open_path failing on
+    // the Windows host (CI runs 3467 and 3475; read from the code, not
+    // confirmed there). One byte more fits either way.
+    DWORD need = GetFinalPathNameByHandleA(h, NULL, 0, 0);
+    DWORD cap = need ? need + 1 : 0;
     char *name = cap ? malloc(cap) : NULL;
     DWORD len = name ? GetFinalPathNameByHandleA(h, name, cap, 0) : 0;
     CloseHandle(h);

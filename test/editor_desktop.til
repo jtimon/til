@@ -15,7 +15,9 @@ test_open_selection := test() {
     text := format("T", Str.from_codepoint(0xe9))
     File.writefile(path, text)!
     mut file := DesktopFile()
-    assert(file.open_path(path))
+    // The status says why, should the open fail (it did on the Windows
+    // host with a bare assert: CI runs 3467 and 3475).
+    expect(file.open_path(path), file.doc.status)
     name := file.doc.filename.clone()
     assert_eq(Str, file.doc.lines[0], text)
     file.doc.edit(format(text, " unsaved"))

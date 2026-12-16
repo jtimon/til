@@ -1289,6 +1289,12 @@ main := proc(args: ..Str) returns I64 {
         format(til_bin, " run", asan_flag,
             " -o bin/c/x86_include_order -c gen/c/x86_include_order.c test/x86_include_order.til ", til_bin))
 
+    // A driver that writes no object (--cc=echo, or an echo named by its
+    // path) is a dry run for the runtime-object cache too (#533).
+    add_count(tests, "cc_dry_run", "build", "cc dry run passed", 1,
+        format(til_bin, " run", asan_flag,
+            " -o bin/c/cc_dry_run -c gen/c/cc_dry_run.c test/cc_dry_run.til ", til_bin))
+
     // Issue #422: link_macos() frameworks reach mac links only, as
     // -framework on a mac host and the generated stubs elsewhere.
     add_count(tests, "link_macos", "build", "link_macos passed", 1,

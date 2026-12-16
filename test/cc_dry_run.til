@@ -1,0 +1,34 @@
+mode cli
+
+import("../src/std/sys")
+import("../src/std/file")
+
+realpath_str := ext_proc(path: Str) returns Str {}
+
+// `--cc=<a program that writes no object>` is a dry run: the build prints
+// its C commands and succeeds, which other tests rely on (--cc=echo). The
+// runtime-object cache (#533) keys on the driver's file, and when the
+// driver HAS a file but compiles nothing, the build died renaming an
+// object that was never written ("uncaught throw 'FileError'"): on a
+// Windows host for every --cc=echo, where cmd.exe runs its builtin while
+// an echo executable is on PATH (CI runs 3463 to 3475), and on any host
+// for an echo named by its path, which is what this pins where one exists.
+
+WORK := "tmp/cc_dry_run"
+
+main := proc(args: ..Str) {
+    compiler := realpath_str(args[0])
+    File.remove_tree(WORK)!
+    mkdir_p(format(WORK, "/bin"))
+    File.writefile(format(WORK, "/probe.til"), "mode script\nprintln(\"probe\")\n")!
+
+    mut dry := "echo"
+    if File.is_file("/bin/echo") { dry = "/bin/echo" }
+    cmd := Cmd.new(compiler, "build", format("--cc=", dry), "-o", "bin/probe", "./probe.til")
+    cmd.cwd(WORK)
+    cmd.capture()
+    if cmd.run() != 0 { panic("--cc=", dry, " build failed: ", cmd.out(), cmd.err()) }
+    if cmd.out().contains(" -o ").not() { panic("--cc=", dry, " printed no C command: ", cmd.out()) }
+    if File.is_file(format(WORK, "/bin/probe")) { panic("--cc=", dry, " wrote an executable") }
+    println("cc dry run passed")
+}

@@ -456,6 +456,17 @@ priv runtime_object := proc(lp: LoadedProgram, compiler: Str, command: Str, prog
         if library.not() { File.remove_tree(stage)! }
         return ""
     }
+    // REM: a driver that exits 0 without writing the object is a dry run,
+    // not a compiler: `--cc=echo` prints the commands, which tests read.
+    // c_driver_path still finds a file for it when an echo executable is
+    // on PATH but something else runs -- cmd.exe's builtin on a Windows
+    // host, where every --cc=echo build then died on the rename below
+    // (CI runs 3463 to 3475), and `--cc=/bin/echo` on any host. There is
+    // nothing to cache: answer as for a driver with no file to track.
+    if File.is_file(staged).not() {
+        if library.not() { File.remove_tree(stage)! }
+        return program_obj.clone()
+    }
     // Replace even byte-identical stale objects to advance their mtime.
     // If a concurrent builder published first, respect Windows file sharing.
     if file_mtime(obj) == before { File.rename(staged, obj)! }
