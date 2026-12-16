@@ -322,6 +322,20 @@ bin/til run program.til
 make test
 #+end_src
 
+* Local reference checkouts
+
+~.inspirations/~ holds optional upstream checkouts for comparing language
+designs and compiler implementations. Git ignores this directory; its
+contents are neither bundled nor required to build or test Til.
+
+- ~.inspirations/mojo/~: [[https://github.com/modular/modular][Modular (Mojo)]]
+- ~.inspirations/odin/~: [[https://github.com/odin-lang/Odin][Odin]]
+- ~.inspirations/roc/~: [[https://github.com/roc-lang/roc][Roc]]
+- ~.inspirations/rust/~: [[https://github.com/rust-lang/rust][Rust]]
+
+Clone only the references you need. Linked Til worktrees do not inherit
+these checkouts; you can read existing ones from the main checkout.
+
 * Performance
 
 [[file:img/totals.svg]]

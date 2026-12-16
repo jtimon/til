@@ -3,6 +3,8 @@ vendor/fasm/fasm
 gen/*
 !doc/gen/
 tmp/
+# Optional upstream checkouts for language and compiler research.
+/.inspirations/
 doc/bots/local_memento/
 bots/local_memento/
 # libffi builds, one per --target, the host's included (issue #422).
