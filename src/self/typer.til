@@ -5259,11 +5259,9 @@ infer_expr := proc(mut scope: TypeScope, mut expr: Expr, in_func: I32, mut ctx: 
     case .Literal(Literal.SetLit):      infer_set_lit_expr(scope, expr, in_func, ctx)
     case .NamedArg:    infer_named_arg_expr(scope, expr, in_func, ctx)
     case .Match:       infer_match_expr(scope, expr, in_func, ctx)
-    case .Switch:
-        // Issue #244: a switch reached expression position (e.g. `x := switch
-        // ...`). switch is statement-only; point the user at match.
-        expr.type_error("switch is a statement and yields no value; use 'match' to select a value", ctx)
-        expr.set_til_type(Type.Unknown)
+    // Issue #244: switch is statement-only. The parser rejects one in
+    // expression position (`x := switch ...`) and points at match.
+    case .Switch: UNREACHABLE("switch in expression position")
     case:
         expr.set_til_type(Type.Unknown)
     }
@@ -10020,8 +10018,10 @@ priv infer_capture_block := proc(mut scope: TypeScope, mut stmt: Expr,
 
 infer_body_stmt := proc(mut scope: TypeScope, mut body: Expr, mut i: USize, in_func: I32, in_loop: I32, returns_ref: I32, in_type_body: I32, mut ctx: Context) {
     // Issue #244: a Match at statement position is either the lowering's
-    // result-temp-tagged form (desugar it like a switch) or a bare user
-    // `match` whose value is discarded (an error pointing at switch).
+    // result-temp-tagged form (desugar it like a switch) or what the loader
+    // spliced in place of a lazy call written as a statement (`a.and(b)` on
+    // a line of its own). A bare user `match` never gets here; the parser
+    // rejects it and points at switch.
     if body.children[i].node_type.is(NodeType.Match) {
         mut match_result_temp := ""
         switch body.children[i].node_type {
@@ -10029,9 +10029,9 @@ infer_body_stmt := proc(mut scope: TypeScope, mut body: Expr, mut i: USize, in_f
         case:
         }
         if match_result_temp.len() == 0 {
-            ref mut bare_match : Expr = body.children[i]
-            bare_match.type_error("match yields a value that is unused here; use 'switch' for arms that run statements", ctx)
-            bare_match.set_til_type(Type.None)
+            ref mut lazy_match : Expr = body.children[i]
+            lazy_match.type_error("lazy call yields a value that is unused here", ctx)
+            lazy_match.set_til_type(Type.None)
             return
         }
         // `i--` re-visits this index so the lowered replacement gets typed --
@@ -10130,7 +10130,13 @@ infer_body_stmt := proc(mut scope: TypeScope, mut body: Expr, mut i: USize, in_f
             stmt.type_error("catch must have 3 children: var, type, body", ctx)
         }
         stmt.set_til_type(Type.None)
+    // The parser admits no expression but a call as a statement, so a value
+    // standing here is what a lazy call written as a statement expanded to:
+    // `and(true, false)` folds to a literal, a lazy func that returns its
+    // parameter leaves the argument. This used to stamp it None and move on,
+    // which is how a bare value got as far as the backends.
     case:
+        stmt.type_error("lazy call yields a value that is unused here", ctx)
         stmt.set_til_type(Type.None)
     }
 }

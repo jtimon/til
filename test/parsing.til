@@ -203,6 +203,68 @@ test_stmt_field_assign_on_call := test() {
     assert_eq(Str, node_name(recv.node_type), "fcall")
 }
 
+// The syntax error `src` is rejected with, as "line:col: message"; "" when
+// it parses.
+parse_error_of := proc(src: Str) returns Str {
+    tokens := tokenize(src, "test")
+    mut mode_str := ""
+    mut anon_counter : I64 = 0
+    mut symbols := SymbolPool()
+    mut errors : I32 = 0
+    mut diagnostics := Vec(SourceDiagnostic).new()
+    _ := parse(tokens, src, "test", mode_str, anon_counter, symbols, errors, true, diagnostics)
+    if errors == 0 { return "" }
+    ref d : SourceDiagnostic = diagnostics[0]
+    return format(d.line.to_str(), ":", d.col.to_str(), ": ", d.message)
+}
+
+// til has no bare-expression statement: an expression stands as a statement
+// only when it is a call. A bare literal used to reach the backends, where
+// the interpreter stopped on "unexpected statement type" and the C backend
+// wrote a comment and compiled the program as if the line were not there.
+test_stmt_must_be_call := test() {
+    not_a_call := "1:1: expected statement, found an expression that is not a call"
+    assert_eq(Str, parse_error_of("42"), not_a_call)
+    assert_eq(Str, parse_error_of("\"hi\""), not_a_call)
+    assert_eq(Str, parse_error_of("true"), not_a_call)
+    assert_eq(Str, parse_error_of("\"hi\".len"), not_a_call)
+    assert_eq(Str, parse_error_of("1 + 2"), not_a_call)
+    assert_eq(Str, parse_error_of("a[0]"), not_a_call)
+    assert_eq(Str, parse_error_of("p.items[0]"), not_a_call)
+    assert_eq(Str, parse_error_of("mk().v"), not_a_call)
+    assert_eq(Str, parse_error_of("own x"), "1:5: expected statement, found an expression that is not a call")
+    // Only a literal opens a statement as the receiver of a call.
+    assert_eq(Str, parse_error_of("(x + 1)"), "1:1: expected statement, found '('")
+    assert_eq(Str, parse_error_of("-x"), "1:1: expected statement, found '-'")
+    // A definition is a value like any other.
+    assert_eq(Str, parse_error_of("test() {}"), "1:1: expected statement, found 'test'")
+    assert_eq(Str, parse_error_of("macro() returns I64 { return 1 }"), "1:1: expected statement, found 'macro'")
+    // A binary operator does not continue a statement.
+    assert_eq(Str, parse_error_of("foo().bar() + 1"), "1:13: expected statement, found '+'")
+    // A call is a statement whatever it is called on, and '=' after a chain
+    // stores through its last link.
+    assert_eq(Str, parse_error_of("\"hi\".println()"), "")
+    assert_eq(Str, parse_error_of("5.to_str().println()"), "")
+    assert_eq(Str, parse_error_of("mk().v.to_str().println()"), "")
+    assert_eq(Str, parse_error_of("a[0].to_str().println()"), "")
+    assert_eq(Str, parse_error_of("p.items[0].clear()"), "")
+    assert_eq(Str, parse_error_of("a[0] = 7"), "")
+    assert_eq(Str, parse_error_of("p.items[0] = 7"), "")
+    assert_eq(Str, parse_error_of("own x.delete()"), "")
+    assert_eq(Str, parse_error_of("x++"), "")
+}
+
+// #244: switch is the statement and match is the value; each one in the
+// other's position is rejected with a message pointing at the other.
+test_switch_and_match_positions := test() {
+    assert_eq(Str, parse_error_of("x := switch c {\ncase 1: 1\ncase: 2\n}"),
+        "1:6: switch is a statement and yields no value; use 'match' to select a value")
+    assert_eq(Str, parse_error_of("match c {\ncase 1: 1\ncase: 2\n}"),
+        "1:1: match yields a value that is unused here; use 'switch' for arms that run statements")
+    assert_eq(Str, parse_error_of("x := match c {\ncase 1: 1\ncase: 2\n}"), "")
+    assert_eq(Str, parse_error_of("switch c {\ncase 1: f()\ncase: g()\n}"), "")
+}
+
 test_if_else := test() {
     mut symbols := SymbolPool()
     root := parse_src("if true { x = 1 } else { x = 2 }", symbols)

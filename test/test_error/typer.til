@@ -335,10 +335,17 @@ test_argument_type_mismatch_i64_method_bool := test_error("1:12: argument type m
     32.add(true)
 }
 
-// argument type mismatch: Bool top-level func with I64 arg
+// A lazy call written as a statement expands to a value nothing uses. The
+// loader splices this one into a match; the I64 argument is never reached.
 test_argument_type_mismatch_bool_top_level := test_error(
-    "1:5: match yields a value that is unused here; use 'switch' for arms that run statements") {
+    "1:5: lazy call yields a value that is unused here") {
     and(true, 42)
+}
+
+// Same for the literal the parser folds a constant and/or into.
+test_lazy_call_statement_folded_literal := test_error(
+    "1:5: lazy call yields a value that is unused here") {
+    and(true, false)
 }
 
 // argument type mismatch: user-defined function
@@ -880,27 +887,9 @@ test_242_defaulted_fields_stay_optional_but := test_error(
     terr_mixed_req_missing := TErrMixedReq()
 }
 
-// #244: switch is statement-only; using it in value position errors and
-// points at match.
+// #244: a switch in value position and a bare match statement are syntax
+// errors, each pointing at the other form: test/parsing.til.
 TErrMatchColor := enum { Red, Green }
-
-test_244_switch_statement_only_using_value := test_error(
-    "1:29: switch is a statement and yields no value; use 'match' to select a value",
-    "1:5: unused variable 'terr_switch_in_value'") {
-    terr_switch_in_value := switch TErrMatchColor.Red {
-    case TErrMatchColor.Red:   1
-    case TErrMatchColor.Green: 2
-    }
-}
-
-// #244: a bare match statement discards its value; the error points at switch.
-test_244_bare_match_statement_discards_value := test_error(
-    "1:5: match yields a value that is unused here; use 'switch' for arms that run statements") {
-    match TErrMatchColor.Red {
-    case TErrMatchColor.Red:   1
-    case TErrMatchColor.Green: 2
-    }
-}
 
 // #244: all match arms must yield the same type.
 test_244_all_match_arms_yield_same := test_error(

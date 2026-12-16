@@ -3541,6 +3541,14 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "dup_public_error_build", "typer",
         "is a public function of more than one file", 1,
         format(til_bin, " build", asan_flag, " test/dup_public_error.til"))
+    // A bare expression is not a statement: the parser rejects it, the same
+    // way for both backends (the C one used to compile it into a comment).
+    add_count(tests, "bare_expr_stmt_error_interp", "typer",
+        "bare_expr_stmt_error.til:9:5: error: expected statement, found an expression that is not a call", 1,
+        format(til_bin, " interpret test/bare_expr_stmt_error.til"))
+    add_count(tests, "bare_expr_stmt_error_build", "typer",
+        "bare_expr_stmt_error.til:9:5: error: expected statement, found an expression that is not a call", 1,
+        format(til_bin, " build", asan_flag, " test/bare_expr_stmt_error.til"))
     add_count(tests, "priv_error_interp", "typer",
         "is private to", 4,
         format(til_bin, " interpret test/priv_error.til"))

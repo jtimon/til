@@ -1920,8 +1920,12 @@ priv fold_subtree_inner := proc(mut scope: Scope, mut e: Expr, mut ctx: Context)
                 // validated that all args are comptime.
                 lit_o := try_eval_call(scope, child, true, ctx)
                 if lit_o.is_some() { e.children[i] = Option(Expr).take(own lit_o) }
-            } else if is_func_call(child, ctx) {
+            } else if is_func_call(child, ctx).and(e.node_type.is(NodeType.Body).not()) {
                 // Issue #191: fold func calls when all args are comptime.
+                // Not a Body's own child: that call is a statement, its
+                // value is dropped, and folding it left a bare literal
+                // where a statement belongs, which no backend can run. The
+                // program body's statements (process_body) never folded.
                 mut all_comptime := true
                 for ai in 1..child.children.len() {
                     if is_known_check(ctx, child.children[ai]).not() {

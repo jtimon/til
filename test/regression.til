@@ -551,3 +551,16 @@ test_bug353_prim_arg_is_a_copy := test() {
     bug353_bump(bug353_global)
     assert_eq(USize, bug353_global, 6)
 }
+
+// A call statement whose arguments are all known at compile time was folded
+// to its value when it sat in a function body or a nested block, leaving a
+// bare literal where a statement belongs: the interpreter stopped on
+// "unexpected statement type ... this is a bug in the language" and the C
+// backend wrote a comment in its place. A statement's value is dropped, so
+// there is nothing to fold it into; the call stays.
+test_discarded_pure_call_stays_a_statement := test() {
+    x := 3
+    x.neg()
+    if true { x.neg() }
+    1.add(2)
+}

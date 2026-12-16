@@ -284,9 +284,58 @@ priv repl_tokens_assign_at_top := func(tokens: Vec(Token)) returns Bool {
     return false
 }
 
+// A line that opens with a value (`42`, `"hi"`, `(a + b)`, `-x`,
+// `match c { ... }`) is an expression to echo: the only statement it could
+// be is a call on a literal (`"a".println()`), and an expression reads that
+// too.
+priv repl_opens_with_value := func(tokens: Vec(Token)) returns Bool {
+    switch tokens[0].type {
+    case .StringTok, .Number, .KwTrue, .KwFalse, .LParen, .Minus, .KwMatch: return true
+    case:
+    }
+    return false
+}
+
+// One quiet parse of `source`, for a question about the line rather than for
+// its tree. Returns the error count; the first error lands in `diagnostics`.
+priv repl_quiet_parse_errors := proc(source: Str, anon_type_counter: I64, mut diagnostics: Vec(SourceDiagnostic)) returns I32 {
+    tokens := tokenize(source, "<repl>", true)
+    mut mode_out := ""
+    mut counter := anon_type_counter
+    mut symbols := SymbolPool()
+    mut errors : I32 = 0
+    _ := parse(tokens, source, "<repl>", mode_out, counter, symbols, errors, true, diagnostics)
+    return errors
+}
+
+// Whether the line reads as statements. An expression that does not
+// (`x + 1`, `p.x`, `42`) has no verbatim form to run: til has no
+// bare-expression statement.
+priv repl_parses_as_statements := proc(block: Str, anon_type_counter: I64) returns Bool {
+    mut diagnostics := Vec(SourceDiagnostic).new()
+    return repl_quiet_parse_errors(block, anon_type_counter, diagnostics) == 0
+}
+
+// A line that opens with a value and is not one expression. Read as
+// statements, all it can fail for is not being one, which is no news at a
+// prompt that takes expressions. So report what is wrong with it as the
+// expression it opens with: the value of a declaration whose name sits on a
+// line of its own, which keeps the user's columns and adds one to the lines.
+// Returns false when that reads cleanly -- a whole expression with something
+// after it -- and the statement parse has the report to make.
+priv repl_report_value_syntax_error := proc(block: Str, anon_type_counter: I64) returns Bool {
+    mut diagnostics := Vec(SourceDiagnostic).new()
+    if repl_quiet_parse_errors(format("repl_peek :=\n", block), anon_type_counter, diagnostics) == 0 { return false }
+    mut shown := diagnostics[0].clone()
+    shown.line = shown.line - 1
+    shown.print()
+    return true
+}
+
 repl_peek_needs_expr_wrap := func(block: Str, tokens: Vec(Token)) returns Bool {
     if block.trim().starts_with("mode ") { return false }
     if tokens.len() < 2 { return false }
+    if repl_opens_with_value(tokens) { return true }
     if tokens[0].type.is(TokenType.Ident).not() { return false }
     ref nt : Token = tokens[1]
     if nt.type.is(TokenType.ColonEq).or(nt.type.is(TokenType.Colon)).or(nt.type.is(TokenType.Eq)) { return false }
@@ -478,8 +527,11 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
         mut peek_source := block.clone()
         mut peek_tokens := tokenize(peek_source, "<repl>")
         wrapped := repl_peek_needs_expr_wrap(block, peek_tokens)
+        value_led := repl_opens_with_value(peek_tokens)
+        // til has no bare-expression statement, so the line is tried as the
+        // value of a declaration -- the shape the auto-echo below gives it.
         if wrapped {
-            peek_source = format("(", block, ")")
+            peek_source = format("repl_peek := (", block, ")")
             peek_tokens = tokenize(peek_source, "<repl>")
         }
         mut peek_mode_out := ""
@@ -492,11 +544,21 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
         // inside the parens, and the turn was dropped without the raw form ever
         // being tried. The wrapped attempt is parsed quietly for exactly this
         // reason: its failure is speculative, not the user's error.
+        // Set when the line was read as one expression: the echo below is
+        // then the only form it may have (see repl_parses_as_statements).
+        mut expr_line := false
         if peek_parse_errors.gt(0).and(wrapped) {
+            if value_led.and(repl_report_value_syntax_error(block, repl_anon_type_counter)) { continue }
             peek_source = block.clone()
             peek_tokens = tokenize(peek_source, "<repl>")
             peek_parse_errors = 0
             peek_ast = parse(peek_tokens, peek_source, "<repl>", peek_mode_out, repl_anon_type_counter, peek_symbols, peek_parse_errors)
+        } else if wrapped {
+            // The declaration only gave the expression a place to be parsed;
+            // the rest of the turn inspects the expression itself.
+            peek_value := peek_ast.children[0].children[0].clone()
+            peek_ast.children[0] = peek_value
+            expr_line = true
         }
         // A syntax error used to end the PROCESS here, so one typo threw away
         // the whole session. parse has already printed it; drop the turn and
@@ -634,9 +696,17 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
             }
         }
         // Neither wrap typed: the line is not an expression to echo (a method
-        // call returning nothing, say). Run it verbatim, loudly.
+        // call returning nothing, say). Run it verbatim, loudly. An
+        // expression that is no statement has no verbatim form; it runs
+        // again as the value of a discarded declaration instead, loudly
+        // this time, to say why it does not type. The value sits on lines
+        // of its own there, so the columns reported are the user's, and
+        // nothing mentions the echo's own names.
         if ran_ok.not() {
             block_eff = block.clone()
+            if expr_line.and(repl_parses_as_statements(block, repl_anon_type_counter).not()) {
+                block_eff = format("_ := (\n", block, "\n)")
+            }
         }
 
         if ran_ok.not() {

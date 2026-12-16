@@ -2431,21 +2431,20 @@ priv parse_throw_bang_suffix := func(mut p: Parser, mut call: Expr) {
     }
 }
 
-// Issue #225: subscript assignment. The LHS has already been re-parsed
-// via parse_expression (from start_pos), so a trailing `a[b]` arrives
-// here as the read-side get-call `a.get(b)!` -- an FCall with is_bang
-// set, children [FieldAccess("get")[recv], index]. If an `=` follows,
-// rewrite that outermost get-call in place into `a.set(b, own RHS)!`:
+// Issue #225: subscript assignment; the current token is the `=`. The LHS
+// has already been re-parsed via parse_primary (from start_pos), so a
+// trailing `a[b]` arrives here as the read-side get-call `a.get(b)!` --
+// an FCall with is_bang set, children [FieldAccess("get")[recv], index].
+// Rewrite that outermost get-call in place into `a.set(b, own RHS)!`:
 // rename the field access "get" -> "set" and append the parsed RHS as
 // an owned arg, keeping the bang. The `own` mirrors Vec.set/Array.set's
 // `own val` parameter, so the desugar transfers the RHS into the
 // container exactly like a hand-written `a.set(b, own c)!`. It is
 // generic over any type whose `set` throws -- no type-name special
-// casing, exactly like the read side. Shapes that are not a trailing
-// subscript (bare `a[b]` expression statements, `a[b] += c`,
-// `a[b].field = c`, ...) fall through unchanged, same as before.
+// casing, exactly like the read side. A left side that is not a trailing
+// subscript (`a[b].field = c`, ...) comes back unchanged with the `=`
+// unread; see parse_subscript_statement.
 priv parse_subscript_assign := proc(mut p: Parser, own lhs: Expr) returns Expr {
-    if check(p, TokenType.Eq).not() { return lhs }
     if lhs.node_type.is(NodeType.FCall).not() { return lhs }
     mut is_bang := false
     switch lhs.node_type {
@@ -3100,10 +3099,11 @@ priv parse_primary := proc(mut p: Parser) returns Expr {
         expect_token(p, TokenType.RBrace)
         return node
     case .KwSwitch:
-        // Issue #244: `switch` parses here too (symmetric with `match`), so a
-        // `switch` written in value position (e.g. `x := switch ...`) becomes a
-        // node the typer rejects with a message pointing at `match`.
-        return parse_switch(p)
+        // Issue #244: `switch` is a statement, so in value position
+        // (`x := switch ...`) it is rejected with a message pointing at
+        // `match`, the form that yields a value. No return: the "unexpected
+        // token" fail below counts the same token again.
+        parse_fail(p, t_line, t_col, "switch is a statement and yields no value; use 'match' to select a value")
     case:
         // Unhandled token: e_set stays false; the panic below reports it
         // (and also covers a trailing unary minus that set nothing).
@@ -3332,6 +3332,49 @@ priv parse_expression := proc(mut p: Parser) returns Expr {
     return e
 }
 
+// til has no bare-expression statement. An expression stands as a statement
+// only when it is a call: the one kind that does something when nobody
+// takes its value. A literal, a name, a field read (`p.x`) or an element
+// read (`a[i]`, a `get` call only underneath) is a value nobody receives.
+// Every statement path that reads an expression for the statement itself
+// ends here, so no backend ever meets a statement it cannot run.
+priv expect_call_statement := func(mut p: Parser, stmt: Expr, line: U32, col: U32) {
+    mut is_call := false
+    switch stmt.node_type {
+    case .FCall(fcd): is_call = fcd.is_subscript.not()
+    case:
+    }
+    if is_call.not() {
+        parse_fail(p, line, col, "expected statement, found an expression that is not a call")
+    }
+}
+
+// A statement that is a call on a value: `"hi".println()`. Statement
+// position reads the postfix chain only (parse_primary), never a binary
+// operator: `a + b` is not a statement after a literal any more than it is
+// after a name.
+priv parse_call_statement := proc(mut p: Parser) returns Expr {
+    line := peek_line(p)
+    col := peek_col(p)
+    stmt := parse_primary(p)
+    expect_call_statement(p, stmt, line, col)
+    return stmt
+}
+
+// A statement whose name has a subscript in its chain: `a[i] = v`,
+// `a[i].push(x)`, `p.items[0].clear()`. Read again from the name as a
+// postfix chain: '=' after it is an element store, and without one the
+// chain stands alone, so it has to be a call.
+priv parse_subscript_statement := proc(mut p: Parser, start_pos: USize, line: U32, col: U32) returns Expr {
+    p.pos = start_pos
+    chain := parse_primary(p)
+    // REM: a chain that is not `a[i]` comes back unchanged with its '='
+    // unread, and no statement opens with '=', so the next one reports it.
+    if check(p, TokenType.Eq) { return parse_subscript_assign(p, own chain) }
+    expect_call_statement(p, chain, line, col)
+    return chain
+}
+
 // A builtin type the parser resolves by name and no source declares (core
 // itself declares the primitives, Str, Dynamic, StructDef and EnumDef).
 priv parser_reserved_type_name := func(name: Str) returns Bool {
@@ -3549,8 +3592,7 @@ priv parse_statement_ident := proc(mut p: Parser, is_mut: Bool, shallow own_type
             return inc_call
         }
         if check(p, TokenType.LBracket) {
-            p.pos = start_pos
-            return parse_subscript_assign(p, own parse_expression(p))
+            return parse_subscript_statement(p, start_pos, t_line, t_col)
         }
         // Field assignment: name.field = value
         expect_token(p, TokenType.Eq)
@@ -3582,12 +3624,13 @@ priv parse_statement_ident := proc(mut p: Parser, is_mut: Bool, shallow own_type
         // Postfix `.` on a call result at statement level: method chains
         // (`clock_ms().gt(0)`, `f().write("a")`) and field assignment
         // through a call (`HashMap(I64, I64).hasher = fnv1a`). Rewind and
-        // re-parse as an expression -- parse_primary owns the full chain
-        // logic -- then wrap in a FieldAssign if an '=' follows. Same
-        // rewind trick the subscript-assign statement paths use.
+        // re-parse as a postfix chain -- parse_primary owns the full chain
+        // logic -- then wrap in a FieldAssign if an '=' follows; without
+        // one the chain stands alone and has to be a call. Same rewind
+        // trick the subscript statement paths use.
         if check(p, TokenType.Dot) {
             p.pos = start_pos
-            mut chained := parse_expression(p)
+            mut chained := parse_primary(p)
             if check(p, TokenType.Eq) {
                 mut fa_name := ""
                 switch chained.node_type {
@@ -3602,14 +3645,14 @@ priv parse_statement_ident := proc(mut p: Parser, is_mut: Bool, shallow own_type
                 fa.add_child(own parse_expression(p))
                 return fa
             }
+            expect_call_statement(p, chained, t_line, t_col)
             return chained
         }
         return call
     }
 
     if check(p, TokenType.LBracket) {
-        p.pos = start_pos
-        return parse_subscript_assign(p, own parse_expression(p))
+        return parse_subscript_statement(p, start_pos, t_line, t_col)
     }
 
     // Postfix increment/decrement: name++ or name--
@@ -3736,10 +3779,9 @@ priv parse_case_head := proc(mut p: Parser) returns Expr {
     return cn
 }
 
-// parse_switch: current token is `switch`. Shared by statement position
-// (parse_statement_body) and expression position (parse_primary). In
-// expression position the typer rejects the resulting node and points at
-// `match` (issue #244). Each case body is a statement list.
+// parse_switch: current token is `switch`, in statement position (in
+// expression position parse_primary rejects it and points at `match`, issue
+// #244). Each case body is a statement list.
 priv parse_switch := proc(mut p: Parser) returns Expr {
     sw_line := peek_line(p)
     sw_col := peek_col(p)
@@ -3792,6 +3834,9 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
     switch t.type {
     case .Ident:
         return parse_statement_ident(p, false, OwnType.Shallow)
+    // `test` opens a statement only as a name (`test := Mode(...)`). No
+    // return otherwise: `test(...) { }` is a definition, a value like any
+    // other, and the "expected statement" fail below reports it.
     case .KwTest:
         if p.pos + 1 < p.tokens.len() {
             ref nt : Token = p.tokens[p.pos + 1]
@@ -3800,7 +3845,6 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
                 return parse_statement_ident(p, false, OwnType.Shallow)
             }
         }
-        return parse_expression(p)
     case .KwRef:
         return parse_reference_decl(p, false, false)
     case .KwMut:
@@ -3843,12 +3887,14 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
             }
         }
         return node
-    // A statement that opens with a value token is an expression statement.
-    // Issue #244: `match` lands here too; the typer then reports its unused
-    // value and points at `switch`.
-    case .StringTok, .Number, .KwTrue, .KwFalse,
-         .LParen, .Minus, .KwMacro,
-         .KwMatch: return parse_expression(p)
+    // A statement that opens with a literal is a call on it:
+    // `"hi".println()`. No other value token opens a statement.
+    case .StringTok, .Number, .KwTrue, .KwFalse: return parse_call_statement(p)
+    // Issue #244: `match` yields a value and a statement's value is dropped,
+    // so it is rejected with a message pointing at `switch`, the form whose
+    // arms run statements. No return, as for 'shallow' above.
+    case .KwMatch:
+        parse_fail(p, t_line, t_col, "match yields a value that is unused here; use 'switch' for arms that run statements")
     case .LBrace:
         advance(p)
         return parse_block(p)
@@ -3949,10 +3995,10 @@ priv parse_statement_body := proc(mut p: Parser) returns Expr {
                 parse_fail(p, t_line, t_col, "expected identifier after 'own mut'")
             }
         }
-        // own expression (call-site ownership marker)
+        // own call (call-site ownership marker)
         // For UFCS method calls like 'own x.delete()', set bit 0 (callee)
         // as a signal. UFCS desugaring converts this to own on self (bit 1).
-        mut expr := parse_expression(p)
+        mut expr := parse_call_statement(p)
         if expr.node_type.is(NodeType.FCall) {
             if expr.children.len() > 0 {
                 if expr.children[0].node_type.is(NodeType.FieldAccess) {

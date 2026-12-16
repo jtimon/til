@@ -3551,7 +3551,10 @@ priv emit_stmt := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     case .Break: f.write("break;\n")
     case .Continue: f.write("continue;\n")
     case .Switch: emit_stmt_switch(f, e, depth, ctx)
-    case: e.type_error(format("C backend: unsupported statement '", node_name(e.node_type), "'"), ctx)
+    // The parser admits no expression but a call as a statement, and the
+    // lowering passes leave only the kinds above. This used to write a C
+    // comment, so a bare `42` compiled into nothing and the program ran.
+    case: UNREACHABLE("unexpected statement ", e.node_type.head_str(ctx.symbols.names))
     }
 }
 

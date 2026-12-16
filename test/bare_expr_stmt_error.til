@@ -1,0 +1,11 @@
+mode cli
+
+// A bare literal is an expression, not a statement. It used to reach the
+// backends: the interpreter stopped on "unexpected statement type ... this
+// is a bug in the language", while the C backend wrote a comment in its
+// place, so the program built and ran. The parser rejects it, and both
+// report the same error at the same place.
+main := proc() {
+    42
+    println("after")
+}

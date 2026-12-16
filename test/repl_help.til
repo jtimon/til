@@ -173,7 +173,9 @@ main := proc(args: ..Str) {
     // and the line joined the accumulated source -- replayed by every later
     // full load, once per echo-ladder attempt, with nothing new ever running
     // again. Exactly one report, and the turns after it still work.
-    poison := count_matches(output, "after identifier 'undefined_thing'")
+    // REM: a line that is a value and not a statement is reported as the
+    // value it is, so the report names the undefined symbol.
+    poison := count_matches(output, "undefined symbol 'undefined_thing'")
     survived_poison := count_matches(output, "survived undefined")
     state_after_poison := count_matches(output, "still_here=7")
     delta_error := count_matches(output, "use of 'doomed_delta' after ownership transfer")
