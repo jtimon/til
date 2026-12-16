@@ -327,8 +327,11 @@ main := proc(args: ..Str) {
         "import ctypes, sys; sys.path.insert(0, 'gen/til'); import library_namespace_b as b; ",
         "before = b.BindingAnyItem_drops.value; box = b.library_namespace_b_any(b.Str()); ",
         "assert isinstance(box, b.Any); item = b.as_ref__BindingAnyItem(ctypes.byref(box)).data; ",
-        "assert item.contents.text.count == 4; b.BindingAnyItem_delete(item, True); ",
-        "assert b.BindingAnyItem_drops.value == before + 1")).run_checked()
+        "assert item.contents.text.count == 4; b.library_namespace_b_release(ctypes.byref(box)); ",
+        "assert b.BindingAnyItem_drops.value == before + 1; ",
+        "handle = b.library_namespace_b_handle(123); b.library_namespace_b_release(ctypes.byref(handle)); ",
+        "assert not handle.iface_val and not handle.iface_type_id; ",
+        "b.library_namespace_b_release(ctypes.byref(handle)); assert b.library_namespace_b_drops() == 1")).run_checked()
 
     // -fsigned-char: this consumer is the one C compile in the suite that
     // the til driver does NOT run, so it must carry the flag itself --

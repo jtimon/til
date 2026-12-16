@@ -1,5 +1,37 @@
 mode test
 
+AnyUnary := func(I64) returns I64
+AnyBinary := func(I64, I64) returns I64
+
+call_any_unary := func(callback: AnyUnary, n: I64) returns I64 {
+    ref box: Any = callback
+    hit := box.as_ref(AnyUnary)
+    ref recovered: AnyUnary = hit.unwrap()
+    return recovered(n)
+}
+
+test_any_borrow_callback := test() {
+    plus_one: AnyUnary = (x) { return x + 1 }
+    ref box: Any = plus_one
+    assert(box.as_ref(AnyBinary).is_none())
+    hit := box.as_ref(AnyUnary)
+    ref recovered: AnyUnary = hit.unwrap()
+    assert_eq(I64, recovered(41), 42)
+    offset := 7
+    add_offset: AnyUnary = func(n: I64) returns I64 [own offset] { return n + offset }
+    assert_eq(I64, call_any_unary(add_offset, 35), 42)
+    assert_eq(I64, add_offset(1), 8)
+}
+
+test_any_borrow_callback_cannot_escape := test_error("cannot return a borrow of local 'callback'") {
+    escape := func(n: I64) returns Option(ref AnyUnary) {
+        callback: AnyUnary = func(x: I64) returns I64 [own n] { return x + n }
+        ref box: Any = callback
+        return box.as_ref(AnyUnary)
+    }
+    escape(2)
+}
+
 // Names are nominal, aliases are transparent, and the argument of a
 // generator is part of the identity even for identical storage layouts.
 TagPoint := struct { n := 0 }

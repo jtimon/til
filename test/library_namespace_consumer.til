@@ -21,6 +21,20 @@ main := proc() returns I64 {
     library_namespace_b_any("discarded")
     assert(BindingAnyItem.drops == before + 3)
 
+    // The client can work with the public handle without naming its state.
+    {
+        box := library_namespace_b_handle(123)
+        assert(box.as_ref(BindingHandle).unwrap().valid())
+        mut copy := box.clone()
+        own box.delete()
+        assert(library_namespace_b_copies() == 1)
+        assert(library_namespace_b_drops() == 1)
+        taken := copy.take_as(BindingHandle)
+        handle := Option(BindingHandle).take(own taken)
+        assert(handle.valid())
+    }
+    assert(library_namespace_b_drops() == 2)
+
     // Each library was compiled alone, with a different exception inventory.
     // Check actual throws, not just the successful half of a throws function.
     mut caught_marker := false

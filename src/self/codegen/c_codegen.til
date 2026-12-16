@@ -4611,6 +4611,12 @@ priv emit_expr := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: Context
     return emit_expr_value(f, e, depth, ctx)
 }
 
+priv is_static_closure_ident := func(id: IdentData, ctx: Context) returns Bool {
+    sym := id.ident_sym()
+    return ctx.closure_value_names.has(sym) && find_callee_fdef(id.ident_name(ctx.symbols.names), ctx).is_some()
+        && is_stack_local(sym, ctx).or(is_ref_local(sym, ctx)).or(ctx.builder_func.ptr_locals.has(sym)).not()
+}
+
 priv emit_expr_value := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: Context) returns ref COutput {
     switch e.node_type {
     case .Literal(Literal.Str(s)):
@@ -4634,7 +4640,7 @@ priv emit_expr_value := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: C
             return f
         }
         if e.til_type().is_funcptr() {
-            if find_callee_fdef(ident.ident_name(ctx.symbols.names), ctx).is_some().and(ctx.closure_value_names.has(ident.ident_sym())).and(is_stack_local(ident.ident_sym(), ctx).or(is_ref_local(ident.ident_sym(), ctx)).or(ctx.builder_func.ptr_locals.has(ident.ident_sym())).not()) {
+            if is_static_closure_ident(ident, ctx) {
                 f.write("&")
                 f.write(closure_value_name(ident.ident_name(ctx.symbols.names)))
             } else {
@@ -4972,6 +4978,7 @@ priv emit_expr_value := proc(f: COutput, e: Expr, shallow depth: I32, mut ctx: C
             }
         } else if name.ident_name(ctx.symbols.names).eq("to_ptr").and(e.children.len().eq(2))
             .and(type_is_callable_storage(e.children[1].til_type())) {
+            f.write("(void *)")
             emit_callable_slot(f, e.children[1], depth, ctx)
         } else if name.ident_name(ctx.symbols.names).eq("memcpy").or(name.ident_name(ctx.symbols.names).eq("memmove"))
             .or(name.ident_name(ctx.symbols.names).eq("memcmp"))
@@ -5890,6 +5897,10 @@ priv emit_callable_slot := proc(f: COutput, e: Expr, depth: I32, mut ctx: Contex
     case .Ident(id):
         if ctx.closure_emit_captures.has(id.ident_sym()) {
             f.write(ctx.closure_emit_env).write("->").write(c_ident(id.ident_name(ctx.symbols.names)))
+        } else if is_static_closure_ident(id, ctx) {
+            // A lifted function has a static descriptor but no local pointer
+            // variable. Give the borrowed pointer a slot with the same lifetime.
+            f.write("({ static TilClosure *slot = &").write(closure_value_name(id.ident_name(ctx.symbols.names))).write("; &slot; })")
         } else if is_ref_local(id.ident_sym(), ctx) { emit_expr_value(f, e, depth, ctx) }
         else { f.write("&"); emit_expr_value(f, e, depth, ctx) }
     case .FCall: emit_expr_value(f, e, depth, ctx)
@@ -12728,11 +12739,12 @@ priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: Loade
     if coll_infos.len() > 0 { f.write("\n") }
 }
 
-// One walk for both typed-dyn_fn inventories: every node whose type is a
-// FuncSig with a typed (non-Dynamic) ABI names an adapter, and a `cast` of
-// a Dynamic to one also needs _t_dynamic_callable.
-priv collect_typed_dyn_fn_sigs := func(e: Expr, mut names: Set(Str), mut has_casts: Bool, scope: TypeScope, symbols: SymbolPool) {
-    if dyn_fn_uses_typed_abi(e.til_type(), scope, symbols) {
+// Match emit_expr: a declaration and a borrowed slot do not adapt a
+// callable value. Invoking a slot does, after loading the descriptor.
+priv collect_typed_dyn_fn_sigs := func(e: Expr, mut names: Set(Str), mut has_casts: Bool, ctx: Context, invoked: Bool = false) {
+    ref symbols: SymbolPool = ctx.symbols
+    if e.node_type.is(NodeType.Decl).not() && dyn_fn_uses_typed_abi(e.til_type(), ctx.scope, symbols)
+        && (invoked || fcall_returns_ref(e, ctx).not()) {
         names.add(own type_to_name(e.til_type(), symbols))
         if e.node_type.is(NodeType.FCall) {
             switch e.children[0].node_type {
@@ -12747,22 +12759,22 @@ priv collect_typed_dyn_fn_sigs := func(e: Expr, mut names: Set(Str), mut has_cas
     switch e.node_type {
     case .FuncDef(fd):
         for p : Declaration in fd.sig.params {
-            if p.default_value.is_some() { collect_typed_dyn_fn_sigs(p.default_expr(), names, has_casts, scope, symbols) }
+            if p.default_value.is_some() { collect_typed_dyn_fn_sigs(p.default_expr(), names, has_casts, ctx) }
         }
     case .StructDef(sd):
         for d : Declaration in sd.fields {
-            if d.default_value.is_some() { collect_typed_dyn_fn_sigs(d.default_expr(), names, has_casts, scope, symbols) }
+            if d.default_value.is_some() { collect_typed_dyn_fn_sigs(d.default_expr(), names, has_casts, ctx) }
         }
         for d : Declaration in sd.ns_decls {
-            if d.default_value.is_some() { collect_typed_dyn_fn_sigs(d.default_expr(), names, has_casts, scope, symbols) }
+            if d.default_value.is_some() { collect_typed_dyn_fn_sigs(d.default_expr(), names, has_casts, ctx) }
         }
     case .EnumDef(ed):
         for d : Declaration in ed.ns_decls {
-            if d.default_value.is_some() { collect_typed_dyn_fn_sigs(d.default_expr(), names, has_casts, scope, symbols) }
+            if d.default_value.is_some() { collect_typed_dyn_fn_sigs(d.default_expr(), names, has_casts, ctx) }
         }
     case:
     }
-    for child : Expr in e.children { collect_typed_dyn_fn_sigs(child, names, has_casts, scope, symbols) }
+    for i, child : Expr in e.children { collect_typed_dyn_fn_sigs(child, names, has_casts, ctx, i == 0 && e.node_type.is(NodeType.FCall)) }
 }
 
 // The destination signature owns this wrapper's ABI. The original _dyn
@@ -16737,7 +16749,7 @@ priv builder_fill_emit_inventory := proc(mut lp: LoadedProgram) {
     for upath : Str in lp.unit_paths() {
         builder_collect_reflect_inventory(lp.ctx.imported[upath].ast, lp.ctx.builder_reflect_inventory, lp.ctx.scope, lp.ctx.symbols)
         builder_collect_dyn_fn_targets(lp.ctx.imported[upath].ast, lp.ctx.builder_dyn_fn_targets, lp.ctx.symbols)
-        collect_typed_dyn_fn_sigs(lp.ctx.imported[upath].ast, lp.ctx.builder_typed_dyn_fn_sigs, lp.ctx.builder_typed_dyn_fn_casts, lp.ctx.scope, lp.ctx.symbols)
+        collect_typed_dyn_fn_sigs(lp.ctx.imported[upath].ast, lp.ctx.builder_typed_dyn_fn_sigs, lp.ctx.builder_typed_dyn_fn_casts, lp.ctx)
         builder_collect_lit_guard_use(lp.ctx.imported[upath].ast, lp.ctx.builder_lit_guard_used, lp.ctx.symbols)
         builder_collect_cstr_use(lp.ctx.imported[upath].ast, lp.ctx.builder_cstr_used, lp.ctx)
         collect_collection_builtins(lp.ctx.imported[upath].ast, inv_coll_infos, lp.ctx.symbols)

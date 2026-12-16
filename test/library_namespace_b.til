@@ -4,6 +4,47 @@ link_c("library_namespace_b_link.c")
 
 LibraryNamespaceBCallback := func(I64) returns I64
 
+// Only this library knows the concrete state. The public handle's generated
+// clone and delete run here, including when a client boxes the handle.
+priv BindingSecret := struct {
+    text := ""
+namespace:
+    mut copies := 0
+    mut drops := 0
+    clone := func(self: BindingSecret) returns BindingSecret {
+        BindingSecret.copies++
+        return BindingSecret(text = self.text.clone())
+    }
+    delete := func(own self: BindingSecret, call_free: Bool = true) {
+        BindingSecret.drops++
+        Str.delete(own self.text, false)
+        if call_free { free(own self) }
+    }
+}
+
+BindingHandle := struct {
+    priv state: Any
+namespace:
+    new := func(n: I64) returns BindingHandle {
+        return BindingHandle(state = BindingSecret(text = format("secret:", n.to_str())))
+    }
+    valid := func(self: BindingHandle) returns Bool {
+        return self.state.as_ref(BindingSecret).unwrap().text == "secret:123"
+    }
+}
+
+library_namespace_b_handle := func(n: I64) returns Any { return BindingHandle.new(n) }
+library_namespace_b_copies := proc() returns I64 { noop_proc(); return BindingSecret.copies }
+library_namespace_b_drops := proc() returns I64 { noop_proc(); return BindingSecret.drops }
+
+// Python owns the inline box storage. Move only its contents and leave
+// the original empty so releasing it again cannot drop the payload twice.
+library_namespace_b_release := func(mut box: Any) {
+    mut old: Any = malloc(Any.size().to_uptr())
+    adopt_from(old, box, Any.size().to_uptr())
+    own old.delete()
+}
+
 BindingAnyItem := struct {
     text := ""
 namespace:

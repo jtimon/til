@@ -1754,6 +1754,11 @@ register_function_def_for_stmt := func(mut ctx: Context, mut stmt: Expr, mut sco
     fb.is_func_decl = true
     fb.is_priv = sdecl.is_priv
     fb.orig_name = sdecl.orig_name.clone()
+    // A noncapturing callback can be lifted before its enclosing body is
+    // checked. Retain the same FuncSig evidence as a local declaration.
+    if is_funcptr_sig(sdecl.til_type) {
+        fb.declared_type_name = decl_type_name(sdecl, ctx.symbols)
+    }
     // Compile-time expansion may have consumed this declaration's only call
     // before the private name was registered. Keep that use on the binding.
     fb.used = fb.used.or(sdecl.used)

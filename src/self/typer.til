@@ -8794,7 +8794,7 @@ priv iface_decl_owns_payload := proc(scope: TypeScope, stmt: Expr, iface_name: S
     ref sdecl : Declaration = decl_of(stmt)
     ref rhs : Expr = stmt.children[0]
     concrete_o := expr_type_name_ref(rhs, ctx.symbols)
-    if iface_name.eq("Any").and(rhs.til_type().is(Type.Primitive)) {
+    if iface_name.eq("Any").and(rhs.til_type().is(Type.Primitive).or(rhs.til_type().is_funcptr())) {
         return sdecl.own_type.is(OwnType.Ref).not()
     }
     if concrete_o.is_none() { return true }
@@ -8878,6 +8878,14 @@ priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr,
     if concrete_o.is_some() { concrete_name = concrete_o.unwrap().clone() }
     else if iface_name.eq("Any").and(value.til_type().is(Type.Primitive)) {
         concrete_name = type_to_name(value.til_type(), ctx.symbols)
+    } else if iface_name == "Any" && value.til_type().is_funcptr() {
+        // A callable Ident is inferred as FuncPtr even when the binding
+        // names a FuncSig. Use the same evidence as generic inference.
+        concrete_name = expr_declared_type_name(scope, value, ctx.symbols)
+        if concrete_name.is_empty() {
+            value.type_error("borrowing a callback as Any requires a named function signature", ctx)
+            return
+        }
     } else { return }
     if concrete_name.eq(iface_name) { return }
     // #525: lending a concrete value to Any needs only its existing tag
@@ -8886,7 +8894,8 @@ priv box_inferred_interface_value := proc(mut scope: TypeScope, mut value: Expr,
     // travels by value. Retained ref arguments still pass the ordinary
     // deposit checks, which follow the box back to its source.
     implicit_any := allow_any.and(iface_name.eq("Any"))
-    stable := implicit_any && expr_is_stable_field_base(value, scope, ctx.symbols)
+    stable := implicit_any && (expr_is_stable_field_base(value, scope, ctx.symbols) ||
+        (value.til_type().is_funcptr() && value.node_type.is(NodeType.Ident)))
     from_interface := iface_name.eq("Any") && name_is_interface(concrete_name, scope, ctx.symbols)
     borrow_any := implicit_any.and(own_payload.not()).and(stable)
     forward_view := borrow_any.and(from_interface)
