@@ -1,0 +1,8 @@
+mode cli
+
+main := proc() {
+    mut n: I64 = 0
+    n++
+    value := n > 0
+    println(value.to_str())
+}

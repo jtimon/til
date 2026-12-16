@@ -1,0 +1,40 @@
+mode lib
+
+str_composition_checks := macro() returns FuncDef {
+    return proc() {
+        mut code:I64=127
+        code++
+        high:=encode_byte(code.to_u8())
+        assert_eq(USize,high.len(),1)
+        assert_eq(I8,high[0],-128)
+        point:=encode_point(code)
+        assert_eq(USize,point.len(),2)
+        assert_eq(Str,point,Str.from_codepoint(code))
+        s:=format("a\0",high,"b")
+        assert_eq(Str,char_at(s,1),"\0")
+        assert(char_at(s,USize.MAX).is_empty())
+        pre:=strip_pre(s,"a")
+        assert(ptr_eq(pre.c_str,ptr_add(s.c_str,1)))
+        copy:=strip_pre(s,"z")
+        assert_eq(Str,copy,s)
+        assert(ptr_eq(copy.c_str,s.c_str).not())
+        assert_eq(Str,strip_suf(s,"b"),format("a\0",high))
+        assert_eq(Str,replace_bytes(s,"\0","XY"),format("aXY",high,"b"))
+        assert_eq(Str,join_three(s,"|",s),format(s,"|",s))
+        assert_eq(Str,format_three(s,"|",s),format(s,"|",s))
+        parts:=array_make(s,high)
+        assert_eq(USize,array_length(parts),2)
+        assert_eq(Str,format_parts(parts),format(s,high))
+        assert_eq(Str,forward_parts(s,high),format(s,high))
+        assert_eq(Str,format_mixed(parts,parts),format("[",s,high,"|",s,high,"]"))
+        mut changed:=array_copy(parts)
+        array_write(changed,1,"last")!
+        assert_eq(Str,array_read(changed,1)!,"last")
+        assert_eq(Str,array_read(parts,1)!,high)
+        mut caught:=false
+        array_write(changed,USize.MAX,s)? catch(err:OutOfBounds){caught=true}
+        assert(caught)
+        assert_eq(Str,array_read(changed,1)!,"last")
+        println("Str composition PASS")
+    }
+}

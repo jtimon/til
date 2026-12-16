@@ -1,0 +1,12 @@
+mode cli
+import("str_failures")
+
+main := proc(args: ..Str) {
+    ref name: Str = args[0]
+    n := args.len()
+    if name == "get" { println(get_out_of_bounds(n-2).to_str()) }
+    if name == "decode" { println(decode_out_of_bounds(n+3).to_str()) }
+    if name == "literal" { println(append_to_literal(n.to_str()).to_str()) }
+    if name == "capacity" { println(exceed_capacity(n+2).to_str()) }
+    if name == "view" { println(append_to_view(n.to_str()).to_str()) }
+}

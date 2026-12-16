@@ -1,0 +1,13 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libstr_queries.so")
+str_len:=ext_func(s:Str) returns shallow USize{}
+str_cmp:=ext_func(a:Str,b:Str) returns shallow I64{}
+str_eq:=ext_func(a:Str,b:Str) returns shallow Bool{}
+str_byte:=ext_func(s:Str,shallow i:USize) returns ref I8{}
+str_forward:=ext_func(s:Str,shallow i:USize) returns ref I8{}
+str_value:=ext_func(s:Str,shallow i:USize) returns shallow I64{}
+str_data:=ext_func(s:Str) returns ref I8{}
+str_order:=ext_func(mut order:I64,a:Str,b:Str) returns shallow Bool{}
+import("str_query_checks")
+priv run_checks := str_query_checks()
+main := proc() { run_checks() }

@@ -1,0 +1,22 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libstr_composition.so")
+encode_byte:=ext_func(shallow n:U8) returns shallow Str{}
+encode_point:=ext_func(shallow n:I64) returns shallow Str{}
+char_at:=ext_func(s:Str,shallow i:USize) returns shallow Str{}
+strip_pre:=ext_func(s:Str,p:Str) returns shallow Str{}
+strip_suf:=ext_func(s:Str,p:Str) returns shallow Str{}
+replace_bytes:=ext_func(s:Str,a:Str,b:Str) returns shallow Str{}
+join_three:=ext_func(a:Str,b:Str,c:Str) returns shallow Str{}
+format_three:=ext_func(a:Str,b:Str,c:Str) returns shallow Str{}
+format_parts:=ext_func(parts:[2]Str) returns shallow Str{}
+format_forward:=ext_func(own parts:Vec(Str)) returns shallow Str{}
+format_mixed:=ext_func(a:[2]Str,b:[2]Str) returns shallow Str{}
+forward_parts:=func(parts:..Str) returns Str{return format_forward(own parts)}
+array_make:=ext_func(a:Str,b:Str) returns shallow [2]Str{}
+array_copy:=ext_func(a:[2]Str) returns shallow [2]Str{}
+array_length:=ext_func(a:[2]Str) returns shallow USize{}
+array_read:=ext_func(a:[2]Str,shallow i:USize) returns ref Str throws OutOfBounds{}
+array_write:=ext_func(mut a:[2]Str,shallow i:USize,s:Str) throws OutOfBounds{}
+import("str_composition_checks")
+priv run_checks := str_composition_checks()
+main := proc() { run_checks() }

@@ -1,0 +1,24 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libstr_more_native.so")
+s_checked:=ext_func(s:Str,shallow i:USize) returns ref I8{}
+s_empty:=ext_func(s:Str) returns shallow Bool{}
+s_first:=ext_func(s:Str,n:Str) returns shallow I64{}
+s_last:=ext_func(s:Str,n:Str) returns shallow I64{}
+s_has:=ext_func(s:Str,n:Str) returns shallow Bool{}
+s_starts:=ext_func(s:Str,n:Str) returns shallow Bool{}
+s_ends:=ext_func(s:Str,n:Str) returns shallow Bool{}
+s_decode:=ext_func(s:Str,shallow i:USize,shallow final:Bool) returns shallow Utf8Read{}
+s_decode_forward:=ext_func(s:Str,shallow i:USize,shallow final:Bool) returns shallow Utf8Read{}
+s_valid:=ext_func(s:Str) returns shallow Bool{}
+s_view:=ext_func(s:Str) returns shallow Str{}
+s_slice:=ext_func(s:Str,shallow i:USize,shallow n:USize) returns shallow Str{}
+s_trim_start:=ext_func(s:Str) returns shallow Str{}
+s_trim:=ext_func(s:Str) returns shallow Str{}
+s_reserve:=ext_func(shallow n:USize) returns shallow Str{}
+s_copy:=ext_func(s:Str) returns shallow Str{}
+s_append:=ext_func(mut s:Str,t:Str){}
+s_replace:=ext_func(mut s:Str,t:Str){}
+s_discard:=ext_func(s:Str){}
+import("str_more_checks")
+priv run_checks := str_more_checks()
+main := proc() { run_checks() }

@@ -1,0 +1,5 @@
+mode cli
+import("str_more_native")
+import("str_more_checks")
+priv run_checks := str_more_checks()
+main := proc() { run_checks() }

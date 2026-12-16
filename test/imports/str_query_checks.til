@@ -1,0 +1,30 @@
+mode lib
+
+str_query_checks := macro() returns FuncDef {
+    return proc() {
+        mut byte:U8=127
+        byte++
+        high:=Str.from_byte(byte)
+        s:=format("a\0",high,"z")
+        same:=s.clone()
+        assert_eq(USize,str_len(s),4)
+        assert(str_eq(s,same))
+        assert_eq(I64,str_cmp(s,same),0)
+        assert(str_eq(s,"a").not())
+        assert_eq(I64,str_cmp(s,"a"),1)
+        assert_eq(I64,str_value(s,2),-128)
+        assert(ptr_eq(str_byte(s,2),ptr_add(s.c_str,2)))
+        assert(ptr_eq(str_forward(s,2),str_byte(s,2)))
+        assert(ptr_eq(str_data(s),s.c_str))
+        view:=s.substr(1,2)
+        expected:=format("\0",high)
+        assert(str_eq(view,expected))
+        assert_eq(I64,str_cmp(view,expected),0)
+        assert(ptr_eq(str_forward(view,1),ptr_add(s.c_str,2)))
+        assert_eq(USize,str_len(view),2)
+        mut order:I64=0
+        assert(str_order(order,s,same))
+        assert_eq(I64,order,12)
+        println("Str bodies PASS")
+    }
+}

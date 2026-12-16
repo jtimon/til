@@ -1,0 +1,18 @@
+mode pure
+F4 := Simd(F32,4)
+scalar_add := func(a: F32, b: F32) returns F32 { return a + b }
+add4 := func(a: F4, b: F4) returns F4 { return a + b }
+priv helper := func(a: F4, b: F4) returns F4 { return add4(a,b) }
+twice := func(a: F4, b: F4) returns F4 { first := helper(a, b); return add4(first, b) }
+four := func(a: F4, b: F4, c: F4, d: F4) returns F4 { ab := add4(a,b); cd := add4(c,d); return add4(ab,cd) }
+constant := func() returns F32 { return 0.1 }
+make4 := func(a: F32,b: F32,c: F32,d: F32) returns F4 { return F4.new(a,b,c,d) }
+splat4 := func(a: F32) returns F4 { return F4.splat(a) }
+zero4 := func() returns F4 { return F4.zero() }
+literal4 := func() returns F4 { return F4.new(0.1,-0.0,3,4) }
+mul4 := func(a: F4,b: F4) returns F4 { return a*b }
+reduce4 := func(a: F4) returns F32 { return a.reduce_add() }
+dot4 := func(a: F4,b: F4) returns F32 { return (a*b).reduce_add() }
+reverse4 := func(a: F4) returns F4 { return F4.new(a[3],a[2],a[1],a[0]) }
+madd4 := func(a: F4,b: F4,c: F4) returns F4 { return a*b+c }
+scalar_madd := func(a: F32,b: F32,c: F32) returns F32 { return a*b+c }

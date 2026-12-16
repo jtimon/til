@@ -1,0 +1,5 @@
+mode cli
+import("str_queries")
+import("str_query_checks")
+priv run_checks := str_query_checks()
+main := proc() { run_checks() }

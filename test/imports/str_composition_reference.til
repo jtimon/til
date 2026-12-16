@@ -1,0 +1,6 @@
+mode cli
+import("str_composition")
+forward_parts := func(parts: ..Str) returns Str { return format_forward(..parts) }
+import("str_composition_checks")
+priv run_checks := str_composition_checks()
+main := proc() { run_checks() }

@@ -1,0 +1,5 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libarithmetic.so")
+F4 := Simd(F32,4)
+add4 := ext_func(shallow a: F4, shallow b: F4) returns shallow F4 {}
+main := proc() { a := F4.new(1,2,3,4); b := F4.new(4,3,2,1); result := add4(a,b); expected := F4.splat(5); assert(result.eq(expected).all()) }

@@ -1,0 +1,6 @@
+mode lib
+
+render := func(value: Bool) returns Str {
+    if value { return "true" }
+    return "false"
+}

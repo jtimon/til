@@ -1,0 +1,27 @@
+mode lib
+
+bits := func(value: F32) returns U32 { mut out: U32 = 0; memcpy(to_ptr(out),to_ptr(value),4); return out }
+from_bits := func(value: U32) returns F32 { mut out: F32 = 0; memcpy(to_ptr(out),to_ptr(value),4); return out }
+same := func(a: F32,b: F32) { if b != b { assert(a != a) } else { assert_eq(U32,bits(a),bits(b)) } }
+
+arithmetic_checks := macro() returns FuncDef {
+    return proc() {
+        patterns := U32.[0,0x80000000,0x3f800000,0xc0200000,1,0x00800000,0x7f800000,0xff800000,0x7fc12345]
+        for p : U32 in patterns { for q : U32 in patterns { a := from_bits(p)
+         b := from_bits(q)
+         va := make4(a,b,a,b)
+         vb := splat4(b)
+         product := a*b
+         square := b*b
+         expected := (product+product)+(square+square)
+         same(dot4(va,vb),expected)
+         same(reduce4(va),(a+a)+(b+b)) } }
+cancel := make4(1e20,1,-1e20,3)
+         same(dot4(cancel,splat4(1)),4)
+         same(reduce4(splat4(from_bits(0x80000000))),from_bits(0x80000000))
+         same(scalar_madd(4097,4097,-16785408),0)
+        rev := reverse4(make4(1,2,3,4))
+         assert(rev.eq(F4.new(4,3,2,1)).all())
+         println("SIMD reference PASS")
+    }
+}

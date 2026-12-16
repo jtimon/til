@@ -1,0 +1,5 @@
+mode cli
+import("arithmetic")
+import("arithmetic_checks")
+priv run_checks := arithmetic_checks()
+main := proc() { run_checks() }

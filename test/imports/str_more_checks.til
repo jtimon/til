@@ -1,0 +1,43 @@
+mode lib
+
+str_more_checks := macro() returns FuncDef {
+    return proc() {
+        mut n:USize=15
+        n++
+        mut s:=s_reserve(n)
+        s_append(s,"ababa\0x")
+        assert_eq(I64,s_first(s,"aba"),0)
+        assert_eq(I64,s_last(s,"aba"),2)
+        assert(s_has(s,""))
+        assert_eq(I64,s_first(s,""),-1)
+        assert_eq(I64,s_last(s,"toolongneedle"),-1)
+        assert(s_starts(s,"aba"))
+        assert(s_ends(s,"\0x"))
+        assert(s_empty(s).not())
+        ref byte:I8=s_checked(s,5)
+        assert_eq(I8,byte,0)
+        view:=s_slice(s,1,3)
+        assert_eq(Str,view,"bab")
+        assert(ptr_eq(view.c_str,ptr_add(s.c_str,1)))
+        whole:=s_view(s)
+        assert(ptr_eq(whole.c_str,s.c_str))
+        copy:=s_copy(view)
+        assert_eq(Str,copy,"bab")
+        assert(ptr_eq(copy.c_str,view.c_str).not())
+        s_discard(view)
+        text:=format(" \t",s,"\r\n")
+        assert_eq(Str,s_trim(text),s)
+        assert_eq(Str,s_trim_start(text),format(s,"\r\n"))
+        decoded:=s_decode(s,0,true)
+        assert(decoded.valid)
+        assert_eq(I64,decoded.value,97)
+        assert_eq(USize,decoded.end,1)
+        assert(s_valid(s))
+        incomplete:=s_decode_forward(s,s.len(),false)
+        assert(incomplete.incomplete && incomplete.valid.not())
+        assert_eq(I64,incomplete.value,-1)
+        s_replace(s,copy)
+        assert_eq(Str,s,"bab")
+        println("Str core expansion PASS")
+    }
+}

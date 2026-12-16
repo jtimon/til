@@ -1,0 +1,3 @@
+mode lib
+
+render := func(value: Bool) returns Str { return value.to_str() }

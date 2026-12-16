@@ -1,0 +1,12 @@
+mode cli
+link("../../tmp/mlir_integration/gen/lib/libarithmetic.so")
+F4 := Simd(F32,4)
+make4 := ext_func(shallow a: F32,shallow b: F32,shallow c: F32,shallow d: F32) returns shallow F4 {}
+splat4 := ext_func(shallow a: F32) returns shallow F4 {}
+reverse4 := ext_func(shallow a: F4) returns shallow F4 {}
+reduce4 := ext_func(shallow a: F4) returns shallow F32 {}
+dot4 := ext_func(shallow a: F4,shallow b: F4) returns shallow F32 {}
+scalar_madd := ext_func(shallow a: F32,shallow b: F32,shallow c: F32) returns shallow F32 {}
+import("arithmetic_checks")
+priv run_checks := arithmetic_checks()
+main := proc() { run_checks() }
