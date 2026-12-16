@@ -1,0 +1,33 @@
+mode cli
+
+// #329 step 6: a view of a Vec(ref T) stores the borrows set through it in
+// the Vec it views. So the value set must outlive that Vec, not just the
+// view: each of these stored a borrow of 'short' that the Vec kept after
+// 'short' was gone.
+point_first_at := func(mut names: Slice(ref Str), name: Str) { names.set(0, name)! }
+
+main := proc() {
+    a := "ada"
+    mut refs := Vec(ref Str).new()
+    refs.push(a)
+    refs.push(a)
+    if true {
+        short := format("short", "lived")
+        mut view := refs[..]
+        view.set(0, short)!
+    }
+    if true {
+        short := format("short", "lived")
+        point_first_at(refs[..], short)
+    }
+    if true {
+        short := format("short", "lived")
+        point_first_at(refs[1..], short)
+    }
+    mut outer := refs[..]
+    if true {
+        short := format("short", "lived")
+        outer.set(1, short)!
+    }
+    println(refs[0], refs[1], outer[0])
+}

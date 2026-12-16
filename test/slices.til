@@ -525,3 +525,69 @@ test_slice_element_through_local_view := test() {
     ref first : Str = slice_names()[..][1]
     assert_eq(Str, first, "n1")
 }
+
+// #329 step 6: a view of a ref-element container. Its slots hold borrows, so
+// an element read is the referent, and a set through a mut view of a mut
+// owner stores a borrow in the owner.
+count_ref_names := func(names: Slice(ref Str)) returns USize {
+    mut total : USize = 0
+    for name : Str in names { total = total + name.len() }
+    return total
+}
+
+point_first_at := func(mut names: Slice(ref Str), name: Str) { names.set(0, name)! }
+
+test_slice_of_ref_vec := test() {
+    a := "ada"
+    b := "grace"
+    c := "edsger"
+    mut refs := Vec(ref Str).new()
+    refs.push(a)
+    refs.push(b)
+    refs.push(c)
+    whole := refs[..]
+    assert_eq(USize, whole.len(), 3)
+    assert_eq(Str, whole[1], "grace")
+    tail := refs[1..]
+    assert_eq(Str, tail[0], "grace")
+    assert_eq(USize, tail.len(), 2)
+    middle := refs[1..2]
+    assert_eq(Str, middle[0], "grace")
+    assert_eq(USize, middle.len(), 1)
+    assert_eq(USize, count_ref_names(refs[..]), 14)
+    inner := tail[1..]
+    assert_eq(Str, inner[0], "edsger")
+    mut caught := false
+    ref missing : Str = whole.get(3)?
+    println(missing)
+    catch (err: OutOfBounds) {
+        caught = true
+    }
+    assert(caught)
+}
+
+test_slice_of_ref_vec_writes_owner := test() {
+    a := "ada"
+    b := "grace"
+    c := "edsger"
+    mut refs := Vec(ref Str).new()
+    refs.push(a)
+    refs.push(b)
+    mut view := refs[1..]
+    view.set(0, c)!
+    assert_eq(Str, refs[1], "edsger")
+    point_first_at(refs[..], b)
+    assert_eq(Str, refs[0], "grace")
+}
+
+test_slice_of_ref_array := test() {
+    a := "ada"
+    c := "edsger"
+    mut pair := Array(ref Str, 2).new()
+    pair.set(0, a)!
+    pair.set(1, c)!
+    view := pair[..]
+    assert_eq(Str, view[0], "ada")
+    assert_eq(Str, view[1], "edsger")
+    assert_eq(USize, count_ref_names(pair[1..]), 6)
+}

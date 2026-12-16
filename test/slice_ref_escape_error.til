@@ -1,0 +1,19 @@
+mode cli
+
+// #329 step 6: a view of a ref-element container is a view like any other:
+// it cannot outlive the container, and it cannot write a read-only one.
+leak := func(a: Str) returns Slice(ref Str) {
+    mut refs := Vec(ref Str).new()
+    refs.push(a)
+    return refs[..]
+}
+
+main := proc() {
+    a := "ada"
+    c := "edsger"
+    held := leak(a)
+    frozen := Vec(ref Str).new()
+    mut view := frozen[..]
+    view.set(0, c)!
+    println(held.len().to_str(), a)
+}

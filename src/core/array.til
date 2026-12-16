@@ -117,6 +117,27 @@ Array := macro(T: Type, N: I64) returns StructDef {
                 out.count = N
                 return out
             }
+            /// Borrowed view of the slots at ~low~ up to but excluding
+            /// ~high~: each element of the view is the borrow this
+            /// container holds. Throws OutOfBounds unless
+            /// ~low <= high <= len()~.
+            slice := func(self: Array(T, N), low: USize, high: USize) returns Slice(T) throws OutOfBounds {
+                if low.lte(high).and(high.lte(self.len())) {
+                    return Slice(T).new(self.slot(low), high.sub(low))
+                }
+                throw OutOfBounds()
+            }
+            /// Borrowed view from ~low~ to the end. ~c[low..]~ is this call.
+            slice_from := func(self: Array(T, N), low: USize) returns Slice(T) throws OutOfBounds {
+                if low.lte(self.len()) {
+                    return Slice(T).new(self.slot(low), self.len().sub(low))
+                }
+                throw OutOfBounds()
+            }
+            /// Borrowed view of every slot. ~c[..]~ is this call.
+            as_slice := func(self: Array(T, N)) returns Slice(T) {
+                return Slice(T).new(self.data, self.len())
+            }
             delete := func(own self: Array(T, N), call_free: Bool = true) {
                 free(own self.data)
                 if call_free { free(own self) }

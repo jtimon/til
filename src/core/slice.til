@@ -6,6 +6,63 @@ import("mem")
 import("numbers")
 import("str")
 
+priv type_arg_is_ref_mut := core_func(type: Type) returns Bool {}
+
+// The element access of a ~Slice(ref T)~: each slot holds a pointer to the
+// element (an interface handle for an interface element), as in a
+// ~Vec(ref T)~, so a read goes through the slot to the referent.
+priv slice_ref_unsafe_get := macro(Element: Type) returns FuncDef {
+    if type_arg_is_ref_mut(Element) {
+        if type_arg_is_interface(Element) {
+            return func(ref[a] self: Slice(Element), i: USize) returns ref[a] Element {
+                return self.slot(i)
+            }
+        } else {
+            return func(self: Slice(Element), i: USize) returns ref mut Element {
+                return Option(ref mut Element).unwrap(self.slot(i))
+            }
+        }
+    } else {
+        return func(self: Slice(Element), i: USize) returns ref Element {
+            if type_arg_is_interface(Element) { return self.slot(i) }
+            return deref(self.slot(i))
+        }
+    }
+}
+
+priv slice_ref_get := macro(Element: Type) returns FuncDef {
+    if type_arg_is_ref_mut(Element) {
+        if type_arg_is_interface(Element) {
+            return func(ref[a] self: Slice(Element), shallow i: USize) returns ref[a] Element throws OutOfBounds {
+                if i < self.count { return self.unsafe_get(i) }
+                throw OutOfBounds()
+            }
+        } else {
+            return func(self: Slice(Element), shallow i: USize) returns ref mut Element throws OutOfBounds {
+                if i < self.count { return self.unsafe_get(i) }
+                throw OutOfBounds()
+            }
+        }
+    } else {
+        return func(self: Slice(Element), shallow i: USize) returns ref Element throws OutOfBounds {
+            if i < self.count { return self.unsafe_get(i) }
+            throw OutOfBounds()
+        }
+    }
+}
+
+priv slice_ref_store := macro(Element: Type) returns FuncDef {
+    if type_arg_is_interface(Element) {
+        return func(mut self: Slice(Element), i: USize, val: Element) {
+            memcpy(self.slot(i), val, Element.size().to_uptr())
+        }
+    } else {
+        return func(mut self: Slice(Element), i: USize, val: Element) {
+            write_ptr(self.slot(i), val)
+        }
+    }
+}
+
 /// Borrowed view of a contiguous run of elements (issue #329).
 /// A Slice owns neither its elements nor the buffer they live in: it is a
 /// pointer into storage owned by an Array, a Vec or whatever another
@@ -18,7 +75,59 @@ import("str")
 /// owner, and a write through it is a write to that owner.
 ///
 /// Make one with ~owner.slice(low, high)~ rather than ~Slice(T).new~.
-Slice := struct<T: Type> {
+///
+/// ~Slice(ref T)~ and ~Slice(ref mut T)~ view a ~Vec(ref T)~ or an
+/// ~Array(ref T, N)~: their slots hold borrows, so reading an element reads
+/// the referent and setting one stores a borrow.
+Slice := macro(T: Type) returns StructDef {
+    if type_arg_is_ref(T) {
+        return struct {
+            const ref mut data : U8
+            // REM: as in the value branch below, the default is for a
+            // throwing function's result placeholder.
+            const count : USize = 0
+        namespace:
+            priv slot_size := func() returns USize {
+                if type_arg_is_interface(T) { return T.size() }
+                return UPtr.size()
+            }
+            priv slot := func(ref[a] self: Slice(T), i: USize) returns ref[a] Dynamic {
+                return ptr_add(self.data, i.to_uptr().mul(Slice(T).slot_size().to_uptr()))
+            }
+            priv store := slice_ref_store(T)
+            /// View ~count~ slots starting at ~data~; see the value branch.
+            new := func(data: Dynamic, count: USize) returns Slice(T) {
+                return Slice(T)(data = data, count = count)
+            }
+            len := func(self: Slice(T)) returns USize { return self.count }
+            unsafe_get := slice_ref_unsafe_get(T)
+            get := slice_ref_get(T)
+            /// Store the borrow ~val~ at index ~i~ with no bounds check.
+            unsafe_set := func(mut self: Slice(T), i: USize, val: T) { self.store(i, val) }
+            /// Store the borrow ~val~ at index ~i~. Throws OutOfBounds if
+            /// ~i~ is past the end.
+            set := func(mut self: Slice(T), i: USize, val: T) throws OutOfBounds {
+                if i < self.count { self.unsafe_set(i, val); return }
+                throw OutOfBounds()
+            }
+            slice := func(self: Slice(T), low: USize, high: USize) returns Slice(T) throws OutOfBounds {
+                if low.lte(high).and(high.lte(self.count)) {
+                    return Slice(T).new(self.slot(low), high.sub(low))
+                }
+                throw OutOfBounds()
+            }
+            slice_from := func(self: Slice(T), low: USize) returns Slice(T) throws OutOfBounds {
+                if low.lte(self.count) {
+                    return Slice(T).new(self.slot(low), self.count.sub(low))
+                }
+                throw OutOfBounds()
+            }
+            as_slice := func(self: Slice(T)) returns Slice(T) {
+                return Slice(T).new(self.data, self.count)
+            }
+        }
+    } else {
+    return struct {
     const ref mut data : U8
     // REM: the default is for a throwing function's result placeholder,
     // which is built from field defaults; new() always supplies count.
@@ -93,5 +202,7 @@ namespace:
     /// same spelling works on a Slice as on the Vec or Array it views.
     as_slice := func(self: Slice(T)) returns Slice(T) {
         return Slice(T).new(self.data, self.count)
+    }
+    }
     }
 }

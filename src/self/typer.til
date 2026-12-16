@@ -15018,6 +15018,13 @@ priv deposit_sink_binding := func(mut scope: TypeScope, sink: Expr, symbols: Sym
     case .FCall:
         rso := raw_borrow_source(sink, symbols)
         if rso.is_some() { return deposit_sink_binding(scope, rso.unwrap(), symbols) }
+        // #329: a view made in the argument itself (`fill(refs[..], x)`)
+        // stores into the owner it views. A view has one buffer, so it
+        // has one owner: its borrow root.
+        if type_is_writable_view(scope, sink.til_type(), symbols) {
+            roots := expr_borrow_roots(scope, sink, symbols)
+            if roots.len() == 1 { return lookup_binding_at_mut(scope, roots[0], symbols) }
+        }
     case:
     }
     return Option(ref mut TypeBinding).None
@@ -15060,6 +15067,13 @@ priv check_interface_deposit_lifetimes := proc(scope: TypeScope, sink: TypeBindi
         for r : BorrowRoot in sink.borrow_roots {
             if r.carried.not() { push_root_unique(sinks, r) }
         }
+    }
+    // #329: a writable view (a Slice over a Vec(ref T)) stores what is
+    // deposited into it in the owner it views, which can outlive the view:
+    // `mut v := refs[..]` made inside a block, then `v.set(0, short)!`. The
+    // owners it views are its roots, so each of them is a destination too.
+    if type_is_writable_view(scope, sink.type, ctx.symbols) {
+        for r : BorrowRoot in sink.borrow_roots { push_root_unique(sinks, r) }
     }
     mut reported := Set(Str).new()
     for r : BorrowRoot in deposited {

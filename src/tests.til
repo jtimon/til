@@ -3216,6 +3216,24 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "slice_write_immutable_error_build", "typer",
         "immutable binding; declare it 'mut'", 7,
         format(til_bin, " build", asan_flag, " test/slice_write_immutable_error.til"))
+    // #329 step 6: views of a Vec(ref T). A borrow set through a view lands
+    // in the Vec it views, and the view is held to the usual view rules.
+    add_count(tests, "slice_ref_deposit_error_interp", "typer",
+        "cannot store a borrow of local 'short'", 4,
+        format(til_bin, " interpret test/slice_ref_deposit_error.til"))
+    add_count(tests, "slice_ref_deposit_error_build", "typer",
+        "cannot store a borrow of local 'short'", 4,
+        format(til_bin, " build", asan_flag, " test/slice_ref_deposit_error.til"))
+    add_counts(tests, "slice_ref_escape_error_interp", "typer",
+        format(til_bin, " interpret test/slice_ref_escape_error.til"),
+        CountCheck(needle = "cannot return a borrow of local 'refs'", expected_count = 1),
+        CountCheck(needle = "it views 'frozen', an immutable binding", expected_count = 1),
+        CountCheck(needle = "error:", expected_count = 2))
+    add_counts(tests, "slice_ref_escape_error_build", "typer",
+        format(til_bin, " build", asan_flag, " test/slice_ref_escape_error.til"),
+        CountCheck(needle = "cannot return a borrow of local 'refs'", expected_count = 1),
+        CountCheck(needle = "it views 'frozen', an immutable binding", expected_count = 1),
+        CountCheck(needle = "error:", expected_count = 2))
     add_count(tests, "slice_temporary_escape_error_interp", "typer",
         "cannot return a borrow of the temporary result of 'make'", 4,
         format(til_bin, " interpret test/slice_temporary_escape_error.til"))

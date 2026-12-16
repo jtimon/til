@@ -133,7 +133,7 @@
    compiler's sources may only use a form once the previous compiler
    accepts it).
 
-   1. The view type. ~Slice(T)~ gets a ref-element branch, as ~Vec~ and
+   1. DONE (2026-12-17). The view type. ~Slice(T)~ gets a ref-element branch, as ~Vec~ and
       ~Array~ have (~type_arg_is_ref(T)~ in src/core/slice.til):
       - Layout: still ~ref data~ plus ~count~, but ~data~ points at POINTER
         slots (~UPtr.size()~ each; ~T.size()~ for an interface element, as
@@ -150,7 +150,7 @@
         and ~Array~, so ~refs[..]~, ~refs[1..]~ and ~refs[1..3]~ work
         through the existing subscript sugar.
       - For-in over a ~[]ref T~ reads through ~unsafe_get~.
-   2. Lifetimes. A view of a ref-element container has two things it
+   2. DONE (2026-12-17). Lifetimes. A view of a ref-element container has two things it
       depends on, and both must be checked the same interpreted and
       compiled:
       - The container, for the slots: exactly the rule every view has (the
@@ -166,6 +166,24 @@
       Error tests for each: a view of a local ref container returned; a
       short-lived value deposited through a view; a write through a view of
       a read-only owner.
+   Steps 1 and 2, as built: ~Slice~ is a macro now, like ~Vec~, and its
+   ref branch reads and stores through pointer slots. The container rule
+   needed nothing new. The deposit rule had two gaps, both of which
+   compiled a use-after-free (the interpreter crashed, the C build printed
+   garbage):
+   - A view made INSIDE a block deposited into an owner declared outside
+     it: ~check_interface_deposit_lifetimes~ judged the view, not the
+     owner. A writable view's roots are now destinations too.
+   - A view written in the argument (~fill(refs[..], x)~): the sink is a
+     call, which ~deposit_sink_binding~ gave up on. A writable view's call
+     now resolves to its one borrow root, the owner.
+   Tests: ~test_slice_of_ref_vec~, ~test_slice_of_ref_vec_writes_owner~ and
+   ~test_slice_of_ref_array~ in test/slices.til;
+   test/slice_ref_deposit_error.til (4 deposits) and
+   test/slice_ref_escape_error.til (a returned view of a local, a write
+   through a view of a read-only owner). Until step 3 a parameter is
+   spelled ~Slice(ref T)~.
+
    3. Spellings. ~[]ref T~, ~[..]ref T~ and ~[N]ref T~ (and ~ref mut~) in
       type position and in value position, lowering to ~Slice(ref T)~,
       ~Vec(ref T)~ and ~Array(ref T, N)~. The value-position rule ("the

@@ -912,6 +912,13 @@ rules as a ~ref~ local, wherever it travels:
   checked this way. A helper that takes the value borrowed and stores a
   clone of it is not seen at its call site; neither is a borrow whose owner
   is a raw allocation, which is outside the proof like every raw pointer.
+- A view of a ~Vec(ref T)~ or an ~Array(ref T, N)~ is a ~Slice(ref T)~:
+  its slots hold borrows, so ~view[i]~ is the referent, and ~view.set(i,
+  x)~ through a ~mut~ view of a ~mut~ owner stores the borrow ~x~ in that
+  OWNER. So ~x~ must outlive the owner, not just the view: setting a
+  short-lived value through a view made inside a block, or through
+  ~fill(refs[..], x)~, is rejected naming the owner ("cannot store a borrow
+  of local 'x' in 'refs'").
 
 NOT checked, so these compile and can read freed memory
 ([[../../issues/open/329.org][#329]], "Known limits"): an owner that grows, shrinks or is cleared

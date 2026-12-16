@@ -178,6 +178,27 @@ Vec := macro(T: Type) returns StructDef {
                 adopt_from(self.slot(self.count), src.slot(i), Vec(T).slot_size().to_uptr())
                 self.count++
             }
+            /// Borrowed view of the slots at ~low~ up to but excluding
+            /// ~high~: each element of the view is the borrow this
+            /// container holds. Throws OutOfBounds unless
+            /// ~low <= high <= len()~.
+            slice := func(self: Vec(T), low: USize, high: USize) returns Slice(T) throws OutOfBounds {
+                if low.lte(high).and(high.lte(self.len())) {
+                    return Slice(T).new(self.slot(low), high.sub(low))
+                }
+                throw OutOfBounds()
+            }
+            /// Borrowed view from ~low~ to the end. ~c[low..]~ is this call.
+            slice_from := func(self: Vec(T), low: USize) returns Slice(T) throws OutOfBounds {
+                if low.lte(self.len()) {
+                    return Slice(T).new(self.slot(low), self.len().sub(low))
+                }
+                throw OutOfBounds()
+            }
+            /// Borrowed view of every slot. ~c[..]~ is this call.
+            as_slice := func(self: Vec(T)) returns Slice(T) {
+                return Slice(T).new(self.data, self.len())
+            }
             clone := func(self: Vec(T)) returns Vec(T) {
                 mut out := Vec(T).with_capacity(self.cap)
                 if self.count > 0 { memcpy(out.data, self.data, self.count.to_uptr().mul(Vec(T).slot_size().to_uptr())) }
