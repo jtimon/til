@@ -1,0 +1,7 @@
+mode cli
+import("../../test/simd")
+
+main := proc() {
+    simd_wide_checks()
+    println("Wide SIMD passed")
+}

@@ -1,0 +1,8 @@
+mode cli
+M := Simd(Bool,4)
+bool_bounds_index := proc() returns USize { noop_proc(); return 4 }
+main := proc() {
+    noop_proc()
+    mask := M.splat(true)
+    if mask[0] && mask[bool_bounds_index()] { panic("out-of-bounds call returned") }
+}

@@ -1,0 +1,3 @@
+mode cli
+main:=proc() { panic("main must not run") }
+inline_test:=test() { assert(true) }

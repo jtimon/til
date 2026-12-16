@@ -28,55 +28,46 @@ check_shared := proc(compiler: Str, work: Str, source: Str, expected_exit: I64 =
     }
 }
 
-check_floating_point := proc(compiler: Str, work: Str) {
-    // Reuse the existing scalar cast cases; the final SIMD case is a separate
-    // backend feature. Keep their test bodies and runtime operand boundaries.
-    casts:=File.readfile("test/cast.til")!
-    end:=casts.find("\nS4 :=")
-    expect(end>=0,"scalar/SIMD cast boundary missing")
-    scalar_path:=format(work,"/float_casts.til")
-    File.writefile(scalar_path,casts.substr(0,end.to_usize()))!
-    check_shared(compiler,work,scalar_path)
-    format_path:=format(work,"/float_format.til")
-    File.writefile(format_path,format(
-        "mode cli\nraw64:=proc(bits:U64) returns F64 { noop_proc(); mut out:F64=0; memcpy(to_ptr(out),to_ptr(bits),8); return out }\n",
-        "raw32:=proc(bits:U32) returns F32 { noop_proc(); mut out:F32=0; memcpy(to_ptr(out),to_ptr(bits),4); return out }\n",
-        "bits64:=func(value:F64) returns U64 { mut bits:U64=0; memcpy(to_ptr(bits),to_ptr(value),8); return bits }\n",
-        "bits32:=func(value:F32) returns U32 { mut bits:U32=0; memcpy(to_ptr(bits),to_ptr(value),4); return bits }\n",
-        "main:=proc() { mut bits:U64=1; for _ in 0..120 { bits=bits*6364136223846793005+1442695040888963407;\n",
-        "value:=raw64(bits); repr:=value.to_repr(); println(value.to_str(),\"|\",repr); parsed:=repr.to_f64(); if value==value { assert(bits64(parsed)==bits) } else { assert(parsed!=parsed) };\n",
-        "small:=raw32(bits.to_u32()); single:=small.to_repr(); println(small.to_str(),\"|\",single); parsed32:=single.to_f32(); if small==small { assert(bits32(parsed32)==bits.to_u32()) } else { assert(parsed32!=parsed32) } };\n",
-        "for word:U64 in U64.[0,9223372036854775808,1,4503599627370495,4503599627370496,9218868437227405311,9218868437227405312,18442240474082181120,9221120237041090560,18444492273895866368] {\n",
-        "value:=raw64(word); repr:=value.to_repr(); println(value.to_str(),\"|\",repr); parsed:=repr.to_f64(); if value==value { assert(bits64(parsed)==word) } else { assert(parsed!=parsed) } } }\n"))!
-    check_shared(compiler,work,format_path)
-    expressions:=Str.["runtime(128.0)","runtime(-129.0)","runtime(256.0)","runtime(-1.0)",
-        "runtime(9223372036854775808.0)","runtime(18446744073709551616.0)",
-        "runtime(0.0)/runtime(0.0)","runtime(1.0)/runtime(0.0)","runtime(18446744073709551616.0)"]
-    targets:=Str.["I8","I8","U8","U8","I64","U64","U64","I32","UPtr"]
-    for i, expression : Str in expressions {
-        path:=format(work,"/float_invalid_",i.to_str(),".til")
-        File.writefile(path,format("mode cli\nruntime:=proc(value:F64) returns F64 { noop_proc(); return value }\n",
-            "main:=proc() { value:=",expression,"; value.cast(",targets[i],") }\n"))!
-        check_shared(compiler,work,path,1)
+check_invalid_casts := proc(compiler: Str, work: Str) {
+    input := realpath_str("test/imports/fasm_invalid_cast.til")
+    for width: Str in Str.["32", "64"] {
+        flag := format("--usize=", width)
+        for backend: Str in Str.["c", "fasm"] {
+            build := Cmd.new(compiler,"build",format("--backend=",backend),flag,"-o",format("bin/cast-",backend),input)
+            build.cwd(work).capture()
+            build_status := build.run()
+            expect(build_status == 0, build.render(), build.out(), build.err())
+        }
+        for args: Str in Str.["I8 128", "I8 -129", "U8 256", "U8 -1", "I64 9223372036854775808",
+                "U64 18446744073709551616", "U64 0", "I32 1", "UPtr 18446744073709551616"] {
+            File.writefile(format(work,"/cast_input.txt"),args)!
+            reference := Cmd.new("timeout","30s",compiler,"interpret",flag,input)
+            reference.cwd(work).capture()
+            reference_status := reference.run()
+            expect(reference_status==1 && reference.out().contains(": panic: invalid numeric cast\n") && reference.err().len()==0, args, reference.out(), reference.err())
+            for backend: Str in Str.["c","fasm"] {
+                native := Cmd.new("timeout","30s",format("./bin/cast-",backend))
+                native.cwd(work).capture()
+                native_status := native.run()
+                expect(native_status==1 && native.out()==reference.out() && native.err()==reference.err(), args, backend, native.out(), native.err())
+            }
+        }
     }
 }
 
+check_floating_point := proc(compiler: Str, work: Str) {
+    // Reuse the existing scalar cast cases; the final SIMD case is a separate
+    // backend feature. Keep their test bodies and runtime operand boundaries.
+    check_shared(compiler,work,"test/imports/scalar_cast_tests.til")
+    check_shared(compiler,work,"test/imports/fasm_float_format.til")
+    check_invalid_casts(compiler,work)
+}
+
 check_float_parsing := proc(compiler: Str, work: Str) {
-    path:=format(work,"/float_parsing.til")
-    File.writefile(path,format(
-        "mode cli\nbits64:=func(value:F64) returns U64 { mut bits:U64=0; memcpy(to_ptr(bits),to_ptr(value),8); return bits }\n",
-        "bits32:=func(value:F32) returns U32 { mut bits:U32=0; memcpy(to_ptr(bits),to_ptr(value),4); return bits }\n",
-        "main:=proc() { for text:Str in Str.[\"\",\" \t\",\"-x\",\"-.x\",\"-0\",\"+.0\",\".5\",\"12e+\",\"12tail\",\"0x\",\"-0x.p1\",\"0X1.8P+2\",\"0x1e2\",\"0x1p-1074\",\"0x1p-1075\",\"1e309\",\"-1e-400\",\"1.7976931348623157e308\",\"1.7976931348623159e308\",\"2.2250738585072012e-308\",\"5e-324\",\"3.4028235677973366e38\",\"1.1754943508222875e-38\",\"1.401298464324817e-45\",\"inf\",\"-INFINITY\",\"nan\",\"-NaN(0x123)\",\"nan(0123)\",\"nan(08)\",\"nan(payload)\",\"nan(0x)\",\"nan(1_2)\",\"nan(123!bad)\",\"nan(999999999999999999999999999999999999)\",\"1_2.5e-1\",\"i_n_f\",\"1\\x00Ze99\"] {\n",
-        "println(bits64(str_parse_f64(text)).to_str(),\"|\",bits32(str_parse_f32(text)).to_str(),\"|\",bits64(text.to_f64()).to_str(),\"|\",bits32(text.to_f32()).to_str()) };\n",
-        "mut bits:U64=1; for _ in 0..160 { bits=bits*6364136223846793005+1442695040888963407; exponent:=bits.mod(701).to_i64()-350;\n",
-        "text:=format(bits.to_str(),\"e\",exponent.to_str()); println(bits64(text.to_f64()).to_str(),\"|\",bits32(text.to_f32()).to_str()) } }\n"))!
-    check_shared(compiler,work,path)
+    check_shared(compiler,work,"test/imports/fasm_float_parsing.til")
     // Regress the hexadecimal underflow correction in the shared C boundary
     // as well as the native parser, including host constant folding.
-    File.writefile(format(work,"/float_hex_tie.til"),format(
-        "mode cli\nparse:=proc(text:Str) returns F32 { noop_proc(); return str_parse_f32(text) }\n",
-        "main:=proc() { value:=parse(\"0x1.000001p-150\"); mut bits:U32=0; memcpy(to_ptr(bits),to_ptr(value),4); assert(bits==1);\n",
-        "folded:=\"0x1.000001p-150\".to_f32(); memcpy(to_ptr(bits),to_ptr(folded),4); assert(bits==1) }\n"))!
+    assert_eq(I32,copy_file("test/imports/fasm_float_hex_tie.til",format(work,"/float_hex_tie.til")),0)
     check_shared(compiler,work,format(work,"/float_hex_tie.til"))
 }
 
@@ -84,33 +75,17 @@ check_float_fma := proc(compiler: Str, work: Str) {
     // Reuse the shared scalar corpus, including argument order, receiver
     // snapshots, distant sticky bits and intermediate-overflow cancellation.
     check_shared(compiler,work,"test/templeos/holyc_float_primitives.til")
-    path:=format(work,"/float_fma.til")
-    File.writefile(path,format(
-        "mode cli\nraw64:=proc(bits:U64) returns F64 { noop_proc(); mut out:F64=0; memcpy(to_ptr(out),to_ptr(bits),8); return out }\n",
-        "raw32:=proc(bits:U32) returns F32 { noop_proc(); mut out:F32=0; memcpy(to_ptr(out),to_ptr(bits),4); return out }\n",
-        "bits64:=func(value:F64) returns U64 { if value!=value { return 0x7ff8000000000000 }; mut bits:U64=0; memcpy(to_ptr(bits),to_ptr(value),8); return bits }\n",
-        "bits32:=func(value:F32) returns U32 { if value!=value { return 0x7fc00000 }; mut bits:U32=0; memcpy(to_ptr(bits),to_ptr(value),4); return bits }\n",
-        "main:=proc() { mut seed:U64=1; for _ in 0..512 { seed=seed*6364136223846793005+1442695040888963407; first:=seed;\n",
-        "seed=seed*6364136223846793005+1442695040888963407; second:=seed; seed=seed*6364136223846793005+1442695040888963407;\n",
-        "a:=raw64(first); b:=raw64(second); c:=raw64(seed); println(bits64(a.fma(b,c)).to_str(),\"|\",bits64(a.fma(b,0.0-a*b)).to_str());\n",
-        "x:=raw32(first.to_u32()); y:=raw32(second.to_u32()); z:=raw32(seed.to_u32()); zero:F32=0.0; println(bits32(x.fma(y,z)).to_str(),\"|\",bits32(x.fma(y,zero-x*y)).to_str()) } }\n"))!
-    check_shared(compiler,work,path)
+    check_shared(compiler,work,"test/imports/fasm_float_fma.til")
 }
 
 check_simd := proc(compiler: Str, work: Str) {
     // Import ordinary helpers from the full shared SIMD suite. Other lane
     // sizes and wider tests stay outside this baseline backend slice.
-    path:=format(work,"/simd.til")
-    File.writefile(path,format("mode cli\nimport(\"",realpath_str("test/simd.til").strip_suffix(".til").clone(),
-        "\")\nmain:=proc() { simd_baseline_checks(2); simd_baseline_integer_checks(); println(\"SIMD baseline passed\") }\n"))!
-    check_shared(compiler,work,path)
+    check_shared(compiler,work,"test/imports/fasm_simd.til")
 }
 
 check_simd_wide := proc(compiler: Str, work: Str) {
-    path:=format(work,"/simd_wide.til")
-    File.writefile(path,format("mode cli\nimport(\"",realpath_str("test/simd.til").strip_suffix(".til").clone(),
-        "\")\nmain:=proc() { simd_wide_checks(); println(\"Wide SIMD passed\") }\n"))!
-    check_shared(compiler,work,path)
+    check_shared(compiler,work,"test/imports/fasm_wide_simd.til")
     // The shared generator's maximum width also exercises constructor
     // arguments beyond the qualifier bitmap and the private register budget.
     mut source:="mode cli\nV:=Simd(F32,1024)\nruntime:=proc() returns F32 { noop_proc(); return 1.0 }\nmain:=proc() { seed:=runtime(); value:=V.new("
@@ -127,41 +102,21 @@ check_simd_wide := proc(compiler: Str, work: Str) {
 }
 
 check_simd_narrow := proc(compiler : Str, work : Str) {
-    path := format(work, "/simd_narrow.til")
-    File.writefile(path, format("mode cli\nimport(\"", realpath_str("test/simd.til").strip_suffix(".til").clone(),
-        "\")\nmain := proc() { simd_narrow_checks(); println(\"Narrow SIMD passed\") }\n"))!
-    check_shared(compiler, work, path)
+    check_shared(compiler,work,"test/imports/fasm_narrow_simd.til")
 }
 
 check_checked_bool_bounds := proc(compiler:Str,work:Str) {
-    for operation : Str in Str.["and","or"] {
-        mut first:="true"
-        mut syntax:="&&"
-        if operation=="or" { first="false"; syntax="||" }
-        path:=format(work,"/checked_bool_",operation,".til")
-        File.writefile(path,format("mode cli\nM:=Simd(Bool,4)\nbool_bounds_index:=proc() returns USize { noop_proc(); return 4 }\n",
-            "main:=proc() { noop_proc(); mask:=M.splat(",first,"); if mask[0] ",syntax," mask[bool_bounds_index()] { panic(\"out-of-bounds call returned\") } }\n"))!
-        check_shared(compiler,work,path,1)
-    }
+    check_shared(compiler,work,"test/imports/fasm_checked_and.til",1)
+    check_shared(compiler,work,"test/imports/fasm_checked_or.til",1)
 }
 
 check_test_command := proc(compiler: Str, work: Str) {
-    File.writefile(format(work,"/test_library.til"),format(
-        "mode lib\nmut total:I64=0\ninitialize:=func() returns I64 { total++; return total }\ninitial:=initialize()\n",
-        "imported:=test() { assert(initial==1); assert(total==1); total++ }\n",
-        "Library:=struct {\nnamespace:\nmember:=test() { assert(total==2); total++ }\n}\n"))!
-    File.writefile(format(work,"/tests.til"),format(
-        "mode test\nimport(\"./test_library\")\nroot:=test() { assert(total==3); total++ }\n",
-        "Local:=struct {\nnamespace:\nmember:=test() { assert(total==4); total++ }\n}\n",
-        "Choice:=enum { One,\nnamespace:\nmember:=test() { assert(total==5); total++ }\n}\n",
-        "last:=test() { assert(total==6) }\n"))!
-    File.writefile(format(work,"/cli_tests.til"),"mode cli\nmain:=proc() { panic(\"main must not run\") }\ninline_test:=test() { assert(true) }\n")!
-    File.writefile(format(work,"/library_tests.til"),"mode pure\nlibrary_test:=test() { assert(true) }\n")!
-    File.writefile(format(work,"/empty_tests.til"),"mode test\nunused:=func() returns I64 { return 1 }\n")!
-    File.writefile(format(work,"/failing_tests.til"),format(
-        "mode test\nbefore:=test() { assert(true) }\n",
-        "failing:=test() { panic(\"expected failure\",loc=\"native-test\") }\n",
-        "after:=test() { panic(\"must not run\",loc=\"native-test\") }\n"))!
+    assert_eq(I32,copy_file("test/imports/fasm_test_library.til",format(work,"/test_library.til")),0)
+    assert_eq(I32,copy_file("test/imports/fasm_tests.til",format(work,"/tests.til")),0)
+    assert_eq(I32,copy_file("test/imports/fasm_cli_tests.til",format(work,"/cli_tests.til")),0)
+    assert_eq(I32,copy_file("test/imports/fasm_library_tests.til",format(work,"/library_tests.til")),0)
+    assert_eq(I32,copy_file("test/imports/fasm_empty_tests.til",format(work,"/empty_tests.til")),0)
+    assert_eq(I32,copy_file("test/imports/fasm_failing_tests.til",format(work,"/failing_tests.til")),0)
     report := format("  pass: imported\n  pass: Library.member\n  pass: root\n",
         "  pass: Local.member\n  pass: Choice.member\n  pass: last\n6/6 tests passed\n")
     for width : Str in Str.["32","64"] {
@@ -236,11 +191,7 @@ main := proc(compiler_arg: Str) {
     mkdir_p(work)
     mkdir_p(format(work, "/tmp"))
     // Mutable input prevents compile-time evaluation of the arithmetic/calls.
-    File.writefile(format(work, "/main.til"), format(
-        "mode cli\ncalc := func(a: I64, b: I64) returns I64 { return (a + b) * (a - b) }\n",
-        "choose := func(a: I64, b: I64) returns I64 { if a < b { return calc(a,b) } else { return calc(b,a) } }\n",
-        "main := proc() {\n    mut x : I64 = 8\n    x = x + 1\n",
-        "    exit_msg(choose(x,5) + choose(2,x-1), \"LOAD ERROR: \", x.to_str())\n}\n"))!
+    assert_eq(I32,copy_file("test/imports/fasm_exit_msg.til",format(work,"/main.til")),0)
     // Independent execution paths must agree on the actual process result.
     for execution : Str in Str.["interpret", "c", "fasm"] {
         mut command := Cmd.new(compiler)
@@ -262,7 +213,7 @@ main := proc(compiler_arg: Str) {
     assembly := File.readfile(format(work, "/gen/fasm/main.fasm"))!
     expect(assembly.contains("imul rax, rcx") && assembly.contains("setl al"), "test arithmetic was folded away", assembly)
     // Signed comparison, equality, Bool negation, and wrapping I64 arithmetic.
-    File.writefile(format(work, "/wrap.til"), "mode cli\ncheck := func(a: I64, b: I64) returns I64 { if (a + b < 0).not() { return 1 } if a + b == -9223372036854775808 { return 37 } return 2 }\nmain := proc() { mut x : I64 = 0; x = x + 1; exit(check(9223372036854775807,x)) }\n")!
+    assert_eq(I32,copy_file("test/imports/fasm_wrap.til",format(work,"/wrap.til")),0)
     for execution : Str in Str.["interpret", "c", "fasm"] {
         command := Cmd.new(compiler)
         if execution == "interpret" { command.args("interpret", "wrap.til") }
@@ -271,8 +222,8 @@ main := proc(compiler_arg: Str) {
         status := command.run()
         expect(status == 37, execution, status, command.out(), command.err())
     }
-    File.writefile(format(work, "/empty.til"), "mode cli\nmain := proc() {}\n")!
-    File.writefile(format(work, "/arguments.til"), "mode cli\nsum := func(a: I64,b: I64,c: I64,d: I64,e: I64,f: I64) returns I64 { return a+b+c+d+e+f }\nchoose := func(flag: Bool, x: I64) returns I64 { if flag { return x } return 1 }\nmain := proc() { mut x : I64 = 0; x = x + 1; exit(choose(sum(x,2,3,4,5,6) > 20, sum(6,5,4,3,2,x))) }\n")!
+    assert_eq(I32,copy_file("test/imports/fasm_empty.til",format(work,"/empty.til")),0)
+    assert_eq(I32,copy_file("test/imports/fasm_arguments.til",format(work,"/arguments.til")),0)
     for execution : Str in Str.["interpret", "c", "fasm"] {
         command := Cmd.new(compiler)
         if execution == "interpret" { command.args("interpret", "arguments.til") }

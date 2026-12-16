@@ -1,0 +1,12 @@
+mode test
+import("./test_library")
+root:=test() { assert(total==3); total++ }
+Local:=struct {
+namespace:
+member:=test() { assert(total==4); total++ }
+}
+Choice:=enum { One,
+namespace:
+member:=test() { assert(total==5); total++ }
+}
+last:=test() { assert(total==6) }

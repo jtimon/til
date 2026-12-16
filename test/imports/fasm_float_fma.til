@@ -1,0 +1,9 @@
+mode cli
+raw64:=proc(bits:U64) returns F64 { noop_proc(); mut out:F64=0; memcpy(to_ptr(out),to_ptr(bits),8); return out }
+raw32:=proc(bits:U32) returns F32 { noop_proc(); mut out:F32=0; memcpy(to_ptr(out),to_ptr(bits),4); return out }
+bits64:=func(value:F64) returns U64 { if value!=value { return 0x7ff8000000000000 }; mut bits:U64=0; memcpy(to_ptr(bits),to_ptr(value),8); return bits }
+bits32:=func(value:F32) returns U32 { if value!=value { return 0x7fc00000 }; mut bits:U32=0; memcpy(to_ptr(bits),to_ptr(value),4); return bits }
+main:=proc() { mut seed:U64=1; for _ in 0..512 { seed=seed*6364136223846793005+1442695040888963407; first:=seed;
+seed=seed*6364136223846793005+1442695040888963407; second:=seed; seed=seed*6364136223846793005+1442695040888963407;
+a:=raw64(first); b:=raw64(second); c:=raw64(seed); println(bits64(a.fma(b,c)).to_str(),"|",bits64(a.fma(b,0.0-a*b)).to_str());
+x:=raw32(first.to_u32()); y:=raw32(second.to_u32()); z:=raw32(seed.to_u32()); zero:F32=0.0; println(bits32(x.fma(y,z)).to_str(),"|",bits32(x.fma(y,zero-x*y)).to_str()) } }

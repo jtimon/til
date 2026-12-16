@@ -1,0 +1,4 @@
+mode cli
+Vector := Simd(U64,2)
+mut value := Vector.zero()
+main := proc() { value = Vector.splat(1); assert(value[0]==1) }

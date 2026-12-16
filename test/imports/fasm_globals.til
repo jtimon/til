@@ -1,0 +1,4 @@
+mode cli
+import("./globals_lib")
+mut value := advance()
+main := proc() { value = advance(); println(value.to_str()) }

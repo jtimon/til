@@ -1,0 +1,16 @@
+mode cli
+
+main := proc(target: Str, arg: Str) {
+    value := arg.to_f64()
+    switch target {
+    case "I8": println(value.cast(I8).to_str())
+    case "U8": println(value.cast(U8).to_str())
+    case "I16": println(value.cast(I16).to_str())
+    case "U16": println(value.cast(U16).to_str())
+    case "I32": println(value.cast(I32).to_str())
+    case "U32": println(value.cast(U32).to_str())
+    case "I64": println(value.cast(I64).to_str())
+    case "U64": println(value.cast(U64).to_str())
+    case: panic("unknown target")
+    }
+}

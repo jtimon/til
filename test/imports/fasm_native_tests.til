@@ -1,0 +1,6 @@
+mode test
+first:=test() { assert(true) }
+OnlyTests:=struct {
+namespace:
+member:=test() { assert(true) }
+}

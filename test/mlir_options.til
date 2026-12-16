@@ -13,15 +13,11 @@ main := proc(compiler_arg: Str) {
     upper := Str.["128","256","32768","65536","2147483648","4294967296","9223372036854775808","18446744073709551616"]
     // Each panic still needs its own process. A runtime selector lets all
     // eight native executions reuse the same compiled program.
-    mut source := "mode cli\nmain := proc(target: Str, arg: Str) {\nvalue := arg.to_f64()\nswitch target {\n"
-    for target : Str in targets {
-        source = format(source, "case \"", target, "\": println(value.cast(", target, ").to_str())\n")
-    }
-    File.writefile(format(work, "/invalid_numeric.til"), format(source, "case: panic(\"unknown target\")\n}\n}\n"))!
+    invalid_numeric := realpath_str("test/imports/invalid_numeric.til")
     for i, target : Str in targets {
         mut expected := ""
         for command : Str in Str.["interpret","run"] {
-            invalid := Cmd.new(compiler, command, "invalid_numeric.til", target, upper[i])
+            invalid := Cmd.new(compiler, command, invalid_numeric, target, upper[i])
             invalid.cwd(work).capture()
             invalid_status := invalid.run()
             expect(invalid_status==1,invalid.out(),invalid.err())
@@ -30,47 +26,45 @@ main := proc(compiler_arg: Str) {
             else {assert_eq(Str,invalid.out(),expected)}
         }
     }
-    File.writefile(format(work,"/invalid_macro.til"),"mode script\nrequired:=macro() returns I32 {value:F64=2147483648.0;return value.cast(I32)}\nprintln(required().to_str())\n")!
-    required := Cmd.new(compiler,"translate","invalid_macro.til")
+    required := Cmd.new(compiler,"translate",realpath_str("test/imports/invalid_cast_macro.til"))
     required.cwd(work).capture()
     required_status := required.run()
     expect(required_status != 0,required.out(),required.err())
     expect(required.out().contains("macro aborted (panic/exit)"),required.out(),required.err())
-    File.writefile(format(work, "/add.til"), "mode pure\nF4 := Simd(F32,4)\nadd := func(a: F4, b: F4) returns F4 { return a + b }\n")!
+    arithmetic := "arithmetic.til"
+    assert_eq(I32, copy_file("test/imports/arithmetic.til", format(work,"/",arithmetic)), 0)
     if detect_current_target().is(Target.LinuxX64) {
-        command := Cmd.new(compiler, "translate", "--backend=mlir", "add.til")
+        for file: Str in Str.["masks.til", "extrema.til", "conversions.til", "float_arithmetic.til", "integer_simd.til", "integer_vector_ops.til"] {
+            expect(copy_file(format("test/imports/",file),format(work,"/",file)) == 0, file)
+        }
+        command := Cmd.new(compiler, "translate", "--backend=mlir", arithmetic)
         command.cwd(work).capture()
         status := command.run()
         expect(status == 0, command.out(), command.err())
-        ir := File.readfile(format(work, "/gen/mlir/add.mlir"))!
+        ir := File.readfile(format(work, "/gen/mlir/arithmetic.mlir"))!
         expect(ir.contains("arith.addf"), ir)
         expect(ir.contains("vector<4xf32>"), ir)
         expect(ir.contains("llvm.insertvalue"), ir)
-        library_run := Cmd.new(compiler, "run", "--backend=mlir", "add.til")
+        library_run := Cmd.new(compiler, "run", "--backend=mlir", arithmetic)
         library_run.cwd(work).capture()
         expect(library_run.run() != 0, "MLIR library was run")
         expect(library_run.out() == "error: cannot run an MLIR library\n", library_run.out(), library_run.err())
-        arguments := Cmd.new(compiler, "run", "--backend=mlir", "add.til", "unexpected")
+        arguments := Cmd.new(compiler, "run", "--backend=mlir", arithmetic, "unexpected")
         arguments.cwd(work).capture()
         expect(arguments.run() != 0, "MLIR entry arguments accepted")
         expect(arguments.out() == "error: MLIR entry point takes no arguments\n", arguments.out(), arguments.err())
-        File.writefile(format(work, "/ops.til"), "mode pure\nF4 := Simd(F32,4)\ndot := func(a: F4,b: F4) returns F32 { return (a*b).reduce_add() }\nmake := func(a: F32,b: F32,c: F32,d: F32) returns F4 { return F4.new(a,b,c,d) }\nsplat := func(a: F32) returns F4 { return F4.splat(a) }\nlane := func(a: F4) returns F32 { return a[2] }\n")!
         File.writefile(format(work, "/flow.til"), "mode pure\ncount := func(n: USize) returns USize { mut i: USize = 0; mut total: USize = 0; while i < n { i++; if i == 2 { continue }; total = total + i; if total > 100 { break } }; return total }\n")!
         // Check the same sized Array and Slice operations as the native caller.
         expect(copy_file("test/imports/buffers.til", format(work, "/buffers.til")) == 0, "cannot copy buffer fixture")
-        File.writefile(format(work, "/masks.til"), "mode pure\nF4:=Simd(F32,4)\nM4:=Simd(Bool,4)\ncompare:=func(a:F4,b:F4) returns M4 { return a!=b }\nchoose:=func(m:M4,a:F4,b:F4) returns F4 { return F4.select(m,a,b) }\nevery:=func(m:M4) returns Bool { return m.all() }\n")!
         File.writefile(format(work, "/strings.til"), "mode lib\ndecorate:=func(s:Str) returns Str {return format(\"[\",s,\"]\")}\n")!
-        File.writefile(format(work, "/extrema.til"), "mode pure\nF4:=Simd(F32,4)\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\nfmin:=func(a:F4) returns F32 {return a.reduce_min()}\nfmax:=func(a:F4) returns F32 {return a.reduce_max()}\nsmin:=func(a:S4) returns I32 {return a.reduce_min()}\nsmax:=func(a:S4) returns I32 {return a.reduce_max()}\numin:=func(a:U4) returns U32 {return a.reduce_min()}\numax:=func(a:U4) returns U32 {return a.reduce_max()}\n")!
-        File.writefile(format(work, "/integer_vectors.til"), "mode pure\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\nM4:=Simd(Bool,4)\nsigned_div:=func(a:S4,b:S4) returns S4 {return a/b}\nunsigned_div:=func(a:U4,b:U4) returns U4 {return a/b}\nsigned_less:=func(a:S4,b:S4) returns M4 {return a<b}\nunsigned_less:=func(a:U4,b:U4) returns M4 {return a<b}\nload:=func(a:[]I32,i:USize) returns S4 throws OutOfBounds {return S4.load(a,i)?}\n")!
-        File.writefile(format(work, "/casts.til"), "mode pure\nS4:=Simd(I32,4)\nU4:=Simd(U32,4)\nF4:=Simd(F32,4)\nsigned_float:=func(v:S4) returns F4 {return v.cast(F32)}\nunsigned_float:=func(v:U4) returns F4 {return v.cast(F32)}\nfloat_signed:=func(v:F4) returns S4 {return v.cast(I32)}\nfloat_unsigned:=func(v:F4) returns U4 {return v.cast(U32)}\n")!
         // MLIR has the native layout only (one layout flag, doc/self.org):
         // --usize=64, its default; --usize=32 is refused below.
         for width : Str in Str.["64"] {
-            casts := Cmd.new(compiler, "translate", "--backend=mlir", "casts.til")
+            casts := Cmd.new(compiler, "translate", "--backend=mlir", "conversions.til")
             casts.cwd(work).capture()
             casts_status := casts.run()
             expect(casts_status == 0, casts.out(), casts.err())
-            casts_ir := File.readfile(format(work, "/gen/mlir/casts.mlir"))!
+            casts_ir := File.readfile(format(work, "/gen/mlir/conversions.mlir"))!
             expect(casts_ir.contains("arith.sitofp") && casts_ir.contains("arith.uitofp") && casts_ir.contains("arith.fptosi") && casts_ir.contains("arith.fptoui"), casts_ir)
             expect(casts_ir.contains("llvm.intr.trunc") && casts_ir.contains("llvm.cond_br") && casts_ir.contains("til.mlir.core.panic\""), casts_ir)
             expect(casts_ir.contains("__panic\"").or(casts_ir.contains("__Vec__Str_with_capacity\"")).or(casts_ir.contains("__Vec__Str_push\"")).not(),casts_ir)
@@ -81,11 +75,11 @@ main := proc(compiler_arg: Str) {
             extrema_ir := File.readfile(format(work, "/gen/mlir/extrema.mlir"))!
             expect(extrema_ir.contains("arith.cmpf uno") && extrema_ir.contains("arith.cmpi ult") && extrema_ir.contains("arith.cmpi slt"), extrema_ir)
             expect(extrema_ir.contains("fastmath").or(extrema_ir.contains("vector.reduction")).not(), extrema_ir)
-            integers := Cmd.new(compiler, "translate", "--backend=mlir", format("--usize=", width), "integer_vectors.til")
+            integers := Cmd.new(compiler, "translate", "--backend=mlir", format("--usize=", width), "integer_simd.til")
             integers.cwd(work).capture()
             integers_status := integers.run()
             expect(integers_status == 0, integers.out(), integers.err())
-            integers_ir := File.readfile(format(work, "/gen/mlir/integer_vectors.mlir"))!
+            integers_ir := File.readfile(format(work, "/gen/mlir/integer_simd.mlir"))!
             expect(integers_ir.contains("!llvm.struct<(i64, i64)>") && integers_ir.contains("arith.divsi") && integers_ir.contains("arith.divui"), integers_ir)
             expect(integers_ir.contains("arith.cmpi slt") && integers_ir.contains("arith.cmpi ult") && integers_ir.contains("alignment = 4 : i64} : !llvm.ptr -> vector<4xi32>"), integers_ir)
             strings := Cmd.new(compiler, "translate", "--backend=mlir", format("--usize=", width), "strings.til")
@@ -104,11 +98,11 @@ main := proc(compiler_arg: Str) {
             masks_ir := File.readfile(format(work, "/gen/mlir/masks.mlir"))!
             expect(masks_ir.contains("arith.cmpf une") && masks_ir.contains("arith.select") && masks_ir.contains("vector.reduction <and>"), masks_ir)
             expect(masks_ir.contains("vector<4xi8> to i32") && masks_ir.contains("i32 to vector<4xi8>"), masks_ir)
-            ops := Cmd.new(compiler, "translate", "--backend=mlir", format("--usize=", width), "ops.til")
+            ops := Cmd.new(compiler, "translate", "--backend=mlir", format("--usize=", width), arithmetic)
             ops.cwd(work).capture()
             ops_status := ops.run()
             expect(ops_status == 0, ops.out(), ops.err())
-            ops_ir := File.readfile(format(work, "/gen/mlir/ops.mlir"))!
+            ops_ir := File.readfile(format(work, "/gen/mlir/arithmetic.mlir"))!
             expect(ops_ir.contains("arith.mulf") && ops_ir.contains("vector.broadcast") && ops_ir.contains("vector.extract"), ops_ir)
             expect(ops_ir.contains("vector.reduction").or(ops_ir.contains("fastmath")).not(), ops_ir)
             flow := Cmd.new(compiler, "translate", "--backend=mlir", format("--usize=", width), "flow.til")
@@ -191,12 +185,11 @@ main := proc(compiler_arg: Str) {
         expect(lane_update_status == 0, lane_update.out(), lane_update.err())
         lane_update_ir := File.readfile(format(work, "/gen/mlir/lane_update.mlir"))!
         expect(lane_update_ir.contains("llvm.insertelement") && lane_update_ir.contains("llvm.extractelement") && lane_update_ir.contains("arith.cmpi ult"), lane_update_ir)
-        File.writefile(format(work, "/float_ops.til"), "mode pure\nF4:=Simd(F32,4)\ndivide:=func(a:F32,b:F32) returns F32 {return a/b}\ndivide4:=func(a:F4,b:F4) returns F4 {return a/b}\nfused:=func(a:F32,b:F32,c:F32) returns F32 {return a.fma(b,c)}\nfused4:=func(a:F4,b:F4,c:F4) returns F4 {return a.fma(b,c)}\n")!
-        float_ops := Cmd.new(compiler, "translate", "--backend=mlir", "float_ops.til")
+        float_ops := Cmd.new(compiler, "translate", "--backend=mlir", "float_arithmetic.til")
         float_ops.cwd(work).capture()
         float_status := float_ops.run()
         expect(float_status == 0, float_ops.out(), float_ops.err())
-        float_ir := File.readfile(format(work, "/gen/mlir/float_ops.mlir"))!
+        float_ir := File.readfile(format(work, "/gen/mlir/float_arithmetic.mlir"))!
         expect(float_ir.contains("arith.divf") && float_ir.contains("llvm.intr.fma"), float_ir)
         expect(float_ir.contains("fastmath").not(), float_ir)
         File.writefile(format(work,"/scalars.til"),"mode lib\nsigned_byte:=func(v:I8) returns I8{return v+1}\nunsigned_half:=func(v:U16) returns U16{return v+1}\nlegacy:=func(v:I64) returns I16{return v.to_i16()}\nwide:=func(v:I8) returns I64{return v.cast(I64)}\ndouble_value:=func(a:F64,b:F64) returns F64{return a/b}\ndouble_fma:=func(a:F64,b:F64,c:F64) returns F64{return a.fma(b,c)}\nnegative_zero:=func() returns F64{return -0.0}\nsmall_cast:=func(a:F64) returns U8{return a.cast(U8)}\nP:=struct{a:I8=0;b:U16=0;c:F64=0}\ncopy_p:=func(shallow p:P) returns P{return p.clone()}\n")!
@@ -467,18 +460,18 @@ main := proc(compiler_arg: Str) {
         expect(collision_status!=0 && collision.out().contains("callable symbol collision: Tools_one"),collision.out(),collision.err())
     }
     for command_name : Str in Str.["interpret", "ast", "doc", "install", "bindings"] {
-        bad := Cmd.new(compiler, command_name, "--backend=mlir", "add.til")
+        bad := Cmd.new(compiler, command_name, "--backend=mlir", arithmetic)
         bad.cwd(work).capture()
         expect(bad.run() != 0, command_name)
         expect(bad.out().contains(format("--backend is not supported with '", command_name, "'")), bad.out(), bad.err())
     }
     for option : Str in Str.["--backend=unknown", "--backend"] {
-        bad := Cmd.new(compiler, "translate", option, "add.til")
+        bad := Cmd.new(compiler, "translate", option, arithmetic)
         bad.cwd(work).capture()
         expect(bad.run() != 0, option)
         expect(bad.out().contains("error: --backend"), bad.out(), bad.err())
     }
-    bad_target := Cmd.new(compiler, "translate", "--backend=mlir", "--target=linux-arm64", "add.til")
+    bad_target := Cmd.new(compiler, "translate", "--backend=mlir", "--target=linux-arm64", arithmetic)
     bad_target.cwd(work).capture()
     expect(bad_target.run() != 0, "unsupported MLIR target accepted")
     expect(bad_target.out().contains("Linux x86-64 hosts and targets only"), bad_target.out(), bad_target.err())

@@ -1,0 +1,7 @@
+mode cli
+import("../../test/simd")
+
+main := proc() {
+    simd_baseline_checks(2); simd_baseline_integer_checks()
+    println("SIMD baseline passed")
+}

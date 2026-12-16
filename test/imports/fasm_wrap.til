@@ -1,0 +1,3 @@
+mode cli
+check := func(a: I64, b: I64) returns I64 { if (a + b < 0).not() { return 1 } if a + b == -9223372036854775808 { return 37 } return 2 }
+main := proc() { mut x : I64 = 0; x = x + 1; exit(check(9223372036854775807,x)) }

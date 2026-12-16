@@ -1,0 +1,3 @@
+mode test
+Vector:=Simd(F32,2)
+vector_test:=test() { mut value:=Vector.splat(1.0); value=Vector.splat(2.0); assert(value[0]==2.0) }

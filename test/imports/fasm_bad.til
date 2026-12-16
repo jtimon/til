@@ -1,0 +1,4 @@
+mode cli
+Vector:=Simd(F32,2)
+bad:=proc(x:Vector) returns Vector { noop_proc(); return x }
+main:=proc() { result:=bad(Vector.zero()); assert(result[0]==0) }

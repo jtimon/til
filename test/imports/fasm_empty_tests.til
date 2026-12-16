@@ -1,0 +1,2 @@
+mode test
+unused:=func() returns I64 { return 1 }

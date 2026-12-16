@@ -1,0 +1,3 @@
+mode lib
+mut count : I64 = 1
+advance := func() returns I64 { count++; return count }

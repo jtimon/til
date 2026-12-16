@@ -1,0 +1,4 @@
+mode cli
+parse:=proc(text:Str) returns F32 { noop_proc(); return str_parse_f32(text) }
+main:=proc() { value:=parse("0x1.000001p-150"); mut bits:U32=0; memcpy(to_ptr(bits),to_ptr(value),4); assert(bits==1);
+folded:="0x1.000001p-150".to_f32(); memcpy(to_ptr(bits),to_ptr(folded),4); assert(bits==1) }

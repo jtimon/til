@@ -1,0 +1,7 @@
+mode script
+
+required := macro() returns I32 {
+    value: F64 = 2147483648.0
+    return value.cast(I32)
+}
+println(required().to_str())

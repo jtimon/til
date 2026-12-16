@@ -1,0 +1,3 @@
+mode script
+println("hello","%\x00Z")
+panic("bad",loc="probe:1:1")

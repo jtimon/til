@@ -1,0 +1,8 @@
+mode cli
+calc := func(a: I64, b: I64) returns I64 { return (a + b) * (a - b) }
+choose := func(a: I64, b: I64) returns I64 { if a < b { return calc(a,b) } else { return calc(b,a) } }
+main := proc() {
+    mut x : I64 = 8
+    x = x + 1
+    exit_msg(choose(x,5) + choose(2,x-1), "LOAD ERROR: ", x.to_str())
+}

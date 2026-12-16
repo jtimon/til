@@ -1,0 +1,3 @@
+mode cli
+Printer := proc(text: Str)
+main := proc() { output: Printer = print_single; output("native callable\n") }

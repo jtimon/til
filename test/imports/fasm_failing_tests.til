@@ -1,0 +1,4 @@
+mode test
+before:=test() { assert(true) }
+failing:=test() { panic("expected failure",loc="native-test") }
+after:=test() { panic("must not run",loc="native-test") }

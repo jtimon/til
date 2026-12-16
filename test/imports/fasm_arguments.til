@@ -1,0 +1,4 @@
+mode cli
+sum := func(a: I64,b: I64,c: I64,d: I64,e: I64,f: I64) returns I64 { return a+b+c+d+e+f }
+choose := func(flag: Bool, x: I64) returns I64 { if flag { return x } return 1 }
+main := proc() { mut x : I64 = 0; x = x + 1; exit(choose(sum(x,2,3,4,5,6) > 20, sum(6,5,4,3,2,x))) }

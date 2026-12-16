@@ -1,0 +1,7 @@
+mode cli
+import("../../test/simd")
+
+main := proc() {
+    simd_narrow_checks()
+    println("Narrow SIMD passed")
+}

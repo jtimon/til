@@ -1,0 +1,8 @@
+mode cli
+View:=interface { value:=func(self:View) returns I64 }
+Number:=struct implements View { n:I64=0
+namespace:
+value:=func(self:Number) returns I64 { return self.n }
+}
+USize_probe:=func(value:I64) returns I64 { return value+1 }
+main:=proc() { mut n:I64=1; n++; view:View=Number(n=n); copy:=view.clone(); assert(copy.value()==2); assert(view.value()==2); assert(USize_probe(n)==3) }

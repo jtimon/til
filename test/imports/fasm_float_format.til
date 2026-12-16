@@ -1,0 +1,10 @@
+mode cli
+raw64:=proc(bits:U64) returns F64 { noop_proc(); mut out:F64=0; memcpy(to_ptr(out),to_ptr(bits),8); return out }
+raw32:=proc(bits:U32) returns F32 { noop_proc(); mut out:F32=0; memcpy(to_ptr(out),to_ptr(bits),4); return out }
+bits64:=func(value:F64) returns U64 { mut bits:U64=0; memcpy(to_ptr(bits),to_ptr(value),8); return bits }
+bits32:=func(value:F32) returns U32 { mut bits:U32=0; memcpy(to_ptr(bits),to_ptr(value),4); return bits }
+main:=proc() { mut bits:U64=1; for _ in 0..120 { bits=bits*6364136223846793005+1442695040888963407;
+value:=raw64(bits); repr:=value.to_repr(); println(value.to_str(),"|",repr); parsed:=repr.to_f64(); if value==value { assert(bits64(parsed)==bits) } else { assert(parsed!=parsed) };
+small:=raw32(bits.to_u32()); single:=small.to_repr(); println(small.to_str(),"|",single); parsed32:=single.to_f32(); if small==small { assert(bits32(parsed32)==bits.to_u32()) } else { assert(parsed32!=parsed32) } };
+for word:U64 in U64.[0,9223372036854775808,1,4503599627370495,4503599627370496,9218868437227405311,9218868437227405312,18442240474082181120,9221120237041090560,18444492273895866368] {
+value:=raw64(word); repr:=value.to_repr(); println(value.to_str(),"|",repr); parsed:=repr.to_f64(); if value==value { assert(bits64(parsed)==word) } else { assert(parsed!=parsed) } } }

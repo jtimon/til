@@ -1,0 +1,9 @@
+mode lib
+mut total:I64=0
+initialize:=func() returns I64 { total++; return total }
+initial:=initialize()
+imported:=test() { assert(initial==1); assert(total==1); total++ }
+Library:=struct {
+namespace:
+member:=test() { assert(total==2); total++ }
+}

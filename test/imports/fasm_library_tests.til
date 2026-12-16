@@ -1,0 +1,2 @@
+mode pure
+library_test:=test() { assert(true) }

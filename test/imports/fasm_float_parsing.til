@@ -1,0 +1,7 @@
+mode cli
+bits64:=func(value:F64) returns U64 { mut bits:U64=0; memcpy(to_ptr(bits),to_ptr(value),8); return bits }
+bits32:=func(value:F32) returns U32 { mut bits:U32=0; memcpy(to_ptr(bits),to_ptr(value),4); return bits }
+main:=proc() { for text:Str in Str.[""," 	","-x","-.x","-0","+.0",".5","12e+","12tail","0x","-0x.p1","0X1.8P+2","0x1e2","0x1p-1074","0x1p-1075","1e309","-1e-400","1.7976931348623157e308","1.7976931348623159e308","2.2250738585072012e-308","5e-324","3.4028235677973366e38","1.1754943508222875e-38","1.401298464324817e-45","inf","-INFINITY","nan","-NaN(0x123)","nan(0123)","nan(08)","nan(payload)","nan(0x)","nan(1_2)","nan(123!bad)","nan(999999999999999999999999999999999999)","1_2.5e-1","i_n_f","1\x00Ze99"] {
+println(bits64(str_parse_f64(text)).to_str(),"|",bits32(str_parse_f32(text)).to_str(),"|",bits64(text.to_f64()).to_str(),"|",bits32(text.to_f32()).to_str()) };
+mut bits:U64=1; for _ in 0..160 { bits=bits*6364136223846793005+1442695040888963407; exponent:=bits.mod(701).to_i64()-350;
+text:=format(bits.to_str(),"e",exponent.to_str()); println(bits64(text.to_f64()).to_str(),"|",bits32(text.to_f32()).to_str()) } }

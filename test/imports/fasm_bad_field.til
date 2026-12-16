@@ -1,0 +1,7 @@
+mode cli
+Vector := Simd(I64,2)
+Bad := struct { value : Vector = Vector.zero()
+namespace:
+cmp := func(_a : Bad,_b : Bad) returns I64 { return 0 }
+}
+main := proc() { mut b := Bad(); b.value = Vector.splat(1); assert(b.value[0]==1) }

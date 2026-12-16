@@ -1,0 +1,2 @@
+mode pure
+value := func() returns I64 { return 1 }

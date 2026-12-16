@@ -1,0 +1,25 @@
+mode cli
+import("std/file")
+i8 := import("fasm_numeric_cast", T = I8)
+u8 := import("fasm_numeric_cast", T = U8)
+i32 := import("fasm_numeric_cast", T = I32)
+i64 := import("fasm_numeric_cast", T = I64)
+u64 := import("fasm_numeric_cast", T = U64)
+ptr := import("fasm_numeric_cast", T = UPtr)
+
+main := proc() {
+    input := File.readfile("cast_input.txt")!
+    parts := input.split(" ")
+    ref target: Str = parts[0]
+    ref operand: Str = parts[1]
+    mut value := operand.to_f64()
+    // Generate the non-finite operands by division, as in the original cases.
+    if operand == "0" { value = value / value }
+    if operand == "1" { value = value / (value - value) }
+    if target == "I8" { println(i8.convert(value).to_str()) }
+    if target == "U8" { println(u8.convert(value).to_str()) }
+    if target == "I32" { println(i32.convert(value).to_str()) }
+    if target == "I64" { println(i64.convert(value).to_str()) }
+    if target == "U64" { println(u64.convert(value).to_str()) }
+    if target == "UPtr" { println(ptr.convert(value).to_str()) }
+}

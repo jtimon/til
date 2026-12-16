@@ -10,6 +10,7 @@ s_add := func(a:S4,b:S4) returns S4 { return signed.op_add(a, b) }
 s_sub := func(a:S4,b:S4) returns S4 { return signed.op_sub(a, b) }
 s_mul := func(a:S4,b:S4) returns S4 { return signed.op_mul(a, b) }
 s_div := func(a:S4,b:S4) returns S4 { return signed.op_div(a, b) }
+s_load := func(a: []I32, i: USize) returns S4 throws OutOfBounds { return S4.load(a, i)? }
 s_band := func(a:S4,b:S4) returns S4 { return signed.op_band(a, b) }
 s_bor := func(a:S4,b:S4) returns S4 { return signed.op_bor(a, b) }
 s_bxor := func(a:S4,b:S4) returns S4 { return signed.op_bxor(a, b) }
