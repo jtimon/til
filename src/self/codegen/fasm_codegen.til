@@ -682,7 +682,7 @@ priv fasm_indirect_signature := func(e: Expr, state: FasmState, lp: LoadedProgra
 }
 
 priv fasm_call_returns_ref := func(e: Expr, state: FasmState, lp: LoadedProgram) returns Bool {
-    if fcall_is_direct(e) { return fcall_returns_ref(e, lp.ctx.scope, lp.ctx.symbols) != 0 }
+    if fcall_is_direct(e) { return fcall_returns_ref(e, lp.ctx.scope, lp.ctx.symbols) }
     if e.children[0].til_type().is(Type.Body) { return false }
     signature := fasm_indirect_signature(e, state, lp)
     return signature.is_some().and(funcdef_of(signature.unwrap()).sig.return_own_type.is(OwnType.Ref))
@@ -2595,7 +2595,7 @@ priv fasm_body := proc(body: Expr, mut state: FasmState, mut lp: LoadedProgram, 
                 mut rebind := rhs.node_type.is(NodeType.FieldAccess).and(fa_is_ns(rhs, lp.ctx.scope, lp.ctx.symbols).not())
                 switch rhs.node_type {
                 case .FCall:
-                    rebind = fcall_returns_ref(rhs, lp.ctx.scope, lp.ctx.symbols) != 0
+                    rebind = fcall_returns_ref(rhs, lp.ctx.scope, lp.ctx.symbols)
                 case .Ident(id):
                     ref name : Str = id.ident_name(lp.ctx.symbols.names)
                     if state.values.has(name).not() { fasm_error(stmt, "unsupported reference reassignment source", lp); continue }

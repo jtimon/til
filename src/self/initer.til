@@ -1650,35 +1650,68 @@ register_function_def_for_stmt := func(mut ctx: Context, mut stmt: Expr, mut sco
                 ref sig : Expr = fsb_fd
                 ref mut fdef : FunctionDef = funcdef_of_mut(def)
                 ref sigdef : FunctionDef = funcdef_of(sig)
-                if fdef.sig.params.len() != sigdef.sig.params.len() {
-                    panic(
-                        __LOC__,
-                        ctx.path, ":", stmt.line.to_str(), ":", stmt.col.to_str(),
-                        ": error: '", sdecl.name, "' expects ", fdef.sig.params.len().to_str(),
-                        " params but FuncSig '", sig_name, "' has ", sigdef.sig.params.len().to_str(),
-                    )
+                // What the literal spells must agree with the signature it
+                // fills. The signature's types replace the literal's below,
+                // so a contradiction used to vanish: `g : Unary = func(x:
+                // Str) returns Str { return x }` ran as an I64 function. A
+                // different parameter count was a compiler panic.
+                spelled := decl_annotation_name(sdecl, ctx.symbols)
+                mut fits := fdef.sig.params.len() == sigdef.sig.params.len()
+                if fits.not() {
+                    defer_generic_error(stmt.line, stmt.col, format("function takes ", fdef.sig.params.len().to_str(),
+                        " params but its declared signature ", spelled, " has ", sigdef.sig.params.len().to_str()), ctx)
                 }
-                if fdef.sig.return_type.len() > 0 {
-                    if fdef.sig.return_own_type.is(OwnType.Ref) != sigdef.sig.return_own_type.is(OwnType.Ref) {
-                        defer_generic_error(stmt.line, stmt.col, "function return differs in 'ref' from its declared signature", ctx)
-                    } else if sigdef.sig.return_origin_param != fdef.sig.return_origin_param {
-                        defer_generic_error(stmt.line, stmt.col, "borrowed result has a different source parameter from its declared signature", ctx)
-                    } else if sigdef.sig.return_ref_mut.and(fdef.sig.return_ref_mut.not()) {
-                        defer_generic_error(stmt.line, stmt.col, "function return differs in 'ref mut': a read-only reference cannot fill a writable-return signature", ctx)
+                if fits {
+                    for j, sp : Declaration in sigdef.sig.params {
+                        ref dp : Declaration = fdef.sig.params[j]
+                        // REM: a parameter written without a type takes the
+                        // signature's.
+                        if dp.til_type.is(Type.Unknown) { continue }
+                        ref got : Str = resolve_type_alias(scope, decl_type_name_ref(dp, ctx.symbols), ctx.symbols)
+                        ref want : Str = resolve_type_alias(scope, decl_type_name_ref(sp, ctx.symbols), ctx.symbols)
+                        if got != want {
+                            defer_generic_error(stmt.line, stmt.col, format("function's param ", j.add(1).to_str(), " is ", got,
+                                " but its declared signature ", spelled, " has ", want), ctx)
+                            fits = false
+                        }
                     }
                 }
-                fdef.sig.func_type = sigdef.sig.func_type
-                for j, sp : Declaration in sigdef.sig.params {
-                    ref mut dp : Declaration = fdef.sig.params[j]
-                    dp.til_type = sp.til_type.clone()
-                    dp.is_mut = sp.is_mut
-                    dp.own_type = sp.own_type
+                if fits.and(fdef.sig.return_type.len() > 0) {
+                    ref got_return : Str = resolve_type_alias(scope, fdef.sig.return_type, ctx.symbols)
+                    ref want_return : Str = resolve_type_alias(scope, sigdef.sig.return_type, ctx.symbols)
+                    if got_return != want_return {
+                        mut wanted := "nothing"
+                        if want_return.len() > 0 { wanted = want_return.clone() }
+                        defer_generic_error(stmt.line, stmt.col, format("function returns ", got_return,
+                            " but its declared signature ", spelled, " returns ", wanted), ctx)
+                        fits = false
+                    }
                 }
-                fdef.sig.return_type = sigdef.sig.return_type
-                fdef.sig.return_own_type = sigdef.sig.return_own_type
-                fdef.sig.return_ref_mut = sigdef.sig.return_ref_mut
-                fdef.sig.return_origin_param = sigdef.sig.return_origin_param
-                sdecl.til_type = Type.FuncPtrSigSym(ctx.symbols.intern(sig_name))
+                // REM: a function that does not fit keeps the signature it was
+                // written with; the declared one is not forced onto it.
+                if fits {
+                    if fdef.sig.return_type.len() > 0 {
+                        if fdef.sig.return_own_type.is(OwnType.Ref) != sigdef.sig.return_own_type.is(OwnType.Ref) {
+                            defer_generic_error(stmt.line, stmt.col, "function return differs in 'ref' from its declared signature", ctx)
+                        } else if sigdef.sig.return_origin_param != fdef.sig.return_origin_param {
+                            defer_generic_error(stmt.line, stmt.col, "borrowed result has a different source parameter from its declared signature", ctx)
+                        } else if sigdef.sig.return_ref_mut.and(fdef.sig.return_ref_mut.not()) {
+                            defer_generic_error(stmt.line, stmt.col, "function return differs in 'ref mut': a read-only reference cannot fill a writable-return signature", ctx)
+                        }
+                    }
+                    fdef.sig.func_type = sigdef.sig.func_type
+                    for j, sp : Declaration in sigdef.sig.params {
+                        ref mut dp : Declaration = fdef.sig.params[j]
+                        dp.til_type = sp.til_type.clone()
+                        dp.is_mut = sp.is_mut
+                        dp.own_type = sp.own_type
+                    }
+                    fdef.sig.return_type = sigdef.sig.return_type
+                    fdef.sig.return_own_type = sigdef.sig.return_own_type
+                    fdef.sig.return_ref_mut = sigdef.sig.return_ref_mut
+                    fdef.sig.return_origin_param = sigdef.sig.return_origin_param
+                    sdecl.til_type = Type.FuncPtrSigSym(ctx.symbols.intern(sig_name))
+                }
             }
         }
     }

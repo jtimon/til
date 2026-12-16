@@ -453,7 +453,7 @@ tokenize := proc(src: Str, path: Str, quiet: Bool = false, mut diagnostics: Vec(
 
     while pos < src_len {
         ref c : I8 = src.unsafe_get(pos)
-        col : U32 = pos.sub(line_start) + 1
+        col : U32 = pos.sub(line_start).to_u32() + 1
         start := pos
 
         switch c {
@@ -560,7 +560,7 @@ tokenize := proc(src: Str, path: Str, quiet: Bool = false, mut diagnostics: Vec(
             while pos < src_len {
                 if src.unsafe_get(pos) == '"' { break }
                 if src.unsafe_get(pos).eq('\\').and(pos.add(1).lt(src_len)) {
-                    esc_col : U32 = pos.sub(line_start) + 1
+                    esc_col : U32 = pos.sub(line_start).to_u32() + 1
                     pos++
                     problem := escape_problem(src, pos, "string")
                     if problem.len() > 0 {
@@ -593,7 +593,7 @@ tokenize := proc(src: Str, path: Str, quiet: Bool = false, mut diagnostics: Vec(
             ch_start := pos
             mut bad_escape := false
             if pos.lt(src_len).and(src.unsafe_get(pos).eq('\\').and(pos.add(1).lt(src_len))) {
-                esc_col : U32 = pos.sub(line_start) + 1
+                esc_col : U32 = pos.sub(line_start).to_u32() + 1
                 pos++
                 problem := escape_problem(src, pos, "character")
                 if problem.len() > 0 {
@@ -742,7 +742,7 @@ tokenize := proc(src: Str, path: Str, quiet: Bool = false, mut diagnostics: Vec(
     }
 
     // EOF
-    col : U32 = pos.sub(line_start) + 1
+    col : U32 = pos.sub(line_start).to_u32() + 1
     push_tok(tokens, TokenType.Eof, pos, 0, line, col)
     return tokens
 }

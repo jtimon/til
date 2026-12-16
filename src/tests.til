@@ -3389,6 +3389,29 @@ main := proc(args: ..Str) returns I64 {
     add_count(tests, "array_length_error_build", "typer",
         "requires a compile-time integer constant", 4,
         format(til_bin, " build", asan_flag, " test/array_length_error.til"))
+    // A returned value is checked against the declared return type: a numeric
+    // literal returned as a Str used to panic the constant folder.
+    add_count(tests, "return_type_error_interp", "typer",
+        "return type mismatch: declared", 6,
+        format(til_bin, " interpret test/return_type_error.til"))
+    add_count(tests, "return_type_error_build", "typer",
+        "return type mismatch: declared", 6,
+        format(til_bin, " build", asan_flag, " test/return_type_error.til"))
+    // A declared primitive type is the value's exact type, as for arguments:
+    // 'ref first : I64 = words.data' used to run interpreted and fail in C.
+    add_count(tests, "declared_primitive_error_interp", "typer",
+        "' declared as ", 5,
+        format(til_bin, " interpret test/declared_primitive_error.til"))
+    add_count(tests, "declared_primitive_error_build", "typer",
+        "' declared as ", 5,
+        format(til_bin, " build", asan_flag, " test/declared_primitive_error.til"))
+    // A function literal that contradicts its declared signature.
+    add_count(tests, "fn_signature_mismatch_error_interp", "typer",
+        " but its declared signature ", 4,
+        format(til_bin, " interpret test/fn_signature_mismatch_error.til"))
+    add_count(tests, "fn_signature_mismatch_error_build", "typer",
+        " but its declared signature ", 4,
+        format(til_bin, " build", asan_flag, " test/fn_signature_mismatch_error.til"))
     add_count(tests, "bracket_length_negative_error_interp", "parser",
         "the length in '[N]T' cannot be negative", 1,
         format(til_bin, " interpret test/bracket_length_negative_error.til"))

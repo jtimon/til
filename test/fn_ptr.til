@@ -543,3 +543,25 @@ test_owned_primitive_parameter_abi := test() {
     assert_eq(I64, consume_owned_i64(own 6), 7)
     assert_eq(I64, apply_owned_i64(consume_owned_i64, own 8), 9)
 }
+
+// A function literal under an anonymous Fn(...) annotation, or under a private
+// named signature. Both are private declarations, which the typer used to look
+// up by the annotation's spelling and not find: "'g' declared as
+// _Fn_I64_ret_I64 but value is FunctionDef".
+priv PrivUnarySig := func(value: I64) returns I64
+
+apply_unary_sig := func(f: Fn(I64) returns I64, n: I64) returns I64 {
+    return f(n)
+}
+
+top_level_fn_literal : Fn(I64) returns I64 = func(x: I64) returns I64 { return x.add(10) }
+
+test_fn_annotation_takes_func_literal := test() {
+    local : Fn(I64) returns I64 = func(x: I64) returns I64 { return x.add(1) }
+    assert_eq(I64, local(1), 2)
+    named : PrivUnarySig = func(x: I64) returns I64 { return x.mul(3) }
+    assert_eq(I64, named(4), 12)
+    assert_eq(I64, top_level_fn_literal(5), 15)
+    assert_eq(I64, apply_unary_sig(local, 7), 8)
+    assert_eq(I64, apply_unary_sig(named, 7), 21)
+}

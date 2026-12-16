@@ -2252,7 +2252,7 @@ priv hoist_throwing_store_call := proc(
     }
     if throws_here.not() { return false }
     is_ref_ret := fcall_is_get_method(child, ctx.symbols)
-        .or(fcall_returns_ref(child, ctx.scope, ctx.symbols).neq(0))
+        .or(fcall_returns_ref(child, ctx.scope, ctx.symbols))
     if is_ref_ret.not() { return false }
     line := child.line
     col := child.col
@@ -4640,7 +4640,7 @@ priv variadic_arg_is_str_view := func(value : Expr, scope : TypeScope, symbols :
 
 priv build_variadic_arg_value := func(val_in: Expr, scope: TypeScope, mut symbols: SymbolPool) returns Expr {
     mut is_borrow_arg := val_in.node_type.is(NodeType.Ident).or(val_in.node_type.is(NodeType.FieldAccess))
-    if val_in.node_type.is(NodeType.FCall).and(fcall_returns_ref(val_in, scope, symbols).neq(0)) {
+    if val_in.node_type.is(NodeType.FCall).and(fcall_returns_ref(val_in, scope, symbols)) {
         is_borrow_arg = true
     }
     // A core Str view returns a value descriptor but still borrows its base.
@@ -6032,7 +6032,7 @@ priv hoist_expr := proc(mut ctx: Context, mut expr: Expr, mut hoisted: Vec(Expr)
                 ref arg : Expr = expr.children[i]
                 if arg.node_type.is(NodeType.Literal).not().and(hoist_numeric_value(arg, scope, ctx.symbols)) {
                     if arg.node_type.is(NodeType.FCall) {
-                        if fcall_returns_ref(arg, scope, ctx.symbols) != 0 {
+                        if fcall_returns_ref(arg, scope, ctx.symbols) {
                             // First name the borrowed result, then copy its
                             // value into a non-ref temp before later calls.
                             expr.children[i] = hoist_slot_to_temp(ctx, expr.children, i, hoisted, scope, false)
@@ -6321,7 +6321,7 @@ priv hoist_return_expr := proc(mut ctx: Context, mut stmt: Expr, mut hoisted: Ve
         // `return ps[0].v` before the bang lowering: the root is still
         // the ref-returning call itself. Same read-through-a-borrow, one
         // pass earlier.
-        if fcall_returns_ref(root, scope, ctx.symbols) != 0 {
+        if fcall_returns_ref(root, scope, ctx.symbols) {
             stmt.children[0] = hoist_slot_to_temp(ctx, stmt.children, 0, hoisted, scope, false)
         }
         return
@@ -6726,7 +6726,7 @@ priv finish_hoist_temp := func(mut ctx: Context, own decl: Expr, mut hoisted: Ve
 
     mut val_is_ref := false
     if val.node_type.is(NodeType.FCall) {
-        val_is_ref = fcall_returns_ref(val, scope, ctx.symbols).eq(0).not()
+        val_is_ref = fcall_returns_ref(val, scope, ctx.symbols)
     }
 
     is_compound := is_aggregate(semantic_type)

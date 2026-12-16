@@ -3078,7 +3078,7 @@ priv eval_reference_rebind := proc(mut scope: Scope, name: Str, rhs: Expr, mut t
         scope_rebind_reference(binding_scope, name, pointer, source_type, ctx, "")
         return true
     case .FCall:
-        if fcall_returns_ref(rhs, ctx.scope, ctx.symbols) == 0 { return false }
+        if fcall_returns_ref(rhs, ctx.scope, ctx.symbols).not() { return false }
         mut info := raw_result_info_new()
         pointer = eval_expr_raw_info(scope, rhs, ctx, info)
         if info.is_ref.not() { panic("reference rebinding lost its returned place") }

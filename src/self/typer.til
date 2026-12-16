@@ -808,7 +808,7 @@ reference_assignment_rebinds := func(stmt: Expr, scope: TypeScope, symbols: Symb
             return source.own_type.is(OwnType.Ref).and(source.is_param.not()).and(source.iface_payload_borrowed.not())
         case .FieldAccess:
             return fa_is_ns(rhs, scope, symbols).or(rhs.children[0].node_type.is_literal_str()).not()
-        case .FCall: return fcall_returns_ref(rhs, scope, symbols) != 0
+        case .FCall: return fcall_returns_ref(rhs, scope, symbols)
         case: return false
         }
     case: return false
@@ -7460,6 +7460,17 @@ check_unused_priv_members_in_program := proc(program: Expr, path: Str, mut ctx: 
 // Fires for a direct Literal.Num return expression (including negative
 // literals like -1, which the parser now produces as a single literal);
 // any other expression is left as-is.
+// Does a value of this type fit a declared type, by kind? Primitives share
+// one tag, so the tag-only type_kind_eq cannot tell I64 from Bool or U8:
+// they are compared exactly, as validate_fcall_arg compares an argument. A
+// declared value and a returned one used to pass on the tag alone, so
+// `f : F64 = true` read a Bool's byte as a float and `ref n : I64 =
+// words.data` (a U8 pointer) ran interpreted and died in the C compiler.
+priv value_kind_matches := func(value: Type, declared: Type) returns Bool {
+    if value.is(Type.Primitive).and(declared.is(Type.Primitive)) { return value == declared }
+    return type_kind_eq(value, declared)
+}
+
 priv narrow_return_literal := func(mut scope: TypeScope, mut rv: Expr, mut ctx: Context) {
     ref func_state : TyperFuncState = scope.typer_func_state()
     ref return_type_name : Str = func_state.typer_return_type_name
@@ -7568,10 +7579,27 @@ priv check_writable_payload_return := proc(mut scope: TypeScope, stmt: Expr, mut
 // lengths are two Array types, so `returns Array(I64)` with `return
 // array(I64, x)` (an Array(I64, 1)) passed here, ran interpreted, and
 // failed in the C compiler on two struct types.
-priv check_return_aggregate_type := proc(stmt: Expr, return_type_name: Str, mut scope: TypeScope, mut ctx: Context) {
+//
+// The same holds for every other kind of value, as for a typed Decl: a
+// function declared `returns Str` that returned a number (`return 5`)
+// typed clean and then panicked in the constant folder, and `returns I64`
+// with `return "x"` ran interpreted, printing a pointer, and died in the
+// C compiler.
+priv check_return_type := proc(stmt: Expr, return_type_name: Str, mut scope: TypeScope, mut ctx: Context) {
     declared := type_from_name(return_type_name, scope, ctx)
-    if is_aggregate(declared).not() { return }
     ref val : Expr = stmt.children[0]
+    // An Unknown value already failed its own inference and was reported.
+    if val.til_type().is(Type.Unknown) { return }
+    // A bare numeric literal was narrowed to a numeric return type already.
+    if can_implicit_usize_coerce(val.til_type(), declared, return_type_name)
+        .or(value_kind_matches(val.til_type(), declared))
+        .or(funcptr_eq(val.til_type(), declared, ctx.symbols))
+        .or(val.til_type().is(Type.Dynamic))
+        .or(declared.is(Type.Dynamic)).not() {
+        stmt.type_error(format("return type mismatch: declared ", return_type_name, " but value is ", type_to_name(val.til_type(), ctx.symbols)), ctx)
+        return
+    }
+    if is_aggregate(declared).not() { return }
     if is_aggregate(val.til_type()).not() { return }
     val_name_o := expr_type_name_ref(val, ctx.symbols)
     if val_name_o.is_none() { return }
@@ -7607,10 +7635,10 @@ priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
                 // A ref result must already name an Any, and an interface
                 // parameter cannot silently become an owning Any on return.
                 if return_type_name == "Any" && context_errors_seen(ctx) == before_box {
-                    check_return_aggregate_type(stmt, return_type_name, scope, ctx)
+                    check_return_type(stmt, return_type_name, scope, ctx)
                 }
             } else {
-                check_return_aggregate_type(stmt, return_type_name, scope, ctx)
+                check_return_type(stmt, return_type_name, scope, ctx)
             }
         }
         ctx.generic_expected_type = saved_ret_expected_type.clone()
@@ -7650,7 +7678,7 @@ priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
             // by value. Use `returns ref T` or `.clone()` instead.
             ref ret_val : Expr = stmt.children[0]
             if ret_val.node_type.is(NodeType.FCall)
-                .and(fcall_returns_ref(ret_val, scope, ctx.symbols).neq(0))
+                .and(fcall_returns_ref(ret_val, scope, ctx.symbols))
                 .and(fcall_has_injected_err_arg(ret_val, ctx.symbols).or(is_aggregate(stmt.til_type()))) {
                 stmt.type_error("cannot own result of ref-returning function; use 'ref' or Type.clone()", ctx)
             }
@@ -7675,7 +7703,7 @@ priv infer_return_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
                 mut agg_borrowed := false
                 switch agg_root.node_type {
                 case .FCall:
-                    agg_borrowed = fcall_returns_ref(agg_root, scope, ctx.symbols) != 0
+                    agg_borrowed = fcall_returns_ref(agg_root, scope, ctx.symbols)
                 case .Ident(agg_rid):
                     ab_o := scope.get_binding_sym(agg_rid.ident_sym())
                     if ab_o.is_some() {
@@ -8328,7 +8356,14 @@ priv infer_decl_func_def := proc(mut scope: TypeScope, mut stmt: Expr, mut ctx: 
         case:
         }
         if sdecl.annotated.is(Type.Unknown).not() {
-            declared_t := type_from_name(decl_annotation_name_ref(sdecl, ctx.symbols), scope, ctx)
+            // The declared TYPE, not the annotation's spelling: a private
+            // signature is registered under its file-keyed name, which the
+            // spelling does not resolve to. `g : Fn(I64) returns I64 =
+            // func(...) { ... }` names one -- the parser lifts every
+            // anonymous `Fn(...)` to a private signature -- so it was
+            // rejected as "declared as _Fn_I64_ret_I64 but value is
+            // FunctionDef", and so was a `priv` signature written out.
+            declared_t := type_from_name(decl_type_name_ref(sdecl, ctx.symbols), scope, ctx)
             declared_is_funcptr = declared_t.is_funcptr()
             if declared_t.is_funcptr() {
                 switch stmt.children[0].node_type {
@@ -8643,7 +8678,7 @@ priv check_declared_value_type := proc(at: Expr, name: Str, val: Expr, declared:
         return
     }
     if can_implicit_usize_coerce(val.til_type(), declared, declared_name)
-        .or(type_kind_eq(val.til_type(), declared))
+        .or(value_kind_matches(val.til_type(), declared))
         // Issue #58 / #147 step 5: FuncPtr/FuncPtrSig wildcard family-eq.
         .or(funcptr_eq(val.til_type(), declared, ctx.symbols))
         .or(val.til_type().is(Type.Dynamic))
@@ -8676,7 +8711,7 @@ priv interface_box_storage_is_borrowed := func(value: Expr, scope: TypeScope, sy
     case .FieldAccess:
         if fa_own_type(value, scope, symbols).is(OwnType.Ref) { return true }
         return interface_box_storage_is_borrowed(value.children[0], scope, symbols)
-    case .FCall: return fcall_returns_ref(value, scope, symbols) != 0
+    case .FCall: return fcall_returns_ref(value, scope, symbols)
     case: return false
     }
 }
@@ -8799,7 +8834,7 @@ priv iface_decl_owns_payload := proc(scope: TypeScope, stmt: Expr, iface_name: S
             }
         }
     case .FCall:
-        if fcall_returns_ref(rhs, scope, ctx.symbols) != 0 {
+        if fcall_returns_ref(rhs, scope, ctx.symbols) {
             stmt.type_error("cannot own result of ref-returning function; use 'ref' or Type.clone()", ctx)
         }
     case:
@@ -9401,7 +9436,7 @@ priv finalize_decl_binding := proc(mut scope: TypeScope, mut stmt: Expr, in_type
         // payload box, which the enum is giving up in the same block. Named
         // like the `hoisted__` temps other passes already recognise, so no
         // user-writable spelling gains the exemption.
-        if sdecl.own_type.is(OwnType.Ref).not().and(rhs.node_type.is(NodeType.FCall)).and(fcall_returns_ref(rhs, scope, ctx.symbols).neq(0)).and(sdecl.name.starts_with("_steal_").not()) {
+        if sdecl.own_type.is(OwnType.Ref).not().and(rhs.node_type.is(NodeType.FCall)).and(fcall_returns_ref(rhs, scope, ctx.symbols)).and(sdecl.name.starts_with("_steal_").not()) {
             stmt.type_error("cannot own result of ref-returning function; use 'ref' or Type.clone()", ctx)
         }
         if sdecl.own_type.is(OwnType.Ref).or(sdecl.is_mut).or(stmt.til_type().is_funcptr()).or(stmt.til_type().is(Type.Body)).not() {
@@ -9609,7 +9644,7 @@ priv infer_decl_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I32,
     compiler_temp := sdecl.infer_call_ownership
     if sdecl.infer_call_ownership {
         sdecl.own_type = OwnType.Shallow
-        if fcall_returns_ref(stmt.children[0], scope, ctx.symbols) != 0 {
+        if fcall_returns_ref(stmt.children[0], scope, ctx.symbols) {
             sdecl.own_type = OwnType.Ref
             sdecl.referent_mut = borrow_source_is_writable(scope, stmt.children[0], ctx.symbols)
         }
@@ -11502,7 +11537,7 @@ priv infer_assign_stmt := proc(mut scope: TypeScope, mut stmt: Expr, in_func: I3
         // double free. Pointer/scalar-shaped results (`p = deref(q)`,
         // `c = s.unsafe_get(i)`) copy the value and stay legal to
         // reassign.
-        if rhs.node_type.is(NodeType.FCall).and(fcall_returns_ref(rhs, scope, ctx.symbols).neq(0)).and(is_aggregate(existing)) {
+        if rhs.node_type.is(NodeType.FCall).and(fcall_returns_ref(rhs, scope, ctx.symbols)).and(is_aggregate(existing)) {
             stmt.type_error("cannot own result of ref-returning function; use 'ref' or Type.clone()", ctx)
         }
         if rhs.node_type.is(NodeType.Ident).or(
@@ -13761,7 +13796,7 @@ fact_row_merge_unshadowed := func(mut row: Vec(U64), base: USize, scratch: Vec(U
 
 priv expr_is_borrow_source := func(e: Expr, scope: TypeScope, symbols: SymbolPool) returns Bool {
     if e.node_type.is_literal_null() { return true }
-    if e.node_type.is(NodeType.FCall).and(fcall_returns_ref(e, scope, symbols).neq(0)) { return true }
+    if e.node_type.is(NodeType.FCall).and(fcall_returns_ref(e, scope, symbols)) { return true }
     switch e.node_type {
     case .Ident(id):
         sf := scope.find_sym(id.ident_sym())
@@ -15061,7 +15096,7 @@ priv ref_container_source_stable := func(source: Expr, scope: TypeScope, symbols
     if source.node_type.is(NodeType.FCall) {
         raw_source := raw_borrow_source(source, symbols)
         if raw_source.is_some() { return ref_container_source_stable(raw_source.unwrap(), scope, symbols) }
-        if fcall_returns_ref(source, scope, symbols) == 0 { return false }
+        if fcall_returns_ref(source, scope, symbols).not() { return false }
         def_o := fcall_callee_fdef(source, scope, symbols)
         if def_o.is_some() {
             ref fd : FunctionDef = funcdef_of(def_o.unwrap())
@@ -17083,9 +17118,9 @@ fcall_is_get_method := func(fcall: Expr, symbols: SymbolPool) returns Bool {
     }
 }
 
-fcall_returns_ref := func(fcall: Expr, scope: TypeScope, symbols: SymbolPool) returns I32 {
-    if fcall.node_type.is(NodeType.FCall).not() { return 0 }
-    if fcall.children.len() == 0 { return 0 }
+fcall_returns_ref := func(fcall: Expr, scope: TypeScope, symbols: SymbolPool) returns Bool {
+    if fcall.node_type.is(NodeType.FCall).not() { return false }
+    if fcall.children.len() == 0 { return false }
     ref callee : Expr = fcall.children[0]
     // Callable fields and calls returning callables use their declared
     // signature too. Treating them as owned copies would hoist a borrowed
@@ -17097,19 +17132,19 @@ fcall_returns_ref := func(fcall: Expr, scope: TypeScope, symbols: SymbolPool) re
     switch callee.node_type {
     case .Ident(cn):
         cb_fd_o := scope.lookup_func_by_sym(cn.ident_sym(), symbols)
-        if cb_fd_o.is_none() { return 0 }
+        if cb_fd_o.is_none() { return false }
         switch cb_fd_o.unwrap().node_type {
         case .FuncDef(cfd):
             return cfd.sig.return_own_type.is(OwnType.Ref)
         case:
-            return 0
+            return false
         }
     case .FieldAccess(cfa):
         if fa_is_ns(callee, scope, symbols) {
             switch callee.children[0].node_type {
             case .Ident(cti):
                 sdef_o := scope.get_struct_by_sym(cti.ident_sym())
-                if sdef_o.is_none() { return 0 }
+                if sdef_o.is_none() { return false }
                 ref sdef : Expr = sdef_o.unwrap()
                 fd_o := def_ns_get(sdef, cfa.field_access_name(symbols.names))
                 if fd_o.is_some() {
@@ -17131,7 +17166,7 @@ fcall_returns_ref := func(fcall: Expr, scope: TypeScope, symbols: SymbolPool) re
             if sname_o.is_some() {
                 ref sname : Str = sname_o.unwrap()
                 sdef2_o := scope.get_struct(sname, symbols)
-                if sdef2_o.is_none() { return 0 }
+                if sdef2_o.is_none() { return false }
                 mo3 := find_namespace_func(sdef2_o.unwrap(), cfa.field_access_name(symbols.names), scope, symbols)
                 if mo3.is_some() {
                     ref method : Expr = mo3.unwrap()
@@ -17145,7 +17180,7 @@ fcall_returns_ref := func(fcall: Expr, scope: TypeScope, symbols: SymbolPool) re
         }
     case:
     }
-    return 0
+    return false
 }
 
 // ---- switch / match / for-in TYPE INFERENCE (moved back from desugarer) ----

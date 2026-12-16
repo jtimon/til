@@ -2216,7 +2216,7 @@ priv collect_reference_loans := func(e: Expr, scope: TypeScope, root_level: Bool
             rebind = names.has(source).and(loans.references.has(names[source]))
             if rebind { gc_add_borrow_edge(edges, names[source], target, step) }
         case .FieldAccess: rebind = fa_is_ns(rhs, scope, symbols).or(rhs.children[0].node_type.is_literal_str()).not()
-        case .FCall: rebind = fcall_returns_ref(rhs, scope, symbols) != 0
+        case .FCall: rebind = fcall_returns_ref(rhs, scope, symbols)
         case:
         }
         if rebind {
