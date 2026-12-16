@@ -29,5 +29,5 @@ op_mixed := func(x:T,a:V,pick:Bool,b:V) returns V {mut v:=b.clone();if pick {v=a
 op_float_mix := func(a:V,f:Floats,b:V) returns V {if f[0]>0 {return a+b};return a-b}
 op_lane := func(a:V,i:USize) returns T throws OutOfBounds {return a.get(i)?}
 op_set := func(a:V,i:USize,x:T) returns V {mut v:=a.clone();v.set(i,own x)? catch(err:OutOfBounds){};return v}
-op_read := func(a:[8]T,i:USize) returns I64 throws OutOfBounds {ref value:T=a.get(i)?;return value.clone()}
+op_read := func(a:[8]T,i:USize) returns T throws OutOfBounds {ref value:T=a.get(i)?;return value.clone()}
 op_write := func(mut a:[8]T,i:USize,x:T) throws OutOfBounds {a.set(i,own x)?}

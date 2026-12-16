@@ -178,8 +178,8 @@ copy_raw:=func(shallow p:Raw) returns Raw{return p.clone()}
 default_raw:=func() returns Raw{return Raw()}
 raw_equal:=func(shallow p:Raw,q:Dynamic) returns Bool{return ptr_eq(p.p,q)}
 raw_set:=func(mut p:Raw,q:Dynamic){p.p=q}
-wide_byte:=func(shallow p:Box_I8) returns I64{return p.value.clone()}
-wide_unsigned_byte:=func(shallow p:Box_U8) returns U64{return p.value.clone()}
+wide_byte:=func(shallow p:Box_I8) returns I64{return p.value.clone().cast(I64)}
+wide_unsigned_byte:=func(shallow p:Box_U8) returns U64{return p.value.clone().cast(U64)}
 make_mixed:=func(shallow head:F32,p:Dynamic) returns MixedRef{return MixedRef(head=head,p=p)}
 copy_mixed:=func(shallow p:MixedRef) returns MixedRef{return p.clone()}
 copy_reverse:=func(shallow p:RefFloat) returns RefFloat{return p.clone()}

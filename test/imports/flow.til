@@ -19,9 +19,9 @@ drain := func(a: F32) returns F32 { mut value := a; while value > 0 { value = va
 once := func(a: I64) returns I64 { while true { if a > 0 { return a }; return 0 } }
 wide_identity := func(a: I64) returns I64 { return a }
 widen_assign := func(a: I32) returns I64 { mut value: I64 = 0; value = a; return value }
-widen_return := func(a: I32) returns I64 { return a }
-widen_call := func(a: I32) returns I64 { value: I64 = a; return wide_identity(value) }
-widen_local := func(a: I32) returns I64 { value: I64 = a; return value }
+widen_return := func(a: I32) returns I64 { return a.cast(I64) }
+widen_call := func(a: I32) returns I64 { value: I64 = a.cast(I64); return wide_identity(value) }
+widen_local := func(a: I32) returns I64 { value: I64 = a.cast(I64); return value }
 widen_unsigned := func(a: U32) returns U64 { mut value: U64 = 0; value = a; return value }
 below := func(a: USize,b: USize) returns Bool { return a < b }
 checks := func(n: USize) returns USize { mut count: USize = 0; mut i: USize = 0; while below(i,n) { i++; count++; if i == n + 3 { break } }; return count }

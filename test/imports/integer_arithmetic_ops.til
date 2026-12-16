@@ -1,15 +1,11 @@
-mode lib<T: Type, Wide: Type, Bits: T>
+mode lib<T: Type, Bits: T>
 
 op_div := func(a: T, b: T) returns T { return a.div(b) }
 relay_div := func(a: T, b: T) returns T { return op_div(a,b) }
-wide_div := func(a: T, b: T) returns Wide { return a.div(b) }
 op_mod := func(a: T, b: T) returns T { return a.mod(b) }
 relay_mod := func(a: T, b: T) returns T { return op_mod(a,b) }
-wide_mod := func(a: T, b: T) returns Wide { return a.mod(b) }
 op_shl := func(a: T, b: T) returns T { return a.shl(b) }
 relay_shl := func(a: T, b: T) returns T { return op_shl(a,b) }
-wide_shl := func(a: T, b: T) returns Wide { return a.shl(b) }
 op_shr := func(a: T, b: T) returns T { return a.shr(b) }
 relay_shr := func(a: T, b: T) returns T { return op_shr(a,b) }
-wide_shr := func(a: T, b: T) returns Wide { return a.shr(b) }
 constant := func(a: T) returns T { return a.div(0).bor(a.mod(0)).bor(a.shl(Bits)).bor(a.shr(Bits).band(0)) }

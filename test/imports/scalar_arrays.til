@@ -27,7 +27,7 @@ bang_I8 := func(a:[8]I8,i:USize) returns I8 { return opI8.bang(a, i) }
 data_I8 := func(a:[8]I8) returns ref U8 { return opI8.data(a) }
 unsafe_read_I8 := func(a:[8]I8,i:USize) returns I8 { return opI8.unsafe_read(a, i) }
 unsafe_write_I8 := func(mut a:[8]I8,i:USize,v:I8) { opI8.unsafe_write(a, i, v) }
-wide_I8 := func(a:[8]I8,i:USize) returns I64 throws OutOfBounds { return opI8.read(a, i)? }
+wide_I8 := func(a:[8]I8,i:USize) returns I64 throws OutOfBounds { return opI8.read(a, i)?.cast(I64) }
 
 length_U8 := func(a:[8]U8) returns USize { return opU8.length(a) }
 borrow_U8 := func(a:[8]U8) returns ref Array(U8,8) { return opU8.borrow(a) }
@@ -41,7 +41,7 @@ bang_U8 := func(a:[8]U8,i:USize) returns U8 { return opU8.bang(a, i) }
 data_U8 := func(a:[8]U8) returns ref U8 { return opU8.data(a) }
 unsafe_read_U8 := func(a:[8]U8,i:USize) returns U8 { return opU8.unsafe_read(a, i) }
 unsafe_write_U8 := func(mut a:[8]U8,i:USize,v:U8) { opU8.unsafe_write(a, i, v) }
-wide_U8 := func(a:[8]U8,i:USize) returns U64 throws OutOfBounds { return opU8.read(a, i)? }
+wide_U8 := func(a:[8]U8,i:USize) returns U64 throws OutOfBounds { return opU8.read(a, i)?.cast(U64) }
 
 length_I16 := func(a:[8]I16) returns USize { return opI16.length(a) }
 borrow_I16 := func(a:[8]I16) returns ref Array(I16,8) { return opI16.borrow(a) }
@@ -55,7 +55,7 @@ bang_I16 := func(a:[8]I16,i:USize) returns I16 { return opI16.bang(a, i) }
 data_I16 := func(a:[8]I16) returns ref U8 { return opI16.data(a) }
 unsafe_read_I16 := func(a:[8]I16,i:USize) returns I16 { return opI16.unsafe_read(a, i) }
 unsafe_write_I16 := func(mut a:[8]I16,i:USize,v:I16) { opI16.unsafe_write(a, i, v) }
-wide_I16 := func(a:[8]I16,i:USize) returns I64 throws OutOfBounds { return opI16.read(a, i)? }
+wide_I16 := func(a:[8]I16,i:USize) returns I64 throws OutOfBounds { return opI16.read(a, i)?.cast(I64) }
 
 length_U16 := func(a:[8]U16) returns USize { return opU16.length(a) }
 borrow_U16 := func(a:[8]U16) returns ref Array(U16,8) { return opU16.borrow(a) }
@@ -69,7 +69,7 @@ bang_U16 := func(a:[8]U16,i:USize) returns U16 { return opU16.bang(a, i) }
 data_U16 := func(a:[8]U16) returns ref U8 { return opU16.data(a) }
 unsafe_read_U16 := func(a:[8]U16,i:USize) returns U16 { return opU16.unsafe_read(a, i) }
 unsafe_write_U16 := func(mut a:[8]U16,i:USize,v:U16) { opU16.unsafe_write(a, i, v) }
-wide_U16 := func(a:[8]U16,i:USize) returns U64 throws OutOfBounds { return opU16.read(a, i)? }
+wide_U16 := func(a:[8]U16,i:USize) returns U64 throws OutOfBounds { return opU16.read(a, i)?.cast(U64) }
 
 length_I32 := func(a:[8]I32) returns USize { return opI32.length(a) }
 borrow_I32 := func(a:[8]I32) returns ref Array(I32,8) { return opI32.borrow(a) }
@@ -83,7 +83,7 @@ bang_I32 := func(a:[8]I32,i:USize) returns I32 { return opI32.bang(a, i) }
 data_I32 := func(a:[8]I32) returns ref U8 { return opI32.data(a) }
 unsafe_read_I32 := func(a:[8]I32,i:USize) returns I32 { return opI32.unsafe_read(a, i) }
 unsafe_write_I32 := func(mut a:[8]I32,i:USize,v:I32) { opI32.unsafe_write(a, i, v) }
-wide_I32 := func(a:[8]I32,i:USize) returns I64 throws OutOfBounds { return opI32.read(a, i)? }
+wide_I32 := func(a:[8]I32,i:USize) returns I64 throws OutOfBounds { return opI32.read(a, i)?.cast(I64) }
 
 length_U32 := func(a:[8]U32) returns USize { return opU32.length(a) }
 borrow_U32 := func(a:[8]U32) returns ref Array(U32,8) { return opU32.borrow(a) }
@@ -97,7 +97,7 @@ bang_U32 := func(a:[8]U32,i:USize) returns U32 { return opU32.bang(a, i) }
 data_U32 := func(a:[8]U32) returns ref U8 { return opU32.data(a) }
 unsafe_read_U32 := func(a:[8]U32,i:USize) returns U32 { return opU32.unsafe_read(a, i) }
 unsafe_write_U32 := func(mut a:[8]U32,i:USize,v:U32) { opU32.unsafe_write(a, i, v) }
-wide_U32 := func(a:[8]U32,i:USize) returns U64 throws OutOfBounds { return opU32.read(a, i)? }
+wide_U32 := func(a:[8]U32,i:USize) returns U64 throws OutOfBounds { return opU32.read(a, i)?.cast(U64) }
 
 length_I64 := func(a:[8]I64) returns USize { return opI64.length(a) }
 borrow_I64 := func(a:[8]I64) returns ref Array(I64,8) { return opI64.borrow(a) }
@@ -206,4 +206,4 @@ bang_Byte := func(a:[8]Byte,i:USize) returns Byte { return opI8.bang(a, i) }
 data_Byte := func(a:[8]Byte) returns ref U8 { return opI8.data(a) }
 unsafe_read_Byte := func(a:[8]Byte,i:USize) returns Byte { return opI8.unsafe_read(a, i) }
 unsafe_write_Byte := func(mut a:[8]Byte,i:USize,v:Byte) { opI8.unsafe_write(a, i, v) }
-wide_Byte := func(a:[8]Byte,i:USize) returns I64 throws OutOfBounds { return opI8.read(a, i)? }
+wide_Byte := func(a:[8]Byte,i:USize) returns I64 throws OutOfBounds { return opI8.read(a, i)?.cast(I64) }

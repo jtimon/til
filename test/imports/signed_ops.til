@@ -2,5 +2,5 @@ mode lib<T: Type>
 
 neg := func(a: T) returns T { return a.neg() }
 abs := func(a: T) returns T { return a.abs() }
-forward_neg := func(a: T) returns I64 { return neg(a) }
-forward_abs := func(a: T) returns I64 { return abs(a) }
+forward_neg := func(a: T) returns T { return neg(a) }
+forward_abs := func(a: T) returns T { return abs(a) }

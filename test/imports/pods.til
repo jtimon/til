@@ -62,7 +62,7 @@ assign_local:=func(n:I32) returns Point {mut p:=Point();p=Point(n=n,value=4);ret
 mutate_nested:=func(mut p:Nested,n:I32){p.point.n=n;p.point.enabled=p.point.enabled.not();p.tail=p.tail+1}
 replace_point:=func(mut p:Nested,replacement:Point){p.point=replacement.clone()}
 read_nested:=func(p:Nested) returns I64 {ref point:Point=p.point;return point.n.cast(I64)+p.tail}
-widen_point:=func(p:Point) returns I64 {wide:I64=p.n;return wide}
+widen_point:=func(p:Point) returns I64 {wide:I64=p.n.cast(I64);return wide}
 layout_point:=func() returns USize {return Point.size()}
 layout_nested:=func() returns USize {return Nested.size()}
 pod_gpr:=func(a:I64,b:I64,c:I64,d:I64,e:I64,f:I64,shallow p:FloatWide,last:F32,tag:I64) returns I64 {return a+b+c+d+e+f+p.b+p.a.cast(I64)+last.cast(I64)+tag}

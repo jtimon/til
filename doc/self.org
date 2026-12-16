@@ -731,6 +731,12 @@
   source paths. Emission follows unit/declaration order, not pointer ordering.
   Source contexts are restored per body for diagnostics and runtime literals.
 
+  Reachable methods on core records use their prepared bodies, including
+  ~Expr~ construction, recursive clone and delete, and child transfers through
+  ~Vec(Expr)~. A bare variant of an explicitly tagged enum, such as
+  ~NodeType.FCall~, sets the tag and leaves payload storage zeroed. A
+  constructor call evaluates and transfers its payload.
+
   Public namespace symbols use the C spelling Owner_member; collisions with
   another source callable are diagnosed. Imported unsupported bodies that are
   not reachable in an executable need not be emitted. Typed callable values and indirect calls use the existing

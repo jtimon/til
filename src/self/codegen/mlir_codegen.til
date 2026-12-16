@@ -1238,15 +1238,6 @@ priv mlir_scalar_core_body := func(name:Str,fd:FunctionDef,lp:LoadedProgram) ret
     return true
 }
 
-// REM: Members of the variadic Str collector, Vec(Str) (#330).
-priv mlir_vec_member := func(name:Str) returns Bool {
-    switch name {
-    case "new", "with_capacity", "zeroed", "len", "unsafe_get", "unsafe_set", "get", "set", "push", "append", "clear", "delete", "clone",
-        "slice", "slice_from", "as_slice", "remove_at": return true
-    case: return false
-    }
-}
-
 priv mlir_string_array_member := func(name:Str) returns Bool {
     switch name {
     case "new", "len", "unsafe_get", "get", "unsafe_set", "set", "delete", "clone", "to_vec",
@@ -1303,8 +1294,7 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     ref name : Str = def_ns_name_at(definition,j)
                     core_array := element.is(Type.None).not()
                     mut array_member := core_array.and(mlir_string_array_member(name))
-                    if mlir_value_vec(dd.name, lp) { array_member = mlir_vec_member(name) }
-                    if mlir_container_owner(dd.name) { array_member = true }
+                    if mlir_value_vec(dd.name, lp) || mlir_container_owner(dd.name) { array_member = true }
                     if element.is(Type.Primitive) && (name == "len" || name == "get" || name == "unsafe_get" || name == "set" || name == "unsafe_set") { array_member = false }
                     // The frontend's derived methods are real bodies: lt calls
                     // the declared cmp, and enum formatting calls payload methods.
@@ -1331,7 +1321,7 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                 synthetic:=lp.ctx.generic_func_synth_names.has(dd.name)
                 if dd.name=="concat3" || dd.name=="format" || dd.name=="swap_bytes" || dd.name=="print" || dd.name=="println"
                     || dd.name=="panic" || dd.name=="assert" || dd.name=="expect"
-                    || dd.name=="TODO" || dd.name=="UNREACHABLE" || synthetic {
+                    || dd.name=="TODO" || dd.name=="UNREACHABLE" || dd.name=="adopt_from" || dd.name=="member_name_of" || synthetic {
                     mut source_path:=unit.path.clone()
                     if synthetic {source_path=mlir_generic_source(dd,lp)}
                     functions.push(own MlirCallable(path=unit.path.clone(),source_path=source_path,declaration=i,
@@ -1341,11 +1331,7 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
             }
             if is_struct_or_enum(stmt).not() {continue}
             ref dd:Declaration=decl_of(stmt)
-            vec_owner := mlir_value_vec(dd.name, lp)
-            container := mlir_container_owner(dd.name)
             numeric := is_primitive(type_from_name_init_name(dd.name, lp.ctx.scope, lp.ctx.symbols))
-            if numeric.or(dd.name=="Str").or(vec_owner).or(container).or(dd.name=="IntegerOverflow").or(dd.name=="DivideByZero")
-                .or(dd.name=="OutOfBounds").or(dd.name=="Tuple").or(dd.name=="Type").or(dd.name=="Primitive").not() {continue}
             ref definition:Expr=stmt.children[0]
             ref members:Vec(Declaration)=def_ns_decls(definition)
             for j, member : Declaration in members {
@@ -1364,10 +1350,6 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                         "from_byte", "from_codepoint", "get_char", "strip_prefix", "strip_suffix", "replace":
                     case: continue
                     }
-                } else if vec_owner {
-                    if mlir_vec_member(name).not() {continue}
-                } else if container {
-                    if funcdef_of(value).sig.func_type.is(FuncType.Func).not() { continue }
                 } else if dd.name == "Tuple" {
                     switch name {
                     case "new", "len", "get", "get_checked", "expect_type", "scalar_type_name", "push", "push_type_name",
@@ -1375,7 +1357,10 @@ priv mlir_callable_inventory := func(lp: LoadedProgram, names: Set(Str)) returns
                     case: continue
                     }
                 } else if numeric.not() {
-                    if name != "clone" && name != "delete" && mlir_comparison_member(name).not() { continue }
+                    // Core records have ordinary prepared bodies too, including
+                    // recursive AST lifecycle methods. Only emit reached ones.
+                    ref fd : FunctionDef = funcdef_of(value)
+                    if fd.sig.func_type.is(FuncType.Func).not() || fd.is_enum_variant_ctor { continue }
                 } else if name == "safe_div" || name == "safe_add" || name == "safe_sub" || name == "safe_mul" {
                     if funcdef_of(value).sig.func_type.is(FuncType.Func).not() { continue }
                 } else if name=="to_str" && mlir_integer_type(type_from_name_init_name(dd.name,lp.ctx.scope,lp.ctx.symbols)) {
@@ -2027,7 +2012,9 @@ priv mlir_enum_constructor := proc(e : Expr, definition : Expr, index : I32, bor
         value = mlir_value(state, format("llvm.insertvalue ", tag, ", ", value, "[0] : ", t))
     }
     payload := enum_variant_type(definition, index)
-    if payload.len() > 0 {
+    // A bare tagged variant denotes the discriminant with zeroed storage.
+    // Only a constructor call supplies a payload to evaluate and transfer.
+    if payload.len() > 0 && e.node_type.is(NodeType.FCall) {
         pt := type_from_name_init_name(payload, lp.ctx.scope, lp.ctx.symbols)
         native := mlir_type(pt, lp)
         if native.len() == 0 || native == "void" { return mlir_error(e, "unsupported enum payload type", lp) }
@@ -2376,7 +2363,9 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
         if is_enum_type(e.til_type()) && builder_fa_is_ns(e, lp.ctx) {
             ref definition : Expr = codegen_enum_definition(e.til_type(), lp.ctx).unwrap()
             index := codegen_enum_variant_index(e, type_name_ref(e.til_type(), lp.ctx.symbols), definition, lp.ctx.symbols)
-            if index >= 0 && enum_variant_type(definition, index).len() == 0 { return mlir_enum_constructor(e, definition, index, borrow, state, lp) }
+            if index >= 0 && (enum_variant_type(definition, index).len() == 0 || enum_is_niche(definition).not()) {
+                return mlir_enum_constructor(e, definition, index, borrow, state, lp)
+            }
         }
         if type_is_callable_storage(e.til_type()) {
             signature := mlir_callable_signature(e, state, lp)
