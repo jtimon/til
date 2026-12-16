@@ -121,7 +121,9 @@ IndexedI32Collection := struct {
     count : I32 = 3
 namespace:
     len := func(self: IndexedI32Collection) returns I32 { return self.count }
-    get := func(self: IndexedI32Collection, i: I32) returns I64 {
+    // #536: the get a for-in reads through throws OutOfBounds or KeyNotFound.
+    get := func(self: IndexedI32Collection, i: I32) returns I64 throws OutOfBounds {
+        if i.lt(0).or(i >= self.count) { throw OutOfBounds() }
         return i.cast(I64) * self.count.cast(I64)
     }
 }
@@ -141,6 +143,39 @@ test_for_index_custom_once := test() {
     }
     assert_eq(I32, count, 3)
     assert_eq(I64, calls, 1)
+}
+
+// #536: a for-in over a collection with no unsafe_get reads through get,
+// which must throw one of the two lookup errors, as a subscript's does.
+PlainGetCollection536 := struct {
+    count : I32 = 3
+namespace:
+    len := func(self: PlainGetCollection536) returns I32 { return self.count }
+    get := func(self: PlainGetCollection536, i: I32) returns I64 { return i.cast(I64) * self.count.cast(I64) }
+}
+
+test_for_in_plain_get := test_error("type 'PlainGetCollection536' get() must declare 'throws OutOfBounds' or 'throws KeyNotFound' for for-in") {
+    for value : I64 in PlainGetCollection536() { println(value.to_str()) }
+}
+
+// #536: Range.get throws OutOfBounds, so a Range value is subscripted like
+// any other collection; a for-in over one reads through unsafe_get.
+test_range_value_get := test() {
+    span := 2..5
+    assert_eq(U64, span[1], 3)
+    assert_eq(U64, span[2], 4)
+    mut sum : U64 = 0
+    for value : U64 in span { sum = sum + value }
+    assert_eq(U64, sum, 9)
+    down := 5..2
+    assert_eq(U64, down[1], 4)
+    mut caught := false
+    missing := span.get(3)?
+    catch (err: OutOfBounds) {
+        caught = true
+    }
+    assert(caught)
+    assert_eq(U64, missing, 0)
 }
 
 test_for_in_break := test() {

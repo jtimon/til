@@ -2,6 +2,7 @@ mode lib
 
 import("bool")
 import("numbers")
+import("str")
 
 /// Integer interval from start (inclusive) to end (exclusive).
 Range := struct {
@@ -20,7 +21,16 @@ namespace:
     }
 
     /// The i-th value in the range (start+i or start-i for reverse).
-    get := func(self: Range, i: U64) returns U64 {
+    /// Throws ~OutOfBounds~ when ~i~ is not below ~len()~, so ~range[i]~
+    /// panics on a bad index as every other subscript does (#536).
+    get := func(self: Range, i: U64) returns U64 throws OutOfBounds {
+        if i >= self.len() { throw OutOfBounds() }
+        return self.unsafe_get(i)
+    }
+
+    /// The i-th value with no bounds check: the caller guarantees
+    /// ~i < len()~. A for-in loop over a Range value reads through this.
+    unsafe_get := func(self: Range, i: U64) returns U64 {
         if self.start <= self.end {
             return self.start + i
         }

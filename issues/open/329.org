@@ -97,12 +97,98 @@
       ("Step 3 measurement, second round"): it rejects 36 to 76 statements
       of the compiler itself, so the recommendation is the documented
       limit.
-   2. Step 6: views of ref-element containers (~Vec(ref T)~ /
-      ~Array(ref T)~ have no ~slice~ yet), unless that is declared out of
-      scope; then the post-mortem and the move to fixed/. The layout note
-      is in doc/ffi.org ("Passing a slice to C", 2026-12-15) and the
-      tutorial covers slices in chapter 9.
+      The human's answer when asked (2026-12-16): "for 1, yeah, we emit an
+      error". Read as: build the rule, in its narrowest measured form, and
+      rewrite the statements of the compiler it rejects. To be confirmed
+      before it is built; it comes after step 6.
+   2. Step 6: views of ref-element containers. Decided by the human on
+      2026-12-16: it is built in this issue, not split off. See "Step 6
+      plan: ref-element views" below. Then the post-mortem and the move to
+      fixed/. The layout note is in doc/ffi.org ("Passing a slice to C",
+      2026-12-15) and the tutorial covers slices in chapter 9.
    3. Writable slices: done 2026-12-12, see Progress.
+
+*** Step 6 plan: ref-element views (2026-12-16)
+
+   What exists (checked on master f9b1dab, interpreted):
+
+   #+begin_src til
+   a := "x"
+   b := "y"
+   mut refs := Vec(ref Str).new()      // works: pointer slots, borrows
+   refs.push(a)
+   refs.push(b)
+   println(refs[1])                    // works: y
+   view := refs[..]                    // error: no method 'as_slice' for type 'Vec__ref_Str'
+   names : []ref Str = refs[..]        // error: '[]' needs an element type: write '[]T'
+   more : [..]ref Str = Vec(ref Str).new()   // the same parser error
+   lit := [..]ref Str.[a, b]           // error: unexpected token ']'
+   mut pair := Array(ref Str, 2).new()
+   pair[0] = a                         // error: 'own' on argument but parameter 'val' is not 'own'
+   pair.set(0, a)!                     // works
+   #+end_src
+
+   So four things are missing, and each is its own step. A step is one
+   commit unless the bootstrap needs a preparation commit first (the
+   compiler's sources may only use a form once the previous compiler
+   accepts it).
+
+   1. The view type. ~Slice(T)~ gets a ref-element branch, as ~Vec~ and
+      ~Array~ have (~type_arg_is_ref(T)~ in src/core/slice.til):
+      - Layout: still ~ref data~ plus ~count~, but ~data~ points at POINTER
+        slots (~UPtr.size()~ each; ~T.size()~ for an interface element, as
+        in vec.til), not at the elements.
+      - ~unsafe_get~ / ~get~ return the referent (~ref T~, or ~ref mut T~
+        for a ~Slice(ref mut T)~), reading through the slot the way
+        ~vec_ref_unsafe_get~ does. ~get~ throws ~OutOfBounds~ (#536).
+      - ~unsafe_set~ / ~set~ take the element BORROWED (~val: T~) and store
+        the pointer; legal only through a ~mut~ view of a ~mut~ owner, the
+        rule value slices already have.
+      - ~len~, ~is_empty~, ~slice~, ~slice_from~, ~as_slice~ as today.
+        ~clone~ copies the two words; ~delete~ frees nothing.
+      - ~as_slice~, ~slice~ and ~slice_from~ on the ref branches of ~Vec~
+        and ~Array~, so ~refs[..]~, ~refs[1..]~ and ~refs[1..3]~ work
+        through the existing subscript sugar.
+      - For-in over a ~[]ref T~ reads through ~unsafe_get~.
+   2. Lifetimes. A view of a ref-element container has two things it
+      depends on, and both must be checked the same interpreted and
+      compiled:
+      - The container, for the slots: exactly the rule every view has (the
+        owner is kept alive through the view's last use; no return of a
+        view of a local; no store into longer-lived storage).
+      - The referents, for what the slots point at: reading ~view[i]~
+        yields a borrow of the REFERENT, not of the container, as
+        ~Vec(ref T).get~ does today. Writing ~view[i] = x~ through a ~mut~
+        view deposits a borrow into the OWNER, so ~x~ must outlive the
+        container the view came from, not just the view -- the deposit
+        check ~Vec(ref T).push~ / ~set~ already have, reached through the
+        view's origin.
+      Error tests for each: a view of a local ref container returned; a
+      short-lived value deposited through a view; a write through a view of
+      a read-only owner.
+   3. Spellings. ~[]ref T~, ~[..]ref T~ and ~[N]ref T~ (and ~ref mut~) in
+      type position and in value position, lowering to ~Slice(ref T)~,
+      ~Vec(ref T)~ and ~Array(ref T, N)~. The value-position rule ("the
+      element name touches the ~]~") extends to the ~ref~ keyword touching
+      it: ~[..]ref Str.new()~. ~returns ref []ref T~ keeps the outer ~ref~
+      as the result's qualifier.
+   4. Literals and stores:
+      - ~[..]ref Str.[a, b]~ and ~[2]ref Str.[a, b]~, and a bare literal
+        under a declared type (~refs : [..]ref Str = [a, b]~). The elements
+        are borrowed, so each must be a place (a variable, a field, a
+        ref-returning call), not a temporary -- the rule a ~ref~ payload
+        already has. ~[]ref T.[...]~ stays "a slice has no literal".
+      - ~refs[i] = a~. The parser writes every subscript store as
+        ~set(i, own a)~; a ref-element ~set~ takes its value borrowed. The
+        ~own~ of a subscript store has to follow the resolved ~set~'s
+        parameter instead of being unconditional.
+   5. Docs and tests: test/slices.til and the error files above; tutorial
+      chapter 9 and doc/concepts/ownership.org ("Borrowed slices"); in
+      doc/ffi.org, that a ~[]ref T~'s ~data~ is an array of POINTERS.
+
+   Not in this plan: a ~Slice(ref T)~ made from a value container (a view
+   whose slots are built on the fly). ~values[..]~ stays a ~[]T~; a
+   ~[]ref T~ only views a container that already stores borrows.
 
 *** Known limits (2026-12-02)
 
@@ -527,7 +613,8 @@
    - The H2 rule. The one first recommended (any ~mut~ use of the owner)
      was measured and is not usable; the narrower proposal and the
      alternative are under "Step 3 measurement".
-   - Whether views of ~Vec(ref T)~ / ~Array(ref T)~ belong to this issue.
+   - (Settled 2026-12-16: views of ~Vec(ref T)~ / ~Array(ref T)~ belong to
+     this issue; see "Step 6 plan: ref-element views".)
 
    Settled by step 5 (2026-12-02): the open-bound forms are methods, so the
    sugar never evaluates the receiver twice -- ~slice(low, high)~,

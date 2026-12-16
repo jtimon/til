@@ -1,6 +1,7 @@
 mode lib
 
 // Type-check only. The native API can invalidate the pointed-to value.
+// The gets are plain methods, called as such: a subscripted get throws (#536).
 release_item := ext_proc(mut value: I32) {}
 acquire_item := ext_proc() returns ref mut I32 {}
 
@@ -17,7 +18,7 @@ namespace:
 bad := proc() returns ref I32 {
     ref mut data: I32 = acquire_item()
     owner := Resource(data = data)
-    return owner[0]
+    return owner.get(0)
 }
 
 View := struct {
@@ -28,7 +29,7 @@ namespace:
 
 good := func(data: I32) returns ref I32 {
     view := View(data = data)
-    return view[0]
+    return view.get(0)
 }
 
 Storage := struct { ref mut data: I32; ref sibling: I32 }

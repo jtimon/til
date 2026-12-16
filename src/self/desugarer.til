@@ -1927,12 +1927,14 @@ priv validate_one_fcall_consolidated := proc(
     // #392 follow-up: a bang still set HERE means the lowering above found no
     // throw types for the callee -- the `!` is redundant. For a `!` the user
     // wrote, saying so is the point. For the one the parser synthesized out of
-    // `x[i]`, it is not: nothing at parse time knows whether the resolved
-    // `get` throws, and a type whose get does not (Tuple, or any user type
-    // with a plain `get`) could not be subscripted at all -- the error pointed
-    // at a column where the source has no `!`. Drop it and let the call stand:
-    // `x[i]` on a non-throwing get is just the call, which is what a reader
-    // expects it to be.
+    // a subscript, it is not: the source has no `!` at that column to remove.
+    // Drop it and let the call stand:
+    // - `x[i] = v` stores through `set` and `x[..]` views through `as_slice`,
+    //   neither of which has to be able to fail (Map.set inserts).
+    // - `x[i]` reads through `get`, and #536 makes every subscripted `get`
+    //   throw OutOfBounds or KeyNotFound. One that throws nothing is rejected
+    //   by the typer (check_subscript_get_throws), where the receiver's type
+    //   is known and the error can name it.
     if is_bang_left.and(is_subscript) {
         switch e.node_type {
         case .FCall(fcd_sub):

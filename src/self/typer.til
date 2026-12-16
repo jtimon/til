@@ -3069,6 +3069,7 @@ priv infer_field_access_fcall := proc(mut scope: TypeScope, mut e: Expr, in_func
             }
         }
         validate_fcall_own_args_for_fdef(scope, e, ns_fdef, ctx)
+        if method == "get" { check_subscript_get_throws(e, obj3_sname, ns_fdef, ctx) }
         if is_iface.and(ns_fdef.auto_generated.not())
             .and(ns_fdef.sig.func_type.is_ext().or(ns_fdef.sig.func_type.is_plain()
                 .and(ns_fdef.sig.params.len().gt(0))
@@ -17115,6 +17116,23 @@ priv narrow_dynamic := func(mut expr: Expr, target: Type) {
     expr.set_til_type(target)
 }
 
+// #536: the `get` a subscript or a for-in loop calls throws exactly one of
+// the two lookup errors. `thrown` is that get's declared list.
+get_throws_fit_rule := func(thrown: Vec(Str)) returns Bool {
+    if thrown.len() != 1 { return false }
+    return thrown[0].eq("OutOfBounds").or(thrown[0].eq("KeyNotFound"))
+}
+
+// #536: `x[i]` is `x.get(i)!`, and the `get` it reaches must be one whose
+// failure the `!` turns into a panic: a lookup that throws OutOfBounds or
+// KeyNotFound. A `get` that throws nothing, or something else, is an
+// ordinary method -- callable as `x.get(i)`, not subscriptable.
+priv check_subscript_get_throws := proc(fcall: Expr, type_name: Str, get_def: FunctionDef, mut ctx: Context) {
+    if fcall_of(fcall).is_subscript.not() { return }
+    if get_throws_fit_rule(get_def.sig.throw_types) { return }
+    fcall.type_error(format("cannot subscript '", type_name, "': its get() must declare 'throws OutOfBounds' or 'throws KeyNotFound'"), ctx)
+}
+
 fcall_is_get_method := func(fcall: Expr, symbols: SymbolPool) returns Bool {
     if fcall.node_type.is(NodeType.FCall).not() { return false }
     if fcall.children.len() == 0 { return false }
@@ -18946,6 +18964,12 @@ priv desugar_for_in_collection_stmt := proc(mut scope: TypeScope, mut body: Expr
     }
     get_returns_ref = get_def.sig.return_own_type.is(OwnType.Ref)
     get_throws = get_def.sig.throw_types.len() > 0
+    // #536: a for-in that reads through `get` (the collection has no
+    // unchecked `unsafe_get`) needs the same `get` a subscript does.
+    if method_name.eq("get").and(get_throws_fit_rule(get_def.sig.throw_types).not()) {
+        stmt.type_error(format("type '", type_name, "' get() must declare 'throws OutOfBounds' or 'throws KeyNotFound' for for-in"), ctx)
+        return false
+    }
     if get_throws {
         for gtn : Str in get_def.sig.throw_types {
             get_throw_types.push(own gtn.clone())

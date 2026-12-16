@@ -29,9 +29,15 @@ lives, and step-by-step recipes for adding more throwing methods.
      local of type ~T~ inside ~body~. For struct ~T~, ~err.field~
      resolves to the struct's fields.
    - Subscript ~a[b]~ desugars to ~a.get(b)!~ at the parser. Any
-     struct/enum whose ~get~ method throws is therefore subscriptable
-     -- no per-type special case in the parser. The desugar is
-     generic in exactly the same way ~a + b -> a.add(b)~ is.
+     struct/enum whose ~get~ method throws ~OutOfBounds~ or
+     ~KeyNotFound~ is therefore subscriptable -- no per-type special
+     case in the parser. The desugar is generic in exactly the same
+     way ~a + b -> a.add(b)~ is. A ~get~ that throws nothing, or
+     another error, is an ordinary method: ~a.get(b)~ calls it, and
+     ~a[b]~ is an error ("cannot subscript 'T': its get() must declare
+     'throws OutOfBounds' or 'throws KeyNotFound'", #536). A for-in
+     over a collection with no ~unsafe_get~ reads through ~get~ and
+     needs the same.
    - Subscript assignment ~a[b] = c~ desugars to ~a.set(b, own c)!~,
      the write-side mirror. Any type whose ~set~ method throws is
      therefore assignable through a subscript; the ~own~ transfers the
