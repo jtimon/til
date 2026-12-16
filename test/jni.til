@@ -122,7 +122,7 @@ check_notes := proc(err: Str) {
 EXPECTED_PATH := "test/JniLibTest.expected"
 
 main := proc(args: ..Str) {
-    // TEMPORARY (#464): make test passes no sanitizer flag; test_asan does.
+    // make test passes no sanitizer flag; test_asan does (#464).
     mut asan := false
     mut run_jvm := true
     for arg : Str in args {

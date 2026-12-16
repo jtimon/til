@@ -1395,11 +1395,11 @@ compiled test fails the ASAN suite, so this document's remaining value is as
 the record of the ownership model and of how the interpreter's value-model
 fixes were found.
 
-Temporary exception ([[file:../../issues/open/464.org][#464]]): ~make test~ and
-~make test_two_pass~ currently run without ASAN while #313's follow-ups
-settle. ~make test_asan~ (also ~make test_asan_full~) explicitly runs the full
-ASAN suite; the native Linux CI jobs use it. The issue records the steps for
-restoring ASAN as the default.
+Exception ([[file:../../issues/fixed/464.org][#464]]): ~make test~ and
+~make test_two_pass~ run without ASAN, because of what the sanitizer costs
+with the cage (#313). ~make test_asan~ (also ~make test_asan_full~) explicitly
+runs the full ASAN suite; CI runs it on every push in its own ~*-asan~ jobs,
+one per host.
 
 ** Sources
 

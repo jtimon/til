@@ -251,9 +251,9 @@ Do not run `make` first. Clean would discard the build, and
 `make two_pass` already builds `bin/til` before using it to regenerate
 `boot/`. See `doc/self.org`, `make help` and the `/build` skill.
 
-TEMPORARY (#464): `make test` and `make test_two_pass` run without
-ASAN. `make test_asan` explicitly runs the full ASAN suite; the native
-Linux CI jobs use it. See `issues/open/464.org` for restoration steps.
+`make test` and `make test_two_pass` run without ASAN (#464).
+`make test_asan` explicitly runs the full ASAN suite; CI runs it in its
+own `*-asan` jobs, one per host, so a leak or heap error shows there.
 
 Session type rule: OpenCode runs locally on the user's worktree/system
 and counts as a LOCAL session. "Remote" sessions mean Claude in the
@@ -365,8 +365,8 @@ before ASAN:
     grep "SUMMARY" tmp/asan.log
 
 Remote sessions may report ASAN numbers for context. The explicit full
-ASAN target is `make test_asan`; see Testing for the temporary #464
-defaults. Do not maintain a separate leak baseline.
+ASAN target is `make test_asan`; see Testing for the #464 defaults.
+Do not maintain a separate leak baseline.
 
 ## Issue Tracking
 

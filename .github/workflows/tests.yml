@@ -119,7 +119,7 @@ jobs:
       # Issue #504: this job builds its own target as every host builds
       # it -- the pinned LLVM (make.til LLVM_RELEASE, cached per release
       # and runner kind) against the Bootlin C library under vendor/linux
-      # -- so bin/til, bin/til_asan and every program the suite builds are
+      # -- so bin/til and every program the suite builds are
       # what any host builds for linux-x64. Run 3203 ran the suite both
       # ways here: 600/600 pinned, on the bin/til (0d732a2689bc) that the
       # other Linux x64 runner listed and the arm64 Mac cross-built. The
@@ -161,7 +161,7 @@ jobs:
           echo "$PWD/vendor/llvm/bin" >> "$GITHUB_PATH"
       - name: Build and run tests
         run: |
-          make test_asan
+          make test_fast
           sha256sum bin/til | tee tmp/til-tested.txt
       - name: Run FASM runtime tests (USize 32 and 64)
         run: |
@@ -639,9 +639,9 @@ jobs:
   # One layout flag (doc/self.org): --usize=32, the compact layout (U32
   # widths, own pointers in the #313 cage), is the default on 64-bit C
   # targets, so every other job runs on it. This job keeps the native
-  # layout alive: make check_usize64 runs the --usize=64 regressions, then
-  # the whole suite through a compiler built --usize=64 (under ASAN), with
-  # every program built --usize=64 too.
+  # layout alive as a producer: a compiler built --usize=64 writes the
+  # hash lists the default one writes. The suite through that compiler
+  # (make check_usize64, under ASAN) is the linux-x64-usize64-asan job.
   linux-x64-usize64:
     needs: doc-gate
     if: needs.doc-gate.outputs.code == 'true'
@@ -662,8 +662,11 @@ jobs:
               echo "$tool: not installed"
             fi
           done
-      - name: Suite through the native-layout compiler
-        run: make check_usize64
+      # The suite through this compiler runs in linux-x64-usize64-asan
+      # (make check_usize64 is an ASAN suite); this job builds the default
+      # til and writes the lists.
+      - name: Build bin/til
+        run: make bin/til
       # Issue #472: the native-layout compiler as a producer. til built
       # --usize=64 is another program than the default til (U64 sizes, native
       # own pointers) and has to write what the default one writes: what it
@@ -795,18 +798,6 @@ jobs:
     if: needs.doc-gate.outputs.code == 'true'
     name: linux-arm64 (native)
     runs-on: ubuntu-24.04-arm
-    # GCC 13's libasan turns detect_stack_use_after_return on by default,
-    # and its fake-stack frames are pathologically slow on this aarch64
-    # runner: a hello_script translate by bin/til_asan takes 77s of pure
-    # user CPU (0.5s without ASAN, 3.5s under ASAN on linux-x64) and 1.2s
-    # with the fake stack off -- the same 1.2s as building the compiler
-    # with --param asan-use-after-return=0, while every other ASAN switch
-    # (stack redzones, use-after-scope, out-of-line checks, globals,
-    # unwinder, quarantine, leak check) leaves it at 65-82s. That 60x
-    # made the suite take 6h here, GitHub's per-job limit (runs 2723-2735
-    # cancelled). Only this job opts out; the x64 suite keeps the check.
-    env:
-      ASAN_OPTIONS: detect_stack_use_after_return=0
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies
@@ -866,7 +857,7 @@ jobs:
           echo "$PWD/vendor/llvm/bin" >> "$GITHUB_PATH"
       - name: Build and run tests
         run: |
-          make test_asan
+          make test_fast
           sha256sum bin/til | tee tmp/til-tested.txt
       - name: Test target build
         run: |
@@ -1055,7 +1046,7 @@ jobs:
   linux-arm64:
     needs: doc-gate
     if: needs.doc-gate.outputs.code == 'true'
-    name: linux-arm64
+    name: linux-arm64 (VM)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -2346,18 +2337,13 @@ jobs:
           reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL" /v DriverVersion /t REG_DWORD /d 1 /f
           reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL" /v Flags /t REG_DWORD /d 1 /f
           reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL" /v Version /t REG_DWORD /d 2 /f
-      # Issue #473: one Windows job, one suite -- the ASAN one, as on the
-      # Linux hosts. It was a second job (windows-x64-asan) on a second
-      # runner, building til again beside a plain make test here; the ASAN
-      # suite is that suite with the memory checks on. llvm-mingw's clang
-      # has AddressSanitizer for mingw: an --asan program imports
-      # libclang_rt.asan_dynamic-x86_64.dll, which the package keeps in
-      # x86_64-w64-mingw32/bin, so that goes on PATH too. No LeakSanitizer
-      # on Windows (as on the Macs): memory errors, not leaks.
-      - name: make test_asan
+      # The suite as users build it, without ASAN: this job cross-builds and
+      # writes hash lists from the same compiler. The ASAN suite is the
+      # windows-x64-asan job.
+      - name: make test_fast
         shell: cmd
         timeout-minutes: 200
-        run: C:\msys64\usr\bin\bash.exe -lc "export PATH=$PWD/vendor/llvm-mingw/bin:$PWD/vendor/llvm-mingw/x86_64-w64-mingw32/bin:$PATH && export JAVA_HOME=$JAVA_HOME_17_X64 && make test_asan"
+        run: C:\msys64\usr\bin\bash.exe -lc "export PATH=$PWD/vendor/llvm-mingw/bin:$PATH && export JAVA_HOME=$JAVA_HOME_17_X64 && make test_fast"
       - name: Check the source paths til.exe bakes
         shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
         run: |
@@ -2635,28 +2621,13 @@ jobs:
   # raylib), so run the no-gui suite -- same reason linux jobs need
   # xvfb. macos-latest is arm64; macos-15-intel is x64.
   #
-  # The suite runs under ASAN (same as linux `make test`, minus gui):
-  # the darwin frontier was heap corruption inside til itself that only
-  # fired on mac-only code paths (the per-arch libffi binding bugs,
-  # fixed); ASAN keeps mac honest the same way it keeps linux honest.
+  # The suite runs here as users build it, without ASAN (as linux
+  # `make test`, minus gui); the ASAN suite of each Mac is its
+  # macos-*-asan job.
   #
-  # Bounded -j: tests.til defaults its parallelism to the core count
-  # (3-4 here), but the suite's memory does not fit that on these
-  # runners -- measured on linux-x64: a small test's ASAN compile peaks
-  # ~1GB and self_translate (til_asan translate src/til.til) peaks
-  # 8.5GB. At default -j the OS silently SIGKILLs a random concurrent
-  # process under memory pressure (empty captured stderr, no crash
-  # report -- a SIGKILL leaves neither), the "churning victim" signature
-  # of every mac failure since the suite went ASAN. -j2 got the roomier
-  # macos-15-intel runner green (run 29149518241); the tighter arm64 M1
-  # runner still lost 3 processes at -j2, so it drops to -j1. If -j1
-  # still OOMs there, the single self_translate process is the ceiling
-  # and the next lever is a smaller ASAN quarantine or running that one
-  # test without ASAN.
-  #
-  # Issue #475: each push asks for ONE macos-latest and ONE macos-15-intel
-  # runner. GitHub runs only a few macOS jobs of an account at once and
-  # cancels a job that waits too long for one (run 3007: "The job was not
+  # Issue #475: each push asks for TWO macos-latest and TWO macos-15-intel
+  # runners: the native job and the ASAN job of each. GitHub runs only a
+  # few macOS jobs of an account at once and cancels a job that waits too long for one (run 3007: "The job was not
   # acquired by Runner of type hosted even after multiple attempts"), so
   # the small mac jobs live inside the native job of their architecture:
   # this one also cross-builds linux from the mac (the steps marked "host
@@ -2715,11 +2686,11 @@ jobs:
           ./bin/make bin/til
           shasum -a 256 bin/til > tmp/til-built.txt
           cat tmp/til-built.txt
-      - name: Build and run tests (no gui, ASAN)
+      - name: Build and run tests (no gui)
         run: |
           clang --version
-          ./bin/make bin/til_asan bin/test_runner bin/plot bin/tests
-          bin/tests --no-gui --til-bin bin/til_asan --asan -j1
+          ./bin/make bin/test_runner bin/plot bin/tests
+          bin/tests --no-gui
           shasum -a 256 bin/til | cmp - tmp/til-built.txt
           # til runs `make` for a vendored archive when it packages an APK,
           # and the Makefile writes bin/til_boot again each time: newer than
@@ -3068,11 +3039,11 @@ jobs:
           ./bin/make bin/til
           shasum -a 256 bin/til > tmp/til-built.txt
           cat tmp/til-built.txt
-      - name: Build and run tests (no gui, ASAN)
+      - name: Build and run tests (no gui)
         run: |
           clang --version
-          ./bin/make bin/til_asan bin/test_runner bin/plot bin/tests
-          bin/tests --no-gui --til-bin bin/til_asan --asan -j2
+          ./bin/make bin/test_runner bin/plot bin/tests
+          bin/tests --no-gui
           shasum -a 256 bin/til | cmp - tmp/til-built.txt
           # til runs `make` for a vendored archive when it packages an APK,
           # and the Makefile writes bin/til_boot again each time: newer than
@@ -3246,6 +3217,323 @@ jobs:
           name: crash-macos-x64
           path: tmp/crash/
           if-no-files-found: ignore
+
+  # The ASAN family: the suite under AddressSanitizer on each host that
+  # runs it, and nothing else. These jobs build for their own machine
+  # only -- no other target, no hash list -- so the producer jobs above
+  # test and hash the compiler and the programs as users build them,
+  # without ASAN, and collect does not wait for these. Each one starts
+  # with its host's own setup steps, copied from the job it is named
+  # after. Leak detection on linux only: no LeakSanitizer on Windows or
+  # the Macs, memory errors there.
+  linux-x64-asan:
+    needs: doc-gate
+    if: needs.doc-gate.outputs.code == 'true'
+    name: linux-x64 (ASAN suite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri clang clang-18 mlir-18-tools
+      - name: Create test tmp directory
+        run: mkdir -p tmp
+      - name: Record the C toolchain
+        run: |
+          for tool in gcc clang ld ar clang-18 mlir-opt-18 mlir-translate-18; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "$tool: $("$tool" --version 2>&1 | head -1)"
+            else
+              echo "$tool: not installed"
+            fi
+          done
+      # The pinned LLVM and C library, as in the linux-x64 job (#504).
+      - name: The pinned LLVM release
+        id: llvm
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_RELEASE := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned LLVM
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm
+          key: llvm-${{ steps.llvm.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: The pinned C library table
+        id: linux-trees
+        shell: bash
+        run: |
+          key=$(sed -n '/^linux_sysroots := /,/^}/p' make.til | sha256sum | cut -c1-16)
+          test -n "$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned C library
+        uses: actions/cache@v4
+        with:
+          path: vendor/linux
+          key: linux-trees-linux-x64-asan-${{ steps.linux-trees.outputs.key }}
+      - name: The pinned LLVM and C library for linux-x64
+        run: |
+          make llvm
+          ./bin/make vendor/linux/linux-x64
+          export PATH="$PWD/vendor/llvm/bin:$PATH"
+          clang --version | grep -q "clang version 23.1.5"
+          echo "$PWD/vendor/llvm/bin" >> "$GITHUB_PATH"
+      - name: Build and run tests (ASAN)
+        run: make test_asan
+
+  # One layout flag (doc/self.org): make check_usize64 runs the --usize=64
+  # regressions, then the whole suite through a compiler built --usize=64
+  # under ASAN, with every program built --usize=64 too.
+  linux-x64-usize64-asan:
+    needs: doc-gate
+    if: needs.doc-gate.outputs.code == 'true'
+    name: linux-x64 (--usize=64, ASAN suite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev xvfb libgl1-mesa-dri clang clang-18 mlir-18-tools
+      - name: Create test tmp directory
+        run: mkdir -p tmp
+      - name: Record the C toolchain
+        run: |
+          for tool in gcc clang ld ar clang-18 mlir-opt-18 mlir-translate-18; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "$tool: $("$tool" --version 2>&1 | head -1)"
+            else
+              echo "$tool: not installed"
+            fi
+          done
+      - name: Suite through the native-layout compiler (ASAN)
+        run: make check_usize64
+
+  linux-arm64-native-asan:
+    needs: doc-gate
+    if: needs.doc-gate.outputs.code == 'true'
+    name: linux-arm64 (native, ASAN suite)
+    runs-on: ubuntu-24.04-arm
+    # GCC 13's libasan turns detect_stack_use_after_return on by default,
+    # and its fake-stack frames are pathologically slow on this aarch64
+    # runner: a hello_script translate by bin/til_asan takes 77s of pure
+    # user CPU (0.5s without ASAN, 3.5s under ASAN on linux-x64) and 1.2s
+    # with the fake stack off -- the same 1.2s as building the compiler
+    # with --param asan-use-after-return=0, while every other ASAN switch
+    # (stack redzones, use-after-scope, out-of-line checks, globals,
+    # unwinder, quarantine, leak check) leaves it at 65-82s. That 60x
+    # made the suite take 6h here, GitHub's per-job limit (runs 2723-2735
+    # cancelled). Only this job opts out; the x64 suite keeps the check.
+    env:
+      ASAN_OPTIONS: detect_stack_use_after_return=0
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libgl1 xvfb libgl1-mesa-dri clang
+      - name: Create test tmp directory
+        run: mkdir -p tmp
+      - name: Record the C toolchain
+        run: |
+          for tool in aarch64-linux-gnu-gcc gcc clang ld ar; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "$tool: $("$tool" --version 2>&1 | head -1)"
+            else
+              echo "$tool: not installed"
+            fi
+          done
+      # The pinned LLVM and C library, as in the linux-arm64 (native) job (#504).
+      - name: The pinned LLVM release
+        id: llvm
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_RELEASE := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned LLVM
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm
+          key: llvm-${{ steps.llvm.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: The pinned C library table
+        id: linux-trees
+        shell: bash
+        run: |
+          key=$(sed -n '/^linux_sysroots := /,/^}/p' make.til | sha256sum | cut -c1-16)
+          test -n "$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned C library
+        uses: actions/cache@v4
+        with:
+          path: vendor/linux
+          key: linux-trees-linux-arm64-native-asan-${{ steps.linux-trees.outputs.key }}
+      - name: The pinned LLVM and C library for linux-arm64
+        run: |
+          make llvm
+          ./bin/make vendor/linux/linux-arm64
+          export PATH="$PWD/vendor/llvm/bin:$PATH"
+          clang --version | grep -q "clang version 23.1.5"
+          echo "$PWD/vendor/llvm/bin" >> "$GITHUB_PATH"
+      - name: Build and run tests (ASAN)
+        run: make test_asan
+
+  windows-x64-asan:
+    needs: doc-gate
+    if: needs.doc-gate.outputs.code == 'true'
+    name: windows-x64 (ASAN suite)
+    runs-on: windows-latest
+    timeout-minutes: 300
+    env:
+      MSYSTEM: UCRT64
+      CHERE_INVOKING: 1
+      MSYS2_PATH_TYPE: inherit
+      GALLIUM_DRIVER: llvmpipe
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install make, cmake and the bootstrap gcc into MSYS2
+        shell: cmd
+        run: C:\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm --needed make mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake && uname -s && gcc --version"
+      # MSYS2 and the pinned llvm-mingw, as in the windows-x64 native job.
+      - name: The pinned llvm-mingw release
+        id: llvm-mingw
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_MINGW_RELEASE := "\(.*\)"$/\1/p' make.til)
+          layout=$(sed -n 's/^LLVM_MINGW_LAYOUT := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          test -n "$layout"
+          echo "release=$release-$layout" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned llvm-mingw
+        id: llvm-mingw-cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm-mingw
+          key: llvm-mingw-${{ steps.llvm-mingw.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Download the pinned llvm-mingw with a bootstrap bin/make
+        if: steps.llvm-mingw-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: C:\msys64\usr\bin\bash.exe -lc "make llvm_mingw && rm -rf bin tmp/boot vendor/libffi/build-windows-x64"
+      - name: Software OpenGL for the GUI tests (Mesa)
+        shell: cmd
+        run: |
+          C:\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-mesa && ls /ucrt64/bin | grep -i -E 'gallium|opengl'"
+          reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL" /v DLL /t REG_SZ /d C:\msys64\ucrt64\bin\libgallium_wgl.dll /f
+          reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL" /v DriverVersion /t REG_DWORD /d 1 /f
+          reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL" /v Flags /t REG_DWORD /d 1 /f
+          reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL" /v Version /t REG_DWORD /d 2 /f
+      # llvm-mingw's clang has AddressSanitizer for mingw: an --asan program
+      # imports libclang_rt.asan_dynamic-x86_64.dll, which the package keeps
+      # in x86_64-w64-mingw32/bin, so that goes on PATH too.
+      - name: make test_asan
+        shell: cmd
+        timeout-minutes: 200
+        run: C:\msys64\usr\bin\bash.exe -lc "export PATH=$PWD/vendor/llvm-mingw/bin:$PWD/vendor/llvm-mingw/x86_64-w64-mingw32/bin:$PATH && export JAVA_HOME=$JAVA_HOME_17_X64 && make test_asan"
+
+  # Bounded -j: tests.til defaults its parallelism to the core count
+  # (3-4 here), but the suite's memory does not fit that on these
+  # runners -- measured on linux-x64: a small test's ASAN compile peaks
+  # ~1GB and self_translate (til_asan translate src/til.til) peaks
+  # 8.5GB. At default -j the OS silently SIGKILLs a random concurrent
+  # process under memory pressure (empty captured stderr, no crash
+  # report -- a SIGKILL leaves neither), the "churning victim" signature
+  # of every mac failure since the suite went ASAN. -j2 got the roomier
+  # macos-15-intel runner green (run 29149518241); the tighter arm64 M1
+  # runner still lost 3 processes at -j2, so it drops to -j1. If -j1
+  # still OOMs there, the single self_translate process is the ceiling
+  # and the next lever is a smaller ASAN quarantine or running that one
+  # test without ASAN.
+  macos-arm64-asan:
+    needs: doc-gate
+    if: needs.doc-gate.outputs.code == 'true'
+    name: macos-arm64 (native, ASAN suite)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create test tmp directory
+        run: mkdir -p tmp
+      - name: Record the C toolchain
+        run: |
+          echo "clang: $(clang --version 2>&1 | head -1)"
+          echo "ld: $(ld -v 2>&1 | head -1)"
+          echo "sdk: $(xcrun --show-sdk-version 2>&1 | head -1)"
+      - name: The pinned LLVM release
+        id: llvm
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_RELEASE := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned LLVM
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm
+          key: llvm-${{ steps.llvm.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Build bin/til with the pinned LLVM
+        run: |
+          make llvm
+          ./bin/make vendor
+          export PATH="$PWD/vendor/llvm/bin:$PATH"
+          clang --version
+          clang --version | grep -q "clang version 23.1.5"
+          ld64.lld --version
+          rm -rf vendor/libffi/build-macos-arm64 vendor/nng/build-macos-arm64
+          ./bin/make vendor/libffi/build-macos-arm64/.libs/libffi.a vendor/nng/build-macos-arm64/libnng.a
+          ./bin/make bin/til
+          shasum -a 256 bin/til > tmp/til-built.txt
+          cat tmp/til-built.txt
+      - name: Build and run tests (no gui, ASAN)
+        run: |
+          clang --version
+          ./bin/make bin/til_asan bin/test_runner bin/plot bin/tests
+          bin/tests --no-gui --til-bin bin/til_asan --asan -j1
+
+  macos-x64-asan:
+    needs: doc-gate
+    if: needs.doc-gate.outputs.code == 'true'
+    name: macos-x64 (native, ASAN suite)
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create test tmp directory
+        run: mkdir -p tmp
+      - name: Record the C toolchain
+        run: |
+          echo "clang: $(clang --version 2>&1 | head -1)"
+          echo "ld: $(ld -v 2>&1 | head -1)"
+          echo "sdk: $(xcrun --show-sdk-version 2>&1 | head -1)"
+      - name: The pinned llvm-mingw release
+        id: llvm-mingw
+        shell: bash
+        run: |
+          release=$(sed -n 's/^LLVM_MINGW_RELEASE := "\(.*\)"$/\1/p' make.til)
+          layout=$(sed -n 's/^LLVM_MINGW_LAYOUT := "\(.*\)"$/\1/p' make.til)
+          test -n "$release"
+          test -n "$layout"
+          echo "release=$release-$layout" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned llvm-mingw
+        uses: actions/cache@v4
+        with:
+          path: vendor/llvm-mingw
+          key: llvm-mingw-${{ steps.llvm-mingw.outputs.release }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Build bin/til with llvm-mingw's clang
+        run: |
+          make llvm_mingw
+          ./bin/make vendor
+          mkdir -p tmp/mac-tools
+          for tool in clang llvm-ar llvm-ranlib llvm-nm llvm-objcopy; do ln -sf "$PWD/vendor/llvm-mingw/bin/$tool" "tmp/mac-tools/$tool"; done
+          ln -sf "$PWD/vendor/llvm-mingw/bin/lld" tmp/mac-tools/ld64.lld
+          ln -sf "$PWD/vendor/llvm-mingw/bin/lld" tmp/mac-tools/ld.lld
+          export PATH="$PWD/tmp/mac-tools:$PATH"
+          clang --version
+          clang --version | grep -q "clang version 23.1.5"
+          ld64.lld --version
+          rm -rf vendor/libffi/build-macos-x64 vendor/nng/build-macos-x64
+          ./bin/make vendor/libffi/build-macos-x64/.libs/libffi.a vendor/nng/build-macos-x64/libnng.a
+          ./bin/make bin/til
+          shasum -a 256 bin/til > tmp/til-built.txt
+          cat tmp/til-built.txt
+      - name: Build and run tests (no gui, ASAN)
+        run: |
+          clang --version
+          ./bin/make bin/til_asan bin/test_runner bin/plot bin/tests
+          bin/tests --no-gui --til-bin bin/til_asan --asan -j2
 
   # Issue #473 (C3): one place that says what every producer delivered and
   # whether their outputs agree. It runs whatever the producers' results
