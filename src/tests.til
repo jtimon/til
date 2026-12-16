@@ -2947,141 +2947,23 @@ main := proc(args: ..Str) returns I64 {
     // Each backend runs once; its assertions check both the file's total and
     // the focused messages. A diagnostic that appeared, vanished, or moved
     // backends cannot silently trade places with an unrelated diagnostic.
-    // #381: strict body-sweep lookup reports the ineligible generated method
-    // exactly once; provisional field inference must not duplicate it. Count
-    // both properties from the same interpreter output.
-    // #358: array()/vec() plain elements are checked at the offending element;
-    // the third case pins that array(Str, 1) is rejected rather than coerced.
-    // #342: a splat whose elements do not match is reported, not passed
-    // through to crash the callee -- four variadic shapes, the two literals,
-    // and a Vec source, which the two backends used to disagree about. That
-    // history is why this one is paired rather than left interpret-only.
-    // #275 step 3: byte-copying a managed aggregate duplicates its owned
-    // pointers. Both the naked source and the `to_ptr` laundering are
-    // rejected, and the needle is separate from the total above so the two
-    // cannot silently trade places with an unrelated diagnostic. Paired
-    // because a ban the compiled backend did not also enforce would let the
-    // duplication through in exactly the builds that keep the bytes.
-    // #372: returning a Str view of an owned local is a use-after-free the
-    // caller cannot see. Three shapes -- direct, view-of-view, and chained
-    // in one expression -- and the needle is separate from the total so a
-    // silent trade with an unrelated diagnostic shows up. Paired because
-    // the compiled backend is where the freed bytes are actually read.
-    // #373: dyn_call dispatching `delete` over an owned local releases it
-    // twice -- once through the dispatched body, once through the local's
-    // own scheduled delete -- and `own` cannot mark the transfer because
-    // dyn_call's parameter is not own. A runtime fixture would abort the
-    // suite rather than fail it, so the diagnostic IS the pinned behaviour.
-    // #389: T.delete(own <inline field>, true) frees a pointer into the
-    // middle of the holder -- the field is stored by value, so call_free
-    // makes the callee's tail free an interior address. Both backends abort,
-    // and only when the field's contents were heap-allocated, which is what
-    // made it look intermittent.
-    // #390: free(own <managed field>) reached through a FIELD. Two kinds,
-    // two different wrongs: an inline field hands free an address inside the
-    // holder (abort interpreted, a raw gcc error compiled), an owned field
-    // frees its box and leaks what it owned. The needle counts both.
-    // #392 follow-up: an aggregate at a plain or `mut` `: Dynamic` binding,
-    // whatever its size. Its own needle, because the rule stopped being about
-    // width: a struct that FITS in a word is still not a word, and four
-    // spellings of it (alias, mut, constructor, call) died in the C compiler
-    // while the interpreter took all four. Paired for the reason #342's rows
-    // are -- this is a diagnostic the two backends have to agree on, and the
-    // shape it covers is one they used to fail differently.
-    // #415: an own transfer of a deferred closure's capture, Ref or own.
-    // Both backends used to accept it and then free the slot twice.
+    // test/typer_errors.til holds only the cases that could not move to
+    // test/test_error/typer.til (#526); the file's header says which and why.
+    // Everything else it used to count here -- and the history that was
+    // written above these rows, case by case -- is one test_error per case
+    // in that file, with each message and where it is reported.
     add_counts(tests, "typer_errors_interp", "typer",
         format(til_bin, " interpret test/typer_errors.til"),
-        CountCheck(needle = "error:", expected_count = 312),
-        CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
-        CountCheck(needle = "borrows storage it does not own", expected_count = 2),
-        CountCheck(needle = "cannot take a writable borrow:", expected_count = 4),
-        CountCheck(needle = "cannot return a reference into owned parameter", expected_count = 1),
-        CountCheck(needle = "func cannot call proc 'TErrProcDispatch.announce'", expected_count = 1),
-        CountCheck(needle = "cannot mutate the interface payload", expected_count = 2),
-        CountCheck(needle = "func cannot call proc 'TErrDefaultProc.announce'", expected_count = 1),
-        CountCheck(needle = "does not match the signature of", expected_count = 16),
-        CountCheck(needle = "is() compares only the enum tag", expected_count = 2),
-        CountCheck(needle = "is null inside this catch", expected_count = 1),
-        CountCheck(needle = "can be null here", expected_count = 1),
-        CountCheck(needle = "index binding cannot be 'mut'", expected_count = 1),
-        CountCheck(needle = "index binding type must match", expected_count = 1),
-        CountCheck(needle = "error: numeric literal", expected_count = 11),
-        CountCheck(needle = "no value parameter mentions it", expected_count = 2),
-        CountCheck(needle = "no named signature", expected_count = 1),
-        CountCheck(needle = "conflicting evidence", expected_count = 2),
-        CountCheck(needle = "cannot call method 'to_str' on Dynamic value", expected_count = 1),
-        CountCheck(needle = "literal element", expected_count = 3),
-        CountCheck(needle = "splat of", expected_count = 7),
-        CountCheck(needle = "a literal with a '..' element has no fixed length", expected_count = 1),
-        CountCheck(needle = "memcpy duplicates", expected_count = 2),
-        CountCheck(needle = "the result is a view sharing", expected_count = 5),
+        CountCheck(needle = "error:", expected_count = 17),
+        CountCheck(needle = "the result is a view sharing", expected_count = 2),
         CountCheck(needle = "of mut global 'TERR421_PRIV_MG'", expected_count = 1),
-        CountCheck(needle = "of mut global", expected_count = 2),
-        CountCheck(needle = "dyn_call cannot delete the local", expected_count = 1),
-        CountCheck(needle = "frees the middle of the holder", expected_count = 1),
-        CountCheck(needle = "does not free managed type", expected_count = 2),
-        CountCheck(needle = "cannot return a borrow of local", expected_count = 2),
-        CountCheck(needle = "cannot store a borrow of local", expected_count = 1),
-        CountCheck(needle = "cannot return ref variable from non-ref function", expected_count = 2),
-        CountCheck(needle = "cannot pass ref variable to 'own' parameter", expected_count = 2),
-        CountCheck(needle = "cannot reassign ref binding", expected_count = 1),
-        CountCheck(needle = "cannot be instantiated; construct a struct or enum", expected_count = 1),
-        CountCheck(needle = "cannot be 'shallow'", expected_count = 2),
-        CountCheck(needle = "does not implement '", expected_count = 2),
-        CountCheck(needle = "is bounded by", expected_count = 1),
-        CountCheck(needle = "inherits default", expected_count = 2),
-        CountCheck(needle = "the box's lifecycle is generated", expected_count = 2),
-        CountCheck(needle = "needs a type parameter that the signature uses as a type", expected_count = 1),
-        CountCheck(needle = "binds the owned pointer field", expected_count = 3),
-        CountCheck(needle = "where the address belongs", expected_count = 5),
-        CountCheck(needle = "not the address", expected_count = 3),
-        CountCheck(needle = "is an aggregate, not a word", expected_count = 5),
-        CountCheck(needle = "cannot pass capture", expected_count = 3))
+        CountCheck(needle = "of mut global", expected_count = 2))
     add_counts(tests, "typer_errors_build", "typer",
         format(til_bin, " build", asan_flag, " test/typer_errors.til"),
-        CountCheck(needle = "error:", expected_count = 312),
-        CountCheck(needle = "for-in value 'terr514_", expected_count = 3),
-        CountCheck(needle = "borrows storage it does not own", expected_count = 2),
-        CountCheck(needle = "cannot take a writable borrow:", expected_count = 4),
-        CountCheck(needle = "cannot return a reference into owned parameter", expected_count = 1),
-        CountCheck(needle = "func cannot call proc 'TErrProcDispatch.announce'", expected_count = 1),
-        CountCheck(needle = "cannot mutate the interface payload", expected_count = 2),
-        CountCheck(needle = "func cannot call proc 'TErrDefaultProc.announce'", expected_count = 1),
-        CountCheck(needle = "does not match the signature of", expected_count = 16),
-        CountCheck(needle = "is() compares only the enum tag", expected_count = 2),
-        CountCheck(needle = "is null inside this catch", expected_count = 1),
-        CountCheck(needle = "can be null here", expected_count = 1),
-        CountCheck(needle = "index binding cannot be 'mut'", expected_count = 1),
-        CountCheck(needle = "index binding type must match", expected_count = 1),
-        CountCheck(needle = "error: numeric literal", expected_count = 11),
-        CountCheck(needle = "literal element", expected_count = 3),
-        CountCheck(needle = "splat of", expected_count = 7),
-        CountCheck(needle = "a literal with a '..' element has no fixed length", expected_count = 1),
-        CountCheck(needle = "memcpy duplicates", expected_count = 2),
-        CountCheck(needle = "the result is a view sharing", expected_count = 5),
+        CountCheck(needle = "error:", expected_count = 17),
+        CountCheck(needle = "the result is a view sharing", expected_count = 2),
         CountCheck(needle = "of mut global 'TERR421_PRIV_MG'", expected_count = 1),
-        CountCheck(needle = "of mut global", expected_count = 2),
-        CountCheck(needle = "dyn_call cannot delete the local", expected_count = 1),
-        CountCheck(needle = "frees the middle of the holder", expected_count = 1),
-        CountCheck(needle = "does not free managed type", expected_count = 2),
-        CountCheck(needle = "cannot return a borrow of local", expected_count = 2),
-        CountCheck(needle = "cannot store a borrow of local", expected_count = 1),
-        CountCheck(needle = "cannot return ref variable from non-ref function", expected_count = 2),
-        CountCheck(needle = "cannot pass ref variable to 'own' parameter", expected_count = 2),
-        CountCheck(needle = "cannot reassign ref binding", expected_count = 1),
-        CountCheck(needle = "cannot be instantiated; construct a struct or enum", expected_count = 1),
-        CountCheck(needle = "cannot be 'shallow'", expected_count = 2),
-        CountCheck(needle = "does not implement '", expected_count = 2),
-        CountCheck(needle = "is bounded by", expected_count = 1),
-        CountCheck(needle = "inherits default", expected_count = 2),
-        CountCheck(needle = "the box's lifecycle is generated", expected_count = 2),
-        CountCheck(needle = "needs a type parameter that the signature uses as a type", expected_count = 1),
-        CountCheck(needle = "binds the owned pointer field", expected_count = 3),
-        CountCheck(needle = "where the address belongs", expected_count = 5),
-        CountCheck(needle = "not the address", expected_count = 3),
-        CountCheck(needle = "is an aggregate, not a word", expected_count = 5),
-        CountCheck(needle = "cannot pass capture", expected_count = 3))
+        CountCheck(needle = "of mut global", expected_count = 2))
     // One interpreter capture pins both the aggregate and each parity class.
     add_counts(tests, "fcall_arg_parity_total_interp", "typer",
         format(til_bin, " interpret test/fcall_arg_parity_error.til"),

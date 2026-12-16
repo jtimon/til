@@ -208,17 +208,33 @@ Open questions:
 - [ ] Parse errors inside a body.
 - [ ] Root-scope-only errors.
 - [ ] Part 1: importing ~mode test~ files, ignoring them in real builds.
-- [ ] Migrating ~test/typer_errors.til~ and the ~*_error.til~ files.
-  First batch done: the first 28 cases of ~typer_errors.til~ (its
-  lines 3-135) are ~test/test_error/typer.til~, one ~test_error~ each
-  with line and column, and the file's ~error:~ count went from 342 to
-  312. Moving them revived one check: ~use of 'doomed' after ownership
-  transfer~ was never reported in ~typer_errors.til~, because the
-  ownership pass only runs on a program that typed cleanly. Each
-  remaining case there that the ownership pass reports is in the same
-  state. In a body, a local declaration that nothing uses adds its own
-  ~unused variable~ / ~unused local func~ error, which the expectations
-  list.
+- [X] Migrating ~test/typer_errors.til~: 178 cases are
+  ~test/test_error/typer.til~, one ~test_error~ each with line and
+  column. The first 28 were moved by hand. The other 150 were moved
+  mechanically: each top-level statement that reported an error went
+  into a body with the statements that read what it declares, and a
+  declaration that reported nothing stayed at file level. The
+  expectations are what the compiler reports for each body; all 294
+  located errors those cases reported in the old file are among them,
+  with the 16 notes. A body adds errors the file-level form did not
+  have (207 of them): a local nothing reads, and a local func or struct
+  nothing uses.
+- [ ] What is left in ~test/typer_errors.til~ (17 errors):
+  - A missing ~?~ on a top-level call. These reported ~function throws
+    X, missing '?' after the call~ only while other top-level
+    statements of the file sent the unit's top level through throw
+    lowering. On their own, and in any function body, the same calls
+    report ~missing argument for parameter '_err_kind'~, an internal
+    parameter. That is #538.
+  - Cases about file scope, where a body makes every declaration a
+    local: the mangled name of a nested definition, unused ~priv~
+    funcs, and a ~priv mut~ global.
+  - The struct-literal case, which reports nothing: the ownership pass
+    does not run on a program that fails to type.
+- [ ] Migrating the ~*_error.til~ files.
+- An error a type error hides: once a body has a type error it is
+  emptied, so the ownership pass never sees it. A case meant for the
+  ownership pass has to type cleanly, unused locals included.
 
 How the first step works (~src/self/loader.til~ "#526: test_error"): the
 parser reads the parentheses as Str literals and leaves them as a second
@@ -243,10 +259,12 @@ Known limits of the first step:
   duplicate struct/enum declaration) is not claimed, and neither is one
   located outside the body.
 - Closures and local definitions the compiler hoists out of a rejected
-  body stay in the program, unreferenced, until the scavenger drops
-  them; the garbager and the constfolder walk them first. The cases in
-  ~test/test_error/passing.til~ (closure, local func, local struct) pass, ASAN
-  included, but nothing proves every rejected shape survives that walk.
+  body stay in the program until the last settle, so the garbager
+  still walks them and an ownership error it reports there is claimed
+  and compared. The settle then empties them (and the namespace funcs
+  of a hoisted type), so no later pass meets rejected code; an
+  interface dispatch in a hoisted func used to panic the constfolder.
+  Nothing proves every rejected shape survives the garbager's walk.
 - ~ctx.errors~ does not count a claimed error. The walks that compare
   it before and after a step read ~context_errors_seen~ instead (two in
   the typer, one in the garbager); the remaining ~ctx.errors == 0~

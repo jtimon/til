@@ -1,0 +1,82 @@
+# priority: medium
+# category: bugs
+** OPEN #538 A call missing its `?` reports an internal parameter unless the unit's top level happens to need throw lowering
+
+*** Reproduction (master f70dc48)
+
+#+begin_src til
+mode script
+
+Failed := struct { code := 0 }
+may_fail := func(x: I64) returns I64 throws Failed {
+    if x > 5 { throw Failed(code = 1) }
+    return x
+}
+
+may_fail(1)
+#+end_src
+
+~til interpret~ and ~til build~ both print:
+
+: a.til:9:1: error: missing argument for parameter '_err_kind'
+: a.til:9:1: error: missing argument for parameter '_err_Failed'
+
+~_err_kind~ and ~_err_Failed~ are the out-parameters throw lowering
+appends to a throwing function's signature; the user wrote neither.
+
+Add two unrelated lines after the call:
+
+#+begin_src til
+numbers := vec(I64, 10, 20)
+println(numbers[0].to_str())
+#+end_src
+
+and the same call is diagnosed properly, on both backends:
+
+: b.til:9:1: error: function throws Failed, missing '?' after the call
+: b.til:0:0: error: function may throw 'Failed' but it is not in the throws clause; declare 'throws Failed' or catch it
+
+The index (~numbers[0]~ is ~numbers.get(0)!~) makes
+~toplevel_needs_throw_lowering~ true in ~type_check_unit~
+(~src/self/typer.til~), so the unit's top level goes through
+~process_throw_catch_in_func_body~, which is where the call without
+~?~ is recognised. Without a bang or a ~?~ somewhere at the top level,
+the pass is skipped and the typer only sees a call with too few
+arguments.
+
+The same call in a function body is never diagnosed properly:
+
+#+begin_src til
+mode cli
+
+Failed := struct { code := 0 }
+may_fail := func(x: I64) returns I64 throws Failed {
+    if x > 5 { throw Failed(code = 1) }
+    return x
+}
+
+main := proc() {
+    may_fail(1)
+    println("done")
+}
+#+end_src
+
+: c.til:10:5: error: missing argument for parameter '_err_kind'
+: c.til:10:5: error: missing argument for parameter '_err_Failed'
+
+*** Expected
+
+~function throws Failed, missing '?' after the call~ at the call, in
+all three programs, whatever else the file contains.
+
+The second error of the middle program has no location (~0:0~); it is
+about the unit's top level, and the first top-level call that throws
+is a place to point at.
+
+*** Notes
+
+- Found while moving ~test/typer_errors.til~ to ~test_error~ cases
+  (#526). Three of its cases expected the proper message; they only
+  got it because other top-level statements of that file used ~!~.
+  Split from them, in ~test/typer_errors.til~ as it is now and in a
+  ~test_error~ body alike, they report ~_err_kind~.

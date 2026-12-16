@@ -4944,16 +4944,18 @@ register_target_int_aliases := func(mut lp: LoadedProgram) {
 // is the source column. With a file in front, `path:line: ` or
 // `path:line:col: `, the line is that file's own and the error need not be in
 // the body: the expectation claims whatever error is reported there (see
-// TestErrorExpectation). Notes and help lines are ignored.
+// TestErrorExpectation). A note or help line is checked when an expectation
+// lists it ("note: ", "help: ") and ignored otherwise.
 //
 // The parser leaves the expectations as a second child of the definition.
 // register_test_errors moves them into Context.test_errors before any pass
 // runs, and from then on context_error hands every error located inside the
 // body to that record instead of printing and counting it. settle_test_errors
-// compares the record with the expectations, reports what does not match as
-// ordinary errors at the test_error keyword, empties the body so that no
-// later pass meets the rejected code, and turns the declaration into a
-// `test`: an empty one, which the test runners list and pass like any other.
+// empties a body as soon as it has claimed an error, so that no later pass
+// meets the rejected code, and after the last pass compares each record with
+// its expectations, reports what does not match as ordinary errors at the
+// test_error keyword, and turns the declaration into a `test`: an empty
+// one, which the test runners list and pass like any other.
 
 priv TestErrorStage := enum { Register, SettleClaimed, SettleAll }
 
@@ -5061,9 +5063,16 @@ priv visit_test_error := proc(mut def: Expr, path: Str, stage: TestErrorStage, m
     }
     index := test_error_case_index(ctx, path, def)
     if ctx.test_errors[index].settled { return }
-    // A body with nothing claimed yet may still be rejected by a later pass
-    // (ownership); only the last settle holds it to its expectations.
-    if stage.is(TestErrorStage.SettleClaimed).and(ctx.test_errors[index].captured.len() == 0) { return }
+    if stage.is(TestErrorStage.SettleClaimed) {
+        // A rejected body is emptied before the next pass meets it. The
+        // case stays open: what the compiler hoisted out of the body (a
+        // local func, a closure) is still in the program, and an error a
+        // later pass reports there, located in the body's span, belongs
+        // to the same comparison. A body with nothing claimed stays whole
+        // for the passes that may still reject it (ownership).
+        if ctx.test_errors[index].captured.len() > 0 { def.children[0].children.clear() }
+        return
+    }
     failures := test_error_failures(ctx.test_errors[index])
     ref mut tcase : TestErrorCase = ctx.test_errors[index]
     tcase.settled = true
@@ -5075,6 +5084,20 @@ priv visit_test_error := proc(mut def: Expr, path: Str, stage: TestErrorStage, m
     }
     def.children[0].children.clear()
     funcdef_of_mut(def).sig.func_type = FuncType.Test
+}
+
+// True for a declaration the compiler moved out of a settled test_error body
+// to the unit's top level: a local definition (#93: it keeps its source position and
+// records its source name in orig_name) or a closure (`_lambda_<N>`). Both
+// conditions, because a top-level declaration can carry a position from
+// another file (a generic instance does), which may fall in any span.
+priv hoisted_from_settled_test_error := func(ctx: Context, path: Str, stmt: Expr) returns Bool {
+    ref dd : Declaration = decl_of(stmt)
+    if dd.orig_name.is_empty().and(dd.name.starts_with("_lambda_").not()) { return false }
+    for tcase : TestErrorCase in ctx.test_errors {
+        if tcase.settled.and(tcase.spans(path, stmt.line, stmt.col)) { return true }
+    }
+    return false
 }
 
 // Visit every test_error of the program's own files: top-level declarations
@@ -5100,6 +5123,31 @@ priv walk_test_errors := proc(mut lp: LoadedProgram, stage: TestErrorStage) retu
                 }
             }
         }
+        if stage.is(TestErrorStage.SettleAll).not() { continue }
+        // The garbager has seen the definitions hoisted out of the rejected
+        // bodies, and whatever it reported there was claimed and compared
+        // above. No later pass may meet their code: it is rejected like the
+        // bodies. A hoisted func loses its body, and so does every namespace
+        // func of a hoisted struct, enum or interface; a test() among those
+        // stops being a test, so no runner lists it.
+        for mut stmt : Expr in iu.ast.children {
+            if stmt.node_type.is(NodeType.Decl).not().or(stmt.children.len() == 0) { continue }
+            if hoisted_from_settled_test_error(lp.ctx, u.path, stmt).not() { continue }
+            ref mut value : Expr = stmt.children[0]
+            if value.node_type.is(NodeType.FuncDef) {
+                if value.children.len() > 0 { value.children[0].children.clear() }
+            } else if value.node_type.is(NodeType.StructDef).or(value.node_type.is(NodeType.EnumDef)) {
+                ref mut members : Vec(Declaration) = def_ns_decls_mut(value)
+                for mut member : Declaration in members {
+                    if member.default_value.is_none() { continue }
+                    ref mut member_value : Expr = member.default_expr_mut()
+                    if member_value.node_type.is(NodeType.FuncDef).not() { continue }
+                    if member_value.children.len() > 0 { member_value.children[0].children.clear() }
+                    ref mut member_def : FunctionDef = funcdef_of_mut(member_value)
+                    if member_def.sig.func_type.is(FuncType.Test) { member_def.sig.func_type = FuncType.Func }
+                }
+            }
+        }
     }
     return lp.ctx.errors - errors_before
 }
@@ -5108,8 +5156,10 @@ register_test_errors := proc(mut lp: LoadedProgram) {
     walk_test_errors(lp, TestErrorStage.Register)
 }
 
-// `all` once every pass that can reject a body has run: a body nothing
-// claimed an error in is then a failed expectation.
+// Before `all`, only empties the bodies that already claimed an error.
+// With `all`, once every pass that can reject a body has run, each case is
+// compared with its expectations, exactly once: a body nothing claimed an
+// error in is then a failed expectation.
 settle_test_errors := proc(mut lp: LoadedProgram, all: Bool) returns I32 {
     if lp.ctx.test_errors.len() == 0 { return 0 }
     if all { return walk_test_errors(lp, TestErrorStage.SettleAll) }
@@ -5176,7 +5226,7 @@ type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) returns I32 
     for mode_file : Str in lp.mode_files {
         init_file(mode_file, lp.ctx)
     }
-    // #526: a test_error body the init phase rejected is settled now, so the
+    // #526: a test_error body the init phase rejected is emptied now, so the
     // typer never walks it.
     settle_test_errors(lp, false)
     // A rejected builtin type application has no definition to type or emit.
@@ -5297,9 +5347,9 @@ type_program_errors := proc(mut lp: LoadedProgram, run_tests: Bool) returns I32 
         type_errors = type_errors + check_unused_imports_collected(import_check_entries, lp.ctx)
     }
 
-    // #526: every test_error body the typer rejected is compared with its
-    // expectations and emptied; what is left has only the garbager to face.
-    type_errors = type_errors + settle_test_errors(lp, false)
+    // #526: every test_error body the typer rejected is emptied; what is
+    // left has only the garbager to face.
+    settle_test_errors(lp, false)
 
     if type_errors > 0 {
         errors_before_garbager := lp.ctx.errors

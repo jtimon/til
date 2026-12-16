@@ -188,3 +188,2651 @@ test_own_missing_on_namespace_call := test_error("2:20: argument for 'own' param
     ot2 := OwnTest(val=2)
     OwnTest.delete(ot2)
 }
+
+# ---------------------------------------------------------------------
+# The rest of test/typer_errors.til, moved mechanically: every top-level
+# statement that reported an error is in a test_error body, with the
+# statements that read what it declares; a declaration that reported
+# nothing stays at file level, where the bodies read it as they did
+# before. The expectations are what the compiler reports for each body,
+# checked against the old file: every error a case reported there is
+# expected here. A local that nothing reads and a local func or struct
+# that nothing uses add an "unused ..." error of their own in a body.
+# ---------------------------------------------------------------------
+
+// break outside loop
+test_break_outside_loop := test_error("1:5: break outside loop") {
+    break
+}
+
+// continue outside loop
+test_continue_outside_loop := test_error("1:5: continue outside loop") {
+    continue
+}
+
+// ref: declaration requires ref-returning function or ref/param variable
+test_ref_declaration_requires_ref_returning_function := test_error(
+    "1:9: 'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation",
+    "1:9: unused variable 'bad_ref'") {
+    ref bad_ref := 42
+}
+
+// ref: function must return a parameter or ref variable
+test_ref_function_return_parameter_ref_variable := test_error(
+    "3:9: ref function must return a parameter or ref variable",
+    "2:13: redundant 'mut' on local 'b': never written through; drop the 'mut'",
+    "1:5: unused local func 'bad_ref_fn' in 'test_ref_function_return_parameter_ref_variable'; remove it or move it to file scope") {
+    bad_ref_fn := func(a: I64) returns ref I64 {
+        mut b := a
+        return b
+    }
+}
+
+// #164 step 2: redundant 'mut' on a parameter that is never written
+// through (no `p = ...`, no `p.f = ...`, never passed to a mut/own/
+// Dynamic callee). The body only reads it.
+test_164_step_2_redundant_mut_parameter := test_error(
+    "1:42: redundant 'mut' on parameter 'redundant_p': never written through; drop the 'mut'",
+    "1:5: unused local func 'terr_redundant_mut_param' in 'test_164_step_2_redundant_mut_parameter'; remove it or move it to file scope") {
+    terr_redundant_mut_param := func(mut redundant_p: I64) returns I64 {
+        return redundant_p
+    }
+}
+
+// cannot return ref variable from non-ref function; use .clone() or 'returns ref'
+TERR_ARR := array(I64, 1, 2, 3)
+
+test_return_ref_variable_non_ref_function := test_error(
+    "3:9: cannot return ref variable from non-ref function; use .clone() or 'returns ref'",
+    "1:5: unused local func 'bad_ret_ref' in 'test_return_ref_variable_non_ref_function'; remove it or move it to file scope") {
+    bad_ret_ref := func(i: I64) returns I64 {
+        ref v : I64 = TERR_ARR[i]
+        return v
+    }
+}
+
+// cannot own result of ref-returning function; use 'ref' or Type.clone()
+good_ref_fn := func(a: I64) returns ref I64 { return a }
+
+test_own_result_ref_returning_function_use := test_error(
+    "1:5: cannot own result of ref-returning function; use 'ref' or Type.clone()",
+    "1:5: unused variable 'bad_own'") {
+    bad_own := good_ref_fn(42)
+}
+
+// cannot own result of ref-returning function (Vec.get returns ref Dynamic)
+ref_vec := vec(I64, 10, 20)
+
+test_own_result_ref_returning_function := test_error(
+    "1:5: cannot own result of ref-returning function; use 'ref' or Type.clone()",
+    "1:5: unused variable 'bad_vec_own'") {
+    bad_vec_own : I64 = ref_vec[0]
+}
+
+// #282 follow-up: a by-value return of a ref-returning ?-call is rejected the
+// same way as the Decl form above (previously it compiled and DEREF'd a null
+// ref on the throw path). Use `returns ref I64` or `.clone()` instead.
+test_282_follow_up_value_return_ref := test_error(
+    "2:9: cannot own result of ref-returning function; use 'ref' or Type.clone()",
+    "1:5: unused local func 'bad_ret_ref_q' in 'test_282_follow_up_value_return_ref'; remove it or move it to file scope") {
+    bad_ret_ref_q := func(i: USize) returns I64 throws OutOfBounds {
+        return ref_vec.get(i)?
+    }
+}
+
+// no need for explicit own on typed local
+test_no_need_explicit_own_typed_local := test_error(
+    "1:9: no need for 'own' on local 'bad_own_local'; locals are owned by default",
+    "1:9: unused variable 'bad_own_local'") {
+    own bad_own_local : U8 = 0
+}
+
+// no need for explicit own on typed mutable local
+test_no_need_explicit_own_typed_mutable := test_error(
+    "1:13: no need for 'own' on mutable local 'bad_own_mut_local'; write 'mut bad_own_mut_local := ...'",
+    "1:13: unused variable 'bad_own_mut_local'",
+    "1:13: redundant 'mut' on local 'bad_own_mut_local': never written through; drop the 'mut'") {
+    own mut bad_own_mut_local : U8 = 0
+}
+
+// no need for explicit own on Dynamic local
+test_no_need_explicit_own_dynamic_local := test_error(
+    "1:9: no need for 'own' on local 'bad_dyn'; locals are owned by default",
+    "1:9: unused variable 'bad_dyn'") {
+    own bad_dyn : Dynamic = 0
+}
+
+// cannot store Dynamic: inferred from malloc
+test_store_dynamic_inferred_malloc := test_error(
+    "1:5: cannot store Dynamic in 'bad_dyn2'; add a type annotation like 'bad_dyn2 : Type = ...' to specify the concrete type",
+    "1:5: unused variable 'bad_dyn2'") {
+    bad_dyn2 := malloc(32)
+}
+
+// #319: raw allocation must initialize a concrete local, not a borrowed ref.
+test_319_raw_allocation_initialize_concrete_local := test_error(
+    "1:9: raw allocation local 'bad_raw_alloc_ref' cannot be declared with 'ref'; locals are owned by default",
+    "1:9: unused variable 'bad_raw_alloc_ref'") {
+    ref bad_raw_alloc_ref : U8 = malloc(8)
+}
+
+// #319: Dynamic is for type-erased/dynamic dispatch, not raw allocation owners.
+test_319_dynamic_type_erased_dynamic_dispatch := test_error(
+    "1:5: raw allocation local 'bad_raw_alloc_dynamic' must use a concrete type, not Dynamic",
+    "1:5: unused variable 'bad_raw_alloc_dynamic'") {
+    bad_raw_alloc_dynamic : Dynamic = malloc(8)
+}
+
+// dyn_call: method must be a string literal
+method_var := "clone"
+
+test_dyn_call_method_string_literal := test_error("1:25: dyn_call method argument must be a string literal") {
+    dyn_call_ret("I64", method_var, 1, 42)
+}
+
+// argument type mismatch: I64 method with Bool arg
+test_argument_type_mismatch_i64_method_bool := test_error("1:12: argument type mismatch for 'b': expected I64, got Bool") {
+    32.add(true)
+}
+
+// argument type mismatch: Bool top-level func with I64 arg
+test_argument_type_mismatch_bool_top_level := test_error(
+    "1:5: match yields a value that is unused here; use 'switch' for arms that run statements") {
+    and(true, 42)
+}
+
+// argument type mismatch: user-defined function
+type_test := func(a: I64, _b: Bool) returns I64 { return a }
+
+test_argument_type_mismatch_user_defined_function := test_error("1:18: argument type mismatch for '_b': expected Bool, got I64") {
+    type_test(1, 2)
+}
+
+// #157 argument type mismatch: variadic ..Str called with a type that
+// has no to_str method (auto-coerce only fires when to_str exists)
+NoToStr := struct { x : I64 = 0 }
+
+str_va := proc(_parts: ..Str) { print_flush() }
+
+test_157_argument_type_mismatch_variadic_str := test_error(
+    "1:13: argument type mismatch for 'parts': expected Str, got NoToStr",
+    "2:12: argument type mismatch for '_parts': expected Str, got NoToStr") {
+    println(NoToStr())
+    str_va(NoToStr())
+}
+
+// map literal: key type must implement cmp. #335 derives cmp for a
+// struct whose fields are all comparable, so this fixture needs a field
+// that disqualifies the derivation. Dynamic also has no to_str for the
+// requested generated body to call (#274).
+test_map_literal_key_type_implement_cmp_335 := test_error(
+    "2:17: map literal: key type 'test_map_literal_key_type_implement_cmp_335_NoCmp' must implement cmp",
+    "10:17: set literal: element type 'test_map_literal_key_type_implement_cmp_335_NoCmp' must implement cmp",
+    "2:5: unused variable 'bad_map'",
+    "10:5: unused variable 'bad_set'",
+    "1:14: cannot call method 'to_str' on Dynamic value; use 'ref x : Type = ...' to declare with an explicit type first",
+    "16:31: no method 'cmp' for type 'test_map_literal_key_type_implement_cmp_335_NoCmp'",
+    "7:5: unused local struct 'BadGeneratedDefault' in 'test_map_literal_key_type_implement_cmp_335'; remove it or move it to file scope",
+    "15:5: unused local struct 'ForwardUnsupportedGeneratedMethod' in 'test_map_literal_key_type_implement_cmp_335'; remove it or move it to file scope") {
+    NoCmp := struct { buf : Dynamic = 0 }
+    bad_map := {NoCmp(): "one"}
+
+    // #380: provisional field inference may learn a generated method's return
+    // type, but the original default must still fail strict lookup when the field
+    // shape disqualifies that method.
+    BadGeneratedDefault := struct { text := NoCmp().to_str() }
+
+    // set literal: element type must implement cmp
+    bad_set := {NoCmp(), NoCmp()}
+
+    // Provisional return types used during field inference must not make
+    // unsupported generated methods permanent. NoCmp's Dynamic field disqualifies
+    // cmp.
+    ForwardUnsupportedGeneratedMethod := struct {
+        comparison := NoCmp().cmp(NoCmp())
+    }
+}
+
+// for-in: Dynamic collection without explicit type
+forin_vec := vec(I64, 1, 2, 3)
+
+test_dynamic_collection_without_explicit_type := test_error("1:9: unused variable 'x'") {
+    for x : I64 in forin_vec { }
+}
+
+// for-in: type has no get method
+NoGet := struct {
+    namespace:
+    len := func(_self: NoGet) returns I64 { return 0 }
+}
+
+test_type_has_no_get_method := test_error("1:9: type 'NoGet' has no 'get' method (required for for-in)") {
+    for x in NoGet() { }
+}
+
+// for-in: type has no len method
+NoLen := struct {
+    namespace:
+    get := func(_self: NoLen, i: I64) returns ref I64 { return i }
+}
+
+test_type_has_no_len_method := test_error("1:9: type 'NoLen' has no 'len' method (required for for-in)") {
+    for x in NoLen() { }
+}
+
+// #99: struct with new() -- literal outside namespace is an error
+HasNew := struct {
+    x := 0
+namespace:
+    new := func(x: I64) returns HasNew { return HasNew(x = x) }
+}
+
+test_99_struct_new_literal_outside_namespace := test_error(
+    "1:11: struct 'HasNew' has a new() constructor; use HasNew.new(...) instead",
+    "1:5: unused variable 'hn'") {
+    hn := HasNew(x = 1)
+}
+
+// #86: unused function parameter (prefix with _ to suppress)
+test_86_unused_function_parameter := test_error("1:21: unused parameter 'b'") {
+    unused_param := func(a: I64, b: I64) returns I64 { return a }
+    unused_param(1, 2)
+}
+
+// #86: unused local variable (prefix with _ to suppress)
+test_86_unused_local_variable := test_error("2:9: unused variable 'unused'") {
+    unused_local := func() returns I64 {
+        unused := 99
+        return 0
+    }
+    unused_local()
+}
+
+// #161: 'ref mut' cannot launder mutability from an immutable ref local
+TerrLaunder := struct { field := 0 }
+
+terr_launder_local := TerrLaunder(field=1)
+
+ref terr_launder_r : TerrLaunder = terr_launder_local
+
+test_161_ref_mut_launder_mutability_immutable := test_error(
+    "1:13: 'ref mut' cannot bind to an immutable source; declare the source as 'mut' or 'ref mut'",
+    "1:13: unused variable 'terr_launder_rm'") {
+    ref mut terr_launder_rm : TerrLaunder = terr_launder_r
+}
+
+// #161: 'ref mut' cannot launder mutability from an immutable param
+test_161_ref_mut_launder_mutability_immutable_2 := test_error(
+    "2:17: 'ref mut' cannot bind to an immutable source; declare the source as 'mut' or 'ref mut'",
+    "3:9: cannot assign to 'field' here: 'leaked' is an immutable binding; declare it 'mut'",
+    "3:9: cannot assign to 'field' here: 'p' is an immutable binding; declare it 'mut'",
+    "1:24: proc has no proc/ext_proc calls; should be a func",
+    "note: 'leaked' declared here",
+    "note: 'p' declared here") {
+    terr_launder_fn := proc(p: TerrLaunder) {
+        ref mut leaked : TerrLaunder = p
+        leaked.field = 99
+    }
+    terr_launder_fn(terr_launder_local)
+}
+
+// #113: non-exhaustive switch on enum (simple, no payload)
+TerrColor := enum { Red, Green, Blue }
+
+terr_color := TerrColor.Green
+
+test_113_non_exhaustive_switch_enum := test_error("1:5: non-exhaustive switch on enum 'TerrColor'; missing cases: Blue") {
+    switch terr_color {
+    case TerrColor.Red: println("red")
+    case TerrColor.Green: println("green")
+    }
+}
+
+// #113: non-exhaustive switch on enum (payload variants)
+TerrTok := enum { Num: I64, Name: Str, Eof }
+
+terr_tok := TerrTok.Eof
+
+test_113_non_exhaustive_switch_enum_2 := test_error("1:5: non-exhaustive switch on enum 'TerrTok'; missing cases: Name") {
+    switch terr_tok {
+    case TerrTok.Num: println("num")
+    case TerrTok.Eof: println("eof")
+    }
+}
+
+// #148: unqualified namespace member access from sibling method
+test_148_unqualified_namespace_member_access_sibling := test_error(
+    "3:44: undefined symbol 'urmom'",
+    "1:5: unused local struct 'NsUnqualified' in 'test_148_unqualified_namespace_member_access_sibling'; remove it or move it to file scope") {
+    NsUnqualified := namespace {
+        mut urmom := 69
+        get := func() returns I64 { return urmom }
+    }
+}
+
+// proc without any proc/ext_proc calls should be a func
+test_proc_without_any_proc_ext_proc := test_error("1:21: proc has no proc/ext_proc calls; should be a func") {
+    useless_proc := proc(_x: I64) {
+        return
+    }
+    useless_proc(1)
+}
+
+// #168 step 1: ref binding cannot be initialized from .clone()
+TerrCloneRefSrc := struct { field := 0 }
+
+terr_clone_ref_src := TerrCloneRefSrc(field=1)
+
+test_168_step_1_ref_binding_initialized := test_error(
+    "1:9: ref binding 'terr_clone_ref' cannot be initialized from an owned value (.clone() / constructor / function returning own) -- use 'own' to keep the value, or borrow the source directly",
+    "1:9: 'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation",
+    "2:13: ref binding 'terr_clone_ref_mut' cannot be initialized from an owned value (.clone() / constructor / function returning own) -- use 'own' to keep the value, or borrow the source directly",
+    "2:13: 'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation",
+    "1:9: unused variable 'terr_clone_ref'",
+    "2:13: unused variable 'terr_clone_ref_mut'") {
+    ref terr_clone_ref : TerrCloneRefSrc = terr_clone_ref_src.clone()
+    ref mut terr_clone_ref_mut : TerrCloneRefSrc = terr_clone_ref_src.clone()
+}
+
+terr_make_owned_str := func() returns Str { return "owned" }
+
+// #168 step 2: predicate generalised from literal `.clone()` to any
+// FCall whose callee returns OwnType.Own. Catches struct constructors,
+// factory funcs, and any user func declared `returns own ...`.
+test_168_step_2_predicate_generalised_literal := test_error(
+    "1:9: ref binding 'terr_step2_ctor' cannot be initialized from an owned value (.clone() / constructor / function returning own) -- use 'own' to keep the value, or borrow the source directly",
+    "1:9: 'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation",
+    "2:9: ref binding 'terr_step2_func' cannot be initialized from an owned value (.clone() / constructor / function returning own) -- use 'own' to keep the value, or borrow the source directly",
+    "2:9: 'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation",
+    "1:9: unused variable 'terr_step2_ctor'",
+    "2:9: unused variable 'terr_step2_func'") {
+    ref terr_step2_ctor : TerrCloneRefSrc = TerrCloneRefSrc(field=2)
+    ref terr_step2_func : Str = terr_make_owned_str()
+}
+
+// #168 step 5: ref-typed function cannot return an owned value.
+test_168_step_5_ref_typed_function := test_error(
+    "2:9: ref-typed function cannot return an owned value (.clone() / constructor / function returning own) -- return a borrow source directly, or change the signature to return owned",
+    "1:5: unused local func 'terr_step5_bad_ret' in 'test_168_step_5_ref_typed_function'; remove it or move it to file scope") {
+    terr_step5_bad_ret := func(f: TerrCloneRefSrc) returns ref TerrCloneRefSrc {
+        return f.clone()
+    }
+}
+
+// #168 step 3: ref struct field default cannot be an owned value.
+// #321 step 2: the old NULL exception is closed too -- both lines
+// error now; the nullable-borrow shape is an Option(ref T) field.
+test_168_step_3_ref_struct_field := test_error(
+    "2:43: ref field 'bad_field' default cannot be an owned value (.clone() / constructor / function returning own) -- use Option(ref T), drop the default, or change the field to 'own'",
+    "1:5: unused local struct 'TerrStep3' in 'test_168_step_3_ref_struct_field'; remove it or move it to file scope") {
+    TerrStep3 := struct {
+        ref bad_field : TerrCloneRefSrc = TerrCloneRefSrc(field=3)
+    }
+}
+
+// #168 step 2 follow-up: enum variant constructors are caught too,
+// because the initer registers each variant as a namespace decl with
+// a FuncDef whose default return_own_type is Own.
+TerrStep2Enum := enum { TerrPayload: I64, TerrEmpty }
+
+test_168_step_2_follow_up_enum := test_error(
+    "1:9: ref binding 'terr_step2_enum' cannot be initialized from an owned value (.clone() / constructor / function returning own) -- use 'own' to keep the value, or borrow the source directly",
+    "1:9: 'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation",
+    "1:9: unused variable 'terr_step2_enum'") {
+    ref terr_step2_enum : TerrStep2Enum = TerrStep2Enum.TerrPayload(5)
+}
+
+// #168 step 4: assignment to a ref-typed lvalue cannot accept an owned
+// RHS. Catches both plain Assign and FieldAssign shapes. (data is
+// mandatory -- no default -- since #321 step 2 retired `= NULL`.)
+test_168_step_4_assignment_ref_typed := test_error(
+    "5:13: cannot store a borrow of a temporary in a ref field",
+    "5:13: ref field 'data' borrows storage it does not own, so it cannot take the owned value 'clone()' returns -- keep that value in its own variable and point the field at it, or declare the field 'own'",
+    "10:17: 'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation",
+    "11:21: redundant '' on a literal",
+    "11:9: cannot assign to immutable variable 'x'",
+    "11:9: 'x' is a ref: it borrows storage it does not own, so it cannot take the owned value 'clone()' returns -- bind that value to its own variable, or store it through the owner of the borrowed slot (for a collection element: 'v[i] = ...')",
+    "1:5: unused local struct 'TerrStep4Field' in 'test_168_step_4_assignment_ref_typed'; remove it or move it to file scope",
+    "note: 'x' declared here, consider adding 'mut'") {
+    TerrStep4Field := struct {
+        ref data : Str
+    namespace:
+        set_clone := func(mut self: TerrStep4Field, src: Str) returns I64 {
+            self.data = src.clone()
+            return 0
+        }
+    }
+    terr_step4_assign := func() returns I64 {
+        ref mut x : Str = "borrow"
+        x = "fresh".clone()
+        return 0
+    }
+    terr_step4_assign()
+}
+
+// #191: macro argument must be known at compile time
+macro_test := macro(x: I64) returns I64 { return x }
+
+runtime_val := func() returns I64 { return 42 }
+
+test_191_macro_argument_known_compile_time := test_error("1:5: undefined symbol '_'") {
+    _ = macro_test(runtime_val())
+}
+
+// #184: bare get_payload(...) in user code is rejected;
+// switch case bindings are the only legitimate way to extract
+// an enum payload.
+TerrGetPayloadEnum := enum { TerrI: I64, TerrZ }
+
+terr_get_payload_val := TerrGetPayloadEnum.TerrI(7)
+
+test_184_bare_get_payload_user_code := test_error(
+    "1:5: bare get_payload(...) is not allowed; use a switch case binding instead") {
+    get_payload(terr_get_payload_val)
+}
+
+// #93: a nested struct/enum/func is private to its parent function.
+// init_declarations_unit (src/self/initer.til) hoists it to the top
+// level under a mangled name `<parent>_<orig>` and marks it priv.
+// Two checks fall out of that:
+//   - if no sibling reference touches it, the existing unused-priv
+//     check flags it (the lift also rewrites references to the
+//     mangled name, so an originally-unused decl ends up with zero refs).
+//   - the original name doesn't exist outside the parent body, so a
+//     reference from another function or top-level scope errors as
+//     "undefined".
+test_93_nested_struct_enum_func_private := test_error(
+    "2:48: redundant 'mut' on struct field 'x': fields are mutable by default; drop the 'mut' (use 'const' to make the field immutable)",
+    "7:43: redundant 'mut' on struct field 'x': fields are mutable by default; drop the 'mut' (use 'const' to make the field immutable)",
+    "15:14: undefined function 'HiddenInUses'",
+    "16:16: undefined symbol 'h'",
+    "16:18: field access on non-struct value",
+    "2:9: unused local struct 'UnusedLocalStruct' in 'test_93_nested_struct_enum_func_private_unused_nested_struct_parent'; remove it or move it to file scope") {
+    unused_nested_struct_parent := func() returns I64 {
+        UnusedLocalStruct := struct { mut x := 0 }
+        return 0
+    }
+    unused_nested_struct_parent()
+    uses_nested := func() returns I64 {
+        HiddenInUses := struct { mut x := 0 }
+        h := HiddenInUses()
+        return h.x
+    }
+    uses_nested()
+    // Trying to reach the nested type by its original name from outside
+    // the parent: the symbol doesn't exist at file scope.
+    reach_outside := func() returns I64 {
+        h := HiddenInUses()
+        return h.x
+    }
+    reach_outside()
+}
+
+// dead arm: duplicate bare variant -- second arm unreachable.
+TerrDeadColor := enum { Red, Green, Blue }
+
+terr_dead_color := TerrDeadColor.Red
+
+test_dead_arm_duplicate_bare_variant_second := test_error(
+    "3:10: unreachable case; the variant is already fully covered by an earlier arm") {
+    switch terr_dead_color {
+    case TerrDeadColor.Red: println("red")
+    case TerrDeadColor.Red: println("red-dup")
+    case TerrDeadColor.Green: println("green")
+    case TerrDeadColor.Blue: println("blue")
+    }
+}
+
+// dead arm: a binding case fully covers the variant, so a later more
+// specific arm on the same variant is unreachable.
+TerrDeadTok := enum { Num: I64, Name: Str, Eof }
+
+terr_dead_tok := TerrDeadTok.Num(1)
+
+test_dead_arm_binding_case_fully_covers := test_error(
+    "3:10: unreachable case; the variant is already fully covered by an earlier arm") {
+    switch terr_dead_tok {
+    case TerrDeadTok.Num(n): println(n.to_str())
+    case TerrDeadTok.Num(_z): println("dup")
+    case TerrDeadTok.Name(_s): println("name")
+    case TerrDeadTok.Eof: println("eof")
+    }
+}
+
+// dead arm: anything after a default arm is unreachable.
+test_dead_arm_anything_after_default_arm := test_error(
+    "4:10: unreachable case; an earlier `case:` default already covers everything") {
+    switch terr_dead_color {
+    case TerrDeadColor.Red: println("red")
+    case: println("other")
+    case TerrDeadColor.Blue: println("blue")
+    }
+}
+
+// dead arm: two `case:` defaults in the same switch -- second is dead.
+test_dead_arm_two_case_defaults_same := test_error(
+    "4:9: unreachable default arm; an earlier `case:` already covers everything") {
+    switch terr_dead_color {
+    case TerrDeadColor.Red: println("red")
+    case: println("other")
+    case: println("dup-default")
+    }
+}
+
+// unnecessary `case:` -- every variant of a bare enum is already listed.
+test_unnecessary_case_every_variant_bare_enum := test_error(
+    "5:9: unnecessary default `case:`; all variants of enum 'TerrDeadColor' are already covered") {
+    switch terr_dead_color {
+    case TerrDeadColor.Red: println("red")
+    case TerrDeadColor.Green: println("green")
+    case TerrDeadColor.Blue: println("blue")
+    case: println("other")
+    }
+}
+
+// unnecessary `case:` -- every variant of a payload enum is also covered.
+TerrExhaustTok := enum { Num: I64, Name: Str, Eof }
+
+terr_exhaust_tok := TerrExhaustTok.Eof
+
+test_unnecessary_case_every_variant_payload_enum := test_error(
+    "5:9: unnecessary default `case:`; all variants of enum 'TerrExhaustTok' are already covered") {
+    switch terr_exhaust_tok {
+    case TerrExhaustTok.Num(_n): println("num")
+    case TerrExhaustTok.Name(_s): println("name")
+    case TerrExhaustTok.Eof:     println("eof")
+    case: println("other")
+    }
+}
+
+// struct pattern that omits a field without `..` is rejected; either
+// bind all fields or use `..` to make the partial match explicit.
+TerrRestPoint := struct {
+    x := 0
+    y := 0
+    namespace:
+    eq := func(a: TerrRestPoint, b: TerrRestPoint) returns Bool { return a.x.eq(b.x).and(a.y.eq(b.y)) }
+    to_str := func(self: TerrRestPoint) returns Str { return format(self.x.to_str(), ",", self.y.to_str()) }
+}
+
+terr_rest_p := TerrRestPoint(x = 0, y = 0)
+
+test_struct_pattern_omits_field_without_rejected := test_error(
+    "2:10: struct pattern 'TerrRestPoint' is missing field 'y'; either bind it or add '..' to allow partial matching") {
+    switch terr_rest_p {
+    case TerrRestPoint(x = 0): println("origin-x")
+    case TerrRestPoint(x = _nx, y = _ny): println("any")
+    }
+}
+
+// `.clone()` on a literal receiver is always redundant -- the literal
+// is already a fresh value. Reject at the typer level so callers fix
+// the source instead of paying for the copy.
+test_clone_literal_receiver_always_redundant_literal := test_error(
+    "1:37: redundant '' on a literal",
+    "2:34: redundant '' on a literal",
+    "3:32: redundant '' on a literal",
+    "4:34: redundant '' on a literal",
+    "5:34: redundant '' on a literal",
+    "1:5: unused variable 'terr_clone_lit_str'",
+    "2:5: unused variable 'terr_clone_lit_nl'",
+    "3:5: unused variable 'terr_clone_lit_num'",
+    "4:5: unused variable 'terr_clone_lit_char'",
+    "5:5: unused variable 'terr_clone_lit_bool'") {
+    terr_clone_lit_str   := "urmom".clone()
+    terr_clone_lit_nl    := "\n".clone()
+    terr_clone_lit_num   := 32.clone()
+    terr_clone_lit_char  := '\n'.clone()
+    terr_clone_lit_bool  := true.clone()
+}
+
+TerrSelfAaa := struct { field := 0 }
+
+// Calling `to_<self>` on a value that is already of that type is a
+// redundant self-conversion. Reported with a message that names the
+// mistake directly rather than the generic "no method 'to_i64' for
+// type 'I64'". Core defines no identity converters (no `to_i64` on
+// I64, no `to_str` on Str), so the check fires purely on the call
+// shape -- it works uniformly for primitives, Str, and user types.
+// #192: to_u32/to_u64 are EXEMPT (a target-dependent USize/UPtr value
+// needs `.to_u32()` on 32-bit and `.to_u64()` on 64-bit for one source
+// to typecheck on both), so they are not tested here.
+test_calling_self_value_already_type := test_error(
+    "3:20: redundant self-conversion: 'to_i64' would convert I64 to itself; value is already of type 'I64'",
+    "7:20: redundant self-conversion: 'to_str' would convert Str to itself; value is already of type 'Str'",
+    "11:20: redundant self-conversion: 'to_terrselfaaa' would convert TerrSelfAaa to itself; value is already of type 'TerrSelfAaa'",
+    "1:5: unused local func 'terr_self_conv_i64' in 'test_calling_self_value_already_type'; remove it or move it to file scope",
+    "5:5: unused local func 'terr_self_conv_str' in 'test_calling_self_value_already_type'; remove it or move it to file scope",
+    "9:5: unused local func 'terr_self_conv_struct' in 'test_calling_self_value_already_type'; remove it or move it to file scope") {
+    terr_self_conv_i64 := func() returns I64 {
+        val : I64 = 7
+        return val.to_i64()
+    }
+    terr_self_conv_str := func() returns Str {
+        val : Str = "hello"
+        return val.to_str()
+    }
+    terr_self_conv_struct := func() returns TerrSelfAaa {
+        val := TerrSelfAaa(field = 1)
+        return val.to_terrselfaaa()
+    }
+}
+
+// Issue #223 step 2: redundant 'shallow' on a primitive parameter --
+// primitives are passed by value automatically, so the qualifier is rejected.
+test_issue_223_step_2_redundant_shallow := test_error(
+    "1:37: redundant 'shallow' on primitive parameter 'x': primitives are passed by value automatically (issue #223); drop it",
+    "1:5: unused local func 'terr_redundant_shallow_param' in 'test_issue_223_step_2_redundant_shallow'; remove it or move it to file scope") {
+    terr_redundant_shallow_param := func(shallow x: I64) returns I64 {
+        return x
+    }
+}
+
+// Issue #223 step 2: redundant 'shallow' on a primitive return type.
+test_issue_223_step_2_redundant_shallow_2 := test_error(
+    "1:38: redundant 'shallow' on primitive return type: primitives are returned by value automatically (issue #223); drop it",
+    "1:5: unused local func 'terr_redundant_shallow_return' in 'test_issue_223_step_2_redundant_shallow_2'; remove it or move it to file scope") {
+    terr_redundant_shallow_return := func() returns shallow I64 {
+        return 0
+    }
+}
+
+// is() compares only the outer enum tag, so a payload-carrying variant is
+// rejected -- it would silently match any value of that variant. Use a bare
+// variant or a switch to discriminate the inner variant.
+TErrIsColor := enum {
+    Red,
+    Tagged: I64,
+}
+
+test_compares_only_outer_enum_tag_so := test_error(
+    "2:33: is() compares only the enum tag, so the payload here is ignored; use a bare variant (e.g. 'NodeType.Literal') or a switch to discriminate the inner variant") {
+    terr_is_payload := func(c: TErrIsColor) returns Bool {
+        return c.is(TErrIsColor.Tagged(5))
+    }
+    terr_is_payload(TErrIsColor.Red)
+}
+
+// #242: a struct field with no default is required at instantiation;
+// omitting it is a type error.
+TErrReq := struct {
+    a : U16 = 0
+    b : Str
+    c := -1
+}
+
+test_242_struct_field_no_default_required := test_error(
+    "1:25: missing required field 'b' in 'TErrReq(...)'",
+    "1:5: unused variable 'terr_req_missing'") {
+    terr_req_missing := TErrReq()
+}
+
+// #242: defaulted fields stay optional, but a required field must be
+// supplied -- omitting it errors.
+TErrMixedReq := struct {
+    x := 1
+    label : Str
+}
+
+test_242_defaulted_fields_stay_optional_but := test_error(
+    "1:31: missing required field 'label' in 'TErrMixedReq(...)'",
+    "1:5: unused variable 'terr_mixed_req_missing'") {
+    terr_mixed_req_missing := TErrMixedReq()
+}
+
+// #244: switch is statement-only; using it in value position errors and
+// points at match.
+TErrMatchColor := enum { Red, Green }
+
+test_244_switch_statement_only_using_value := test_error(
+    "1:29: switch is a statement and yields no value; use 'match' to select a value",
+    "1:5: unused variable 'terr_switch_in_value'") {
+    terr_switch_in_value := switch TErrMatchColor.Red {
+    case TErrMatchColor.Red:   1
+    case TErrMatchColor.Green: 2
+    }
+}
+
+// #244: a bare match statement discards its value; the error points at switch.
+test_244_bare_match_statement_discards_value := test_error(
+    "1:5: match yields a value that is unused here; use 'switch' for arms that run statements") {
+    match TErrMatchColor.Red {
+    case TErrMatchColor.Red:   1
+    case TErrMatchColor.Green: 2
+    }
+}
+
+// #244: all match arms must yield the same type.
+test_244_all_match_arms_yield_same := test_error(
+    "3:10: match arms have incompatible types: 'I64' vs 'Str'; all arms must yield the same type",
+    "1:5: unused variable 'terr_match_arms'") {
+    terr_match_arms := match TErrMatchColor.Red {
+    case TErrMatchColor.Red:   1
+    case TErrMatchColor.Green: "two"
+    }
+}
+
+// #289: array/vec take a bare type token (like assert_eq's `T: Type`), not a
+// Str literal. The old array("I64", ...) / vec("Str", ...) string-first-arg
+// form is rejected with a type error.
+test_289_array_vec_take_bare_type := test_error(
+    "1:26: array/vec element type must be a type name, e.g. array(I64, 1, 2, 3)",
+    "2:26: array/vec element type must be a type name, e.g. array(I64, 1, 2, 3)",
+    "1:5: unused variable 'terr_arr_str_type'",
+    "2:5: unused variable 'terr_vec_str_type'") {
+    terr_arr_str_type := array("I64", 1, 2, 3)
+    terr_vec_str_type := vec("Str", "a")
+}
+
+// #244: a non-enum match with no `case:` default is non-exhaustive.
+test_244_non_enum_match_no_case := test_error(
+    "1:33: non-exhaustive match; add a 'case:' default arm to cover the remaining values",
+    "1:5: unused variable 'terr_match_nonexhaustive'") {
+    terr_match_nonexhaustive := match 9 {
+    case 1: "a"
+    case 2: "b"
+    }
+}
+
+// #251: an interface is fieldless -- a non-func member is rejected.
+test_251_interface_fieldless_non_func_member := test_error(
+    "2:14: interface member 'x' must be a method: an interface cannot have fields",
+    "1:5: unused local struct 'TErrInterfaceField' in 'test_251_interface_fieldless_non_func_member'; remove it or move it to file scope") {
+    TErrInterfaceField := interface {
+        x := 0
+    }
+}
+
+// #251: an interface has no `namespace:` marker (no fields to separate
+// from the methods).
+test_251_interface_has_no_namespace_marker := test_error(
+    "1:31: interface has no 'namespace:' marker: it has no fields, so every declaration is already a method",
+    "1:5: unused local struct 'TErrInterfaceNamespace' in 'test_251_interface_has_no_namespace_marker'; remove it or move it to file scope") {
+    TErrInterfaceNamespace := interface {
+        a := ext_func(self: TErrInterfaceNamespace) returns I64 {}
+    namespace:
+        b := ext_func(self: TErrInterfaceNamespace) returns I64 {}
+    }
+}
+
+// #251: a member must be a func/proc requirement or default (legacy
+// ext_func/ext_proc requirements also work); a test()/macro is rejected.
+test_251_member_func_proc_requirement_default := test_error(
+    "2:14: interface member 't' must be a 'func'/'proc' (concrete default) or 'ext_func'/'ext_proc' (abstract method)",
+    "1:5: unused local struct 'TErrInterfaceBadKind' in 'test_251_member_func_proc_requirement_default'; remove it or move it to file scope") {
+    TErrInterfaceBadKind := interface {
+        t := test() {}
+    }
+}
+
+// #432: the box's clone/delete are generated; an interface cannot declare
+// its own (a per-type one belongs on the implementer).
+test_432_box_s_clone_delete_generated := test_error(
+    "2:18: interface 'test_432_box_s_clone_delete_generated_TErrInterfaceLifecycle' cannot declare 'clone': the box's lifecycle is generated; a per-type 'clone' belongs on the implementing struct or enum",
+    "3:19: interface 'test_432_box_s_clone_delete_generated_TErrInterfaceLifecycle' cannot declare 'delete': the box's lifecycle is generated; a per-type 'delete' belongs on the implementing struct or enum",
+    "1:5: unused local struct 'TErrInterfaceLifecycle' in 'test_432_box_s_clone_delete_generated'; remove it or move it to file scope") {
+    TErrInterfaceLifecycle := interface {
+        clone := func(self: TErrInterfaceLifecycle) returns I64
+        delete := proc(_self: TErrInterfaceLifecycle) { print("") }
+    }
+}
+
+// #251: `implements` conformance. An interface for the cases below.
+TErrConfIface := interface {
+    must := func(self: TErrConfIface) returns I64
+}
+
+// missing abstract method: TErrConfMissing implements TErrConfIface but
+// does not provide `must`.
+test_missing_abstract_method_terrconfmissing_implements_terr := test_error(
+    "1:24: 'test_missing_abstract_method_terrconfmissing_implements_terr_TErrConfMissing' does not implement abstract method 'must' required by interface 'TErrConfIface'",
+    "1:5: unused local struct 'TErrConfMissing' in 'test_missing_abstract_method_terrconfmissing_implements_terr'; remove it or move it to file scope") {
+    TErrConfMissing := struct implements TErrConfIface {
+        x := 0
+    }
+}
+
+// wrong signature: provides `must` but returns Str, not I64.
+test_wrong_signature_provides_but_returns_str := test_error(
+    "3:17: 'test_wrong_signature_provides_but_returns_str_TErrConfBadSig.must' does not match the signature of 'TErrConfIface.must' declared in the interface",
+    "1:5: unused local struct 'TErrConfBadSig' in 'test_wrong_signature_provides_but_returns_str'; remove it or move it to file scope") {
+    TErrConfBadSig := struct implements TErrConfIface {
+    namespace:
+        must := func(_self: TErrConfBadSig) returns Str { return "" }
+    }
+}
+
+// implements a non-interface (a plain struct).
+TErrConfNotIface := struct { y := 0 }
+
+test_implements_non_interface := test_error(
+    "1:29: 'test_implements_non_interface_TErrConfImplNonIface' implements 'TErrConfNotIface', which is not an interface",
+    "1:5: unused local struct 'TErrConfImplNonIface' in 'test_implements_non_interface'; remove it or move it to file scope") {
+    TErrConfImplNonIface := struct implements TErrConfNotIface {
+        z := 0
+    }
+}
+
+// missing abstract method: the enum names the interface but omits `must`.
+test_missing_abstract_method_enum_names_interface := test_error(
+    "1:28: 'test_missing_abstract_method_enum_names_interface_TErrConfEnumMissing' does not implement abstract method 'must' required by interface 'TErrConfIface'",
+    "1:5: unused local enum 'TErrConfEnumMissing' in 'test_missing_abstract_method_enum_names_interface'; remove it or move it to file scope") {
+    TErrConfEnumMissing := enum implements TErrConfIface {
+        A,
+        B,
+    }
+}
+
+// wrong signature: provides `must` but returns Str, not I64.
+test_wrong_signature_provides_but_returns_str_2 := test_error(
+    "4:17: 'test_wrong_signature_provides_but_returns_str_2_TErrConfEnumBadSig.must' does not match the signature of 'TErrConfIface.must' declared in the interface",
+    "1:5: unused local enum 'TErrConfEnumBadSig' in 'test_wrong_signature_provides_but_returns_str_2'; remove it or move it to file scope") {
+    TErrConfEnumBadSig := enum implements TErrConfIface {
+        A,
+    namespace:
+        must := func(_self: TErrConfEnumBadSig) returns Str { return "" }
+    }
+}
+
+// implements a non-interface (a plain struct).
+test_implements_non_interface_2 := test_error(
+    "1:33: 'test_implements_non_interface_2_TErrConfEnumImplNonIface' implements 'TErrConfNotIface', which is not an interface",
+    "1:5: unused local enum 'TErrConfEnumImplNonIface' in 'test_implements_non_interface_2'; remove it or move it to file scope") {
+    TErrConfEnumImplNonIface := enum implements TErrConfNotIface {
+        A,
+    }
+}
+
+// #251 lifetime follow-up: a borrowed interface cannot hide a dying concrete
+// local behind a value field, another constructor, or a helper's return.
+TErrIfaceConcrete := struct implements TErrConfIface {
+    x := 1
+namespace:
+    must := func(self: TErrIfaceConcrete) returns I64 { return self.x }
+}
+
+TErrIfaceHolder := struct { value: TErrConfIface }
+
+// #432: an interface-typed local follows the aggregate rule -- a bare binding
+// owns a copy of the concrete, `ref` borrows it. A `ref` binding is a ref
+// variable: it cannot leave the frame by value, be handed to an `own`
+// parameter, be reassigned, mutably view an immutable source, or borrow a
+// temporary. A bare binding cannot silently own a ref-returning result.
+test_432_interface_typed_local_follows_aggregate := test_error(
+    "4:9: cannot return ref variable from non-ref function; use .clone() or 'returns ref'",
+    "10:25: cannot pass ref variable to 'own' parameter; use .clone() to make an owned copy",
+    "19:28: cannot pass ref variable to 'own' parameter; use .clone() to make an owned copy",
+    "19:19: cannot store a borrow of local 'source' in 'values': the destination outlives the local's scope; store an owned value instead",
+    "26:9: cannot reassign ref binding 'view': it borrows its source; declare it 'mut view : TErrConfIface = ...' to own a copy",
+    "31:17: 'ref mut' cannot bind to an immutable source; declare the source as 'mut' or 'ref mut'",
+    "35:13: ref binding 'view' cannot be initialized from an owned value (.clone() / constructor / function returning own) -- use 'own' to keep the value, or borrow the source directly",
+    "35:13: 'ref' declaration requires a ref-returning function, a ref/param variable, or a raw allocation",
+    "39:9: cannot own result of ref-returning function; use 'ref' or Type.clone()",
+    "1:5: unused local func 'terr_iface_return_ref' in 'test_432_interface_typed_local_follows_aggregate'; remove it or move it to file scope",
+    "6:5: unused local func 'terr_iface_own_ref' in 'test_432_interface_typed_local_follows_aggregate'; remove it or move it to file scope",
+    "13:5: unused local func 'terr_iface_own_ref_aliased' in 'test_432_interface_typed_local_follows_aggregate'; remove it or move it to file scope",
+    "23:5: unused local func 'terr_iface_reassign_ref' in 'test_432_interface_typed_local_follows_aggregate'; remove it or move it to file scope",
+    "29:5: unused local func 'terr_iface_ref_mut_immutable' in 'test_432_interface_typed_local_follows_aggregate'; remove it or move it to file scope",
+    "34:5: unused local func 'terr_iface_ref_temporary' in 'test_432_interface_typed_local_follows_aggregate'; remove it or move it to file scope",
+    "38:5: unused local func 'terr_iface_own_ref_result' in 'test_432_interface_typed_local_follows_aggregate'; remove it or move it to file scope") {
+    terr_iface_return_ref := func() returns TErrConfIface {
+        source := TErrIfaceConcrete()
+        ref view: TErrConfIface = source
+        return view
+    }
+    terr_iface_own_ref := func() returns I64 {
+        source := TErrIfaceConcrete()
+        ref view: TErrConfIface = source
+        mut values := Vec(own TErrConfIface).new()
+        values.push(own view)
+        return values[0].must()
+    }
+    terr_iface_own_ref_aliased := func() returns I64 {
+        mut values := Vec(own TErrConfIface).new()
+        if true {
+            source := TErrIfaceConcrete()
+            ref view: TErrConfIface = source
+            ref mut alias: Vec(own TErrConfIface) = values
+            alias.push(own view)
+        }
+        return values[0].must()
+    }
+    terr_iface_reassign_ref := func() returns I64 {
+        mut source := TErrIfaceConcrete()
+        ref mut view: TErrConfIface = source
+        view = TErrIfaceConcrete()
+        return view.must()
+    }
+    terr_iface_ref_mut_immutable := func() returns I64 {
+        source := TErrIfaceConcrete()
+        ref mut view: TErrConfIface = source
+        return view.must()
+    }
+    terr_iface_ref_temporary := func() returns I64 {
+        ref view: TErrConfIface = TErrIfaceConcrete()
+        return view.must()
+    }
+    terr_iface_own_ref_result := func(values: Vec(TErrIfaceConcrete)) returns I64 {
+        view: TErrConfIface = values[0]
+        return view.must()
+    }
+}
+
+// #432: an interface has no values of its own, and a box is never passed or
+// returned by value: `shallow` is neither a borrow nor an owned box.
+test_432_interface_has_no_values_own := test_error(
+    "2:17: interface 'TErrConfIface' cannot be instantiated; construct a struct or enum that implements it",
+    "5:33: interface parameter 'view' cannot be 'shallow': drop the qualifier to borrow the value, or use 'own' to take it",
+    "6:34: interface return type cannot be 'shallow': return the interface by value (owned) or 'returns ref'",
+    "1:5: unused local func 'terr_iface_instantiate' in 'test_432_interface_has_no_values_own'; remove it or move it to file scope",
+    "5:5: unused local func 'terr_iface_shallow_param' in 'test_432_interface_has_no_values_own'; remove it or move it to file scope",
+    "6:5: unused local func 'terr_iface_shallow_return' in 'test_432_interface_has_no_values_own'; remove it or move it to file scope") {
+    terr_iface_instantiate := func() returns I64 {
+        view := TErrConfIface()
+        return view.must()
+    }
+    terr_iface_shallow_param := func(shallow view: TErrConfIface) returns I64 { return view.must() }
+    terr_iface_shallow_return := func(value: TErrIfaceConcrete) returns shallow TErrConfIface { return value }
+}
+
+terr_bound_two := func(T: Type implements TErrConfIface, TErrFullContract, v: T) returns I64 { return v.must() }
+
+terr_bound_not_iface := func(T: Type implements TErrConfNotIface, v: T) returns I64 { return v.y }
+
+// #434: a bounded type parameter accepts only a struct or enum implementing
+// every listed interface, checked at the call site; a bound must name an
+// interface; a bound belongs on a parameter the signature uses as a type.
+test_434_bounded_type_parameter_accepts_only := test_error(
+    "4:21: 'TErrConfNotIface' does not implement 'TErrConfIface', required by type parameter 'T' of 'test_434_bounded_type_parameter_accepts_only_terr_bound_must'",
+    "5:17: 'TErrIfaceConcrete' does not implement 'TErrFullContract', required by type parameter 'T' of 'terr_bound_two'",
+    "6:18: type parameter 'T' of 'terr_bound_not_iface' is bounded by 'TErrConfNotIface', which is not an interface",
+    "9:32: 'implements' on parameter '_t' needs a type parameter that the signature uses as a type (`v: _t`, `returns _t`); here it is a runtime Type value",
+    "1:92: no method 'must' for type 'TErrConfNotIface'",
+    "2:5: unused local func 'terr_bound_calls' in 'test_434_bounded_type_parameter_accepts_only'; remove it or move it to file scope",
+    "9:5: unused local func 'terr_bound_runtime_type' in 'test_434_bounded_type_parameter_accepts_only'; remove it or move it to file scope") {
+    terr_bound_must := func(T: Type implements TErrConfIface, v: T) returns I64 { return v.must() }
+    terr_bound_calls := func() returns I64 {
+        accepted := terr_bound_must(TErrIfaceConcrete())
+        rejected := terr_bound_must(TErrConfNotIface())
+        half := terr_bound_two(TErrIfaceConcrete())
+        wrong := terr_bound_not_iface(TErrConfNotIface())
+        return accepted + rejected + half + wrong
+    }
+    terr_bound_runtime_type := func(_t: Type implements TErrConfIface) returns Str { return "unused" }
+}
+
+// #434: several implemented interfaces are each checked in full, and a
+// default two of them provide must be overridden by the implementer.
+TErrTagged := interface {
+    tag := ext_func(self: TErrTagged) returns I64 {}
+    label := func(_self: TErrTagged) returns Str { return "tagged" }
+}
+
+TErrLabeled := interface {
+    label := func(_self: TErrLabeled) returns Str { return "labeled" }
+}
+
+test_434_several_implemented_interfaces_each_checked := test_error(
+    "1:23: 'test_434_several_implemented_interfaces_each_checked_TErrTwoMissing' does not implement abstract method 'tag' required by interface 'TErrTagged'",
+    "6:25: 'test_434_several_implemented_interfaces_each_checked_TErrTwoAmbiguous' inherits default 'label' from more than one interface, including 'TErrTagged'; override it",
+    "6:25: 'test_434_several_implemented_interfaces_each_checked_TErrTwoAmbiguous' inherits default 'label' from more than one interface, including 'TErrLabeled'; override it",
+    "13:9: 'view' declared as TErrConfIface but value is TErrConfNotIface",
+    "18:9: 'value' declared as TErrConfIface but value is TErrConfNotIface",
+    "1:5: unused local struct 'TErrTwoMissing' in 'test_434_several_implemented_interfaces_each_checked'; remove it or move it to file scope",
+    "6:5: unused local struct 'TErrTwoAmbiguous' in 'test_434_several_implemented_interfaces_each_checked'; remove it or move it to file scope",
+    "11:5: unused local func 'terr_iface_bad_assign' in 'test_434_several_implemented_interfaces_each_checked'; remove it or move it to file scope",
+    "16:5: unused local func 'terr_iface_bad_field' in 'test_434_several_implemented_interfaces_each_checked'; remove it or move it to file scope") {
+    TErrTwoMissing := struct implements TErrConfIface, TErrTagged {
+        x := 1
+    namespace:
+        must := func(self: TErrTwoMissing) returns I64 { return self.x }
+    }
+    TErrTwoAmbiguous := struct implements TErrTagged, TErrLabeled {
+        x := 2
+    namespace:
+        tag := func(self: TErrTwoAmbiguous) returns I64 { return self.x }
+    }
+    terr_iface_bad_assign := func() returns I64 {
+        mut view: TErrConfIface = TErrIfaceConcrete()
+        view = TErrConfNotIface()
+        return view.must()
+    }
+    terr_iface_bad_field := func() returns I64 {
+        mut holder := TErrIfaceHolder(value = TErrIfaceConcrete())
+        holder.value = TErrConfNotIface()
+        return holder.value.must()
+    }
+}
+
+// Full interface signatures: each mismatch used to pass the name/count-only
+// conformance check. Empty error types intentionally share the same lowered
+// _err_kind-only parameter shape, so throws need their own contract check.
+TErrContractFailure := struct {}
+
+TErrContractOther := struct {}
+
+TErrFullContract := interface {
+    borrow := ext_func(self: TErrFullContract, text: Str) returns Str {}
+    take := func(self: TErrFullContract, own text: Str) returns Str
+    mutate := func(mut self: TErrFullContract, n: I64) returns I64
+    returned := func(self: TErrFullContract) returns Str
+    effect := func(self: TErrFullContract) returns Str
+    extra_mut := func(self: TErrFullContract, n: I64) returns I64
+    fallback := func(_self: TErrFullContract, text: Str) returns Str { return text.clone() }
+    fallible := func(self: TErrFullContract) returns I64 throws TErrContractFailure
+    ordered := func(self: TErrFullContract) returns I64 throws TErrContractFailure, TErrContractOther
+}
+
+TErrDefaultContract := interface {
+    label := func(_self: TErrDefaultContract) returns Str { return "label" }
+    code := func(_self: TErrDefaultContract) returns I64 { return 1 }
+    quiet := func(_self: TErrDefaultContract) returns Str { return "quiet" }
+}
+
+TErrSelfContract := interface {
+    value := ext_func(self: TErrSelfContract) returns I64 {}
+}
+
+TErrVariadicContract := interface {
+    count := ext_func(self: TErrVariadicContract, items: ..Str) returns USize {}
+}
+
+test_full_interface_signatures_each_mismatch_used := test_error(
+    "4:19: 'test_full_interface_signatures_each_mismatch_used_TErrBadFullContract.borrow' does not match the signature of 'TErrFullContract.borrow' declared in the interface",
+    "5:17: 'test_full_interface_signatures_each_mismatch_used_TErrBadFullContract.take' does not match the signature of 'TErrFullContract.take' declared in the interface",
+    "6:19: 'test_full_interface_signatures_each_mismatch_used_TErrBadFullContract.mutate' does not match the signature of 'TErrFullContract.mutate' declared in the interface",
+    "7:21: 'test_full_interface_signatures_each_mismatch_used_TErrBadFullContract.returned' does not match the signature of 'TErrFullContract.returned' declared in the interface",
+    "8:19: 'test_full_interface_signatures_each_mismatch_used_TErrBadFullContract.effect' does not match the signature of 'TErrFullContract.effect' declared in the interface",
+    "9:22: 'test_full_interface_signatures_each_mismatch_used_TErrBadFullContract.extra_mut' does not match the signature of 'TErrFullContract.extra_mut' declared in the interface",
+    "10:21: 'test_full_interface_signatures_each_mismatch_used_TErrBadFullContract.fallback' does not match the signature of 'TErrFullContract.fallback' declared in the interface",
+    "11:21: 'test_full_interface_signatures_each_mismatch_used_TErrBadFullContract.fallible' does not match the signature of 'TErrFullContract.fallible' declared in the interface",
+    "12:20: 'test_full_interface_signatures_each_mismatch_used_TErrBadFullContract.ordered' does not match the signature of 'TErrFullContract.ordered' declared in the interface",
+    "20:18: 'test_full_interface_signatures_each_mismatch_used_TErrBadDefaultContract.label' does not match the signature of 'TErrDefaultContract.label' declared in the interface",
+    "21:17: 'test_full_interface_signatures_each_mismatch_used_TErrBadDefaultContract.code' does not match the signature of 'TErrDefaultContract.code' declared in the interface",
+    "22:18: 'test_full_interface_signatures_each_mismatch_used_TErrBadDefaultContract.quiet' does not match the signature of 'TErrDefaultContract.quiet' declared in the interface",
+    "27:18: 'test_full_interface_signatures_each_mismatch_used_TErrOwnedSelfEnum.value' does not match the signature of 'TErrSelfContract.value' declared in the interface",
+    "32:18: 'test_full_interface_signatures_each_mismatch_used_TErrFixedArityContract.count' does not match the signature of 'TErrVariadicContract.count' declared in the interface",
+    "1:5: unused local struct 'TErrBadFullContract' in 'test_full_interface_signatures_each_mismatch_used'; remove it or move it to file scope",
+    "17:5: unused local struct 'TErrBadDefaultContract' in 'test_full_interface_signatures_each_mismatch_used'; remove it or move it to file scope",
+    "24:5: unused local enum 'TErrOwnedSelfEnum' in 'test_full_interface_signatures_each_mismatch_used'; remove it or move it to file scope",
+    "29:5: unused local struct 'TErrFixedArityContract' in 'test_full_interface_signatures_each_mismatch_used'; remove it or move it to file scope") {
+    TErrBadFullContract := struct implements TErrFullContract {
+        text := "contract"
+    namespace:
+        borrow := func(_self: TErrBadFullContract, own text: Str) returns Str { return text }
+        take := func(_self: TErrBadFullContract, text: Str) returns Str { return text.clone() }
+        mutate := func(_self: TErrBadFullContract, n: I64) returns I64 { return n }
+        returned := func(self: TErrBadFullContract) returns ref Str { return self.text }
+        effect := proc(self: TErrBadFullContract) returns Str { print(""); return self.text.clone() }
+        extra_mut := func(_self: TErrBadFullContract, mut n: I64) returns I64 { n++; return n }
+        fallback := func(_self: TErrBadFullContract, shallow text: Str) returns Str { return text.clone() }
+        fallible := func(_self: TErrBadFullContract) returns I64 throws TErrContractOther { throw TErrContractOther() }
+        ordered := func(self: TErrBadFullContract) returns I64 throws TErrContractOther, TErrContractFailure {
+            if self.text.len() == 0 { throw TErrContractOther() }
+            throw TErrContractFailure()
+        }
+    }
+    TErrBadDefaultContract := struct implements TErrDefaultContract {
+        n := 0
+    namespace:
+        label := func(self: TErrBadDefaultContract) returns I64 { return self.n }
+        code := 1
+        quiet := proc(_self: TErrBadDefaultContract) returns Str { print(""); return "quiet" }
+    }
+    TErrOwnedSelfEnum := enum implements TErrSelfContract {
+        Value,
+    namespace:
+        value := func(own _self: TErrOwnedSelfEnum) returns I64 { return 1 }
+    }
+    TErrFixedArityContract := struct implements TErrVariadicContract {
+        n := 0
+    namespace:
+        count := func(_self: TErrFixedArityContract, items: Str) returns USize { return items.len() }
+    }
+}
+
+TErrProcDispatch := interface { announce := proc(self: TErrProcDispatch) }
+
+TErrMutDispatch := interface {
+    bump := ext_func(mut self: TErrMutDispatch) {}
+    bump_default := func(mut self: TErrMutDispatch) { self.bump() }
+}
+
+TErrMutValue := struct implements TErrMutDispatch {
+    n := 0
+namespace:
+    bump := func(mut self: TErrMutValue) { self.n = self.n + 1 }
+}
+
+TErrDefaultProc := interface { announce := proc(_self: TErrDefaultProc) { print("") } }
+
+terr_default_cell := TErrConfNotIface()
+
+TErrDefaultBorrow := interface {
+    get := func(_self: TErrDefaultBorrow, own _text: Str) returns ref I64 { return terr_default_cell.y }
+}
+
+// Dynamic calls must validate the original interface contract, before any
+// backend dispatch: the old dyn_call rewrite erased these constraints.
+test_dynamic_calls_validate_original_interface_contract := test_error(
+    "2:26: argument for 'own' parameter 'text' must be marked 'own'",
+    "5:32: 'own' on argument but parameter 'text' is not 'own'",
+    "8:16: cannot pass this to the 'mut' parameter 'self': 'view' is an immutable binding; declare it 'mut'",
+    "11:28: argument type mismatch for 'text': expected Str, got I64",
+    "13:71: func cannot call proc 'TErrProcDispatch.announce'",
+    "19:9: cannot pass this to the 'mut' parameter 'self': 'view' is an immutable binding; declare it 'mut'",
+    "19:14: cannot mutate the interface payload: 'source' is an immutable binding; declare it 'mut'",
+    "21:69: func cannot call proc 'TErrDefaultProc.announce'",
+    "25:9: cannot pass this to the 'mut' parameter 'self': 'view' is an immutable binding; declare it 'mut'",
+    "25:14: cannot mutate the interface payload: 'source' is an immutable binding; declare it 'mut'",
+    "28:17: cannot take a writable borrow: call to 'get' has no 'returns ref mut' contract",
+    "29:9: cannot pass this to the 'mut' parameter 'self': call to 'get' has no 'returns ref mut' contract",
+    "1:5: unused local func 'terr_iface_dispatch_missing_own' in 'test_dynamic_calls_validate_original_interface_contract'; remove it or move it to file scope",
+    "4:5: unused local func 'terr_iface_dispatch_extra_own' in 'test_dynamic_calls_validate_original_interface_contract'; remove it or move it to file scope",
+    "7:5: unused local func 'terr_iface_dispatch_immutable' in 'test_dynamic_calls_validate_original_interface_contract'; remove it or move it to file scope",
+    "10:5: unused local func 'terr_iface_dispatch_arg_type' in 'test_dynamic_calls_validate_original_interface_contract'; remove it or move it to file scope",
+    "13:5: unused local func 'terr_iface_dispatch_effect' in 'test_dynamic_calls_validate_original_interface_contract'; remove it or move it to file scope",
+    "16:5: unused local func 'terr_iface_dispatch_payload' in 'test_dynamic_calls_validate_original_interface_contract'; remove it or move it to file scope",
+    "21:5: unused local func 'terr_iface_default_effect' in 'test_dynamic_calls_validate_original_interface_contract'; remove it or move it to file scope",
+    "22:5: unused local func 'terr_iface_default_payload' in 'test_dynamic_calls_validate_original_interface_contract'; remove it or move it to file scope",
+    "27:5: unused local func 'terr_iface_default_ref_mut' in 'test_dynamic_calls_validate_original_interface_contract'; remove it or move it to file scope",
+    "note: 'view' declared here",
+    "note: 'view' declared here",
+    "note: 'source' declared here",
+    "note: 'view' declared here",
+    "note: 'source' declared here") {
+    terr_iface_dispatch_missing_own := func(view: TErrFullContract, own text: Str) returns Str {
+        return view.take(text)
+    }
+    terr_iface_dispatch_extra_own := func(view: TErrFullContract, own text: Str) returns Str {
+        return view.borrow(own text)
+    }
+    terr_iface_dispatch_immutable := func(view: TErrFullContract) returns I64 {
+        return view.mutate(1)
+    }
+    terr_iface_dispatch_arg_type := func(view: TErrFullContract, n: I64) returns Str {
+        return view.borrow(n)
+    }
+    terr_iface_dispatch_effect := func(view: TErrProcDispatch) { view.announce() }
+    // #432: a bare binding of an immutable local borrows it (the copy is
+    // elided), so a mutating dispatch is a write to the immutable source.
+    terr_iface_dispatch_payload := func() {
+        source := TErrMutValue()
+        view: TErrMutDispatch = source
+        view.bump()
+    }
+    terr_iface_default_effect := func(view: TErrDefaultProc) { view.announce() }
+    terr_iface_default_payload := func() {
+        source := TErrMutValue()
+        view: TErrMutDispatch = source
+        view.bump_default()
+    }
+    terr_iface_default_ref_mut := func(view: TErrDefaultBorrow) {
+        ref mut value: I64 = view.get(own "unused")
+        value++
+    }
+}
+
+// Unsupported erased shapes fail at the call, rather than generating an
+// invalid wrapper or a reference to a freshly allocated interface box.
+TErrRefSelfDispatch := interface {
+    borrow := ext_func(self: TErrRefSelfDispatch) returns ref TErrRefSelfDispatch {}
+}
+
+TErrStaticDispatch := interface { get := ext_func() returns I64 {} }
+
+test_unsupported_erased_shapes_fail_call_rather := test_error(
+    "2:21: interface dispatch cannot return ref Self: the concrete reference has no owning interface box; return the interface by value instead",
+    "4:82: abstract interface dispatch requires a receiver",
+    "1:5: unused local func 'terr_iface_dispatch_ref_self' in 'test_unsupported_erased_shapes_fail_call_rather'; remove it or move it to file scope",
+    "4:5: unused local func 'terr_iface_dispatch_static' in 'test_unsupported_erased_shapes_fail_call_rather'; remove it or move it to file scope") {
+    terr_iface_dispatch_ref_self := func(view: TErrRefSelfDispatch) returns ref TErrRefSelfDispatch {
+        return view.borrow()
+    }
+    terr_iface_dispatch_static := func() returns I64 { return TErrStaticDispatch.get() }
+}
+
+// Multi-argument dispatch still checks the later arguments against the contract.
+TErrManyDispatch := interface {
+    add := ext_func(self: TErrManyDispatch, a: I64, b: I64) returns I64 {}
+}
+
+TErrOwnedRefDispatch := interface {
+    get := ext_func(own self: TErrOwnedRefDispatch) returns ref I64 {}
+}
+
+test_multi_argument_dispatch_still_checks_later := test_error(
+    "1:95: argument type mismatch for 'b': expected I64, got Str",
+    "5:16: cannot return a reference into owned parameter 'self': its storage is consumed by this call; return an owned value instead",
+    "2:5: unused local struct 'TErrOwnedRefValue' in 'test_multi_argument_dispatch_still_checks_later'; remove it or move it to file scope",
+    "1:5: unused local func 'terr_iface_dispatch_many' in 'test_multi_argument_dispatch_still_checks_later'; remove it or move it to file scope") {
+    terr_iface_dispatch_many := func(view: TErrManyDispatch) returns I64 { return view.add(1, "wrong") }
+    TErrOwnedRefValue := struct implements TErrOwnedRefDispatch {
+        n := 7
+    namespace:
+        get := func(own self: TErrOwnedRefValue) returns ref I64 { return self.n }
+    }
+}
+
+// #287: the key binding of a two-variable for-in cannot be `mut` -- mutating
+// a key in place would corrupt the map's key ordering / bucket placement.
+// Values may be mutated (`for k, mut v`); keys may not.
+terr_kvmut_map := Map(Str, I64).new()
+
+test_287_key_binding_two_variable_mut := test_error(
+    "2:13: for k, v in map: the key binding cannot be 'mut' -- mutating a key in place breaks the map's key ordering; drop 'mut' on the key (use 'for k, mut v' to mutate values)") {
+    terr_kvmut_map.set("a", own 1)
+    for mut k, v : I64 in terr_kvmut_map {
+        println(k)
+        println(v.to_str())
+    }
+}
+
+// #262: the thunk fallback lowers non-inlinable lazy bodies (loops, early
+// returns) to ordinary thunk-taking functions -- including bodies that
+// SHADOW a param (scope-aware auto-force). What it cannot express is
+// ASSIGNING a lazy param: a thunk cannot be assigned, and the by-name splice
+// would write into the caller's argument, which a forced temporary cannot.
+// Such a def stays lazy and hard-errors as non-inlinable (lazy_thunk_blocked,
+// src/self/loader.til). Here the body assigns the param `b`.
+test_262_thunk_fallback_lowers_non_inlinable := test_error(
+    "1:22: lazy_func/lazy_proc body must be inlinable for now (issue #262): a single 'return <expr>', an 'if/else' or guard chain, a prelude of local bindings followed by such a tail, or a variadic body consuming its variadic param only via 'for x in xs { if ... { return ... } }' loops or the recursive 'match xs { case []: ... case [x, ..tl]: ... }' form; other loops, early returns, and first-class use are not yet supported",
+    "1:5: unused local func 'terr_bad_lazy' in 'test_262_thunk_fallback_lowers_non_inlinable'; remove it or move it to file scope") {
+    terr_bad_lazy := lazy_func(a: Bool, mut b: Bool) returns Bool {
+        while a { b = false }
+        return b
+    }
+}
+
+mut terr_conv_assign : I32 = 0
+
+terr_conv_arg_fn := func(terr_cv: U16) returns U16 { return terr_cv }
+
+// #294: a numeric conversion on a numeric literal is redundant -- the bare
+// literal already narrows to the target through its declaration type, an
+// argument/field type, or any numeric context. Every form below is rejected.
+// Out-of-range conversions (300.to_u8() truncation, -1.to_usize() wraparound)
+// stay legal and are deliberately NOT listed here.
+test_294_numeric_conversion_numeric_literal_redundant := test_error(
+    "1:30: redundant conversion 'to_u32' on a numeric literal: a bare literal already narrows to U32 through its declaration or argument type; drop the conversion (give the binding an explicit type if it was inferred)",
+    "2:30: redundant conversion 'cast' on a numeric literal: a bare literal already narrows to U16 through its declaration or argument type; drop the conversion (give the binding an explicit type if it was inferred)",
+    "3:32: redundant conversion 'to_f32' on a numeric literal: a bare literal already narrows to F32 through its declaration or argument type; drop the conversion (give the binding an explicit type if it was inferred)",
+    "3:47: redundant conversion 'to_f32' on a numeric literal: a bare literal already narrows to F32 through its declaration or argument type; drop the conversion (give the binding an explicit type if it was inferred)",
+    "4:26: redundant conversion 'to_i32' on a numeric literal: a bare literal already narrows to I32 through its declaration or argument type; drop the conversion (give the binding an explicit type if it was inferred)",
+    "5:26: redundant conversion 'to_u8' on a numeric literal: a bare literal already narrows to U8 through its declaration or argument type; drop the conversion (give the binding an explicit type if it was inferred)",
+    "6:25: redundant conversion 'to_u16' on a numeric literal: a bare literal already narrows to U16 through its declaration or argument type; drop the conversion (give the binding an explicit type if it was inferred)",
+    "1:5: unused variable 'terr_conv_decl'",
+    "2:5: unused variable 'terr_conv_cast'",
+    "3:5: unused variable 'terr_conv_nested'",
+    "5:5: unused variable 'terr_conv_infer'",
+    "7:75: redundant conversion 'to_i16' on a numeric literal: a bare literal already narrows to I16 through its declaration or argument type; drop the conversion (give the binding an explicit type if it was inferred)",
+    "9:55: redundant conversion 'to_f32' on a numeric literal: a bare literal already narrows to F32 through its declaration or argument type; drop the conversion (give the binding an explicit type if it was inferred)") {
+    terr_conv_decl : U32 = 5.to_u32()                    // declaration type
+    terr_conv_cast : U16 = 7.cast(U16)                   // cast form
+    terr_conv_nested : F32 = 5.to_f32() / 100.to_f32()   // nested operands, typed decl
+    terr_conv_assign = 9.to_i32()                        // assignment target type
+    terr_conv_infer := 5.to_u8()                         // inferred -- needs explicit type
+    terr_conv_arg_fn(42.to_u16())                        // argument type
+    terr_conv_op_fn := func(terr_b: I16) returns Bool { return terr_b > 0.to_i16() }
+    terr_conv_op_fn(1)                                   // operator-operand type
+    terr_conv_ret_fn := func() returns F32 { return 3.to_f32() }
+    terr_conv_ret_fn()                                   // return type
+}
+
+// #403: every literal is checked once against its final contextual type.
+// Integer boundaries are exact; floats may round normally but may not become
+// infinity. The bare float exercises the unconstrained F64 default.
+test_403_every_literal_checked_once_against := test_error(
+    "1:5: unused variable 'terr_lit_i64_pos'",
+    "2:5: unused variable 'terr_lit_i64_neg'",
+    "3:5: unused variable 'terr_lit_u64_pos'",
+    "4:5: unused variable 'terr_lit_u64_neg'",
+    "5:5: unused variable 'terr_lit_f32_pos'",
+    "6:5: unused variable 'terr_lit_f32_neg'",
+    "7:5: unused variable 'terr_lit_f64_pos'",
+    "8:5: unused variable 'terr_lit_f64_neg'",
+    "9:5: unused variable 'terr_lit_f32_context'",
+    "10:5: unused variable 'terr_lit_f64_default'",
+    "1:30: numeric literal 9223372036854775808 out of range for I64",
+    "2:30: numeric literal -9223372036854775809 out of range for I64",
+    "3:30: numeric literal 18446744073709551616 out of range for U64",
+    "4:30: numeric literal -1 out of range for U64",
+    "5:30: numeric literal 3.5e38 out of range for F32",
+    "6:30: numeric literal -3.5e38 out of range for F32",
+    "7:30: numeric literal 1.8e308 out of range for F64",
+    "8:30: numeric literal -1.8e308 out of range for F64",
+    "9:34: numeric literal 1.0e100 out of range for F32",
+    "10:29: numeric literal 1.0e309 out of range for F64") {
+    terr_lit_i64_pos : I64 = 9223372036854775808
+    terr_lit_i64_neg : I64 = -9223372036854775809
+    terr_lit_u64_pos : U64 = 18446744073709551616
+    terr_lit_u64_neg : U64 = -1
+    terr_lit_f32_pos : F32 = 3.5e38
+    terr_lit_f32_neg : F32 = -3.5e38
+    terr_lit_f64_pos : F64 = 1.8e308
+    terr_lit_f64_neg : F64 = -1.8e308
+    terr_lit_f32_context : F32 = 1.0e100
+    terr_lit_f64_default := 1.0e309
+}
+
+// #302: transferring ownership inside a loop, of a binding declared
+// outside the loop -- the second iteration would move an already-moved
+// value (previously compiled silently into use-after-free C). Loops
+// that REASSIGN the binding before transferring stay legal.
+terr_loop_sink := func(own terr_ls: Str) returns I64 { return terr_ls.len().to_i64() }
+
+test_302_transferring_ownership_inside_loop_binding := test_error(
+    "1:5: unused local func 'terr_loop_transfer' in 'test_302_transferring_ownership_inside_loop_binding'; remove it or move it to file scope",
+    "6:9: ownership of 'terr_lt_s' transferred inside a loop; a second iteration would use a moved value") {
+    terr_loop_transfer := func() returns I64 {
+        terr_lt_lit := "hello"
+        terr_lt_s := terr_lt_lit.clone()
+        mut terr_lt_total := 0
+        mut terr_lt_i := 0
+        while terr_lt_i < 2 {
+            terr_lt_total = terr_lt_total + terr_loop_sink(own terr_lt_s)
+            terr_lt_i++
+        }
+        return terr_lt_total
+    }
+}
+
+// non-void function whose body can fall off the end without returning: til's
+// own all-paths-return check (not left to the C backend's -Werror=return-type).
+// `if` with no else -- the false path reaches the end.
+test_non_void_function_whose_body_fall := test_error(
+    "1:31: non-void function can reach its end without returning; every path must return a value (declared 'returns I64')",
+    "5:33: non-void function can reach its end without returning; every path must return a value (declared 'returns I64')",
+    "1:5: unused local func 'terr_missing_return_if' in 'test_non_void_function_whose_body_fall'; remove it or move it to file scope",
+    "5:5: unused local func 'terr_missing_return_none' in 'test_non_void_function_whose_body_fall'; remove it or move it to file scope") {
+    terr_missing_return_if := func(terr_mr_x: I64) returns I64 {
+        if terr_mr_x > 0 { return 1 }
+    }
+    // no return at all -- ends in an assignment.
+    terr_missing_return_none := func(terr_mr_y: I64) returns I64 {
+        mut terr_mr_z := terr_mr_y
+        terr_mr_z = terr_mr_z + 1
+    }
+}
+
+// A runtime callable that shadows the noreturn global `panic` is not direct
+// and therefore cannot make this non-void function count as diverging.
+terr_nr_returns := func() returns I64 { return 0 }
+
+test_runtime_callable_shadows_noreturn_global_panic := test_error(
+    "1:23: non-void function can reach its end without returning; every path must return a value (declared 'returns I64')",
+    "1:5: unused local func 'terr_nr_shadow' in 'test_runtime_callable_shadows_noreturn_global_panic'; remove it or move it to file scope") {
+    terr_nr_shadow := func() returns I64 {
+        panic := terr_nr_returns
+        panic()
+    }
+}
+
+// #286 follow-up: a ref-returning call's result is BORROWED. The Decl
+// form was already rejected; plain reassignment and by-value AGGREGATE
+// returns slipped past the typer and compiled into double frees.
+terr_ref_result_src := func(terr_rr_s: Str) returns ref Str {
+    return terr_rr_s
+}
+
+// storing the borrowed result in an owned (non-ref) binding
+test_286_follow_up_ref_returning_call := test_error(
+    "3:9: cannot own result of ref-returning function; use 'ref' or Type.clone()",
+    "8:9: cannot own result of ref-returning function; use 'ref' or Type.clone()",
+    "1:5: unused local func 'terr_ref_result_assign' in 'test_286_follow_up_ref_returning_call'; remove it or move it to file scope",
+    "7:5: unused local func 'terr_ref_result_return' in 'test_286_follow_up_ref_returning_call'; remove it or move it to file scope") {
+    terr_ref_result_assign := func(terr_ra_s: Str) returns I64 {
+        mut terr_ra_t := "x"
+        terr_ra_t = terr_ref_result_src(terr_ra_s)
+        return terr_ra_t.len().to_i64()
+    }
+    // returning the borrowed aggregate by value from an owned-returning func
+    terr_ref_result_return := func(terr_rt_s: Str) returns Str {
+        return terr_ref_result_src(terr_rt_s)
+    }
+}
+
+// #320: a ref-payload ctor arg is a borrow that escapes into the enum
+// value, so a temporary (ctor result here) is rejected
+RefPayErrSrc := struct { n := 0 }
+
+RefPayErr := enum { NoneV, SomeRef: ref RefPayErrSrc }
+
+test_320_ref_payload_ctor_arg_borrow := test_error(
+    "1:33: variant 'RefPayErr.SomeRef' has a 'ref' payload: the argument is borrowed, so it must be a variable, a field, or a ref-returning call, not a temporary",
+    "1:5: unused variable 'rp_bad'") {
+    rp_bad := RefPayErr.SomeRef(RefPayErrSrc(n = 1))
+}
+
+// #320: the ref argument qualifier is only valid on type arguments of
+// type templates; a surviving ref bit on an ordinary call is rejected
+ref_arg_misuse := func(x: I64) returns I64 { return x }
+
+test_320_ref_argument_qualifier_only_valid := test_error(
+    "1:16: 'ref' argument qualifier is only valid on type arguments of type templates (e.g. Opt(ref T))",
+    "1:5: unused variable 'rp_bad2'") {
+    rp_bad2 := ref_arg_misuse(ref 5)
+}
+
+// A type parameter used only by the return type has no value operand to
+// deduce it from, and an UNTYPED destination gives the expected-type
+// evidence (which now exists -- test_generic_expected_type_infer) nothing
+// to say either. The diagnostic names both ways out.
+g328_return_only := func(T: Type) returns T { return T() }
+
+test_type_parameter_used_only_return_type := test_error(
+    "1:32: cannot infer type argument 'T' for 'g328_return_only': no value parameter mentions it; pass it explicitly, or declare the destination's type ('x : SomeType = g328_return_only(...)')",
+    "1:5: unused variable 'g328_return_only_result'",
+    "1:32: call to generic 'g328_return_only' was never monomorphized; pass its type arguments explicitly") {
+    g328_return_only_result := g328_return_only()
+}
+
+// A source that DECLARES a type in its body needs init's full
+// declaration pipeline (layout, generated methods, registration), which
+// late instantiation cannot provide.
+g328_local_struct := func(T: Type, v: T) returns I64 {
+    Inner328 := struct { n := 0 }
+    box := Inner328(n = 1)
+    if v.eq(v) { return box.n }
+    return 0
+}
+
+test_source_declares_type_body_needs_init := test_error(
+    "1:33: cannot infer type arguments for 'g328_local_struct': it declares a type in its body; pass them explicitly",
+    "1:5: unused variable 'g328_local_struct_result'",
+    "1:33: call to generic 'g328_local_struct' was never monomorphized; pass its type arguments explicitly") {
+    g328_local_struct_result := g328_local_struct(7)
+}
+
+// A nested type argument IS deduced now (`Vec(T)` against a `Vec__I64`
+// operand), but only from a value argument. A parameter that appears
+// solely in the RETURN type has nothing to line up against.
+g328_nested_return_only := func(T: Type, n: USize) returns Vec(T) {
+    if n.gt(0) { return Vec(T).new() }
+    return Vec(T).new()
+}
+
+test_nested_type_argument_deduced_now_against := test_error(
+    "1:34: cannot infer type argument 'T' for 'g328_nested_return_only': no value parameter mentions it; pass it explicitly, or declare the destination's type ('x : SomeType = g328_nested_return_only(...)')",
+    "1:5: unused variable 'g328_nested_return_result'",
+    "1:34: call to generic 'g328_nested_return_only' was never monomorphized; pass its type arguments explicitly") {
+    g328_nested_return_result := g328_nested_return_only(1)
+}
+
+// Dynamic establishes no type.
+g328_dyn_id := func(T: Type, v: T) returns T { return v }
+
+g328_dyn_arg : Dynamic = 0
+
+test_dynamic_establishes_no_type := test_error(
+    "1:24: cannot infer type argument 'T' for 'g328_dyn_id': Dynamic and null arguments establish no type; pass it explicitly",
+    "1:5: unused variable 'g328_dyn_result'",
+    "1:24: call to generic 'g328_dyn_id' was never monomorphized; pass its type arguments explicitly") {
+    g328_dyn_result := g328_dyn_id(g328_dyn_arg)
+}
+
+// Two operands of one type parameter must denote the SAME type: no
+// widening, no interface conformance, no wildcard funcptr match.
+g328_pick := func(T: Type, a: T, b: T) returns T {
+    if a.eq(b) { return b }
+    return a
+}
+
+g328_conflict_i32 : I32 = 5
+
+test_two_operands_one_type_parameter_denote := test_error(
+    "1:58: conflicting evidence for type argument 'T' of 'g328_pick': I32",
+    "1:5: unused variable 'g328_conflict_result'",
+    "1:29: call to generic 'g328_pick' was never monomorphized; pass its type arguments explicitly") {
+    g328_conflict_result := g328_pick(g328_conflict_i32, true)
+}
+
+// A literal narrows against hard evidence, and the ordinary range check
+// still applies.
+g328_range_i8 : I8 = 3
+
+test_literal_narrows_against_hard_evidence_ordinary := test_error(
+    "1:5: unused variable 'g328_range_result'",
+    "1:51: numeric literal 9000 out of range for I8") {
+    g328_range_result := g328_pick(g328_range_i8, 9000)
+}
+
+// #328 task 9: inference changes TYPE application only -- ownership
+// mistakes on an inferred call get exactly the diagnostics an explicit
+// one gets, from the ordinary concrete path.
+G328Item := struct { n := 0 }
+
+g328_consume := func(T: Type, own v: T) returns I64 {
+    if v.eq(v) { return 1 }
+    return 0
+}
+
+g328_borrow := func(T: Type, v: T) returns I64 {
+    if v.eq(v) { return 1 }
+    return 0
+}
+
+g328_missing_own_arg := G328Item(n = 1)
+
+g328_extra_own_arg := G328Item(n = 2)
+
+test_328_task_9_inference_changes_type := test_error(
+    "1:38: argument for 'own' parameter 'v' must be marked 'own'",
+    "2:39: 'own' on argument but parameter 'v' is not 'own'",
+    "1:5: unused variable 'g328_missing_own'",
+    "2:5: unused variable 'g328_extra_own'") {
+    g328_missing_own := g328_consume(g328_missing_own_arg)
+    g328_extra_own := g328_borrow(own g328_extra_own_arg)
+}
+
+// A `ref` qualifier belongs on a TYPE argument; on a value argument of an
+// inferred call it is still the hard error.
+g328_ref_value_arg := G328Item(n = 3)
+
+test_ref_qualifier_belongs_type_argument_value := test_error(
+    "1:23: 'ref' argument qualifier is only valid on type arguments of type templates (e.g. Opt(ref T))",
+    "1:5: unused variable 'g328_ref_value'") {
+    g328_ref_value := g328_borrow(ref g328_ref_value_arg)
+}
+
+// #328 task 11: a generic whose `throws` clause names a type parameter
+// cannot be lowered before inference resolves it, so it requires explicit
+// type application -- one focused diagnostic, no throw cascade.
+g328_dep_throw := func(T: Type, v: T, fail: Bool) returns T throws T {
+    if fail.not() { return v }
+    throw v
+}
+
+g328_dep_throw_v : I64 = 5
+
+test_328_task_11_generic_whose_throws := test_error(
+    "1:30: cannot infer type arguments for 'g328_dep_throw': its 'throws' clause names a type parameter; pass them explicitly",
+    "1:5: unused variable 'g328_dep_throw_result'",
+    "1:30: call to generic 'g328_dep_throw' was never monomorphized; pass its type arguments explicitly") {
+    g328_dep_throw_result := g328_dep_throw(g328_dep_throw_v, false)?
+    catch (e: I64) { }
+}
+
+// #321/#147: a `ref`-payload variant ctor in return position must not borrow
+// an OWNED local -- the address escapes inside the returned enum and dangles,
+// and gcc cannot see it through the struct the way -Werror=return-local-addr
+// sees a bare `return local` from a `returns ref` function. Borrowing a param
+// stays legal (test/option.til pins that control).
+BorrowEscCell := struct { besc_n := 0 }
+
+test_321_147_ref_payload_variant_ctor := test_error(
+    "3:9: cannot return a borrow of local 'borrow_esc_local' inside 'Option__ref_BorrowEscCell': the local dies with this call; borrow a param instead, or make the payload owned",
+    "7:9: cannot return a borrow of local 'borrow_esc_safe_ref_local' inside 'Option__ref_BorrowEscCell': the local dies with this call; borrow a param instead, or make the payload owned",
+    "1:5: unused local func 'borrow_esc_bad' in 'test_321_147_ref_payload_variant_ctor'; remove it or move it to file scope",
+    "5:5: unused local func 'borrow_esc_safe_ref_bad' in 'test_321_147_ref_payload_variant_ctor'; remove it or move it to file scope") {
+    borrow_esc_bad := func() returns Option(ref BorrowEscCell) {
+        borrow_esc_local := BorrowEscCell(besc_n = 7)
+        return Option(ref BorrowEscCell).Some(borrow_esc_local)
+    }
+    borrow_esc_safe_ref_bad := func() returns Option(ref BorrowEscCell) {
+        borrow_esc_safe_ref_local := BorrowEscCell(besc_n = 8)
+        return safe_ref(borrow_esc_safe_ref_local)
+    }
+}
+
+// #324: a `ref` FIELD names storage its holder does not own, so passing
+// it to an `own` parameter transfers an ownership the field never had --
+// the callee (or a drain) would free through a borrow. The Ident arm has
+// rejected this for ref VARIABLES all along; fields used to slip past.
+RefField324 := struct { ref cell : BorrowEscCell }
+
+consume_cell324 := proc(own c: BorrowEscCell) { println(c.besc_n.to_str()) }
+
+test_324_ref_field_names_storage_holder := test_error(
+    "2:31: cannot pass ref field to 'own' parameter; the holder does not own it -- use .clone(), or relabel the field if it is really owned",
+    "1:5: unused local func 'pass_ref_field324' in 'test_324_ref_field_names_storage_holder'; remove it or move it to file scope") {
+    pass_ref_field324 := proc(h: RefField324) {
+        consume_cell324(own h.cell)
+    }
+}
+
+// #321 step 3: is_null is the Dynamic quarantine's raw-pointer probe;
+// on a typed value the nullability question is answered by Option(ref T),
+// so both the direct and UFCS spellings are rejected. (Deliberate raw
+// probes launder through to_ptr -- see Expr.delete.)
+NullProbe321 := struct { np_n := 0 }
+
+test_321_step_3_null_dynamic_quarantine := test_error(
+    "1:76: is_null on a typed value; only raw pointers (Dynamic / the U8-I8 buffer labels) can be null (#321) -- switch on the Option instead, or to_ptr(x) for a deliberate raw-address probe",
+    "2:66: is_null on a typed value; only raw pointers (Dynamic / the U8-I8 buffer labels) can be null (#321) -- switch on the Option instead, or to_ptr(x) for a deliberate raw-address probe",
+    "1:5: unused local func 'probe_direct321' in 'test_321_step_3_null_dynamic_quarantine'; remove it or move it to file scope",
+    "2:5: unused local func 'probe_ufcs321' in 'test_321_step_3_null_dynamic_quarantine'; remove it or move it to file scope") {
+    probe_direct321 := func(p: NullProbe321) returns Bool { return is_null(p) }
+    probe_ufcs321 := func(p: NullProbe321) returns Bool { return p.is_null() }
+}
+
+// Omitting a required argument of a callee that ALSO declares a variadic
+// used to CRASH the compiler right after printing this error: argument
+// alignment bails without rebuilding the arg list, and the variadic desugar
+// then derived its count by subtracting the param count from the SHORTER
+// list -- USize, so it underflowed and the setter loop read past the end.
+// `expect()` reaches it the same way. One error, then the run continues.
+// #342: the mixed splat this once had to work around (the nested
+// `format(mv_head, format(..mv_rest))`) lowers directly again.
+mv_variadic_callee := func(mv_head: Str, mv_rest: ..Str) returns Str {
+    return format(mv_head, ..mv_rest)
+}
+
+test_omitting_required_argument_callee_also_declares := test_error(
+    "1:28: missing argument for parameter 'mv_head'",
+    "1:5: unused variable 'mv_missing_required'") {
+    mv_missing_required := mv_variadic_callee()
+}
+
+// A struct field's default has to agree with its explicit type, exactly
+// like a local declaration's. The check was missing on the field path, so
+// these typed clean and died in the C compiler instead ("assignment to
+// 'FieldDefCell *' from incompatible pointer type" for the ref case) or
+// silently built a nonsense value.
+FieldDefCell := struct { fdc_n := 0 }
+
+test_struct_field_s_default_has_agree := test_error(
+    "1:53: 'fdc' declared as FieldDefCell but value is I64",
+    "2:54: 'fdc' declared as FieldDefCell but value is I64",
+    "3:41: 'fds' declared as Str but value is I64",
+    "4:41: 'fdn' declared as I64 but value is Str",
+    "1:5: unused local struct 'FieldDefStruct' in 'test_struct_field_s_default_has_agree'; remove it or move it to file scope",
+    "2:5: unused local struct 'FieldDefRef' in 'test_struct_field_s_default_has_agree'; remove it or move it to file scope",
+    "3:5: unused local struct 'FieldDefStr' in 'test_struct_field_s_default_has_agree'; remove it or move it to file scope",
+    "4:5: unused local struct 'FieldDefNum' in 'test_struct_field_s_default_has_agree'; remove it or move it to file scope") {
+    FieldDefStruct := struct { fdc : FieldDefCell = 0 }
+    FieldDefRef := struct { ref fdc : FieldDefCell = 0 }
+    FieldDefStr := struct { fds : Str = 0 }
+    FieldDefNum := struct { fdn : I64 = "x" }
+}
+
+// #341: a leading-dot pattern elides the enum name, so the subject has to
+// BE an enum -- there is nothing else the name could come from. A dotted
+// name that is not a variant of the subject's enum reports against that
+// enum, exactly as the written-out spelling does.
+dot_non_enum_subject := 3
+
+DotErrColor341 := enum { DRed, DGreen }
+
+dot_err_c := DotErrColor341.DRed
+
+test_341_leading_dot_pattern_elides_enum := test_error(
+    "2:11: a leading-dot pattern needs an enum subject: the elided name is the subject's enum, and this switch's subject is not one -- write the pattern out in full (issue #341)",
+    "2:11: struct 'I64' has no field 'Nope'",
+    "6:11: enum 'DotErrColor341' has no field 'DPurple'") {
+    switch dot_non_enum_subject {
+    case .Nope: println("no")
+    case: println("d")
+    }
+    switch dot_err_c {
+    case .DPurple: println("no")
+    case: println("d")
+    }
+}
+
+dot_va341 := func(a: DotErrColor341, _rest: ..Str) returns Str { return a.to_str() }
+
+// #341 follow-up: a leading dot in a position with no known enum type has
+// nothing to resolve against. Says so, rather than reporting a symbol named
+// "" -- which is what the empty receiver the parser builds would otherwise
+// surface as. A variadic callee is deliberately included: the positional
+// arg-to-param mapping is not reliable there, so the name stays required.
+test_341_follow_up_leading_dot_position := test_error(
+    "1:29: a leading-dot enum variant needs a known enum type in this position; write the enum name out (issue #341)",
+    "1:30: field access on non-struct value",
+    "2:33: a leading-dot enum variant needs a known enum type in this position; write the enum name out (issue #341)",
+    "2:34: field access on non-struct value",
+    "1:5: unused variable 'dot_no_expected_type'",
+    "2:5: unused variable 'dot_va_call341'") {
+    dot_no_expected_type := .Nowhere
+    dot_va_call341 := dot_va341(.DRed, "x")
+}
+
+// Calling something that is not a function. Every callable shape is
+// recognised before this check -- functions and signatures have a
+// func_def, funcptr and Body values carry their own type, constructors
+// and cast/array/vec return earlier -- so what reaches it is a plain
+// value with a call's syntax. The typer used to accept it silently and
+// the interpreter then walked into a NULL callee def and SEGFAULTED.
+not_callable_int := 0
+
+NotCallableP := struct { n := 0 }
+
+not_callable_struct := NotCallableP()
+
+not_callable_str := "hi"
+
+test_calling_something_function_every_callable_shape := test_error(
+    "1:32: 'not_callable_int' is not callable: it is a I64 value, not a function",
+    "2:35: 'not_callable_struct' is not callable: it is a NotCallableP value, not a function",
+    "3:32: 'not_callable_str' is not callable: it is a Str value, not a function",
+    "1:5: unused variable 'not_callable_int_result'",
+    "2:5: unused variable 'not_callable_struct_result'",
+    "3:5: unused variable 'not_callable_str_result'") {
+    not_callable_int_result := not_callable_int(5)
+    not_callable_struct_result := not_callable_struct(5)
+    not_callable_str_result := not_callable_str(5)
+}
+
+// Probe 1: the direct write through a non-mut parameter.
+Terr344Flat := struct { n := 0 }
+
+test_probe_1_direct_write_through_non := test_error(
+    "2:9: cannot assign to 'n' here: 'f' is an immutable binding; declare it 'mut'",
+    "1:5: unused local func 'terr344_poke' in 'test_probe_1_direct_write_through_non'; remove it or move it to file scope",
+    "note: 'f' declared here") {
+    terr344_poke := func(f: Terr344Flat) {
+        f.n = f.n + 1
+    }
+}
+
+// The same write reached through an accessor's returned `ref`. The borrow
+// carries provenance now, so the write is credited to `o` -- and rejected
+// for the same reason the direct one is.
+Terr344Inner := struct { n := 0 }
+
+Terr344Outer := struct { inner := Terr344Inner() }
+
+terr344_inner_of := func(o: Terr344Outer) returns ref Terr344Inner {
+    return o.inner
+}
+
+test_same_write_reached_through_accessor_s := test_error(
+    "2:17: cannot take a writable borrow: call to 'terr344_inner_of' has no 'returns ref mut' contract",
+    "3:9: cannot assign to 'n' here: call to 'terr344_inner_of' has no 'returns ref mut' contract",
+    "1:5: unused local func 'terr344_bump' in 'test_same_write_reached_through_accessor_s'; remove it or move it to file scope") {
+    terr344_bump := func(o: Terr344Outer) {
+        ref mut i : Terr344Inner = terr344_inner_of(o)
+        i.n = i.n + 1
+    }
+}
+
+// Wrapping the borrow in an Option payload and unwrapping it in a switch
+// does not launder it either: the case binding inherits the scrutinee's
+// roots.
+terr344_maybe := func(o: Terr344Outer) returns Option(ref Terr344Inner) {
+    return safe_ref(o.inner)
+}
+
+test_wrapping_borrow_option_payload_unwrapping_switch := test_error(
+    "4:13: cannot assign to 'n' here: reference 'got' does not carry writable access from its declaration and source",
+    "1:5: unused local func 'terr344_bump_payload' in 'test_wrapping_borrow_option_payload_unwrapping_switch'; remove it or move it to file scope") {
+    terr344_bump_payload := func(o: Terr344Outer) {
+        switch terr344_maybe(o) {
+        case .Some(got):
+            got.n = got.n + 1
+        case .None:
+        }
+    }
+}
+
+// An immutable argument handed to a `mut` parameter, plainly and through a
+// method receiver: the callee's signature says it writes, the caller's
+// binding says it may not be written.
+terr344_takes_mut := func(mut f: Terr344Flat) {
+    f.n = 0
+}
+
+Terr344Box := struct {
+    n := 0
+namespace:
+    bump := func(mut self: Terr344Box) { self.n = self.n + 1 }
+}
+
+test_immutable_argument_handed_mut_parameter_plainly := test_error(
+    "2:27: cannot pass this to the 'mut' parameter 'f': 'f' is an immutable binding; declare it 'mut'",
+    "6:27: cannot pass this to the 'mut' parameter 'f': 'local' is an immutable binding; declare it 'mut'",
+    "10:9: cannot pass this to the 'mut' parameter 'self': 'b' is an immutable binding; declare it 'mut'",
+    "1:5: unused local func 'terr344_pass_immutable' in 'test_immutable_argument_handed_mut_parameter_plainly'; remove it or move it to file scope",
+    "4:5: unused local func 'terr344_pass_immutable_local' in 'test_immutable_argument_handed_mut_parameter_plainly'; remove it or move it to file scope",
+    "9:5: unused local func 'terr344_immutable_receiver' in 'test_immutable_argument_handed_mut_parameter_plainly'; remove it or move it to file scope",
+    "note: 'f' declared here",
+    "note: 'local' declared here",
+    "note: 'b' declared here") {
+    terr344_pass_immutable := func(f: Terr344Flat) {
+        terr344_takes_mut(f)
+    }
+    terr344_pass_immutable_local := func() returns I64 {
+        local := Terr344Flat()
+        terr344_takes_mut(local)
+        return local.n
+    }
+    terr344_immutable_receiver := func(b: Terr344Box) {
+        b.bump()
+    }
+}
+
+// `for mut x in coll` mutates the collection's elements through the
+// element ref, so an immutable collection cannot supply them.
+test_mut_x_coll_mutates_collection_s := test_error(
+    "2:17: cannot mutate the elements of this collection: 'v' is an immutable binding; declare it 'mut'",
+    "2:17: cannot take a writable borrow: reference 'v' does not carry writable access from its declaration and source",
+    "3:13: cannot assign to 'n' here: reference 'v' does not carry writable access from its declaration and source",
+    "1:5: unused local func 'terr344_for_mut_immutable' in 'test_mut_x_coll_mutates_collection_s'; remove it or move it to file scope",
+    "note: 'v' declared here") {
+    terr344_for_mut_immutable := func(v: Vec(Terr344Flat)) {
+        for mut e : Terr344Flat in v {
+            e.n = 0
+        }
+    }
+}
+
+// #351: a ref FIELD is a borrow out of the value that holds it, so a
+// write through it lands in the storage the borrow points at -- not in
+// the holder. Parking an accessor's result there was the last typed
+// route around a parameter's read-only qualifier: the write reached the
+// caller's local, the two backends disagreed about whether it stuck
+// (interpreted yes, compiled no), and nothing rejected it.
+Terr351Held := struct { n := 0 }
+
+Terr351Src := struct { held := Terr351Held() }
+
+Terr351Holder := struct {
+    ref r : Terr351Held
+    tag := 0
+}
+
+terr351_held_of := func(s: Terr351Src) returns ref Terr351Held {
+    return s.held
+}
+
+test_351_ref_field_borrow_out_value := test_error(
+    "3:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr351_poke' in 'test_351_ref_field_borrow_out_value'; remove it or move it to file scope") {
+    terr351_poke := func(s: Terr351Src) {
+        mut h := Terr351Holder(r = terr351_held_of(s))
+        h.r.n = h.r.n + 1
+    }
+}
+
+// The mirror image, which pins the precision: `tag` is an OWNED field,
+// so writing it is the holder's own state. It needs `mut h` and must NOT
+// implicate `s` -- crediting every borrow a value happens to hold to a
+// write that never crossed one is what made this check unusable.
+test_mirror_image_which_pins_precision_tag := test_error(
+    "3:9: cannot assign to 'tag' here: 'h' is an immutable binding; declare it 'mut'",
+    "1:5: unused local func 'terr351_owned_field' in 'test_mirror_image_which_pins_precision_tag'; remove it or move it to file scope",
+    "note: 'h' declared here") {
+    terr351_owned_field := func(s: Terr351Src) {
+        h := Terr351Holder(r = terr351_held_of(s))
+        h.tag = 1
+    }
+}
+
+// #354: the clone hop neither launders the write past the source NOR
+// drags the intermediate holder into the verdict. Exactly one error,
+// naming `s`: h2.r points at s's storage, and h -- the value the pointer
+// was copied out of -- is not written by writing through it.
+test_354_clone_hop_neither_launders_write := test_error(
+    "4:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr354_clone_poke' in 'test_354_clone_hop_neither_launders_write'; remove it or move it to file scope") {
+    terr354_clone_poke := func(s: Terr351Src) {
+        h := Terr351Holder(r = terr351_held_of(s))
+        h2 := h.clone()
+        h2.r.n = h2.r.n + 1
+    }
+}
+
+// #355: writing through ONE ref field names that field's source alone.
+// s2 feeds q, which the write never crosses; dragging it into the
+// verdict was the per-value lumping this issue closed.
+Terr355Two := struct {
+    ref p : Terr351Held
+    ref q : Terr351Held
+}
+
+test_355_writing_through_one_ref_field := test_error(
+    "3:9: cannot assign to 'n' here: field 'p' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr355_poke' in 'test_355_writing_through_one_ref_field'; remove it or move it to file scope") {
+    terr355_poke := func(s1: Terr351Src, s2: Terr351Src) {
+        t := Terr355Two(p = terr351_held_of(s1), q = terr351_held_of(s2))
+        t.p.n = t.p.n + 1
+    }
+}
+
+// #356: one level down, the write through h.r still names only h's
+// source. Before the tag became a path, k's source came along too.
+Terr356Outer := struct {
+    h := Terr351Holder(r = Terr351Held())
+    k := Terr351Holder(r = Terr351Held())
+}
+
+test_356_one_level_down_write_through := test_error(
+    "4:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr356_poke' in 'test_356_one_level_down_write_through'; remove it or move it to file scope") {
+    terr356_poke := func(s1: Terr351Src, s2: Terr351Src) {
+        o := Terr356Outer(h = Terr351Holder(r = terr351_held_of(s1)),
+                          k = Terr351Holder(r = terr351_held_of(s2)))
+        o.h.r.n = o.h.r.n + 1
+    }
+}
+
+// #342: a `..` splat stands for the whole variadic run, so what has to match
+// the parameter is its container's ELEMENT type. The block used to skip
+// validation entirely as soon as any argument carried `..` (checking a splat
+// AS an element would have rejected every one of them), so a mismatched splat
+// reached the callee unchecked -- `format(..ints)` against `parts: ..Str` had
+// the callee read each I64 as a Str pointer and segfault. Four shapes: wrong
+// element type pure and mixed, a splat of something that is not a container at
+// all, and the same against a user variadic.
+terr342_ints := array(I64, 7, 8)
+
+terr342_strs := array(Str, "a", "b")
+
+terr342_plain := "abc"
+
+terr342_sum := func(nums: ..I64) returns I64 {
+    mut t := 0
+    for n : I64 in nums { t = t.add(n) }
+    return t
+}
+
+test_342_splat_stands_whole_variadic_run := test_error(
+    "1:30: '..' splat of 'Array__I64_n1_2', whose elements are 'I64' does not match the variadic parameter 'parts: ..Str'; splat an Array or a Vec of 'Str' (a splat is not coerced element by element the way a plain argument is)",
+    "2:36: '..' splat of 'Array__I64_n1_2', whose elements are 'I64' does not match the variadic parameter 'parts: ..Str'; splat an Array or a Vec of 'Str' (a splat is not coerced element by element the way a plain argument is)",
+    "3:43: '..' splat of 'Str' does not match the variadic parameter 'parts: ..Str'; splat an Array or a Vec of 'Str' (a splat is not coerced element by element the way a plain argument is)",
+    "4:38: '..' splat of 'Array__Str_n1_2', whose elements are 'Str' does not match the variadic parameter 'nums: ..I64'; splat an Array or a Vec of 'I64' (a splat is not coerced element by element the way a plain argument is)",
+    "1:5: unused variable 'terr342_pure'",
+    "2:5: unused variable 'terr342_mixed'",
+    "3:5: unused variable 'terr342_noncontainer'",
+    "4:5: unused variable 'terr342_user'") {
+    terr342_pure := format(..terr342_ints)
+    terr342_mixed := format("x", ..terr342_ints)
+    terr342_noncontainer := format("x", ..terr342_plain)
+    terr342_user := terr342_sum(1, ..terr342_strs)
+}
+
+// array() / vec() are declared `..Dynamic`, so the variadic check skips their
+// block and the element type the literal NAMES is what a splat is measured
+// against instead. This folded an Array(Str) into an Array(I64) and printed
+// the pointers as numbers.
+test_array_vec_declared_dynamic_so_variadic := test_error(
+    "1:44: '..' splat of 'Array__Str_n1_2', whose elements are 'Str' does not match the 'I64' element type of this vec() literal; splat an Array or a Vec of 'I64' (a splat is not coerced element by element the way a plain argument is)",
+    "2:35: '..' splat of 'Array__Str_n1_2', whose elements are 'Str' does not match the 'I64' element type of this vec() literal; splat an Array or a Vec of 'I64' (a splat is not coerced element by element the way a plain argument is)",
+    "1:5: unused variable 'terr342_vec_mixed_lit'",
+    "2:5: unused variable 'terr342_vec_lit'") {
+    terr342_vec_mixed_lit := vec(I64, 1, ..terr342_strs, 9)
+    terr342_vec_lit := vec(I64, ..terr342_strs)
+}
+
+// #330: an Array's length is in its type, and a `..` element has one only at
+// run time, so an array() literal cannot hold one. A vec() literal can, from
+// an Array or a Vec alike (test/arrays.til).
+terr330_splat_src := vec(I64, 1, 2)
+
+test_330_array_s_length_type_element := test_error(
+    "1:41: a literal with a '..' element has no fixed length, so it cannot be an Array: make it a Vec, with [..]I64. in front of the literal or by declaring it as [..]I64",
+    "1:5: unused variable 'terr330_array_splat'") {
+    terr330_array_splat := array(I64, ..terr330_splat_src)
+}
+
+// A ..Dynamic variadic exempts every ELEMENT from the check, but not a splat:
+// converting one would mean converting each element over a runtime length. This
+// used to pass the typer and then split the backends -- the interpreter ran it
+// while the C backend refused `Array__Dynamic_concat(collector, Array__Str)`.
+terr342_dyn := func(xs: ..Dynamic) returns USize { return xs.len() }
+
+test_dynamic_variadic_exempts_every_element_check := test_error(
+    "1:43: '..' splat of 'Array__Str_n1_2', whose elements are 'Str' does not match the variadic parameter 'xs: ..Dynamic'; splat an Array or a Vec of 'Dynamic' (a splat is not coerced element by element the way a plain argument is)",
+    "1:5: unused variable 'terr342_dyn_splat'") {
+    terr342_dyn_splat := terr342_dyn(1, ..terr342_strs)
+}
+
+// #360: parking the borrow in an OWNED local and returning it does not
+// launder the write either. mk hands back a Holder whose ref field
+// points into s, so writing through it writes s -- and s is a read-only
+// borrow here. This was the last shape that compiled while the two
+// backends disagreed about where the write landed.
+terr360_mk := func(s: Terr351Src) returns Terr351Holder {
+    h := Terr351Holder(r = terr351_held_of(s))
+    return h
+}
+
+test_360_parking_borrow_owned_local_returning := test_error(
+    "3:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr360_poke' in 'test_360_parking_borrow_owned_local_returning'; remove it or move it to file scope") {
+    terr360_poke := func(s: Terr351Src) {
+        h2 := terr360_mk(s)
+        h2.r.n = h2.r.n + 1
+    }
+}
+
+// #393: a borrow deposited into ANOTHER argument's storage keeps its
+// root. The holder rides Vec.push into hs, so the write through the
+// element writes s -- a read-only borrow here. This compiled while the
+// backends disagreed about where the write landed (the compiled copy of
+// s took it). Exactly one error, naming s.
+test_393_borrow_deposited_into_another_argument := test_error(
+    "5:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr393_vec_poke' in 'test_393_borrow_deposited_into_another_argument'; remove it or move it to file scope") {
+    terr393_vec_poke := func(s: Terr351Src) {
+        mut hs := Vec(Terr351Holder).new()
+        hs.push(own Terr351Holder(r = terr351_held_of(s)))
+        ref mut h : Terr351Holder = hs[0]
+        h.r.n = h.r.n + 1
+    }
+}
+
+// #393: the helper-deposit form -- the (sink, source) pair is computed
+// on the callee's body and mapped onto the caller's arguments.
+Terr393Box := struct { h := Terr351Holder(r = Terr351Held()) }
+
+terr393_park := func(mut b: Terr393Box, h: Terr351Holder) { b.h = h }
+
+test_393_helper_deposit_form_pair_computed := test_error(
+    "4:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr393_helper_poke' in 'test_393_helper_deposit_form_pair_computed'; remove it or move it to file scope") {
+    terr393_helper_poke := func(s: Terr351Src) {
+        mut b := Terr393Box()
+        terr393_park(b, Terr351Holder(r = terr351_held_of(s)))
+        b.h.r.n = b.h.r.n + 1
+    }
+}
+
+// #393: the direct field-assign form of the same deposit, no call
+// involved -- only Decl RHSes used to record carried roots.
+test_393_direct_field_assign_form_same := test_error(
+    "4:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr393_direct_poke' in 'test_393_direct_field_assign_form_same'; remove it or move it to file scope") {
+    terr393_direct_poke := func(s: Terr351Src) {
+        mut b := Terr393Box()
+        b.h = Terr351Holder(r = terr351_held_of(s))
+        b.h.r.n = b.h.r.n + 1
+    }
+}
+
+// #357 family: a `ref` FIELD holding a pointer-to-scalar is a borrow, so
+// binding it needs `ref` too. Unlabelled, the interpreter bound the ADDRESS
+// and read through it while codegen emitted `U8 x = h.buf` -- gcc's "makes
+// integer from pointer without a cast", so the program did not build at
+// all. `ref x : U8 = h.buf` (used by terr357_ok below) is the spelling that
+// always worked in both backends.
+Terr357Holder := struct {
+    ref buf : U8
+}
+
+test_357_family_ref_field_holding_pointer := test_error(
+    "2:9: 'x' binds the borrowed pointer field 'U8'; declare it 'ref x : U8 = ...' -- the holder does not own it",
+    "3:30: 'ptr_add' needs an address in parameter 'buf', but this argument is a scalar value; pass a raw allocation, a 'ref' binding, or a Dynamic",
+    "1:5: unused local func 'terr357_bad' in 'test_357_family_ref_field_holding_pointer'; remove it or move it to file scope") {
+    terr357_bad := proc(h: Terr357Holder) {
+        x : U8 = h.buf
+        ref v : U8 = ptr_add(x, 0)
+        println(v.to_i64().to_str())
+    }
+}
+
+// #357 family: a Dynamic parameter takes any raw WORD -- `memcpy(buf, byte,
+// 1)` in str.til passes a U8 value on purpose -- so a scalar there is not
+// wrong by itself. It IS wrong in an ADDRESS position, where the callee
+// dereferences it: the two backends did not even agree on the garbage,
+// compiled C reading through the value while the interpreter yielded 0.
+// terr357b_ok covers the three spellings that carry an address.
+test_357_family_dynamic_parameter_takes_any := test_error(
+    "2:30: 'ptr_add' needs an address in parameter 'buf', but this argument is a scalar value; pass a raw allocation, a 'ref' binding, or a Dynamic",
+    "7:30: 'ptr_add' needs an address in parameter 'buf', but this argument is a scalar value; pass a raw allocation, a 'ref' binding, or a Dynamic",
+    "1:5: unused local func 'terr357b_bad_param' in 'test_357_family_dynamic_parameter_takes_any'; remove it or move it to file scope",
+    "5:5: unused local func 'terr357b_bad_local' in 'test_357_family_dynamic_parameter_takes_any'; remove it or move it to file scope") {
+    terr357b_bad_param := proc(q : U8) {
+        ref z : U8 = ptr_add(q, 1)
+        println(z.to_i64().to_str())
+    }
+    terr357b_bad_local := proc() {
+        x : U8 = 5
+        ref z : U8 = ptr_add(x, 1)
+        println(z.to_i64().to_str())
+    }
+}
+
+// #275 step 3: copying a managed aggregate's BYTES duplicates every owned
+// pointer inside it -- the source keeps its own and the destination now
+// holds the same addresses, so `delete` runs twice over one buffer. Both
+// the naked form and the `to_ptr` laundering the issue recorded ("once a
+// value is a Dynamic the typer sees memcpy(Dynamic, Dynamic, n) with no
+// idea those bytes contain an owned c_str") are rejected.
+test_275_step_3_copying_managed_aggregate := test_error(
+    "4:19: memcpy duplicates the owned pointers inside managed type 'Str': both 's' and the destination would own them, and Str.delete would run twice over the same buffer -- to COPY use Str.clone, to MOVE use adopt_from(dest, src, size), which blanks the source",
+    "11:26: memcpy duplicates the owned pointers inside managed type 'Str': both 's' and the destination would own them, and Str.delete would run twice over the same buffer -- to COPY use Str.clone, to MOVE use adopt_from(dest, src, size), which blanks the source",
+    "1:5: unused local func 'terr275_dup_managed' in 'test_275_step_3_copying_managed_aggregate'; remove it or move it to file scope",
+    "8:5: unused local func 'terr275_dup_laundered' in 'test_275_step_3_copying_managed_aggregate'; remove it or move it to file scope") {
+    terr275_dup_managed := proc() {
+        s := format("dup", "licate")
+        mut d : I8 = malloc(16)
+        memcpy(d, s, 16)
+        println(s)
+        free(own d)
+    }
+    terr275_dup_laundered := proc() {
+        s := format("dup", "licate")
+        mut d : I8 = malloc(16)
+        memcpy(d, to_ptr(s), 16)
+        println(s)
+        free(own d)
+    }
+}
+
+// #372: returning a Str VIEW of a local hands the caller storage that dies
+// with the frame. The view shares the local's buffer, the garbager frees
+// that buffer at the return, and the caller reads freed memory -- ASAN
+// says heap-use-after-free on both backends. #350's taint pass extends a
+// base's life WITHIN a body and cannot reach past the body's own return,
+// so nothing caught this. The legal shapes (a param receiver, a view of a
+// param, a cloned result, a literal) are pinned by test/strings.til.
+test_372_returning_str_view_local_hands := test_error(
+    "3:9: cannot return 'substr' of local 'base': the result is a view sharing that local's buffer, which dies with this call -- return a param's view, or .clone() the result",
+    "1:5: unused local func 'terr372_view_of_local' in 'test_372_returning_str_view_local_hands'; remove it or move it to file scope") {
+    terr372_view_of_local := func(n: USize) returns Str {
+        base := format("DANGLE_BASE_", n.to_str())
+        return base.substr(0, 6)
+    }
+}
+
+// Two hops: a view OF a view still bottoms out at the owned local, and the
+// diagnostic names that local rather than the intermediate.
+test_two_hops_view_view_still_bottoms := test_error(
+    "4:9: cannot return 'substr' of local 'base': the result is a view sharing that local's buffer, which dies with this call -- return a param's view, or .clone() the result",
+    "1:5: unused local func 'terr372_view_of_view' in 'test_two_hops_view_view_still_bottoms'; remove it or move it to file scope") {
+    terr372_view_of_view := func(n: USize) returns Str {
+        base := format("abcdefgh", n.to_str())
+        v := base.substr(0, 6)
+        return v.substr(0, 3)
+    }
+}
+
+// Chained in one expression, through a different view-returning method.
+test_chained_one_expression_through_different_view := test_error(
+    "3:9: cannot return 'substr' of local 'base': the result is a view sharing that local's buffer, which dies with this call -- return a param's view, or .clone() the result",
+    "1:5: unused local func 'terr372_chained_view' in 'test_chained_one_expression_through_different_view'; remove it or move it to file scope") {
+    terr372_chained_view := func(n: USize) returns Str {
+        base := format("  padded  ", n.to_str())
+        return base.trim().substr(0, 3)
+    }
+}
+
+// #373: dyn_call dispatching `delete` over an owned LOCAL releases it
+// twice -- the dispatched body runs, and the garbager's own scheduled
+// delete for the local runs as well (abort compiled, segfault
+// interpreted). The transfer cannot be spelled either: `own r` is
+// rejected because dyn_call's parameter is not `own`. A raw address (what
+// Tuple.delete passes) or a field is untracked and stays legal.
+Terr373Res := struct {
+    name := ""
+namespace:
+    delete := proc(own self: Terr373Res, call_free: Bool = true) {
+        println("delete ran")
+        // `false`: `name` is an INLINE field, so its storage belongs to this
+        // struct and only its contents are ours to release. `true` would
+        // free the middle of the holder -- what #389 now rejects, and what
+        // this fixture wrongly modelled when it was written.
+        Str.delete(own self.name, false)
+        if call_free { free(own self) }
+    }
+}
+
+test_373_dyn_call_dispatching_delete_over := test_error(
+    "3:45: dyn_call cannot delete the local 'r': it dispatches Terr373Res.delete AND the local's own scheduled delete still runs, so the value is released twice -- and 'own' cannot mark the transfer here, because dyn_call's parameter is not 'own'. Call Terr373Res.delete(own r) directly, or pass a raw address the garbager does not track",
+    "1:5: unused local func 'terr373_dyn_call_delete_local' in 'test_373_dyn_call_dispatching_delete_over'; remove it or move it to file scope") {
+    terr373_dyn_call_delete_local := proc() {
+        r := Terr373Res(name = "ab")
+        dyn_call("Terr373Res", "delete", 2, r, true)
+        println("unreached")
+    }
+}
+
+// #358: array()/vec() are declared ..Dynamic, but their plain elements must
+// match the element type named by the literal. The Str case pins that literals
+// are exact containers: they do not inherit a ..Str parameter's to_str coercion.
+test_358_array_vec_declared_dynamic_but := test_error(
+    "1:40: argument type mismatch for 'array() literal element': expected I64, got Str",
+    "2:36: argument type mismatch for 'vec() literal element': expected I64, got Str",
+    "3:37: argument type mismatch for 'array() literal element': expected Str, got I64",
+    "1:5: unused variable 'terr358_bad_array'",
+    "2:5: unused variable 'terr358_bad_vec'",
+    "3:5: unused variable 'terr358_no_to_str'") {
+    terr358_bad_array := array(I64, 1, "a", 9)
+    terr358_bad_vec := vec(I64, 1, "a", 9)
+    terr358_no_to_str := array(Str, 1)
+}
+
+// #358 made Dynamic the deliberate exception: each element converts
+// independently. #392 stage C is the limit of that -- converting
+// independently still means each converted value has to FIT, and a raw
+// Dynamic slot is one word. This literal read its first element back as a
+// Str whose count came from the SECOND element, on both backends. The
+// exception survives for words; it never held for a Str.
+test_358_made_dynamic_deliberate_exception_each := test_error(
+    "1:42: a Dynamic element slot holds one 8-byte word, but this element of an array() literal is 'Str' (12 bytes), so it would keep only its first word and lose the rest; store a pointer, or build a Tuple, which keeps every element at its true size",
+    "1:5: unused variable 'terr358_dynamic'") {
+    terr358_dynamic := array(Dynamic, 1, "a")
+}
+
+// #389: `T.delete(own <inline field>, true)` frees a pointer into the MIDDLE
+// of the holder. An inline (non-`own`) field is stored by value, so
+// `self.name` is not a heap box, but call_free=true makes the callee's tail
+// run `free(own self)` over that interior address -- glibc aborts on BOTH
+// backends, and only when the field's contents were heap-allocated, which is
+// what makes it look intermittent. `false` is the fix and is what the tree
+// already writes (loader.til's `Str.delete(own self.mode_str, false)`).
+//
+// The legal neighbours are pinned by test/own_fields.til rather than here: an
+// `own` field IS a real box, so `true` is correct there, and `false` on an
+// inline field is the everyday spelling.
+test_389_t_delete_frees_pointer_into := test_error(
+    "5:39: 'Str.delete(own test_389_t_delete_frees_pointer_into_Terr389Holder.name, true)' frees the middle of the holder: 'name' is an inline field, so its storage belongs to 'test_389_t_delete_frees_pointer_into_Terr389Holder' and only its CONTENTS are this call's to release -- pass false",
+    "1:5: unused local struct 'Terr389Holder' in 'test_389_t_delete_frees_pointer_into'; remove it or move it to file scope") {
+    Terr389Holder := struct {
+        name := ""
+    namespace:
+        delete := func(own self: Terr389Holder, call_free: Bool = true) {
+            Str.delete(own self.name, true)
+            if call_free { free(own self) }
+        }
+    }
+}
+
+// #390: `free(own <managed field>)` reached through a FIELD, the spelling
+// #389's rule did not cover. `free` takes a raw address and a managed field
+// is not one. Both kinds are wrong, for different reasons and with different
+// fixes, so both are pinned:
+//
+//   - INLINE: stored by value, so this hands free an address inside the
+//     holder. Interpreted it aborted with "free(): double free detected in
+//     tcache 2" and no diagnostic; compiled it did not build, leaking raw
+//     gcc text ("invalid type argument of '->'") where a til error belongs.
+//     Fix: T.delete(own <field>, false).
+//   - OWN: a real box, so the free succeeds and then leaks whatever the
+//     field owned in turn -- the same complaint the local form already
+//     makes. Fix: T.delete(own <field>, true).
+test_390_free_reached_through_field_spelling := test_error(
+    "5:13: free(own test_390_free_reached_through_field_spelling_Terr390Inline.name) does not free managed type 'Str': 'name' is an inline field of 'test_390_free_reached_through_field_spelling_Terr390Inline', so this frees an address inside the holder -- call Str.delete(own test_390_free_reached_through_field_spelling_Terr390Inline.name, false)",
+    "13:13: free(own test_390_free_reached_through_field_spelling_Terr390Owned.buf) does not free managed type 'Str': 'buf' is an owned field, so this releases its box and leaks the Str fields inside it -- call Str.delete(own test_390_free_reached_through_field_spelling_Terr390Owned.buf, true)",
+    "1:5: unused local struct 'Terr390Inline' in 'test_390_free_reached_through_field_spelling'; remove it or move it to file scope",
+    "9:5: unused local struct 'Terr390Owned' in 'test_390_free_reached_through_field_spelling'; remove it or move it to file scope") {
+    Terr390Inline := struct {
+        name := ""
+    namespace:
+        delete := func(own self: Terr390Inline, call_free: Bool = true) {
+            free(own self.name)
+            if call_free { free(own self) }
+        }
+    }
+    Terr390Owned := struct {
+        own buf : Str = ""
+    namespace:
+        delete := func(own self: Terr390Owned, call_free: Bool = true) {
+            free(own self.buf)
+            if call_free { free(own self) }
+        }
+    }
+}
+
+// #391: an OWN pointer field (`own c_str : I8` in Str, `own data : U8` in
+// Vec/Array) bound BY VALUE -- the #357 case above, one qualifier over.
+// The til type says scalar and the C storage is a pointer, so codegen
+// wrote `I8 a = s.c_str;`: gcc rejects it outright, so the failure was a
+// -Werror line against gen/til/*.c with nothing pointing at the til
+// source, while the interpreter ran the same program and printed the
+// right answer. The two spellings that DO work on both backends are `ref`
+// (borrow the pointer) and `: Dynamic` (the raw address); the diagnostic
+// names both, and test_pointer_field_spellings in test/strings.til runs
+// them as positive cases.
+terr391_lit := "hello"
+
+terr391_s := terr391_lit.clone()
+
+mut terr391_v := Vec(Str).new()
+
+test_391_own_pointer_field_own_c := test_error(
+    "1:5: 'terr391_by_value' binds the owned pointer field 'I8' by value, which stores one I8 where the address belongs; declare it 'ref terr391_by_value : I8 = ...' to borrow the pointer, or ' : Dynamic = ...' for the raw address",
+    "2:9: 'terr391_mut' binds the owned pointer field 'I8' by value, which stores one I8 where the address belongs; declare it 'ref terr391_mut : I8 = ...' to borrow the pointer, or ' : Dynamic = ...' for the raw address",
+    "3:5: 'terr391_mut' holds one I8 by value, so assigning a pointer field to it stores the byte, not the address -- declare it 'ref terr391_mut : I8 = ...' to borrow the pointer, or ' : Dynamic' for the raw address",
+    "5:5: 'terr391_data' binds the owned pointer field 'U8' by value, which stores one U8 where the address belongs; declare it 'ref terr391_data : U8 = ...' to borrow the pointer, or ' : Dynamic = ...' for the raw address",
+    "1:5: unused variable 'terr391_by_value'",
+    "2:9: unused variable 'terr391_mut'",
+    "5:5: unused variable 'terr391_data'") {
+    terr391_by_value := terr391_s.c_str
+    mut terr391_mut := terr391_s.c_str
+    terr391_mut = terr391_s.c_str
+    terr391_v.push(own terr391_lit.clone())
+    terr391_data := terr391_v.data
+}
+
+// #328 follow-up: the Unknown-valued RHS of a typed decl. The
+// initializer's own failure (conflicting evidence) is the ONE error; the
+// "'x' declared as GNoEv328 but value is " follow-up -- with nothing to
+// print after "is" -- is suppressed noise, not a second diagnostic.
+GNoEv328 := struct { n := 0 }
+
+gpair_noev328 := func(T: Type, a: T, b: T) returns T { return a }
+
+test_328_follow_up_unknown_valued_rhs := test_error(
+    "1:52: conflicting evidence for type argument 'T' of 'gpair_noev328': Str",
+    "1:5: unused variable 'gnoev_conflict'",
+    "1:33: call to generic 'gpair_noev328' was never monomorphized; pass its type arguments explicitly") {
+    gnoev_conflict : GNoEv328 = gpair_noev328("s", GNoEv328())
+}
+
+// #328 follow-up: a bare function argument has no NAME for T to be. The
+// answer would have to be a registered type and `func(...)` written
+// inline never got one, so the diagnostic points at the fix (declare it
+// through a FuncSig) rather than blaming Dynamic, which is a different
+// reason with a different remedy.
+gbare_apply328 := func(T: Type, f: T, a: I64, b: I64) returns I64 { return f(a, b) }
+
+gbare_fn328 := func(a: I64, b: I64) returns I64 { return a + b }
+
+// #396: the same address reaching the OTHER slots. #391 closed the Decl;
+// expr_is_address / slot_takes_address are now one rule consulted by each
+// site, and each keeps its own message because the fix differs by slot.
+// An ext binding's unqualified pointer parameter still takes `s.c_str` --
+// that is doc/ffi.org's rule that `shallow` marks the by-value ones, and
+// test/cstr_view.til holds it.
+terr396_takes_scalar := func(b: I8) returns Bool {
+    return b == 0
+}
+
+test_328_follow_up_bare_function_argument := test_error(
+    "1:22: cannot infer type argument 'T' for 'gbare_apply328': the function argument has no named signature to deduce it from; declare it through a FuncSig (f : SomeSig = func(...)) or pass the type explicitly",
+    "5:51: argument for 'b' is a pointer field, so passing it by value would hand over one I8 where the address belongs -- declare the parameter 'b : Dynamic', or drop 'shallow' if it is an ext binding",
+    "1:5: unused variable 'gbare_call328'",
+    "5:5: unused variable 'terr396_arg'",
+    "3:9: returning the pointer field by value would hand back one I8 where the address belongs -- declare 'returns ref I8' to lend the pointer, or 'returns Dynamic' for the raw address",
+    "2:5: unused local func 'terr396_returns_scalar' in 'test_328_follow_up_bare_function_argument'; remove it or move it to file scope",
+    "1:22: call to generic 'gbare_apply328' was never monomorphized; pass its type arguments explicitly") {
+    gbare_call328 := gbare_apply328(gbare_fn328, 2, 5)
+    terr396_returns_scalar := func(s: Str) returns I8 {
+        return s.c_str
+    }
+    terr396_arg := terr396_takes_scalar(terr391_s.c_str)
+}
+
+// #392 stage B: a raw Dynamic slot is ONE WORD, and a wider value going into
+// one used to be unreported. `Array(Dynamic).set(own s)` handed adopt a
+// 16-byte Str box; adopt copied Dynamic.size() = 8 bytes out of it and freed
+// the box, so `ref back : Str = a[0]` read an empty string -- both backends
+// agreeing on the wrong answer. `d : Dynamic = s` split them instead:
+// interpreted it kept the erased pointer (#362) and read back fine, compiled
+// it emitted `void *d = DEREF(s)` and died inside the C compiler with
+// "incompatible types when initializing type 'void *'", pointing at gen/c
+// rather than at the til line. Tuple keeps every element at its true size, so
+// that is where a wide value belongs; both diagnostics say so.
+terr392_s := format("run", "time")
+
+test_392_stage_b_raw_dynamic_slot := test_error(
+    "1:5: 'terr392_wide_binding' is Dynamic -- one 8-byte word -- but 'Str' (12 bytes) is an aggregate, not a word; write 'ref terr392_wide_binding' to bind its address, or declare 'terr392_wide_binding' as Str",
+    "1:5: unused variable 'terr392_wide_binding'",
+    "4:24: a Dynamic element slot holds one 8-byte word, but 'Str' is 12 bytes, so parameter 'val' would keep only its first word and lose the rest; store a pointer, or use a Tuple, which keeps every element at its true size",
+    "2:5: unused local func 'terr392_store' in 'test_392_stage_b_raw_dynamic_slot'; remove it or move it to file scope") {
+    terr392_wide_binding : Dynamic = terr392_s
+    terr392_store := func(s: Str) {
+        mut a := Array(Dynamic, 1).new()
+        a.set(0, own s.clone())!
+    }
+}
+
+// #398: a deposit the CALLEE performs is credited one level up. #393
+// summarised only deposits a function made directly, so a helper that
+// deposits by calling something else on its parameter looked inert and
+// its callers lost the root -- the non-mut form below compiled while
+// the two backends disagreed about where the write landed. Two errors,
+// each naming s.
+Terr398Store := struct {
+    hs := Vec(Terr351Holder).new()
+namespace:
+    put := func(mut self: Terr398Store, h: Terr351Holder) {
+        self.hs.push(own h.clone())
+    }
+}
+
+test_398_deposit_callee_performs_credited_one := test_error(
+    "5:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr398_via_self' in 'test_398_deposit_callee_performs_credited_one'; remove it or move it to file scope") {
+    terr398_via_self := func(s: Terr351Src) {
+        mut st := Terr398Store()
+        st.put(Terr351Holder(r = terr351_held_of(s)))
+        ref mut h : Terr351Holder = st.hs[0]
+        h.r.n = h.r.n + 1
+    }
+}
+
+// The receiver is a plain parameter of a FREE function, resolvable only
+// off its declared type -- nothing is typed when summaries are built.
+terr398_wrap := func(mut st: Terr398Store, h: Terr351Holder) {
+    st.put(h)
+}
+
+test_receiver_plain_parameter_free_function_resolvable := test_error(
+    "5:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr398_via_param' in 'test_receiver_plain_parameter_free_function_resolvable'; remove it or move it to file scope") {
+    terr398_via_param := func(s: Terr351Src) {
+        mut st := Terr398Store()
+        terr398_wrap(st, Terr351Holder(r = terr351_held_of(s)))
+        ref mut h : Terr351Holder = st.hs[0]
+        h.r.n = h.r.n + 1
+    }
+}
+
+// Stage B checked the WIDTH, and a struct that FITS in a word slipped
+// through: `void * d = e;` is the same cc error for an 8-byte struct as for a
+// Str, and the interpreter accepted every spelling of it. Exactly one shape
+// escaped, and by accident -- an immutable binding of an immutable local
+// Ident is turned into a borrow by the aliasing rule in infer_decl_stmt, so
+// it emitted `&e` and worked, while `mut` on the same line, or a constructor
+// or a call on the right, did not. Which one you wrote decided whether your
+// program compiled. Four spellings of one mistake, reported at the til line
+// now; `ref` remains the way to bind the address.
+TerrWord := struct {
+    a : U32 = 7
+    b : U32 = 8
+}
+
+terr392_mk := func() returns TerrWord { return TerrWord() }
+
+test_stage_b_checked_width_struct_fits := test_error(
+    "3:9: 'd' is Dynamic -- one 8-byte word -- but 'TerrWord' (8 bytes) is an aggregate, not a word; write 'ref d' to bind its address, or declare 'd' as TerrWord",
+    "8:13: 'd' is Dynamic -- one 8-byte word -- but 'TerrWord' (8 bytes) is an aggregate, not a word; write 'ref d' to bind its address, or declare 'd' as TerrWord",
+    "12:9: 'd' is Dynamic -- one 8-byte word -- but 'TerrWord' (8 bytes) is an aggregate, not a word; write 'ref d' to bind its address, or declare 'd' as TerrWord",
+    "16:13: 'd' is Dynamic -- one 8-byte word -- but 'TerrWord' (8 bytes) is an aggregate, not a word; write 'ref d' to bind its address, or declare 'd' as TerrWord",
+    "1:5: unused local func 'terr392_narrow_alias' in 'test_stage_b_checked_width_struct_fits'; remove it or move it to file scope",
+    "6:5: unused local func 'terr392_narrow_mut' in 'test_stage_b_checked_width_struct_fits'; remove it or move it to file scope",
+    "11:5: unused local func 'terr392_narrow_ctor' in 'test_stage_b_checked_width_struct_fits'; remove it or move it to file scope",
+    "15:5: unused local func 'terr392_narrow_call' in 'test_stage_b_checked_width_struct_fits'; remove it or move it to file scope") {
+    terr392_narrow_alias := proc() {
+        e := TerrWord()
+        d : Dynamic = e
+        println(d.is_null().to_str())
+    }
+    terr392_narrow_mut := proc() {
+        e := TerrWord()
+        mut d : Dynamic = e
+        println(d.is_null().to_str())
+    }
+    terr392_narrow_ctor := proc() {
+        d : Dynamic = TerrWord()
+        println(d.is_null().to_str())
+    }
+    terr392_narrow_call := proc() {
+        mut d : Dynamic = terr392_mk()
+        println(d.is_null().to_str())
+    }
+}
+
+// #398 link 2: the same deposit where the helper's receiver parameter has
+// a GENERIC type. The callee resolves off hs's DECLARED type, since
+// nothing is typed when summaries are built; until it did, the deposit's
+// source bits came back empty and the pair never crossed. One error,
+// naming s.
+terr398_vec_wrap := func(mut hs: Vec(Terr351Holder), h: Terr351Holder) {
+    hs.push(own h.clone())
+}
+
+test_398_link_2_same_deposit_where := test_error(
+    "5:9: cannot assign to 'n' here: field 'r' is a read-only reference; add 'mut' after 'ref' to grant writable access",
+    "1:5: unused local func 'terr398_via_generic' in 'test_398_link_2_same_deposit_where'; remove it or move it to file scope") {
+    terr398_via_generic := func(s: Terr351Src) {
+        mut hs := Vec(Terr351Holder).new()
+        terr398_vec_wrap(hs, Terr351Holder(r = terr351_held_of(s)))
+        ref mut h : Terr351Holder = hs[0]
+        h.r.n = h.r.n + 1
+    }
+}
+
+// #396, the last two slots: ASSIGN to a scalar local, and the CONSTRUCTOR
+// spelling of a field. The FieldAssign spelling (`bx.p = s.c_str`) was
+// already rejected; the constructor reaches the builder as that same
+// assign but is an FCall named argument at typer time, so it needed the
+// ctor's own field/value pairing.
+Terr396Box := struct {
+    p : I8 = 0
+}
+
+test_396_last_two_slots_assign_scalar := test_error(
+    "3:9: 'a' holds one I8 by value, so assigning a pointer field to it stores the byte, not the address -- declare it 'ref a : I8 = ...' to borrow the pointer, or ' : Dynamic' for the raw address",
+    "7:40: field 'p' takes one I8 by value, so a pointer field given here stores the byte, not the address -- declare it 'own p : I8' to hold the pointer, or ' : Dynamic' for the raw address",
+    "1:5: unused local func 'terr396_assign' in 'test_396_last_two_slots_assign_scalar'; remove it or move it to file scope",
+    "6:5: unused local func 'terr396_ctor' in 'test_396_last_two_slots_assign_scalar'; remove it or move it to file scope") {
+    terr396_assign := proc() {
+        mut a : I8 = 0
+        a = terr391_s.c_str
+        if a == 0 { println("z") }
+    }
+    terr396_ctor := proc() {
+        bx := Terr396Box(p = terr391_s.c_str)
+        if bx.p == 0 { println("z") }
+    }
+}
+
+// #399: the aggregate FIELD of a borrowed element, returned by value,
+// shares heap that dies with the container -- a hoist copies the
+// pointers, not the bytes behind them, so this is rejected the way #286
+// rejects returning the element itself. The clone spelling is pinned by
+// test/ref.til's bp399_agg_clone.
+Terr399S := struct { t := "x" }
+
+test_399_aggregate_field_borrowed_element_returned := test_error(
+    "4:9: cannot return an aggregate field reached through a borrow: the by-value copy shares heap that dies with the borrow's owner; use .clone(), or 'returns ref'",
+    "1:5: unused local func 'terr399_agg_field' in 'test_399_aggregate_field_borrowed_element_returned'; remove it or move it to file scope") {
+    terr399_agg_field := func() returns Str {
+        mut ss := Vec(Terr399S).new()
+        ss.push(own Terr399S(t = format("he", "llo")))
+        return ss[0].t
+    }
+}
+
+// #403: indexed collection loops expose an immutable position and retain
+// the ordinary collection mutability requirements for element writes.
+terr403_values := vec(I64, 10, 20)
+
+test_403_indexed_collection_loops_expose_immutable := test_error(
+    "1:13: for i, value in collection: the index binding cannot be 'mut'",
+    "5:9: cannot assign to immutable variable 'terr403_j'",
+    "11:9: index binding type must match collection index type 'USize'",
+    "9:13: cannot mutate the elements of this collection: 'values' is an immutable binding; declare it 'mut'",
+    "9:13: cannot take a writable borrow: reference 'values' does not carry writable access from its declaration and source",
+    "9:44: cannot write through read-only borrow 'value'",
+    "8:5: unused local func 'terr403_immutable_collection' in 'test_403_indexed_collection_loops_expose_immutable'; remove it or move it to file scope",
+    "note: 'terr403_j' declared here, consider adding 'mut'",
+    "note: 'values' declared here") {
+    for mut terr403_i, value : I64 in terr403_values {
+        println(terr403_i.to_str(), value.to_str())
+    }
+    for terr403_j, value : I64 in terr403_values {
+        terr403_j = 1
+        println(terr403_j.to_str(), value.to_str())
+    }
+    terr403_immutable_collection := func(values: Vec(I64)) {
+        for _, mut value : I64 in values { value = value + 1 }
+    }
+    for terr403_k : I8, value : I64 in terr403_values {
+        println(terr403_k.to_str(), value.to_str())
+    }
+}
+
+terr514_map := {"a": 1}
+
+// #514: every collection or map for-in declares its value binding's type;
+// the vec-like index is implicitly USize and a map key may stay bare.
+test_514_every_collection_map_declares_value := test_error(
+    "1:9: for-in value 'terr514_v' needs a type annotation: 'terr514_v : I64'",
+    "2:9: for-in value 'terr514_w' needs a type annotation: 'terr514_w : I64'",
+    "3:9: for-in value 'terr514_x' needs a type annotation: 'terr514_x : I64'") {
+    for terr514_v in terr403_values { println(terr514_v.to_str()) }
+    for terr514_i, terr514_w in terr403_values { println(terr514_i.to_str(), terr514_w.to_str()) }
+    for terr514_k, terr514_x in terr514_map { println(terr514_k, terr514_x.to_str()) }
+}
+
+// A `ref` local bound by a throwing call is NULL on the error path: the
+// callee fell through to its fallback return. Inside a catch of its throw
+// type the binding is null for certain; after that catch it can be null
+// when the catch falls through. Both uses are rejected at the use site.
+// A use between the binding and the catch is fine (that stretch runs on
+// the no-error path only), and a catch that returns, throws or exits
+// keeps a later use legal -- test/errors.til's ref_get_or. In their own
+// functions: a top-level catch would also consume this unit's pending
+// top-level OutOfBounds and hide the "not in the throws clause" error
+// counted above.
+test_ref_local_bound_throwing_call_null := test_error(
+    "4:43: 'a' is null inside this catch: the throwing call that binds it",
+    "11:16: 'b' can be null here: the throwing call that binds it",
+    "1:5: unused local func 'terr_refnull_inside' in 'test_ref_local_bound_throwing_call_null'; remove it or move it to file scope",
+    "7:5: unused local func 'terr_refnull_after' in 'test_ref_local_bound_throwing_call_null'; remove it or move it to file scope") {
+    terr_refnull_inside := func() returns I64 {
+        arr := array(I64, 10, 20, 30)
+        ref a : I64 = arr.get(9)?
+        catch (err: OutOfBounds) { return a.clone() }
+        return 0
+    }
+    terr_refnull_after := func() returns I64 {
+        arr := array(I64, 10, 20, 30)
+        ref b : I64 = arr.get(9)?
+        catch (err: OutOfBounds) { }
+        return b.clone()
+    }
+}
+
+// Eliding the namespace must not bypass is()'s tag-only payload diagnostic.
+test_eliding_namespace_bypass_s_tag_only := test_error(
+    "2:22: is() compares only the enum tag, so the payload here is ignored; use a bare variant (e.g. 'NodeType.Literal') or a switch to discriminate the inner variant") {
+    terr_is_dotted_payload := func(c: TErrIsColor) returns Bool {
+        return c.is(.Tagged(5))
+    }
+    terr_is_dotted_payload(TErrIsColor.Red)
+}
+
+// #415: a deferred closure cannot pass a capture to an 'own' parameter --
+// the rule a 'mut' parameter already follows. A Ref capture borrows the
+// defining frame's binding, which the frame still reads and deletes; an
+// own capture belongs to the environment, which the next call reads and
+// the closure's drop deletes. Self-consuming reassignment through a Ref
+// capture, consume-then-reassign through an own capture, and a capturing
+// func each count once.
+terr415_sink := proc(own text: Str) {
+    println(text)
+}
+
+terr415_replace := proc(own text: Str) returns Str {
+    println(text)
+    return "replaced"
+}
+
+test_415_deferred_closure_pass_capture_own := test_error(
+    "3:75: cannot pass capture 'by_ref' to 'own' parameter: the closure can run again and its environment still holds 'by_ref'; use .clone() to make an owned copy",
+    "7:30: cannot pass capture 'by_own' to 'own' parameter: the closure can run again and its environment still holds 'by_own'; use .clone() to make an owned copy",
+    "12:68: cannot pass capture 'in_func' to 'own' parameter: the closure can run again and its environment still holds 'in_func'; use .clone() to make an owned copy") {
+    terr415_closures := proc() {
+        mut by_ref := "a"
+        self_replace : Body = [mut by_ref] { by_ref = terr415_replace(own by_ref) }
+        self_replace()
+        by_own := "b"
+        consume_reassign : Body = [own mut by_own] {
+            terr415_sink(own by_own)
+            by_own = "c"
+        }
+        consume_reassign()
+        mut in_func := "d"
+        consume_in_func := proc() [mut in_func] { terr415_sink(own in_func) }
+        consume_in_func()
+        println(by_ref, in_func)
+    }
+    terr415_closures()
+}
