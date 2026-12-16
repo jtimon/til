@@ -156,6 +156,14 @@ main := proc(args: ..Str) {
     File.remove_tree(WORK)!
     mkdir_p(format(WORK, "/foo"))
     mkdir_p(format(WORK, "/bar"))
+    // A bare literal used to become a comment in C and translation succeeded.
+    // Report the statement in the imported body, not the importing main.
+    File.writefile(format(WORK, "/bad.til"), "mode lib\nbad := proc() {\n    42\n    println(\"after\")\n}\n")!
+    File.writefile(format(WORK, "/caller.til"), "mode cli\nimport(\"bad\")\nmain := proc() { bad() }\n")!
+    unsupported := Cmd.new(compiler, "translate", "caller.til")
+    unsupported.cwd(WORK).capture()
+    expect(unsupported.run() == 1 && unsupported.out().contains("bad.til:3:5: error: C backend: unsupported statement 'num'"),
+        unsupported.out(), unsupported.err())
     File.writefile(format(WORK, "/foo/main.til"), "mode script\nprintln(\"first406\")\n")!
     File.writefile(format(WORK, "/bar/main.til"), "mode script\nprintln(\"second406\")\n")!
     File.writefile(format(WORK, "/width.til"), "mode script\nprintln(USize.size().to_str())\n")!

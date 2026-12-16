@@ -3551,7 +3551,7 @@ priv emit_stmt := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     case .Break: f.write("break;\n")
     case .Continue: f.write("continue;\n")
     case .Switch: emit_stmt_switch(f, e, depth, ctx)
-    case: f.write("/* TODO: unknown stmt type */\n")
+    case: e.type_error(format("C backend: unsupported statement '", node_name(e.node_type), "'"), ctx)
     }
 }
 
@@ -6642,6 +6642,7 @@ priv emit_capturing_closures_in_expr := proc(f: COutput, e: Expr, mut emitted: S
 priv emit_capturing_closures_lp := proc(f: COutput, mut lp: LoadedProgram) {
     mut emitted := Set(Str).new()
     for upath : Str in lp.unit_paths() {
+        context_enter_file(lp.ctx, upath)
         ref iu : ImportUnit = lp.ctx.imported[upath]
         emit_capturing_closures_in_expr(f, iu.ast, emitted, lp)
     }
@@ -12175,6 +12176,7 @@ priv emit_global_inits_prog := proc(f: COutput, prog: Expr, mut ctx: Context) {
 priv emit_global_inits := proc(f: COutput, mut lp: LoadedProgram) {
     if lp.ctx.script_globals.len() == 0 { return }
     for upath : Str in lp.unit_paths() {
+        context_enter_file(lp.ctx, upath)
         ref iu : ImportUnit = lp.ctx.imported[upath]
         emit_global_inits_prog(f, iu.ast, lp.ctx)
     }
@@ -14491,6 +14493,7 @@ priv emit_script_main := proc(f: COutput, mut lp: LoadedProgram) {
     builder_collect_units_liveness(lp)
     if lp.skip_core.not() {
         for u : ProgramUnit in lp.core_units {
+            context_enter_file(lp.ctx, u.path)
             ref iu : ImportUnit = lp.ctx.imported[u.path]
             for gs : Expr in iu.ast.children {
                 if gs.node_type.is(NodeType.Decl) {
@@ -14505,6 +14508,7 @@ priv emit_script_main := proc(f: COutput, mut lp: LoadedProgram) {
     }
     // Emit top-level non-def statements across all user units, in order.
     for u : ProgramUnit in lp.units {
+        context_enter_file(lp.ctx, u.path)
         ref iu : ImportUnit = lp.ctx.imported[u.path]
         for stmt : Expr in iu.ast.children {
             if stmt.node_type.is(NodeType.Decl) {
@@ -14565,6 +14569,7 @@ priv emit_function_bodies := proc(f: COutput, mode: Mode, mut lp: LoadedProgram)
     emit_capturing_closures_lp(f, lp)
     if partitioned { f.write("#endif\n") }
     for upath : Str in lp.unit_paths() {
+        context_enter_file(lp.ctx, upath)
         ref iu : ImportUnit = lp.ctx.imported[upath]
         for stmt : Expr in iu.ast.children {
             if stmt.node_type.is(NodeType.Decl).not() { continue }
@@ -15159,6 +15164,7 @@ priv build := proc(mode: Mode, run_tests: Bool, c_output_path: Str, mut lp: Load
     emit_linked_lib_layout_checks(f, lp)
     if partitioned_output { f.write("#endif\n") }
     builder_reset_func_scratch(lp.ctx)
+    if lp.ctx.errors > 0 { return 1 }
     return 0
 }
 
