@@ -30,6 +30,29 @@ codegen_enum_definition := func(shallow type: Type, ctx: Context) returns Option
     return ctx.scope.get_struct(type_name_ref(type, ctx.symbols), ctx.symbols)
 }
 
+// raw_to_expr wraps payload-free variants in T.clone. A static sequence
+// template stores the variant itself; cloning the sequence copies it.
+static_enum_clone_arg := func(e: Expr, ctx: Context) returns Option(ref Expr) {
+    if e.node_type.is(NodeType.FCall).not().or(e.children.len() != 2) { return Option(ref Expr).None }
+    ename_o := expr_type_name_ref(e, ctx.symbols)
+    if ename_o.is_none() { return Option(ref Expr).None }
+    ref callee : Expr = e.children[0]
+    if callee.node_type.is(NodeType.FieldAccess).not().or(callee.children.len() != 1) { return Option(ref Expr).None }
+    switch callee.node_type {
+    case .FieldAccess(member):
+        if member.field_access_name(ctx.symbols.names) != "clone" { return Option(ref Expr).None }
+    case:
+        return Option(ref Expr).None
+    }
+    switch callee.children[0].node_type {
+    case .Ident(receiver):
+        if receiver.ident_name(ctx.symbols.names) != ename_o.unwrap() { return Option(ref Expr).None }
+    case:
+        return Option(ref Expr).None
+    }
+    return safe_ref(e.children[1])
+}
+
 // Covers both a bare variant and a payload-binding constructor pattern, plus
 // the flattened identifiers used by prepared direct calls.
 codegen_enum_variant_index := func(e: Expr, name: Str, definition: Expr, symbols: SymbolPool) returns I32 {

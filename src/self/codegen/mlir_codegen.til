@@ -2,7 +2,7 @@ mode lib
 import("../loader")
 import("../../std/file")
 import("c_codegen", builder_fa_is_ns, lib_c_resolved_name)
-import("common", codegen_field_owner_name, codegen_enum_definition, codegen_enum_variant_index)
+import("common", codegen_field_owner_name, codegen_enum_definition, codegen_enum_variant_index, static_enum_clone_arg)
 
 // Value/control-flow MLIR slice, with the Linux x86-64
 // SysV ABI used by the C backend. Vector registers are not the public ABI.
@@ -363,7 +363,7 @@ priv mlir_array_descriptor := func() returns Str { return "!llvm.struct<(!llvm.p
 priv mlir_value_vec := func(name : Str, lp : LoadedProgram) returns Bool {
     if name.starts_with("Vec__").not() { return false }
     element := type_from_name_init_name(name.strip_prefix("Vec__"), lp.ctx.scope, lp.ctx.symbols)
-    return element.is(Type.Primitive).or(is_struct_type(element))
+    return element.is(Type.Primitive).or(is_struct_type(element)).or(is_enum_type(element)).or(element.is(Type.Dynamic))
 }
 
 priv mlir_field_container_type := func(shallow t : Type, lp : LoadedProgram) returns Str {
@@ -1242,7 +1242,7 @@ priv mlir_scalar_core_body := func(name:Str,fd:FunctionDef,lp:LoadedProgram) ret
 priv mlir_vec_member := func(name:Str) returns Bool {
     switch name {
     case "new", "with_capacity", "zeroed", "len", "unsafe_get", "unsafe_set", "get", "set", "push", "append", "clear", "delete", "clone",
-        "slice", "slice_from", "as_slice": return true
+        "slice", "slice_from", "as_slice", "remove_at": return true
     case: return false
     }
 }
@@ -1434,6 +1434,11 @@ priv mlir_collect_calls := func(e: Expr, functions: Map(UPtr,MlirCallable), mut 
         }
     }
     switch e.node_type {
+    case .PrecomputedSequence(sequence):
+        ref name : Str = type_name_ref(sequence.til_type, lp.ctx.symbols)
+        if sequence.capacity > 0 && mlir_value_vec(name, lp) {
+            mlir_require_function(format("til.mlir.core.", name, ".clone"), functions, selected, pending)
+        }
     case .FieldAssign(assignment):
         // Namespace storage already roots its destructor with the globals.
         if assignment.save_old_delete && builder_fa_is_ns(e, lp.ctx).not() {
@@ -2258,6 +2263,49 @@ priv mlir_construct_pod := proc(e: Expr, t: Str, borrow: Bool, mut state: MlirSt
     return value
 }
 
+// Store only the live elements in the constant template. Vec.clone reads
+// count elements and allocates capacity slots, including for reserved empties.
+priv mlir_folded_vec := proc(e : Expr, sequence : PrecomputedSequenceData, mut state : MlirState, mut lp : LoadedProgram) returns Str {
+    ref name : Str = type_name_ref(sequence.til_type, lp.ctx.symbols)
+    if mlir_value_vec(name, lp).not() { return mlir_error(e, "unsupported precomputed sequence", lp) }
+    t := mlir_type(sequence.til_type, lp)
+    mut descriptor := mlir_value(state, format("llvm.mlir.zero : ", t))
+    if sequence.capacity == 0 { return descriptor }
+    if e.children.len() > 0 {
+        element := mlir_type(sequence.element_type, lp)
+        if element.len() == 0 { return mlir_error(e, "unsupported folded Vec element type", lp) }
+        symbol := format("til.mlir.vec.", state.symbol_prefix, ".", state.next.to_str())
+        mut init := MlirState(symbol_prefix = symbol.clone())
+        array_type := format("!llvm.array<", e.children.len().to_str(), " x ", mlir_storage_type(element), ">")
+        mut data := mlir_value(init, format("llvm.mlir.undef : ", array_type))
+        for i, child : Expr in e.children {
+            mut value := ""
+            if child.node_type.is(NodeType.Literal) {
+                value = mlir_expr(child, init, lp)
+            } else {
+                variant := static_enum_clone_arg(child, lp.ctx)
+                if variant.is_none() || is_enum_type(sequence.element_type).not() { return mlir_error(child, "unsupported folded Vec element", lp) }
+                value = mlir_expr(variant.unwrap(), init, lp)
+            }
+            if element == "i1" { value = mlir_value(init, format("arith.extui ", value, " : i1 to i8")) }
+            data = mlir_value(init, format("llvm.insertvalue ", value, ", ", data, "[", i.to_str(), "] : ", array_type))
+        }
+        state.globals = format(state.globals, init.globals, "  llvm.mlir.global private constant @\"", symbol, "\"() : ", array_type,
+            " {\n", init.text, "    llvm.return ", data, " : ", array_type, "\n  }\n")
+        address := mlir_value(state, format("llvm.mlir.addressof @\"", symbol, "\" : !llvm.ptr"))
+        descriptor = mlir_value(state, format("llvm.insertvalue ", address, ", ", descriptor, "[0] : ", t))
+    }
+    count := mlir_value(state, format("arith.constant ", e.children.len().to_str(), " : ", mlir_count_type(lp)))
+    cap := mlir_value(state, format("arith.constant ", sequence.capacity.to_str(), " : ", mlir_count_type(lp)))
+    descriptor = mlir_value(state, format("llvm.insertvalue ", count, ", ", descriptor, "[1] : ", t))
+    descriptor = mlir_value(state, format("llvm.insertvalue ", cap, ", ", descriptor, "[2] : ", t))
+    source := mlir_slot(t, state)
+    mlir_store(source, descriptor, t, state)
+    result := mlir_slot(t, state)
+    state.text = format(state.text, "    llvm.call @\"til.mlir.core.", name, ".clone\"(", result, ", ", source, ") : (!llvm.ptr, !llvm.ptr) -> ()\n")
+    return mlir_load(result, t, state)
+}
+
 priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, borrow: Bool = false) returns Str {
     if borrow && (e.node_type.is(NodeType.Literal) || e.node_type.is(NodeType.PrecomputedSequence)) && e.node_type.is_literal_null().not() {
         value := mlir_expr(e, state, lp)
@@ -2267,13 +2315,7 @@ priv mlir_expr := proc(e: Expr, mut state: MlirState, mut lp: LoadedProgram, bor
         return slot
     }
     switch e.node_type {
-    case .PrecomputedSequence(sequence):
-        // A folded Vec.new() has no backing allocation. A reserved but
-        // empty Vec still needs storage, so count alone is insufficient.
-        if sequence.capacity == 0 && mlir_value_vec(type_name_ref(e.til_type(), lp.ctx.symbols), lp) {
-            return mlir_value(state, format("llvm.mlir.zero : ", mlir_type(e.til_type(), lp)))
-        }
-        return mlir_error(e, "unsupported precomputed sequence", lp)
+    case .PrecomputedSequence(sequence): return mlir_folded_vec(e, sequence, state, lp)
     case .Ident(id):
         ref name : Str = id.ident_name(lp.ctx.symbols.names)
         if state.values.has(name) {
@@ -2937,16 +2979,22 @@ priv mlir_has_local_error := func(e: Expr) returns Bool {
     return false
 }
 
-priv mlir_enum_switch := proc(stmt : Expr, ret : Str, mut state : MlirState, mut lp : LoadedProgram) {
+// The frontend leaves literal labels and inclusive ranges here. Guards and
+// other patterns requiring ordered evaluation already use ordinary branches.
+priv mlir_switch := proc(stmt : Expr, ret : Str, mut state : MlirState, mut lp : LoadedProgram) {
     ref subject : Expr = stmt.children[0]
     definition := codegen_enum_definition(subject.til_type(), lp.ctx)
-    if definition.is_none() || mlir_type(subject.til_type(), lp).len() == 0 {
+    mut t := mlir_type(subject.til_type(), lp)
+    mut value := ""
+    if definition.is_some() && t.len() > 0 {
+        t = mlir_enum_tag_type(definition.unwrap(), lp)
+        value = mlir_enum_tag(subject, definition.unwrap(), state, lp)
+    } else if mlir_integer_type(subject.til_type()) || t == "i1" {
+        value = mlir_expr(subject, state, lp)
+    } else {
         mlir_error(stmt, "unsupported switch subject", lp)
         return
     }
-    ref def : Expr = definition.unwrap()
-    tag_type := mlir_enum_tag_type(def, lp)
-    subject_tag := mlir_enum_tag(subject, def, state, lp)
     merge := mlir_label(state)
     mut fallback := merge.clone()
     mut arms := Vec(Str).new()
@@ -2959,10 +3007,29 @@ priv mlir_enum_switch := proc(stmt : Expr, ret : Str, mut state : MlirState, mut
         if count == 0 { fallback = label.clone() }
         for p in 0..count {
             ref pattern : Expr = arm.children[p]
-            index := codegen_enum_variant_index(pattern, type_name_ref(subject.til_type(), lp.ctx.symbols), def, lp.ctx.symbols)
-            if index < 0 { mlir_error(pattern, "unsupported enum case pattern", lp); return }
-            expected := mlir_enum_constant_tag(def, index, tag_type, state)
-            matched := mlir_value(state, format("arith.cmpi eq, ", subject_tag, ", ", expected, " : ", tag_type))
+            mut matched := ""
+            if is_range_new_call(pattern, lp.ctx.symbols) {
+                ref lo : Expr = pattern.children[1]
+                ref hi : Expr = pattern.children[2]
+                lower := mlir_coerce(mlir_expr(lo, state, lp), lo, t, state, lp)
+                upper := mlir_coerce(mlir_expr(hi, state, lp), hi, t, state, lp)
+                mut sign := "u"
+                if mlir_signed(subject.til_type()) { sign = "s" }
+                ge := mlir_value(state, format("arith.cmpi ", sign, "ge, ", value, ", ", lower, " : ", t))
+                le := mlir_value(state, format("arith.cmpi ", sign, "le, ", value, ", ", upper, " : ", t))
+                matched = mlir_value(state, format("arith.andi ", ge, ", ", le, " : i1"))
+            } else {
+                mut expected := ""
+                if definition.is_some() {
+                    ref def : Expr = definition.unwrap()
+                    index := codegen_enum_variant_index(pattern, type_name_ref(subject.til_type(), lp.ctx.symbols), def, lp.ctx.symbols)
+                    if index < 0 { mlir_error(pattern, "unsupported enum case pattern", lp); return }
+                    expected = mlir_enum_constant_tag(def, index, t, state)
+                } else {
+                    expected = mlir_coerce(mlir_expr(pattern, state, lp), pattern, t, state, lp)
+                }
+                matched = mlir_value(state, format("arith.cmpi eq, ", value, ", ", expected, " : ", t))
+            }
             next := mlir_label(state)
             state.text = format(state.text, "    llvm.cond_br ", matched, ", ^", label, ", ^", next, "\n")
             mlir_block(next, state)
@@ -3226,7 +3293,7 @@ priv mlir_body := proc(body: Expr, ret: Str, mut state: MlirState, mut lp: Loade
             state.terminated = true
         case .FCall: mlir_expr(stmt, state, lp, true)
         case .Body: mlir_body(stmt, ret, state, lp)
-        case .Switch: mlir_enum_switch(stmt, ret, state, lp)
+        case .Switch: mlir_switch(stmt, ret, state, lp)
         case .If:
             known := mlir_boolean(stmt.children[0], state, lp)
             clear_test := mlir_tests_error_state(stmt.children[0], true, state, lp)

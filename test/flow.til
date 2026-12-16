@@ -292,6 +292,31 @@ test_switch_char := test() {
     assert_eq(I64, result, 2)
 }
 
+switch_byte := func(mut calls : I64) returns U8 {
+    calls++
+    return 129
+}
+
+test_switch_byte_ranges := test() {
+    mut calls := 0
+    mut result := 0
+    switch switch_byte(calls) {
+    case 0, 1: result = 1
+    case 126..130: result = 2
+    case: result = 3
+    }
+    assert_eq(I64, calls, 1)
+    assert_eq(I64, result, 2)
+
+    bytes := I8.[-1]
+    ref byte : I8 = bytes.unsafe_get(0)
+    switch byte {
+    case -2..2: result = 4
+    case: result = 5
+    }
+    assert_eq(I64, result, 4)
+}
+
 test_switch_bool := test() {
     mut result := 0
     switch true {

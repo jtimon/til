@@ -205,6 +205,24 @@ test_map_with_capacity := test() {
     assert_eq(I64, v, 3)
 }
 
+initial_flags := func() returns Map(Str, Bool) {
+    mut flags := Map(Str, Bool).with_capacity(8)
+    flags.set("second", own false)
+    flags.set("first", own true)
+    return flags
+}
+
+test_map_independent_initializers := test() {
+    mut a := initial_flags()
+    b := initial_flags()
+    assert(a.values.cap.gte(8) && b.keys.cap.gte(8))
+    a.set("first", own false)
+    assert(a.remove("second"))
+    assert(a["first"].not() && b["first"])
+    assert_eq(USize, b.len(), 2)
+    assert(b["second"].not())
+}
+
 test_map_with_capacity_zero_is_lazy := test() {
     mut m := Map(Str, I64).with_capacity(0)
     assert_eq(USize, m.len(), 0)

@@ -4032,27 +4032,6 @@ priv static_enum_def := func(e: Expr, ctx: Context) returns Option(ref Expr) {
     return def_o
 }
 
-priv static_enum_clone_arg := func(e: Expr, ctx: Context) returns Option(ref Expr) {
-    if e.node_type.is(NodeType.FCall).not().or(e.children.len() != 2) { return Option(ref Expr).None }
-    ename_o := expr_type_name_ref(e, ctx.symbols)
-    if ename_o.is_none() { return Option(ref Expr).None }
-    ref callee : Expr = e.children[0]
-    if callee.node_type.is(NodeType.FieldAccess).not().or(callee.children.len() != 1) { return Option(ref Expr).None }
-    switch callee.node_type {
-    case .FieldAccess(member):
-        if member.field_access_name(ctx.symbols.names) != "clone" { return Option(ref Expr).None }
-    case:
-        return Option(ref Expr).None
-    }
-    switch callee.children[0].node_type {
-    case .Ident(receiver):
-        if receiver.ident_name(ctx.symbols.names) != ename_o.unwrap() { return Option(ref Expr).None }
-    case:
-        return Option(ref Expr).None
-    }
-    return safe_ref(e.children[1])
-}
-
 priv precomputed_sequence_symbol := func(data: PrecomputedSequenceData) returns Str {
     return format("_til_precomputed_sequence_", data.ordinal.to_str())
 }

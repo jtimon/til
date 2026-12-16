@@ -710,6 +710,11 @@
   are restored after each block, while stores to an outer local persist.
   LLVM/Clang may promote these non-escaping slots to SSA values when optimizing.
 
+  Integer, character, Bool and enum switches evaluate their subject once.
+  Grouped labels branch to a shared arm. Inclusive integer ranges use the
+  subject's signedness. The shared frontend lowers guarded cases, string
+  comparisons and match expressions before emission.
+
   Direct calls resolve the actual prepared FunctionDef across user/imported
   units, including functions and procedures declared inside a namespace.
   Namespace membership does not add a receiver ABI: static calls and UFCS use
@@ -742,6 +747,12 @@
   honors prepared ownership cleanup. The scavenger retains each aggregate's
   concrete destructor for reverse-order cleanup at normal executable exit or
   shared-library unload. External and reference globals remain unsupported.
+
+  Ordered Maps use their prepared methods and two backing Vecs, including
+  the lexer's ~Map(Str, TokenType)~ keyword table. Folded Vecs of scalar,
+  Str or payload-free enum values use a constant template for live elements.
+  Each evaluation calls the concrete Vec clone to allocate independent
+  storage with the original capacity. Zero-capacity Vecs need no allocation.
 
   Scalar-aligned four-F32 storage retains the C backend's Linux SysV ABI:
   each value argument is split into two ~vector<2xf32>~ arguments, and the

@@ -172,7 +172,7 @@ jobs:
       - name: Run MLIR integration and shared tests (USize 64)
         run: |
           ./bin/til run test/mlir.til bin/til
-          for source in test/comparisons.til test/enums_lifecycle.til test/errors.til test/functions.til test/imports.til test/literal_field_access.til test/own_fields.til test/shallow.til test/slices.til test/test_error/passing.til test/trailing.til test/tuples.til; do
+          for source in test/comparisons.til test/enums_lifecycle.til test/errors.til test/flow.til test/functions.til test/imports.til test/lexing.til test/literal_field_access.til test/maps.til test/match.til test/own_fields.til test/shallow.til test/slices.til test/test_error/passing.til test/trailing.til test/tuples.til; do
             ./bin/til test --backend=mlir --usize=64 --opt=2 "$source"
           done
       - name: Test target build
