@@ -471,6 +471,27 @@ pointer-sized word. Use it at a raw memory or C boundary where the caller
 already knows the layout and who releases the storage. The word alone
 cannot tell you which concrete destructor to call.
 
+| Type          | What the value carries                    | Who cleans up the payload?                          |
+|---------------+-------------------------------------------+-----------------------------------------------------|
+| C ~void*~     | Untyped pointer                           | The caller follows the API's ownership contract.     |
+| til ~Dynamic~ | One untagged pointer-sized word           | The owner must know the concrete cleanup operation.  |
+| Jai ~Any~     | Pointer to type info and pointer to value | The programmer manages the value's lifetime.         |
+| Odin ~any~    | Data pointer and ~typeid~                 | The programmer manages the value's lifetime.         |
+| til ~Any~     | ~U64~ type ID and pointer to value        | An owning box drops the payload; a borrow leaves it. |
+
+Type identity and ownership answer different questions. A tag lets the
+reader check the type. It does not keep the value alive. Odin's ~any~ and
+the documented Jai ~Any~ are closest to til's ~ref Any~ in that respect,
+though til also checks the borrow's lifetime.
+
+For example, copying the pointer-sized slot in a ~Dynamic~ does not clone
+a ~Str~ behind it. ~Dynamic.delete~ can free outer storage but cannot
+discover ~Str.delete~. Code that knows the type separately can use
+~dyn_call~ or ~dyn_call_ret~ to dispatch by name, or ~dyn_fn~ to look up
+an operation once. ~DynVec.new(T)~ does the latter for boxed elements:
+one runtime element type per vector. ~Vec(own Any)~ can instead hold a
+different concrete type in every slot.
+
 #+begin_src til
 Holder := struct { value: Any }
 make_value := func() returns Any { return "hello" }
@@ -504,6 +525,73 @@ A callback with a named function signature can also be borrowed. For
 captures. ~box.as_ref(Unary)~ recovers that borrow; checking for a different
 signature returns ~None~. The borrow cannot outlive the callback.
 
+***** Known limitation: cloning a borrowed callback
+
+Borrow and invoke the callback through ~as_ref~. Do not rely on
+~box.clone()~ for a callback. At ~4b2a71faa~ invocation worked but cloning
+failed for all three cases tested: no captures, an owned capture, and a
+borrowed capture. The compiled program reported ~unknown type for clone~;
+the interpreter failed to look up the method. A function signature has no
+ordinary namespace ~clone~ or ~delete~. Callables use closure slots and
+environment-specific cleanup instead.
+
+There is a second problem: the typer accepted ~return box.clone()~ for a
+callback borrowing a local. The runtime failure prevented the copy from
+escaping in that test. Copying a closure environment would still leave
+its borrowed captures pointing at their original owners. Any support for
+cloning these boxes must account for those lifetimes as well as dispatch.
+
+***** Why a numeric type ID?
+
+The [[https://github.com/Jai-Community/Jai-Community-Library/wiki/Getting-Started#any-type][Jai community documentation]] describes ~type: *Type_Info~ and
+~value_pointer: *void~. A type-info pointer can itself identify a type.
+The example shows the representation, not how Jai's compiler compares
+types or whether it uses numeric IDs elsewhere. We did not inspect Jai's
+compiler or benchmark it.
+
+In the Odin source examined, [[https://github.com/odin-lang/Odin/blob/master/src/llvm_backend_type.cpp][lb_typeid]] emits a 64-bit hash of the
+[[https://github.com/odin-lang/Odin/blob/master/src/name_canonicalization.cpp][canonical type]], resolving aliases. The [[https://github.com/odin-lang/Odin/blob/master/base/runtime/core.odin][runtime]] looks up type information
+by ID in a table. Checking an ID and looking up the full type description
+are separate operations.
+
+til previously stored the concrete type name as a ~Str~ in each box.
+Today the compiler hashes the resolved name with FNV-1a-64, checks for
+collisions within the compilation and reserves zero for an empty box.
+This avoids depending on symbol numbers or import order. Aliases share
+an ID; distinct named types can have identical layouts and different IDs.
+The ID alone proves neither ABI compatibility nor access to another
+library's cleanup code.
+
+The evidence for this choice comes from til, not a comparison of language
+implementations. On x86-64 with 32-bit ~USize~, replacing the string tag
+reduced the box from 24 to 16 bytes. Two million ~as_ref(Str)~ checks,
+alternating strings and integers, took 81.7 ms with string tags and 9.0 ms
+with IDs (medians of eight runs, one million matches each). That comparison
+included constructing and comparing the old type-name strings. It says
+nothing about the cost of comparing two type-info pointers.
+
+We also tested two alternatives to til's generated clone/delete switches
+in scratch C prototypes. The first looked up function pointers by ID.
+The second replaced the ID in the box with a pointer to a shared 24-byte
+descriptor containing the ID and the two functions. It kept the box at
+16 bytes and avoided a table lookup. Here are the mixed-type results for
+2,097,152 elements per run, with ~-O2~ (median of ten runs, milliseconds):
+
+| Prototype                     | Switch baseline | Prototype clone + drop |
+|-------------------------------+-----------------+------------------------|
+| Function table indexed by ID  |            45.4 |                   64.6 |
+| Direct descriptor pointer     |            44.3 |                   58.1 |
+
+Each row has its own baseline. The workload cloned and dropped a vector
+of 4,096 values 512 times, mixing scalars, strings and a record with its
+own clone and delete methods. The direct descriptor was within 1% for
+integer-only and string-only clone + drop runs. Mixed type checks took
+0.53 ms with IDs and 0.54 ms with descriptors. These are local measurements,
+not performance guarantees. They support keeping the current switches for
+local dispatch. A descriptor could also carry the producer's operations
+across a library boundary, but would require keeping that producer loaded
+while any box can still call them.
+
 ***** Private state across a library boundary
 
 If the payload type is private, return a public handle. Keep the private
@@ -529,6 +617,11 @@ The caller can recover ~Handle~ and call ~len~. Its generated ~clone~ and
 directly inside ~Any~ would leave the caller without those methods. If the
 API always returns a ~Handle~, return it directly to avoid the outer box.
 
+For public types, the caller retains the lifecycle methods visible through
+the native binding, including its transitive imports. Only the producer
+sees a private type. Each library's generated clone/delete dispatchers are
+local to that library: two libraries need not know the same set of types.
+
 For a Python caller that owns an inline ctypes box, the producer can expose
 a ~mut Any~ release function. It must empty the box and destroy the payload
 without freeing Python's storage. See [[file:../../test/library_namespace_b.til][library_namespace_b_release]] and its
@@ -537,9 +630,10 @@ without freeing Python's storage. See [[file:../../test/library_namespace_b.til]
 **** Interface-typed locals (#432)
 
 An interface value is a fat box ~{iface_type_id, iface_val}~ whose
-~iface_val~ points at the concrete; an interface has no values of its own
-(~Drawable()~ is a typer error), a value is always a boxed struct or enum
-that implements it. The box itself is an ordinary
+~iface_val~ points at the concrete. For ordinary interfaces other than
+~Any~, the payload is a struct or enum that declares conformance. The
+interface has no values of its own
+(~Drawable()~ is a typer error). The box itself is an ordinary
 aggregate local (owned, promoted, deleted at last use); the qualifier on the
 binding says who owns the PAYLOAD, with the same rule as any aggregate:
 
@@ -571,9 +665,11 @@ box that IS deleted -- an owning local, a field, a collection element --
 owns its payload, so the generated ~delete~ frees it unconditionally (a
 consumed ~own self~ receiver leaves a null payload behind, the moved-out
 state). Arguments keep their own context's rule: a ~d: Iface~ parameter
-borrows a named concrete (params are Ref) and owns a fresh one; ~shallow~
-is rejected on interface parameters and returns, since a by-value copy of
-the box would alias the payload without owning it.
+borrows a named concrete (params are Ref) and owns a fresh one. Ordinary
+til functions cannot use ~shallow~ on interface parameters or returns:
+copying just the box would alias the payload without owning it. On a
+generated ~ext_func~ declaration, ~returns shallow Any~ describes the C
+calling convention: the library transfers an owning box inline.
 
 *** Fields
 
