@@ -1669,6 +1669,8 @@ typedef struct priv___src_self_garbager_til__BodyFacts {
     USize words;
     USize n_stmts;
     Vec__U64 uses;
+    Vec__USize use_offsets;
+    Vec__USize use_words;
     Vec__U64 decls;
     Vec__U64 nested;
     Vec__U64 transfers;

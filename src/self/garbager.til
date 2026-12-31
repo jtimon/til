@@ -1528,7 +1528,7 @@ priv collect_hoist_taint := func(target_bit: I64, facts: BodyFacts, limit: USize
             if fact_bit_test(tainted_mask, 0, def_bit.to_usize()) { continue }
             base := pi.mul(facts.words)
             mut dep := fact_bit_test(facts.uses, base, target_bit.to_usize())
-            if dep.not() { dep = fact_row_intersects(facts.uses, base, tainted_mask, facts.words) }
+            if dep.not() && tainted.len() > 0 { dep = uses_intersect(facts, pi, tainted_mask) }
             if dep {
                 fact_bit_record(tainted_mask, 0, def_bit.to_usize())
                 tainted.push(own facts.def_names.unsafe_get(pi).clone())
@@ -1678,6 +1678,11 @@ priv BodyFacts := struct {
     words : USize = 0
     n_stmts : USize = 0
     uses := Vec(U64).new()
+    // Most statements mention only a few bindings, even in a body with
+    // thousands of locals. For multi-word rows, index the nonzero words
+    // once so taint probes and unions can skip the rest of the row.
+    use_offsets := Vec(USize).new()
+    use_words := Vec(USize).new()
     decls := Vec(U64).new()
     nested := Vec(U64).new()
     transfers := Vec(U64).new()
@@ -1761,11 +1766,12 @@ priv fact_bit_test := func(mask: Vec(U64), base: USize, bit: USize) returns Bool
     return mask.unsafe_get(base.add(bit / 64)).band(one.shl(bit.mod(64).to_u64())) > 0
 }
 
-// True when the row at `base` in `mask` shares any bit with the
-// single row `other` (both `words` wide).
-priv fact_row_intersects := func(mask: Vec(U64), base: USize, other: Vec(U64), words: USize) returns Bool {
-    for w in 0..words {
-        if mask.unsafe_get(base.add(w)).band(other.unsafe_get(w)) > 0 { return true }
+priv uses_intersect := func(facts: BodyFacts, row: USize, other: Vec(U64)) returns Bool {
+    if facts.words == 1 { return facts.uses.unsafe_get(row).band(other.unsafe_get(0)) > 0 }
+    base := row.mul(facts.words)
+    for i in facts.use_offsets.unsafe_get(row).clone()..facts.use_offsets.unsafe_get(row + 1).clone() {
+        ref w : USize = facts.use_words.unsafe_get(i)
+        if facts.uses.unsafe_get(base + w).band(other.unsafe_get(w)) > 0 { return true }
     }
     return false
 }
@@ -1819,6 +1825,7 @@ priv body_stmt_facts := func(body: Expr, scope: TypeScope, with_transfers: Bool,
     bf.transfers = zeroed_words(total)
     bf.reassigns = zeroed_words(total)
     bf.escapes = zeroed_words(total)
+    if bf.words > 1 { bf.use_offsets.push(own 0) }
     mut i : USize = 0
     for stmt : Expr in body.children {
         base := i.mul(bf.words)
@@ -1827,6 +1834,12 @@ priv body_stmt_facts := func(body: Expr, scope: TypeScope, with_transfers: Bool,
         // walks over the same subtree -- 1.8M collector calls per
         // maps.til compile where one walk needs 411K.
         expr_collect_stmt_facts(stmt, scope, with_transfers, true, fi, base, bf.uses, bf.decls, bf.nested, bf.escapes, bf.transfers, symbols)
+        if bf.words > 1 {
+            for w in 0..bf.words {
+                if bf.uses.unsafe_get(base + w) != 0 { bf.use_words.push(own w) }
+            }
+            bf.use_offsets.push(own bf.use_words.len())
+        }
         collect_reassign_facts(stmt, fi, base, bf.reassigns, bf.has_reference_decls)
         mut dname := ""
         if stmt.children.len() >= 1 {
@@ -2808,14 +2821,27 @@ priv extend_hoist_view_lifetimes := func(body: Expr, mut locals: Vec(LocalInfo),
         // design's safe direction (it can only defer the owner's
         // delete), same argument as the clone-following note on
         // collect_hoist_taint.
+        mut view_last : I64 = -1
         mut spreading := true
         while spreading {
             spreading = false
             for j in 0..body.children.len() {
                 if facts.directives.unsafe_get(j) { continue }
+                if uses_intersect(facts, j, tmask).not() { continue }
+                // The final sweep visits every use of the settled mask in
+                // order, so its last hit is also the end of the loan.
+                view_last = j.to_i64()
                 base := j.mul(facts.words)
-                if fact_row_intersects(facts.uses, base, tmask, facts.words).not() { continue }
-                for w in 0..facts.words {
+                if facts.words == 1 {
+                    merged := facts.uses.unsafe_get(base).bor(tmask.unsafe_get(0))
+                    if merged != tmask.unsafe_get(0) {
+                        tmask.unsafe_set(0, own merged)
+                        spreading = true
+                    }
+                    continue
+                }
+                for i in facts.use_offsets.unsafe_get(j).clone()..facts.use_offsets.unsafe_get(j + 1).clone() {
+                    ref w : USize = facts.use_words.unsafe_get(i)
                     merged : U64 = facts.uses.unsafe_get(base + w).bor(tmask.unsafe_get(w))
                     if merged != tmask.unsafe_get(w) {
                         tmask.unsafe_set(w, own merged)
@@ -2823,13 +2849,6 @@ priv extend_hoist_view_lifetimes := func(body: Expr, mut locals: Vec(LocalInfo),
                     }
                 }
             }
-        }
-        mut view_last : I64 = -1
-        for j in 0..body.children.len() {
-            if facts.directives.unsafe_get(j) { continue }
-            // Any tainted binding used here? One row intersection
-            // replaces the per-tainted-name probes.
-            if fact_row_intersects(facts.uses, j.mul(facts.words), tmask, facts.words) { view_last = j.to_i64() }
         }
         if view_last >= 0 { gc_add_borrow_edge(edges, local.name, "", view_last) }
     }
@@ -4041,6 +4060,21 @@ priv sink_conditional_transfer_deletes := proc(mut body: Expr, locals: Vec(Local
         if is_aggregate(local.type).or(local.type.is(Type.Primitive)).not() { continue }
         if type_to_name_ref(local.type, ctx.symbols).len() == 0 { continue }
         if local.own_transfer >= body.children.len().to_i64() { continue }
+        // Only these three shapes can receive a graft. In a long body
+        // containing even one branch, ordinary calls otherwise rebuild
+        // the entire CFG and its fact tables for each transferred argument.
+        ref mut tstmt : Expr = body.children[local.own_transfer.to_usize()]
+        switch tstmt.node_type {
+        case .If, .Switch:
+        case .Body:
+            // #302 stage 3: a Body at own_transfer can be a desugared
+            // switch-with-break or a loop wrapper. A transfer inside a
+            // While belongs to a different iteration; grafting a delete
+            // here can free what the next iteration uses (#364). For a
+            // per-iteration local the graft view is the loop body itself.
+            if transfer_lex_inside_while(tstmt, local.name, scope, ctx) { continue }
+        case: continue
+        }
         // #302 stage 3: the DATAFLOW decides whether a graft is needed,
         // for every container kind. Mixed at exit means some path leaves
         // the local still owned while another moved it -- exactly the
@@ -4053,41 +4087,9 @@ priv sink_conditional_transfer_deletes := proc(mut body: Expr, locals: Vec(Local
         // the local, which IS the Mixed verdict -- computed per path
         // instead of by statement order.
         if gc_flow_exit_is_mixed(body, local, scope, ctx, facts, fi).not() { continue }
-        ref mut tstmt : Expr = body.children[local.own_transfer.to_usize()]
-        if tstmt.node_type.is(NodeType.If).or(tstmt.node_type.is(NodeType.Switch)) {
-            sink_nontransfer_paths(tstmt, local, scope, ctx)
-            grafted = true
-            facts = body_stmt_facts(body, scope, true, fi, ctx.symbols)
-            continue
-        }
-        // #302 stage 3: a Body at own_transfer is EITHER the
-        // desugared-switch-with-break wrapper (transfer in one arm of
-        // the inner if/elif chain; the other arms leak) OR a loop
-        // wrapper (for-in / desugared for) -- and grafting into a loop
-        // wrapper double-frees, the failure that reverted the bare Body
-        // gate. Two gates make the graft precise:
-        //   1. transfer_lex_inside_while: the transfer must NOT sit
-        //      under a While inside the wrapper, because the transfer
-        //      belongs to a different ITERATION than any grafted path
-        //      -- per-path deletes there free a value a later iteration
-        //      still needs. (Per-iteration locals are unaffected: their
-        //      graft view IS the loop body, no While wraps the
-        //      transfer there.) #364 turned the shapes that used to
-        //      reach this gate into errors; the rebind-then-transfer
-        //      pattern is what is left.
-        //   2. gc_flow_exit_is_mixed: some path must leave the view
-        //      still owning the local (a bare-block wrapper whose
-        //      transfer covers every path shows uniform Moved and
-        //      stands down).
-        if tstmt.node_type.is(NodeType.Body) {
-            // The Mixed verdict is already established by the shared
-            // gate above; only the loop-iteration hazard remains.
-            if transfer_lex_inside_while(tstmt, local.name, scope, ctx).not() {
-                sink_nontransfer_paths(tstmt, local, scope, ctx)
-                grafted = true
-                facts = body_stmt_facts(body, scope, true, fi, ctx.symbols)
-            }
-        }
+        sink_nontransfer_paths(tstmt, local, scope, ctx)
+        grafted = true
+        facts = body_stmt_facts(body, scope, true, fi, ctx.symbols)
     }
     return grafted
 }
