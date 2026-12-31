@@ -14072,9 +14072,14 @@ priv type_contains_callable_value := func(scope: TypeScope, name: Str, mut visit
 priv type_carries_borrow_v := func(scope: TypeScope, tname: Str, mut visited: Set(Str), symbols: SymbolPool, callables: Bool = true) returns Bool {
     if tname.len() == 0 { return false }
     ref resolved : Str = resolve_type_alias(scope, tname, symbols)
+    return resolved_carries_borrow_v(scope, resolved, visited, symbols, callables)
+}
+
+priv resolved_carries_borrow_v := func(scope: TypeScope, resolved: Str, mut visited: Set(Str), symbols: SymbolPool, callables: Bool) returns Bool {
+    // Only names that failed both immediate carrier checks enter visited.
+    if visited.has(resolved) { return false }
     if ref_type_arg_carriers.has(resolved) { return true }
     if callables.and(type_is_callable_storage(type_from_name_init_name(resolved, scope, symbols))) { return true }
-    if visited.has(resolved) { return false }
     visited.add(own resolved.clone())
     tdef_o := scope.get_struct(resolved, symbols)
     if tdef_o.is_none() { return false }
@@ -14083,8 +14088,11 @@ priv type_carries_borrow_v := func(scope: TypeScope, tname: Str, mut visited: Se
     case .StructDef(sdd):
         for fd : Declaration in sdd.fields {
             if fd.own_type.is(OwnType.Ref) { return true }
-            if type_name_is_interface(scope, resolve_type_alias(scope, decl_type_name_ref(fd, symbols), symbols), symbols) { continue }
-            if type_carries_borrow_v(scope, decl_type_name_ref(fd, symbols), visited, symbols, callables) { return true }
+            ref field_name : Str = decl_type_name_ref(fd, symbols)
+            if field_name.is_empty() { continue }
+            ref field_type : Str = resolve_type_alias(scope, field_name, symbols)
+            if type_name_is_interface(scope, field_type, symbols) { continue }
+            if resolved_carries_borrow_v(scope, field_type, visited, symbols, callables) { return true }
         }
     case .EnumDef(ed):
         if enum_has_ref_payload(tdef) { return true }
@@ -14113,7 +14121,7 @@ priv type_carries_borrow_v := func(scope: TypeScope, tname: Str, mut visited: Se
 type_carries_borrow := func(scope: TypeScope, tname: Str, symbols: SymbolPool) returns Bool {
     if tname.len() == 0 { return false }
     ref resolved : Str = resolve_type_alias(scope, tname, symbols)
-    return type_carries_borrow_resolved(scope, tname, resolved, symbols)
+    return type_carries_borrow_resolved(scope, resolved, symbols)
 }
 
 // #397: the same answer for a caller holding the Declaration's Type. A
@@ -14128,14 +14136,14 @@ type_carries_borrow_t := func(scope: TypeScope, t: Type, symbols: SymbolPool) re
     // thing that can carry a borrow.
     if sym == 0 { return false }
     ref resolved : Str = resolve_type_alias_sym(scope, sym, symbols)
-    return type_carries_borrow_resolved(scope, symbols.resolve(sym), resolved, symbols)
+    return type_carries_borrow_resolved(scope, resolved, symbols)
 }
 
-priv type_carries_borrow_resolved := func(scope: TypeScope, tname: Str, resolved: Str, symbols: SymbolPool) returns Bool {
+priv type_carries_borrow_resolved := func(scope: TypeScope, resolved: Str, symbols: SymbolPool) returns Bool {
     if carries_borrow_yes.has(resolved) { return true }
     if carries_borrow_no.has(resolved) { return false }
     mut visited := Set(Str).new()
-    if type_carries_borrow_v(scope, tname, visited, symbols) {
+    if resolved_carries_borrow_v(scope, resolved, visited, symbols, true) {
         carries_borrow_yes.add(own resolved.clone())
         return true
     }

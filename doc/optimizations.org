@@ -5,6 +5,48 @@ test runner, or chart generator. Keep the profiling workflow in
 [[./profiling.org][Profiling]], and put dated measurements and decisions here.
 ~doc/totals.csv~ remains the generated source for the per-commit chart.
 
+** Compiler install rebuild: phase costs (2026-12-31)
+
+On ~d6b5f2fcf~, the native clean suite passed 724/724. The uninstrumented
+wall was 52.34 s and self was 33.82 s. The last three parallel jobs finished
+at 52.34 s (install_rebuild), 52.28 s (link_objects) and 51.98 s
+(cpu_options). Moving cpu_options earlier alone would not have shortened
+that run, and speeding up install alone would have bought only 0.06 s if
+the other finish times stayed fixed.
+
+To separate translation, native compilation and copying, trace the real
+~bin/til install --usize=32 --cc=clang --prefix=tmp/install_rebuild_test src/til.til~
+child of the rebuild driver. With strace restricted to execve/exit_group in
+a clean suite run, that child took 78.72 s:
+
+| Interval                                          | Seconds |
+|---------------------------------------------------+---------|
+| til entry to first Clang (includes C generation)  |   49.69 |
+| Runtime/core build and setup before final Clang   |    1.86 |
+| Final Clang invocation, including the linker      |   26.48 |
+| After Clang through installation and process exit |    0.70 |
+
+Within the 26.48 s invocation, Clang's cc1 took 25.71 s compiling
+~gen/til/src/til.c~; ld took 0.64 s. Do not add these nested times to the
+total. As a cross-check, in a separate suite run timed at GDB function
+entries, ~install_executable~ through process exit was 0.80 s. Before the
+initial ~compile_ast~, loading took 1.31 s, preparation 42.14 s and C
+translation/emission 10.57 s. In preparation, the first 18.65 s preceded
+~finish_init_and_type_program~ and the next 14.64 s preceded constant folding.
+
+All three suite runs passed 724/724. The two instrumented suite walls were
+96.17 s (strace) and 111.05 s (GDB); these elapsed phase samples identify
+where time goes, not what the uninstrumented phases cost. Profile the type
+and ownership passes next: they are on both the install and self paths.
+
+On ~5fdd4f294~, reuse the resolved field type when walking aggregate
+borrows and check for a visited type before repeating its carrier checks.
+Forcing both compilers to translate the same ~src/til.til~ through the
+same binary and output paths produced byte-identical C and forward headers.
+Callgrind counted 218,666,372,721 instructions before and 218,176,563,155
+after (-0.22%). Three native runs each gave median self times of 16.622 s
+and 16.620 s: less work, but no measurable elapsed-time gain there.
+
 ** Start long interpreted tests in the first batch (2026-11-14)
 
 Base: ~16bd8dade~. The saved merge run (totals label ~0e41f91c6~) passed
