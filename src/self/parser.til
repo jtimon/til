@@ -3552,6 +3552,13 @@ priv parse_statement_ident := proc(mut p: Parser, is_mut: Bool, shallow own_type
             p.pos = start_pos
             return parse_subscript_assign(p, own parse_expression(p))
         }
+        // A field read is a value, just like (name.field). Leave its
+        // rejection in statement position to the same typer check.
+        if !(is_mut || check(p, TokenType.Eq)) {
+            mut access := Expr.new(own field_access_node(p.symbols.intern(last_field)), last_line, last_col)
+            access.add_child(own obj)
+            return access
+        }
         // Field assignment: name.field = value
         expect_token(p, TokenType.Eq)
         mut fa := Expr.new(own NodeType.FieldAssign(FieldAssignData(name=last_field)), t_line, t_col)
@@ -3628,6 +3635,7 @@ priv parse_statement_ident := proc(mut p: Parser, is_mut: Bool, shallow own_type
         return call
     }
 
+    if !is_mut { return Expr.new(own ident_node(p.symbols.intern(name)), t_line, t_col) }
     parse_fail(p, t_line, t_col, "expected ':=', ':', '=' or '(' after identifier '", name, "'")
     return Expr.new(own NodeType.Body, 0, 0) // unreachable
 }

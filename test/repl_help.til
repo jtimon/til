@@ -28,13 +28,11 @@ main := proc(args: ..Str) {
     if args.len() > 1 { panic("repl_help expects at most one compiler path") }
     mut compiler := "bin/til"
     if args.len() == 1 { compiler = args[0].clone() }
-    File.writefile("tmp/repl_help_input", "println(\"a\")\n1 + 1\nx := 7\nprintln(x.to_str())\n1 + missing\nhelp(\"println\")\nhelp(\"println\")\nhelp(\"Array__Dynamic.unsafe_get\")\n1 + 1\ny := 9\nhelp(\"y\")\nP := struct { px := 5 py := 7 }\np := P(px = 1, py = 2)\nprintln(format(\"ctor=\", p.px.to_str(), \",\", p.py.to_str()))\nq := P()\nprintln(format(\"defaults=\", q.px.to_str(), \",\", q.py.to_str()))\nq.px\nq.py = 31\nq.py\n1 +\n(1))\nprintln(\"survived syntax errors\")\nq.py\nv := Vec(I64).new()\nv.push(own 3)\nv.push(own 4)\nprintln(format(\"veclen=\", v.len().to_str()))\nprintln(format(\"vec0=\", v[0].to_str()))\ns := Str.clone(\"abc\")\nprintln(format(\"str=\", s))\nprintln(v[9].to_str())\npanic(\"boom\")\nprintln(\"survived panic\")\nprintln(format(\"veclen2=\", v.len().to_str(), \",str2=\", s))\nK := struct {\n    n : I64 = 0\nnamespace:\n    bump := func(mut self: K) {\n        self.n = self.n + 1\n    }\n}\nmut k := K()\nk.bump()\nk.bump()\nprintln(format(\"bump=\", k.n.to_str()))\n\n   \nprintln(format(\"blanks=\", k.n.to_str()))\nref cv : I64 = v.get(9)? catch (err: OutOfBounds) { println(\"caught oob\") }\nmut cw : I64 = -1\ncw = v.get(0)? catch (err: OutOfBounds) { println(\"unreachable\") }\nprintln(format(\"caught_then=\", cw.to_str()))\nbadimp := import(\"does/not/exist\")\nprintln(\"survived bad import\")\nsys := import(\"src/std/sys\")\nprintln(format(\"hostos=\", sys.host_os().len().gt(0).to_str()))\nsys.nonexistent()\nprintln(\"survived member typo\")\nsys\nprintln(\"survived alias echo\")\nformat(\"ec\", \"ho\")\ns.substr(1, 2)\n\"litecho\"\ns\nundefined_thing\nprintln(\"survived undefined\")\nprintln(format(\"still_here=\", x.to_str()))\n")!
-    File.appendfile("tmp/repl_help_input", "42\ntrue\n")!
-    // #407: restart into a fresh session so the first bad turn takes the
+    // The empty and spaces-only lines before blanks= are both intentional.
+    // #407: the transcript's `mode script` restarts so the first bad turn takes the
     // delta path. Importing sys then makes subsequent turns take full-load.
     // Each rejected turn must neither execute its tail nor poison the next
     // turn; both must report the garbager's ownership-transfer error.
-    File.appendfile("tmp/repl_help_input", "mode script\nx407 := 7\nif x407.eq(7) {\n    doomed_delta := Str.clone(\"ab\")\n    Str.delete(own doomed_delta)\n    print_single(doomed_delta)\n    print_single(\"REPL407_DELTA_RAN\")\n}\nprint_single(\"REPL407_DELTA_SURVIVED\")\nsys407 := import(\"src/std/sys\")\nif sys407.host_os().len().gt(0) {\n    doomed_full := format(\"a\", \"b\")\n    Str.delete(own doomed_full)\n    println(doomed_full)\n    println(\"REPL407_FULL_RAN\")\n}\nprintln(\"REPL407_FULL_SURVIVED\")\n")!
     // #332: redirected stdin/stdout keeps the in_read_line path -- same
     // prompts, same output, same EOF behavior, and NO history I/O. The
     // per-user state locations are pointed at tmp/ so that last part can
@@ -42,7 +40,7 @@ main := proc(args: ..Str) {
     // never touched by the suite).
     _clean := system_cmd("rm -rf tmp/repl_help_state tmp/repl_help_home")
     // sh syntax (the variables, the quoting), so sh runs it on every host.
-    exit_code := Cmd.new("sh", "-c", format("XDG_STATE_HOME=tmp/repl_help_state HOME=tmp/repl_help_home '", compiler, "' < tmp/repl_help_input > tmp/repl_help_output 2>&1")).run()
+    exit_code := Cmd.new("sh", "-c", format("XDG_STATE_HOME=tmp/repl_help_state HOME=tmp/repl_help_home '", compiler, "' < test/repl_help_input.txt > tmp/repl_help_output 2>&1")).run()
     // A REPL that never started is not a failed assertion. The exit code
     // used to be dropped on the floor, so a bin/til that could not be
     // exec'd -- no permission, or mid-rewrite by another build (126) --
@@ -171,12 +169,9 @@ main := proc(args: ..Str) {
     echo_boolean := count_matches(output, "til[script]> true\n")
     echo_binding := count_matches(output, "til[script]> abc\n")
     lang_bug := count_matches(output, "this is a bug in the language")
-    // repl_delta_from_source dropped parse's error count, so a syntax error
-    // left a PARTIAL body that typed cleanly, the turn counted as a success,
-    // and the line joined the accumulated source -- replayed by every later
-    // full load, once per echo-ladder attempt, with nothing new ever running
-    // again. Exactly one report, and the turns after it still work.
-    poison := count_matches(output, "after identifier 'undefined_thing'")
+    // Neither the namespace alias `sys` nor `undefined_thing` can be echoed.
+    // Each raw turn must be rejected once, not replayed on later loads.
+    poison := count_matches(output, "error: an identifier is not a statement")
     survived_poison := count_matches(output, "survived undefined")
     state_after_poison := count_matches(output, "still_here=7")
     delta_error := count_matches(output, "use of 'doomed_delta' after ownership transfer")
@@ -197,7 +192,7 @@ main := proc(args: ..Str) {
            cwd_import.eq(1), ns_member.eq(1), survived_ns.eq(1),
            survived_alias.eq(1), echo_format.eq(1), echo_substr.eq(1),
            echo_literal.eq(1), echo_number.eq(1), echo_boolean.eq(1), echo_binding.eq(1), lang_bug.eq(0),
-           poison.eq(1), survived_poison.eq(1), state_after_poison.eq(1),
+           poison.eq(2), survived_poison.eq(1), state_after_poison.eq(1),
            no_history.eq(1), no_escapes.eq(0),
            delta_error.eq(1), delta_ran.eq(0), delta_survived.eq(1),
            full_error.eq(1), full_ran.eq(0), full_survived.eq(1)) {

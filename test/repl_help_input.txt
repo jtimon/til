@@ -1,0 +1,86 @@
+println("a")
+1 + 1
+x := 7
+println(x.to_str())
+1 + missing
+help("println")
+help("println")
+help("Array__Dynamic.unsafe_get")
+1 + 1
+y := 9
+help("y")
+P := struct { px := 5 py := 7 }
+p := P(px = 1, py = 2)
+println(format("ctor=", p.px.to_str(), ",", p.py.to_str()))
+q := P()
+println(format("defaults=", q.px.to_str(), ",", q.py.to_str()))
+q.px
+q.py = 31
+q.py
+1 +
+(1))
+println("survived syntax errors")
+q.py
+v := Vec(I64).new()
+v.push(own 3)
+v.push(own 4)
+println(format("veclen=", v.len().to_str()))
+println(format("vec0=", v[0].to_str()))
+s := Str.clone("abc")
+println(format("str=", s))
+println(v[9].to_str())
+panic("boom")
+println("survived panic")
+println(format("veclen2=", v.len().to_str(), ",str2=", s))
+K := struct {
+    n : I64 = 0
+namespace:
+    bump := func(mut self: K) {
+        self.n = self.n + 1
+    }
+}
+mut k := K()
+k.bump()
+k.bump()
+println(format("bump=", k.n.to_str()))
+
+
+println(format("blanks=", k.n.to_str()))
+ref cv : I64 = v.get(9)? catch (err: OutOfBounds) { println("caught oob") }
+mut cw : I64 = -1
+cw = v.get(0)? catch (err: OutOfBounds) { println("unreachable") }
+println(format("caught_then=", cw.to_str()))
+badimp := import("does/not/exist")
+println("survived bad import")
+sys := import("src/std/sys")
+println(format("hostos=", sys.host_os().len().gt(0).to_str()))
+sys.nonexistent()
+println("survived member typo")
+sys
+println("survived alias echo")
+format("ec", "ho")
+s.substr(1, 2)
+"litecho"
+s
+undefined_thing
+println("survived undefined")
+println(format("still_here=", x.to_str()))
+42
+true
+mode script
+x407 := 7
+if x407.eq(7) {
+    doomed_delta := Str.clone("ab")
+    Str.delete(own doomed_delta)
+    print_single(doomed_delta)
+    print_single("REPL407_DELTA_RAN")
+}
+print_single("REPL407_DELTA_SURVIVED")
+sys407 := import("src/std/sys")
+if sys407.host_os().len().gt(0) {
+    doomed_full := format("a", "b")
+    Str.delete(own doomed_full)
+    println(doomed_full)
+    println("REPL407_FULL_RAN")
+}
+println("REPL407_FULL_SURVIVED")
