@@ -2741,6 +2741,14 @@ priv desugar_namespace_imports := proc(path: Str, mut iu: ImportUnit, core: Vec(
     no_shadows := Set(Str).new()
     for mut nc : Expr in new_ch {
         if import_path_for_stmt(nc, path, ctx.symbols).len() > 0 { continue }
+        // The alias is gone by the time the typer looks up a prompt name.
+        if ctx.is_repl && nc.node_type.is(NodeType.Ident) {
+            ref name : Str = ident_of(nc).ident_name(ctx.symbols.names)
+            if names.aliases.has(name) {
+                type_error_at(path, nc.line, nc.col, format("namespace '", name, "' is not a value"), ctx)
+                continue
+            }
+        }
         rewrite_ns_alias_uses(nc, names, path, no_shadows, ctx)
     }
 

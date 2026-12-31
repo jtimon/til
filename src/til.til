@@ -656,6 +656,9 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
                 ref committed_lp2 : LoadedProgram = to_ptr(committed_raw)
                 typed_lp = repl_clone_loaded_program(committed_lp2)
             }
+            // A lone name was entered as an expression. If neither echo
+            // wrapper worked, diagnose its lookup on the one visible pass.
+            typed_lp.ctx.is_repl = peek_ast.children.len() == 1 && peek_ast.children[0].node_type.is(NodeType.Ident)
             mut typed_raw : Dynamic = interp_program_to_heap(own typed_lp)
             ref mut typed_heap : LoadedProgram = to_ptr(typed_raw)
             mut typer_errs : I32 = 0

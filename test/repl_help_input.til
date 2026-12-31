@@ -44,7 +44,7 @@ k.bump()
 k.bump()
 println(format("bump=", k.n.to_str()))
 
-
+   
 println(format("blanks=", k.n.to_str()))
 ref cv : I64 = v.get(9)? catch (err: OutOfBounds) { println("caught oob") }
 mut cw : I64 = -1
@@ -69,6 +69,7 @@ println(format("still_here=", x.to_str()))
 true
 mode script
 x407 := 7
+unknown_before_import
 if x407.eq(7) {
     doomed_delta := Str.clone("ab")
     Str.delete(own doomed_delta)

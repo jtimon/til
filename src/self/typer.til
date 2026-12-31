@@ -10138,7 +10138,12 @@ infer_body_stmt := proc(mut scope: TypeScope, mut body: Expr, mut i: USize, in_f
         case .Literal(Literal.Num): stmt.type_error("a numeric literal is not a statement", ctx)
         case .Literal(Literal.Str): stmt.type_error("a string literal is not a statement", ctx)
         case .Literal(Literal.Bool): stmt.type_error("a boolean literal is not a statement", ctx)
-        case .Ident: stmt.type_error("an identifier is not a statement", ctx)
+        case .Ident(id):
+            if ctx.is_repl && scope.get_binding_sym(id.ident_sym()).is_none() {
+                infer_ident_expr(scope, stmt, ctx)
+            } else {
+                stmt.type_error("an identifier is not a statement", ctx)
+            }
         case .FieldAccess: stmt.type_error("a field access is not a statement", ctx)
         case: stmt.type_error(format("invalid statement '", node_name(stmt.node_type), "'"), ctx)
         }
