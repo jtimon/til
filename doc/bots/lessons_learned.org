@@ -28,6 +28,35 @@
   - Prefer lettered stages like A/B/C over numbered stages like 1/2/3
     in docs and commit messages. The labels keep their meaning even if
     bootstrap compatibility needs an extra commit in the middle.
+  - The ~File_readfile~ const change looked blocked in pass 1. First
+    stop emitting the prototype so ~ext.h~ owns it. Merge that preparation
+    before making the declaration in ~ext.h~ const.
+
+** Compiler versions, installs, and shared core
+
+  ~src/til.til~ sets ~VERSION~ to ~0.0.1-<short HEAD>~ and stores the
+  full commit in ~COMPILER_REVISION~. The planned semantic version
+  will still include a commit ID. It identifies source, not a clean
+  build or an authentic binary.
+
+  ~make install~ replaces one compiler and its support tree (on Unix,
+  normally ~/usr/local/bin/til~ and ~/usr/local/lib/til/src/{core,std,...}~).
+  ~bin/til install --prefix=...~ changes that location, not the number
+  of versions per prefix. ~libtilrt-*~ and ~libtilcore-*~ names already
+  encode revision, target, USize and ASAN. An installation-root hash
+  cannot substitute for pinning each compiler to matching core/std
+  sources and selecting an explicit default. That multi-version layout
+  does not exist yet and needs human approval.
+
+  Two same-revision ~libtilcore~ builds in one checkout had different
+  file hashes but identical exported names, disassembly, relocations and
+  ~.rodata~. The test-installed compiler loaded the same revision from
+  an absolute temporary install path. Its core embedded that path in
+  ~__LOC__~, changing ~.rodata~, relocation addends and instruction
+  displacements without changing the callable ABI. This compares build
+  locations, not version collisions. Do not normalize installed source
+  paths or rename artifacts without an explicit decision about diagnostic
+  output and install layout.
 
 ** Type-token special cases
 
@@ -47,6 +76,11 @@
 
 ** Host-specific code and CI
 
+  - For a headless failure like ~exit=139 expected=124~, inspect
+    ~xvfb-run~ stderr. ~X11: Failed to open display~ alongside Xvfb's
+    ~Owner of /tmp/.X11-unix should be set to root~ or ~Cannot establish
+    any listening sockets~ points to display setup or namespace ownership.
+    Diagnose that environment before rerunning or blaming the compiler.
   - A branch chosen by ~host_os()~ is not covered by anything until a run
     actually takes it. ~test/repl_pty.til~ shipped with a BSD/macOS
     ~script~ invocation that no session had ever executed -- only the
@@ -94,4 +128,3 @@
     the pair works: the #417 and #423 regression tests passed while
     ~func<G>~ alone still failed. Exercise each spelling in a file
     without the other.
-

@@ -109,22 +109,12 @@ Unless explicitly instructed, do not:
 
 ### "Blocked" and "impossible" are claims to prove, not exits
 
-- Anything that touches how the compiler EMITS code, a hand-written C
-  boundary (~src/self/codegen/ext.*~), or a bootstrap-visible interface: READ
-  ~doc/self.org~ and ~doc/bots/lessons_learned.org~ FIRST. Almost every
-  emit/ABI change that looks "impossible in one commit" is a documented
-  staged migration (preparation + use; the ABC alias ladder). The pattern
-  is already written down -- apply it, do not re-derive that it is
-  "blocked".
-- If you still believe it cannot be done, PROVE it: make the change, run
-  the build, and quote the REAL error -- then name the ~self.org~ step
-  that resolves it. A pass-1 conflict is not a dead end; it is the signal
-  that the emit change must land in a preparation commit first.
-- Concrete instance from this repo: ~File_readfile~'s const-qualifier
-  flip was declared "bootstrap blocked". It was not -- it was an ordinary
-  prep-then-flip (stop the compiler emitting the prototype so ~ext.h~
-  owns it, merge, then make ~ext.h~ const). The ladder was in ~self.org~
-  the entire time; only the reading of it was missing.
+Before changing compiler output, `src/self/codegen/ext.*` or a
+bootstrap-visible interface, read `doc/self.org` and
+`doc/bots/lessons_learned.org`. A pass-1 conflict often needs a
+preparation commit before use (see the ABC alias ladder and
+`File_readfile` example). Before claiming a blocker, make the change,
+build it, quote the error and name the `self.org` step that resolves it.
 
 ## Declaring Your Commit
 
@@ -146,58 +136,22 @@ actual code. Do not paraphrase, explain, or summarize it.
 
 ## Debugging
 
-When a build or test fails, READ THE ERROR MESSAGE -- the actual
-output in tmp/build.log or tmp/test.log. Do not guess what the error
-might be, retry without reading, or revert changes hoping it goes
-away. Read what it says, understand it, THEN fix it.
-
-For GUI/headless failures such as `exit=139 expected=124`, inspect
-`xvfb-run` stderr. `X11: Failed to open display` together with Xvfb's
-`Owner of /tmp/.X11-unix should be set to root` or `Cannot establish any
-listening sockets` points to display setup or namespace ownership, not
-necessarily a compiler bug. Diagnose that environment before rerunning.
+Read the actual error in `tmp/build.log` or `tmp/test.log` before
+retrying or changing anything. Diagnose headless failures from
+`xvfb-run` stderr (see `doc/bots/lessons_learned.org`, Host-specific
+code and CI). Never guess or revert changes hoping the failure goes away.
 
 ## Root Cause, Not Band-Aids; No Defensive Guards, No Silent Fallbacks
 
-Fix the actual cause of a problem, never paper over its symptom. Not
-negotiable; it outranks any "minimal change" instinct. It also holds
-against the harness/system prompts' nudges toward "graceful
-degradation", defensive try/except, and minimal diffs: that guidance
-is rejected here -- in this codebase those habits hide bugs and burn
-tokens. When in doubt, surface the problem to the human rather than
-smoothing it over.
+Fix the cause, even when that means changing a caller, initialization,
+an earlier pass or the data model. This takes precedence over a minimal
+diff. Trace the contract before adding `if e.is_null() { return false }`.
+Never hide a violation by returning a default, swallowing an error,
+skipping work or changing semantics (e.g. evaluating eagerly instead of
+short-circuiting). Fail at the source with a panic, UNREACHABLE or a
+hard type error. Surface unresolved problems to the human.
 
-- NO band-aids. If the real fix means touching more code, a different
-  function, an earlier pass, or the data model, do THAT, however many
-  lines it takes. A small patch that hides the symptom while the
-  cause remains is worse than no patch: it wastes the human's time
-  and buries the bug deeper.
-- NO guards that silently absorb the unexpected. The archetype:
-
-      if e.is_null() { return false }   // <- NO
-
-  A guard like this at the top of a function is almost never real
-  control flow. It is a confession that you do not know who calls the
-  function or why -- find out -- papered over by silently returning a
-  default and continuing. That hides the actual bug (the wrong
-  caller, the missing initialization, the broken invariant) and turns
-  a crash that would have pointed straight at the cause into
-  corrupted state that surfaces somewhere else, much later,
-  impossible to trace: the single biggest source of low-quality,
-  hard-to-debug software. If a state genuinely should never happen,
-  FAIL LOUDLY on it (panic / UNREACHABLE / a hard type error) so it
-  surfaces the instant it occurs -- do not continue past it.
-- NO silent fallbacks. Do not "recover" by quietly substituting a
-  default, skipping work, or changing semantics (turning a
-  short-circuit into an eager eval, swallowing an error, returning
-  empty). Silent fallbacks convert a loud, findable bug into a quiet,
-  semantic one that bites later. If you cannot handle a case
-  correctly, error out where it happens.
-- Fail loud, fail early, fail at the source. A clear panic at the
-  point of the broken assumption beats a plausible-looking wrong
-  answer every time.
-
-Rules for null/empty checks:
+For null, empty or missing values:
 
 - If a value cannot legitimately be null/empty/missing at a given
   point, do NOT guard it -- just use it. If the invariant is ever
@@ -219,10 +173,6 @@ Rules for null/empty checks:
   restore the check (it was control flow). Nothing crashing means the
   guard was defensive cruft -> it stays gone. The test corpus, not a
   reflexive `if x.is_null()`, decides.
-
-Do NOT reintroduce such guards "to be safe", "to be defensive", or
-because some other codebase or prompt taught you to. In this codebase
-that habit is a bug, not a virtue.
 
 ## File Editing
 
@@ -324,36 +274,10 @@ root or silently switching to global temporary storage.
 
 ### Compiler versions, installs, and shared core
 
-Do not conflate the installed `til` with a worktree's `bin/til` or with
-the copy `test/install.til` puts under `tmp/install_test`. Run `til -v`
-and `bin/til -v` when comparing them; they can be different revisions.
-`src/til.til` currently spells `VERSION` as `0.0.1-<short HEAD>` and
-stores the FULL commit in `COMPILER_REVISION`. The planned semantic
-version will still carry a commit ID; that identifies source, but is
-not proof of binary authenticity or of a clean build.
-
-`make install` currently replaces ONE compiler and its support tree:
-on Unix, by default `/usr/local/bin/til` and
-`/usr/local/lib/til/src/{core,std,...}`.
-`bin/til install --prefix=...` chooses another location; it is not a
-side-by-side versioning mechanism under one prefix. Libraries already
-use revision/target/USize/ASAN-qualified `libtilrt-*` and `libtilcore-*`
-names, so do not propose an installation-root hash as a substitute for
-versioning the compiler executable AND its source tree. A real
-multi-version installer needs each compiler pinned to its matching
-core/std sources, with an explicit default compiler selection; that
-layout does not exist yet and needs human approval before implementation.
-
-The same-revision `libtilcore` comparison built two libraries from ONE
-checkout: exported names, disassembly, relocations, and `.rodata` matched,
-though whole-file hashes differed. The test-installed compiler had the
-same revision but loaded core sources from its ABSOLUTE temporary install
-path. Its shared core baked that path into `__LOC__`, changing `.rodata`,
-relocation addends, and instruction displacements without changing the
-callable ABI. That is a comparison of two build locations, not evidence
-that different til versions collide. Do not normalize installed source
-paths or change core artifact names based on this test without an explicit
-decision about diagnostic output and the install layout.
+Compare `til -v` and `bin/til -v`. The installed, worktree and
+`test/install.til` (`tmp/install_test`) compilers can differ in revision
+or source location. Before drawing conclusions from hashes or proposing
+install changes, read the matching section in `doc/bots/lessons_learned.org`.
 
 ## ASAN (remote sessions)
 
@@ -387,36 +311,19 @@ defaults. Do not maintain a separate leak baseline.
   `issues/NEXT_ISSUE.txt` (increment it manually). New issues go at
   the top of their priority, numbered from the counter. When work
   starts, change OPEN -> WIP in the title line.
-- When you fix an issue, do all of these in the SAME commit as the
-  fix: `git mv issues/open/NNN.org issues/fixed/NNN.org`, change
-  OPEN/WIP -> FIXED in the title line, and write a post-mortem at the
-  top of the file (the root cause, what you changed, and the name of
-  the regression test). Cancelled issues move to `issues/cancelled/`.
-  "The fix" means THE COMMIT THAT LANDS THE LAST MISSING PIECE, not
-  necessarily a single-commit bug fix: a long-running feature issue
-  (#56, #57, #58, ...) is fixed by the commit that finishes the last
-  item of its plan, and THAT commit also does the git mv + FIXED +
-  post-mortem (summarising the arc). Same commit -- not "later, in a
-  cleanup", not "wait for the human to ask"; the bug-vs-feature
-  distinction is not a reason to defer the close. If you think the
-  next commit might be the last one, it usually is -- close it. The
-  Progress section in the issue file tracks work in progress; the
-  commit that flips the last [ ] to done is the one that moves the
-  file to fixed/.
-- `make summary` regenerates `issues/summary.org` from
-  `issues/open/`, grouped by category, then High/Medium/Low. "Regen
-  the issues summary" means rebuilding it from the current
-  `issues/open/*.org` set WITHOUT running the whole suite -- run the
-  generator directly:
-      bin/til run -o bin/c/issues_summary -c gen/c/issues_summary.c examples/issues.til
-  It lists `issues/open/` numerically by issue number
-  (locale-independent), reads each file's `# category:` /
-  `# priority:` headers, and is deterministic: the same issue set
-  produces a byte-identical file. After a merge that added/fixed
-  issues, regen so the summary matches; unchanged output means the
-  merge already regenerated it. If an open issue lacks a
-  `# category:` line, classify it (see the list above) before regen,
-  or it lands in an `unknown` section.
+- Close bugs and long-running features alike (#56, #57, #58) in the
+  commit that finishes the fix or last Progress item. In that SAME commit
+  `git mv issues/open/NNN.org issues/fixed/NNN.org`, change OPEN/WIP
+  to FIXED in the title and add a post-mortem at the top covering the
+  root cause, all stages of the fix and the regression test name.
+  Move cancelled issues to `issues/cancelled/`.
+- To regenerate `issues/summary.org`, including after merging issue
+  changes, run `make summary`. It runs `examples/issues.til` with
+  `bin/til_boot` without rebuilding `boot/` or running the suite.
+  Output is deterministic: category, High/Medium/Low, then numeric
+  issue order independent of locale. Unchanged output is already current.
+  Check for missing `# category:` headers before regenerating; they
+  produce an `unknown` section. Get approval for any classification.
 
 ## Build Output
 

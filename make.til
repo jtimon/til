@@ -1149,13 +1149,13 @@ run_doc := proc(mut b: Build) {
     run(TIL, "run", "examples/uml.til")
 }
 
-/// issues/summary.org, regenerated from issues/open/. What to run
-/// instead of the suite when only issue files changed.
+/// The issue generator only needs the bootstrap compiler. Building
+/// bin/til here would rewrite tracked boot/ files for a docs-only edit.
 run_summary := proc(mut b: Build) {
     if b.begin("summary").not() { return }
-    build_til(b)
+    require_boot()
     mkdir_p("tmp")
-    run(TIL, "run", "examples/issues.til")
+    run(BOOT, "run", "examples/issues.til")
 }
 
 /// Install the compiler. Prefix is til's own option and defaults to
