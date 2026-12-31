@@ -12919,9 +12919,9 @@ priv collect_direct_return_borrow_source := func(scope: TypeScope, source: Expr,
 }
 
 // #432: an interface's clone deep-copies the payload through the runtime
-// tag (gen_interface_clone_delete_for_stmt), so its result carries no borrow
-// whatever the source box carried -- unlike a plain struct's clone, which
-// copies its ref fields' pointers. Both spellings: `Iface.clone(x)` (also
+// tag (gen_interface_clone_delete_for_stmt). It no longer borrows the
+// source slot, but a closure can still borrow captures through its copy.
+// Both spellings: `Iface.clone(x)` (also
 // what make_clone_call builds) and the UFCS `x.clone()` on an interface value.
 priv fcall_is_interface_clone := func(e: Expr, scope: TypeScope, symbols: SymbolPool) returns Bool {
     if e.node_type.is(NodeType.FCall).not() { return false }
@@ -12947,9 +12947,10 @@ priv fcall_is_interface_clone := func(e: Expr, scope: TypeScope, symbols: Symbol
 // the typer makes every box stored there own its payload -- a fresh concrete
 // is boxed owned, a lent or payload-borrowing box is cloned (deep), a
 // ref-returned box is cloned -- so the field reaches nothing the argument
-// borrowed. `ref` interface fields are the callers' own branch.
+// borrowed. Any can also own a closure with borrowed captures. `ref`
+// interface fields are the callers' own branch.
 priv value_field_carries_borrow := func(scope: TypeScope, fld: Declaration, symbols: SymbolPool) returns Bool {
-    if type_is_interface(fld.til_type, scope, symbols) { return false }
+    if type_is_interface(fld.til_type, scope, symbols) { return decl_type_name_ref(fld, symbols) == "Any" }
     return type_carries_borrow_t(scope, fld.til_type, symbols)
 }
 
@@ -12976,7 +12977,11 @@ priv return_escape_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool)
             collect_direct_return_borrow_source(scope, origin.unwrap(), symbols, out)
             return out
         }
-        if fcall_is_interface_clone(e, scope, symbols) { return out }
+        result_name := expr_type_name_ref(e, symbols)
+        if fcall_is_interface_clone(e, scope, symbols) || (result_name.is_some() && result_name.unwrap() == "Any") {
+            out.indirect = expr_borrow_roots(scope, e, symbols)
+            return out
+        }
         enum_arg_o := enum_ref_payload_ctor_arg(e, scope, symbols)
         if enum_arg_o.is_some() {
             collect_direct_return_borrow_source(scope, enum_arg_o.unwrap(), symbols, out)
@@ -13073,6 +13078,12 @@ priv report_local_return_roots := proc(scope: TypeScope, stmt: Expr, tn: Str, ro
         b_o := lookup_binding_at(scope, r, ctx.symbols)
         if b_o.is_none() { continue }
         ref b : TypeBinding = b_o.unwrap()
+        if tn == "Any" && r.captured && b.is_param {
+            stmt.type_error(format("returned closure borrows captured parameter '", b.name,
+                "'; capture it as 'own ", b.name, "' if the closure escapes"), ctx)
+            reported.add(own r.name.clone())
+            continue
+        }
         if b.own_type.is(OwnType.Ref).or(b.is_param).or(b.is_alias).or(b.is_builtin) { continue }
         if b.type.is(Type.Dynamic).or(raw_ref_return.and(b.is_raw_alloc)) { continue }
         if root_is_global(scope, r, ctx.symbols) { continue }
@@ -14377,6 +14388,14 @@ priv temporary_owner_roots := func(scope: TypeScope, arg: Expr, symbols: SymbolP
     return out
 }
 
+// Copying a callback slot retains its environment's borrowed captures,
+// never a reference to the original slot or to its enclosing box.
+priv copy_capture_roots := func(scope: TypeScope, source: Expr, symbols: SymbolPool, mut out: Vec(BorrowRoot)) {
+    for root: BorrowRoot in expr_borrow_roots(scope, source, symbols) {
+        if root.captured { push_root_unique(out, root) }
+    }
+}
+
 expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) returns Vec(BorrowRoot) {
     mut out := Vec(BorrowRoot).new()
     switch e.node_type {
@@ -14425,7 +14444,11 @@ expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) return
             for r : BorrowRoot in temporary_owner_roots(scope, origin.unwrap(), symbols) { push_root_unique(out, r) }
             return out
         }
-        if fcall_is_interface_clone(e, scope, symbols) { return out }
+        if fcall_is_interface_clone(e, scope, symbols) {
+            source := fcall_arg_for_param(e, 0, scope, symbols)
+            if source.is_some() { copy_capture_roots(scope, source.unwrap(), symbols, out) }
+            return out
+        }
         rso := raw_borrow_source(e, symbols)
         if rso.is_some() { return expr_borrow_roots(scope, rso.unwrap(), symbols) }
         enum_arg_o := enum_ref_payload_ctor_arg(e, scope, symbols)
@@ -14530,8 +14553,17 @@ expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) return
                 }
                 return out
             }
-            for pi in 0..cfd.sig.params.len() {
+            for pi, parameter: Declaration in cfd.sig.params {
                 pb := summary_param_bit(pi)
+                // A callback parameter can be boxed in a local before
+                // cloning, before that local is typed in the summary pass.
+                if cfd.sig.return_type == "Any" && cfd.sig.return_own_type.is(OwnType.Ref).not() {
+                    if cfd.ref_return_carried_params.band(pb) != 0 || decl_type_name_ref(parameter, symbols) == "Any" || type_is_callable_storage(declaration_resolved_type(parameter, scope, symbols)) {
+                        actual := fcall_arg_for_param(e, pi, scope, symbols)
+                        if actual.is_some() { copy_capture_roots(scope, actual.unwrap(), symbols, out) }
+                    }
+                    continue
+                }
                 mut relevant := cfd.ref_return_params.band(pb)
                 relevant = relevant.bor(cfd.ref_return_into_params.band(pb))
                 relevant = relevant.bor(cfd.ref_return_carried_params.band(pb))
@@ -14578,12 +14610,14 @@ priv capture_borrow_roots := func(scope: TypeScope, captures: Vec(Declaration), 
         if capture.own_type.is(OwnType.Ref) {
             mut root := borrow_root_of_binding(binding)
             root.carried = true
+            root.captured = true
             push_root_unique(out, root)
         }
         // Owning the capture owns its value, not the values it borrows.
         for root : BorrowRoot in binding.borrow_roots {
             mut carried := root.clone()
             carried.carried = true
+            carried.captured = true
             push_root_unique(out, carried)
         }
     }
@@ -15498,6 +15532,9 @@ priv summary_generic_ref_ctor_arg := func(e: Expr, ctx: Context) returns Option(
 }
 
 priv summary_fdef_return_carries_borrow := func(fdef: FunctionDef, scope: TypeScope, ctx: Context) returns Bool {
+    // The generated Any.clone is handled at the call site. Giving it
+    // the generic aggregate-copy summary ties the copy to the old slot.
+    if fdef.sig.return_type == "Any" { return fdef.auto_generated.not() }
     if fdef_return_carries_borrow(fdef, scope, ctx.symbols) { return true }
     if fdef.sig.return_type.len() == 0 { return false }
     dep_o := summary_generic_dep_def(ctx, fdef.sig.return_type)
@@ -15525,7 +15562,7 @@ priv summary_fieldassign_stores_no_borrow := func(e: Expr, scope: TypeScope, sel
             if fo.is_none() { return false }
             ref tfd : Declaration = fo.unwrap()
             if tfd.own_type.is(OwnType.Shallow).and(is_primitive(declaration_resolved_type(tfd, scope, symbols))) { return true }
-            return tfd.own_type.is(OwnType.Ref).not().and(type_is_interface(tfd.til_type, scope, symbols))
+            return tfd.own_type.is(OwnType.Ref).not().and(type_is_interface(tfd.til_type, scope, symbols)).and(decl_type_name_ref(tfd, symbols) != "Any")
         case:
         }
     case:
@@ -15636,8 +15673,16 @@ priv summary_expr_bits := func(e: Expr, roots: Map(Str, RootBits), scope: TypeSc
         }
         return base
     case .FCall:
-        // #432: an interface clone is a deep copy; it reaches nothing.
-        if fcall_is_interface_clone(e, scope, symbols) { return RootBits() }
+        // An erased callback can still reach its borrowed captures. The
+        // copy does not alias the source box or its callback slot.
+        if fcall_is_interface_clone(e, scope, symbols) {
+            actual := fcall_arg_for_param(e, 0, scope, symbols)
+            if actual.is_none() { return RootBits() }
+            ref arg: Expr = actual.unwrap()
+            if summary_receiver_type(arg, scope, self_type, params, symbols) != "Any" { return RootBits() }
+            source := summary_expr_bits(arg, roots, scope, self_type, params, symbols, ctx)
+            return RootBits(into = source.into, carried = source.alias.bor(source.carried))
+        }
         // Missing generated methods are materialized during body typing. Their
         // clone contract is already known before then, unlike a custom clone.
         generated_clone := summary_generated_clone_arg(e, scope, self_type, params, symbols)

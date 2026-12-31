@@ -13905,7 +13905,20 @@ priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram) {
         ref method : Str = info.method
         emit_dyn_signature(f, info, lp.ctx)
         f.write(" {\n")
-        if info.by_id { f.write("    switch (type_id) {\n") }
+        if info.by_id {
+            f.write("    switch (type_id) {\n")
+            // A named callback's payload is a closure slot. It has no
+            // namespace methods for the struct/enum walk below to find.
+            for tag: U64 in lp.ctx.symbols.interface_tags.keys {
+                if lp.ctx.funcsig_names.has(lp.ctx.symbols.interface_tags[tag]).not() { continue }
+                f.write("    case ").write(tag.to_str()).write("ULL: ")
+                if method == "clone" {
+                    f.write("return til_closure_slot_clone(val);\n")
+                } else if method == "delete" {
+                    f.write("til_closure_drop(til_closure_slot_pop(val)); if (*(Bool *)arg2) free(val); return;\n")
+                } else { UNREACHABLE("unexpected interface lifecycle operation: ", method) }
+            }
+        }
         if lp.skip_core.not() {
             for u : ProgramUnit in lp.core_units {
                 ref iu : ImportUnit = lp.ctx.imported[u.path]

@@ -11064,15 +11064,10 @@ priv h_til_closure_delete := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: C
     return true
 }
 
-priv h_til_closure_slot_delete := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Context) returns Bool {
-    ref arg : Expr = e.children[1]
-    mut info := raw_result_info_new()
-    mut raw : Dynamic = eval_expr_raw_info(s, arg, ctx, info)
-    mut slot : Dynamic = raw_arg_pointer(raw, info, ctx)
+priv eval_closure_slot_delete := proc(mut slot: Dynamic, e: Expr, mut ctx: Context) {
     if ffi_place_is_foreign(slot, ctx) {
         til_closure_slot_delete(slot)
-        raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
-        return true
+        return
     }
     ref mut stored : Dynamic = deref(slot)
     if stored.is_null().not() {
@@ -11080,8 +11075,22 @@ priv h_til_closure_slot_delete := proc(mut s: Scope, e: Expr, _r: Dynamic, mut c
         callable_storage_free(stored)
         write_ptr(slot, bits_word(0))
     }
+}
+
+priv h_til_closure_slot_delete := proc(mut s: Scope, e: Expr, _r: Dynamic, mut ctx: Context) returns Bool {
+    ref arg : Expr = e.children[1]
+    mut info := raw_result_info_new()
+    mut raw : Dynamic = eval_expr_raw_info(s, arg, ctx, info)
+    mut slot : Dynamic = raw_arg_pointer(raw, info, ctx)
+    eval_closure_slot_delete(slot, e, ctx)
     raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     return true
+}
+
+priv eval_closure_slot_clone := proc(slot: Dynamic, e: Expr, mut r: Dynamic, mut ctx: Context) {
+    mut holder : Dynamic = EvalHeap.heap_alloc(Dynamic.size())
+    write_ptr(holder, eval_callable_clone(deref(slot), e, ctx))
+    write_ptr(r, holder)
 }
 
 priv h_til_closure_slot_clone := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context) returns Bool {
@@ -11089,9 +11098,7 @@ priv h_til_closure_slot_clone := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut
     mut info := raw_result_info_new()
     mut raw : Dynamic = eval_expr_raw_info(s, arg, ctx, info)
     slot : Dynamic = raw_arg_pointer(raw, info, ctx)
-    mut holder : Dynamic = EvalHeap.heap_alloc(Dynamic.size())
-    write_ptr(holder, eval_callable_clone(deref(slot), e, ctx))
-    write_ptr(r, holder)
+    eval_closure_slot_clone(slot, e, r, ctx)
     raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
     return true
 }
@@ -11553,6 +11560,21 @@ priv h_dyn_call := proc(mut s: Scope, e: Expr, mut r: Dynamic, mut ctx: Context)
         type_name = eval_str_owned(s, e.children[1], ctx)
     }
     method := eval_str_owned(s, e.children[2], ctx)
+
+    // The Any payload addresses the slot, not the closure inside it.
+    if e.children[1].til_type().is(Type.Primitive) && type_is_callable_storage(type_from_name_init_name(type_name, ctx.scope, ctx.symbols)) {
+        mut info := raw_result_info_new()
+        mut raw: Dynamic = eval_expr_raw_info(s, e.children[4], ctx, info)
+        mut slot: Dynamic = raw_arg_pointer(raw, info, ctx)
+        if method == "clone" {
+            eval_closure_slot_clone(slot, e, r, ctx)
+        } else if method == "delete" {
+            eval_closure_slot_delete(slot, e, ctx)
+            if eval_bool_arg(s, e.children[5], ctx) { EvalHeap.heap_free(own slot) }
+        } else { UNREACHABLE("unexpected interface lifecycle operation: ", method) }
+        raw_result_drop(raw_result_source_type(info), raw, info.is_ref, ctx)
+        return true
+    }
 
     // Build fake AST: Type.method(args...)
     mut type_ident := Expr.new(own ident_node(ctx.symbols.intern(type_name)), e.line, e.col)

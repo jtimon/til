@@ -23,6 +23,77 @@ test_any_borrow_callback := test() {
     assert_eq(I64, add_offset(1), 8)
 }
 
+clone_any_offset := func(offset: I64) returns Any {
+    callback: AnyUnary = func(n: I64) returns I64 [own offset] { return n + offset }
+    ref box: Any = callback
+    return box.clone()
+}
+
+test_any_clone_callback := test() {
+    plus_one: AnyUnary = (x) { return x + 1 }
+    ref plain: Any = plus_one
+    first := plain.clone()
+    ref inc: AnyUnary = first.as_ref(AnyUnary).unwrap()
+    assert_eq(I64, inc(41), 42)
+
+    saved := clone_any_offset(7)
+    ref add: AnyUnary = saved.as_ref(AnyUnary).unwrap()
+    assert_eq(I64, add(35), 42)
+
+    offset := 8
+    callback: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+    ref box: Any = callback
+    copy := Any.clone(box)
+    ref borrowed: AnyUnary = copy.as_ref(AnyUnary).unwrap()
+    assert_eq(I64, borrowed(34), 42)
+    assert_eq(I64, callback(1), 9)
+}
+
+test_any_clone_callback_cannot_escape := test_error("cannot return a borrow of local 'offset'") {
+    escape := func() returns Any {
+        offset := 2
+        callback: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+        ref box: Any = callback
+        return box.clone()
+    }
+    escape()
+}
+
+test_any_clone_borrowed_parameter := test_error("returned closure borrows captured parameter 'offset'") {
+    escape := func(offset: I64) returns Any {
+        callback: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+        ref box: Any = callback
+        return box.clone()
+    }
+    escape(2)
+}
+
+copy_any_callback := func(callback: AnyUnary) returns Any {
+    ref box: Any = callback
+    return box.clone()
+}
+
+test_any_clone_parameter_capture := test_error("cannot return a borrow of local 'offset'") {
+    escape := func() returns Any {
+        offset := 2
+        callback: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+        return copy_any_callback(callback)
+    }
+    escape()
+}
+
+test_any_clone_capture_in_vec := test_error("cannot return a borrow of local 'offset'") {
+    escape := func() returns Vec(own Any) {
+        offset := 2
+        callback: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+        ref box: Any = callback
+        mut values := Vec(own Any).new()
+        values.push(own Any.clone(box))
+        return values
+    }
+    escape()
+}
+
 test_any_borrow_callback_cannot_escape := test_error("cannot return a borrow of local 'callback'") {
     escape := func(n: I64) returns Option(ref AnyUnary) {
         callback: AnyUnary = func(x: I64) returns I64 [own n] { return x + n }
@@ -70,6 +141,39 @@ namespace:
 }
 
 AnyHolder := struct { value: Any }
+
+copy_any_box := func(box: Any) returns Any { return box.clone() }
+
+test_any_clone_capture_in_field := test_error("cannot return a borrow of local 'offset'") {
+    escape := func() returns AnyHolder {
+        offset := 2
+        callback: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+        return AnyHolder(value = copy_any_box(callback))
+    }
+    escape()
+}
+
+test_any_clone_callback_lifecycle := test() {
+    AnyTracked.clones = 0
+    AnyTracked.drops = 0
+    {
+        item := AnyTracked(text = format("live", " capture"))
+        callback: AnyUnary = func(n: I64) returns I64 [own item] { return n + item.text.len().to_i64() }
+        before := AnyTracked.clones.clone()
+        mut values := Vec(own Any).new()
+        values.push(own copy_any_box(callback))
+        values.push(own 7)
+        mut saved := values.clone()
+        values.clear()
+        ref recovered: AnyUnary = saved[0].as_ref(AnyUnary).unwrap()
+        assert_eq(I64, recovered(30), 42)
+        assert_eq(I64, AnyTracked.clones, before + 2)
+        saved.clear()
+        assert_eq(I64, callback(0), 12)
+    }
+    assert_eq(I64, AnyTracked.drops, AnyTracked.clones + 1)
+}
+
 AnyDefault := struct { value: Any = 42 }
 AnyPair := struct { first: Any; second: Any }
 AnyList := struct { items := Vec(own Any).new() }

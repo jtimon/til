@@ -525,21 +525,41 @@ A callback with a named function signature can also be borrowed. For
 captures. ~box.as_ref(Unary)~ recovers that borrow; checking for a different
 signature returns ~None~. The borrow cannot outlive the callback.
 
-***** Known limitation: cloning a borrowed callback
+***** Cloning a borrowed callback
 
-Borrow and invoke the callback through ~as_ref~. Do not rely on
-~box.clone()~ for a callback. At ~4b2a71faa~ invocation worked but cloning
-failed for all three cases tested: no captures, an owned capture, and a
-borrowed capture. The compiled program reported ~unknown type for clone~;
-the interpreter failed to look up the method. A function signature has no
-ordinary namespace ~clone~ or ~delete~. Callables use closure slots and
-environment-specific cleanup instead.
+~box.clone()~ owns a new callback slot. As in ~DynVec~, cloning and
+dropping the slot use the closure's environment operations. A function
+signature has no ordinary namespace ~clone~ or ~delete~.
 
-There is a second problem: the typer accepted ~return box.clone()~ for a
-callback borrowing a local. The runtime failure prevented the copy from
-escaping in that test. Copying a closure environment would still leave
-its borrowed captures pointing at their original owners. Any support for
-cloning these boxes must account for those lifetimes as well as dispatch.
+#+begin_src til
+Unary := func(I64) returns I64
+make_adder := func(offset: I64) returns Any {
+    add: Unary = func(n: I64) returns I64 [own offset] { return n + offset }
+    ref box: Any = add
+    return box.clone()
+}
+#+end_src
+
+The clone can outlive ~add~ because it owns its copy of ~offset~.
+With a borrowed capture ~[offset]~, the copy still points at the original
+~offset~. You can invoke it locally, but cannot return it if ~offset~ is
+a local that dies on return. Putting the copy in a vector or field does
+not extend the lifetime of the captured value.
+
+***** Where to keep the type information
+
+The garbager schedules cleanup of the typed owner. That owner needs enough
+information to drop each live value exactly once. ~DynMap~ delegates this
+to two ~DynVec~ owners, one for keys and one for values. A transfer between
+vectors checks the exact element type before moving bytes: matching size
+and storage kind alone could select the wrong destructor (#529).
+
+For new heterogeneous storage, prefer ~Vec(own Any)~ or ~Map(Str, own Any)~.
+The existing ~Tuple~ stores values inline with separate names and sizes;
+its variadic paths also accept raw ~Dynamic~ words. ~KwargsMap~ uses a
+one-element tuple per key. Replacing either with boxes would change the
+storage or raw argument contract. Similarly, a buffer address or a foreign
+pointer is not an owning box just because it travels through ~Dynamic~.
 
 ***** Why a numeric type ID?
 

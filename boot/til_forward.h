@@ -1137,6 +1137,7 @@ typedef struct BorrowRoot {
     Str field;
     Bool temporary;
     Bool through_view;
+    Bool captured;
 } BorrowRoot;
 
 
