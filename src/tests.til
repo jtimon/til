@@ -1054,9 +1054,10 @@ main := proc(args: ..Str) returns I64 {
     // examples/lib/ and the installer kept copying the old path.
     // The rebuilding CLI install and copy-only support checks share no
     // products: the latter deliberately reinstalls from the suite's bin/til.
-    // Keep their driver outputs separate as well as their install prefixes.
+    // The rebuild phase only launches the install command. Interpret that
+    // phase; the support job below already compiles the driver.
     add_single(tests, "install_rebuild", "build", 0, "",
-        format(TIL, " run -o bin/c/install_rebuild -c gen/c/install_rebuild.c test/install.til rebuild"))
+        format(TIL, " interpret test/install.til rebuild"))
     // The installed compiler also builds a library with --jni (#463),
     // unless --no-jvm.
     mut install_jvm_arg := ""
