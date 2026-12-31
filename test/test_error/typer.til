@@ -273,7 +273,7 @@ TERR_ARR := array(I64, 1, 2, 3)
 test_return_ref_variable_non_ref_function := test_error(
     "3:9: cannot return ref variable from non-ref function; use .clone() or 'returns ref'",
     "1:5: unused local func 'bad_ret_ref' in 'test_return_ref_variable_non_ref_function'; remove it or move it to file scope") {
-    bad_ret_ref := func(i: I64) returns I64 {
+    bad_ret_ref := func(i: USize) returns I64 {
         ref v : I64 = TERR_ARR[i]
         return v
     }
@@ -2422,18 +2422,6 @@ test_358_array_vec_declared_dynamic_but := test_error(
     terr358_no_to_str := array(Str, 1)
 }
 
-// #358 made Dynamic the deliberate exception: each element converts
-// independently. #392 stage C is the limit of that -- converting
-// independently still means each converted value has to FIT, and a raw
-// Dynamic slot is one word. This literal read its first element back as a
-// Str whose count came from the SECOND element, on both backends. The
-// exception survives for words; it never held for a Str.
-test_358_made_dynamic_deliberate_exception_each := test_error(
-    "1:42: a Dynamic element slot holds one 8-byte word, but this element of an array() literal is 'Str' (12 bytes), so it would keep only its first word and lose the rest; store a pointer, or build a Tuple, which keeps every element at its true size",
-    "1:5: unused variable 'terr358_dynamic'") {
-    terr358_dynamic := array(Dynamic, 1, "a")
-}
-
 // #389: `T.delete(own <inline field>, true)` frees a pointer into the MIDDLE
 // of the holder. An inline (non-`own`) field is stored by value, so
 // `self.name` is not a heap box, but call_free=true makes the callee's tail
@@ -2572,30 +2560,6 @@ test_328_follow_up_bare_function_argument := test_error(
         return s.c_str
     }
     terr396_arg := terr396_takes_scalar(terr391_s.c_str)
-}
-
-// #392 stage B: a raw Dynamic slot is ONE WORD, and a wider value going into
-// one used to be unreported. `Array(Dynamic).set(own s)` handed adopt a
-// 16-byte Str box; adopt copied Dynamic.size() = 8 bytes out of it and freed
-// the box, so `ref back : Str = a[0]` read an empty string -- both backends
-// agreeing on the wrong answer. `d : Dynamic = s` split them instead:
-// interpreted it kept the erased pointer (#362) and read back fine, compiled
-// it emitted `void *d = DEREF(s)` and died inside the C compiler with
-// "incompatible types when initializing type 'void *'", pointing at gen/c
-// rather than at the til line. Tuple keeps every element at its true size, so
-// that is where a wide value belongs; both diagnostics say so.
-terr392_s := format("run", "time")
-
-test_392_stage_b_raw_dynamic_slot := test_error(
-    "1:5: 'terr392_wide_binding' is Dynamic -- one 8-byte word -- but 'Str' (12 bytes) is an aggregate, not a word; write 'ref terr392_wide_binding' to bind its address, or declare 'terr392_wide_binding' as Str",
-    "1:5: unused variable 'terr392_wide_binding'",
-    "4:24: a Dynamic element slot holds one 8-byte word, but 'Str' is 12 bytes, so parameter 'val' would keep only its first word and lose the rest; store a pointer, or use a Tuple, which keeps every element at its true size",
-    "2:5: unused local func 'terr392_store' in 'test_392_stage_b_raw_dynamic_slot'; remove it or move it to file scope") {
-    terr392_wide_binding : Dynamic = terr392_s
-    terr392_store := func(s: Str) {
-        mut a := Array(Dynamic, 1).new()
-        a.set(0, own s.clone())!
-    }
 }
 
 // #398: a deposit the CALLEE performs is credited one level up. #393

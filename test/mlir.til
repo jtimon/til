@@ -622,6 +622,9 @@ priv check_modules := proc(compiler: Str, work: Str) {
     consumer_path := realpath_str("test/imports/module_consumer.til")
     panic_path := realpath_str("test/imports/module_panic.til")
     caller := realpath_str("test/imports/module_caller.c")
+    // Default output paths retain the input directory, including for absolute inputs.
+    entry_ir_path := format(work,"/gen/mlir/",source.strip_prefix("/").strip_suffix(".til"),".mlir")
+    cli_ir_path := format(work,"/gen/mlir/",cli_path.strip_prefix("/").strip_suffix(".til"),".mlir")
     reference:=Cmd.new(compiler,"run","--usize=64",reference_path);checked(reference,work)
     interpreted:=Cmd.new(compiler,"interpret","--usize=64",reference_path);checked(interpreted,work)
     assert_eq(Str,reference.out(),interpreted.out())
@@ -637,7 +640,7 @@ priv check_modules := proc(compiler: Str, work: Str) {
     }
     for level : Str in Str.["0","2","3"] {
         build:=Cmd.new(compiler,"build","--backend=mlir",format("--opt=",level),source);checked(build,work)
-        ir:=File.readfile(format(work,"/gen/mlir/module_entry.mlir"))!
+        ir:=File.readfile(entry_ir_path)!
         expect(ir.contains("Counter_bump") && ir.contains("Counter_clone") && ir.contains("Plain_main") && ir.contains("Big_new_value"),ir)
         expect(ir.contains("llvm.func internal @\"priv__") && ir.contains("llvm.func internal @\"identity__I32\""),ir)
         cc:=Cmd.new("clang-18","-O2","-fsanitize=address","-Wall","-Wextra","-Werror",caller,"gen/lib/libmodule_entry.a","-lm","-o","module_caller");checked(cc,work)
@@ -651,10 +654,10 @@ priv check_modules := proc(compiler: Str, work: Str) {
         }
         cli:=Cmd.new(compiler,"run","--backend=mlir",format("--opt=",level),cli_path);checked(cli,work)
         assert_eq(Str,cli.out(),cli_reference.out())
-        cli_ir:=File.readfile(format(work,"/gen/mlir/module_cli.mlir"))!
+        cli_ir:=File.readfile(cli_ir_path)!
         expect(cli_ir.contains("bad_unused").or(cli_ir.contains("dead_bad")).not(),cli_ir)
         translate:=Cmd.new(compiler,"translate","--backend=mlir",cli_path);checked(translate,work)
-        assert_eq(Str,cli_ir,File.readfile(format(work,"/gen/mlir/module_cli.mlir"))!)
+        assert_eq(Str,cli_ir,File.readfile(cli_ir_path)!)
     }
 }
 

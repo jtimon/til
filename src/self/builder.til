@@ -553,7 +553,7 @@ priv compile_c := proc(lp: LoadedProgram, c_path: Str, bin_path: Str, link_flags
     mut extra := toolchain_extra_args(target, compiler).format(windows_object_args(target, compiler))
     if wasm_gui {
         // Keep emcc's link-only settings off the object compiles (-Werror).
-        extra = format(" ", GENERATED_C_WARNINGS, " -sUSE_GLFW=3")
+        extra = format(" ", GENERATED_C_WARNINGS)
     }
     extra = extra.format(build_flags, windows_toolchain_map_args(target, compiler), clang_resource_map_args(target, compiler, ext_c_dir(ext_c_path), ext_c_dir_mapped(ext_c_dir(ext_c_path))))
 
@@ -674,7 +674,7 @@ priv compile_c := proc(lp: LoadedProgram, c_path: Str, bin_path: Str, link_flags
     mut wasm_js_flags := ""
     if target.is(Target.Wasm32) {
         wasm_js_flags = " -sSINGLE_FILE -sALLOW_MEMORY_GROWTH=1"
-        if wasm_gui { wasm_js_flags = format(wasm_js_flags, " -sASYNCIFY --shell-file ", shell_path(gui_shell)) }
+        if wasm_gui { wasm_js_flags = format(wasm_js_flags, " -sUSE_GLFW=3 -sASYNCIFY --shell-file ", shell_path(gui_shell)) }
     }
 
     named := target_links_named_objects(target)

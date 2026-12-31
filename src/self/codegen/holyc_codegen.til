@@ -1091,7 +1091,19 @@ priv holyc_collection_init := func(type_name: Str, dest: Str, e: Expr,
                 out = format(prefix, type_name, "_New(&", dest, ");\n")
             }
             for i, child : Expr in e.children {
-                value := holyc_expr(child, ctx, state, locals, error)
+                ref elem : Str = state.collection_elements[type_name]
+                mut value := ""
+                if elem == "Str" {
+                    temp := holyc_temp("folded_str", state)
+                    out = format(out, prefix, "TilStr ", temp, ";\n", prefix,
+                        holyc_str_init(temp, child, ctx, state, locals, error), ";\n")
+                    value = format("&", temp)
+                } else if holyc_aggregate_type(elem, state) {
+                    temp := holyc_temp("folded_item", state)
+                    out = format(out, prefix, holyc_value_ctype(elem, state), " ", temp, ";\n",
+                        holyc_struct_init(elem, temp, child, depth, ctx, state, locals, error))
+                    value = format("&", temp)
+                } else { value = holyc_expr(child, ctx, state, locals, error) }
                 if error.len() > 0 { return "" }
                 if state.vec_names.has(type_name) {
                     out = format(out, prefix, type_name, "_Push(&", dest, ", ", value, ");\n")
@@ -1198,11 +1210,11 @@ priv holyc_ordered_init := func(type_name: Str, dest: Str, e: Expr, depth: USize
         }
         if holyc_direct_call_name(e, ctx) == type_name {
             if state.map_keys.has(type_name).and(e.children.len() == 3) {
-                switch e.children[1].node_type {
-                case .PrecomputedSequence(seq):
-                    return format(prefix, type_name, "_WithCapacity(&", dest, ", ", seq.capacity.to_str(), ");\n")
-                case:
-                }
+                keys := holyc_collection_init(state.map_key_vecs[type_name], format(dest, ".keys"),
+                    e.children[1], depth, ctx, state, locals, error)
+                if error.len() > 0 { return "" }
+                return format(keys, holyc_collection_init(state.map_value_vecs[type_name], format(dest, ".values"),
+                    e.children[2], depth, ctx, state, locals, error))
             }
         }
         name := holyc_callable_name(e, ctx, state)

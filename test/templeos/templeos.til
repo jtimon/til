@@ -703,6 +703,8 @@ main := proc() {
             }
             Cmd.new("bin/til", "translate", "--target=templeos", format("--usize=", bits),
                 "-c", format(WORK, "/TILTEST.HC"), source).run_checked()
+            // CLI translations define the entry point; scripts already invoke it.
+            if source == "test/scalar_control.til" { File.appendfile(format(WORK, "/TILTEST.HC"), "\nTilMain;\n")! }
             File.appendfile(format(WORK, "/TILTEST.HC"), width_checks(bits))!
             name := format("corpus_", i.to_str(), "_", bits)
             if source == "test/templeos/script_str_runtime.til" {

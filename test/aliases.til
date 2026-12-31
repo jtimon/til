@@ -173,7 +173,7 @@ test_type_object_alias := test() {
 ByteCount := U32
 
 byte_count := func() returns ByteCount {
-    return dyn_size_of("I64")
+    return dyn_size_of("I64").to_u32()
 }
 
 test_alias_return_type := test() {

@@ -12502,7 +12502,8 @@ I64 TilMain()
     TilPrintln(&_va_Vec_g126_1040);
     Vec__Vec__I64_Delete(&nested_numbers_1033, FALSE);
     Map__Str_I64 fruit_values_1045;
-    Map__Str_I64_WithCapacity(&fruit_values_1045, 0);
+    Vec__Str_WithCapacity(&fruit_values_1045.keys, 0);
+    Vec__I64_WithCapacity(&fruit_values_1045.values, 0);
     TilStr hoisted__Str_g569_1046;
     TilStrInitLit(&hoisted__Str_g569_1046, "pear", 4);
     I64 hoisted__I64_g570_1047 = 5;
@@ -12782,7 +12783,8 @@ I64 TilMain()
     }
     Set__I64_Delete(&number_set_1153, FALSE);
     Map__I64_Str word_values_1171;
-    Map__I64_Str_WithCapacity(&word_values_1171, 0);
+    Vec__I64_WithCapacity(&word_values_1171.keys, 0);
+    Vec__Str_WithCapacity(&word_values_1171.values, 0);
     I64 hoisted__I64_g633_1172 = 5;
     TilStr hoisted__Str_g634_1173;
     TilStrInitLit(&hoisted__Str_g634_1173, "five", 4);
@@ -12874,7 +12876,8 @@ I64 TilMain()
     TilPrintln(&_va_Vec_g133_1213);
     Set__Str_Delete(&reserved_set_1210, FALSE);
     Map__I64_StructNamedPoint named_values_1217;
-    Map__I64_StructNamedPoint_WithCapacity(&named_values_1217, 2);
+    Vec__I64_WithCapacity(&named_values_1217.keys, 2);
+    Vec__StructNamedPoint_WithCapacity(&named_values_1217.values, 2);
     I64 hoisted__I64_g658_1218 = 5;
     I64 hoisted__I64_g659_1219 = 0;
     I64 hoisted__I64_g660_1220 = 1;
@@ -12937,7 +12940,8 @@ I64 TilMain()
     Map__I64_StructNamedPoint_Delete(&named_values_1217, FALSE);
     Map__I64_StructNamedPoint_Delete(&named_values_copy_1222, FALSE);
     Map__I64_Vec__I64 grouped_values_1247;
-    Map__I64_Vec__I64_WithCapacity(&grouped_values_1247, 0);
+    Vec__I64_WithCapacity(&grouped_values_1247.keys, 0);
+    Vec__Vec__I64_WithCapacity(&grouped_values_1247.values, 0);
     Vec__I64 grouped_numbers_1248;
     Vec__I64_WithCapacity(&grouped_numbers_1248, 0);
     I64 hoisted__I64_g675_1249 = 8;
@@ -12986,7 +12990,8 @@ I64 TilMain()
     Map__I64_Vec__I64_Delete(&grouped_values_1247, FALSE);
     Map__I64_Vec__I64_Delete(&grouped_copy_1251, FALSE);
     Map__Str_I64 literal_values_1273;
-    Map__Str_I64_WithCapacity(&literal_values_1273, 0);
+    Vec__Str_WithCapacity(&literal_values_1273.keys, 0);
+    Vec__I64_WithCapacity(&literal_values_1273.values, 0);
     TilStr hoisted__Str_g686_1274;
     TilStrInitLit(&hoisted__Str_g686_1274, "z", 1);
     I64 hoisted__I64_g687_1275 = 9;
@@ -13043,7 +13048,8 @@ I64 TilMain()
     TilPrintln(&_va_Vec_g137_1296);
     Set__I64_Delete(&literal_members_1291, FALSE);
     Map__OrderedKey_Str ordered_values_1300;
-    Map__OrderedKey_Str_WithCapacity(&ordered_values_1300, 0);
+    Vec__OrderedKey_WithCapacity(&ordered_values_1300.keys, 0);
+    Vec__Str_WithCapacity(&ordered_values_1300.values, 0);
     I64 hoisted__I64_g702_1301 = 2;
     OrderedKey hoisted__OrderedKey_g703_1302;
     hoisted__OrderedKey_g703_1302.rank = hoisted__I64_g702_1301;
@@ -13306,7 +13312,8 @@ I64 TilMain()
     Set__CustomOrderedKey_Delete(&custom_keys_1382, FALSE);
     Set__CustomOrderedKey_Delete(&custom_copy_1401, FALSE);
     Map__CustomOrderedKey_I64 custom_values_1416;
-    Map__CustomOrderedKey_I64_WithCapacity(&custom_values_1416, 0);
+    Vec__CustomOrderedKey_WithCapacity(&custom_values_1416.keys, 0);
+    Vec__I64_WithCapacity(&custom_values_1416.values, 0);
     I64 hoisted__I64_g774_1417 = 1;
     I64 hoisted__I64_g775_1418 = 3;
     CustomOrderedKey hoisted__CustomOrderedKey_g776_1419;
@@ -13391,7 +13398,8 @@ I64 TilMain()
     }
     Map__CustomOrderedKey_I64_Delete(&custom_values_1416, FALSE);
     Map__OrderedTag_I64 ordered_tags_1456;
-    Map__OrderedTag_I64_WithCapacity(&ordered_tags_1456, 0);
+    Vec__OrderedTag_WithCapacity(&ordered_tags_1456.keys, 0);
+    Vec__I64_WithCapacity(&ordered_tags_1456.values, 0);
     I64 hoisted__I64_g800_1457 = 3;
     Map__OrderedTag_I64_Set(&ordered_tags_1456, 1, hoisted__I64_g800_1457);
     I64 hoisted__I64_g801_1458 = 1;
@@ -13466,7 +13474,8 @@ I64 TilMain()
     }
     Set__OrderedPayload_Delete(&ordered_payloads_1479, FALSE);
     Map__ReverseTag_I64 reverse_tags_1490;
-    Map__ReverseTag_I64_WithCapacity(&reverse_tags_1490, 0);
+    Vec__ReverseTag_WithCapacity(&reverse_tags_1490.keys, 0);
+    Vec__I64_WithCapacity(&reverse_tags_1490.values, 0);
     I64 hoisted__I64_g818_1491 = 1;
     Map__ReverseTag_I64_Set(&reverse_tags_1490, 7, hoisted__I64_g818_1491);
     I64 hoisted__I64_g819_1492 = 2;

@@ -42,6 +42,7 @@ priv check_dynamic_widths := proc(compiler: Str) {
     // Match each diagnostic, rather than accepting the first error as proof
     // that the other operands were checked.
     stage("dynamic_wide")
+    stage("dynamic_wide_str")
     stage("dynamic_shallow")
     stage("dynamic_width")
     // Core runs first: overflow must be caught by the migrated core factory,
@@ -51,6 +52,23 @@ priv check_dynamic_widths := proc(compiler: Str) {
     if host_os() == "windows" { count_executable = "./bin/pointer_count.exe" }
     for width : Str in Str.["32", "64"] {
         flag := format("--usize=", width)
+        // Str contains one own pointer and two USize fields. The expected
+        // diagnostic describes the selected layout, not the driver's layout.
+        mut str_bytes := "12"
+        if width == "64" { str_bytes = "24" }
+        word := UPtr.size().to_str()
+        for action : Str in Str.["interpret", "build"] {
+            cmd := Cmd.new(compiler, action, flag, "dynamic_wide_str.til")
+            cmd.cwd(WORK).capture()
+            status := cmd.run()
+            output := format(cmd.out(), cmd.err())
+            for message : Str in Str.[
+                format("a Dynamic element slot holds one ", word, "-byte word, but this element of an array() literal is 'Str' (", str_bytes, " bytes)"),
+                format("'binding' is Dynamic -- one ", word, "-byte word -- but 'Str' (", str_bytes, " bytes) is an aggregate"),
+                format("a Dynamic element slot holds one ", word, "-byte word, but 'Str' is ", str_bytes, " bytes, so parameter 'val' would keep only its first word")] {
+                if status == 0 || output.contains(message).not() { panic(cmd.render(), ": missing ", message, ": ", output) }
+            }
+        }
         expect_output(Cmd.new(compiler, "run", flag, "dynamic_width.til", "Dynamic"), "dynamic widths passed\n")
         expect_output(Cmd.new(compiler, "interpret", flag, "dynamic_width.til", "Dynamic"), "dynamic widths passed\n")
         // The fixture the linux-x86 job builds and runs under qemu: compiled

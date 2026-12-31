@@ -1,0 +1,8 @@
+mode script
+
+// #358/#392: a Str cannot fit a Dynamic slot in any of these contexts.
+literal := array(Dynamic, 1, "a")
+s := format("run", "time")
+binding : Dynamic = s
+mut a := Array(Dynamic, 1).new()
+a.set(0, own s.clone())!
