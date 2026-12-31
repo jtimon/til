@@ -21,6 +21,26 @@ test_declared_type_mismatch := test_error("1:5: 'z' declared as Str but value is
     println(z)
 }
 
+test_bare_number := test_error("1:5: a numeric literal is not a statement") {
+    42
+}
+
+test_bare_string := test_error("1:5: a string literal is not a statement") {
+    "hello"
+}
+
+test_bare_boolean := test_error("1:5: a boolean literal is not a statement") {
+    true
+}
+
+test_bare_identifier := test_error("1:6: an identifier is not a statement") {
+    (I64)
+}
+
+test_bare_field := test_error("1:14: a field access is not a statement") {
+    ("hello".count)
+}
+
 test_if_condition_int := test_error("1:5: if condition must be Bool") {
     if 69 {
         println("FAIL")

@@ -151,6 +151,13 @@ runtime_objects := proc(kind: Str = "-exe-", prefix: Str = "tilrt-") returns Vec
     return objects
 }
 
+check_invalid_statement := proc(command: Cmd) {
+    command.cwd(WORK).capture()
+    status := command.run()
+    expect(status == 1 && command.out().contains("invalid_statement.til:3:5: error: a numeric literal is not a statement"),
+        command.render(), ": ", command.out(), command.err())
+}
+
 main := proc(args: ..Str) {
     compiler := realpath_str(args[0])
     File.remove_tree(WORK)!
@@ -158,12 +165,15 @@ main := proc(args: ..Str) {
     mkdir_p(format(WORK, "/bar"))
     // A bare literal used to become a comment in C and translation succeeded.
     // Report the statement in the imported body, not the importing main.
-    File.writefile(format(WORK, "/bad.til"), "mode lib\nbad := proc() {\n    42\n    println(\"after\")\n}\n")!
-    File.writefile(format(WORK, "/caller.til"), "mode cli\nimport(\"bad\")\nmain := proc() { bad() }\n")!
-    unsupported := Cmd.new(compiler, "translate", "caller.til")
-    unsupported.cwd(WORK).capture()
-    expect(unsupported.run() == 1 && unsupported.out().contains("bad.til:3:5: error: C backend: unsupported statement 'num'"),
-        unsupported.out(), unsupported.err())
+    caller := realpath_str("test/imports/invalid_statement_caller.til")
+    check_invalid_statement(Cmd.new(compiler, "interpret", caller))
+    check_invalid_statement(Cmd.new(compiler, "translate", caller))
+    check_invalid_statement(Cmd.new(compiler, "translate", "--target=templeos", caller))
+    if detect_current_target().is(Target.LinuxX64) {
+        for backend : Str in Str.["fasm", "mlir"] {
+            check_invalid_statement(Cmd.new(compiler, "translate", format("--backend=", backend), caller))
+        }
+    }
     File.writefile(format(WORK, "/foo/main.til"), "mode script\nprintln(\"first406\")\n")!
     File.writefile(format(WORK, "/bar/main.til"), "mode script\nprintln(\"second406\")\n")!
     File.writefile(format(WORK, "/width.til"), "mode script\nprintln(USize.size().to_str())\n")!

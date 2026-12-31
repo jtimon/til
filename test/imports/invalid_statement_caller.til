@@ -1,0 +1,4 @@
+mode cli
+import("invalid_statement")
+
+main := proc() { bad() }
