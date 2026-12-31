@@ -294,6 +294,7 @@ typedef struct Set__Str Set__Str;
 typedef struct Vec__U64 Vec__U64;
 typedef struct EvalHeap EvalHeap;
 typedef struct Vec__I64 Vec__I64;
+typedef struct ReplTurn ReplTurn;
 typedef struct TestErrorExpectation TestErrorExpectation;
 typedef struct TestErrorCase TestErrorCase;
 typedef struct RootBits RootBits;
@@ -372,6 +373,7 @@ typedef struct Map__Str_Vec__I64 Map__Str_Vec__I64;
 typedef struct Map__UPtr_RootBits Map__UPtr_RootBits;
 typedef struct Map__UPtr_ParameterEffects Map__UPtr_ParameterEffects;
 typedef struct Map__Str_Type Map__Str_Type;
+typedef struct Vec__ReplTurn Vec__ReplTurn;
 typedef struct Map__Str_StructLayout Map__Str_StructLayout;
 typedef struct Set__U32 Set__U32;
 typedef struct Map__Str_I64 Map__Str_I64;
@@ -1102,6 +1104,12 @@ typedef struct Vec__I64 {
 } Vec__I64;
 
 
+typedef struct ReplTurn {
+    U32 prior_lines;
+    U32 echo_columns;
+} ReplTurn;
+
+
 typedef struct TestErrorExpectation {
     Str text;
     Str path;
@@ -1334,6 +1342,13 @@ struct Option__ComptimePreparation {
 struct Option__Scope {
     TIL_OWN_PTR(Scope) data;
 };
+
+typedef struct Vec__ReplTurn {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__ReplTurn;
+
 
 typedef struct Set__U32 {
     TIL_OWN_PTR(U8) data;
@@ -3306,6 +3321,9 @@ typedef struct Context {
     void * *generic_expected_for;
     TypeScope scope;
     Bool is_repl;
+    Str repl_path;
+    U32 repl_preamble;
+    Vec__ReplTurn repl_turns;
     Map__Str_StructLayout struct_layouts;
     Str closure_emit_env;
     Set__U32 closure_emit_captures;

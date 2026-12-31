@@ -20,6 +20,37 @@ compiler_src_prefix := proc(ctx: Context) returns Str {
     return format(realpath_str(format(ctx.import_support_dir, "/src")), "/")
 }
 
+// Lines in the AST must stay in file coordinates: the REPL uses them to
+// select which statements to run. Translate only locations shown to users.
+ReplTurn := struct {
+    prior_lines : U32 = 0
+    echo_columns : U32 = 0
+}
+
+priv repl_location := func(ctx: Context, mut site: SourceDiagnostic) {
+    if ctx.repl_path.is_empty() || site.path != ctx.repl_path { return }
+    site.path = "<repl>"
+    if site.line <= ctx.repl_preamble { return }
+    site.line = site.line - ctx.repl_preamble
+    // A full load can also report a site in an earlier definition.
+    mut i := ctx.repl_turns.len()
+    while i > 0 {
+        i--
+        ref turn : ReplTurn = ctx.repl_turns[i]
+        if site.line <= turn.prior_lines { continue }
+        site.line = site.line - turn.prior_lines
+        if site.line == 1 && site.col > turn.echo_columns { site.col = site.col - turn.echo_columns }
+        return
+    }
+}
+
+source_location := func(ctx: Context, path: Str, line: U32, col: U32) returns Str {
+    if ctx.repl_path.is_empty() || path != ctx.repl_path { return format(path, ":", line.to_str(), ":", col.to_str()) }
+    mut site := SourceDiagnostic(path = path.clone(), line = line, col = col)
+    repl_location(ctx, site)
+    return format(site.path, ":", site.line.to_str(), ":", site.col.to_str())
+}
+
 context_diagnostic := proc(mut ctx: Context, phase: DiagnosticPhase, severity: DiagnosticSeverity,
     path: Str, line: U32, col: U32, message: Str, located: Bool = true) {
     // #526: a note or help line belongs to the error before it. When a
@@ -33,8 +64,9 @@ context_diagnostic := proc(mut ctx: Context, phase: DiagnosticPhase, severity: D
         owner.captured_real_paths.push(own realpath_str(path))
         return
     }
-    diagnostic := SourceDiagnostic(phase = phase, severity = severity, path = path.clone(),
+    mut diagnostic := SourceDiagnostic(phase = phase, severity = severity, path = path.clone(),
         line = line, col = col, message = message.clone(), located = located)
+    if located { repl_location(ctx, diagnostic) }
     if ctx.collect_diagnostics { ctx.diagnostics.push(own diagnostic) }
     else { diagnostic.print() }
 }
@@ -260,7 +292,7 @@ numeric_cast_integer_bits := func(name: Str) returns USize {
 numeric_cast_location := func(e: Expr, ctx: Context) returns Str {
     path := fcall_of(e).cast_path
     if path == 0 { panic("numeric cast has no source path") }
-    return format(ctx.symbols.resolve(path), ":", e.line.to_str(), ":", e.col.to_str())
+    return source_location(ctx, ctx.symbols.resolve(path), e.line, e.col)
 }
 
 display_path := func(p: Str, cwd: Str) returns Str {
@@ -2252,6 +2284,9 @@ Context := struct {
 
     scope := TypeScope()
     is_repl := false
+    repl_path := ""
+    repl_preamble : U32 = 0
+    repl_turns := Vec(ReplTurn).new()
 
     // Issue #147 step 3: struct/enum layouts keyed by type name. Populated
     // by record_struct_layout / record_enum_layout after compute_*_layout

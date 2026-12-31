@@ -195,6 +195,22 @@ repl_source_line_count := func(s: Str) returns U32 {
     return lines
 }
 
+// Delta input starts just after the mode and optional doc initialization.
+// A full load also includes the doc import and every accepted turn.
+priv repl_set_locations := func(mut lp: LoadedProgram, full: Bool, preamble: U32,
+        history: Vec(ReplTurn), turn: ReplTurn) {
+    lp.ctx.repl_path = lp.path.clone()
+    lp.ctx.repl_preamble = preamble
+    if full {
+        lp.ctx.repl_turns = history.clone()
+        lp.ctx.repl_turns.push(own turn.clone())
+    } else {
+        lp.ctx.repl_preamble--
+        lp.ctx.repl_turns.clear()
+        lp.ctx.repl_turns.push(own ReplTurn(echo_columns = turn.echo_columns))
+    }
+}
+
 repl_ast_has_loader_directive := func(e: Expr, symbols: SymbolPool) returns Bool {
     switch e.node_type {
     case .FCall:
@@ -427,6 +443,7 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
     doc_index_path := bin_dir.format("/", REPL_DOC_INDEX)
     // Accumulated user source across REPL inputs for this session.
     mut accum := ""
+    mut history := Vec(ReplTurn).new()
     mut user_info_cache := ""
     mut user_docs_cache := ""
     mut user_docs_dirty := false
@@ -535,9 +552,10 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
         // line 3 the doc-init call (doc_line, only when need_docs). accum and
         // the user block follow.
         doc_init_line : U32 = 3
-        mut block_start_line : U32 = 3
-        if doc_line.len() > 0 { block_start_line++ }
-        block_start_line = block_start_line + repl_source_line_count(accum)
+        mut preamble : U32 = 2
+        if doc_line.len() > 0 { preamble++ }
+        mut turn := ReplTurn(prior_lines = repl_source_line_count(accum))
+        block_start_line := preamble + turn.prior_lines + 1
         use_full_load := or(repl_has_loader_directives,
                             current_has_loader_directive,
                             repl_has_lazy_defs,
@@ -564,10 +582,12 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
         while repl_parse_allows_wrap(peek_ast).and(ran_ok.not()).and(wrap_attempt < 2) {
             echo_name := format("repl_auto_echo_", repl_echo_counter.to_str())
             repl_echo_counter++
-            mut echo_value := format("(", block, ").to_str()")
-            if wrap_attempt > 0 { echo_value = format("(", block, ")") }
+            echo_prefix := format("priv ", echo_name, " := (")
+            turn.echo_columns = echo_prefix.len().to_u32()
+            mut echo_suffix := ").to_str()"
+            if wrap_attempt > 0 { echo_suffix = ")" }
             wrap_attempt++
-            block_eff = format("priv ", echo_name, " := ", echo_value, "\nprint_single(", echo_name, ")\nprint_single(\"\\n\")")
+            block_eff = format(echo_prefix, block, echo_suffix, "\nprint_single(", echo_name, ")\nprint_single(\"\\n\")")
             mut trial_counter := repl_anon_type_counter
             mut combined := ""
             combined = combined.format("mode ", mode_str, "\n")
@@ -584,6 +604,7 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
                 ref committed_lp : LoadedProgram = to_ptr(committed_raw)
                 run_lp = repl_clone_loaded_program(committed_lp)
             }
+            repl_set_locations(run_lp, use_full_load, preamble, history, turn)
             mut run_raw : Dynamic = interp_program_to_heap(own run_lp)
             ref mut run_heap : LoadedProgram = to_ptr(run_raw)
             stdio_capture_begin(out_path)
@@ -637,6 +658,7 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
         // call returning nothing, say). Run it verbatim, loudly.
         if ran_ok.not() {
             block_eff = block.clone()
+            turn.echo_columns = 0
         }
 
         if ran_ok.not() {
@@ -656,6 +678,7 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
                 ref committed_lp2 : LoadedProgram = to_ptr(committed_raw)
                 typed_lp = repl_clone_loaded_program(committed_lp2)
             }
+            repl_set_locations(typed_lp, use_full_load, preamble, history, turn)
             // A lone name was entered as an expression. If neither echo
             // wrapper worked, diagnose its lookup on the one visible pass.
             typed_lp.ctx.is_repl = peek_ast.children.len() == 1 && peek_ast.children[0].node_type.is(NodeType.Ident)
@@ -719,6 +742,7 @@ run_repl_session := proc(mut ed: ReplEditor, mode_name_in: Str, mut next_mode_ou
             if turn_aborted.not() {
                 if accum.len() > 0 { accum = accum.format("\n") }
                 accum = accum.format(block_eff)
+                history.push(own turn)
                 repl_has_loader_directives = repl_has_loader_directives.or(current_has_loader_directive)
                 repl_has_lazy_defs = repl_has_lazy_defs.or(current_has_lazy_def)
                 repl_has_full_state = repl_has_full_state.or(current_has_known_variadic_call.and(repl_ast_updates_doc_cache(peek_ast, peek_symbols)))

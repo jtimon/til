@@ -1462,7 +1462,7 @@ priv reject_borrowed_ctor_arg := proc(arg: Expr, field_name: Str, scope: TypeSco
 // so any user func/proc/struct field gets the behavior.
 resolve_default_value := func(default_value: Expr, call_expr: Expr, ctx: Context) returns Expr {
     if default_value.node_type.is(NodeType.Loc) {
-        loc_str := format(ctx.path, ":", call_expr.line.to_str(), ":", call_expr.col.to_str())
+        loc_str := source_location(ctx, ctx.path, call_expr.line, call_expr.col)
         return Expr.new(own NodeType.Literal(Literal.Str(loc_str)), call_expr.line, call_expr.col)
     }
     return default_value.clone()
@@ -4405,7 +4405,7 @@ priv generic_infer_subs := proc(mut scope: TypeScope, mut e: Expr, gfd: Function
                         nbound = generic_bind_funcsig_dep(scope, gfd, src_path, ptype_name, narg, ntp.name, ctx)
                     }
                     if nbound.len() == 0 { continue }
-                    nsite := format(ctx.path, ":", narg.line.to_str(), ":", narg.col.to_str())
+                    nsite := source_location(ctx, ctx.path, narg.line, narg.col)
                     if ev_key.has(ntp.name) {
                         if ev_key[ntp.name].eq(nbound).not() {
                             narg.type_error(format("conflicting evidence for type argument '", ntp.name,
@@ -4474,7 +4474,7 @@ priv generic_infer_subs := proc(mut scope: TypeScope, mut e: Expr, gfd: Function
                         }
                     }
                 }
-                site := format(ctx.path, ":", arg.line.to_str(), ":", arg.col.to_str())
+                site := source_location(ctx, ctx.path, arg.line, arg.col)
                 if ev_key.has(ptype_name) {
                     if ev_key[ptype_name].eq(key).not() {
                         arg.type_error(format("conflicting evidence for type argument '", ptype_name,
@@ -5246,7 +5246,7 @@ infer_expr := proc(mut scope: TypeScope, mut expr: Expr, in_func: I32, mut ctx: 
     // on the Declaration and resolved by the default-fill (resolve_default_value)
     // to the caller's location instead (infer_type_def_expr skips it for fields).
     case .Loc:
-        expr.node_type = NodeType.Literal(Literal.Str(format(ctx.path, ":", expr.line.to_str(), ":", expr.col.to_str())))
+        expr.node_type = NodeType.Literal(Literal.Str(source_location(ctx, ctx.path, expr.line, expr.col)))
     case .Ident:       infer_ident_expr(scope, expr, ctx)
     case .FuncDef:     infer_func_def_expr(scope, expr, func_state.current_top_func_name, ctx)
     case .BodyValue:   infer_body_value_expr(scope, expr, ctx)
@@ -8318,7 +8318,7 @@ priv infer_decl_type_def := proc(mut scope: TypeScope, mut stmt: Expr, mut ctx: 
             ) {
                 mut kind := "struct"
                 if is_enum { kind = "enum" }
-                stmt.type_error(format(kind, " '", sname, "' already declared at ", existing.path, ":", existing.line.to_str(), ":", existing.col.to_str()), ctx)
+                stmt.type_error(format(kind, " '", sname, "' already declared at ", source_location(ctx, existing.path, existing.line, existing.col)), ctx)
                 return true
             }
         }

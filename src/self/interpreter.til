@@ -21,12 +21,8 @@ link("vendor/libffi/build-windows-x86/.libs/libffi.a", "windows-x86")
 link("vendor/libffi/build-macos-x64/.libs/libffi.a", "macos-x64")
 link("vendor/libffi/build-macos-arm64/.libs/libffi.a", "macos-arm64")
 
-priv interp_error_path := func(ctx: Context) returns Str {
-    return ctx.path.clone()
-}
-
 priv interp_error := proc(e: Expr, msg: Str, ctx: Context) {
-    println(interp_error_path(ctx), ":", e.line.to_str(), ":", e.col.to_str(), ": error: ", msg)
+    println(source_location(ctx, ctx.path, e.line, e.col), ": error: ", msg)
 }
 
 priv interp_lang_error := proc(e: Expr, msg: Str, ctx: Context) {
@@ -122,7 +118,7 @@ priv struct_def_shallow_safe := func(sdef_data: StructDef, ctx: Context) returns
 // program being run, not at this line: `file:line:col: panic:` is the shape
 // every other diagnostic has, and it is what leads a reader to the view.
 priv check_c_string_terminator := func(s_base: Dynamic, e: Expr, ctx: Context) {
-    at := format(interp_error_path(ctx), ":", e.line.to_str(), ":", e.col.to_str())
+    at := source_location(ctx, ctx.path, e.line, e.col)
     ref s : Str = to_ptr(s_base)
     if s.c_str.is_null() {
         panic(CSTR_VIEW_PANIC, loc = at)

@@ -70,6 +70,10 @@ true
 mode script
 x407 := 7
 unknown_before_import
+format("echo=", __LOC__)
+repl_site := func() returns Str {
+    return __LOC__
+}
 if x407.eq(7) {
     doomed_delta := Str.clone("ab")
     Str.delete(own doomed_delta)
@@ -78,6 +82,7 @@ if x407.eq(7) {
 }
 print_single("REPL407_DELTA_SURVIVED")
 sys407 := import("src/std/sys")
+println("earlier=", repl_site())
 if sys407.host_os().len().gt(0) {
     doomed_full := format("a", "b")
     Str.delete(own doomed_full)
@@ -85,3 +90,5 @@ if sys407.host_os().len().gt(0) {
     println("REPL407_FULL_RAN")
 }
 println("REPL407_FULL_SURVIVED")
+import("test/imports/invalid_statement")
+println("after imported error")
