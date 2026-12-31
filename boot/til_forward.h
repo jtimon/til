@@ -2921,8 +2921,10 @@ typedef struct Map__Str_GenericFuncSource {
 
 
 typedef struct FactIndex {
-    U64 filt;
+    SymMap__TypeBinding *bindings;
+    SymbolPool *symbols;
     Map__Str_USize idx;
+    U64 filt;
 } FactIndex;
 
 

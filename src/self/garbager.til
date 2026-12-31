@@ -1138,7 +1138,7 @@ priv gc_flow_assign_verdicts := func(body: Expr, local: LocalInfo, scope: TypeSc
 // Whether any statement of this body (its subtree, nested bodies
 // included) reassigns `name` -- the only bindings the verdicts concern.
 priv gc_body_reassigns := func(body: Expr, name: Str, facts: BodyFacts, fi: FactIndex) returns Bool {
-    bit_o := fact_bit_search(fi.idx, name)
+    bit_o := fact_bit_of(fi, name)
     if bit_o < 0 { return false }
     bit := bit_o.to_usize()
     for s in 0..body.children.len() {
@@ -1721,27 +1721,18 @@ priv BodyFacts := struct {
 // Decl, including definition-only names omitted from a rebuilt GC scope;
 // taint def_names and rhs_depends_on_var may probe outer Assign targets). The collectors
 // drop any recorded name outside this map, which is exactly the filter
-// that keeps rows narrow. Bit values are insertion positions.
-priv fact_universe := func(body: Expr, scope: TypeScope) returns FactIndex {
-    mut fi := FactIndex()
-    for b : TypeBinding in scope.bindings.values {
-        if fi.idx.has(b.name).not() {
-            fi.idx.set(b.name, own fi.idx.len())
-            fi.filt = fi.filt.bor(name_fingerprint(b.name))
-        }
+// that keeps rows narrow. The scope already has an insertion-ordered
+// symbol index. Extend its positions only for names outside that scope.
+priv fact_universe := func(body: Expr, scope: TypeScope, symbols: SymbolPool) returns FactIndex {
+    mut fi := FactIndex(bindings = scope.bindings, symbols = symbols)
+    for bit, b : TypeBinding in scope.bindings.values {
+        fi.idx.set(b.name, own bit)
+        fi.filt = fi.filt.bor(name_fingerprint(b.name))
     }
     for stmt : Expr in body.children {
         switch stmt.node_type {
-        case .Decl(dd):
-            if fi.idx.has(dd.name).not() {
-                fi.idx.set(dd.name, own fi.idx.len())
-                fi.filt = fi.filt.bor(name_fingerprint(dd.name))
-            }
-        case .Assign(ad):
-            if fi.idx.has(ad.name).not() {
-                fi.idx.set(ad.name, own fi.idx.len())
-                fi.filt = fi.filt.bor(name_fingerprint(ad.name))
-            }
+        case .Decl(dd): fi.include_name(dd.name)
+        case .Assign(ad): fi.include_name(ad.name)
         case:
         }
     }
@@ -1754,9 +1745,7 @@ priv fact_universe := func(body: Expr, scope: TypeScope) returns FactIndex {
 // the source instead of probing false and silently mis-scheduling a
 // delete.
 priv fact_bit_req := func(fi: FactIndex, name: Str) returns USize {
-    // Straight to the search: a required name is in the universe, so
-    // the fingerprint prefilter could only waste an AND here.
-    bit := fact_bit_search(fi.idx, name)
+    bit := fact_bit_of(fi, name)
     if bit < 0 { panic(__LOC__, ": fact universe is missing probed name '", name, "'") }
     return bit.to_usize()
 }
@@ -1797,7 +1786,7 @@ priv collect_reassign_facts := func(e: Expr, fi: FactIndex, base: USize, mut rea
     // #471: as in expr_collect_stmt_facts, an assignment after a nested
     // body's own declaration of the name targets the inner binding.
     if e.node_type.is(NodeType.Body) {
-        words := fi.idx.len().add(63) / 64
+        words := fi.words()
         mut shadowed := Vec(U64).new()
         for child : Expr in e.children {
             if shadowed.len() == 0 {
@@ -1816,7 +1805,7 @@ priv collect_reassign_facts := func(e: Expr, fi: FactIndex, base: USize, mut rea
 
 priv body_stmt_facts := func(body: Expr, scope: TypeScope, with_transfers: Bool, fi: FactIndex, symbols: SymbolPool) returns BodyFacts {
     mut bf := BodyFacts()
-    bf.words = fi.idx.len().add(63) / 64
+    bf.words = fi.words()
     bf.n_stmts = body.children.len()
     total := bf.n_stmts.mul(bf.words)
     bf.uses = zeroed_words(total)
@@ -1867,7 +1856,7 @@ priv body_stmt_facts := func(body: Expr, scope: TypeScope, with_transfers: Bool,
     return bf
 }
 
-priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is_program_scope: Bool, facts: BodyFacts, fi: FactIndex, stack_own_params: Set(Str), mut locals_vec: Vec(LocalInfo)) {
+priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is_program_scope: Bool, facts: BodyFacts, stack_own_params: Set(Str), mut locals_vec: Vec(LocalInfo)) {
     for bi in 0..scope.bindings.keys.count {
         ref bsym : Sym = scope.bindings.keys.unsafe_get(bi)
         ref b : TypeBinding = scope.bindings.values.unsafe_get(bi)
@@ -1881,9 +1870,8 @@ priv collect_scope_locals := func(ctx: Context, body: Expr, scope: TypeScope, is
         if scope.local_struct_def_sym(bsym).is_some() { continue }
         if scope.local_func_def_sym(bsym).is_some().and(b.type.is_funcptr().or(b.type.is(Type.Body)).not()) { continue }
 
-        // One name->bit resolution per binding; every per-statement
-        // question below is then a bit test.
-        bbit := fact_bit_req(fi, b.name)
+        // fact_universe uses the binding position as the bit.
+        bbit := bi
         word := bbit / 64
         one : U64 = 1
         mask := one.shl(bbit.mod(64).to_u64())
@@ -2265,6 +2253,13 @@ priv GcDeposit := struct {
     source := BorrowRoot()
 }
 
+// A row holds all sources for one sink. Skip empty rows before asking
+// fcall_arg_for_param to resolve the receiver and its namespace.
+priv gc_has_deposit_row := func(matrix: U64, sink: USize) returns Bool {
+    mask := summary_param_bit(DEPOSIT_PARAMS) - 1
+    return matrix.shr(sink.mul(DEPOSIT_PARAMS).to_u64()).band(mask) != 0
+}
+
 // Rebuild the typer's call deposits after hoisting. Stored addresses retain
 // their owners; copied carriers retain the owners of their carried references.
 priv gc_collect_deposits := func(e: Expr, scope: TypeScope, mut deposits: Vec(GcDeposit), symbols: SymbolPool) {
@@ -2274,6 +2269,7 @@ priv gc_collect_deposits := func(e: Expr, scope: TypeScope, mut deposits: Vec(Gc
         if def_o.is_some().and(funcdef_of(def_o.unwrap()).deposit_matrix != 0) {
             ref fd : FunctionDef = funcdef_of(def_o.unwrap())
             for si in 0..DEPOSIT_PARAMS {
+                if gc_has_deposit_row(fd.deposit_matrix, si).not() { continue }
                 sink_o := fcall_arg_for_param(e, si, scope, symbols)
                 if sink_o.is_none() { continue }
                 for pi in 0..DEPOSIT_PARAMS {
@@ -2503,11 +2499,7 @@ priv collect_nested_store_edges := func(e: Expr, nested: Bool, step: I64, mut do
             if def_o.is_some().and(funcdef_of(def_o.unwrap()).deposit_matrix != 0) {
                 ref fd : FunctionDef = funcdef_of(def_o.unwrap())
                 for sink_index in 0..DEPOSIT_PARAMS {
-                    mut row : U64 = 0
-                    for source_index in 0..DEPOSIT_PARAMS {
-                        row = row.bor(fd.deposit_matrix.band(summary_param_bit(sink_index * DEPOSIT_PARAMS + source_index)))
-                    }
-                    if row == 0 { continue }
+                    if gc_has_deposit_row(fd.deposit_matrix, sink_index).not() { continue }
                     sink_o := fcall_arg_for_param(e, sink_index, scope, symbols)
                     if sink_o.is_none() { continue }
                     gc_add_carried_root_edges(expr_root_ident_name(sink_o.unwrap(), symbols), step, done, edges, scope, symbols)
@@ -3091,7 +3083,7 @@ priv check_view_escapes := proc(body: Expr, locals: Vec(LocalInfo), scope: TypeS
         // enclosing body is chased there by view_base_owner while this body
         // never names it -- and a reassign would be a mention, so missing
         // means route 2 has nothing to find here.
-        base_bit_s := fact_bit_search(fi.idx, base)
+        base_bit_s := fact_bit_of(fi, base)
         if base_bit_s < 0 { continue }
         base_bit := base_bit_s.to_usize()
         mut j := local.decl_index.add(1)
@@ -3121,13 +3113,11 @@ priv check_view_escapes := proc(body: Expr, locals: Vec(LocalInfo), scope: TypeS
 // still holds the copy. collect_scope_locals skips non-Own parameters
 // (they own nothing to delete), so this list exists only to run the same
 // use-after-transfer check on them; nothing schedules deletes from it.
-priv collect_shallow_param_transfers := func(body: Expr, scope: TypeScope, facts: BodyFacts, fi: FactIndex, symbols: SymbolPool, mut out: Vec(LocalInfo)) {
+priv collect_shallow_param_transfers := func(body: Expr, scope: TypeScope, facts: BodyFacts, symbols: SymbolPool, mut out: Vec(LocalInfo)) {
     for bi in 0..scope.bindings.keys.count {
         ref b : TypeBinding = scope.bindings.values.unsafe_get(bi)
         if b.is_param.not().or(b.own_type.is(OwnType.Shallow).not()) { continue }
-        bbit_s := fact_bit_search(fi.idx, b.name)
-        if bbit_s < 0 { continue }
-        bbit := bbit_s.to_usize()
+        bbit := bi
         mut last_use : I64 = -1
         mut own_transfer : I64 = -1
         for j in 0..body.children.len() {
@@ -3290,13 +3280,13 @@ priv insert_exit_deletes := proc(mut body: Expr, mut live: Vec(LocalInfo), retur
     // on decl_index < stmt_idx), so they enter the view Owned -- the
     // same assumption the positional scan this replaces made implicitly
     // by only looking at preceding siblings within the view.
-    mut fidx := FactIndex()
+    mut fidx := FactIndex(bindings = scope.bindings, symbols = ctx.symbols)
     mut facts := BodyFacts()
     for local : LocalInfo in live {
         if local.has_transfer {
             // The no-transfer closed form never probes facts. Preserve
             // that fast path for the many nested exit views that use it.
-            fidx = fact_universe(body, scope)
+            fidx = fact_universe(body, scope, ctx.symbols)
             facts = body_stmt_facts(body, scope, true, fidx, ctx.symbols)
             break
         }
@@ -4518,13 +4508,8 @@ priv gc_settle_global_reassigns := proc(mut ctx: Context, body: Expr, locals: Ve
         mut owned := Vec(Str).new()
         gc_collect_own_arg_names(body, owned, ctx.symbols)
         if owned.len() == 0 { return }
-        mut fi := fact_universe(body, scope)
-        for oname : Str in owned {
-            if fi.idx.has(oname).not() {
-                fi.idx.set(oname, own fi.idx.len())
-                fi.filt = fi.filt.bor(name_fingerprint(oname))
-            }
-        }
+        mut fi := fact_universe(body, scope, ctx.symbols)
+        for oname : Str in owned { fi.include_name(oname) }
         facts := body_stmt_facts(body, scope, true, fi, ctx.symbols)
         for gname : Str in owned {
             mut is_local := false
@@ -4775,9 +4760,9 @@ priv insert_free_calls := proc(mut ctx: Context, mut body: Expr, scope: TypeScop
     // graft fires 22 times per 8,154 fact computations, so the
     // unconditional rebuild this replaced was pure waste in essentially
     // every body (~9% of a translate went into building facts).
-    fidx := fact_universe(body, scope)
+    fidx := fact_universe(body, scope, ctx.symbols)
     mut facts := body_stmt_facts(body, scope, true, fidx, ctx.symbols)
-    collect_scope_locals(ctx, body, scope, is_program_scope, facts, fidx, stack_own_params, locals_vec)
+    collect_scope_locals(ctx, body, scope, is_program_scope, facts, stack_own_params, locals_vec)
     sort_locals_by_name(locals_vec)
     if locals_vec.len() > 0 {
         extend_ref_local_lifetimes(body, locals_vec, scope, facts, fidx, ctx)
@@ -4785,7 +4770,7 @@ priv insert_free_calls := proc(mut ctx: Context, mut body: Expr, scope: TypeScop
         check_view_escapes(body, locals_vec, scope, facts, fidx, ctx)
     }
     mut shallow_params := Vec(LocalInfo).new()
-    collect_shallow_param_transfers(body, scope, facts, fidx, ctx.symbols, shallow_params)
+    collect_shallow_param_transfers(body, scope, facts, ctx.symbols, shallow_params)
     if shallow_params.len() > 0 { check_use_after_own_transfer(body, shallow_params, scope, ctx, facts, fidx) }
     if insert.not() { return false }
     // Before the zero-locals early return: outer-target assigns need

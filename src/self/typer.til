@@ -13263,24 +13263,8 @@ priv fcall_has_own_arg := func(fcall: Expr, var_name: Str, scope: TypeScope, sym
         if fb_fd_o.is_none() { return false }
         return check_own_args(fb_fd_o.unwrap(), fcall, var_name, symbols)
     case .FieldAccess(method):
-        // Namespace method call
-        if fa_is_ns(fcall.children[0], scope, symbols) {
-            ref type_node : Expr = fcall.children[0].children[0]
-            switch type_node.node_type {
-            case .Ident(tn):
-                sdef_o := scope.get_struct_by_sym(tn.ident_sym())
-                if sdef_o.is_none() { return false }
-                ref sdef : Expr = sdef_o.unwrap()
-                fd_o := def_ns_get(sdef, method.field_access_name(symbols.names))
-                if fd_o.is_some() {
-                    ref fd : Declaration = fd_o.unwrap()
-                    if fd.default_value.is_some().and(fd.default_expr().node_type.is(NodeType.FuncDef)) {
-                        return check_own_args(fd.default_expr(), fcall, var_name, symbols)
-                    }
-                }
-            case:
-            }
-        }
+        fd_o := namespace_call_fdef(fcall.children[0], method.field_access_name(symbols.names), scope, symbols)
+        if fd_o.is_some() { return check_own_args(fd_o.unwrap(), fcall, var_name, symbols) }
     case:
     }
     return false
@@ -13362,47 +13346,41 @@ field_assign_transfers_own := func(e: Expr, scope: TypeScope, symbols: SymbolPoo
 // stay in lockstep with its predicate above; the recursion cuts (FuncDef
 // opacity) are identical.
 
-// A fact row is a U64 bitmask over a per-body name->bit index (the
-// probe universe: garbager.til's fact_universe -- this scope's bindings
-// plus the body's top-level Assign targets, the only names any fact
-// consumer ever queries). Recording a name costs at most one binary
-// search of that index instead of a per-statement Set(Str) insert,
-// names outside the universe are dropped at record time, and every
-// consumer probe is a word AND instead of a string search. The rows
-// replaced Set(Str) fields that stored borrowed Str views; now nothing
-// is stored at all.
-
-// The name->bit index plus a 64-bit membership fingerprint of its
-// names. Most record-time lookups are for names OUTSIDE the universe
-// (callee idents, outer-scope names): an unset fingerprint bit proves
-// such a miss with one AND instead of a binary search. A set bit still
-// searches, so the resolved bits are identical either way.
+// The scope's dense SymMap positions are the first bits of each fact
+// row. Identifiers can probe it directly. Keep the spelling index for
+// declarations, assignments and targets outside the scope: converting
+// those strings to symbols would hash them on every probe.
 FactIndex := struct {
-    filt : U64 = 0
+    ref bindings : SymMap(TypeBinding)
+    ref symbols : SymbolPool
     idx := Map(Str, USize).new()
-}
+    filt : U64 = 0
 
-// One binary search over the index Map's storage. Map.get throws on
-// a miss, so going through it would need a has() probe first --
-// doubling the searches on the collectors' hottest path.
-fact_bit_search := func(idx: Map(Str, USize), name: Str) returns I64 {
-    mut lo : USize = 0
-    mut hi : USize = idx.keys.count
-    while lo < hi {
-        mid : USize = lo.add(hi.sub(lo) / 2)
-        c : I64 = Str.cmp(idx.keys.unsafe_get(mid), name)
-        if c < 0 { lo = mid + 1 }
-        else {
-            if c > 0 { hi = mid }
-            else { return idx.values.unsafe_get(mid).to_i64() }
-        }
+namespace:
+    words := func(self: FactIndex) returns USize { return self.idx.len().add(63) / 64 }
+
+    include_name := func(mut self: FactIndex, name: Str) {
+        if self.idx.has(name) { return }
+        self.idx.set(name, own self.idx.len())
+        self.filt = self.filt.bor(name_fingerprint(name))
     }
-    return -1
 }
 
+// Most record-time lookups for nested declarations miss. A clear
+// fingerprint bit rules out the name without a binary search.
 fact_bit_of := func(fi: FactIndex, name: Str) returns I64 {
     if fi.filt.band(name_fingerprint(name)) == 0 { return -1 }
-    return fact_bit_search(fi.idx, name)
+    ref bit : USize = fi.idx.get(name)?
+    catch (e: KeyNotFound) { return -1 }
+    return bit.to_i64()
+}
+
+// Identifiers already carry the key. Resolve text only on a scope miss
+// in a body that also tracks nonlocal targets.
+priv fact_record_sym := func(fi: FactIndex, sym: Sym, base: USize, mut mask: Vec(U64)) {
+    mut bit := fi.bindings.find(sym)
+    if bit < 0 && fi.idx.len() > fi.bindings.len() { bit = fact_bit_of(fi, fi.symbols.resolve(sym)) }
+    if bit >= 0 { fact_bit_record(mask, base, bit.to_usize()) }
 }
 
 // OR bit `bit` into the mask row starting at word `base`. The caller
@@ -13484,7 +13462,7 @@ expr_collect_ptr_escapes := func(e: Expr, fi: FactIndex, base: USize, mut out: V
         if is_write_ptr {
             switch e.children[2].node_type {
             case .Ident(vn):
-                fact_record_name(fi, vn.ident_name(symbols.names), base, out)
+                fact_record_sym(fi, vn.ident_sym(), base, out)
             case:
             }
         }
@@ -13570,24 +13548,8 @@ priv fcall_collect_own_arg_names := func(fcall: Expr, scope: TypeScope, fi: Fact
         collect_own_arg_names(fb_fd_o.unwrap(), fcall, fi, base, out, symbols)
         return
     case .FieldAccess(method):
-        // Namespace method call
-        if fa_is_ns(fcall.children[0], scope, symbols) {
-            ref type_node : Expr = fcall.children[0].children[0]
-            switch type_node.node_type {
-            case .Ident(tn):
-                ns_sdef_o := scope.get_struct_by_sym(tn.ident_sym())
-                if ns_sdef_o.is_none() { return }
-                ref ns_sdef : Expr = ns_sdef_o.unwrap()
-                fd_o := def_ns_get(ns_sdef, method.field_access_name(symbols.names))
-                if fd_o.is_some() {
-                    ref fd : Declaration = fd_o.unwrap()
-                    if fd.default_value.is_some().and(fd.default_expr().node_type.is(NodeType.FuncDef)) {
-                        collect_own_arg_names(fd.default_expr(), fcall, fi, base, out, symbols)
-                    }
-                }
-            case:
-            }
-        }
+        fd_o := namespace_call_fdef(fcall.children[0], method.field_access_name(symbols.names), scope, symbols)
+        if fd_o.is_some() { collect_own_arg_names(fd_o.unwrap(), fcall, fi, base, out, symbols) }
     case:
     }
 }
@@ -13631,7 +13593,7 @@ expr_collect_flow_facts := func(e: Expr, scope: TypeScope, fi: FactIndex, base: 
     case .FCall(fcd):
         if transfers_on.and(fcd.swap_replace).and(e.children.len().gte(3)) {
             switch e.children[2].node_type {
-            case .Ident(src): fact_record_name(fi, src.ident_name(symbols.names), base, moved)
+            case .Ident(src): fact_record_sym(fi, src.ident_sym(), base, moved)
             case:
             }
         }
@@ -13643,7 +13605,7 @@ expr_collect_flow_facts := func(e: Expr, scope: TypeScope, fi: FactIndex, base: 
         fcall_collect_own_arg_names(e, scope, fi, base, moved, symbols)
         if field_assign_transfers_own(e, scope, symbols).and(e.children.len().gt(1)) {
             switch e.children[1].node_type {
-            case .Ident(id): fact_record_name(fi, id.ident_name(symbols.names), base, moved)
+            case .Ident(id): fact_record_sym(fi, id.ident_sym(), base, moved)
             case:
             }
         }
@@ -13688,7 +13650,7 @@ expr_collect_stmt_facts := func(e: Expr, scope: TypeScope, want_transfers: Bool,
         if is_write_ptr {
             switch e.children[2].node_type {
             case .Ident(vn):
-                fact_record_name(fi, vn.ident_name(symbols.names), base, escapes)
+                fact_record_sym(fi, vn.ident_sym(), base, escapes)
             case:
             }
         }
@@ -13730,7 +13692,7 @@ expr_collect_stmt_facts := func(e: Expr, scope: TypeScope, want_transfers: Bool,
             }
         }
     case .Ident(id):
-        fact_record_name(fi, id.ident_name(symbols.names), base, uses)
+        fact_record_sym(fi, id.ident_sym(), base, uses)
     case .Assign(asgn):
         fact_record_name(fi, asgn.name, base, uses)
     case .Decl(dd):
@@ -13740,7 +13702,7 @@ expr_collect_stmt_facts := func(e: Expr, scope: TypeScope, want_transfers: Bool,
             if fcd.swap_replace.and(e.children.len().gte(3)) {
                 switch e.children[2].node_type {
                 case .Ident(src):
-                    fact_record_name(fi, src.ident_name(symbols.names), base, transfers)
+                    fact_record_sym(fi, src.ident_sym(), base, transfers)
                 case:
                 }
             }
@@ -13754,7 +13716,7 @@ expr_collect_stmt_facts := func(e: Expr, scope: TypeScope, want_transfers: Bool,
             if e.children.len() > 1 {
                 switch e.children[1].node_type {
                 case .Ident(ei):
-                    fact_record_name(fi, ei.ident_name(symbols.names), base, transfers)
+                    fact_record_sym(fi, ei.ident_sym(), base, transfers)
                 case:
                 }
             }
@@ -13767,7 +13729,7 @@ expr_collect_stmt_facts := func(e: Expr, scope: TypeScope, want_transfers: Bool,
     // outer binding. Collect the rest of the body into scratch rows and
     // merge them with the shadowed names masked out.
     if e.node_type.is(NodeType.Body) {
-        words := fi.idx.len().add(63) / 64
+        words := fi.words()
         mut shadowed := Vec(U64).new()
         for e_i : Expr in e.children {
             if shadowed.len() == 0 {
@@ -13933,6 +13895,30 @@ summary_param_bit := func(i: USize) returns U64 {
     return one.shl(i.to_u64())
 }
 
+// For Type.method, looking up the declaration also answers fa_is_ns.
+// Only a receiver stamped with a different type needs the separate
+// namespace check: its type determines membership, its Ident the owner.
+priv namespace_call_fdef := func(callee: Expr, method: Str, scope: TypeScope, symbols: SymbolPool) returns Option(ref Expr) {
+    if callee.children.len() == 0 { return Option(ref Expr).None }
+    ref receiver : Expr = callee.children[0]
+    switch receiver.node_type {
+    case .Ident(id):
+        owner := id.ident_sym()
+        if is_named_type(receiver.til_type()) {
+            stamp := type_sym(receiver.til_type(), symbols)
+            if stamp != owner && fa_is_ns_named_sym(callee, scope, stamp, symbols).not() { return Option(ref Expr).None }
+        }
+        def := scope.get_struct_by_sym(owner)
+        if def.is_none() { return Option(ref Expr).None }
+        member := def_ns_get(def.unwrap(), method)
+        if member.is_none() || member.unwrap().default_value.is_none() { return Option(ref Expr).None }
+        ref value : Expr = member.unwrap().default_expr()
+        if value.node_type.is(NodeType.FuncDef) { return safe_ref(value) }
+    case:
+    }
+    return Option(ref Expr).None
+}
+
 // The FuncDef Expr a call site resolves to. Mirrors fcall_returns_ref's
 // resolution for all three callee shapes the typer sees -- a plain name, a
 // namespace-qualified `Type.method`, and a not-yet-rewritten UFCS
@@ -13946,30 +13932,10 @@ fcall_callee_fdef := func(fcall: Expr, scope: TypeScope, symbols: SymbolPool) re
     case .Ident(cn):
         return scope.lookup_func_by_sym(cn.ident_sym(), symbols)
     case .FieldAccess(cfa):
-        if callee.children.len() == 0 { return Option(ref Expr).None }
-        if fa_is_ns(callee, scope, symbols) {
-            switch callee.children[0].node_type {
-            case .Ident(cti):
-                sdef_o := scope.get_struct_by_sym(cti.ident_sym())
-                if sdef_o.is_none() { return Option(ref Expr).None }
-                nd_o := def_ns_get(sdef_o.unwrap(), cfa.field_access_name(symbols.names))
-                if nd_o.is_none() { return Option(ref Expr).None }
-                ref nd : Declaration = nd_o.unwrap()
-                if nd.default_value.is_none() { return Option(ref Expr).None }
-                ref dv : Expr = nd.default_expr()
-                if dv.node_type.is(NodeType.FuncDef) { return safe_ref(dv) }
-                return Option(ref Expr).None
-            case:
-                return Option(ref Expr).None
-            }
-        }
-        // UFCS before the rewrite: needs the receiver's type, so this only
-        // resolves once the receiver has been inferred.
-        rsname_o := expr_type_name_ref(callee.children[0], symbols)
-        if rsname_o.is_none() { return Option(ref Expr).None }
-        rsdef_o := scope.get_struct(rsname_o.unwrap(), symbols)
-        if rsdef_o.is_none() { return Option(ref Expr).None }
-        return find_namespace_func(rsdef_o.unwrap(), cfa.field_access_name(symbols.names), scope, symbols)
+        // For a named receiver fa_is_ns already probes its inferred
+        // type's member index. A miss there cannot resolve via a second
+        // lookup of that same member before the UFCS rewrite.
+        return namespace_call_fdef(callee, cfa.field_access_name(symbols.names), scope, symbols)
     case:
     }
     return Option(ref Expr).None
