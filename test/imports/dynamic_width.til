@@ -1,0 +1,5 @@
+mode cli
+import("dynamic_shallow")
+CountAlias := U16
+alias_is_two := size_is_two(CountAlias)
+main := proc(name: Str) { if alias_is_two().not() { panic("imported size generator") }; check_dynamic(name) }

@@ -1,0 +1,3 @@
+mode cli
+import("dynamic_shallow")
+main := proc(counts: ..Str) { for count : Str in counts { converted := usize_to_uptr(count.to_usize()); if converted != convert_count(count.to_usize()) { panic("size generator conversion") }; println(converted.to_str()) } }

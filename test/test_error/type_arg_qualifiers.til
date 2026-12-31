@@ -1,0 +1,275 @@
+mode test
+
+Draw := interface { draw := func(self: Draw) returns Str }
+Extra := interface { extra := func(self: Extra) returns I64 }
+Good := struct implements Draw {
+    n := 1
+namespace:
+    draw := func(_self: Good) returns Str { return "good" }
+}
+
+check_bound := func<T: Type implements Draw>(_value: T) returns Bool { return true }
+check_legacy := func(T: Type implements Draw, _value: T) returns Bool { return true }
+check_two := func<T implements Draw, Extra>(_value: T) returns Bool { return true }
+
+test_inferred_bound := test_error("does not implement 'Draw'") { println(check_bound(1)) }
+test_specialized_bound := test_error("does not implement 'Draw'") { println(check_bound(I64)(1)) }
+test_explicit_bound := test_error("does not implement 'Draw'") { println(check_bound(I64, 1)) }
+test_ufcs_bound := test_error("does not implement 'Draw'") {
+    value := 1
+    println(value.check_bound())
+}
+test_legacy_ufcs_bound := test_error("does not implement 'Draw'") {
+    value := 1
+    println(value.check_legacy())
+}
+test_second_bound := test_error("does not implement 'Extra'") {
+    value := Good()
+    println(value.check_two())
+}
+
+BoundBox := struct<T: Type implements Draw> { value: T }
+test_struct_bound := test_error("does not implement 'Draw'", "unused variable 'Bad'") { Bad := BoundBox(I64) }
+bound_check := macro(T: Type implements Draw) returns FuncDef { return func(_value: T) returns Bool { return true } }
+test_macro_bound := test_error("does not implement 'Draw'") { println(bound_check(I64)(1)) }
+action := proc<T: Type implements Draw>(_value: T) returns Bool { noop_proc(); return true }
+test_bound_func_cannot_call_proc := test_error("func cannot call proc") {
+    bad := func(value: Good) returns Bool { return value.action() }
+    println(bad(Good()))
+}
+runtime_type := func(value: Type) returns Str { return dyn_type_to_str(value) }
+test_runtime_type_ufcs := test_error("no method 'runtime_type'") {
+    value := Good()
+    println(value.runtime_type())
+}
+
+Record := struct { n := 0 }
+Read := func(mut value: Record) returns ref Record
+Write := func(mut value: Record) returns ref mut Record
+reader := func(mut value: Record) returns ref Record { value.n++; return value }
+owned := func(mut value: Record) returns Record { value.n++; return value.clone() }
+Box := struct { callback: Write }
+invoke := func(callback: Write, mut value: Record) returns I64 {
+    ref result: Record = callback(value)
+    return result.n
+}
+
+test_writable_callback_assignment := test_error("return differs in 'ref mut'") {
+    mut value := Record()
+    bad: Write = reader
+    ref result: Record = bad(value)
+    println(result.n.to_str())
+}
+test_writable_callback_field := test_error("return differs in 'ref mut'") {
+    mut value := Record()
+    box := Box(callback=reader)
+    ref result: Record = box.callback(value)
+    println(result.n.to_str())
+}
+test_writable_callback_argument := test_error("return differs in 'ref mut'") {
+    mut value := Record()
+    println(invoke(reader, value).to_str())
+}
+test_writable_callback_lambda := test_error("return differs in 'ref mut'") {
+    mut value := Record()
+    bad: Write = func(mut input: Record) returns ref Record { input.n++; return input }
+    ref result: Record = bad(value)
+    println(result.n.to_str())
+}
+test_writable_callback_capture := test_error("return differs in 'ref mut'") {
+    seed := 1
+    mut value := Record()
+    bad: Write = func(mut input: Record) returns ref Record [seed] { input.n = input.n + seed; return input }
+    ref result: Record = bad(value)
+    println(result.n.to_str())
+}
+test_borrowed_callback_assignment := test_error("2: return differs in 'ref'", "3: cannot be initialized from an owned value", "3: requires a ref-returning function") {
+    mut value := Record()
+    bad: Read = owned
+    ref result: Record = bad(value)
+    println(result.n.to_str())
+}
+
+MutableItem := interface {
+    value := func(self: MutableItem) returns I64
+    set_value := func(mut self: MutableItem, n: I64)
+}
+Item := struct implements MutableItem {
+    n: I64 = 0
+namespace:
+    value := func(self: Item) returns I64 { return self.n }
+    set_value := func(mut self: Item, n: I64) { self.n = n }
+}
+
+test_readonly_vec := test_error("cannot return a writable reference", "unused local func 'bad'") {
+    bad := func(items: Vec(Item)) returns ref mut Item { return items.get(0)! }
+}
+
+test_readonly_array := test_error("cannot return a writable reference", "unused local func 'bad'") {
+    bad := func(items: Array(Item, 1)) returns ref mut Item { return items.unsafe_get(0) }
+}
+
+test_readonly_map := test_error("cannot return a writable reference", "unused local func 'bad'") {
+    bad := func(items: Map(Str, Item)) returns ref mut Item { return items.get("key")! }
+}
+
+test_vec_borrow := test_error("cannot return a writable reference", "redundant 'mut' on parameter 'items'", "unused local func 'bad'") {
+    bad := func(mut items: Vec(ref Item)) returns ref mut Item { return items[0] }
+}
+
+test_vec_unsafe_borrow := test_error("cannot return a writable reference", "redundant 'mut' on parameter 'items'", "unused local func 'bad'") {
+    bad := func(mut items: Vec(ref Item)) returns ref mut Item { return items.unsafe_get(0) }
+}
+
+test_cloned_vec_borrow := test_error("cannot return a writable reference", "cannot return a borrow of local 'copy'", "redundant 'mut' on parameter 'items'", "unused local func 'bad'") {
+    bad := func(mut items: Vec(ref Item)) returns ref mut Item { copy := items.clone(); return copy[0] }
+}
+
+test_array_borrow := test_error("cannot return a writable reference", "redundant 'mut' on parameter 'items'", "unused local func 'bad'") {
+    bad := func(mut items: Array(ref Item, 1)) returns ref mut Item { return items[0] }
+}
+
+test_array_unsafe_borrow := test_error("cannot return a writable reference", "redundant 'mut' on parameter 'items'", "unused local func 'bad'") {
+    bad := func(mut items: Array(ref Item, 1)) returns ref mut Item { return items.unsafe_get(0) }
+}
+
+test_map_borrow := test_error("cannot return a writable reference", "redundant 'mut' on parameter 'items'", "unused local func 'bad'") {
+    bad := func(mut items: Map(Str, ref Item)) returns ref mut Item { return items["key"] }
+}
+
+test_interface_borrow := test_error("cannot return a writable reference", "redundant 'mut' on parameter 'items'", "unused local func 'bad'") {
+    bad := func(mut items: Vec(ref MutableItem)) returns ref mut MutableItem { return items[0] }
+}
+
+test_indexed_borrow := test_error("call to 'get' has no 'returns ref mut' contract", "redundant 'mut' on parameter 'items'", "unused local func 'bad'") {
+    bad := func(mut items: Vec(ref Item), index: USize) returns ref mut Item { return items[index] }
+}
+
+test_local_borrow := test_error("cannot take a writable borrow", "cannot pass this to the 'mut' parameter 'self'", "unused local func 'bad'") {
+    bad := func(items: Vec(ref Item)) { ref mut item: Item = items[0]; item.n++ }
+}
+
+test_push_readonly := test_error("cannot supply a writable reference for 'val'", "unused local func 'bad'") {
+    bad := func(mut items: Vec(ref mut Item), value: Item) { items.push(value) }
+}
+
+Item491 := struct { n := 0 }
+ReadHolder491 := struct { ref value: Item491 }
+WriteHolder491 := struct { const ref mut value: Item491 }
+OwnedHolder491 := struct { value := Item491() }
+ConstHolder491 := struct { const value := Item491() }
+ReadMaybe491 := enum { None, Some: ref Item491 }
+WriteMaybe491 := enum { None, const Some: ref mut Item491 }
+WriteZero491 := func() returns ref mut Item491
+ReadView491 := func(mut Item491) returns ref Item491
+WriteView491 := func(mut Item491) returns ref mut Item491
+CallbackHolder491 := struct { action: WriteView491 }
+read491 := func(value: Item491) returns ref Item491 { return value }
+write491 := func(mut value: Item491) returns ref mut Item491 { return value }
+
+test_return_readonly_parameter := test_error("cannot return a writable reference", "unused local func 'bad'") {
+    bad := func(value: Item491) returns ref mut Item491 { return value }
+}
+
+test_return_readonly_alias := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:21: redundant 'mut' on parameter 'value': never written through") {
+    bad := func(mut value: Item491) returns ref mut Item491 { ref alias: Item491 = value; return alias }
+}
+
+test_return_readonly_call_alias := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:77: cannot take a writable borrow: call to 'read491' has no 'returns ref mut' contract",
+    "1:21: redundant 'mut' on parameter 'value': never written through") {
+    bad := func(mut value: Item491) returns ref mut Item491 { const ref mut alias: Item491 = read491(value); return alias }
+}
+
+test_return_readonly_field := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:21: redundant 'mut' on parameter 'holder': never written through") {
+    bad := func(mut holder: ReadHolder491) returns ref mut Item491 { return holder.value }
+}
+
+test_return_writable_alias_readonly_field := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:78: cannot take a writable borrow: field 'value' is a read-only reference",
+    "1:21: redundant 'mut' on parameter 'holder': never written through") {
+    bad := func(mut holder: ReadHolder491) returns ref mut Item491 { ref mut alias: Item491 = holder.value; return alias }
+}
+
+test_return_forwarded_readonly := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:21: redundant 'mut' on parameter 'value': never written through") {
+    bad := func(mut value: Item491) returns ref mut Item491 { return read491(value) }
+}
+
+test_return_rebindable_readonly := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:21: redundant 'mut' on parameter 'value': never written through",
+    "1:71: redundant 'mut' on local 'alias': never written through") {
+    bad := func(mut value: Item491) returns ref mut Item491 { mut ref alias: Item491 = value; return alias }
+}
+
+test_return_pass_readonly_alias := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:111: cannot pass this to the 'mut' parameter 'value': reference 'alias' does not carry writable access from its declaration and source") {
+    bad := func(mut value: Item491) returns ref mut Item491 { mut ref alias: Item491 = value; return write491(alias) }
+}
+
+test_return_assign_readonly := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:105: cannot assign to immutable variable 'alias'",
+    "1:105: cannot rebind to a read-only borrow: call to 'read491' has no 'returns ref mut' contract") {
+    bad := func(mut value: Item491) returns ref mut Item491 { ref mut alias: Item491 = write491(value); alias = read491(value); return alias }
+}
+
+test_return_assign_writable_to_readonly_source := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:71: cannot take a writable borrow: call to 'read491' has no 'returns ref mut' contract",
+    "1:104: cannot assign to immutable variable 'alias'") {
+    bad := func(mut value: Item491) returns ref mut Item491 { ref mut alias: Item491 = read491(value); alias = write491(value); return alias }
+}
+
+test_return_branches_readonly_field := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:128: cannot return a writable reference: field 'value' is a read-only reference",
+    "1:151: cannot return a writable reference: field 'value' is a read-only reference",
+    "1:21: redundant 'mut' on parameter 'holder': never written through") {
+    bad := func(mut holder: ReadHolder491, flag: Bool) returns ref mut Item491 { if flag { return holder.value }; while flag { return holder.value }; return holder.value }
+}
+
+test_return_constant_field := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:21: redundant 'mut' on parameter 'holder': never written through") {
+    bad := func(mut holder: ConstHolder491) returns ref mut Item491 { return holder.value }
+}
+
+test_return_enum_readonly := test_error("cannot return a writable reference", "unused local func 'bad'") {
+    bad := func(mut value: ReadMaybe491) returns ref mut Item491 { switch value { case .Some(data): return data; case: panic("empty") } }
+}
+
+test_return_callback_return := test_error("cannot return a writable reference", "unused local func 'bad'") {
+    bad := func(mut value: Item491) returns ref mut Item491 { view: ReadView491 = write491; return view(value) }
+}
+
+test_return_captured_parameter := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:21: redundant 'mut' on parameter 'value': never written through") {
+    bad := func(mut value: Item491) returns ref mut Item491 { callback: WriteZero491 = func() returns ref mut Item491 [value] { return value }; return callback() }
+}
+
+test_return_pointer_chain := test_error("cannot return a writable reference", "unused local func 'bad'") {
+    bad := func(mut value: Item491) returns ref mut Item491 { return ptr_add(to_ptr(read491(value)), 0) }
+}
+
+global_read := Item491()
+ReadError491 := struct {}
+read_throw := func(value: Item491) returns ref Item491 throws ReadError491 {
+    if value.n < 0 { throw ReadError491() }
+    return value
+}
+
+test_return_immutable_global := test_error("cannot return a writable reference", "unused local func 'bad'") {
+    bad := func() returns ref mut Item491 { return global_read }
+}
+test_return_readonly_throw := test_error("cannot return a writable reference", "unused local func 'bad'",
+    "1:21: redundant 'mut' on parameter 'value': never written through") {
+    bad := func(mut value: Item491) returns ref mut Item491 { return read_throw(value)! }
+}
+test_readonly_return_redundant_mut := test_error("redundant 'mut' on parameter 'value'", "unused local func 'read'") {
+    read := func(mut value: Item491) returns ref Item491 { return value }
+}
+test_redundant_mut_holder := test_error("redundant 'mut' on parameter 'holder'", "unused local func 'redundant'") {
+    redundant := func(mut holder: WriteHolder491) returns ref mut Item491 { return holder.value }
+}
+test_redundant_slot := test_error("redundant 'mut' on local 'alias'", "unused local func 'redundant_slot'") {
+    redundant_slot := func(mut value: Item491) returns ref mut Item491 { mut ref mut alias: Item491 = value; return alias }
+}

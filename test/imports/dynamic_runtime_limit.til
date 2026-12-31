@@ -1,0 +1,5 @@
+mode script
+mut runtime_limit: USize = 8
+choose := macro(T: Type) returns FuncDef { if T.size_for_target() <= runtime_limit { return func() returns I64 { return 1 } } else { return func() returns I64 { return 2 } } }
+chosen := choose(U8)
+println(chosen().to_str())

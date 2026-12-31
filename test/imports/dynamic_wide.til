@@ -1,0 +1,12 @@
+mode script
+x : U64 = 123
+a := Dynamic.[x]
+println(a.len().to_str())
+y : U64 = 456
+mut v := Vec(Dynamic).new()
+v.push(own y)
+println(v.len().to_str())
+Pair := struct { a: UPtr; b: UPtr }
+p := Pair(a = 1, b = 2)
+pa := Dynamic.[p]
+println(pa.len().to_str())

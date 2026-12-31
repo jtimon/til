@@ -1,0 +1,4 @@
+mode script
+import("dynamic_shallow")
+a := make_words()
+println(a.len().to_str())

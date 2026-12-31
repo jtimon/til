@@ -1,0 +1,31 @@
+mode lib
+Word := struct { bits: UPtr }
+Nested := struct { word: Word }
+Pair := struct { a: U32; b: U32 }
+read_word := func(x: Nested) returns UPtr { return x.word.bits }
+read_pair := func(x: Pair) returns U32 { return x.a + x.b }
+make_words := func() returns [1]Dynamic { x := Nested(word = Word(bits = 123)); return Dynamic.[x] }
+priv make_size_count := macro() returns FuncDef {
+if USize.size() <= UPtr.size() { return func(count: USize) returns UPtr { return count.to_uptr() } }
+else { return func(count: USize) returns UPtr { converted := count.to_uptr(); if converted.cast(U64) != count.cast(U64) { panic("usize_to_uptr: byte count exceeds pointer width") }; return converted } }
+}
+convert_count := make_size_count()
+size_is_two := macro(T: Type) returns FuncDef { if T.size() == 2 { return func() returns Bool { return true } } else { return func() returns Bool { return false } } }
+check_dynamic := proc(name: Str) {
+if Dynamic.size() != UPtr.size() { panic("Dynamic width") }
+if dyn_size_of(name) != Dynamic.size() { panic("runtime width") }
+x : UPtr = 123
+y : UPtr = 456
+a := Dynamic.[x, y]
+mut v := Vec(Dynamic).new()
+v.push(own x)
+v.push(own y)
+mut t := Tuple.new()
+t.push_all_dynamic(a[..])
+ref first : UPtr = t[0]
+ref second : UPtr = t[1]
+ref last : UPtr = v.unsafe_get(1)
+if first != 123 || second != 456 || last != 456 { panic("word copy/stride") }
+if t.size_at(0) != Dynamic.size() { panic("tuple width") }
+println("dynamic widths passed")
+}

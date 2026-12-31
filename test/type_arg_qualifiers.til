@@ -472,31 +472,9 @@ generic_call_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "Draw := interface { draw := func(self: Draw) returns Str }\n",
         "Extra := interface { extra := func(self: Extra) returns I64 }\n",
         "Good := struct implements Draw { n := 1\nnamespace:\ndraw := func(_self: Good) returns Str { return \"good\" } }\n")
-    for call : Str in Str.["check(1)", "check(I64)(1)", "check(I64, 1)", "value.check()"] {
-        reject_generic(compiler, root, format(bound_prelude,
-            "check := func<T: Type implements Draw>(_value: T) returns Bool { return true }\n",
-            "main := proc() { value := 1; println(", call, ") }\n"), "does not implement 'Draw'")
-    }
-    reject_generic(compiler, root, format(bound_prelude,
-        "check := func(T: Type implements Draw, _value: T) returns Bool { return true }\n",
-        "main := proc() { value := 1; println(value.check()) }\n"), "does not implement 'Draw'")
-    reject_generic(compiler, root, format(bound_prelude,
-        "check := func<T implements Draw, Extra>(_value: T) returns Bool { return true }\n",
-        "main := proc() { value := Good(); println(value.check()) }\n"), "does not implement 'Extra'")
-    reject_generic(compiler, root, format(bound_prelude,
-        "Box := struct<T: Type implements Draw> { value: T }\nBad := Box(I64)\nmain := proc() {}\n"), "does not implement 'Draw'")
-    reject_generic(compiler, root, format(bound_prelude,
-        "check := macro(T: Type implements Draw) returns FuncDef { return func(_value: T) returns Bool { return true } }\n",
-        "main := proc() { println(check(I64)(1)) }\n"), "does not implement 'Draw'")
     reject_generic(compiler, root, format(bound_prelude,
         "check := func<T: Type implements I64>(_value: T) returns Bool { return true }\n",
         "main := proc() { value := Good(); println(value.check()) }\n"), "which is not an interface")
-    reject_generic(compiler, root, format(bound_prelude,
-        "action := proc<T: Type implements Draw>(_value: T) returns Bool { noop_proc(); return true }\n",
-        "bad := func(value: Good) returns Bool { return value.action() }\nmain := proc() {}\n"), "func cannot call proc")
-    reject_generic(compiler, root, format(bound_prelude,
-        "runtime_type := func(value: Type) returns Str { return dyn_type_to_str(value) }\n",
-        "main := proc() { value := Good(); println(value.runtime_type()) }\n"), "no method 'runtime_type'")
     reject_generic(compiler, root, format(bound_prelude,
         "bad := func<N: I64 implements Draw>() returns I64 { return N }\nmain := proc() {}\n"), "interface bounds require a Type parameter")
     mut many_args := ""
@@ -578,19 +556,6 @@ return_signature_checks := proc(compiler: Str, root: Str, asan: Bool) {
     lookup := format("ReturnOps491 := struct { namespace:\n",
         "read := func(mut value: ReturnRecord491) returns ref ReturnRecord491 { value.n++; return value }\n",
         "write := func(mut value: ReturnRecord491) returns ref mut ReturnRecord491 { value.n++; return value }\n}\n")
-    for body : Str in Str.[
-        "main := proc() { mut value := ReturnRecord491(); bad: Write491 = reader491; ref result: ReturnRecord491 = bad(value); println(result.n.to_str()) }\n",
-        "Box491 := struct { callback: Write491 }\nmain := proc() { mut value := ReturnRecord491(); box := Box491(callback = reader491); ref result: ReturnRecord491 = box.callback(value); println(result.n.to_str()) }\n",
-        "invoke491 := func(callback: Write491, mut value: ReturnRecord491) returns I64 { ref result: ReturnRecord491 = callback(value); return result.n }\nmain := proc() { mut value := ReturnRecord491(); println(invoke491(reader491, value).to_str()) }\n",
-        "main := proc() { mut value := ReturnRecord491(); bad: Write491 = func(mut input: ReturnRecord491) returns ref ReturnRecord491 { input.n++; return input }; ref result: ReturnRecord491 = bad(value); println(result.n.to_str()) }\n",
-        "main := proc() { seed := 1; mut value := ReturnRecord491(); bad: Write491 = func(mut input: ReturnRecord491) returns ref ReturnRecord491 [seed] { input.n = input.n + seed; return input }; ref result: ReturnRecord491 = bad(value); println(result.n.to_str()) }\n"] {
-        reject_generic(compiler, root, format(prelude, body), "return differs in 'ref mut'")
-    }
-    reject_generic(compiler, root, format(prelude,
-        "owned491 := func(mut value: ReturnRecord491) returns ReturnRecord491 { value.n++; return value.clone() }\n",
-        "main := proc() { mut value := ReturnRecord491(); bad: Read491 = owned491; ref result: ReturnRecord491 = bad(value); println(result.n.to_str()) }\n"),
-        "return differs in 'ref'")
-
     lookup_path := format(root, "/return_lookup_mismatch.til")
     File.writefile(lookup_path, format(prelude, lookup,
         "main := proc() { mut value := ReturnRecord491(); bad: Write491 = dyn_fn(\"ReturnOps491\", \"read\"); ref result: ReturnRecord491 = bad(value); println(result.n.to_str()) }\n"))!
@@ -970,28 +935,6 @@ writable_accessor_checks := proc(compiler: Str, root: Str, asan: Bool) {
     File.writefile(format(root, "/alternate_writable_accessors.til"), alternate)!
     check(Cmd.new(compiler, "interpret", format(root, "/alternate_writable_accessors.til")), "writable accessors passed\n")
     check_run(compiler, root, "alternate_writable_accessors", "writable accessors passed\n", asan)
-    for definition: Str in Str.[
-        "bad := func(items: Vec(Item)) returns ref mut Item { return items.get(0)! }\n",
-        "bad := func(items: Array(Item, 1)) returns ref mut Item { return items.unsafe_get(0) }\n",
-        "bad := func(items: Map(Str, Item)) returns ref mut Item { return items.get(\"key\")! }\n",
-        "bad := func(mut items: Vec(ref Item)) returns ref mut Item { return items[0] }\n",
-        "bad := func(mut items: Vec(ref Item)) returns ref mut Item { return items.unsafe_get(0) }\n",
-        "bad := func(mut items: Vec(ref Item)) returns ref mut Item { copy := items.clone(); return copy[0] }\n",
-        "bad := func(mut items: Array(ref Item, 1)) returns ref mut Item { return items[0] }\n",
-        "bad := func(mut items: Array(ref Item, 1)) returns ref mut Item { return items.unsafe_get(0) }\n",
-        "bad := func(mut items: Map(Str, ref Item)) returns ref mut Item { return items[\"key\"] }\n",
-        "bad := func(mut items: Vec(ref MutableItem)) returns ref mut MutableItem { return items[0] }\n"] {
-        reject_generic(compiler, root, format(prelude, definition, "main := proc() {}\n"), "cannot return a writable reference")
-    }
-    reject_generic(compiler, root, format(prelude,
-        "bad := func(mut items: Vec(ref Item), index: USize) returns ref mut Item { return items[index] }\nmain := proc() {}\n"),
-        "call to 'get' has no 'returns ref mut' contract")
-    reject_generic(compiler, root, format(prelude,
-        "bad := func(items: Vec(ref Item)) { ref mut item: Item = items[0]; item.n++ }\nmain := proc() {}\n"),
-        "call to 'get' has no 'returns ref mut' contract")
-    reject_generic(compiler, root, format(prelude,
-        "bad := func(mut items: Vec(ref mut Item), value: Item) { items.push(value) }\nmain := proc() {}\n"),
-        "cannot supply a writable reference for 'val'")
     File.writefile(format(root, "/unset_writable_array.til"), format(prelude,
         "main := proc() { items := Array(ref mut Item, 1).new(); ref value: Item = items[0]; println(value.n) }\n"))!
     for action: Str in Str.["interpret", "run"] {
@@ -1083,41 +1026,6 @@ writable_return_source_checks := proc(compiler: Str, root: Str, asan: Bool) {
         "CallbackHolder491 := struct { action: WriteView491 }\n",
         "read491 := func(value: Item491) returns ref Item491 { return value }\n",
         "write491 := func(mut value: Item491) returns ref mut Item491 { return value }\n")
-    for definition : Str in Str.[
-        "bad := func(value: Item491) returns ref mut Item491 { return value }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { ref alias: Item491 = value; return alias }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { const ref mut alias: Item491 = read491(value); return alias }\n",
-        "bad := func(mut holder: ReadHolder491) returns ref mut Item491 { return holder.value }\n",
-        "bad := func(mut holder: ReadHolder491) returns ref mut Item491 { ref mut alias: Item491 = holder.value; return alias }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { return read491(value) }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { mut ref alias: Item491 = value; return alias }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { mut ref alias: Item491 = value; return write491(alias) }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { ref mut alias: Item491 = write491(value); alias = read491(value); return alias }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { ref mut alias: Item491 = read491(value); alias = write491(value); return alias }\n",
-        "bad := func(mut holder: ReadHolder491, flag: Bool) returns ref mut Item491 { if flag { return holder.value }; while flag { return holder.value }; return holder.value }\n",
-        "bad := func(mut holder: ConstHolder491) returns ref mut Item491 { return holder.value }\n",
-        "bad := func(mut value: ReadMaybe491) returns ref mut Item491 { switch value { case .Some(data): return data; case: panic(\"empty\") } }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { view: ReadView491 = write491; return view(value) }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { callback: WriteZero491 = func() returns ref mut Item491 [value] { return value }; return callback() }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { return ptr_add(to_ptr(read491(value)), 0) }\n"] {
-        reject_generic(compiler, root, format(prelude, definition, "main := proc() {}\n"), "cannot return a writable reference")
-    }
-    reject_generic(compiler, root, format(prelude,
-        "global_read := Item491()\nbad := func() returns ref mut Item491 { return global_read }\nmain := proc() {}\n"),
-        "cannot return a writable reference")
-    reject_generic(compiler, root, format(prelude,
-        "ReadError491 := struct {}\nread_throw := func(value: Item491) returns ref Item491 throws ReadError491 { return value }\n",
-        "bad := func(mut value: Item491) returns ref mut Item491 { return read_throw(value)! }\nmain := proc() {}\n"),
-        "cannot return a writable reference")
-    reject_generic(compiler, root, format("mode cli\nItem491 := struct { n := 0 }\n",
-        "read := func(mut value: Item491) returns ref Item491 { return value }\nmain := proc() {}\n"),
-        "redundant 'mut' on parameter 'value'")
-    reject_generic(compiler, root, format(prelude,
-        "redundant := func(mut holder: WriteHolder491) returns ref mut Item491 { return holder.value }\nmain := proc() {}\n"),
-        "redundant 'mut' on parameter 'holder'")
-    reject_generic(compiler, root, format(prelude,
-        "redundant_slot := func(mut value: Item491) returns ref mut Item491 { mut ref mut alias: Item491 = value; return alias }\nmain := proc() {}\n"),
-        "redundant 'mut' on local 'alias'")
     File.writefile(format(root, "/writable_returns.til"), format(prelude,
         "ReturnError491 := struct {}\n",
         "primitive491 := func(mut value: I64) returns ref mut I64 { return value }\n",

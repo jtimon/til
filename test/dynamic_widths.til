@@ -30,27 +30,23 @@ expect_output := proc(cmd: Cmd, expected: Str) {
     if actual != expected { panic(cmd.render(), ": expected '", expected, "', got '", actual, "'") }
 }
 
+priv stage := proc(name: Str) {
+    assert_eq(I32, copy_file(format("test/imports/", name, ".til"), format(WORK, "/", name, ".til")), 0)
+}
+
 // #400: target word checks must not read the host layout cache. Pointer-only
 // aggregates shrink, while fixed U64 values and two-word aggregates do not fit.
 priv check_dynamic_widths := proc(compiler: Str) {
-    File.writefile(format(WORK, "/dynamic_fit.til"),
-        "mode script\nimport(\"dynamic_shallow\")\na := make_words()\nprintln(a.len().to_str())\n")!
+    stage("dynamic_fit")
     // One failing translation must report all three independent rejections.
     // Match each diagnostic, rather than accepting the first error as proof
     // that the other operands were checked.
-    File.writefile(format(WORK, "/dynamic_wide.til"),
-        "mode script\nx : U64 = 123\na := Dynamic.[x]\nprintln(a.len().to_str())\ny : U64 = 456\nmut v := Vec(Dynamic).new()\nv.push(own y)\nprintln(v.len().to_str())\nPair := struct { a: UPtr; b: UPtr }\np := Pair(a = 1, b = 2)\npa := Dynamic.[p]\nprintln(pa.len().to_str())\n")!
-    File.writefile(format(WORK, "/dynamic_shallow.til"),
-        format("mode lib\nWord := struct { bits: UPtr }\nNested := struct { word: Word }\nPair := struct { a: U32; b: U32 }\nread_word := func(x: Nested) returns UPtr { return x.word.bits }\nread_pair := func(x: Pair) returns U32 { return x.a + x.b }\nmake_words := func() returns [1]Dynamic { x := Nested(word = Word(bits = 123)); return Dynamic.[x] }\n",
-        "priv make_size_count := macro() returns FuncDef {\nif USize.size() <= UPtr.size() { return func(count: USize) returns UPtr { return count.to_uptr() } }\nelse { return func(count: USize) returns UPtr { converted := count.to_uptr(); if converted.cast(U64) != count.cast(U64) { panic(\"usize_to_uptr: byte count exceeds pointer width\") }; return converted } }\n}\nconvert_count := make_size_count()\n",
-        "size_is_two := macro(T: Type) returns FuncDef { if T.size() == 2 { return func() returns Bool { return true } } else { return func() returns Bool { return false } } }\n",
-        "check_dynamic := proc(name: Str) {\nif Dynamic.size() != UPtr.size() { panic(\"Dynamic width\") }\nif dyn_size_of(name) != Dynamic.size() { panic(\"runtime width\") }\nx : UPtr = 123\ny : UPtr = 456\na := Dynamic.[x, y]\nmut v := Vec(Dynamic).new()\nv.push(own x)\nv.push(own y)\nmut t := Tuple.new()\nt.push_all_dynamic(a[..])\nref first : UPtr = t[0]\nref second : UPtr = t[1]\nref last : UPtr = v.unsafe_get(1)\nif first != 123 || second != 456 || last != 456 { panic(\"word copy/stride\") }\nif t.size_at(0) != Dynamic.size() { panic(\"tuple width\") }\nprintln(\"dynamic widths passed\")\n}\n"))!
-    File.writefile(format(WORK, "/dynamic_width.til"),
-        "mode cli\nimport(\"dynamic_shallow\")\nCountAlias := U16\nalias_is_two := size_is_two(CountAlias)\nmain := proc(name: Str) { if alias_is_two().not() { panic(\"imported size generator\") }; check_dynamic(name) }\n")!
+    stage("dynamic_wide")
+    stage("dynamic_shallow")
+    stage("dynamic_width")
     // Core runs first: overflow must be caught by the migrated core factory,
     // rather than being hidden by the imported fixture's identical check.
-    File.writefile(format(WORK, "/pointer_count.til"),
-        "mode cli\nimport(\"dynamic_shallow\")\nmain := proc(counts: ..Str) { for count : Str in counts { converted := usize_to_uptr(count.to_usize()); if converted != convert_count(count.to_usize()) { panic(\"size generator conversion\") }; println(converted.to_str()) } }\n")!
+    stage("pointer_count")
     mut count_executable := "./bin/pointer_count"
     if host_os() == "windows" { count_executable = "./bin/pointer_count.exe" }
     for width : Str in Str.["32", "64"] {
@@ -146,9 +142,8 @@ main := proc(args: ..Str) {
     check_dynamic_widths(compiler)
     // A well-typed runtime value is not a compile-time input. Failure must
     // diagnose the unavailable value, never select the false branch.
-    File.writefile(format(WORK, "/dynamic_wide.til"),
-        "mode script\nmut runtime_limit: USize = 8\nchoose := macro(T: Type) returns FuncDef { if T.size_for_target() <= runtime_limit { return func() returns I64 { return 1 } } else { return func() returns I64 { return 2 } } }\nchosen := choose(U8)\nprintln(chosen().to_str())\n")!
-    reject(Cmd.new(compiler, "translate", "dynamic_wide.til"),
+    stage("dynamic_runtime_limit")
+    reject(Cmd.new(compiler, "translate", "dynamic_runtime_limit.til"),
         "not known at compile time")
     // A condition may run an ordinary custom method that builds a container,
     // on any target: the condition executes inside the compiler, where
@@ -156,11 +151,7 @@ main := proc(args: ..Str) {
     // elements correctly whatever is being built (#472). The generator mode
     // this replaced answered sizes for the target while the condition ran
     // and had to reject this program on a cross-width build.
-    File.writefile(format(WORK, "/dynamic_wide.til"),
-        "mode script\nRecord := struct { address: UPtr; byte: U8 }\nCustom := struct { namespace:\nsize := func() returns USize { values := Record.[Record(address = 11, byte = 3), Record(address = 22, byte = 5)]; ref second: Record = values.unsafe_get(1); return second.byte.to_usize() }\n}\nchoose := macro(skip: Bool) returns FuncDef { if skip || Custom.size() == 5 { return func() returns Bool { return true } } else { return func() returns Bool { return false } } }\nselected := choose(true)\nassert(selected())\n")!
-    _skipped := execute(Cmd.new(compiler, "translate", "--target=linux-x86", "--usize=64", "dynamic_wide.til"))
-    source := File.readfile(format(WORK, "/dynamic_wide.til"))!
-    File.writefile(format(WORK, "/dynamic_wide.til"), source.replace("choose(true)", "choose(false)"))!
-    _evaluated := execute(Cmd.new(compiler, "translate", "--target=linux-x86", "--usize=64", "dynamic_wide.til"))
+    stage("dynamic_custom_size")
+    _evaluated := execute(Cmd.new(compiler, "translate", "--target=linux-x86", "--usize=64", "dynamic_custom_size.til"))
     println("dynamic width options passed")
 }

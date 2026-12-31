@@ -1,0 +1,10 @@
+mode script
+Record := struct { address: UPtr; byte: U8 }
+Custom := struct { namespace:
+size := func() returns USize { values := Record.[Record(address = 11, byte = 3), Record(address = 22, byte = 5)]; ref second: Record = values.unsafe_get(1); return second.byte.to_usize() }
+}
+choose := macro(skip: Bool) returns FuncDef { if skip || Custom.size() == 5 { return func() returns Bool { return true } } else { return func() returns Bool { return false } } }
+skipped := choose(true)
+evaluated := choose(false)
+assert(skipped())
+assert(evaluated())
