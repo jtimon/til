@@ -144,6 +144,77 @@ AnyHolder := struct { value: Any }
 
 copy_any_box := func(box: Any) returns Any { return box.clone() }
 
+pack_any_holder := func(box: Any) returns AnyHolder {
+    return AnyHolder(value = box.clone())
+}
+
+pack_any_vector := func(box: Any) returns Vec(own Any) {
+    mut values := Vec(own Any).new()
+    values.push(own box.clone())
+    return values
+}
+
+test_any_helper_capture_in_holder := test_error("cannot return a borrow of local 'offset'") {
+    escape := func() returns AnyHolder {
+        offset := 2
+        callback: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+        return pack_any_holder(callback)
+    }
+    escape()
+}
+
+forward_any_holder := func(holder: AnyHolder) returns AnyHolder { return holder.clone() }
+
+test_any_helper_capture_through_local := test_error("cannot return a borrow of local 'offset'") {
+    escape := func() returns AnyHolder {
+        offset := 2
+        callback: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+        holder := pack_any_holder(callback)
+        return forward_any_holder(holder)
+    }
+    escape()
+}
+
+test_any_helper_capture_in_vec := test_error("cannot return a borrow of local 'offset'") {
+    escape := func() returns Vec(own Any) {
+        offset := 2
+        inner: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+        callback: AnyUnary = func(n: I64) returns I64 [own inner] { return inner(n) }
+        ref box: Any = callback
+        return pack_any_vector(box)
+    }
+    escape()
+}
+
+ignore_any_callback := func(_callback: AnyUnary) returns Any { return 42 }
+ignore_any_box := func(_box: Any) returns Any { return 42 }
+first_any_box := func(first: Any, _second: Any) returns Any { return first.clone() }
+
+independent_any_result := func(choice: I64) returns Any {
+    offset := choice + 1
+    callback: AnyUnary = func(n: I64) returns I64 [offset] { return n + offset }
+    if choice == 0 { return ignore_any_callback(callback) }
+    ref box: Any = callback
+    if choice == 1 { return ignore_any_box(box) }
+    answer := 42
+    return first_any_box(answer, box)
+}
+
+pack_owned_callback := func(offset: I64) returns AnyHolder {
+    callback: AnyUnary = func(n: I64) returns I64 [own offset] { return n + offset }
+    return pack_any_holder(callback)
+}
+
+test_any_helper_independent_results := test() {
+    for choice in 0..3 {
+        result := independent_any_result(choice)
+        assert_eq(I64, result.as_ref(I64).unwrap(), 42)
+    }
+    holder := pack_owned_callback(2)
+    ref recovered: AnyUnary = holder.value.as_ref(AnyUnary).unwrap()
+    assert_eq(I64, recovered(40), 42)
+}
+
 test_any_clone_capture_in_field := test_error("cannot return a borrow of local 'offset'") {
     escape := func() returns AnyHolder {
         offset := 2

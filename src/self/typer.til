@@ -9336,6 +9336,8 @@ priv finalize_decl_binding := proc(mut scope: TypeScope, mut stmt: Expr, in_type
                     if aggregate_borrows_type(scope, stmt.til_type(), "", ctx) { crr.deposited = true }
                 }
                 decl_b.borrow_roots = carried_roots
+            } else if carries_erased_capture(scope, stmt.til_type(), ctx.symbols) {
+                copy_capture_roots(scope, rhs, ctx.symbols, decl_b.borrow_roots)
             }
         }
         // #302: record that this binding's value is an allocation ADDRESS.
@@ -12950,7 +12952,8 @@ priv fcall_is_interface_clone := func(e: Expr, scope: TypeScope, symbols: Symbol
 // borrowed. Any can also own a closure with borrowed captures. `ref`
 // interface fields are the callers' own branch.
 priv value_field_carries_borrow := func(scope: TypeScope, fld: Declaration, symbols: SymbolPool) returns Bool {
-    if type_is_interface(fld.til_type, scope, symbols) { return decl_type_name_ref(fld, symbols) == "Any" }
+    if carries_erased_capture(scope, fld.til_type, symbols) { return true }
+    if type_is_interface(fld.til_type, scope, symbols) { return false }
     return type_carries_borrow_t(scope, fld.til_type, symbols)
 }
 
@@ -13026,7 +13029,7 @@ priv return_escape_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool)
                     collect_direct_return_borrow_source(scope, arg_o.unwrap(), symbols, out)
                 }
                 if fd.ref_return_carried_params.band(bit) != 0 {
-                    roots := carried_roots_of(scope, expr_borrow_roots(scope, arg_o.unwrap(), symbols), "", symbols)
+                    roots := carried_call_roots(scope, fd, p, arg_o.unwrap(), symbols)
                     for r : BorrowRoot in roots {
                         mut cr := r.clone()
                         cr.carried = true
@@ -13078,7 +13081,7 @@ priv report_local_return_roots := proc(scope: TypeScope, stmt: Expr, tn: Str, ro
         b_o := lookup_binding_at(scope, r, ctx.symbols)
         if b_o.is_none() { continue }
         ref b : TypeBinding = b_o.unwrap()
-        if tn == "Any" && r.captured && b.is_param {
+        if r.captured && b.is_param && carries_erased_capture(scope, stmt.children[0].til_type(), ctx.symbols) {
             stmt.type_error(format("returned closure borrows captured parameter '", b.name,
                 "'; capture it as 'own ", b.name, "' if the closure escapes"), ctx)
             reported.add(own r.name.clone())
@@ -14004,6 +14007,31 @@ priv mut carries_borrow_no := Set(Str).new()
 // Template-carried refs are also relevant to ABI decisions, which deliberately
 // exclude callable captures. Keep them separate from the broader result memo.
 priv mut ref_type_arg_carriers := Set(Str).new()
+// An owned Any can contain a closure. This is separate from ref fields:
+// its owner needs capture tracking, but its storage still moves by value.
+priv mut erased_capture_carriers := Set(Str).new()
+
+priv carries_erased_capture := func(scope: TypeScope, t: Type, symbols: SymbolPool) returns Bool {
+    if is_named_type(t).not() { return false }
+    return erased_capture_carriers.has(resolve_type_alias(scope, type_name_ref(t, symbols), symbols))
+}
+
+priv owns_erased_capture := func(def: Expr, scope: TypeScope, symbols: SymbolPool) returns Bool {
+    switch def.node_type {
+    case .StructDef(sd):
+        for field: Declaration in sd.fields {
+            if field.own_type.is(OwnType.Ref) { continue }
+            if carries_erased_capture(scope, field.til_type, symbols) { return true }
+        }
+    case .EnumDef(ed):
+        for variant: VariantDef in ed.variants {
+            if variant.payload_ref.or(variant.payload_type.is_empty()) { continue }
+            if erased_capture_carriers.has(resolve_type_alias(scope, variant.payload_type, symbols)) { return true }
+        }
+    case:
+    }
+    return false
+}
 
 priv type_contains_callable_value := func(scope: TypeScope, name: Str, mut visited: Set(Str), symbols: SymbolPool, slots_only: Bool = false) returns Bool {
     if name.len() == 0 { return false }
@@ -14115,18 +14143,33 @@ priv carries_borrow_memo_clear := func(scope: TypeScope, ctx: Context) {
     carries_borrow_yes.clear()
     carries_borrow_no.clear()
     ref_type_arg_carriers.clear()
+    erased_capture_carriers.clear()
+    erased_capture_carriers.add(own "Any")
     // A raw allocation hides element layout, but the recorded template
     // application still describes the borrows carried by its elements.
     mut changed := true
     while changed {
         changed = false
+        for sym: Sym in scope.struct_defs.keys {
+            ref name: Str = ctx.symbols.resolve(sym)
+            if erased_capture_carriers.has(name) { continue }
+            if owns_erased_capture(scope.struct_defs[sym].unwrap(), scope, ctx.symbols) {
+                erased_capture_carriers.add(own name.clone())
+                changed = true
+            }
+        }
         for name, application : Expr in ctx.type_gen_binding_sources {
-            if ref_type_arg_carriers.has(name).or(scope.get_struct(name, ctx.symbols).is_none()) { continue }
+            if scope.get_struct(name, ctx.symbols).is_none() { continue }
             for i in 1..application.children.len() {
                 mut borrowed := get_ref_arg(application, i)
                 switch application.children[i].node_type {
                 case .Ident(id):
                     ref argument_type : Str = resolve_type_alias(scope, id.ident_name(ctx.symbols.names), ctx.symbols)
+                    if borrowed.not() && erased_capture_carriers.has(argument_type) && erased_capture_carriers.has(name).not() {
+                        erased_capture_carriers.add(own name.clone())
+                        changed = true
+                    }
+                    if ref_type_arg_carriers.has(name) { continue }
                     // An owning interface element owns its payload. A ref
                     // argument, in contrast, carries the payload's owner.
                     if type_name_is_interface(scope, argument_type, ctx.symbols).not() {
@@ -14135,7 +14178,7 @@ priv carries_borrow_memo_clear := func(scope: TypeScope, ctx: Context) {
                     }
                 case:
                 }
-                if borrowed { ref_type_arg_carriers.add(own name.clone()); changed = true; break }
+                if borrowed && ref_type_arg_carriers.has(name).not() { ref_type_arg_carriers.add(own name.clone()); changed = true }
             }
         }
     }
@@ -14362,6 +14405,17 @@ priv copy_capture_roots := func(scope: TypeScope, source: Expr, symbols: SymbolP
     }
 }
 
+// An owned copy of an erased payload retains only its captures. An
+// actual borrow (e.g. as_ref's Option(ref T)) still needs the slot too.
+priv carried_call_roots := func(scope: TypeScope, fd: FunctionDef, param: Declaration, arg: Expr, symbols: SymbolPool) returns Vec(BorrowRoot) {
+    if decl_type_name_ref(param, symbols) == "Any" && fdef_return_carries_borrow(fd, scope, symbols).not() {
+        mut captures := Vec(BorrowRoot).new()
+        copy_capture_roots(scope, arg, symbols, captures)
+        return captures
+    }
+    return carried_roots_of(scope, expr_borrow_roots(scope, arg, symbols), "", symbols)
+}
+
 expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) returns Vec(BorrowRoot) {
     mut out := Vec(BorrowRoot).new()
     switch e.node_type {
@@ -14521,21 +14575,16 @@ expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) return
             }
             for pi, parameter: Declaration in cfd.sig.params {
                 pb := summary_param_bit(pi)
-                // A callback parameter can be boxed in a local before
-                // cloning, before that local is typed in the summary pass.
-                if cfd.sig.return_type == "Any" && cfd.sig.return_own_type.is(OwnType.Ref).not() {
-                    if cfd.ref_return_carried_params.band(pb) != 0 || decl_type_name_ref(parameter, symbols) == "Any" || type_is_callable_storage(declaration_resolved_type(parameter, scope, symbols)) {
-                        actual := fcall_arg_for_param(e, pi, scope, symbols)
-                        if actual.is_some() { copy_capture_roots(scope, actual.unwrap(), symbols, out) }
-                    }
-                    continue
-                }
                 mut relevant := cfd.ref_return_params.band(pb)
                 relevant = relevant.bor(cfd.ref_return_into_params.band(pb))
                 relevant = relevant.bor(cfd.ref_return_carried_params.band(pb))
                 if relevant == 0 { continue }
                 arg_o := fcall_arg_for_param(e, pi, scope, symbols)
                 if arg_o.is_none() { continue }
+                if cfd.sig.return_type == "Any" && cfd.sig.return_own_type.is(OwnType.Ref).not() {
+                    copy_capture_roots(scope, arg_o.unwrap(), symbols, out)
+                    continue
+                }
                 // #354: each relation maps to what it actually reaches.
                 // alias: the return IS (part of) the argument's value --
                 // its full roots. into: the return carries a pointer INTO
@@ -14558,7 +14607,7 @@ expr_borrow_roots := func(scope: TypeScope, e: Expr, symbols: SymbolPool) return
                     for r : BorrowRoot in temporary_owner_roots(scope, arg_o.unwrap(), symbols) { push_root_unique(out, r) }
                 }
                 if cfd.ref_return_carried_params.band(pb) != 0 {
-                    subc := carried_roots_of(scope, expr_borrow_roots(scope, arg_o.unwrap(), symbols), "", symbols)
+                    subc := carried_call_roots(scope, cfd, parameter, arg_o.unwrap(), symbols)
                     for r : BorrowRoot in subc { push_root_unique(out, r) }
                 }
             }
@@ -15500,9 +15549,13 @@ priv summary_generic_ref_ctor_arg := func(e: Expr, ctx: Context) returns Option(
 priv summary_fdef_return_carries_borrow := func(fdef: FunctionDef, scope: TypeScope, ctx: Context) returns Bool {
     // The generated Any.clone is handled at the call site. Giving it
     // the generic aggregate-copy summary ties the copy to the old slot.
-    if fdef.sig.return_type == "Any" { return fdef.auto_generated.not() }
+    if fdef.sig.return_type == "Any" && fdef.sig.return_own_type.is(OwnType.Ref).not() { return fdef.auto_generated.not() }
     if fdef_return_carries_borrow(fdef, scope, ctx.symbols) { return true }
     if fdef.sig.return_type.len() == 0 { return false }
+    // A holder or collection can return an erased closure even when its
+    // layout has no ref fields. Summarize the body to find which inputs
+    // actually reach that result, including through local deposits.
+    if erased_capture_carriers.has(resolve_type_alias(scope, fdef.sig.return_type, ctx.symbols)) { return true }
     dep_o := summary_generic_dep_def(ctx, fdef.sig.return_type)
     if dep_o.is_none() { return false }
     ref dep : Expr = dep_o.unwrap()
@@ -15641,13 +15694,13 @@ priv summary_expr_bits := func(e: Expr, roots: Map(Str, RootBits), scope: TypeSc
     case .FCall:
         // An erased callback can still reach its borrowed captures. The
         // copy does not alias the source box or its callback slot.
-        if fcall_is_interface_clone(e, scope, symbols) {
+        if rhs_is_clone_fcall(e, symbols) {
             actual := fcall_arg_for_param(e, 0, scope, symbols)
-            if actual.is_none() { return RootBits() }
-            ref arg: Expr = actual.unwrap()
-            if summary_receiver_type(arg, scope, self_type, params, symbols) != "Any" { return RootBits() }
-            source := summary_expr_bits(arg, roots, scope, self_type, params, symbols, ctx)
-            return RootBits(into = source.into, carried = source.alias.bor(source.carried))
+            if actual.is_some() && summary_receiver_type(actual.unwrap(), scope, self_type, params, symbols) == "Any" {
+                source := summary_expr_bits(actual.unwrap(), roots, scope, self_type, params, symbols, ctx)
+                return RootBits(carried = source.all())
+            }
+            if fcall_is_interface_clone(e, scope, symbols) { return RootBits() }
         }
         // Missing generated methods are materialized during body typing. Their
         // clone contract is already known before then, unlike a custom clone.
@@ -15793,7 +15846,7 @@ priv summary_generated_clone_arg := func(e: Expr, scope: TypeScope, self_type: S
     def := scope.get_struct(owner, symbols)
     if def.is_none() { return Option(ref Expr).None }
     if name_is_interface(owner, scope, symbols) { return Option(ref Expr).None }
-    if type_carries_borrow(scope, owner, symbols).not() { return Option(ref Expr).None }
+    if erased_capture_carriers.has(owner).or(type_carries_borrow(scope, owner, symbols)).not() { return Option(ref Expr).None }
     clone := find_namespace_func(def.unwrap(), "clone", scope, symbols)
     if clone.is_some() {
         if funcdef_of(clone.unwrap()).auto_generated.not() { return Option(ref Expr).None }
@@ -16016,7 +16069,7 @@ priv summary_fcall_deposits := func(e: Expr, mut roots: Map(Str, RootBits), mut 
                 src_arg_o := summary_fcall_arg_for_param(e, cfd, dsrc, scope, symbols)
                 if src_arg_o.is_none() { continue }
                 sink_bits := summary_effect_sink_bits(sink_arg_o.unwrap(), roots, scope, self_type, receivers, symbols, ctx)
-                src_bits := summary_expr_bits(src_arg_o.unwrap(), roots, scope, self_type, params, symbols, ctx)
+                src_bits := summary_expr_bits(src_arg_o.unwrap(), roots, scope, self_type, receivers, symbols, ctx)
                 acc.m = acc.m.bor(deposit_cross(sink_bits.all(), src_bits.all()))
                 if cfd.deposit_borrow_matrix.band(deposit_bit(dsink, dsrc)) != 0 {
                     acc.borrowed = acc.borrowed.bor(deposit_cross(sink_bits.all(), src_bits.alias))
@@ -16306,7 +16359,7 @@ priv summary_walk := func(e: Expr, mut roots: Map(Str, RootBits), mut acc: Depos
         if summary_target_expr_global(e.children[0], acc, scope, self_type, receivers, ctx) { acc.global.global_storage = true }
         summary_fcall_deposits(e.children[0], roots, acc, scope, self_type, params, receivers, symbols, ctx)
         summary_note_retained(e.children[0], roots, acc, scope, self_type, params, symbols, ctx)
-        return summary_expr_bits(e.children[0], roots, scope, self_type, params, symbols, ctx)
+        return summary_expr_bits(e.children[0], roots, scope, self_type, receivers, symbols, ctx)
     case .Decl(d):
         // A BORROW forwards its roots whole: the binding IS a window onto
         // them. #357: an OWNED local of a borrow-carrying type built by a
@@ -16332,7 +16385,7 @@ priv summary_walk := func(e: Expr, mut roots: Map(Str, RootBits), mut acc: Depos
                     }
                 }
                 if roots.has(d.name).and(rhs_is_payload_binding(e.children[0], symbols)) { return RootBits() }
-                db := summary_expr_bits(e.children[0], roots, scope, self_type, params, symbols, ctx)
+                db := summary_expr_bits(e.children[0], roots, scope, self_type, receivers, symbols, ctx)
                 if d.ref_slot_explicit.and(d.is_mut.not()) {
                     // The extra receivers are unique, unshadowed top-level
                     // struct locals discovered by summary_receiver_declarations.
@@ -16342,7 +16395,7 @@ priv summary_walk := func(e: Expr, mut roots: Map(Str, RootBits), mut acc: Depos
                 }
                 if db.is_zero().not() { roots.set(d.name, own db.clone()) }
             } else if e.children[0].node_type.is(NodeType.FCall) {
-                db := summary_expr_bits(e.children[0], roots, scope, self_type, params, symbols, ctx)
+                db := summary_expr_bits(e.children[0], roots, scope, self_type, receivers, symbols, ctx)
                 if db.is_zero().not() {
                     // Typer-emitted temps are left alone. A hoist holds
                     // the very value the expression produced, and the
@@ -16374,7 +16427,7 @@ priv summary_walk := func(e: Expr, mut roots: Map(Str, RootBits), mut acc: Depos
         // #393: `hs = rhs` unions the source's carrying relations into the
         // target; a parameter target is a deposit the caller can observe.
         if e.children.len() > 0 {
-            src_bits := summary_expr_bits(e.children[0], roots, scope, self_type, params, symbols, ctx)
+            src_bits := summary_expr_bits(e.children[0], roots, scope, self_type, receivers, symbols, ctx)
             rebinds := summary_assignment_rebinds(ad.name, e.children[0], scope, self_type, params, receivers, ctx)
             if rebinds {
                 if summary_target_expr_global(e.children[0], acc, scope, self_type, receivers, ctx) {
@@ -16400,7 +16453,7 @@ priv summary_walk := func(e: Expr, mut roots: Map(Str, RootBits), mut acc: Depos
         // #432: not into a VALUE interface field -- the box stored there
         // owns its payload (value_field_carries_borrow).
         if e.children.len().gte(2).and(summary_fieldassign_stores_no_borrow(e, scope, self_type, receivers, symbols).not()) {
-            src_bits := summary_expr_bits(e.children[1], roots, scope, self_type, params, symbols, ctx)
+            src_bits := summary_expr_bits(e.children[1], roots, scope, self_type, receivers, symbols, ctx)
             if src_bits.is_zero().not() {
                 if acc.retain_mask.neq(0).and(summary_fieldassign_targets_ref(e, scope, self_type, receivers, symbols)) {
                     acc.retained = acc.retained.bor(summary_ctor_wrap(src_bits).into)
