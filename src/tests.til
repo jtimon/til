@@ -2643,6 +2643,7 @@ main := proc(args: ..Str) returns I64 {
     // The cases of test/typer_errors.til, moved a batch at a time (#526).
     add_both(tests, "test/test_error/typer.til", flags)
     add_both(tests, "test/test_error/type_arg_qualifiers.til", flags)
+    add_both(tests, "test/test_error/capture_forwarding.til", flags)
     // ...and one whose body is NOT rejected that way is an error itself, on
     // both backends: an expectation nothing met (wrong message, line or
     // column), an error nothing expected.

@@ -1,0 +1,54 @@
+mode test
+import("MyAltVec")
+
+OwnedContract := interface { values := func(self: OwnedContract) returns MyAltVec(own OwnedContract) }
+WrongOwned := struct implements OwnedContract {
+    n := 1
+namespace:
+    values := func(_self: WrongOwned) returns MyAltVec(own WrongOwned) { return MyAltVec(own WrongOwned).new() }
+}
+test_owned_result_signature := test_error("alt_vec_default_errors.til:8:15: does not match the signature") {}
+
+RefContract := interface { values := func(self: RefContract) returns MyAltVec(ref RefContract) }
+WrongRef := struct implements RefContract {
+    n := 1
+namespace:
+    values := func(_self: WrongRef) returns MyAltVec(ref WrongRef) { return MyAltVec(ref WrongRef).new() }
+}
+test_ref_result_signature := test_error("alt_vec_default_errors.til:16:15: does not match the signature") {}
+
+Contract := interface {
+    required := func(self: Contract) returns MyAltVec(ref Contract)
+    defaulted := func(self: Contract) returns MyAltVec(ref Contract) {
+        mut result := MyAltVec(ref Contract).new()
+        result.push(self)
+        return result
+    }
+}
+Item := struct implements Contract {
+    n := 1
+namespace:
+    required := func(self: Item) returns MyAltVec(ref Contract) {
+        mut result := MyAltVec(ref Contract).new()
+        result.push(self)
+        return result
+    }
+}
+test_required_borrow_of_local := test_error("1: cannot return a borrow of local 'owner'") {
+    bad := func() returns MyAltVec(ref Contract) { owner: Contract = Item(); return owner.required() }
+    _ := bad
+}
+test_default_borrow_of_local := test_error("1: cannot return a borrow of local 'owner'") {
+    bad := func() returns MyAltVec(ref Contract) { owner: Contract = Item(); return owner.defaulted() }
+    _ := bad
+}
+
+OptionalContract := interface {
+    borrowed := func(self: OptionalContract) returns Option(ref OptionalContract) {
+        return Option(ref OptionalContract).Some(self)
+    }
+}
+OptionalItem := struct implements OptionalContract { n := 1 }
+test_default_borrowed_payload := test_error(
+    "alt_vec_default_errors.til:48:50: has a 'ref' payload",
+    "alt_vec_default_errors.til:48:9: cannot return a borrow of the temporary result") {}

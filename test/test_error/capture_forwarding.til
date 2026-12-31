@@ -1,0 +1,60 @@
+mode test
+import("../imports/capture_fields")
+
+test_forwarding_writes := test() {
+    cell: I64 = 123
+    read := Counts()
+    mut counts := Counts()
+    mut other := Counts()
+    simple := SimpleCapture(cell=cell, counts=counts)
+    ref mut original: Counts = simple_counts(simple)
+    original.drops++
+    mut capture := Capture(cell=cell, read=read, counts=counts, other=other)
+    ref mut target: Counts = capture_counts(capture)
+    target.drops++
+    const ref mut fixed: Counts = forward_counts(capture)
+    fixed.drops++
+    capture_counts(capture).drops++
+    forward_counts(capture).drops++
+    ref whole: Capture = identity_capture(capture)
+    ref mut through_whole: Counts = capture_counts(whole)
+    through_whole.drops++
+    ref mut selected: Counts = choose_counts(capture, true)
+    selected.drops++
+    ref mut alternative: Counts = choose_counts(capture, false)
+    alternative.drops++
+    nested := Nested(capture=capture.clone())
+    ref mut inner: Counts = nested_counts(nested)
+    inner.drops++
+    linked := Linked(capture=capture)
+    ref mut indirect: Counts = linked_counts(linked)
+    indirect.drops++
+    assert(cell == 123 && read.drops == 0 && counts.drops == 9 && other.drops == 1)
+}
+
+// These depend on write effects propagated through opaque callbacks. Keep
+// this unit free of early type errors so the compiler reaches that pass.
+test_capture_opaque_callback := test_error("7:12: 'cell' is an immutable binding", "7:12: 'read' is an immutable binding") {
+    cell: I64 = 123
+    read := Counts()
+    mut counts := Counts()
+    mut other := Counts()
+    capture := Capture(cell=cell, read=read, counts=counts, other=other)
+    ref mut target: Counts = mixed_capture(capture_counts, capture, true)
+    target.drops++
+    other.drops++
+}
+test_capture_opaque_second_source := test_error(
+    "9:12: 'right_cell' is an immutable binding", "9:12: 'read' is an immutable binding",
+    "9:12: 'right' is an immutable binding") {
+    left_cell: I64 = 1
+    right_cell: I64 = 2
+    read := Counts()
+    mut counts := Counts()
+    mut other := Counts()
+    left := Capture(cell=left_cell, read=read, counts=counts, other=other)
+    right := Capture(cell=right_cell, read=read, counts=counts, other=other)
+    ref mut target: Counts = mixed_sources(capture_counts, left, right, true)
+    target.drops++
+    other.drops++
+}

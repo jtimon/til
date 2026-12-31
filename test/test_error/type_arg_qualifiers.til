@@ -1,4 +1,43 @@
 mode test
+import("../imports/capture_fields")
+
+test_capture_readonly_return := test_error("1: cannot return a writable reference") {
+    bad := func(capture: Capture) returns ref mut Counts { return capture.read }
+    _ := bad
+}
+
+test_capture_immutable_counts := test_error("5:53: cannot initialize writable field 'counts'", "7:12: 'counts' is an immutable binding") {
+    cell: I64 = 123
+    read := Counts()
+    counts := Counts()
+    mut other := Counts()
+    capture := Capture(cell=cell, read=read, counts=counts, other=other)
+    ref mut target: Counts = capture_counts(capture)
+    target.drops++
+    other.drops++
+}
+
+test_capture_immutable_alternative := test_error("5:67: cannot initialize writable field 'other'", "7:12: 'other' is an immutable binding") {
+    cell: I64 = 123
+    read := Counts()
+    mut counts := Counts()
+    other := Counts()
+    capture := Capture(cell=cell, read=read, counts=counts, other=other)
+    ref mut target: Counts = choose_counts(capture, true)
+    target.drops++
+}
+
+test_capture_forwarded_readonly_cell := test_error("1: redundant 'mut' on local 'cell'") {
+    mut cell: I64 = 123
+    read := Counts()
+    mut counts := Counts()
+    mut other := Counts()
+    capture := Capture(cell=cell, read=read, counts=counts, other=other)
+    ref mut target: Counts = forward_counts(capture)
+    target.drops++
+    other.drops++
+    println(cell)
+}
 
 Draw := interface { draw := func(self: Draw) returns Str }
 Extra := interface { extra := func(self: Extra) returns I64 }

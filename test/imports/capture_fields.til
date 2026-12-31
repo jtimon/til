@@ -1,0 +1,34 @@
+mode lib
+
+Counts := struct { drops: I64 = 0 }
+SimpleCapture := struct { const ref cell: I64; const ref mut counts: Counts }
+Capture := struct {
+    const ref cell: I64
+    const ref read: Counts
+    const ref mut counts: Counts
+    const ref mut other: Counts
+}
+Nested := struct { capture: Capture }
+Linked := struct { const ref mut capture: Capture }
+
+simple_counts := func(capture: SimpleCapture) returns ref mut Counts { return capture.counts }
+capture_counts := func(capture: Capture) returns ref mut Counts { return capture.counts }
+identity_capture := func(capture: Capture) returns ref Capture { return capture }
+forward_counts := func(capture: Capture) returns ref mut Counts { return capture_counts(capture) }
+choose_counts := func(capture: Capture, first: Bool) returns ref mut Counts {
+    if first { return capture.counts }
+    return capture.other
+}
+nested_counts := func(value: Nested) returns ref mut Counts { return value.capture.counts }
+linked_counts := func(value: Linked) returns ref mut Counts { return value.capture.counts }
+
+Opaque := func(Capture) returns ref mut Counts
+mixed_capture := func(action: Opaque, capture: Capture, known: Bool) returns ref mut Counts {
+    if known { return capture_counts(capture) }
+    return action(capture)
+}
+
+mixed_sources := func(action: Opaque, known: Capture, unknown: Capture, first: Bool) returns ref mut Counts {
+    if first { return known.counts }
+    return action(unknown)
+}
