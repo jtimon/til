@@ -1,0 +1,9 @@
+mode test
+
+Item := struct { label := format("owned") }
+make_bad := macro(T: Type) returns FuncDef {
+    return func(own local: T) returns ref T { return local }
+}
+bad := make_bad(Item)
+
+test_borrow_from_consumed_parameter := test_error("template_owned_return.til:5: cannot return a reference into owned parameter 'local'") {}

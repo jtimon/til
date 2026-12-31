@@ -1,0 +1,4 @@
+mode cli
+Draw := interface { draw := func(self: Draw) returns Str }
+bad := func<N: I64 implements Draw>() returns I64 { return N }
+main := proc() {}

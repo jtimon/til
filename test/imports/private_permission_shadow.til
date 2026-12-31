@@ -1,0 +1,4 @@
+mode test
+
+priv type_arg_is_ref_mut := func(type: Type) returns Bool { return type.is(Type.Unknown).not() }
+test_ordinary_private_function := test() { assert(type_arg_is_ref_mut(I64)) }

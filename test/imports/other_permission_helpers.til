@@ -1,0 +1,8 @@
+mode lib
+
+// The same private query name must resolve in this module too.
+priv type_arg_is_ref_mut := core_func(type: Type) returns Bool {}
+OtherPermissionProbe := macro(T: Type) returns StructDef {
+    if type_arg_is_ref_mut(T) { return struct { writable := true } }
+    else { return struct { writable := false } }
+}

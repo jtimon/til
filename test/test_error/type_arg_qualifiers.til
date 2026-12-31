@@ -1,6 +1,12 @@
 mode test
 import("../imports/capture_fields")
 
+priv type_arg_is_ref_mut := core_func(type: Type) returns Bool {}
+test_query_requires_compile_time_type := test_error("1: type_arg_is_ref_mut requires a compile-time type argument") {
+    bad := func(value: Type) returns Bool { return type_arg_is_ref_mut(value) }
+    _ := bad
+}
+
 test_capture_readonly_return := test_error("1: cannot return a writable reference") {
     bad := func(capture: Capture) returns ref mut Counts { return capture.read }
     _ := bad
@@ -48,6 +54,11 @@ namespace:
 }
 
 check_bound := func<T: Type implements Draw>(_value: T) returns Bool { return true }
+check_invalid_bound := func<T: Type implements I64>(_value: T) returns Bool { return true }
+test_non_interface_bound := test_error("2: which is not an interface") {
+    value := Good()
+    println(value.check_invalid_bound())
+}
 check_legacy := func(T: Type implements Draw, _value: T) returns Bool { return true }
 check_two := func<T implements Draw, Extra>(_value: T) returns Bool { return true }
 

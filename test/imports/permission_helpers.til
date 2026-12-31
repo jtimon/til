@@ -1,0 +1,17 @@
+mode lib
+
+priv type_arg_is_ref_mut := core_func(type: Type) returns Bool {}
+
+PermissionProbe := macro(T: Type) returns StructDef {
+    if type_arg_is_ref_mut(T) { return struct { writable := true } }
+    else { return struct { writable := false } }
+}
+PermissionForward := macro(T: Type) returns StructDef {
+    return struct { probe := PermissionProbe(T)() }
+}
+PermissionQuery := macro(T: Type) returns FuncDef {
+    return func() returns Bool { return type_arg_is_ref_mut(T) }
+}
+PermissionReadQuery := macro(T: Type) returns FuncDef {
+    return func() returns Bool { return type_arg_is_ref(T) }
+}

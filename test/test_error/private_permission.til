@@ -1,0 +1,32 @@
+mode test
+import("../imports/permission_helpers")
+import("../imports/other_permission_helpers")
+
+Alias := I64
+writable_query := PermissionQuery(ref mut Alias)
+read_query := PermissionQuery(ref Alias)
+owned_query := PermissionQuery(Alias)
+nested_query := PermissionQuery(ref mut Vec(Str))
+ordinary_ref_query := PermissionReadQuery(ref mut Alias)
+
+test_permission_queries := test() {
+    assert(writable_query())
+    assert(read_query().not())
+    assert(owned_query().not())
+    assert(nested_query())
+    assert(ordinary_ref_query())
+    writable := PermissionProbe(ref mut Alias)()
+    readonly := PermissionProbe(ref Alias)()
+    owned := PermissionProbe(Alias)()
+    assert(writable.writable && readonly.writable.not() && owned.writable.not())
+    forward_writable := PermissionForward(ref mut Alias)()
+    forward_readonly := PermissionForward(ref Alias)()
+    assert(forward_writable.probe.writable && forward_readonly.probe.writable.not())
+    other_writable := OtherPermissionProbe(ref mut Alias)()
+    other_readonly := OtherPermissionProbe(ref Alias)()
+    assert(other_writable.writable && other_readonly.writable.not())
+}
+
+test_query_is_file_private := test_error("1: undefined function 'type_arg_is_ref_mut'") {
+    assert(type_arg_is_ref_mut(I64))
+}
