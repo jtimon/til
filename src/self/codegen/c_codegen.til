@@ -2438,41 +2438,6 @@ priv builder_emit_loc_region := proc(f: COutput, ctx: Context) {
     if wrote { f.write("\n") }
 }
 
-priv collect_dyn_has_methods := proc(e: Expr, mut methods: Vec(Str), symbols: SymbolPool) {
-    if e.node_type.is(NodeType.FCall) {
-        if e.children.len() >= 3 {
-            switch e.children[0].node_type {
-            case .Ident(cname):
-                if cname.ident_name(symbols.names) == "dyn_has_method" {
-                    switch e.children[2].node_type {
-                    case .Literal(Literal.Str(method)):
-                        mut found := false
-                        for existing : Str in methods {
-                            if existing == method { found = true }
-                        }
-                        if found.not() {
-                            methods.push(own method.clone())
-                        }
-                    case:
-                    }
-                }
-            case:
-            }
-        }
-    }
-    if e.node_type.is(NodeType.StructDef).or(e.node_type.is(NodeType.EnumDef)) {
-        ref cdh_ns : Vec(Declaration) = def_ns_decls(e)
-        for cdh_d : Declaration in cdh_ns {
-            if cdh_d.default_value.is_some() {
-                collect_dyn_has_methods(cdh_d.default_expr(), methods, symbols)
-            }
-        }
-    }
-    for e_ci : Expr in e.children {
-        collect_dyn_has_methods(e_ci, methods, symbols)
-    }
-}
-
 // Emit layer
 priv emit_stmt_decl := proc(f: COutput, e: Expr, depth: I32, mut ctx: Context) {
     if e.children.len() == 0 { return }
@@ -12403,7 +12368,7 @@ priv emit_monolithic_header_lp := proc(f: COutput, mut lp: LoadedProgram) {
     // prototypes have a single emitter now.
 }
 
-priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: LoadedProgram) {
+priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: LoadedProgram, helpers: CHelpers) {
     // Forward-declare struct/enum namespace methods and top-level functions
     if lp.skip_core.not() {
         for u : ProgramUnit in lp.core_units {
@@ -12543,12 +12508,7 @@ priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: Loade
     f.write("\n")
 
     // Forward declarations for dyn_call dispatch functions
-    mut dyn_methods := Vec(DynCallInfo).new()
-    for upath : Str in lp.unit_paths() {
-        ref iu : ImportUnit = lp.ctx.imported[upath]
-        collect_dyn_methods(iu.ast, dyn_methods, lp.ctx.symbols)
-    }
-    for info : DynCallInfo in dyn_methods {
+    for info : DynCallInfo in helpers.calls {
         // The definitions live in the program partition, never the shared core.
         local_dispatch := info.by_id && lp.ctx.builder_core_c_prefix.len() > 0
         if local_dispatch { f.write("#ifndef TIL_CORE_ONLY\n") }
@@ -12719,26 +12679,16 @@ priv emit_all_forward_declarations := proc(f: COutput, mode: Mode, mut lp: Loade
     }
     mut dyn_has_ret := "Bool *"
     if dyn_has_shallow { dyn_has_ret = "Bool" }
-    mut has_methods := Vec(Str).new()
-    for upath : Str in lp.unit_paths() {
-        ref iu : ImportUnit = lp.ctx.imported[upath]
-        collect_dyn_has_methods(iu.ast, has_methods, lp.ctx.symbols)
-    }
-    for method : Str in has_methods {
+    for method : Str in helpers.has_methods {
         f.write(builder_static_prefix(lp.ctx)).write(dyn_has_ret).write(" dyn_has_").write(method).write("(Str *type_name);\n")
     }
-    if has_methods.len() > 0 { f.write("\n") }
+    if helpers.has_methods.len() > 0 { f.write("\n") }
 
     // Forward declarations for vec builtin helpers
-    mut coll_infos := Vec(CollectionInfo).new()
-    for upath : Str in lp.unit_paths() {
-        ref iu : ImportUnit = lp.ctx.imported[upath]
-        collect_collection_builtins(iu.ast, coll_infos, lp.ctx.symbols)
-    }
-    for ci : CollectionInfo in coll_infos {
+    for ci : CollectionInfo in helpers.collections {
         f.write(builder_variadic_vec_ctype(lp.ctx, ci.type_name)).write(" *vec_of_").write(ci.type_name).write("(int count, ...);\n")
     }
-    if coll_infos.len() > 0 { f.write("\n") }
+    if helpers.collections.len() > 0 { f.write("\n") }
 }
 
 // Match emit_expr: a declaration and a borrowed slot do not adapt a
@@ -13895,12 +13845,7 @@ priv emit_interface_lifecycle_arm := proc(f: COutput, concrete: Str, info: DynCa
     f.write("}\n")
 }
 
-priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram) {
-    mut dyn_methods := Vec(DynCallInfo).new()
-    for upath : Str in lp.unit_paths() {
-        ref iu : ImportUnit = lp.ctx.imported[upath]
-        collect_dyn_methods(iu.ast, dyn_methods, lp.ctx.symbols)
-    }
+priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram, dyn_methods: Vec(DynCallInfo)) {
     for info : DynCallInfo in dyn_methods {
         ref method : Str = info.method
         emit_dyn_signature(f, info, lp.ctx)
@@ -14092,7 +14037,7 @@ priv emit_dyn_call_bodies := proc(f: COutput, mut lp: LoadedProgram) {
     }
 }
 
-priv emit_dyn_has_bodies := proc(f: COutput, lp: LoadedProgram) {
+priv emit_dyn_has_bodies := proc(f: COutput, lp: LoadedProgram, has_methods: Vec(Str)) {
 
     // Find dyn_has_method to check return_is_shallow
     mut dyn_has_shallow := false
@@ -14112,11 +14057,6 @@ priv emit_dyn_has_bodies := proc(f: COutput, lp: LoadedProgram) {
     }
     mut dyn_has_ret := "Bool *"
     if dyn_has_shallow { dyn_has_ret = "Bool" }
-    mut has_methods := Vec(Str).new()
-    for upath : Str in lp.unit_paths() {
-        ref iu : ImportUnit = lp.ctx.imported[upath]
-        collect_dyn_has_methods(iu.ast, has_methods, lp.ctx.symbols)
-    }
     for method : Str in has_methods {
         // Collect the arm type names first: with none, the parameter is
         // genuinely unread (the miss path is a plain `return 0`, a
@@ -14159,12 +14099,7 @@ priv emit_dyn_has_bodies := proc(f: COutput, lp: LoadedProgram) {
     }
 }
 
-priv emit_collection_helpers := proc(f: COutput, mut lp: LoadedProgram) {
-    mut coll_infos := Vec(CollectionInfo).new()
-    for upath : Str in lp.unit_paths() {
-        ref iu : ImportUnit = lp.ctx.imported[upath]
-        collect_collection_builtins(iu.ast, coll_infos, lp.ctx.symbols)
-    }
+priv emit_collection_helpers := proc(f: COutput, mut lp: LoadedProgram, coll_infos: Vec(CollectionInfo)) {
     for ci : CollectionInfo in coll_infos {
         et := ci.type_name
         et_len := et.len()
@@ -14936,6 +14871,12 @@ priv builder_ctype_def_kept := func(name: Str, ctx: Context) returns Bool {
 }
 
 builder_prepare_emit := proc(mut lp: LoadedProgram) {
+    // The interpreter's FFI bridge only needs the forward header.
+    mut helpers := CHelpers()
+    prepare_c_emit(lp, helpers)
+}
+
+priv prepare_c_emit := proc(mut lp: LoadedProgram, mut helpers: CHelpers) {
     // Every phase between init and here (lazy lowering, lifted lambdas,
     // monomorphization, garbager destructor insertion) may have APPENDED
     // top-level decls to a unit AST; an append that reallocs a children Vec
@@ -14959,7 +14900,7 @@ builder_prepare_emit := proc(mut lp: LoadedProgram) {
     // scope.lookup_func_symbol, and answering it before registration gets
     // a different, wrong answer (EvalHeap_clone and CtorArg_clone became
     // implicit declarations in til's own output).
-    builder_fill_emit_inventory(lp)
+    builder_fill_emit_inventory(lp, helpers)
     // Settled once so the definition pass, the forward-declaration pass
     // and the string-literal registrar all read the same answer.
     mut bpe_omitted := Set(Str).new()
@@ -14988,7 +14929,7 @@ builder_prepare_emit := proc(mut lp: LoadedProgram) {
     }
 }
 
-priv build := proc(mode: Mode, run_tests: Bool, c_output_path: Str, mut lp: LoadedProgram) returns I32 {
+priv build := proc(mode: Mode, run_tests: Bool, c_output_path: Str, mut lp: LoadedProgram, helpers: CHelpers) returns I32 {
     is_lib := mode.is_library
     lp.ctx.builder_static_ok = is_lib.or(mode.decls_only).not().and(lp.link_c_paths.len().eq(0))
     lp.ctx.builder_forward_declared = Set(Str).new()
@@ -15058,7 +14999,7 @@ priv build := proc(mode: Mode, run_tests: Bool, c_output_path: Str, mut lp: Load
     }
     if print_single_kept.or(print_flush_kept) { f.write("\n") }
 
-    emit_all_forward_declarations(f, mode, lp)
+    emit_all_forward_declarations(f, mode, lp, helpers)
 
     f.write(c_macro_deref_def())
 
@@ -15114,12 +15055,12 @@ priv build := proc(mode: Mode, run_tests: Bool, c_output_path: Str, mut lp: Load
     emit_function_bodies(f, mode, lp)
 
     if partitioned_output { f.write("#ifndef TIL_CORE_ONLY\n") }
-    emit_dyn_call_bodies(f, lp)
+    emit_dyn_call_bodies(f, lp, helpers.calls)
     // #326: each family is emitted only when the surviving AST names it.
     // dyn_fn's per-method `_dyn` wrappers and closure values exist solely
     // to fill its dispatch table, so they go with it.
     if builder_needs_reflect("dyn_fn", lp.ctx) { emit_dyn_fn_wrappers(f, lp) }
-    emit_dyn_has_bodies(f, lp)
+    emit_dyn_has_bodies(f, lp, helpers.has_methods)
     if builder_needs_reflect("dyn_size_of", lp.ctx) { emit_dyn_size_of_body(f, lp) }
     if builder_needs_reflect("dyn_storage_kind", lp.ctx) { emit_dyn_storage_kind_body(f, lp) }
     if builder_needs_reflect("struct_field_", lp.ctx) { emit_struct_introspection_bodies(f, lp) }
@@ -15141,7 +15082,7 @@ priv build := proc(mode: Mode, run_tests: Bool, c_output_path: Str, mut lp: Load
     if has_dyn_type_to_str2 {
         emit_dyn_type_to_str_body(f, lp)
     }
-    emit_collection_helpers(f, lp)
+    emit_collection_helpers(f, lp, helpers.collections)
 
     if run_tests {
         // Discover tests across every loaded user unit (matches the
@@ -15368,7 +15309,8 @@ priv c_drop_dead_defines := proc(c_path: Str, ext_h_path: Str, lib_prefix: Str,
 // types, imports, locations or specializations. Executables call the plain
 // C names; only a library needs the versioned symbol namespace.
 c_codegen_core := proc(mut lp: LoadedProgram, c_path: Str, library: Bool) returns I32 {
-    builder_prepare_emit(lp)
+    mut helpers := CHelpers()
+    prepare_c_emit(lp, helpers)
     if library {
         // The intermediate header is consumed before build opens the C file.
         if build_forward_header_lp(c_path, lp) != 0 { return 1 }
@@ -15376,7 +15318,7 @@ c_codegen_core := proc(mut lp: LoadedProgram, c_path: Str, library: Bool) return
     } else {
         lp.ctx.builder_core_c_prefix = c_lib_prefix(lp.core_stem())
     }
-    return build(lp.cur_mode, false, c_path, lp)
+    return build(lp.cur_mode, false, c_path, lp, helpers)
 }
 
 // The temporary MLIR bridge compiles only TIL_CORE_ONLY and ext.c from these
@@ -15384,11 +15326,12 @@ c_codegen_core := proc(mut lp: LoadedProgram, c_path: Str, library: Bool) return
 c_codegen_translate_runtime := proc(mut lp: LoadedProgram, c_path: Str, fwd_path: Str, lib_name: Str) returns I32 {
     saved_library := lp.cur_mode.is_library
     lp.cur_mode.is_library = true
-    builder_prepare_emit(lp)
+    mut helpers := CHelpers()
+    prepare_c_emit(lp, helpers)
     mut result := build_forward_header_lp(fwd_path, lp)
     if result == 0 {
         prepare_lib_c_namespace(lp, fwd_path, lib_name)
-        result = build(lp.cur_mode, lp.run_tests, c_path, lp)
+        result = build(lp.cur_mode, lp.run_tests, c_path, lp, helpers)
     }
     lp.cur_mode.is_library = saved_library
     return result
@@ -15396,13 +15339,14 @@ c_codegen_translate_runtime := proc(mut lp: LoadedProgram, c_path: Str, fwd_path
 
 c_codegen_translate_outputs := proc(mut lp: LoadedProgram, c_path: Str, fwd_path: Str, h_path: Str, til_path: Str, py_path: Str,
         jni_c_path: Str, java_path: Str, lib_name: Str, do_lib: Bool) returns I32 {
-    builder_prepare_emit(lp)
+    mut helpers := CHelpers()
+    prepare_c_emit(lp, helpers)
     mut result := build_forward_header_lp(fwd_path, lp)
     if result.eq(0).and(do_lib) {
         prepare_lib_c_namespace(lp, fwd_path, lib_name)
     }
     if result == 0 {
-        result = build(lp.cur_mode, lp.run_tests, c_path, lp)
+        result = build(lp.cur_mode, lp.run_tests, c_path, lp, helpers)
         if result == 0 {
             c_drop_dead_defines(c_path, format(lp.ext_c_path.strip_suffix(".c"), ".h"), lp.ctx.builder_lib_c_prefix,
                 lp.ctx.builder_runtime_c_prefix, lp.ctx.builder_core_c_prefix)
@@ -15432,6 +15376,14 @@ c_codegen_translate_outputs := proc(mut lp: LoadedProgram, c_path: Str, fwd_path
 // is a fact about C lowering, not about reachability, so it lives with the
 // C backend -- a future backend brings its own splicing rules and its own
 // answer, and neither inherits C's.
+
+// First-use order matters for reproducible C. Keep the lists local to
+// this translation and use them for both prototypes and definitions.
+priv CHelpers := struct {
+    calls := Vec(DynCallInfo).new()
+    has_methods := Vec(Str).new()
+    collections := Vec(CollectionInfo).new()
+}
 
 priv CollectionInfo := struct {
     type_name : Str
@@ -16493,78 +16445,106 @@ priv builder_is_private_reflect_query := func(name: Str, query: Str, owner: Str,
     return name == priv_c_name(def_o.unwrap().path, query)
 }
 
-priv builder_collect_reflect_inventory := proc(e: Expr, mut inv: Set(Str), scope: TypeScope, symbols: SymbolPool) {
+priv builder_collect_reflect_inventory := proc(e: Expr, mut inv: Set(Str), mut targets: Set(Str),
+        mut helpers: CHelpers, scope: TypeScope, symbols: SymbolPool) {
     switch e.node_type {
+    case .FCall:
+        if e.children.len() >= 2 {
+            switch e.children[0].node_type {
+            case .Ident(id): record_helper_call(e, id.ident_name(symbols.names), targets, helpers, symbols)
+            case:
+            }
+        }
     case .Ident(rid):
-        if builder_is_private_reflect_query(rid.ident_name(symbols.names), "struct_field_own_type", "struct_def_of", scope, symbols) {
+        ref name : Str = rid.ident_name(symbols.names)
+        if builder_is_private_reflect_query(name, "struct_field_own_type", "struct_def_of", scope, symbols) {
             builder_record_reflect_name("struct_field_own_type", inv)
         }
-        if builder_is_private_reflect_query(rid.ident_name(symbols.names), "struct_field_referent_mut", "struct_def_of", scope, symbols) {
+        if builder_is_private_reflect_query(name, "struct_field_referent_mut", "struct_def_of", scope, symbols) {
             builder_record_reflect_name("struct_field_referent_mut", inv)
         }
-        if builder_is_private_reflect_query(rid.ident_name(symbols.names), "enum_decl_tag_type", "enum_def_of", scope, symbols) {
+        if builder_is_private_reflect_query(name, "enum_decl_tag_type", "enum_def_of", scope, symbols) {
             builder_record_reflect_name("enum_decl_tag_type", inv)
             inv.add(own "enum_variant_")
         }
-        if builder_is_private_reflect_query(rid.ident_name(symbols.names), "enum_variant_payload_is_funcsig", "enum_def_of", scope, symbols) {
+        if builder_is_private_reflect_query(name, "enum_variant_payload_is_funcsig", "enum_def_of", scope, symbols) {
             builder_record_reflect_name("enum_variant_payload_is_funcsig", inv)
         }
-        if builder_is_private_reflect_query(rid.ident_name(symbols.names), "enum_variant_payload_ref_mut", "enum_def_of", scope, symbols) {
+        if builder_is_private_reflect_query(name, "enum_variant_payload_ref_mut", "enum_def_of", scope, symbols) {
             builder_record_reflect_name("enum_variant_payload_ref_mut", inv)
         }
-        if builder_is_private_reflect_query(rid.ident_name(symbols.names), "func_sig_return_ref_mut", "func_sig_of", scope, symbols) {
+        if builder_is_private_reflect_query(name, "func_sig_return_ref_mut", "func_sig_of", scope, symbols) {
             builder_record_reflect_name("func_sig_return_ref_mut", inv)
         }
-        if builder_is_private_reflect_query(rid.ident_name(symbols.names), "func_sig_return_origin_param", "func_sig_of", scope, symbols) {
+        if builder_is_private_reflect_query(name, "func_sig_return_origin_param", "func_sig_of", scope, symbols) {
             builder_record_reflect_name("func_sig_return_origin_param", inv)
         }
-        if builder_is_reflect_builtin_name(rid.ident_name(symbols.names)) {
-            builder_record_reflect_name(rid.ident_name(symbols.names), inv)
-        }
+        if builder_is_reflect_builtin_name(name) { builder_record_reflect_name(name, inv) }
     case:
     }
     if e.node_type.is(NodeType.StructDef).or(e.node_type.is(NodeType.EnumDef)) {
         ref cri_ns : Vec(Declaration) = def_ns_decls(e)
         for cri_d : Declaration in cri_ns {
             if cri_d.default_value.is_none() { continue }
-            builder_collect_reflect_inventory(cri_d.default_expr(), inv, scope, symbols)
+            builder_collect_reflect_inventory(cri_d.default_expr(), inv, targets, helpers, scope, symbols)
         }
     }
     for cri_c : Expr in e.children {
-        builder_collect_reflect_inventory(cri_c, inv, scope, symbols)
+        builder_collect_reflect_inventory(cri_c, inv, targets, helpers, scope, symbols)
     }
 }
-priv builder_collect_dyn_fn_targets := proc(e: Expr, mut targets: Set(Str), symbols: SymbolPool) {
-    if e.node_type.is(NodeType.FCall).and(e.children.len().gte(3)) {
-        mut is_dyn_fn := false
-        switch e.children[0].node_type {
-        case .Ident(dfn): is_dyn_fn = dfn.ident_name(symbols.names).eq("dyn_fn")
+
+// The reflection walk visits the same namespace defaults and children in
+// the same order as the helper emitters. Record each helper on first use.
+priv record_helper_call := func(e: Expr, callee: Str, mut targets: Set(Str), mut helpers: CHelpers, symbols: SymbolPool) {
+    if callee == "array" { panic(__LOC__, "array() literal reached C codegen unlowered") }
+    if callee == "vec" {
+        type_name := array_vec_elem_type_name(e, symbols)
+        if type_name.len() == 0 { return }
+        for existing : CollectionInfo in helpers.collections {
+            if existing.type_name == type_name { return }
+        }
+        helpers.collections.push(own CollectionInfo(type_name = type_name))
+        return
+    }
+    if e.children.len() < 3 { return }
+    if callee == "dyn_fn" {
+        mut method := "*"
+        switch e.children[2].node_type {
+        case .Literal(Literal.Str(dfm)): method = dfm.clone()
+        case:
+            if is_funcptr_sig(e.til_type()) { method = format("@", type_name_ref(e.til_type(), symbols)) }
+        }
+        mut key := format("*.", method)
+        switch e.children[1].node_type {
+        case .Literal(Literal.Str(dft)): key = format(dft, ".", method)
         case:
         }
-        if is_dyn_fn {
-            mut method := "*"
-            switch e.children[2].node_type {
-            case .Literal(Literal.Str(dfm)): method = dfm.clone()
-            case:
-                if is_funcptr_sig(e.til_type()) { method = format("@", type_name_ref(e.til_type(), symbols)) }
-            }
-            mut key := format("*.", method)
-            switch e.children[1].node_type {
-            case .Literal(Literal.Str(dft)): key = format(dft, ".", method)
-            case:
-            }
-            if targets.has(key).not() { targets.add(own key) }
-        }
+        if targets.has(key).not() { targets.add(own key) }
+        return
     }
-    if e.node_type.is(NodeType.StructDef).or(e.node_type.is(NodeType.EnumDef)) {
-        ref cdt_ns : Vec(Declaration) = def_ns_decls(e)
-        for cdt_d : Declaration in cdt_ns {
-            if cdt_d.default_value.is_none() { continue }
-            builder_collect_dyn_fn_targets(cdt_d.default_expr(), targets, symbols)
+    switch e.children[2].node_type {
+    case .Literal(Literal.Str(method)):
+        if callee == "dyn_has_method" {
+            for existing : Str in helpers.has_methods {
+                if existing == method { return }
+            }
+            helpers.has_methods.push(own method.clone())
+        } else if callee == "dyn_call" || callee == "dyn_call_ret" {
+            by_id := e.children[1].til_type().is(Type.Primitive)
+            for existing : DynCallInfo in helpers.calls {
+                if existing.method == method && existing.by_id == by_id { return }
+            }
+            mut nargs : I32 = 1
+            if e.children.len() >= 4 {
+                switch e.children[3].node_type {
+                case .Literal(Literal.Num(num_str)): nargs = num_str.literal_num_text().to_i32()
+                case:
+                }
+            }
+            helpers.calls.push(own DynCallInfo(method = method, nargs = nargs, has_return = callee.eq("dyn_call_ret"), by_id = by_id))
         }
-    }
-    for cdt_c : Expr in e.children {
-        builder_collect_dyn_fn_targets(cdt_c, targets, symbols)
+    case:
     }
 }
 // #326: collect the sites where emit_fcall_args will emit TIL_CSTR.
@@ -16623,89 +16603,6 @@ priv builder_collect_lit_guard_use := func(e: Expr, mut used: Bool, symbols: Sym
         }
     }
 }
-priv collect_dyn_methods := proc(e: Expr, mut methods: Vec(DynCallInfo), symbols: SymbolPool) {
-    if e.node_type.is(NodeType.FCall) {
-        if e.children.len() >= 3 {
-            switch e.children[0].node_type {
-            case .Ident(callee_name):
-                switch e.children[2].node_type {
-                case .Literal(Literal.Str(method)):
-                    ref cn : Str = callee_name.ident_name(symbols.names)
-                    mut has_ret := false
-                    if cn == "dyn_call_ret" { has_ret = true }
-                    if cn.eq("dyn_call").or(cn.eq("dyn_call_ret")) {
-                        mut nargs : I32 = 1
-                        if e.children.len() >= 4 {
-                            switch e.children[3].node_type {
-                            case .Literal(Literal.Num(num_str)):
-                                nargs = num_str.literal_num_text().to_i32()
-                            case:
-                            }
-                        }
-                        mut found := false
-                        by_id := e.children[1].til_type().is(Type.Primitive)
-                        for existing : DynCallInfo in methods {
-                            if existing.method == method && existing.by_id == by_id { found = true }
-                        }
-                        if found.not() {
-                            info := DynCallInfo(method = method, nargs = nargs, has_return = has_ret, by_id = by_id)
-                            methods.push(own info)
-                        }
-                    }
-                case:
-                }
-            case:
-            }
-        }
-    }
-    if e.node_type.is(NodeType.StructDef).or(e.node_type.is(NodeType.EnumDef)) {
-        ref cdm_ns : Vec(Declaration) = def_ns_decls(e)
-        for cdm_d : Declaration in cdm_ns {
-            if cdm_d.default_value.is_some() {
-                collect_dyn_methods(cdm_d.default_expr(), methods, symbols)
-            }
-        }
-    }
-    for e_ci : Expr in e.children {
-        collect_dyn_methods(e_ci, methods, symbols)
-    }
-}
-priv collect_collection_builtins := proc(e: Expr, mut infos: Vec(CollectionInfo), symbols: SymbolPool) {
-    if e.node_type.is(NodeType.FCall) {
-        if e.children.len() >= 2 {
-            switch e.children[0].node_type {
-            case .Ident(name):
-                ref callee : Str = name.ident_name(symbols.names)
-                if callee == "array" { panic(__LOC__, "array() literal reached C codegen unlowered") }
-                if callee == "vec" {
-                    type_name := array_vec_elem_type_name(e, symbols)
-                    if type_name.len() > 0 {
-                        mut found := false
-                        for existing : CollectionInfo in infos {
-                            if existing.type_name == type_name { found = true }
-                        }
-                        if found.not() {
-                            info := CollectionInfo(type_name = type_name)
-                            infos.push(own info)
-                        }
-                    }
-                }
-            case:
-            }
-        }
-    }
-    if e.node_type.is(NodeType.StructDef).or(e.node_type.is(NodeType.EnumDef)) {
-        ref ccb_ns : Vec(Declaration) = def_ns_decls(e)
-        for ccb_d : Declaration in ccb_ns {
-            if ccb_d.default_value.is_some() {
-                collect_collection_builtins(ccb_d.default_expr(), infos, symbols)
-            }
-        }
-    }
-    for e_ci : Expr in e.children {
-        collect_collection_builtins(e_ci, infos, symbols)
-    }
-}
 // Issue #506: every ext_func / ext_proc that names its C symbol with
 // `ext_symbol`, by the C name the emitters would otherwise write: a
 // top-level binding's own name, a struct or enum namespace member's
@@ -16744,7 +16641,7 @@ priv builder_fill_ext_func_symbols := func(mut lp: LoadedProgram) {
     }
 }
 
-priv builder_fill_emit_inventory := proc(mut lp: LoadedProgram) {
+priv builder_fill_emit_inventory := proc(mut lp: LoadedProgram, mut helpers: CHelpers) {
     builder_fill_ext_func_symbols(lp)
     lp.ctx.builder_reflect_inventory = Set(Str).new()
     lp.ctx.builder_dyn_fn_targets = Set(Str).new()
@@ -16764,14 +16661,12 @@ priv builder_fill_emit_inventory := proc(mut lp: LoadedProgram) {
     lp.ctx.builder_collection_elem_types = Set(Str).new()
     mut inv_stack_names := Set(Str).new()
     mut inv_dup_names := Set(Str).new()
-    mut inv_coll_infos := Vec(CollectionInfo).new()
     for upath : Str in lp.unit_paths() {
-        builder_collect_reflect_inventory(lp.ctx.imported[upath].ast, lp.ctx.builder_reflect_inventory, lp.ctx.scope, lp.ctx.symbols)
-        builder_collect_dyn_fn_targets(lp.ctx.imported[upath].ast, lp.ctx.builder_dyn_fn_targets, lp.ctx.symbols)
+        builder_collect_reflect_inventory(lp.ctx.imported[upath].ast, lp.ctx.builder_reflect_inventory,
+            lp.ctx.builder_dyn_fn_targets, helpers, lp.ctx.scope, lp.ctx.symbols)
         collect_typed_dyn_fn_sigs(lp.ctx.imported[upath].ast, lp.ctx.builder_typed_dyn_fn_sigs, lp.ctx.builder_typed_dyn_fn_casts, lp.ctx)
         builder_collect_lit_guard_use(lp.ctx.imported[upath].ast, lp.ctx.builder_lit_guard_used, lp.ctx.symbols)
         builder_collect_cstr_use(lp.ctx.imported[upath].ast, lp.ctx.builder_cstr_used, lp.ctx)
-        collect_collection_builtins(lp.ctx.imported[upath].ast, inv_coll_infos, lp.ctx.symbols)
     }
     // Which METHODS the dyn_call/dyn_call_ret bodies dispatch, not just that
     // the family exists. Every `dyn_call_<m>` body calls the real
@@ -16780,12 +16675,8 @@ priv builder_fill_emit_inventory := proc(mut lp: LoadedProgram) {
     // coarse: core/tuple.til dispatches `delete` and `clone` in programs
     // that never dispatch `size`. Recorded under a `dyn_call_m.` prefix so
     // it cannot collide with the plain feature names in the same set;
-    // the emitters rebuild the same list from the same walker.
-    mut inv_dyn_methods := Vec(DynCallInfo).new()
-    for upath : Str in lp.unit_paths() {
-        collect_dyn_methods(lp.ctx.imported[upath].ast, inv_dyn_methods, lp.ctx.symbols)
-    }
-    for inv_dm : DynCallInfo in inv_dyn_methods {
+    // the emitters consume the same list in first-use order.
+    for inv_dm : DynCallInfo in helpers.calls {
         key := "dyn_call_m".concat3(".", inv_dm.method)
         if lp.ctx.builder_reflect_inventory.has(key).not() {
             lp.ctx.builder_reflect_inventory.add(own key.clone())
@@ -16890,7 +16781,7 @@ priv builder_fill_emit_inventory := proc(mut lp: LoadedProgram) {
         if n_sites == inv_prev_sites { break }
         inv_prev_sites = n_sites
     }
-    for inv_ci : CollectionInfo in inv_coll_infos {
+    for inv_ci : CollectionInfo in helpers.collections {
         if lp.ctx.builder_collection_elem_types.has(inv_ci.type_name).not() {
             lp.ctx.builder_collection_elem_types.add(own inv_ci.type_name.clone())
         }

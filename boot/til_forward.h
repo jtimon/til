@@ -494,13 +494,14 @@ typedef struct priv___src_self_codegen_c_codegen_til__JniTypes priv___src_self_c
 typedef struct priv___src_self_codegen_c_codegen_til__JniInit priv___src_self_codegen_c_codegen_til__JniInit;
 typedef struct priv___src_self_codegen_c_codegen_til__JniMember priv___src_self_codegen_c_codegen_til__JniMember;
 typedef struct priv___src_self_codegen_c_codegen_til__JniCbErr priv___src_self_codegen_c_codegen_til__JniCbErr;
+typedef struct priv___src_self_codegen_c_codegen_til__CHelpers priv___src_self_codegen_c_codegen_til__CHelpers;
 typedef struct priv___src_self_codegen_c_codegen_til__CollectionInfo priv___src_self_codegen_c_codegen_til__CollectionInfo;
 typedef struct priv___src_self_codegen_c_codegen_til__DynCallInfo priv___src_self_codegen_c_codegen_til__DynCallInfo;
 typedef struct priv___src_self_codegen_c_codegen_til__BuilderFuncSites priv___src_self_codegen_c_codegen_til__BuilderFuncSites;
 typedef struct Array__Str_n1_6 Array__Str_n1_6;
 typedef struct Set__USize Set__USize;
-typedef struct Vec__priv___src_self_codegen_c_codegen_til__CollectionInfo Vec__priv___src_self_codegen_c_codegen_til__CollectionInfo;
 typedef struct Vec__priv___src_self_codegen_c_codegen_til__DynCallInfo Vec__priv___src_self_codegen_c_codegen_til__DynCallInfo;
+typedef struct Vec__priv___src_self_codegen_c_codegen_til__CollectionInfo Vec__priv___src_self_codegen_c_codegen_til__CollectionInfo;
 typedef struct Map__UPtr_priv___src_self_codegen_c_codegen_til__BuilderFuncSites Map__UPtr_priv___src_self_codegen_c_codegen_til__BuilderFuncSites;
 typedef struct Vec__priv___src_self_codegen_c_codegen_til__BuilderFuncSites Vec__priv___src_self_codegen_c_codegen_til__BuilderFuncSites;
 typedef struct priv___src_self_codegen_mlir_codegen_til__MlirBinding priv___src_self_codegen_mlir_codegen_til__MlirBinding;
@@ -1947,18 +1948,18 @@ typedef struct Set__USize {
 } Set__USize;
 
 
-typedef struct Vec__priv___src_self_codegen_c_codegen_til__CollectionInfo {
-    TIL_OWN_PTR(U8) data;
-    USize count;
-    USize cap;
-} Vec__priv___src_self_codegen_c_codegen_til__CollectionInfo;
-
-
 typedef struct Vec__priv___src_self_codegen_c_codegen_til__DynCallInfo {
     TIL_OWN_PTR(U8) data;
     USize count;
     USize cap;
 } Vec__priv___src_self_codegen_c_codegen_til__DynCallInfo;
+
+
+typedef struct Vec__priv___src_self_codegen_c_codegen_til__CollectionInfo {
+    TIL_OWN_PTR(U8) data;
+    USize count;
+    USize cap;
+} Vec__priv___src_self_codegen_c_codegen_til__CollectionInfo;
 
 
 typedef struct Vec__priv___src_self_codegen_c_codegen_til__BuilderFuncSites {
@@ -2984,6 +2985,13 @@ typedef struct Map__Str_Set__Str {
     Vec__Str keys;
     Vec__Set__Str values;
 } Map__Str_Set__Str;
+
+
+typedef struct priv___src_self_codegen_c_codegen_til__CHelpers {
+    Vec__priv___src_self_codegen_c_codegen_til__DynCallInfo calls;
+    Vec__Str has_methods;
+    Vec__priv___src_self_codegen_c_codegen_til__CollectionInfo collections;
+} priv___src_self_codegen_c_codegen_til__CHelpers;
 
 
 typedef struct Map__UPtr_priv___src_self_codegen_c_codegen_til__BuilderFuncSites {
